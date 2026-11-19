@@ -11,7 +11,7 @@ from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v3"
+POLICY_VERSION = "detection.v4"
 COMPUTATION_POLICY_VERSION = "stage6.v1"
 
 

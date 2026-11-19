@@ -150,6 +150,37 @@ def test_normalized_contact_round_trips_original_across_formats(store, offline_i
     assert gateway.result(job, scope, context, restore=True).text == f"Approved document summary: {contact}"
 
 
+@pytest.mark.parametrize("kind", list(DocumentFormat))
+def test_canonical_contacts_restore_original_but_spaced_contacts_are_masked(
+    store, offline_images, monkeypatch, kind,
+):
+    authority, vault, _, _ = store
+    scope = make_scope()
+    context = enroll(authority, scope, RIGHTS | Permission.RESTORE)
+    gateway = LLMGateway(vault, *offline_images)
+    canonical = "re\u0301sume\u0301@fixture.test"
+    spaced = "draft . notes @ fixture . test"
+    blob, _ = fixture(kind, contact=canonical, private=spaced)
+    captures = []
+    real_worker = llm_gateway.run_isolated
+
+    def capture(image, header, body, **options):
+        captures.append(body)
+        return real_worker(image, header, body, **options)
+
+    monkeypatch.setattr(llm_gateway, "run_isolated", capture)
+    job = uuid4().hex
+    gateway.submit(job, scope, context, Upload(blob, kind, "Summarize the document"))
+    assert gateway.run(job, scope, context) == JobStatus(JobState.SUCCEEDED)
+    payload, = captures
+    request = json.loads(payload)
+    assert request["question"] == "Summarize the document"
+    assert request["document"].count([{"ref": 1}]) == 1
+    assert request["document"].count([{"mask": True}]) >= 1
+    assert all(value.encode() not in payload for value in (canonical, spaced, *NUMBERS))
+    assert gateway.result(job, scope, context, restore=True).text == f"Approved document summary: {canonical}"
+
+
 @pytest.mark.parametrize(("kind", "code"), [
     (DocumentFormat.PDF, "COVERAGE_INCOMPLETE"),
     (DocumentFormat.DOCX, "COVERAGE_INCOMPLETE"),

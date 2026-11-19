@@ -235,6 +235,59 @@ def test_exact_cross_category_conflict_requires_mask():
     assert {e.entity_type for e in finding.evidence} == {"EMAIL_ADDRESS", "OTHER"}
 
 
+@pytest.mark.parametrize(("language", "text", "value", "entity"), [
+    ("ru", "Обратная связь: trial . inbox @ example . test; ответ в четверг.",
+     "trial . inbox @ example . test", "EMAIL_ADDRESS"),
+    ("en", "Callback + 44 20 7946 0958; next window.", "+ 44 20 7946 0958", "PHONE_NUMBER"),
+    ("ru", "СНИЛС № 000 - 000 - 000 04; копия.", "000 - 000 - 000 04", "RU_SNILS"),
+    ("ru", "Доставить: ул . Сиреневая, д . 38; часы приёма.", "ул . Сиреневая, д . 38", "ADDRESS"),
+    ("kk", "Қол қоюшы: Әсима Жетен; қолтаңба күтілуде.", "Әсима Жетен", "PERSON"),
+    ("mixed", "Жеткізуші: «Ақбұлақ-Маяк»; confirmed.", "«Ақбұлақ-Маяк»", "ORGANIZATION"),
+    ("en", "The renewal price is GBP 17.25.", "GBP 17.25", "COMMERCIAL_AMOUNT"),
+])
+def test_structural_and_contextual_variants_keep_original_range(detector, language, text, value, entity):
+    segment = Segment("synthetic-variant", text)
+    finding, = detector.detect(segment, language=language)
+    assert (finding.entity_type, finding.start, finding.end) == (entity, text.index(value), text.index(value) + len(value))
+
+
+def test_split_passport_protects_both_values_and_keeps_labels(detector):
+    segment = Segment("synthetic-passport", "Паспорт, серия 13 82, номер 000004; оригинал в архиве.")
+    findings = detector.detect(segment, language="ru")
+    assert [(item.entity_type, segment.read_span(item.start, item.end), item.validation) for item in findings] == [
+        ("DOCUMENT_NUMBER", "13 82", Validation.AMBIGUOUS),
+        ("DOCUMENT_NUMBER", "000004", Validation.AMBIGUOUS),
+    ]
+
+
+@pytest.mark.parametrize("text", (
+    "Reminder: a speaker @ a venue. Programme attached.",
+    "The supplier is due Monday.",
+    "Applicant: requires additional review.",
+    "Version 13 - 82 - 000004; released.",
+))
+def test_contextual_variants_avoid_similar_public_text(detector, text):
+    assert detector.detect(Segment("synthetic-negative", text)) == ()
+
+
+def test_canonical_unicode_and_removed_control_have_distinct_validation(detector):
+    first = "re\u0301sume\u0301@example.test"
+    second = "loc\u200bal@example.test"
+    segment = Segment("synthetic-unicode", f"Å / {first}; {second}")
+    canonical, removed = detector.detect(segment)
+    assert segment.read_span(canonical.start, canonical.end) == first
+    assert canonical.validation is Validation.STRUCTURE_VALID
+    assert segment.read_span(removed.start, removed.end) == second
+    assert removed.validation is Validation.AMBIGUOUS
+
+
+def test_spaced_candidate_does_not_extend_confirmed_mail_into_prose(detector):
+    segment = Segment("synthetic-mail", "Questions - dispatch@fixture.test . Next steps")
+    finding, = detector.detect(segment)
+    assert segment.read_span(finding.start, finding.end) == "dispatch@fixture.test"
+    assert finding.validation is Validation.STRUCTURE_VALID
+
+
 def test_same_rule_overlap_preserves_tail():
     rule = Rule("custom", "CUSTOM", "aba", 0.7)
     finding, = Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "ababa"))

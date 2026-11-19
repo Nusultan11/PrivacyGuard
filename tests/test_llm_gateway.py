@@ -113,7 +113,7 @@ def test_split_and_uncertain_contacts_never_leave_as_literals(store, local_parse
     assert body["document"][4] == [{"mask": True}]
 
 
-@pytest.mark.parametrize("old_policy", ["stage3.v1", "detection.v2"])
+@pytest.mark.parametrize("old_policy", ["stage3.v1", "detection.v2", "detection.v3"])
 def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, monkeypatch, old_policy):
     authority, vault, _, _ = store
     scope = make_scope()

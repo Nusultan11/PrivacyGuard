@@ -1,6 +1,7 @@
 """Local Presidio detection over the original, unmodified Segment text."""
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass, field, replace
 
 import regex
@@ -16,6 +17,7 @@ from .validation import Validation, validate_bin, validate_iin
 
 
 _DIGIT = re.compile(r"[0-9]")
+_MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
@@ -134,7 +136,7 @@ class _RuleRecognizer(EntityRecognizer):
             if type(valid) is not bool:
                 raise ValueError
             validation = Validation.CHECKSUM_VALID if valid else Validation.CHECKSUM_INVALID
-        if end - start != len(value):
+        if (view.omissions or view.ends) and view.uncertain_range(result.start, result.end):
             validation = Validation.AMBIGUOUS
         return Evidence(
             result.entity_type, start, end, self.rule.rule_id,
@@ -214,6 +216,15 @@ def _resolve_group(segment_id: str, group: list[Evidence], end: int) -> Finding:
         or any(item.entity_type != winner.entity_type for item in evidence)
     )
     return Finding(segment_id, start, end, evidence, requires_mask)
+
+
+def _extends_compact_email(item: Evidence, compact: list[tuple[int, int]]) -> bool:
+    if item.rule_id != "email.spaced.v1" or not compact:
+        return False
+    index = bisect_left(compact, (item.start,))
+    # Both grammars have one @. A complete compact address inside a spaced
+    # candidate is stronger evidence than an adjoining punctuation fragment.
+    return index < len(compact) and compact[index][1] <= item.end
 
 
 class Detector:
@@ -304,6 +315,7 @@ class Detector:
         has_org_signal = has_upper or any(quote in text for quote in ('"', "«", "“"))
         has_label_separator = ":" in text or "=" in text
         has_at = "@" in text
+        has_mail_padding = has_at and _MAIL_PADDING.search(text) is not None
         for language in languages:
             # Presidio's high-level analyzer deduplicates raw spans before callers
             # can enforce protection precedence. The local adapters use no NLP artifacts.
@@ -320,7 +332,10 @@ class Detector:
                 if builtin and (
                     (not has_digit and entity in _DIGIT_ENTITIES)
                     or (entity == "EMAIL_ADDRESS" and not has_at)
+                    or (recognizer.name == "email.spaced.v1" and not has_mail_padding)
+                    or (recognizer.name == "phone.international.padded.v1" and "+" not in text)
                     or (recognizer.name.startswith("context.") and not has_label_separator)
+                    or (".role." in recognizer.name and not has_label_separator)
                     or (recognizer.name.startswith("prose.") and (
                         (entity == "PERSON" and not has_upper)
                         or (entity == "ORGANIZATION" and not has_org_signal)
@@ -330,7 +345,14 @@ class Detector:
                 view = normalized if builtin else source
                 results = recognizer.analyze(view.text, recognizer.supported_entities)
                 for result in results:
+                    if recognizer.name == "email.spaced.v1" and not (
+                        " " in (value := text[result.start:result.end]) or "\t" in value
+                    ):
+                        continue
                     item = recognizer.to_evidence(result, view)
+                    if (recognizer.name in {"email.spaced.v1", "phone.international.padded.v1"}
+                            and item.validation is Validation.INVALID):
+                        continue
                     if recognizer.name == "phone.kz_ru.v1":
                         value = text[result.start:result.end]
                         if not phone_evidence_allowed(text, result.start, value, item.validation):
@@ -361,7 +383,7 @@ class Detector:
             expected[rule_id] = entity
             if start < end:
                 field_text = DetectionText.from_source(segment.read_span(start, end))
-                validation = (Validation.AMBIGUOUS if field_text.offsets or not field_text.text
+                validation = (Validation.AMBIGUOUS if field_text.omissions or not field_text.text
                               else validate_field(entity, field_text.text))
                 candidates.append(Evidence(entity, start, end, rule_id, 0.9, validation, 20))
                 if _VALIDATION_RANK[validation] >= 3:
@@ -369,9 +391,13 @@ class Detector:
         specific_ids = {
             (item.start, item.end) for item in candidates if item.entity_type in {"KZ_IIN", "KZ_BIN"}
         }
+        compact_emails = sorted((item.start, item.end) for item in candidates
+                                if item.rule_id == "email.format.v1"
+                                and item.validation is Validation.STRUCTURE_VALID)
         findings = _resolve(segment.segment_id, [
             item for item in candidates
             if not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
+            and not _extends_compact_email(item, compact_emails)
             and not ((item.rule_id.startswith("prose.")
                       or (item.rule_id == "phone.kz_ru.v1" and item.validation is Validation.AMBIGUOUS))
                      and (item.entity_type, item.start, item.end) in confirmed_fields)

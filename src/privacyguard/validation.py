@@ -8,10 +8,18 @@ import phonenumbers
 import regex
 
 
-EMAIL = (
-    r"[\w!#$%&'*+/=?^\x60{|}~-]+(?:\.[\w!#$%&'*+/=?^\x60{|}~-]+)*@"
-    r"(?:[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}-]{0,61}[\p{L}\p{N}\p{M}])?\.)+"
-    r"(?:xn--[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?|(?:\p{L}\p{M}*){2,63})"
+_MAIL_ATOM = r"[\w!#$%&'*+/=?^\x60{|}~-]+"
+_DOMAIN_LABEL = r"[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}-]{0,61}[\p{L}\p{N}\p{M}])?"
+_TOP_LEVEL = r"(?:xn--[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?|(?:\p{L}\p{M}*){2,63})"
+EMAIL = rf"{_MAIL_ATOM}(?:\.{_MAIL_ATOM})*@(?:{_DOMAIN_LABEL}\.)+{_TOP_LEVEL}"
+# Symmetric padding on dots/hyphens distinguishes breakage within an address
+# from a sentence-final dot followed by another word. Never bridge a newline.
+_PAD = r"[ \t]{1,3}"
+_MAIL_DOT = rf"(?:\.|{_PAD}\.{_PAD})"
+EMAIL_SPACED = (
+    rf"{_MAIL_ATOM}(?:(?:{_MAIL_DOT}|{_PAD}-{_PAD}){_MAIL_ATOM}){{0,8}}"
+    rf"[ \t]{{0,3}}@[ \t]{{0,3}}(?:{_DOMAIN_LABEL}(?:{_PAD}-{_PAD}{_DOMAIN_LABEL})*"
+    rf"{_MAIL_DOT}){{1,6}}{_TOP_LEVEL}"
 )
 DOCUMENT = r"(?:(?a:[A-Z])[ -]?[0-9]{8}|[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{6}|[0-9]{9})"
 _EMAIL_PATTERN = regex.compile(EMAIL, regex.IGNORECASE | regex.VERSION0)
@@ -138,6 +146,11 @@ def validate_email(value: str) -> Validation:
     ):
         return Validation.INVALID
     return Validation.STRUCTURE_VALID
+
+
+def validate_spaced_email(value: str) -> Validation:
+    compact = re.sub(r"[ \t]", "", value)
+    return Validation.AMBIGUOUS if validate_email(compact) is Validation.STRUCTURE_VALID else Validation.INVALID
 
 
 def validate_document(value: str) -> Validation:

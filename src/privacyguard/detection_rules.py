@@ -7,6 +7,7 @@ import regex
 from .validation import (
     DOCUMENT,
     EMAIL,
+    EMAIL_SPACED,
     Validation,
     validate_bin,
     validate_document,
@@ -14,6 +15,7 @@ from .validation import (
     validate_iban,
     validate_iin,
     validate_phone,
+    validate_spaced_email,
 )
 
 
@@ -54,6 +56,8 @@ _KZ_ID_LABELLED = (
 )
 
 _NUMBER_END = r"(?!\w|[-.\u00a0 ][0-9])"
+_MAIL_START = r"(?<![\w.!#$%&'*+/=?^\x60{|}~@-])"
+_MAIL_END = r"(?![\w@-]|\.[\w.])"
 _REGIONAL_PHONE = (
     r"(?<![\w+])(?<!\b00[ .-]?)(?:\+?7|8)[ .-]?(?:\([ ]?[0-9]{3}[ ]?\)|[0-9]{3})"
     r"[ .-]?[0-9]{3}(?:[ .-]?[0-9]{2}){2}"
@@ -64,6 +68,18 @@ _SNILS_LABEL = (
     r"[ \t]*(?:[:=№#-][ \t]*)?"
 )
 _NON_PHONE_LABEL = regex.compile(_SNILS_LABEL + r"\Z", regex.IGNORECASE)
+_SNILS_GAP = r"(?:[ \t]{0,3}[-.][ \t]{0,3}|[ \t]{0,3})"
+_RU_PASSPORT_LABEL = r"\bпаспорт(?:а|ные данные)?"
+_RU_PASSPORT_GAP = r"(?:[ \t]*[:,][ \t]*|[ \t]+)"
+_RU_PASSPORT = r"[0-9]{2}[ \t-]?[0-9]{2}[ \t-]+[0-9]{6}|[0-9]{10}"
+_RU_PASSPORT_SPLIT = rf"{_RU_PASSPORT_LABEL}{_RU_PASSPORT_GAP}серия[ \t]*[:№]?[ \t]*"
+_PASSPORT_SERIES = r"[0-9]{2}[ \t-]?[0-9]{2}"
+_PASSPORT_SEPARATOR = r"[ \t]*(?:,[ \t]*)?(?:номер[ \t]*[:№]?[ \t]*|№[ \t]*)"
+_PASSPORT_NUMBER = r"[0-9]{6}(?!\w|[ -][0-9])"
+_PHONE_LABEL = (
+    r"\b(?:тел\b\.?|моб\.|(?:телефон(?: нөмірі| для связи)?|байланыс нөмірі|"
+    r"номер телефона|phone(?: number)?|mobile(?: number)?)\b)"
+)
 
 
 def phone_evidence_allowed(text: str, start: int, value: str, validation: Validation) -> bool:
@@ -78,9 +94,12 @@ def phone_evidence_allowed(text: str, start: int, value: str, validation: Valida
 BASE_RULES = (
     Rule(
         "email.format.v1", "EMAIL_ADDRESS",
-        r"(?<![\w.!#$%&'*+/=?^\x60{|}~@-])"
-        + EMAIL + r"(?![\w@-]|\.[\w.])",
+        _MAIL_START + EMAIL + _MAIL_END,
         0.85, validator=validate_email,
+    ),
+    Rule(
+        "email.spaced.v1", "EMAIL_ADDRESS", _MAIL_START + EMAIL_SPACED + _MAIL_END,
+        0.6, validator=validate_spaced_email,
     ),
     Rule(
         "phone.kz_ru.v1", "PHONE_NUMBER",
@@ -102,15 +121,38 @@ BASE_RULES = (
     ),
     Rule(
         "phone.national.label.v1", "PHONE_NUMBER",
-        r"\b(?:тел\b\.?|(?:телефон(?: нөмірі)?|байланыс нөмірі|номер телефона|phone(?: number)?|mobile)\b)"
+        _PHONE_LABEL
         + _LABEL_GAP +
         r"(?P<value>(?:\([0-9]{2,5}\)[ \u00a0-]?[0-9]{2,8}|[0-9]{2,12})"
         r"(?:[ \u00a0.-][0-9]{2,8}){0,4})" + _NUMBER_END,
         0.6, validator=validate_phone,
     ),
     Rule(
+        "phone.international.padded.v1", "PHONE_NUMBER",
+        r"(?<![\w+])\+[ \t]{1,3}[1-9](?:[ \t().-]{0,3}[0-9]){7,14}" + _NUMBER_END,
+        0.6, validator=lambda value: validate_phone("+" + value[1:].lstrip(" \t")),
+    ),
+    Rule(
         "ru.snils.label.v1", "RU_SNILS",
-        _SNILS_LABEL + r"(?P<value>(?<!\w)[0-9]{3}[ -]?[0-9]{3}[ -]?[0-9]{3}[ -]?[0-9]{2})" + _NUMBER_END,
+        _SNILS_LABEL +
+        rf"(?P<value>(?<!\w)(?:[0-9]{{3}}{_SNILS_GAP}){{3}}[0-9]{{2}})" + _NUMBER_END,
+        0.65, priority=10, validator=lambda _: Validation.AMBIGUOUS,
+    ),
+    Rule(
+        "ru.passport.series.v1", "DOCUMENT_NUMBER",
+        rf"(?:\bпаспортные данные{_RU_PASSPORT_GAP}(?:серия[ \t]+)?|"
+        rf"\bпаспорта?{_RU_PASSPORT_GAP}серия[ \t]+)"
+        rf"(?P<value>{_RU_PASSPORT})(?!\w|[ -][0-9])",
+        0.65, priority=9, validator=validate_document,
+    ),
+    Rule(
+        "ru.passport.split_series.v1", "DOCUMENT_NUMBER",
+        rf"{_RU_PASSPORT_SPLIT}(?P<value>{_PASSPORT_SERIES}){_PASSPORT_SEPARATOR}{_PASSPORT_NUMBER}",
+        0.65, priority=10, validator=lambda _: Validation.AMBIGUOUS,
+    ),
+    Rule(
+        "ru.passport.split_number.v1", "DOCUMENT_NUMBER",
+        rf"{_RU_PASSPORT_SPLIT}{_PASSPORT_SERIES}{_PASSPORT_SEPARATOR}(?P<value>{_PASSPORT_NUMBER})",
         0.65, priority=10, validator=lambda _: Validation.AMBIGUOUS,
     ),
     Rule(

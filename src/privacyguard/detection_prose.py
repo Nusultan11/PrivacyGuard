@@ -16,11 +16,11 @@ _HOUSE = r"[0-9]{1,5}(?:к[0-9]{1,4}|[A-ZА-Я]|[/-][0-9]{1,4})?(?![\w/-])"
 _STREET_WORD = rf"(?:{_WORD}|(?-i:\p{{Lu}}{{2,24}})|[0-9]{{1,3}}(?:-я|-й|-ші|-шы|th|st|nd|rd))"
 _STREET_NAME = rf"{_STREET_WORD}(?:{_S}+{_STREET_WORD}){{0,3}}"
 _EN_ROAD = r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Drive|Dr\.?|Lane|Ln\.?|Boulevard|Blvd\.?|Way|Court|Ct\.?|Terrace|Place|Highway)"
-_RU_ROAD = r"(?:ул\.|улиц[аыеу]|проспект[аеу]?|пр-т|пер\.|переулок|наб\.|набережная|шоссе|бульвар|бул\.|проезд)"
+_RU_ROAD = r"(?:ул[ \t]*\.|улиц[аыеу]|проспект[аеу]?|пр-т|пер[ \t]*\.|переулок|наб\.|набережная|шоссе|бульвар|бул\.|проезд)"
 _KK_ROAD = r"(?:көшесі|көше|даңғылы|шағынауданы|тұйығы|орам[ыі])"
 _PLACE_NAME = rf"{_WORD}(?:{_S}+{_WORD})?"
 _PLACE = rf"(?:(?:г\.|город|қ\.){_S}+{_PLACE_NAME}(?:{_S}*,)?|{_PLACE_NAME}{_S}*,){_S}+"
-_HOUSE_MARK = rf"(?:(?:д\.|дом|үй|№){_S}*)?"
+_HOUSE_MARK = rf"(?:(?:д{_S}*\.|дом|үй|№){_S}*)?"
 _UNIT = (
     rf"(?:(?:,{_S}*|{_S}+)(?:кв\.|квартир[аыеу]|офис|пәтер|корп\.|"
     rf"корпус|стр\.|строение|подъезд){_S}*[0-9]{{1,6}}(?!\w)){{0,3}}"
@@ -47,6 +47,17 @@ _LETTER_NAME = (
     rf"(?!(?:Team|All|Everyone|Customer|Clients?|Colleagues?|Valued|Support|Sir|Madam)\b)"
     rf"{_WORD}(?:{_S}+{_PARTICLE}{_WORD})?"
 )
+_ROLE_END = rf"(?={_S}*(?:[.;,|]|\r?$))"
+_ROLE_PERSON = {
+    "kk": r"өтініш беруші|тапсырыс беруші|қол қоюшы|жауапты тұлға",
+    "ru": r"заявитель|получатель|контактное лицо|ответственное лицо|подписант",
+    "en": r"applicant|signatory|account holder|contact person|owner|attention|attn\.?",
+}
+_ROLE_ORG = {
+    "kk": r"жұмыс беруші|жеткізуші|мердігер",
+    "ru": r"работодатель|поставщик|подрядчик|контрагент|юридическое лицо",
+    "en": r"supplier|contractor|employer|legal entity|issuing company",
+}
 
 _FIRST_NAMES = {
     "kk": (
@@ -85,6 +96,18 @@ def _prose(key: str, entity: str, pattern: str, *languages: str) -> Rule:
 
 PROSE_RULES = (
     *(
+        _prose(f"person.role.{lang}", "PERSON",
+               rf"(?m:\b(?:{role}){_S}*[:=]{_S}*(?P<value>{_FULL_NAME}){_ROLE_END})",
+               lang)
+        for lang, role in _ROLE_PERSON.items()
+    ),
+    *(
+        _prose(f"org.role.{lang}", "ORGANIZATION",
+               rf"(?m:\b(?:{role}){_S}*[:=]{_S}*(?P<value>{_QUOTED}|{_COMPOUND_ORG}){_ROLE_END})",
+               lang)
+        for lang, role in _ROLE_ORG.items()
+    ),
+    *(
         _prose(f"person.given.{lang}", "PERSON",
                rf"(?<![\w@'-])(?-i:{names}){_S}+(?:{_INITIAL}{_S}+)?{_PARTICLE}{_WORD}{_NAME_BOUNDARY}",
                lang)
@@ -117,13 +140,19 @@ PROSE_RULES = (
         rf"\b(?:Mr|Mrs|Ms|Dr|Prof)\.{_S}+(?P<value>{_FULL_NAME}){_NAME_BOUNDARY}", "en",
     ),
     _prose(
+        "person.apposition.ru", "PERSON",
+        rf"(?<![\w@'-])(?P<value>{_CYR}{_S}+{_CYR}(?:{_S}+{_CYR})?),{_S}+"
+        r"(?-i:сотрудни(?:к|ца)|заявитель(?:ница)?|подписант|представитель(?:ница)?)\b",
+        "ru",
+    ),
+    _prose(
         "person.correspondence.en", "PERSON",
-        rf"(?m:^{_S}*(?:Hi|Hello|Dear){_S}+(?P<value>{_LETTER_NAME}){_S}*(?:[,!]|$))",
+        rf"(?m:^{_S}*(?:Hi|Hello|Dear|Hey){_S}+(?P<value>{_LETTER_NAME}){_S}*(?:[,!]|\r?$))",
         "en",
     ),
     _prose(
         "person.signature.en", "PERSON",
-        rf"(?m:^{_S}*(?:Best(?: regards)?|Kind regards|Regards|Sincerely|Thanks),"
+        rf"(?m:^{_S}*(?:Best(?: regards)?|Kind regards|Regards|Sincerely|Thank you|Thanks|Cheers),"
         rf"{_S}*(?:\r?\n{_S}*)?(?P<value>{_LETTER_NAME}){_S}*(?:\r?$))", "en",
     ),
     _prose(
@@ -185,6 +214,11 @@ PROSE_RULES = (
         rf"(?P<value>{_COMPOUND_ORG})(?![\w'’-])", "en",
     ),
     _prose(
+        "org.affiliation.cyrillic", "ORGANIZATION",
+        rf"\b(?:работа(?:ет|л[аи]?) (?:в|на)|от имени|представитель|"
+        rf"атынан әрекет ететін){_S}+(?P<value>{_QUOTED})(?!\w)", "ru", "kk",
+    ),
+    _prose(
         "org.corporate_activity.en", "ORGANIZATION",
         rf"(?<!\w)(?P<value>{_COMPOUND_ORG})(?:['’]s{_S}+"
         rf"(?:quarterly earnings|annual report|board of directors|shareholders)|"
@@ -204,6 +238,7 @@ PROSE_RULES = (
     _prose(
         "amount.en", "COMMERCIAL_AMOUNT",
         r"\b(?:quoted|wholesale price(?: is)?|net margin(?: is)?|contract value(?: is)?|"
+        r"(?:negotiated fee|renewal price|purchase price)(?: (?:is|of))?|"
         rf"payable at|unit cost(?: is)?){_S}+(?P<value>{_AMOUNT})(?!\w|[.,][0-9])", "en",
     ),
     _prose(
