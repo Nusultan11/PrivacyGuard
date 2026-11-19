@@ -4,9 +4,10 @@ import argparse
 import getpass
 import json
 import sys
-import threading
 import time
 import unicodedata
+import warnings
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from uuid import uuid4
 
@@ -85,30 +86,31 @@ def _run(args) -> int:
     try:
         with args.document.open("rb") as stream:
             blob = stream.read(MAX_INPUT + 1)
-        question = getpass.getpass("Вопрос (ввод скрыт): ")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                question = getpass.getpass("Вопрос (ввод скрыт): ")
+            except getpass.GetPassWarning:
+                raise VaultError("INTERACTIVE_SESSION_REQUIRED") from None
         gateway.submit(job_id, scope, context,
                        Upload(blob, DocumentFormat(args.format), question, args.first_row_header))
         del blob, question
-        worker = threading.Thread(target=gateway.run, args=(job_id, scope, context))
-        worker.start()
         previous = None
-        try:
-            while True:
-                status = gateway.status(job_id, scope, context)
-                if status != previous:
-                    print(_status_line(status), flush=True)
-                    previous = status
-                if not worker.is_alive():
-                    status = gateway.status(job_id, scope, context)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            worker = executor.submit(gateway.run, job_id, scope, context)
+            try:
+                while True:
+                    done, _ = wait((worker,), timeout=0.15)
+                    status = worker.result() if done else gateway.status(job_id, scope, context)
                     if status != previous:
                         print(_status_line(status), flush=True)
-                    break
-                worker.join(0.15)
-        except KeyboardInterrupt:
-            gateway.cancel(job_id, scope, context)
-            worker.join()
-            print("CANCELLED", flush=True)
-            return 130
+                        previous = status
+                    if done:
+                        break
+            except KeyboardInterrupt:
+                gateway.cancel(job_id, scope, context)
+                print("CANCELLED", flush=True)
+                return 130
         if status.state is not JobState.SUCCEEDED:
             return 1
         answer = gateway.result(job_id, scope, context, restore=args.restore)

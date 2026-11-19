@@ -5,13 +5,13 @@
 Используйте доверенную учётную запись Windows и заранее созданный каталог Vault с ACL только для этой учётной записи и доверенных администраторов. Консоль работает в интерактивном сеансе ОС. При первом запуске она создаёт Vault, при следующих проверяет и открывает его. Она создаёт короткоживущий Scope на одну загрузку и отзывает его при выходе. Вопрос вводится без эха. Избегайте перенаправления вывода при восстановлении значений.
 
 ```powershell
-docker build --pull=false --tag privacyguard-provider:0.7.0 --file containers/provider.Dockerfile .
-$provider = docker image inspect privacyguard-provider:0.7.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-provider:0.9.0 --file containers/provider.Dockerfile .
+$provider = docker image inspect privacyguard-provider:0.9.0 --format '{{.Id}}'
 $parser = docker image inspect privacyguard-parser:0.5.0 --format '{{.Id}}'
 privacyguard-chat .\document.csv --format csv --vault $privateVault --parser-image $parser --provider-image $provider
 ```
 
-Образ парсера собирается по инструкции в README. Консоль принимает PDF, DOCX, XLSX и CSV. Для CSV используется прежнее строгое автоопределение диалекта. Опция `--first-row-header` включает соответствующий режим CSV и XLSX. Опция `--restore` разрешает локальную подстановку выданных ссылок в рамках текущей учётной записи. Все ошибки консоли представлены кодами. В продуктивной интеграции Core получает проверенный `TrustedContext` и независимо назначенные права через существующий `VaultAuthority`.
+Образ парсера собирается по инструкции в README. Консоль принимает PDF, DOCX, XLSX и CSV. Для CSV используется строгое автоопределение диалекта. Опция `--first-row-header` включает соответствующий режим CSV и XLSX. Опция `--restore` разрешает локальную подстановку выданных ссылок в рамках текущей учётной записи. Перед выдачей `[REF]` Core также проверяет наличие и аутентичность соответствующей записи Vault. Консоль прекращает ввод вопроса, если терминал не может скрыть его. Ошибки выдаются стабильными кодами. В доверенной интеграции Core получает проверенный `TrustedContext` и независимо назначенные права через `VaultAuthority`.
 
 Опциональный файл `--policy` заполняет доверенный оператор для конкретного назначения `document_qa`. Пример содержит один утверждённый литерал поля и один публичный вопрос.
 

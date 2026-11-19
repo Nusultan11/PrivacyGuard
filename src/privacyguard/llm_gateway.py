@@ -17,7 +17,10 @@ from .ingestion import analyze_document, ingest_document
 from .llm_gate import RIGHTS, Dispatch, GatewayPolicy, Prepared, SecurityGate
 from .policies import Action
 from .tokenization import Fragment, Text, TokenRef, _valid_id
-from .vault import Permission, Scope, TrustedContext, Vault, VaultError
+from .vault import (
+    Permission, Scope, TrustedContext, Vault, VaultError,
+    _authorize, _check_active, _projection, _render, _space,
+)
 
 
 _JOB_LIMIT = 64
@@ -357,7 +360,14 @@ class LLMGateway:
                 rights |= Permission.COMPUTE
                 local = self._compute.restore(scope, context, record.computation)
         else:
-            text = "".join(node.text if type(node) is Text else "[REF]" for node in record.fragments)
+            # The live job journal can outlast a data-only snapshot or damaged mapping.
+            # Validate the persisted references even when their originals cannot be displayed.
+            with self._vault._store.transaction() as tx:
+                tag, _, access = _authorize(tx, scope, context, rights)
+                space = _space(tx, tag, access)
+                projection = _projection(tx, tag, space, record.projection)
+                (text,) = _render(tx, tag, space, projection, (record.fragments,), redact_refs=True)
+                _check_active(access)
         self._journal.get(scope, context, job_id)
         self._gate.authorize(scope, context, rights)
         return LocalAnswer(text, local)

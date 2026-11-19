@@ -437,7 +437,7 @@ def _original(tx: _Transaction, tag: bytes, space: bytes, fragment: TokenRef) ->
 
 
 def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDocument,
-            groups: tuple[tuple[Fragment, ...], ...]) -> tuple[str, ...]:
+            groups: tuple[tuple[Fragment, ...], ...], *, redact_refs: bool = False) -> tuple[str, ...]:
     permitted = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
     cache: dict[TokenRef, str] = {}
     output = []
@@ -451,7 +451,8 @@ def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDoc
                 text = _MASK_TEXT
             elif _valid_ref(node) and node in permitted:
                 if node not in cache:
-                    cache[node] = _original(tx, tag, space, node)
+                    original = _original(tx, tag, space, node)
+                    cache[node] = "[REF]" if redact_refs else original
                 text = cache[node]
             else:
                 raise VaultError("REFERENCE_INVALID")

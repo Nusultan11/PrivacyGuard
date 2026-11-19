@@ -9,7 +9,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         }
 
         privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
-            ui = container "Local UI" "Upload, preview, secure chat and authorized result delivery." "Python CLI / Windows session"
+            ui = container "Local UI" "Document upload, hidden question entry, status and authorized local result." "Python CLI / Windows session"
             core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
                 api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
                 batch = component "Local batch" "Consumes one scoped document partition at a time and emits reconciled local receipts." "Python / iterable manifest"
@@ -41,7 +41,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
 
         user -> privacy "Uses secure document processing"
         admin -> privacy "Manages policies and provider routes"
-        privacy -> provider "Sends approved projections and accepts structured events" "HTTPS"
+        privacy -> provider "Planned exchange for a qualified route. Disabled in 0.9.0." "HTTPS"
 
         user -> ui "Uploads documents and views authorized results" "Authenticated local OS session"
         ui -> user "Displays an authorized result locally"
@@ -52,8 +52,8 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         core -> keys "Obtains versioned local keys" "OS API"
         core -> gateway "Sends approved bytes using a one-time permit" "Dedicated bounded stdio"
         gateway -> core "Returns a bounded untrusted event" "Dedicated bounded stdio"
-        gateway -> provider "Sends approved wire bytes" "Allowlisted HTTPS"
-        provider -> gateway "Returns a final answer or tool proposal" "HTTPS response"
+        gateway -> provider "Approved wire bytes for a qualified route. Disabled in 0.9.0." "Allowlisted HTTPS"
+        provider -> gateway "Potential final answer or tool proposal after qualification" "HTTPS response"
 
         ui -> api "Submits authorized commands"
         api -> jobs "Creates or queries a scoped job"
@@ -82,7 +82,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         compute -> vault "Reads scoped operands and commits a sealed result"
         compute -> api "Returns an opaque local reference or an approved local result"
         agent -> restore "Submits the bounded final answer AST"
-        restore -> vault "Resolves only issued and currently authorized references"
+        restore -> vault "Verifies issued references for masked display and resolves them when RESTORE is authorized"
         restore -> output "Passes the authorized local result"
         output -> policy "Rechecks release rights and export format"
         output -> api "Supplies final payload for authorized delivery"
@@ -96,7 +96,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 deploymentNode "Local interfaces" "Authenticated user-facing environment." "Interactive Windows CLI" {
                     containerInstance ui
                 }
-                deploymentNode "No Internet access" "Trusted service account and local data boundary." "OS policy" {
+                deploymentNode "Trusted Core and local data" "Local account boundary. OS-level Core egress restrictions require separate qualification." "Windows / local ACL / DPAPI" {
                     containerInstance core
                     containerInstance store
                     containerInstance keys
@@ -104,12 +104,9 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 deploymentNode "Parser sandbox" "Untrusted input boundary. No network, keys or vault mount." "Restricted worker" {
                     containerInstance parser
                 }
-                deploymentNode "Egress service account" "Offline mock. HTTPS stays disabled until the exact image and route qualify." "Docker / seccomp / fixed TLS peer" {
+                deploymentNode "Offline provider sandbox" "One mock worker per approved round, without a network interface other than loopback or a Vault mount." "Linux Docker / seccomp" {
                     containerInstance gateway
                 }
-            }
-            deploymentNode "External service" "Approved provider route." "Provider platform" {
-                softwareSystemInstance provider
             }
         }
     }
@@ -133,20 +130,18 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
             core -> parser "Extract with a complete coverage report"
             core -> store "Commit scoped references and a minimized projection"
             core -> gateway "Dispatch approved bytes and one-time permit"
-            gateway -> provider "Deliver the allowed projection"
-            provider -> gateway "Return an untrusted structured answer"
-            gateway -> core "Deliver the bounded response"
+            gateway -> core "Deliver the bounded response from the offline mock"
             core -> store "Read authorized values after a new access check"
             ui -> core "Retrieve the current authorized result"
             ui -> user "Display the restored result locally"
             autoLayout lr
         }
         dynamic core "SecureComputation" {
-            agent -> compute "Propose an allowed operation over issued references"
+            agent -> gate "Validate the second-round receipt before computation"
+            agent -> compute "After the final response, propose the preselected operation"
             compute -> policy "Check current access, operation and budget"
             compute -> vault "Resolve operands and seal the typed local outcome"
-            compute -> agent "Return an opaque result reference"
-            agent -> gate "Validate the next-round payload before egress"
+            compute -> api "Return an opaque local reference or an approved local result"
             autoLayout lr
         }
         dynamic core "BlockedEgress" {

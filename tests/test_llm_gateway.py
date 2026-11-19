@@ -453,22 +453,24 @@ def test_https_adapter_over_real_tls_on_local_sockets(tmp_path, server_name):
 
     def remote():
         try:
-            with server_context.wrap_socket(server, server_side=True) as channel, channel.makefile("rb") as stream:
-                assert stream.readline() == b"POST /v1/ask HTTP/1.1\r\n"
-                headers = {}
-                while (line := stream.readline()) != b"\r\n":
-                    header, value = line.split(b":", 1)
-                    headers[header.lower()] = value.strip()
-                body = stream.read(int(headers[b"content-length"]))
-                channel.sendall(
-                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
-                    + str(len(response)).encode() + b"\r\nConnection: close\r\n\r\n" + response,
-                )
-                return body
-        except ssl.SSLError:
+            channel = server_context.wrap_socket(server, server_side=True)
+        except (ssl.SSLError, ConnectionResetError):
+            # Windows can reset the socket before the peer receives the TLS alert.
             if server_name == "provider.example.test":
                 raise
             return None
+        with channel, channel.makefile("rb") as stream:
+            assert stream.readline() == b"POST /v1/ask HTTP/1.1\r\n"
+            headers = {}
+            while (line := stream.readline()) != b"\r\n":
+                header, value = line.split(b":", 1)
+                headers[header.lower()] = value.strip()
+            body = stream.read(int(headers[b"content-length"]))
+            channel.sendall(
+                b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                + str(len(response)).encode() + b"\r\nConnection: close\r\n\r\n" + response,
+            )
+            return body
 
     with server, client, ThreadPoolExecutor(1) as pool:
         peer = pool.submit(remote)
@@ -502,6 +504,40 @@ def test_reserved_round_survives_data_only_restore(setup, store, monkeypatch, tm
     assert restarted.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, QUESTION)).state is JobState.SUCCEEDED
     assert restarted.run(job, scope, context).state is JobState.SUCCEEDED
     assert EMAIL in restarted.result(job, scope, context, restore=True).text
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize("damage", ["rollback", "missing_mapping", "corrupt_mapping"])
+def test_completed_answer_checks_persisted_refs_even_without_restore(
+    store, local_parser, monkeypatch, tmp_path, damage,
+):
+    from privacyguard.vault import _MAPPING
+    from test_vault import change_db
+
+    authority, vault, data, _ = store
+    scope = make_scope()
+    context = enroll(authority, scope, RIGHTS)
+    snapshot = tmp_path / "before-projection.db"
+    authority.backup_data(snapshot)
+    gateway = LLMGateway(vault, ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+    sent = install_transport(monkeypatch)
+    _, job, _, _ = submit((authority, gateway, scope, context))
+    assert gateway.run(job, scope, context).state is JobState.SUCCEEDED
+    assert "[REF]" in gateway.result(job, scope, context).text
+    with pytest.raises(VaultError, match="AUTH_SCOPE_INVALID"):
+        gateway.result(job, scope, context, restore=True)
+
+    if damage == "rollback":
+        authority.restore_data_offline(snapshot)
+    elif damage == "missing_mapping":
+        change_db(data, "DELETE FROM records WHERE kind=?", (_MAPPING,))
+    else:
+        change_db(data, "UPDATE records SET payload=zeroblob(length(payload)) WHERE kind=?", (_MAPPING,))
+    restarted = LLMGateway(vault, ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+    assert restarted.status(job, scope, context).state is JobState.SUCCEEDED
+    code = "VAULT_INTEGRITY" if damage == "corrupt_mapping" else "REFERENCE_INVALID"
+    with pytest.raises(VaultError, match=code):
+        restarted.result(job, scope, context)
     assert len(sent) == 1
 
 
