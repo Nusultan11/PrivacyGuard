@@ -1,0 +1,23 @@
+# Local environments and build output
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Machine-specific configuration, credentials and runtime data
+/.codex/
+.env
+.env.*
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+/data/
+/vault/
+/backups/

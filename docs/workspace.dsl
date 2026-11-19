@@ -1,0 +1,196 @@
+workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its external boundary." {
+    !impliedRelationships false
+
+    model {
+        user = person "Authorized user" "Uploads documents, submits a question and receives results under current permissions."
+        admin = person "Policy administrator" "Manages policy versions, approved provider routes and retention."
+        provider = softwareSystem "External LLM provider" "Processes approved projections and returns untrusted structured events." {
+            tags "External"
+        }
+
+        privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
+            ui = container "Local UI" "Upload, preview, secure chat and authorized result delivery." "Streamlit"
+            core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python / FastAPI" {
+                api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "FastAPI / Pydantic"
+                jobs = component "Job orchestrator" "Durable states, leases, deadlines, idempotency and dispatch." "Python"
+                coverage = component "Ingestion and coverage" "Validates the parser result against the required document inventory." "Python"
+                detector = component "Detection engine" "Detects policy categories using KZ/RU/EN recognizers and tracks source spans." "Presidio Analyzer"
+                policy = component "Policy engine" "Evaluates profiles, versioned permissions and per-channel disclosure." "Python"
+                tokenizer = component "Tokenizer" "Creates typed references, masks and outbound projections." "Presidio Anonymizer / Python"
+                vault = component "Secure Vault access" "Creates and resolves scoped token mappings and derived secrets." "cryptography"
+                gate = component "Security Quality Gate" "Checks coverage, residual data, exact wire bytes, route and active authorization." "Python"
+                agent = component "Agent protocol adapter" "Builds outbound request bytes and validates inbound event envelopes." "Pydantic"
+                compute = component "Secure computation broker" "Authorizes finite operations and stores typed results locally." "Decimal / Python"
+                restore = component "Response validation and restoration" "Validates answer AST and resolves permitted issued references." "Python"
+                output = component "Output policy and export" "Checks current release permissions and emits safe local formats." "Python"
+            }
+            parser = container "Parser worker" "Reads one document and returns a typed IR and inventory. Runs without network or Vault access." "Sandboxed Python / PyMuPDF / OOXML / openpyxl / csv" {
+                tags "Isolated"
+            }
+            gateway = container "Provider Gateway" "Checks one-time dispatch approval and forwards exact bytes to an allowed provider." "Restricted Python / HTTPS" {
+                tags "Egress"
+            }
+            store = container "Local data store" "Encrypted blobs, mappings, ACL, budgets, audit and durable jobs." "SQLite / local filesystem" {
+                tags "Data"
+            }
+            keys = container "Local keystore" "Holds versioned cryptographic keys for the trusted core." "OS-backed keystore" {
+                tags "Data"
+            }
+        }
+
+        user -> privacy "Uses secure document processing"
+        admin -> privacy "Manages policies and provider routes"
+        privacy -> provider "Sends approved projections and accepts structured events" "HTTPS"
+
+        user -> ui "Uploads documents and views authorized results" "Local HTTPS or protected loopback"
+        ui -> user "Displays an authorized result locally"
+        user -> core "Uses the REST API" "Local HTTPS or protected loopback"
+        admin -> core "Manages policies" "Authenticated local API"
+        ui -> core "Submits commands and retrieves authorized status and results" "Authenticated local API"
+        core -> parser "Sends one input and receives IR and coverage" "Bounded local IPC"
+        core -> store "Persists encrypted inputs, IR and mappings, jobs and audit" "Local access"
+        core -> keys "Obtains versioned local keys" "OS API"
+        core -> gateway "Sends approved bytes using a one-time permit" "Authenticated local IPC"
+        gateway -> core "Returns a bounded untrusted event" "Authenticated local IPC"
+        gateway -> provider "Sends approved wire bytes" "Allowlisted HTTPS"
+        provider -> gateway "Returns a final answer or tool proposal" "HTTPS response"
+
+        ui -> api "Submits authorized commands"
+        api -> jobs "Creates or queries a scoped job"
+        api -> policy "Checks current permissions and requested purpose"
+        api -> store "Uses scoped job and ACL repositories"
+        jobs -> coverage "Requests validated extraction"
+        coverage -> parser "Requests extraction with a fixed profile"
+        coverage -> detector "Provides validated IR and source locations"
+        detector -> policy "Provides typed findings and validation flags"
+        policy -> tokenizer "Provides approved disclosure actions"
+        tokenizer -> vault "Commits references and projection together"
+        jobs -> agent "Starts a bounded provider round"
+        agent -> gate "Submits final bytes, route and policy context"
+        gate -> policy "Checks active access and egress profile"
+        gate -> gateway "Releases verified bytes using a one-time permit"
+        gateway -> agent "Returns an untrusted event from the provider"
+        gate -> jobs "Blocks the action when any required check fails"
+        agent -> compute "Proposes a typed local operation"
+        compute -> policy "Checks allowlist, scope and release rules"
+        compute -> vault "Reads scoped operands and commits a sealed result"
+        compute -> agent "Returns a result reference for a new round"
+        agent -> restore "Submits the bounded final answer AST"
+        restore -> vault "Resolves only issued and currently authorized references"
+        restore -> output "Passes the authorized local result"
+        output -> policy "Rechecks release rights and export format"
+        output -> api "Supplies final payload for authorized delivery"
+        jobs -> store "Commits transitions, leases and audit"
+        policy -> store "Reads policy versions, ACL and quota state"
+        vault -> store "Reads and writes encrypted mappings in scope"
+        vault -> keys "Uses encryption and indexing keys"
+
+        deploymentEnvironment "MVP" {
+            deploymentNode "Managed local host" "Trusted deployment boundary." "Workstation or server" {
+                deploymentNode "Local interfaces" "Authenticated user-facing environment." "Loopback or protected reverse proxy" {
+                    containerInstance ui
+                }
+                deploymentNode "No Internet access" "Trusted service account and local data boundary." "OS policy" {
+                    containerInstance core
+                    containerInstance store
+                    containerInstance keys
+                }
+                deploymentNode "Parser sandbox" "Untrusted input boundary. No network, keys or vault mount." "Restricted worker" {
+                    containerInstance parser
+                }
+                deploymentNode "Egress service account" "Only approved external destinations. Separate provider credentials." "Network allowlist" {
+                    containerInstance gateway
+                }
+            }
+            deploymentNode "External service" "Approved provider route." "Provider platform" {
+                softwareSystemInstance provider
+            }
+        }
+    }
+
+    views {
+        systemContext privacy "Context" {
+            include *
+            autoLayout lr
+        }
+        container privacy "Containers" {
+            include *
+            autoLayout lr
+        }
+        component core "CoreComponents" {
+            include *
+            autoLayout lr
+        }
+        dynamic privacy "SecureChat" {
+            user -> ui "Upload a document and submit a question"
+            ui -> core "Start an authenticated job"
+            core -> parser "Extract with a complete coverage report"
+            core -> store "Commit scoped references and a minimized projection"
+            core -> gateway "Dispatch approved bytes and one-time permit"
+            gateway -> provider "Deliver the allowed projection"
+            provider -> gateway "Return an untrusted structured answer"
+            gateway -> core "Deliver the bounded response"
+            core -> store "Read authorized values after a new access check"
+            ui -> core "Retrieve the current authorized result"
+            ui -> user "Display the restored result locally"
+            autoLayout lr
+        }
+        dynamic core "SecureComputation" {
+            agent -> compute "Propose an allowed operation over issued references"
+            compute -> policy "Check current access, operation and budget"
+            compute -> vault "Resolve operands and seal the typed local outcome"
+            compute -> agent "Return an opaque result reference"
+            agent -> gate "Validate the next-round payload before egress"
+            autoLayout lr
+        }
+        dynamic core "BlockedEgress" {
+            api -> jobs "Start an authenticated job"
+            jobs -> coverage "Check the extraction result"
+            jobs -> agent "Prepare a candidate round when coverage is known"
+            agent -> gate "Evaluate prerequisites and exact wire bytes"
+            gate -> jobs "Record BLOCKED for a missing prerequisite without issuing a permit"
+            autoLayout lr
+        }
+        deployment * "MVP" "LocalDeployment" {
+            include *
+            autoLayout lr
+        }
+
+        styles {
+            element "Person" {
+                shape Person
+                background #17325a
+                color #ffffff
+            }
+            element "Software System" {
+                background #234979
+                color #ffffff
+            }
+            element "Container" {
+                background #2c608e
+                color #ffffff
+            }
+            element "Component" {
+                background #d9e9f7
+                color #172e44
+            }
+            element "External" {
+                background #555e70
+                color #ffffff
+            }
+            element "Isolated" {
+                background #6a527b
+                color #ffffff
+            }
+            element "Egress" {
+                background #8b501b
+                color #ffffff
+            }
+            element "Data" {
+                shape Cylinder
+                background #24655f
+                color #ffffff
+            }
+        }
+    }
+}
