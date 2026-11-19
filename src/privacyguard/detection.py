@@ -1,0 +1,237 @@
+"""Local Presidio detection over the original, unmodified Segment text."""
+
+import re
+from dataclasses import dataclass, field
+
+import regex
+from presidio_analyzer import EntityRecognizer, RecognizerRegistry, RecognizerResult
+from presidio_analyzer.nlp_engine import NlpArtifacts, NoOpNlpEngine
+
+from .detection_rules import BASE_RULES, LANGUAGES, Rule, Validation
+from .segments import Segment
+
+
+__all__ = ["DetectionError", "Detector", "Evidence", "Finding", "Rule", "Validation"]
+
+
+class DetectionError(RuntimeError):
+    """A stable error code with no input text or underlying exception details."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True, slots=True)
+class Evidence:
+    entity_type: str
+    start: int
+    end: int
+    rule_id: str
+    score: float
+    validation: Validation
+    priority: int
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """A protected span; the primary rule's original span is in evidence[0]."""
+
+    segment_id: str = field(repr=False)
+    start: int
+    end: int
+    evidence: tuple[Evidence, ...]
+    requires_mask: bool
+    source: str = field(default="presidio", init=False)
+
+    @property
+    def entity_type(self) -> str:
+        return self.evidence[0].entity_type
+
+    @property
+    def rule_id(self) -> str:
+        return self.evidence[0].rule_id
+
+    @property
+    def score(self) -> float:
+        return self.evidence[0].score
+
+    @property
+    def validation(self) -> Validation:
+        return self.evidence[0].validation
+
+
+class _RuleRecognizer(EntityRecognizer):
+    """Presidio adapter with a timeout that propagates instead of dropping matches."""
+
+    def __init__(self, rule: Rule, language: str, pattern: regex.Pattern) -> None:
+        self.rule = rule
+        self.pattern = pattern
+        super().__init__(
+            supported_entities=[rule.entity_type],
+            supported_language=language,
+            name=rule.rule_id,
+        )
+
+    def load(self) -> None:
+        """Rules are compiled during detector initialization."""
+
+    def analyze(
+        self, text: str, entities: list[str], nlp_artifacts: NlpArtifacts | None = None
+    ) -> list[RecognizerResult]:
+        if self.rule.entity_type not in entities:
+            return []
+        results = []
+        value_group = "value" if "value" in self.pattern.groupindex else 0
+        for match in self.pattern.finditer(text, overlapped=True, timeout=2):
+            start, end = match.span(value_group)
+            results.append(RecognizerResult(self.rule.entity_type, start, end, self.rule.score))
+        return results
+
+    def to_evidence(self, result: RecognizerResult, segment: Segment) -> Evidence:
+        if result.entity_type != self.rule.entity_type or result.score != self.rule.score:
+            raise ValueError
+        validation = Validation.FORMAT_ONLY
+        if (
+            type(result.start) is not int
+            or type(result.end) is not int
+            or not 0 <= result.start < result.end <= len(segment.text)
+        ):
+            raise ValueError
+        if self.rule.checksum is not None:
+            valid = self.rule.checksum(segment.read_span(result.start, result.end))
+            if type(valid) is not bool:
+                raise ValueError
+            validation = Validation.CHECKSUM_VALID if valid else Validation.CHECKSUM_INVALID
+        return Evidence(
+            result.entity_type, result.start, result.end, self.rule.rule_id,
+            result.score, validation, self.rule.priority,
+        )
+
+
+def _compile_rule(rule: Rule) -> regex.Pattern:
+    if (
+        not isinstance(rule, Rule)
+        or type(rule.rule_id) is not str
+        or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}", rule.rule_id)
+        or type(rule.entity_type) is not str
+        or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", rule.entity_type)
+        or type(rule.pattern) is not str
+        or not rule.pattern
+        or type(rule.score) not in (int, float)
+        or not 0 < rule.score <= 1
+        or type(rule.priority) is not int
+        or type(rule.languages) is not tuple
+        or not rule.languages
+        or any(type(lang) is not str or lang not in LANGUAGES for lang in rule.languages)
+        or len(set(rule.languages)) != len(rule.languages)
+        or (rule.checksum is not None and not callable(rule.checksum))
+    ):
+        raise ValueError
+    pattern = regex.compile(rule.pattern, regex.IGNORECASE | regex.VERSION0)
+    match = pattern.match("", timeout=2)
+    if match is not None:
+        raise ValueError
+    return pattern
+
+
+_VALIDATION_RANK = {
+    Validation.CHECKSUM_VALID: 2,
+    Validation.FORMAT_ONLY: 1,
+    Validation.CHECKSUM_INVALID: 0,
+}
+
+
+def _precedence(item: Evidence) -> tuple[int, int, int, str, int, int]:
+    return (
+        -item.priority, -_VALIDATION_RANK[item.validation], item.start - item.end,
+        item.rule_id, item.start, item.end,
+    )
+
+
+def _resolve(segment_id: str, candidates: list[Evidence]) -> tuple[Finding, ...]:
+    """Sweep connected overlaps, preserving every contributor and the full union."""
+    findings = []
+    group: list[Evidence] = []
+    group_end = 0
+    for candidate in sorted(set(candidates), key=lambda item: (item.start, item.end, item.rule_id)):
+        if group and candidate.start >= group_end:
+            findings.append(_resolve_group(segment_id, group, group_end))
+            group = []
+        group_end = max(group_end, candidate.end)
+        group.append(candidate)
+    if group:
+        findings.append(_resolve_group(segment_id, group, group_end))
+    return tuple(findings)
+
+
+def _resolve_group(segment_id: str, group: list[Evidence], end: int) -> Finding:
+    start = group[0].start
+    evidence = tuple(sorted(group, key=_precedence))
+    winner = evidence[0]
+    requires_mask = (
+        (winner.start, winner.end) != (start, end)
+        or any(item.entity_type != winner.entity_type for item in evidence)
+    )
+    return Finding(segment_id, start, end, evidence, requires_mask)
+
+
+class Detector:
+    """Run an immutable set of local rules; a failed scan returns no partial result."""
+
+    def __init__(self, *, extra_rules: tuple[Rule, ...] = ()) -> None:
+        try:
+            if type(extra_rules) is not tuple:
+                raise ValueError
+            languages = list(LANGUAGES)
+            self._nlp = NoOpNlpEngine(
+                models=[{"lang_code": lang, "model_name": ""} for lang in languages]
+            )
+            self._nlp.load()
+            registry = RecognizerRegistry(supported_languages=languages)
+            rule_ids: set[str] = set()
+            for rule in BASE_RULES + extra_rules:
+                pattern = _compile_rule(rule)
+                if rule.rule_id in rule_ids:
+                    raise ValueError
+                rule_ids.add(rule.rule_id)
+                for language in rule.languages:
+                    registry.add_recognizer(_RuleRecognizer(rule, language, pattern))
+            registry.validate_nlp_engine_compatibility(self._nlp)
+            self._registry = registry
+            return
+        except Exception:
+            # Leave the handler before raising so even __context__ omits input details.
+            pass
+        raise DetectionError("DETECTION_CONFIG_INVALID")
+
+    def detect(self, segment: Segment, *, language: str = "mixed") -> tuple[Finding, ...]:
+        if not isinstance(segment, Segment):
+            raise DetectionError("DETECTION_SEGMENT_INVALID")
+        if type(language) is not str or language not in (*LANGUAGES, "mixed"):
+            raise DetectionError("DETECTION_LANGUAGE_UNSUPPORTED")
+        if not segment.text:
+            return ()
+        languages = LANGUAGES if language == "mixed" else (language,)
+        try:
+            return self._detect(segment, languages)
+        except TimeoutError:
+            code = "DETECTION_TIMEOUT"
+        except Exception:
+            code = "COVERAGE_INCOMPLETE"
+        raise DetectionError(code)
+
+    def _detect(self, segment: Segment, languages: tuple[str, ...]) -> tuple[Finding, ...]:
+        candidates = []
+        executed: set[str] = set()
+        for language in languages:
+            artifacts = self._nlp.process_text(segment.text, language)
+            # Presidio's high-level analyzer deduplicates raw spans before callers
+            # can enforce protection precedence, so use its registry directly.
+            for recognizer in self._registry.get_recognizers(language=language, all_fields=True):
+                if recognizer.name in executed:
+                    continue
+                results = recognizer.analyze(segment.text, recognizer.supported_entities, artifacts)
+                candidates.extend(recognizer.to_evidence(item, segment) for item in results)
+                executed.add(recognizer.name)
+        return _resolve(segment.segment_id, candidates)
