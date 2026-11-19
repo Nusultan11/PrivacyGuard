@@ -1,0 +1,71 @@
+{
+  "input_bytes": 20639638,
+  "outcomes": {
+    "processed": 100000
+  },
+  "unprocessed": 0,
+  "accepted": 100000,
+  "rejected": 0,
+  "stop_code": null,
+  "batch_complete": true,
+  "partition": 1000,
+  "scenario": "pdf",
+  "records": 100000,
+  "batch": true,
+  "parallel": 1,
+  "timeout_seconds": 1200,
+  "parser": "docker",
+  "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+  "provider_image": null,
+  "wall_seconds": 308.91695699999946,
+  "process_cpu_seconds": 150.609375,
+  "processed_records_per_second": 323.71159217394523,
+  "rejection_rate": 0.0,
+  "process_io": {
+    "read_count": 145324,
+    "write_count": 26806,
+    "read_bytes": 628228770,
+    "write_bytes": 120976833,
+    "other_count": 160784,
+    "other_bytes": 8175588
+  },
+  "sampled_host_peak_rss_bytes": 181678080,
+  "sampled_workspace_peak_bytes": 59622931,
+  "sampled_auxiliary_peak_bytes": 337860,
+  "sampling_interval_seconds": 0.02,
+  "phases": {
+    "batch_partition": {
+      "samples": 100,
+      "seconds": 232.58928689998902,
+      "records_per_second": 429.9424162343254,
+      "p50_seconds": 2.225016399999731,
+      "p95_seconds": 2.657320099999197,
+      "thread_cpu_seconds": 66.046875
+    },
+    "batch_restore": {
+      "samples": 100,
+      "seconds": 8.831096800004161,
+      "records_per_second": 11323.62177254731,
+      "p50_seconds": 0.06228209999972023,
+      "p95_seconds": 0.1783437000012782,
+      "thread_cpu_seconds": 8.71875
+    }
+  },
+  "run_failure": null,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.13 (main, Jul 23 2026, 14:44:57) [MSC v.1944 64 bit (AMD64)]",
+    "sqlite": "3.53.1",
+    "logical_cpus": 16,
+    "ram_bytes": 16541597696,
+    "dependencies": {
+      "presidio-analyzer": "2.2.366",
+      "cryptography": "50.0.2",
+      "regex": "2026.11.19",
+      "psutil": "7.2.2",
+      "defusedxml": "0.7.1",
+      "pymupdf-lite": "2.1"
+    }
+  }
+}

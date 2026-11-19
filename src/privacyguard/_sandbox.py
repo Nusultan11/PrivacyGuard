@@ -41,10 +41,12 @@ def _docker() -> tuple[list[str], dict[str, str]]:
         names = ("HOME",)
     else:
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-    executable = shutil.which("docker")
-    if not executable or not Path(executable).is_absolute():
-        raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-    return [executable, "--host", host], {name: os.environ[name] for name in names if name in os.environ}
+    executable = "docker.exe" if os.name == "nt" else "docker"
+    for entry in os.get_exec_path():
+        directory = Path(entry)
+        if directory.is_absolute() and (resolved := shutil.which(str(directory / executable))):
+            return [resolved, "--host", host], {name: os.environ[name] for name in names if name in os.environ}
+    raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
 
 
 def _control(command: list[str], env: dict[str, str], *args: str) -> bytes:
@@ -104,6 +106,7 @@ def _exchange(
     if deadline is None:
         deadline = start + WALL_SECONDS + 3
     messages: queue.Queue = queue.Queue()
+    sent: queue.Queue[bool] = queue.Queue(maxsize=1)
     process = subprocess.Popen(
         [*command, "container", "start", "--attach", "--interactive", ident], env=env,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -122,7 +125,9 @@ def _exchange(
                 process.stdin.write(header)
                 process.stdin.write(blob)
         except OSError:
-            messages.put(None)
+            sent.put(False)
+        else:
+            sent.put(True)
 
     receiver = threading.Thread(target=receive, daemon=True)
     sender = threading.Thread(target=send, daemon=True)
@@ -143,7 +148,7 @@ def _exchange(
         if len(payload) > output_limit:
             raise IngestionError(Issue.RESOURCE_LIMIT)
         process.wait(timeout=max(0, deadline - time.monotonic()))
-        if process.returncode or not payload:
+        if process.returncode or not payload or not sent.get(timeout=max(0, deadline - time.monotonic())):
             raise IngestionError(Issue.PARSER_FAILED)
         return payload
     except (queue.Empty, subprocess.TimeoutExpired):

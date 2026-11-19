@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from decimal import Decimal
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from io import BytesIO
 from math import ceil
 from pathlib import Path
@@ -45,6 +45,15 @@ DUMMY_IMAGE = "sha256:" + "1" * 64
 PARTITION = {"pdf": 100, "docx": 2000, "xlsx": 5000, "csv": 5000, "gateway": 250}
 RIGHTS = Permission.TOKENIZE | Permission.RESTORE | Permission.COMPUTE | Permission.EGRESS
 QUESTION = "Summarize the document"
+
+
+def dependency_versions(*names: str) -> dict[str, str]:
+    versions = {name: version(name) for name in names}
+    try:
+        versions["pymupdf-lite"] = version("pymupdf-lite")
+    except PackageNotFoundError:
+        versions["PyMuPDF"] = version("PyMuPDF")
+    return versions
 
 
 def email(index):
@@ -383,6 +392,7 @@ def main():
     if (args.scenario == "gateway" and args.parser_image and not args.provider_image
             or args.provider_image and not args.parser_image):
         parser.error("Isolated gateway scenario requires both image IDs")
+    dependencies = dependency_versions("presidio-analyzer", "cryptography", "regex", "psutil", "defusedxml")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pg-stage8-") as name:
         directory = Path(name)
@@ -431,8 +441,7 @@ def main():
             environment=dict(os=platform.platform(), cpu=platform.processor(), python=sys.version,
                              sqlite=sqlite3.sqlite_version,
                              logical_cpus=os.cpu_count(), ram_bytes=psutil.virtual_memory().total,
-                             dependencies={p: version(p) for p in ("presidio-analyzer", "cryptography",
-                                                                   "regex", "psutil", "PyMuPDF", "defusedxml")}),
+                             dependencies=dependencies),
         )
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if failure is not None:

@@ -2,11 +2,15 @@
 
 Локальный шлюз для обработки конфиденциальных документов и безопасного взаимодействия с моделью. Текущая версия извлекает PDF, DOCX, XLSX и CSV, применяет детекцию KK/RU/EN, защищает чувствительные значения с помощью локального Vault и выполняет локальные вычисления над зарегистрированными наборами. Статус модулей и результаты проверок ведутся в [STATE](docs/STATE.md).
 
-Профиль выпуска 0.9.0 — доверенная локальная учётная запись Windows, частный каталог Vault, Linux Docker и изолированный mock. Обработка поддерживает документные профили с полным подтверждённым покрытием. Обнаружение в произвольном тексте имеет измеренные пропуски. Реальный HTTPS закрыт. Результаты и границы профиля приведены в [отчёте приёмки](docs/stage9-acceptance.md).
+Профиль выпуска 0.10.0 — доверенная локальная учётная запись Windows, частный каталог Vault, Linux Docker и изолированный mock. Обработка поддерживает документные профили с полным подтверждённым покрытием. Реальные облачные маршруты для документов закрыты. [Финальная приёмка](docs/release-acceptance.md)
 
 ## Локальный чат
 
 `privacyguard-chat` принимает PDF, DOCX, XLSX или CSV, показывает статус и выдаёт проверенный ответ mock-провайдера. Консоль прекращает ввод вопроса при недоступности режима без эха. С `--restore` значения выданных ссылок восстанавливаются локально при живом праве `RESTORE`. Для запуска нужны приватный каталог Vault и ID локальных Docker-образов парсера и mock. Локальное API проверяет ссылки при выдаче в обоих режимах, включая чтение после перезапуска. [Запуск, формат профиля и контракты](docs/stage7-gateway.md)
+
+## Claude Code и Codex
+
+Обе платформы используют поставляемый skill для подготовки публичного плана. Команда `privacyguard-chat --agent-plan` принимает план в отдельной доверенной консоли, где оператор подтверждает локальную сводку или точное суммирование. У облачного сеанса нет API к PrivacyGuard. [Установка skill, пример и границы доступа](docs/agent-integration.md)
 
 ## Установка и тесты
 
@@ -14,7 +18,7 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e '.[test]'
+.\.venv\Scripts\python.exe -m pip install -c evaluation/release-requirements.txt -e '.[test]'
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -75,8 +79,8 @@ print(decision.action)  # TOKENIZE
 Соберите worker и получите ID образа в PowerShell. Для Linux Engine требуются cgroup v2 и локальный endpoint.
 
 ```powershell
-docker build --pull=false --tag privacyguard-parser:0.9.0 --file containers/parser.Dockerfile .
-$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:0.9.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-parser:0.10.0 --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:0.10.0 --format '{{.Id}}'
 ```
 
 ```python

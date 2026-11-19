@@ -4,12 +4,15 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
     model {
         user = person "Authorized user" "Uploads documents, submits a question and receives results under current permissions."
         admin = person "Policy administrator" "Manages policy versions, approved provider routes and retention."
+        planner = softwareSystem "Claude Code or Codex" "Authors a public operation plan. Has no direct interface to the trusted Core." {
+            tags "External"
+        }
         provider = softwareSystem "External LLM provider" "Processes approved projections and returns untrusted structured events." {
             tags "External"
         }
 
         privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
-            ui = container "Local UI" "Document upload, hidden question entry, status and authorized local result." "Python CLI / Windows session"
+            ui = container "Local UI" "Document upload, hidden question or plan entry, status and authorized local result." "Python CLI / Windows session"
             core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
                 api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
                 batch = component "Local batch" "Consumes one scoped document partition at a time and emits reconciled local receipts." "Python / iterable manifest"
@@ -40,8 +43,10 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         }
 
         user -> privacy "Uses secure document processing"
+        user -> planner "Requests a public operation"
+        planner -> user "Returns an untrusted summary or sum plan for manual confirmation" "Static JSON"
         admin -> privacy "Manages policies and provider routes"
-        privacy -> provider "Planned exchange for a qualified route. Disabled in 0.9.0." "HTTPS"
+        privacy -> provider "Planned exchange for a qualified route. Disabled in 0.10.0." "HTTPS"
 
         user -> ui "Uploads documents and views authorized results" "Authenticated local OS session"
         ui -> user "Displays an authorized result locally"
@@ -52,7 +57,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         core -> keys "Obtains versioned local keys" "OS API"
         core -> gateway "Sends approved bytes using a one-time permit" "Dedicated bounded stdio"
         gateway -> core "Returns a bounded untrusted event" "Dedicated bounded stdio"
-        gateway -> provider "Approved wire bytes for a qualified route. Disabled in 0.9.0." "Allowlisted HTTPS"
+        gateway -> provider "Approved wire bytes for a qualified route. Disabled in 0.10.0." "Allowlisted HTTPS"
         provider -> gateway "Potential final answer or tool proposal after qualification" "HTTPS response"
 
         ui -> api "Submits authorized commands"
@@ -114,6 +119,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
     views {
         systemContext privacy "Context" {
             include *
+            include planner
             autoLayout lr
         }
         container privacy "Containers" {

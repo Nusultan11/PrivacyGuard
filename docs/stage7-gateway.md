@@ -5,9 +5,9 @@
 Используйте доверенную учётную запись Windows и заранее созданный каталог Vault с ACL только для этой учётной записи и доверенных администраторов. Консоль работает в интерактивном сеансе ОС. При первом запуске она создаёт Vault, при следующих проверяет и открывает его. Она создаёт короткоживущий Scope на одну загрузку и отзывает его при выходе. Вопрос вводится без эха. Избегайте перенаправления вывода при восстановлении значений.
 
 ```powershell
-docker build --pull=false --tag privacyguard-provider:0.9.0 --file containers/provider.Dockerfile .
-$provider = docker image inspect privacyguard-provider:0.9.0 --format '{{.Id}}'
-$parser = docker image inspect privacyguard-parser:0.5.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-provider:0.10.0 --file containers/provider.Dockerfile .
+$provider = docker image inspect privacyguard-provider:0.10.0 --format '{{.Id}}'
+$parser = docker image inspect privacyguard-parser:0.10.0 --format '{{.Id}}'
 privacyguard-chat .\document.csv --format csv --vault $privateVault --parser-image $parser --provider-image $provider
 ```
 

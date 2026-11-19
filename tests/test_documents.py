@@ -288,6 +288,39 @@ def test_ipc_handles_worker_failure_timeout_and_output_limit(tmp_path, monkeypat
     assert raised.value.code is issue
 
 
+def test_ipc_requires_complete_stdin_write_before_accepting_reply(tmp_path):
+    from privacyguard import _sandbox
+
+    script = tmp_path / "worker.py"
+    script.write_text(
+        "import sys\n"
+        f"sys.stdout.buffer.write({_sandbox.READY!r} + b'reply')\n"
+        "sys.stdout.buffer.flush()\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(IngestionError) as raised:
+        _sandbox._exchange([sys.executable, str(script)], os.environ.copy(), "fixture", b"", b"x" * (2**20))
+    assert raised.value.code is Issue.PARSER_FAILED
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows executable lookup")
+def test_docker_lookup_uses_only_absolute_path_entries(monkeypatch):
+    from privacyguard import _sandbox
+
+    trusted = r"C:\trusted-bin\docker.exe"
+    choices = []
+
+    def locate(path):
+        choices.append(path)
+        return path if path == trusted else None
+
+    monkeypatch.setattr(_sandbox.os, "get_exec_path", lambda: ["", ".", "relative", r"C:\trusted-bin"])
+    monkeypatch.setattr(_sandbox.shutil, "which", locate)
+    command, _ = _sandbox._docker()
+    assert choices == [trusted]
+    assert command[0] == trusted
+
+
 @pytest.fixture
 def sandbox():
     config = os.environ.get("PRIVACYGUARD_TEST_IMAGE")
@@ -308,11 +341,20 @@ def test_real_sandbox_all_formats(sandbox, request, format):
     assert any("contact@example.test" in element.segment.text for element in ir.elements)
 
 
-def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes, pdf_bytes):
-    from privacyguard._sandbox import _control, _docker
+def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes, pdf_bytes, monkeypatch):
+    from uuid import uuid4
 
-    command, env = _docker()
-    before = _control(command, env, "ps", "-a", "--filter", "name=privacyguard-parser-", "--format", "{{.ID}}")
+    from privacyguard import _sandbox
+
+    names = set()
+
+    def tracked_uuid():
+        ident = uuid4()
+        names.add(f"privacyguard-worker-{ident.hex}")
+        return ident
+
+    monkeypatch.setattr(_sandbox, "uuid4", tracked_uuid)
+    command, env = _sandbox._docker()
     invalid = ParserSandbox("sha256:" + "f" * 64)
     with pytest.raises(IngestionError, match="SANDBOX_UNAVAILABLE"):
         ingest_document(b"contact@example.test", "csv", sandbox=invalid, delimiter=",")
@@ -326,8 +368,10 @@ def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes
     partial = ingest_document(xlsx_bytes(cell='<c r="H2"><f>1+2</f><v>9</v></c>'), "xlsx", sandbox=sandbox)
     assert not partial.complete
     assert any(code is Issue.FORMULA_UNVERIFIED for _, code in partial.coverage.unsupported)
-    after = _control(command, env, "ps", "-a", "--filter", "name=privacyguard-parser-", "--format", "{{.ID}}")
-    assert before == after
+    remaining = _sandbox._control(
+        command, env, "ps", "-a", "--filter", "name=privacyguard-worker-", "--format", "{{.Names}}",
+    ).decode("ascii").splitlines()
+    assert names and names.isdisjoint(remaining)
 
 
 def test_real_worker_refuses_unverified_runtime_without_reading_input(sandbox):

@@ -8,7 +8,6 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
-from importlib.metadata import version
 from io import StringIO
 from math import sqrt
 from pathlib import Path
@@ -21,7 +20,7 @@ from privacyguard.document_ir import DocumentFormat, IngestionError
 from privacyguard.ingestion import ParserSandbox, ingest_document
 from privacyguard.segments import Segment
 
-from run_stage8 import R, S, W, package, relationships
+from run_stage8 import R, S, W, dependency_versions, package, relationships
 
 
 CORPUS = Path(__file__).with_name("stage9-corpus.tsv")
@@ -227,6 +226,7 @@ def main():
     parser.add_argument("--pdf-font", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    dependencies = dependency_versions("presidio-analyzer", "regex", "phonenumbers")
     cases = corpus()
     detector, sandbox = Detector(), ParserSandbox(args.parser_image)
     documents, results, text_control = [], {}, {}
@@ -265,7 +265,7 @@ def main():
     report = {
         "corpus_sha256": CORPUS_SHA256, "pdf_font_sha256": sha256(args.pdf_font.read_bytes()).hexdigest(),
         "parser_image": args.parser_image, "python": platform.python_version(), "platform": platform.platform(),
-        "dependencies": {name: version(name) for name in ("presidio-analyzer", "PyMuPDF", "regex", "phonenumbers")},
+        "dependencies": dependencies,
         "cases_by_language": {language: len(group) for language, group in cases.items()},
         "documents": documents, "scores": scores,
     }
