@@ -16,8 +16,8 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 coverage = component "Ingestion and coverage" "Validates the parser result against the required document inventory." "Python"
                 detector = component "Detection engine" "Detects policy categories using KZ/RU/EN recognizers and tracks source spans." "Presidio Analyzer"
                 policy = component "Policy engine" "Evaluates profiles, versioned permissions and per-channel disclosure." "Python"
-                tokenizer = component "Tokenizer" "Creates typed references, masks and outbound projections." "Presidio Anonymizer / Python"
-                vault = component "Secure Vault access" "Creates and resolves scoped token mappings and derived secrets." "cryptography"
+                tokenizer = component "Tokenizer" "Creates typed fragments in local projections from verified document decisions." "Python"
+                vault = component "Secure Vault access" "Commits and resolves issued mappings using live scope, ACL and expiry." "SQLite / cryptography"
                 gate = component "Security Quality Gate" "Checks coverage, residual data, exact wire bytes, route and active authorization." "Python"
                 agent = component "Agent protocol adapter" "Builds outbound request bytes and validates inbound event envelopes." "Pydantic"
                 compute = component "Secure computation broker" "Authorizes finite operations and stores typed results locally." "Decimal / Python"
@@ -30,10 +30,10 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
             gateway = container "Provider Gateway" "Checks one-time dispatch approval and forwards exact bytes to an allowed provider." "Restricted Python / HTTPS" {
                 tags "Egress"
             }
-            store = container "Local data store" "Encrypted blobs, mappings, ACL, budgets, audit and durable jobs." "SQLite / local filesystem" {
+            store = container "Local data store" "Encrypted data and an independent live authority database for ACL and deletion state." "SQLite / local filesystem" {
                 tags "Data"
             }
-            keys = container "Local keystore" "Holds versioned cryptographic keys for the trusted core." "OS-backed keystore" {
+            keys = container "Local keystore" "Holds versioned cryptographic keys for the trusted core." "Windows DPAPI / KeyStore" {
                 tags "Data"
             }
         }

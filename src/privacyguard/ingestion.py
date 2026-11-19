@@ -10,7 +10,7 @@ from ._sandbox import ParserSandbox, parse_isolated
 from .detection import DetectionContext, DetectionError
 from .detection_rules import LANGUAGES
 from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, IngestionError, Issue, Path, decode_ir
-from .policies import Action, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile
+from .policies import Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile
 
 
 __all__ = ["DocumentAnalysis", "ParserSandbox", "analyze_document", "ingest_document"]
@@ -67,6 +67,8 @@ class DocumentAnalysis:
     action: Action
     reasons: tuple[str, ...]
     external_action: Action = field(default=Action.BLOCK, init=False)
+    _verified: bool = field(default=False, init=False, repr=False, compare=False)
+    profile: Profile | None = field(default=None, init=False)
 
 
 def analyze_document(
@@ -74,6 +76,9 @@ def analyze_document(
     profile: Profile | str = Profile.STRICT, language: str = "mixed",
     trusted_fields: Mapping[Path, DetectionContext] | None = None,
     engine: PolicyEngine | None = None,
+    category_rules: tuple[CategoryRule, ...] = (),
+    required_categories: frozenset[str] = frozenset(),
+    required_rules: frozenset[str] = frozenset(),
 ) -> DocumentAnalysis:
     """Apply local policy. Context labels come from an approved schema keyed by Locator.path."""
     if access_granted is not True:
@@ -95,7 +100,10 @@ def analyze_document(
         policy = engine if engine is not None else PolicyEngine()
     except DetectionError as error:
         return DocumentAnalysis(document, (), Action.BLOCK, (error.code,))
-    context = PolicyContext(channel=Channel.LOCAL, access_granted=True, coverage_complete=document.complete)
+    context = PolicyContext(
+        channel=Channel.LOCAL, access_granted=True, coverage_complete=document.complete,
+        category_rules=category_rules, required_categories=required_categories, required_rules=required_rules,
+    )
     decisions = tuple(
         (element.locator.path, policy.evaluate(
             element.segment, profile=profile, context=context, language=language,
@@ -105,8 +113,13 @@ def analyze_document(
     )
     if not document.complete:
         return DocumentAnalysis(document, decisions, Action.BLOCK, ("COVERAGE_INCOMPLETE",))
-    for action in (Action.BLOCK, Action.MASK, Action.TOKENIZE):
-        reasons = {reason for _, decision in decisions if decision.action is action for reason in decision.reasons}
-        if reasons:
-            return DocumentAnalysis(document, decisions, action, tuple(sorted(reasons)))
-    return DocumentAnalysis(document, decisions, Action.ALLOW, ("LOCAL_ACCESS",))
+    present = {decision.action for _, decision in decisions}
+    action = next((candidate for candidate in (Action.BLOCK, Action.MASK, Action.TOKENIZE)
+                   if candidate in present), Action.ALLOW)
+    reasons = {reason for _, decision in decisions if decision.action is action for reason in decision.reasons}
+    summary = tuple(sorted(reasons)) if action is not Action.ALLOW else ("LOCAL_ACCESS",)
+    result = DocumentAnalysis(document, decisions, action, summary)
+    if action is not Action.BLOCK:
+        object.__setattr__(result, "_verified", True)
+        object.__setattr__(result, "profile", Profile(profile))
+    return result

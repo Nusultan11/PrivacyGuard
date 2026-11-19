@@ -15,6 +15,7 @@ dist/
 .env.*
 *.pem
 *.key
+*.dpapi
 *.db
 *.db-*
 *.sqlite*

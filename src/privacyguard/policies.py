@@ -11,6 +11,9 @@ from .segments import Segment
 from .validation import Validation
 
 
+POLICY_VERSION = "stage3.v1"
+
+
 class Action(StrEnum):
     ALLOW = "ALLOW"
     TOKENIZE = "TOKENIZE"
@@ -64,7 +67,7 @@ class PolicyDecision:
     channel: Channel | None = None
     report: DetectionReport | None = None
     spans: tuple[SpanDecision, ...] = ()
-    policy_version: str = "stage3.v1"
+    policy_version: str = POLICY_VERSION
 
 
 _RANK = {action: rank for rank, action in enumerate(Action)}

@@ -1,6 +1,6 @@
 # PrivacyGuard AI
 
-Ядро будущего локального шлюза между конфиденциальными документами и внешними ИИ-агентами. Текущая версия предоставляет Python-контракт `Segment`, локальный детектор KK/RU/EN и решения политик защиты. Статус модулей и результаты проверок ведутся в [STATE](docs/STATE.md).
+Ядро будущего локального шлюза между конфиденциальными документами и внешними ИИ-агентами. Текущая версия извлекает PDF, DOCX, XLSX и CSV, применяет детекцию KK/RU/EN и защищает чувствительные значения с помощью локального Vault. Статус модулей и результаты проверок ведутся в [STATE](docs/STATE.md).
 
 ## Установка и тесты
 
@@ -60,7 +60,7 @@ decision = PolicyEngine().evaluate(
 print(decision.action)  # TOKENIZE
 ```
 
-Профили `strict`, `financial_analysis`, `basic_pii` возвращают общий результат и решения по каждому диапазону. Причины кодированы, исходные значения исключены из результатов. `TOKENIZE` планирует замену для будущего Vault. Условия `ALLOW` и смысл отчёта покрытия описаны в [политиках](docs/policies.md).
+Профили `strict`, `financial_analysis`, `basic_pii` возвращают общий результат и решения по каждому диапазону. Причины кодированы, исходные значения исключены из решений. `TOKENIZE` планирует замену через локальный Vault. Условия `ALLOW` и смысл отчёта покрытия описаны в [политиках](docs/policies.md).
 
 После установки запустите `.\.venv\Scripts\python.exe evaluation/run_stage3.py` из корня. [Отчёт](docs/stage3-evaluation.md) содержит точные метрики по категориям и языкам на зафиксированной синтетической выборке.
 
@@ -69,8 +69,8 @@ print(decision.action)  # TOKENIZE
 Соберите worker и получите ID образа в PowerShell. Для Linux Engine требуются cgroup v2 и локальный endpoint.
 
 ```powershell
-docker build --pull=false --tag privacyguard-parser:0.4.0 --file containers/parser.Dockerfile .
-$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:0.4.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-parser:0.5.0 --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:0.5.0 --format '{{.Id}}'
 ```
 
 ```python
@@ -87,6 +87,34 @@ print(document.complete, analysis.action, analysis.external_action)  # True MASK
 ```
 
 Для интеграционных тестов укажите этот ID в `PRIVACYGUARD_TEST_IMAGE` и запустите pytest. Без ID запускаются тесты извлечения на синтетике и тесты IPC. [Профиль, ограничения и контракт этапа 4](docs/stage4-documents.md).
+
+## Псевдонимизация и восстановление
+
+Доверенный локальный Core регистрирует Scope и права через `VaultAuthority`, передаёт анализ документа в `Vault.tokenize` и выдаёт восстановленные значения через `restore_document` или `restore_fragments`. Следующий пример использует Windows DPAPI. Каталоги должны быть подготовлены для сервисной учётной записи Core, файлы базы при первом запуске отсутствуют.
+
+```python
+from pathlib import Path
+from time import time
+
+from privacyguard.vault import Permission, Scope, TrustedContext, Vault, VaultAuthority
+from privacyguard.vault_keys import WindowsKeyStore
+
+root = Path(r"C:\ProgramData\PrivacyGuard\core")
+keys = WindowsKeyStore(root / "keys")
+paths = (root / "authority.db", root / "values.db", keys)
+authority = VaultAuthority(*paths)
+authority.initialize()  # Однократное создание экземпляра.
+
+scope = Scope("tenant", "owner", "session", document.document_id, document.document_version)
+epoch = authority.enroll(scope, Permission.TOKENIZE | Permission.RESTORE, expires_at=int(time()) + 900)
+context = TrustedContext("tenant", "owner", "session", epoch)
+vault = Vault(*paths)
+plan = analyze_document(document, access_granted=True, profile="financial_analysis")
+projection = vault.tokenize(scope, context, plan)
+restored = vault.restore_document(scope, context, projection.projection_id)
+```
+
+[Контракты Vault, ротация ключей и восстановление снимков](docs/stage5-vault.md).
 
 - [Архитектура](docs/ARCHITECTURE.md) и [C4-модель](docs/workspace.dsl).
 - [Дорожная карта](docs/ROADMAP.md) и [журнал состояния](docs/STATE.md).
