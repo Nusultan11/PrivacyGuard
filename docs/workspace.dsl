@@ -24,7 +24,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 restore = component "Response validation and restoration" "Validates answer AST and resolves permitted issued references." "Python"
                 output = component "Output policy and export" "Checks current release permissions and emits safe local formats." "Python"
             }
-            parser = container "Parser worker" "Reads one document and returns a typed IR and inventory. Runs without network or Vault access." "Sandboxed Python / PyMuPDF / OOXML / openpyxl / csv" {
+            parser = container "Parser worker" "Reads one document over stdio and returns typed values and inventory after verifying kernel isolation." "Linux Docker / seccomp / Python / PyMuPDF / OOXML" {
                 tags "Isolated"
             }
             gateway = container "Provider Gateway" "Checks one-time dispatch approval and forwards exact bytes to an allowed provider." "Restricted Python / HTTPS" {

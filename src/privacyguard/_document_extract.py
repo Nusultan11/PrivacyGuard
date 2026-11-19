@@ -1,0 +1,37 @@
+"""Internal bounded extraction inventory builder."""
+
+from .document_ir import MAX_ITEMS, MAX_VALUE, IngestionError, Issue, Path, ValueKind
+
+
+class Inventory:
+    def __init__(self) -> None:
+        self.items: dict[Path, str] = {}
+        self.done: list[Path] = []
+        self.issues: list[tuple[Path, Issue]] = []
+        self.records: list[tuple] = []
+        self.add(("document",), "document")
+
+    def add(self, path: Path, kind: str, issue: Issue | None = None) -> None:
+        if len(self.items) >= MAX_ITEMS or len(path) > 24:
+            raise IngestionError(Issue.RESOURCE_LIMIT)
+        if path in self.items:
+            raise IngestionError(Issue.FORMAT_INVALID)
+        self.items[path] = kind
+        if issue is None:
+            self.done.append(path)
+        else:
+            self.issues.append((path, issue))
+
+    def value(
+        self, path: Path, text: str, kind: ValueKind = ValueKind.TEXT, *,
+        lexical: str | None = None, bbox: tuple | None = None,
+        source_range: tuple | None = None, fragments: tuple = (), hidden: bool = False,
+        issue: Issue | None = None,
+    ) -> None:
+        if len(text) > MAX_VALUE or (lexical is not None and len(lexical) > MAX_VALUE):
+            raise IngestionError(Issue.RESOURCE_LIMIT)
+        self.add(path, "value", issue)
+        self.records.append((path, kind, text, lexical, bbox, source_range, fragments, hidden))
+
+    def wire(self) -> tuple:
+        return tuple(self.items.items()), self.done, self.issues, self.records

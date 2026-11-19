@@ -66,6 +66,28 @@ print(decision.action)  # TOKENIZE
 
 ## Документы
 
+Соберите worker и получите ID образа в PowerShell. Для Linux Engine требуются cgroup v2 и локальный endpoint.
+
+```powershell
+docker build --pull=false --tag privacyguard-parser:0.4.0 --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:0.4.0 --format '{{.Id}}'
+```
+
+```python
+import os
+
+from privacyguard.ingestion import ParserSandbox, analyze_document, ingest_document
+
+sandbox = ParserSandbox(os.environ["PRIVACYGUARD_PARSER_IMAGE"])
+document = ingest_document(
+    b"field,value\nemail,contact@example.test\n", "csv", sandbox=sandbox, first_row_header=True,
+)
+analysis = analyze_document(document, access_granted=True)
+print(document.complete, analysis.action, analysis.external_action)  # True MASK BLOCK
+```
+
+Для интеграционных тестов укажите этот ID в `PRIVACYGUARD_TEST_IMAGE` и запустите pytest. Без ID запускаются тесты извлечения на синтетике и тесты IPC. [Профиль, ограничения и контракт этапа 4](docs/stage4-documents.md).
+
 - [Архитектура](docs/ARCHITECTURE.md) и [C4-модель](docs/workspace.dsl).
 - [Дорожная карта](docs/ROADMAP.md) и [журнал состояния](docs/STATE.md).
 - [Критерии качества](docs/QUALITY.md).

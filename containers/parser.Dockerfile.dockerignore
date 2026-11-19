@@ -1,0 +1,12 @@
+**
+!src/
+!src/privacyguard/
+!src/privacyguard/__init__.py
+!src/privacyguard/segments.py
+!src/privacyguard/document_ir.py
+!src/privacyguard/_document_extract.py
+!src/privacyguard/_extract_*.py
+!src/privacyguard/_ooxml.py
+!src/privacyguard/_parser_worker.py
+!src/privacyguard/_parser_isolation.py
+!src/privacyguard/_parser_protocol.py
