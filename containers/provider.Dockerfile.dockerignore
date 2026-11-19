@@ -1,0 +1,10 @@
+**
+!src/
+!src/privacyguard/
+!src/privacyguard/__init__.py
+!src/privacyguard/_llm_protocol.py
+!src/privacyguard/_provider_worker.py
+!src/privacyguard/_provider_https.py
+!src/privacyguard/_provider_routes.py
+!src/privacyguard/_parser_protocol.py
+!src/privacyguard/_parser_isolation.py

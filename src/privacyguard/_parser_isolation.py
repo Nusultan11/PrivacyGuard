@@ -29,8 +29,8 @@ def _restrict_syscalls() -> None:
     # Native audit architecture and syscall numbers from Linux UAPI. An alternate
     # ABI (including x32 on amd64) is rejected before the number is matched.
     architectures = {
-        "x86_64": (0xC000003E, (41, 53, 56, 57, 58, 59, 322)),
-        "aarch64": (0xC00000B7, (198, 199, 220, 221, 281)),
+        "x86_64": (0xC000003E, (41, 42, 53, 56, 57, 58, 59, 322)),
+        "aarch64": (0xC00000B7, (198, 199, 203, 220, 221, 281)),
     }
     architecture, calls = architectures[platform.machine()]
     deny = 0x00050000 | errno.EPERM
@@ -53,7 +53,7 @@ def _restrict_syscalls() -> None:
         raise RuntimeError
 
 
-def verify_isolation() -> None:
+def verify_isolation(*, networked: bool = False) -> None:
     status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
     if (
         os.getpid() != 1 or os.getuid() != 65534 or os.getgid() != 65534
@@ -65,7 +65,7 @@ def verify_isolation() -> None:
                 if line.split()[4] == "/")
     if "ro" not in root[5].split(","):
         raise RuntimeError
-    if set(os.listdir("/sys/class/net")) != {"lo"}:
+    if set(os.listdir("/sys/class/net")) != ({"lo", "eth0"} if networked else {"lo"}):
         raise RuntimeError
     if Path("/var/run/docker.sock").exists() or os.access("/tmp", os.W_OK):
         raise RuntimeError
@@ -87,6 +87,11 @@ def verify_isolation() -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 1))
     signal.alarm(WALL_SECONDS)
+    if not networked:
+        seal_network()
+
+
+def seal_network() -> None:
     _restrict_syscalls()
     for family in (socket.AF_INET, socket.AF_INET6, socket.AF_UNIX, socket.AF_VSOCK):
         try:

@@ -58,6 +58,7 @@ class Permission(IntFlag):
     TOKENIZE = 1
     RESTORE = 2
     COMPUTE = 4
+    EGRESS = 8
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -79,7 +80,7 @@ def _valid_identifier(value: object) -> bool:
 
 
 def _valid_permissions(permissions: object) -> bool:
-    return type(permissions) is Permission and 0 <= permissions.value <= 7
+    return type(permissions) is Permission and 0 <= permissions.value <= 15
 
 
 def _scope_tags(tx: _AuthorityTransaction, scope: Scope) -> tuple[bytes, bytes]:
@@ -101,7 +102,7 @@ def _access(tx: _AuthorityTransaction, tag: bytes, doc: bytes, state: bytes) -> 
         _open(tx.authority, tx.auth_aad("scope", tag, doc), state),
     )
     if (not all(map(_integer, (epoch, expiry, version))) or type(flags) is not int
-            or not _valid_id(generation) or not 0 <= flags <= 7 or type(deleted) is not bool):
+            or not _valid_id(generation) or not 0 <= flags <= 15 or type(deleted) is not bool):
         raise ValueError
     return _Access(epoch, generation, expiry, Permission(flags), deleted, version)
 

@@ -9,17 +9,17 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         }
 
         privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
-            ui = container "Local UI" "Upload, preview, secure chat and authorized result delivery." "Streamlit"
-            core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python / FastAPI" {
-                api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "FastAPI / Pydantic"
-                jobs = component "Job orchestrator" "Durable states, leases, deadlines, idempotency and dispatch." "Python"
+            ui = container "Local UI" "Upload, preview, secure chat and authorized result delivery." "Python CLI / Windows session"
+            core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
+                api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
+                jobs = component "Job orchestrator" "In-memory jobs and deadlines with durable dispatch reservations." "Python"
                 coverage = component "Ingestion and coverage" "Validates the parser result against the required document inventory." "Python"
                 detector = component "Detection engine" "Detects policy categories using KZ/RU/EN recognizers and tracks source spans." "Presidio Analyzer"
                 policy = component "Policy engine" "Evaluates profiles, versioned permissions and per-channel disclosure." "Python"
                 tokenizer = component "Tokenizer" "Creates typed fragments in local projections from verified document decisions." "Python"
                 vault = component "Secure Vault access" "Commits and resolves issued mappings using live scope, ACL and expiry." "SQLite / cryptography"
                 gate = component "Security Quality Gate" "Checks coverage, residual data, exact wire bytes, route and active authorization." "Python"
-                agent = component "Agent protocol adapter" "Builds outbound request bytes and validates inbound event envelopes." "Pydantic"
+                agent = component "Agent protocol adapter" "Builds outbound request bytes and validates inbound event envelopes." "Bounded UTF-8 JSON"
                 compute = component "Secure computation broker" "Runs scoped operations over registered tables and issues sealed local result references." "Decimal / Python"
                 restore = component "Response validation and restoration" "Validates answer AST and resolves permitted issued references." "Python"
                 output = component "Output policy and export" "Checks current release permissions and emits safe local formats." "Python"
@@ -27,7 +27,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
             parser = container "Parser worker" "Reads one document over stdio and returns typed values and inventory after verifying kernel isolation." "Linux Docker / seccomp / Python / PyMuPDF / OOXML" {
                 tags "Isolated"
             }
-            gateway = container "Provider Gateway" "Checks one-time dispatch approval and forwards exact bytes to an allowed provider." "Restricted Python / HTTPS" {
+            gateway = container "Provider Gateway" "One isolated worker per approved round. Offline mock or qualified single-destination TLS." "Restricted Python / HTTPS" {
                 tags "Egress"
             }
             store = container "Local data store" "Encrypted data and an independent live authority database for ACL and deletion state." "SQLite / local filesystem" {
@@ -42,16 +42,15 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         admin -> privacy "Manages policies and provider routes"
         privacy -> provider "Sends approved projections and accepts structured events" "HTTPS"
 
-        user -> ui "Uploads documents and views authorized results" "Local HTTPS or protected loopback"
+        user -> ui "Uploads documents and views authorized results" "Authenticated local OS session"
         ui -> user "Displays an authorized result locally"
-        user -> core "Uses the REST API" "Local HTTPS or protected loopback"
-        admin -> core "Manages policies" "Authenticated local API"
-        ui -> core "Submits commands and retrieves authorized status and results" "Authenticated local API"
+        admin -> core "Manages policies" "Trusted local Python calls"
+        ui -> core "Submits commands and retrieves authorized status and results" "Trusted local Python calls"
         core -> parser "Sends one input and receives IR and coverage" "Bounded local IPC"
-        core -> store "Persists encrypted inputs, IR and mappings, jobs and audit" "Local access"
+        core -> store "Persists encrypted projections, live ACL and dispatch audit" "Local access"
         core -> keys "Obtains versioned local keys" "OS API"
-        core -> gateway "Sends approved bytes using a one-time permit" "Authenticated local IPC"
-        gateway -> core "Returns a bounded untrusted event" "Authenticated local IPC"
+        core -> gateway "Sends approved bytes using a one-time permit" "Dedicated bounded stdio"
+        gateway -> core "Returns a bounded untrusted event" "Dedicated bounded stdio"
         gateway -> provider "Sends approved wire bytes" "Allowlisted HTTPS"
         provider -> gateway "Returns a final answer or tool proposal" "HTTPS response"
 
@@ -72,24 +71,23 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         gateway -> agent "Returns an untrusted event from the provider"
         gate -> jobs "Blocks the action when any required check fails"
         api -> compute "Dispatches an authorized local computation"
-        agent -> compute "Proposes a typed local operation (planned)"
+        agent -> compute "Proposes one preselected operation for execution after the final round"
         compute -> policy "Checks allowlist, scope and release rules"
         compute -> vault "Reads scoped operands and commits a sealed result"
         compute -> api "Returns an opaque local reference or an approved local result"
-        compute -> agent "Returns a result reference for a new round (planned)"
         agent -> restore "Submits the bounded final answer AST"
         restore -> vault "Resolves only issued and currently authorized references"
         restore -> output "Passes the authorized local result"
         output -> policy "Rechecks release rights and export format"
         output -> api "Supplies final payload for authorized delivery"
-        jobs -> store "Commits transitions, leases and audit"
+        jobs -> store "Commits durable dispatch reservations"
         policy -> store "Reads policy versions, ACL and quota state"
         vault -> store "Reads and writes encrypted mappings in scope"
         vault -> keys "Uses encryption and indexing keys"
 
         deploymentEnvironment "MVP" {
             deploymentNode "Managed local host" "Trusted deployment boundary." "Workstation or server" {
-                deploymentNode "Local interfaces" "Authenticated user-facing environment." "Loopback or protected reverse proxy" {
+                deploymentNode "Local interfaces" "Authenticated user-facing environment." "Interactive Windows CLI" {
                     containerInstance ui
                 }
                 deploymentNode "No Internet access" "Trusted service account and local data boundary." "OS policy" {
@@ -100,7 +98,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 deploymentNode "Parser sandbox" "Untrusted input boundary. No network, keys or vault mount." "Restricted worker" {
                     containerInstance parser
                 }
-                deploymentNode "Egress service account" "Only approved external destinations. Separate provider credentials." "Network allowlist" {
+                deploymentNode "Egress service account" "Offline mock. HTTPS stays disabled until the exact image and route qualify." "Docker / seccomp / fixed TLS peer" {
                     containerInstance gateway
                 }
             }

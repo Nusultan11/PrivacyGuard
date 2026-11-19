@@ -1,4 +1,4 @@
-"""Plan local protection over one segment. Only a future Gateway can authorize egress."""
+"""Plan protection over one segment. The Security Gate authorizes dispatch separately."""
 
 import re
 from dataclasses import dataclass

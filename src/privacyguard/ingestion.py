@@ -1,7 +1,7 @@
 """Stable local interfaces for ingestion and document-level protection planning."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
@@ -79,6 +79,7 @@ def analyze_document(
     category_rules: tuple[CategoryRule, ...] = (),
     required_categories: frozenset[str] = frozenset(),
     required_rules: frozenset[str] = frozenset(),
+    checkpoint: Callable[[], None] | None = None,
 ) -> DocumentAnalysis:
     """Apply local policy. Context labels come from an approved schema keyed by Locator.path."""
     if access_granted is not True:
@@ -104,13 +105,15 @@ def analyze_document(
         channel=Channel.LOCAL, access_granted=True, coverage_complete=document.complete,
         category_rules=category_rules, required_categories=required_categories, required_rules=required_rules,
     )
-    decisions = tuple(
-        (element.locator.path, policy.evaluate(
-            element.segment, profile=profile, context=context, language=language,
-            detection_context=fields.get(element.locator.path),
-        ))
-        for element in document.elements
-    )
+    planned = []
+    for element in document.elements:
+        if checkpoint is not None:
+            checkpoint()
+        path = element.locator.path
+        decision = policy.evaluate(element.segment, profile=profile, context=context, language=language,
+                                   detection_context=fields.get(path))
+        planned.append((path, decision))
+    decisions = tuple(planned)
     if not document.complete:
         return DocumentAnalysis(document, decisions, Action.BLOCK, ("COVERAGE_INCOMPLETE",))
     present = {decision.action for _, decision in decisions}

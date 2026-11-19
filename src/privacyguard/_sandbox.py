@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -65,10 +66,10 @@ def _inspect(command: list[str], env: dict[str, str], ident: str) -> dict:
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
 
 
-def _verify(details: dict, image_id: str) -> None:
+def _verify(details: dict, image_id: str, network: str = "none") -> None:
     host, config = details["HostConfig"], details["Config"]
     expected = {
-        "NetworkMode": "none", "IpcMode": "none", "CgroupnsMode": "private",
+        "NetworkMode": network, "IpcMode": "none", "CgroupnsMode": "private",
         "ReadonlyRootfs": True, "Privileged": False, "Memory": MEMORY_LIMIT,
         "MemorySwap": MEMORY_LIMIT, "NanoCpus": 1_000_000_000, "PidsLimit": 1,
         "CapDrop": ["ALL"], "SecurityOpt": ["no-new-privileges:true"],
@@ -94,9 +95,14 @@ def _verify(details: dict, image_id: str) -> None:
 
 def _exchange(
     command: list[str], env: dict[str, str], ident: str, header: bytes, blob: bytes,
+    *, output_limit: int | None = None, deadline: float | None = None,
+    before_send: Callable[[], None] | None = None, ready: bytes = READY,
 ) -> bytes:
+    if output_limit is None:
+        output_limit = MAX_OUTPUT
     start = time.monotonic()
-    deadline = start + WALL_SECONDS + 3
+    if deadline is None:
+        deadline = start + WALL_SECONDS + 3
     messages: queue.Queue = queue.Queue()
     process = subprocess.Popen(
         [*command, "container", "start", "--attach", "--interactive", ident], env=env,
@@ -105,8 +111,8 @@ def _exchange(
 
     def receive() -> None:
         try:
-            messages.put(process.stdout.readline(len(READY) + 1))
-            messages.put(process.stdout.read(MAX_OUTPUT + 1))
+            messages.put(process.stdout.readline(len(ready) + 1))
+            messages.put(process.stdout.read(output_limit + 1))
         except OSError:
             messages.put(None)
 
@@ -123,16 +129,18 @@ def _exchange(
     receiver.start()
     try:
         try:
-            greeting = messages.get(timeout=8)
+            greeting = messages.get(timeout=max(0, min(8, deadline - time.monotonic())))
         except queue.Empty:
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
-        if greeting != READY:
+        if greeting != ready:
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
+        if before_send is not None:
+            before_send()
         sender.start()
         payload = messages.get(timeout=max(0, deadline - time.monotonic()))
         if payload is None:
             raise IngestionError(Issue.PARSER_FAILED)
-        if len(payload) > MAX_OUTPUT:
+        if len(payload) > output_limit:
             raise IngestionError(Issue.RESOURCE_LIMIT)
         process.wait(timeout=max(0, deadline - time.monotonic()))
         if process.returncode or not payload:
@@ -155,24 +163,34 @@ def _exchange(
 def parse_isolated(sandbox: ParserSandbox, header: bytes, blob: bytes) -> bytes:
     if type(sandbox) is not ParserSandbox:
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
+    return run_isolated(sandbox.image_id, header, blob)
+
+
+def run_isolated(image_id: str, header: bytes, blob: bytes, *, output_limit: int = MAX_OUTPUT,
+                 deadline: float | None = None, before_send: Callable[[], None] | None = None,
+                 networked: bool = False, ready: bytes = READY) -> bytes:
     command, env = _docker()
-    name = "privacyguard-parser-" + uuid4().hex
+    name = "privacyguard-worker-" + uuid4().hex
+    network = "bridge" if networked else "none"
     completed = False
     try:
         created = _control(
             command, env, "container", "create", "--name", name, "--interactive", "--attach", "stdin",
-            "--attach", "stdout", "--pull", "never", "--network", "none", "--ipc", "none",
+            "--attach", "stdout", "--pull", "never", "--network", network, "--ipc", "none",
             "--cgroupns", "private", "--read-only", "--user", "65534:65534", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges:true", "--pids-limit", "1", "--cpus", "1",
             "--memory", str(MEMORY_LIMIT), "--memory-swap", str(MEMORY_LIMIT), "--ulimit", "core=0:0",
-            "--no-healthcheck", "--log-driver", "none", "--restart", "no", sandbox.image_id,
+            "--no-healthcheck", "--log-driver", "none", "--restart", "no", image_id,
         )
         ident = created.decode("ascii").strip()
         if not re.fullmatch("[0-9a-f]{64}", ident):
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-        _verify(_inspect(command, env, ident), sandbox.image_id)
+        _verify(_inspect(command, env, ident), image_id, network)
+        if deadline is not None and time.monotonic() >= deadline:
+            raise IngestionError(Issue.PARSER_TIMEOUT)
         try:
-            payload = _exchange(command, env, ident, header, blob)
+            payload = _exchange(command, env, ident, header, blob,
+                                output_limit=output_limit, deadline=deadline, before_send=before_send, ready=ready)
         except IngestionError as error:
             if error.code is Issue.PARSER_FAILED:
                 state = _inspect(command, env, ident)["State"]
