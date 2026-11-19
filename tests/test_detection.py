@@ -136,6 +136,37 @@ def test_custom_rules_still_scan_the_source(detector):
     assert finding.rule_id == rule.rule_id
 
 
+@pytest.mark.parametrize(("text", "value", "entity", "status"), [
+    ("Связаться по 77015550119", "77015550119", "PHONE_NUMBER", Validation.AMBIGUOUS),
+    ("Call 00 1 ( 202 ) 555-0111.", "00 1 ( 202 ) 555-0111", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
+    ("Позвонить: +7 ( 701 ) 555 01 19", "+7 ( 701 ) 555 01 19", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
+    ("СНИЛС: 89215550127", "89215550127", "RU_SNILS", Validation.AMBIGUOUS),
+    ("SNILS 892-155-501 27", "892-155-501 27", "RU_SNILS", Validation.AMBIGUOUS),
+    ("ИИН / БИН: 990101301207", "990101301207", "KZ_IDENTIFIER", Validation.AMBIGUOUS),
+    ("ЖСН: 990101\r\n301207", "990101\r\n301207", "KZ_IIN", Validation.AMBIGUOUS),
+    ("Согласовано с Ивановым Иваном.", "Ивановым Иваном", "PERSON", Validation.CONTEXTUAL),
+    ("Орындаушы Астана зертханасының маманы.", "Астана зертханасының", "ORGANIZATION", Validation.CONTEXTUAL),
+    ('Оплатил банк «речной берег».', 'банк «речной берег»', "ORGANIZATION", Validation.CONTEXTUAL),
+    ("Ship to 14 Green Avenue, Apt 8, Brookville, NY 11545.",
+     "14 Green Avenue, Apt 8, Brookville, NY 11545", "ADDRESS", Validation.CONTEXTUAL),
+    ("В согласовании срок неразглашения составляет 12 месяцев.",
+     "срок неразглашения составляет 12 месяцев", "COMMERCIAL_TERMS", Validation.CONTEXTUAL),
+    ("Hi Amina,\nCould you review this?", "Amina", "PERSON", Validation.CONTEXTUAL),
+    ("Please review.\nKind regards,\nLeona Vale", "Leona Vale", "PERSON", Validation.CONTEXTUAL),
+    ("They reviewed Amberwell's annual report.", "Amberwell", "ORGANIZATION", Validation.CONTEXTUAL),
+])
+def test_stage12_local_variants(detector, text, value, entity, status):
+    segment = Segment("synthetic", text)
+    finding, = detector.detect(segment)
+    assert (finding.entity_type, finding.validation) == (entity, status)
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+def test_unlabelled_invalid_compact_number_is_not_guessed(detector):
+    assert not detector.detect(Segment("synthetic", "Внутренний номер 81234567890"))
+    assert not detector.detect(Segment("synthetic", "Dear Team,\nPlease review the schedule."))
+
+
 def test_mixed_mode_runs_language_specific_rules_once():
     rules = (
         Rule("kk.field", "KZ_FIELD", "Құпия", 0.7, languages=("kk",)),

@@ -237,10 +237,16 @@ def test_pdf_unhandled_content_and_blank_page():
 def test_trusted_schema_does_not_come_from_header():
     ir = local("ФИО\nИванов Иван".encode(), "csv", delimiter=",", header=True)
     path = ("table", "row.2", "cell.1")
-    untyped = analyze_document(ir, access_granted=True)
-    assert not dict(untyped.decisions)[path].spans
-    typed = analyze_document(ir, access_granted=True, trusted_fields={path: DetectionContext(header="ФИО")})
-    assert dict(typed.decisions)[path].spans
+    untyped = analyze_document(ir, access_granted=True, profile="financial_analysis")
+    untrusted = dict(untyped.decisions)[path]
+    assert untrusted.action is Action.MASK
+    assert "field.person.v1" not in untrusted.report.rules_run
+    typed = analyze_document(ir, access_granted=True, profile="financial_analysis",
+                             trusted_fields={path: DetectionContext(header="ФИО")})
+    trusted = dict(typed.decisions)[path]
+    assert trusted.action is Action.TOKENIZE
+    assert "field.person.v1" in trusted.report.rules_run
+    assert untyped.external_action is Action.BLOCK
     assert typed.external_action is Action.BLOCK
     assert analyze_document(ir).reasons == ("AUTH_SCOPE_INVALID",)
 

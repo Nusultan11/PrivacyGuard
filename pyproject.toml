@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyguard-ai"
-version = "0.10.1"
+version = "0.10.2"
 description = "Local-first privacy gateway for documents and AI agents"
 readme = "README.md"
 requires-python = ">=3.12"

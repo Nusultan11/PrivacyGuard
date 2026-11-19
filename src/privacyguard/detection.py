@@ -1,7 +1,7 @@
 """Local Presidio detection over the original, unmodified Segment text."""
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import regex
 from presidio_analyzer import EntityRecognizer, RecognizerRegistry, RecognizerResult
@@ -9,10 +9,18 @@ from presidio_analyzer.nlp_engine import NlpArtifacts, NoOpNlpEngine
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
 from .detection_prose import PROSE_RULES
-from .detection_rules import BASE_RULES, LANGUAGES, Rule
+from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
 from .segments import Segment
 from .validation import Validation, validate_bin, validate_iin
+
+
+_DIGIT = re.compile(r"[0-9]")
+_UPPER = regex.compile(r"\p{Lu}")
+_DIGIT_ENTITIES = frozenset({
+    "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
+    "KZ_IDENTIFIER", "RU_SNILS", "ADDRESS", "COMMERCIAL_AMOUNT",
+})
 
 
 __all__ = [
@@ -290,6 +298,12 @@ class Detector:
         executed: set[str] = set()
         source = DetectionText(segment.text)
         normalized = DetectionText.from_source(segment.text)
+        text = normalized.text
+        has_digit = _DIGIT.search(text) is not None
+        has_upper = _UPPER.search(text) is not None
+        has_org_signal = has_upper or any(quote in text for quote in ('"', "«", "“"))
+        has_label_separator = ":" in text or "=" in text
+        has_at = "@" in text
         for language in languages:
             # Presidio's high-level analyzer deduplicates raw spans before callers
             # can enforce protection precedence. The local adapters use no NLP artifacts.
@@ -298,10 +312,35 @@ class Detector:
                     continue
                 if expected.get(recognizer.name) != recognizer.rule.entity_type:
                     raise ValueError
-                view = normalized if recognizer.name in self._builtin_ids else source
+                builtin = recognizer.name in self._builtin_ids
+                entity = recognizer.rule.entity_type
+                executed.add(recognizer.name)
+                # These conditions are necessary for the corresponding built-in
+                # patterns. A skipped pattern has a provably empty result.
+                if builtin and (
+                    (not has_digit and entity in _DIGIT_ENTITIES)
+                    or (entity == "EMAIL_ADDRESS" and not has_at)
+                    or (recognizer.name.startswith("context.") and not has_label_separator)
+                    or (recognizer.name.startswith("prose.") and (
+                        (entity == "PERSON" and not has_upper)
+                        or (entity == "ORGANIZATION" and not has_org_signal)
+                    ))
+                ):
+                    continue
+                view = normalized if builtin else source
                 results = recognizer.analyze(view.text, recognizer.supported_entities)
                 for result in results:
                     item = recognizer.to_evidence(result, view)
+                    if recognizer.name == "phone.kz_ru.v1":
+                        value = text[result.start:result.end]
+                        if not phone_evidence_allowed(text, result.start, value, item.validation):
+                            continue
+                        if value.startswith("7"):
+                            item = replace(item, validation=Validation.AMBIGUOUS)
+                    elif recognizer.name.startswith("phone.international.") and (
+                        item.validation is Validation.INVALID and text[result.start:result.end].startswith("00")
+                    ):
+                        continue
                     # A compatibility-folded bare number needs corroboration.
                     # Explicit labels and schema-provided fields have separate rules.
                     if recognizer.name == "kz.identifier.shape.v1":
@@ -310,7 +349,6 @@ class Detector:
                                 and Validation.CHECKSUM_VALID not in (validate_iin(value), validate_bin(value))):
                             continue
                     candidates.append(item)
-                executed.add(recognizer.name)
         if executed != expected.keys():
             raise ValueError
         if entities:
@@ -334,7 +372,8 @@ class Detector:
         findings = _resolve(segment.segment_id, [
             item for item in candidates
             if not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
-            and not (item.rule_id.startswith("prose.")
+            and not ((item.rule_id.startswith("prose.")
+                      or (item.rule_id == "phone.kz_ru.v1" and item.validation is Validation.AMBIGUOUS))
                      and (item.entity_type, item.start, item.end) in confirmed_fields)
         ])
         return findings, expected

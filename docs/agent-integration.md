@@ -29,7 +29,7 @@
 Установите выпущенный wheel в новую активированную среду PowerShell.
 
 ```powershell
-python -m pip install -c .\evaluation\release-requirements.txt .\privacyguard_ai-0.10.1-py3-none-any.whl
+python -m pip install -c .\evaluation\release-requirements.txt .\privacyguard_ai-0.10.2-py3-none-any.whl
 ```
 
 Для офлайн-установки добавьте `--no-index --find-links <каталог-колёс>`.

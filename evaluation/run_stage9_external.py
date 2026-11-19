@@ -36,7 +36,7 @@ SOURCES = {
 }
 
 
-def kaznerd(raw):
+def kaznerd(raw, exclusions=None):
     mapping = SOURCES["kaznerd"]["mapping"]
     for index, block in enumerate(raw.decode("utf-8-sig").replace("\r\n", "\n").strip().split("\n\n"), 1):
         if not block.strip():
@@ -54,11 +54,15 @@ def kaznerd(raw):
                 elif tag.startswith("I-") and previous == category:
                     ranges[-1] = (category, ranges[-1][1], end)
                 else:
-                    raise ValueError(f"Invalid KazNERD IOB2 in sentence {index}")
+                    if exclusions is None:
+                        raise ValueError(f"Invalid KazNERD IOB2 in sentence {index}")
+                    exclusions["INVALID_GOLD_BIO"] += 1
+                    break
             previous = category
             words.append(word)
             offset = end + 1
-        yield Case(f"kk-{index}", " ".join(words), tuple(ranges))
+        else:
+            yield Case(f"kk-{index}", " ".join(words), tuple(ranges))
 
 
 def bracketed_rows(rows, name, label_key, exclusions):

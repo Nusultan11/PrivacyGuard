@@ -13,7 +13,7 @@ _PARTICLE = r"(?:(?:al|ben|da|de|del|di|du|ibn|la|le|van|von) )?"
 _FULL_NAME = rf"{_WORD}{_S}+{_PARTICLE}{_WORD}(?:{_S}+{_WORD})?"
 _NAME_BOUNDARY = r"(?![\w@'-])"
 _HOUSE = r"[0-9]{1,5}(?:к[0-9]{1,4}|[A-ZА-Я]|[/-][0-9]{1,4})?(?![\w/-])"
-_STREET_WORD = rf"(?:{_WORD}|[0-9]{{1,3}}(?:-я|-й|-ші|-шы|th|st|nd|rd))"
+_STREET_WORD = rf"(?:{_WORD}|(?-i:\p{{Lu}}{{2,24}})|[0-9]{{1,3}}(?:-я|-й|-ші|-шы|th|st|nd|rd))"
 _STREET_NAME = rf"{_STREET_WORD}(?:{_S}+{_STREET_WORD}){{0,3}}"
 _EN_ROAD = r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Drive|Dr\.?|Lane|Ln\.?|Boulevard|Blvd\.?|Way|Court|Ct\.?|Terrace|Place|Highway)"
 _RU_ROAD = r"(?:ул\.|улиц[аыеу]|проспект[аеу]?|пр-т|пер\.|переулок|наб\.|набережная|шоссе|бульвар|бул\.|проезд)"
@@ -26,11 +26,27 @@ _UNIT = (
     rf"корпус|стр\.|строение|подъезд){_S}*[0-9]{{1,6}}(?!\w)){{0,3}}"
 )
 _RU_POST = rf"(?:,{_S}*(?:[0-9]{{6}}\b|[0-9]{{1,3}}{_S}*этаж\b))?"
+_US_REGION = r"(?-i:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)"
+_US_LOCALITY = rf",{_S}*{_PLACE_NAME},{_S}*{_US_REGION}{_S}+[0-9]{{5}}(?:-[0-9]{{4}})?(?![\w-])"
 _ASCII_LEGAL = r"(?:LLC|LLP|Ltd\.?|Inc\.?|Corp\.?|PLC|GmbH|Cooperative)"
 _CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НКО)"
 _QUOTED = r'(?:«[^«»;\r\n]{1,99}»|"[^";\r\n]{1,99}"|“[^“”;\r\n]{1,99}”)'
-_ORG_WORD = rf"(?:{_WORD}|(?-i:\p{{Lu}}[\p{{L}}\p{{M}}]{{1,23}}))"
+_ORG_WORD = (
+    r"(?!(?:Орындаушы|Тапсырыс беруші|Жеткізуші|Исполнитель|Заказчик|Поставщик|"
+    r"Vendor|Supplier|Customer|Client)\b)"
+    rf"(?:{_WORD}|(?-i:\p{{Lu}}[\p{{L}}\p{{M}}]{{1,23}}))"
+)
 _ORG_NAME = rf"{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
+_ORG_CONNECTOR = rf"{_S}+(?:(?-i:and|of|the|и|имени|атындағы)|&){_S}+"
+_COMPOUND_ORG = rf"{_ORG_NAME}(?:{_ORG_CONNECTOR}{_ORG_NAME}){{0,2}}"
+_RU_SURNAME = (
+    r"(?-i:(?=\p{Cyrillic})\p{Lu}\p{Ll}{2,24}"
+    r"(?:[ое]в(?:а|у|ым|ой|ых|е)?|ин(?:а|у|ым|ой|ых|е)?|[сц]к(?:ий|ая|ому|ой|ого)|енко|ян|дзе|швили))"
+)
+_LETTER_NAME = (
+    rf"(?!(?:Team|All|Everyone|Customer|Clients?|Colleagues?|Valued|Support|Sir|Madam)\b)"
+    rf"{_WORD}(?:{_S}+{_PARTICLE}{_WORD})?"
+)
 
 _FIRST_NAMES = {
     "kk": (
@@ -46,7 +62,7 @@ _FIRST_NAMES = {
         "Андре[йяюе]|Анна|Анну|Анны|Антон[а-я]{0,2}|Арт[её]м[а-я]{0,2}|"
         "Борис[а-я]{0,2}|Вадим[а-я]{0,2}|Валентина|Валерий|Вера|Виктор[а-я]{0,2}|"
         "Владимир[а-я]{0,2}|Галина|Денис[а-я]{0,2}|Дмитри[йяюе]|Евгени[йяюе]|"
-        "Екатерина|Елена|Иван[ауе]?|Игор[ьяюе]|Иль[яиуе]|Ирина|Кирилл[а-я]{0,2}|"
+        "Екатерина|Елена|Иван(?:[ауе]|ом)?|Игор[ьяюе]|Иль[яиуе]|Ирина|Кирилл[а-я]{0,2}|"
         "Константин[а-я]{0,2}|Ксения|Лариса|Людмила|Марина|Мари[яиюей]+|Максим[а-я]{0,2}|"
         "Михаил[а-я]{0,2}|Наталья|Никита|Никола[йяюе]|Олег[а-я]{0,2}|Ольга|Павел|"
         "Петр|Пётр|Роман[ау]?|Светлана|Серге[йяюе]|София|Татьяна|Юли[яиюей]+"
@@ -75,6 +91,16 @@ PROSE_RULES = (
         for lang, names in _FIRST_NAMES.items()
     ),
     _prose(
+        "person.surname_first.ru", "PERSON",
+        rf"(?<![\w@'-]){_RU_SURNAME}{_S}+(?-i:{_FIRST_NAMES['ru']}){_NAME_BOUNDARY}",
+        "ru",
+    ),
+    _prose(
+        "person.title.cyrillic", "PERSON",
+        rf"\b(?:господин[ау]?|госпож[аеу]|уважаем(?:ый|ая)|құрметті|азамат(?:ша)?)"
+        rf"{_S}+(?P<value>{_FULL_NAME}){_NAME_BOUNDARY}", "kk", "ru",
+    ),
+    _prose(
         "person.patronymic", "PERSON",
         rf"(?<![\w@'-]){_CYR}{_S}+(?:{_CYR}{_S}+)?"
         rf"(?-i:\p{{Lu}}[\p{{Ll}}\p{{M}}]{{1,28}}(?:[ое]вич(?:а|у|ем|е)?|"
@@ -91,9 +117,20 @@ PROSE_RULES = (
         rf"\b(?:Mr|Mrs|Ms|Dr|Prof)\.{_S}+(?P<value>{_FULL_NAME}){_NAME_BOUNDARY}", "en",
     ),
     _prose(
+        "person.correspondence.en", "PERSON",
+        rf"(?m:^{_S}*(?:Hi|Hello|Dear){_S}+(?P<value>{_LETTER_NAME}){_S}*(?:[,!]|$))",
+        "en",
+    ),
+    _prose(
+        "person.signature.en", "PERSON",
+        rf"(?m:^{_S}*(?:Best(?: regards)?|Kind regards|Regards|Sincerely|Thanks),"
+        rf"{_S}*(?:\r?\n{_S}*)?(?P<value>{_LETTER_NAME}){_S}*(?:\r?$))", "en",
+    ),
+    _prose(
         "address.en", "ADDRESS",
         rf"(?<![\w+./-]){_HOUSE}{_S}+{_STREET_NAME}{_S}+{_EN_ROAD}(?!\w)"
-        rf"(?:(?:,{_S}*|{_S}+)(?:Apt\.?|Suite|Unit|\#){_S}*[A-Z]?[0-9]{{1,6}}(?!\w))?", "en",
+        rf"(?:(?:,{_S}*|{_S}+)(?:Apt\.?|Suite|Unit|\#){_S}*[A-Z]?[0-9]{{1,6}}(?!\w))?"
+        rf"(?:{_US_LOCALITY})?", "en",
     ),
     _prose(
         "address.ru", "ADDRESS",
@@ -112,7 +149,7 @@ PROSE_RULES = (
     ),
     _prose(
         "org.legal.prefix", "ORGANIZATION",
-        rf"(?<!\w){_CYR_LEGAL}{_S}+(?:{_QUOTED}|{_ORG_WORD})(?!\w)", "kk", "ru",
+        rf"(?<!\w){_CYR_LEGAL}{_S}+(?:{_QUOTED}|{_COMPOUND_ORG})(?!\w)", "kk", "ru",
     ),
     _prose(
         "org.legal.suffix", "ORGANIZATION",
@@ -120,25 +157,39 @@ PROSE_RULES = (
     ),
     _prose(
         "org.legal.en", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_ORG_NAME}),?{_S}+{_ASCII_LEGAL}(?!\w)", "en",
+        rf"(?<!\w)(?:{_QUOTED}|{_COMPOUND_ORG}),?{_S}+{_ASCII_LEGAL}(?!\w)", "en",
     ),
     _prose(
         "org.institution.kk", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_ORG_NAME}){_S}+(?:университеті|академиясы|"
-        r"министрлігі|комитеті|зертханасы|корпорациясы|компаниясы)(?!\w)", "kk",
+        rf"(?<!\w)(?:{_QUOTED}|{_COMPOUND_ORG}){_S}+(?:университеті|академиясы|"
+        r"министрлігі|комитеті|зертханасы|корпорациясы|компаниясы|банкі|агенттігі|орталығы)"
+        r"(?:нің|ның|не|нде|нен|мен)?(?!\w)", "kk",
     ),
     _prose(
         "org.institution.en", "ORGANIZATION",
-        rf"(?<!\w){_ORG_NAME}{_S}+(?:University|Corporation|Bank|Foundation|"
+        rf"(?<!\w){_COMPOUND_ORG}{_S}+(?:University|Corporation|Bank|Foundation|"
         r"Association|Laboratories|Technologies|Financial Group|Capital Partners|"
         r"Credit Union|Medical Center|School District|Industries|Manufacturing|"
         r"Holdings|Asset Management)(?!\w)", "en",
     ),
     _prose(
+        "org.institution.ru", "ORGANIZATION",
+        rf"(?<!\w)(?:банк|фонд|госкорпорация|медцентр|издательство){_S}+"
+        rf"(?:{_QUOTED}|{_COMPOUND_ORG})(?!\w)", "ru",
+    ),
+    _prose(
         "org.affiliation.en", "ORGANIZATION",
-        rf"\b(?:the (?:vendor|supplier|employer) is|on behalf of|"
-        rf"work(?:s|ed)? (?:at|for)|employed by|operated by){_S}+"
-        rf"(?P<value>{_ORG_NAME})(?![\w'’-])", "en",
+        rf"\b(?:the (?:vendor|supplier|employer|manufacturer|company|client) is|on behalf of|"
+        rf"work(?:s|ed)? (?:at|for)|employed by|operated by|manufactured by|"
+        rf"under contract with|portfolio company){_S}+"
+        rf"(?P<value>{_COMPOUND_ORG})(?![\w'’-])", "en",
+    ),
+    _prose(
+        "org.corporate_activity.en", "ORGANIZATION",
+        rf"(?<!\w)(?P<value>{_COMPOUND_ORG})(?:['’]s{_S}+"
+        rf"(?:quarterly earnings|annual report|board of directors|shareholders)|"
+        rf"{_S}+(?:filed (?:its|an?) (?:annual report|IPO|prospectus)|"
+        r"reported (?:its )?(?:quarterly earnings|annual revenue)))\b", "en",
     ),
     _prose(
         "amount.kk", "COMMERCIAL_AMOUNT",
@@ -181,5 +232,12 @@ PROSE_RULES = (
         "terms.discount.en", "COMMERCIAL_TERMS",
         r"(?<!\w)[0-9]{1,3}(?:\.[0-9]{1,2})?%[ \t]+(?:volume|tiered|early.payment)"
         r"[ \t]+(?:discount|rebate)\b", "en",
+    ),
+    _prose(
+        "terms.nda", "COMMERCIAL_TERMS",
+        r"\b(?:non-disclosure (?:period|obligation)|срок неразглашения|құпиялылық мерзімі)"
+        r"[ \t]+(?:(?:is|составляет)[ \t]+)?[0-9]{1,4}[ \t]+"
+        r"(?:months?|years?|days?|дней|месяц(?:а|ев)?|лет|жыл|ай|күн)\b",
+        "kk", "ru", "en",
     ),
 )

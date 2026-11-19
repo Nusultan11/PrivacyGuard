@@ -1,0 +1,442 @@
+{
+  "baseline_csv_0_10_1": {
+    "input_bytes": 3688890,
+    "outcomes": {
+      "processed": 100000
+    },
+    "unprocessed": 0,
+    "accepted": 100000,
+    "rejected": 0,
+    "stop_code": null,
+    "batch_complete": true,
+    "partition": 5000,
+    "scenario": "csv",
+    "records": 100000,
+    "batch": true,
+    "parallel": 1,
+    "timeout_seconds": 900,
+    "parser": "docker",
+    "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+    "provider_image": null,
+    "wall_seconds": 137.8781340000005,
+    "process_cpu_seconds": 112.25,
+    "processed_records_per_second": 725.2781648466438,
+    "rejection_rate": 0.0,
+    "process_io": {
+      "read_count": 3462161,
+      "write_count": 21078,
+      "read_bytes": 14211610384,
+      "write_bytes": 83080059,
+      "other_count": 61305,
+      "other_bytes": 3677718
+    },
+    "sampled_host_peak_rss_bytes": 224284672,
+    "sampled_workspace_peak_bytes": 64132272,
+    "sampled_auxiliary_peak_bytes": 301768,
+    "sampling_interval_seconds": 0.02,
+    "phases": {
+      "batch_partition": {
+        "samples": 20,
+        "seconds": 122.45232020000549,
+        "records_per_second": 816.6443872738928,
+        "p50_seconds": 5.268642900000486,
+        "p95_seconds": 9.496730200000457,
+        "thread_cpu_seconds": 93.484375
+      },
+      "batch_restore": {
+        "samples": 20,
+        "seconds": 11.809724199998527,
+        "records_per_second": 8467.598252634254,
+        "p50_seconds": 0.32115800000065065,
+        "p95_seconds": 0.6424489999990328,
+        "thread_cpu_seconds": 11.703125
+      }
+    },
+    "run_failure": null,
+    "environment": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+      "sqlite": "3.45.1",
+      "logical_cpus": 16,
+      "ram_bytes": 16541597696,
+      "dependencies": {
+        "presidio-analyzer": "2.2.366",
+        "cryptography": "50.0.2",
+        "regex": "2026.11.19",
+        "psutil": "7.2.2",
+        "defusedxml": "0.7.1",
+        "PyMuPDF": "1.28.2"
+      }
+    }
+  },
+  "candidate_0_10_2": {
+    "csv": {
+      "input_bytes": 3688890,
+      "outcomes": {
+        "processed": 100000
+      },
+      "unprocessed": 0,
+      "accepted": 100000,
+      "rejected": 0,
+      "stop_code": null,
+      "batch_complete": true,
+      "partition": 5000,
+      "scenario": "csv",
+      "records": 100000,
+      "batch": true,
+      "parallel": 1,
+      "timeout_seconds": 900,
+      "parser": "docker",
+      "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+      "provider_image": null,
+      "wall_seconds": 121.97493080000095,
+      "process_cpu_seconds": 100.28125,
+      "processed_records_per_second": 819.8405962940642,
+      "rejection_rate": 0.0,
+      "process_io": {
+        "read_count": 159440,
+        "write_count": 20870,
+        "read_bytes": 686696918,
+        "write_bytes": 82428749,
+        "other_count": 52913,
+        "other_bytes": 2979340
+      },
+      "sampled_host_peak_rss_bytes": 221507584,
+      "sampled_workspace_peak_bytes": 64144560,
+      "sampled_auxiliary_peak_bytes": 289456,
+      "sampling_interval_seconds": 0.02,
+      "phases": {
+        "batch_partition": {
+          "samples": 20,
+          "seconds": 110.16086970000106,
+          "records_per_second": 907.7633489307777,
+          "p50_seconds": 5.645379500001582,
+          "p95_seconds": 6.324750800000402,
+          "thread_cpu_seconds": 85.71875
+        },
+        "batch_restore": {
+          "samples": 20,
+          "seconds": 7.6266547000050195,
+          "records_per_second": 13111.908685197743,
+          "p50_seconds": 0.3959943000008934,
+          "p95_seconds": 0.4639157999990857,
+          "thread_cpu_seconds": 7.546875
+        }
+      },
+      "run_failure": null,
+      "environment": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+        "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+        "sqlite": "3.45.1",
+        "logical_cpus": 16,
+        "ram_bytes": 16541597696,
+        "dependencies": {
+          "presidio-analyzer": "2.2.366",
+          "cryptography": "50.0.2",
+          "regex": "2026.11.19",
+          "psutil": "7.2.2",
+          "defusedxml": "0.7.1",
+          "PyMuPDF": "1.28.2"
+        }
+      }
+    },
+    "docx": {
+      "input_bytes": 314894,
+      "outcomes": {
+        "processed": 100000
+      },
+      "unprocessed": 0,
+      "accepted": 100000,
+      "rejected": 0,
+      "stop_code": null,
+      "batch_complete": true,
+      "partition": 2000,
+      "scenario": "docx",
+      "records": 100000,
+      "batch": true,
+      "parallel": 1,
+      "timeout_seconds": 1200,
+      "parser": "docker",
+      "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+      "provider_image": null,
+      "wall_seconds": 263.3680951999995,
+      "process_cpu_seconds": 178.359375,
+      "processed_records_per_second": 379.69671278543,
+      "rejection_rate": 0.0,
+      "process_io": {
+        "read_count": 2667448,
+        "write_count": 19634,
+        "read_bytes": 10950057642,
+        "write_bytes": 66148863,
+        "other_count": 125509,
+        "other_bytes": 7738888
+      },
+      "sampled_host_peak_rss_bytes": 183500800,
+      "sampled_workspace_peak_bytes": 55359642,
+      "sampled_auxiliary_peak_bytes": 123367,
+      "sampling_interval_seconds": 0.02,
+      "phases": {
+        "batch_partition": {
+          "samples": 50,
+          "seconds": 221.2449854000024,
+          "records_per_second": 451.98764536608076,
+          "p50_seconds": 4.396933299998636,
+          "p95_seconds": 5.184305099999619,
+          "thread_cpu_seconds": 125.25
+        },
+        "batch_restore": {
+          "samples": 50,
+          "seconds": 40.461415799998576,
+          "records_per_second": 2471.490382202679,
+          "p50_seconds": 0.46536290000040026,
+          "p95_seconds": 1.8941930000000866,
+          "thread_cpu_seconds": 38.703125
+        }
+      },
+      "run_failure": null,
+      "environment": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+        "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+        "sqlite": "3.45.1",
+        "logical_cpus": 16,
+        "ram_bytes": 16541597696,
+        "dependencies": {
+          "presidio-analyzer": "2.2.366",
+          "cryptography": "50.0.2",
+          "regex": "2026.11.19",
+          "psutil": "7.2.2",
+          "defusedxml": "0.7.1",
+          "PyMuPDF": "1.28.2"
+        }
+      }
+    },
+    "xlsx": {
+      "input_bytes": 1427613,
+      "outcomes": {
+        "processed": 100000
+      },
+      "unprocessed": 0,
+      "accepted": 100000,
+      "rejected": 0,
+      "stop_code": null,
+      "batch_complete": true,
+      "partition": 5000,
+      "scenario": "xlsx",
+      "records": 100000,
+      "batch": true,
+      "parallel": 1,
+      "timeout_seconds": 1200,
+      "parser": "docker",
+      "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+      "provider_image": null,
+      "wall_seconds": 390.33180900000116,
+      "process_cpu_seconds": 335.421875,
+      "processed_records_per_second": 256.19228998065006,
+      "rejection_rate": 0.0,
+      "process_io": {
+        "read_count": 521092,
+        "write_count": 23872,
+        "read_bytes": 2201678424,
+        "write_bytes": 89997807,
+        "other_count": 124155,
+        "other_bytes": 8706818
+      },
+      "sampled_host_peak_rss_bytes": 252358656,
+      "sampled_workspace_peak_bytes": 75495776,
+      "sampled_auxiliary_peak_bytes": 185509,
+      "sampling_interval_seconds": 0.02,
+      "phases": {
+        "batch_partition": {
+          "samples": 20,
+          "seconds": 344.8459925999996,
+          "records_per_second": 289.9845210496441,
+          "p50_seconds": 17.20968569999968,
+          "p95_seconds": 19.03704160000052,
+          "thread_cpu_seconds": 276.453125
+        },
+        "batch_restore": {
+          "samples": 20,
+          "seconds": 28.96062840000195,
+          "records_per_second": 3452.9637485350027,
+          "p50_seconds": 1.332622400001128,
+          "p95_seconds": 2.227448600000571,
+          "thread_cpu_seconds": 27.671875
+        }
+      },
+      "run_failure": null,
+      "environment": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+        "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+        "sqlite": "3.45.1",
+        "logical_cpus": 16,
+        "ram_bytes": 16541597696,
+        "dependencies": {
+          "presidio-analyzer": "2.2.366",
+          "cryptography": "50.0.2",
+          "regex": "2026.11.19",
+          "psutil": "7.2.2",
+          "defusedxml": "0.7.1",
+          "PyMuPDF": "1.28.2"
+        }
+      }
+    },
+    "pdf": {
+      "input_bytes": 20639638,
+      "outcomes": {
+        "processed": 100000
+      },
+      "unprocessed": 0,
+      "accepted": 100000,
+      "rejected": 0,
+      "stop_code": null,
+      "batch_complete": true,
+      "partition": 1000,
+      "scenario": "pdf",
+      "records": 100000,
+      "batch": true,
+      "parallel": 1,
+      "timeout_seconds": 1200,
+      "parser": "docker",
+      "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+      "provider_image": null,
+      "wall_seconds": 530.4355951999987,
+      "process_cpu_seconds": 304.65625,
+      "processed_records_per_second": 188.52430135706746,
+      "rejection_rate": 0.0,
+      "process_io": {
+        "read_count": 449790,
+        "write_count": 26720,
+        "read_bytes": 1862466447,
+        "write_bytes": 120894649,
+        "other_count": 213862,
+        "other_bytes": 12407868
+      },
+      "sampled_host_peak_rss_bytes": 181690368,
+      "sampled_workspace_peak_bytes": 59811347,
+      "sampled_auxiliary_peak_bytes": 314993,
+      "sampling_interval_seconds": 0.02,
+      "phases": {
+        "batch_partition": {
+          "samples": 100,
+          "seconds": 355.48699859999397,
+          "records_per_second": 281.3042400814309,
+          "p50_seconds": 3.489203000000998,
+          "p95_seconds": 4.546566700000767,
+          "thread_cpu_seconds": 117.53125
+        },
+        "batch_restore": {
+          "samples": 100,
+          "seconds": 20.773741199996948,
+          "records_per_second": 4813.769413860547,
+          "p50_seconds": 0.19032030000016675,
+          "p95_seconds": 0.4450001000004704,
+          "thread_cpu_seconds": 19.828125
+        }
+      },
+      "run_failure": null,
+      "environment": {
+        "os": "Windows-11-10.0.26300-SP0",
+        "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+        "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+        "sqlite": "3.45.1",
+        "logical_cpus": 16,
+        "ram_bytes": 16541597696,
+        "dependencies": {
+          "presidio-analyzer": "2.2.366",
+          "cryptography": "50.0.2",
+          "regex": "2026.11.19",
+          "psutil": "7.2.2",
+          "defusedxml": "0.7.1",
+          "PyMuPDF": "1.28.2"
+        }
+      }
+    }
+  },
+  "preliminary_candidate_csv": {
+    "input_bytes": 3688890,
+    "outcomes": {
+      "processed": 100000
+    },
+    "unprocessed": 0,
+    "accepted": 100000,
+    "rejected": 0,
+    "stop_code": null,
+    "batch_complete": true,
+    "partition": 5000,
+    "scenario": "csv",
+    "records": 100000,
+    "batch": true,
+    "parallel": 1,
+    "timeout_seconds": 900,
+    "parser": "docker",
+    "parser_image": "sha256:f6b7a154b6c7c5360e5b9c616a01f55627e555720201e0e74c86bbbbc42da89c",
+    "provider_image": null,
+    "wall_seconds": 119.94317629999932,
+    "process_cpu_seconds": 95.203125,
+    "processed_records_per_second": 833.7281293091833,
+    "rejection_rate": 0.0,
+    "process_io": {
+      "read_count": 2418106,
+      "write_count": 21017,
+      "read_bytes": 9919013519,
+      "write_bytes": 83464613,
+      "other_count": 54303,
+      "other_bytes": 3105458
+    },
+    "sampled_host_peak_rss_bytes": 223944704,
+    "sampled_workspace_peak_bytes": 64230576,
+    "sampled_auxiliary_peak_bytes": 293552,
+    "sampling_interval_seconds": 0.02,
+    "phases": {
+      "batch_partition": {
+        "samples": 20,
+        "seconds": 105.07263640000565,
+        "records_per_second": 951.7225742704846,
+        "p50_seconds": 4.678173100001004,
+        "p95_seconds": 6.1579707999990205,
+        "thread_cpu_seconds": 77.4375
+      },
+      "batch_restore": {
+        "samples": 20,
+        "seconds": 11.26364100000319,
+        "records_per_second": 8878.123867759252,
+        "p50_seconds": 0.3310487999988254,
+        "p95_seconds": 2.164398799999617,
+        "thread_cpu_seconds": 11.21875
+      }
+    },
+    "run_failure": null,
+    "environment": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+      "sqlite": "3.45.1",
+      "logical_cpus": 16,
+      "ram_bytes": 16541597696,
+      "dependencies": {
+        "presidio-analyzer": "2.2.366",
+        "cryptography": "50.0.2",
+        "regex": "2026.11.19",
+        "psutil": "7.2.2",
+        "defusedxml": "0.7.1",
+        "PyMuPDF": "1.28.2"
+      }
+    }
+  },
+  "regex_call_control": {
+    "baseline": {
+      "segments": 10000,
+      "regex_calls": 500000,
+      "findings_sha256": "13bd9fcb8ab6df33a1870ff30fcdce5eaa9b23cb1df0c1a91d72b3767e907cfc"
+    },
+    "candidate": {
+      "segments": 10000,
+      "regex_calls": 255000,
+      "findings_sha256": "13bd9fcb8ab6df33a1870ff30fcdce5eaa9b23cb1df0c1a91d72b3767e907cfc"
+    }
+  }
+}

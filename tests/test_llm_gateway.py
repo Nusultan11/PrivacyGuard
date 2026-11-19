@@ -113,7 +113,8 @@ def test_split_and_uncertain_contacts_never_leave_as_literals(store, local_parse
     assert body["document"][4] == [{"mask": True}]
 
 
-def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, monkeypatch):
+@pytest.mark.parametrize("old_policy", ["stage3.v1", "detection.v2"])
+def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, monkeypatch, old_policy):
     authority, vault, _, _ = store
     scope = make_scope()
     context = enroll(authority, scope, RIGHTS | Permission.RESTORE)
@@ -121,11 +122,11 @@ def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, mo
     evaluate = policies.PolicyEngine.evaluate
 
     def legacy_decision(engine, *args, **kwargs):
-        return replace(evaluate(engine, *args, **kwargs), policy_version="stage3.v1")
+        return replace(evaluate(engine, *args, **kwargs), policy_version=old_policy)
 
     with monkeypatch.context() as patch:
         patch.setattr(policies.PolicyEngine, "evaluate", legacy_decision)
-        patch.setattr(tokenization, "POLICY_VERSION", "stage3.v1")
+        patch.setattr(tokenization, "POLICY_VERSION", old_policy)
         projection = vault.tokenize(scope, context, analyze(document))
     route = ProviderGateway(IMAGE).route
     gate = SecurityGate(vault, POLICY, route)
@@ -134,6 +135,17 @@ def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, mo
     assert any(item.text == EMAIL for item in vault.restore_document(scope, context, projection.projection_id).elements)
     with pytest.raises(VaultError, match="^POLICY_STALE$"):
         gate.issue(scope, context, dispatch)
+
+
+def test_unconfirmed_regional_number_and_snils_are_masked_in_egress(setup, monkeypatch):
+    sent = install_transport(monkeypatch)
+    blob = "Department,77015550119\nPrivate,СНИЛС: 89215550127\n".encode()
+    gateway, job, scope, context = submit(setup, blob=blob)
+    assert gateway.run(job, scope, context).state is JobState.SUCCEEDED
+    body, = map(json.loads, sent)
+    assert body["document"] == [
+        [{"text": "Department"}], [{"mask": True}], [{"mask": True}], [{"mask": True}],
+    ]
 
 
 def test_two_rounds_and_computation_are_independent(setup, monkeypatch):

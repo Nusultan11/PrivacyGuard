@@ -37,6 +37,8 @@ def _id_checksum(value: str) -> bool:
 
 
 def validate_iin(value: str) -> Validation:
+    if re.fullmatch(r"[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}", value):
+        return Validation.AMBIGUOUS
     value = re.sub(r"[ \t-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value) or value == "0" * 12:
         return Validation.INVALID
@@ -56,6 +58,8 @@ def validate_iin(value: str) -> Validation:
 
 
 def validate_bin(value: str) -> Validation:
+    if re.fullmatch(r"[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}", value):
+        return Validation.AMBIGUOUS
     value = re.sub(r"[ \t-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value):
         return Validation.INVALID
@@ -90,12 +94,16 @@ def validate_iban(value: str) -> Validation:
 
 def validate_phone(value: str) -> Validation:
     if not re.fullmatch(
-        r"(?:\+?[0-9]+|\([0-9]{2,5}\)[ \u00a0-]?[0-9]+)"
-        r"(?:[ .\u00a0-][0-9]+|[ \u00a0-]?\([0-9]+\)[ \u00a0-]?[0-9]+)*", value
+        r"(?:\+?[0-9]+|\([ ]?[0-9]{2,5}[ ]?\)[ .\u00a0-]?[0-9]+)"
+        r"(?:[ .\u00a0-][0-9]+|[ .\u00a0-]?\([ ]?[0-9]+[ ]?\)[ .\u00a0-]?[0-9]+)*", value
     ):
         return Validation.INVALID
     digits = "".join(c for c in value if "0" <= c <= "9")
     if value.startswith("+"):
+        canonical = "+" + digits
+    elif digits.startswith("00"):
+        canonical = "+" + digits[2:]
+    elif len(digits) == 11 and digits.startswith("7"):
         canonical = "+" + digits
     elif len(digits) == 11 and digits.startswith("8"):
         canonical = "+7" + digits[1:]
