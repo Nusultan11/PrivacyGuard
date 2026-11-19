@@ -116,25 +116,21 @@ def evaluate(detector, language, cases, categories, exclusions):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in SOURCES:
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+def load_cases(paths, sources=SOURCES):
     raw = {}
-    for name, source in SOURCES.items():
-        raw[name] = getattr(args, name).read_bytes()
+    for name, source in sources.items():
+        raw[name] = paths[name].read_bytes()
         if sha256(raw[name]).hexdigest() != source["sha256"]:
             raise ValueError(f"Pinned source checksum differs: {name}")
 
     import duckdb
 
     with duckdb.connect() as connection:
-        connection.execute("SET allowed_paths = ?", [[str(args.hivetrace.resolve())]])
+        russian_path = str(paths["hivetrace"].resolve())
+        connection.execute("SET allowed_paths = ?", [[russian_path]])
         connection.execute("SET enable_external_access = false")
         russian = connection.execute(
-            "SELECT text, entities FROM read_parquet(?) ORDER BY id", [str(args.hivetrace.resolve())]
+            "SELECT text, entities FROM read_parquet(?) ORDER BY id", [russian_path]
         ).fetchall()
     english = [(item["text"], item["ground_truth_spans"])
                for item in map(json.loads, raw["privacybench"].decode("utf-8").splitlines())]
@@ -142,12 +138,25 @@ def main():
     kk = list(kaznerd(raw["kaznerd"]))
     ru = list(bracketed_rows(russian, "hivetrace", "type", ru_exclusions))
     en = list(bracketed_rows(english, "privacybench", "label", en_exclusions))
+    return duckdb.__version__, {
+        "kaznerd": ("kk", kk, Counter()),
+        "hivetrace": ("ru", ru, ru_exclusions),
+        "privacybench": ("en", en, en_exclusions),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in SOURCES:
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    version, inputs = load_cases({name: getattr(args, name) for name in SOURCES})
+    kk, ru = (inputs[name][1] for name in ("kaznerd", "hivetrace"))
     detector = Detector()
-    report = {"sources": SOURCES, "duckdb": duckdb.__version__, "scores": {}}
-    for name, language, cases, exclusions in (
-        ("kaznerd", "kk", kk, {}), ("hivetrace", "ru", ru, ru_exclusions),
-        ("privacybench", "en", en, en_exclusions), ("composed", "mixed", list(mix(kk, ru)), {}),
-    ):
+    report = {"sources": SOURCES, "duckdb": version, "scores": {}}
+    inputs["composed"] = ("mixed", list(mix(kk, ru)), {})
+    for name, (language, cases, exclusions) in inputs.items():
         categories = set(SOURCES[name]["mapping"].values()) if name in SOURCES else {"PERSON"}
         report["scores"][name] = evaluate(detector, language, cases, categories, exclusions)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

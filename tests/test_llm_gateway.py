@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from privacyguard import _llm_jobs, ingestion, llm_gateway
+from privacyguard import _llm_jobs, ingestion, llm_gateway, policies, tokenization
 from privacyguard._llm_protocol import mock_response
 from privacyguard._parser_worker import extract
 from privacyguard._provider_https import post
@@ -93,6 +93,47 @@ def test_full_flow_private_values_do_not_cross_boundary(setup, monkeypatch):
     assert gateway._gate.verify_reservation(scope, context, job, 1)
     assert gateway.run(job, scope, context).state is JobState.SUCCEEDED
     assert len(sent) == 1
+
+
+def test_split_and_uncertain_contacts_never_leave_as_literals(store, local_parser, monkeypatch):
+    authority, vault, _, _ = store
+    scope = make_scope()
+    context = enroll(authority, scope, RIGHTS | Permission.RESTORE)
+    cells = ("Public heading", "fixture-user＠", "private.test")
+    paths = tuple((("table", "row.1", f"cell.{index}"), value)
+                  for index, value in enumerate(cells, 1))
+    policy = GatewayPolicy(paths, frozenset({QUESTION}))
+    gateway = LLMGateway(vault, ParserSandbox(IMAGE), ProviderGateway(IMAGE), policy)
+    sent = install_transport(monkeypatch)
+    blob = (",".join(cells) + "\nrecord,na\u200bme@example.test,approved\n").encode()
+    _, job, _, _ = submit((authority, gateway, scope, context), blob=blob)
+    assert gateway.run(job, scope, context).state is JobState.SUCCEEDED
+    body, = map(json.loads, sent)
+    assert body["document"][:3] == [[{"text": cells[0]}], [{"mask": True}], [{"text": cells[2]}]]
+    assert body["document"][4] == [{"mask": True}]
+
+
+def test_legacy_projection_can_be_restored_but_cannot_acquire_a_permit(store, monkeypatch):
+    authority, vault, _, _ = store
+    scope = make_scope()
+    context = enroll(authority, scope, RIGHTS | Permission.RESTORE)
+    document = local(scope, PAYLOAD)
+    evaluate = policies.PolicyEngine.evaluate
+
+    def legacy_decision(engine, *args, **kwargs):
+        return replace(evaluate(engine, *args, **kwargs), policy_version="stage3.v1")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(policies.PolicyEngine, "evaluate", legacy_decision)
+        patch.setattr(tokenization, "POLICY_VERSION", "stage3.v1")
+        projection = vault.tokenize(scope, context, analyze(document))
+    route = ProviderGateway(IMAGE).route
+    gate = SecurityGate(vault, POLICY, route)
+    dispatch = Dispatch(uuid4().hex, projection.projection_id, QUESTION, route, 1, None)
+    assert policies.POLICY_VERSION != projection.policy_version
+    assert any(item.text == EMAIL for item in vault.restore_document(scope, context, projection.projection_id).elements)
+    with pytest.raises(VaultError, match="^POLICY_STALE$"):
+        gate.issue(scope, context, dispatch)
 
 
 def test_two_rounds_and_computation_are_independent(setup, monkeypatch):

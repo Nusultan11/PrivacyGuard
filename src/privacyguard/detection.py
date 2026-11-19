@@ -8,9 +8,11 @@ from presidio_analyzer import EntityRecognizer, RecognizerRegistry, RecognizerRe
 from presidio_analyzer.nlp_engine import NlpArtifacts, NoOpNlpEngine
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
+from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule
+from .detection_text import DetectionText
 from .segments import Segment
-from .validation import Validation
+from .validation import Validation, validate_bin, validate_iin
 
 
 __all__ = [
@@ -104,17 +106,17 @@ class _RuleRecognizer(EntityRecognizer):
             results.append(RecognizerResult(self.rule.entity_type, start, end, self.rule.score))
         return results
 
-    def to_evidence(self, result: RecognizerResult, segment: Segment) -> Evidence:
+    def to_evidence(self, result: RecognizerResult, view: DetectionText) -> Evidence:
         if result.entity_type != self.rule.entity_type or result.score != self.rule.score:
             raise ValueError
         validation = Validation.FORMAT_ONLY
         if (
             type(result.start) is not int
             or type(result.end) is not int
-            or not 0 <= result.start < result.end <= len(segment.text)
         ):
             raise ValueError
-        value = segment.read_span(result.start, result.end)
+        start, end = view.source_range(result.start, result.end)
+        value = view.text[result.start:result.end]
         if self.rule.validator is not None:
             validation = self.rule.validator(value)
             if type(validation) is not Validation:
@@ -124,8 +126,10 @@ class _RuleRecognizer(EntityRecognizer):
             if type(valid) is not bool:
                 raise ValueError
             validation = Validation.CHECKSUM_VALID if valid else Validation.CHECKSUM_INVALID
+        if end - start != len(value):
+            validation = Validation.AMBIGUOUS
         return Evidence(
-            result.entity_type, result.start, result.end, self.rule.rule_id,
+            result.entity_type, start, end, self.rule.rule_id,
             result.score, validation, self.rule.priority,
         )
 
@@ -218,7 +222,9 @@ class Detector:
             self._nlp.load()
             registry = RecognizerRegistry(supported_languages=languages)
             rule_ids: set[str] = set()
-            rules = BASE_RULES + CONTEXT_RULES + extra_rules
+            builtins = BASE_RULES + CONTEXT_RULES + PROSE_RULES
+            rules = builtins + extra_rules
+            self._builtin_ids = frozenset(rule.rule_id for rule in builtins)
             for rule in rules:
                 pattern = _compile_rule(rule)
                 if rule.rule_id in rule_ids:
@@ -282,6 +288,8 @@ class Detector:
     ) -> tuple[tuple[Finding, ...], dict[str, str]]:
         candidates: list[Evidence] = []
         executed: set[str] = set()
+        source = DetectionText(segment.text)
+        normalized = DetectionText.from_source(segment.text)
         for language in languages:
             # Presidio's high-level analyzer deduplicates raw spans before callers
             # can enforce protection precedence. The local adapters use no NLP artifacts.
@@ -290,8 +298,18 @@ class Detector:
                     continue
                 if expected.get(recognizer.name) != recognizer.rule.entity_type:
                     raise ValueError
-                results = recognizer.analyze(segment.text, recognizer.supported_entities)
-                candidates.extend(recognizer.to_evidence(item, segment) for item in results)
+                view = normalized if recognizer.name in self._builtin_ids else source
+                results = recognizer.analyze(view.text, recognizer.supported_entities)
+                for result in results:
+                    item = recognizer.to_evidence(result, view)
+                    # A compatibility-folded bare number needs corroboration.
+                    # Explicit labels and schema-provided fields have separate rules.
+                    if recognizer.name == "kz.identifier.shape.v1":
+                        value = view.text[result.start:result.end]
+                        if (value != segment.read_span(item.start, item.end)
+                                and Validation.CHECKSUM_VALID not in (validate_iin(value), validate_bin(value))):
+                            continue
+                    candidates.append(item)
                 executed.add(recognizer.name)
         if executed != expected.keys():
             raise ValueError
@@ -299,17 +317,24 @@ class Detector:
             expected = expected.copy()
         start = len(segment.text) - len(segment.text.lstrip())
         end = len(segment.text.rstrip())
+        confirmed_fields: set[tuple[str, int, int]] = set()
         for entity in entities:
             rule_id = f"field.{entity.lower()}.v1"
             expected[rule_id] = entity
             if start < end:
-                validation = validate_field(entity, segment.read_span(start, end))
+                field_text = DetectionText.from_source(segment.read_span(start, end))
+                validation = (Validation.AMBIGUOUS if field_text.offsets or not field_text.text
+                              else validate_field(entity, field_text.text))
                 candidates.append(Evidence(entity, start, end, rule_id, 0.9, validation, 20))
+                if _VALIDATION_RANK[validation] >= 3:
+                    confirmed_fields.add((entity, start, end))
         specific_ids = {
             (item.start, item.end) for item in candidates if item.entity_type in {"KZ_IIN", "KZ_BIN"}
         }
         findings = _resolve(segment.segment_id, [
-            item for item in candidates if item.rule_id != "kz.identifier.shape.v1"
-            or (item.start, item.end) not in specific_ids
+            item for item in candidates
+            if not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
+            and not (item.rule_id.startswith("prose.")
+                     and (item.entity_type, item.start, item.end) in confirmed_fields)
         ])
         return findings, expected

@@ -114,7 +114,8 @@ _FORMAL_ALIASES = {
     "IBAN_CODE": ("iban", "iban_code", "банк шоты", "банковский счёт"),
     "PHONE_NUMBER": ("phone", "phone_number", "телефон", "байланыс телефоны", "телефон нөмірі"),
     "EMAIL_ADDRESS": ("email", "email_address", "e-mail", "электронная почта", "электрондық пошта"),
-    "DOCUMENT_NUMBER": ("document_number", "passport number", "номер документа", "құжат нөмірі"),
+    "DOCUMENT_NUMBER": ("document_number", "passport number", "passport no.", "номер документа",
+                        "номер паспорта", "құжат нөмірі", "куәлік нөмірі"),
 }
 _ALIASES = {label: entity for entity, labels in _FORMAL_ALIASES.items() for label in labels}
 _ALIASES.update(

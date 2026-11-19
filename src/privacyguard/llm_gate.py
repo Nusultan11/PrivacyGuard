@@ -134,7 +134,9 @@ class SecurityGate:
             raise VaultError("RESOURCE_LIMIT")
         engine = PolicyEngine()
         question = None
-        if dispatch.question in self._policy.public_questions and self._safe_literal(engine, dispatch.question):
+        if (dispatch.question in self._policy.public_questions
+                and not any(marker in dispatch.question for marker in ("@", "＠"))
+                and self._safe_literal(engine, dispatch.question)):
             question = dispatch.question
         else:
             # Scan the private field too. Unapproved literals never enter the payload.
@@ -154,7 +156,7 @@ class SecurityGate:
             if (
                 expected is not None and element.value_kind is ValueKind.TEXT and not element.locator.hidden
                 and fragments == (Text(expected),)
-                and not any(unicodedata.category(char).startswith("N") for char in expected)
+                and not any(char in "@＠" or unicodedata.category(char).startswith("N") for char in expected)
                 and self._safe_literal(engine, expected)
             ):
                 public_values.add(expected)

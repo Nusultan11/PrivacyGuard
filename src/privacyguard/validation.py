@@ -10,9 +10,10 @@ import regex
 
 EMAIL = (
     r"[\w!#$%&'*+/=?^\x60{|}~-]+(?:\.[\w!#$%&'*+/=?^\x60{|}~-]+)*@"
-    r"(?:[^\W_](?:[^\W_]|-(?=[^\W_]))*\.)+[^\W\d_]{2,63}"
+    r"(?:[\p{L}\p{N}](?:[\p{L}\p{N}\p{M}-]{0,61}[\p{L}\p{N}\p{M}])?\.)+"
+    r"(?:xn--[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?|(?:\p{L}\p{M}*){2,63})"
 )
-DOCUMENT = r"(?:(?a:[A-Z])[0-9]{8}|[0-9]{2}[ \u00a0]?[0-9]{2}[ \u00a0]?[0-9]{6}|[0-9]{9})"
+DOCUMENT = r"(?:(?a:[A-Z])[ -]?[0-9]{8}|[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{6}|[0-9]{9})"
 _EMAIL_PATTERN = regex.compile(EMAIL, regex.IGNORECASE | regex.VERSION0)
 
 
@@ -36,6 +37,7 @@ def _id_checksum(value: str) -> bool:
 
 
 def validate_iin(value: str) -> Validation:
+    value = re.sub(r"[ \t-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value) or value == "0" * 12:
         return Validation.INVALID
     if not _id_checksum(value):
@@ -54,6 +56,7 @@ def validate_iin(value: str) -> Validation:
 
 
 def validate_bin(value: str) -> Validation:
+    value = re.sub(r"[ \t-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value):
         return Validation.INVALID
     if not 1 <= int(value[2:4]) <= 12 or value[4] in "0123" or value[5] not in "0124":

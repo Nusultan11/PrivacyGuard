@@ -200,7 +200,9 @@ def _document_wire(document: SanitizedDocument) -> tuple:
 
 def _rebuild_document(projection_id: str, data: list) -> SanitizedDocument:
     format, extraction, profile, policy, elements = data
-    if extraction != EXTRACTION_VERSION or policy != POLICY_VERSION:
+    # Both versions share the stored wire format. The Security Gate still
+    # requires the active policy before issuing or consuming a permit.
+    if extraction != EXTRACTION_VERSION or policy not in ("stage3.v1", POLICY_VERSION):
         raise ValueError
     sanitized = []
     for (path, bbox, source_range, fragments, hidden), kind, nodes in elements:

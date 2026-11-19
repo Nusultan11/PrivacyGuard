@@ -88,6 +88,54 @@ def test_original_unicode_offsets_and_repeats(detector):
     assert segment.text == text
 
 
+@pytest.mark.parametrize(("language", "prefix", "value", "entity", "status"), [
+    ("kk", "Куәліктің нөмірі — ", "Ｎ－０４１６２０３４", "DOCUMENT_NUMBER", Validation.FORMAT_ONLY),
+    ("ru", "БИН контрагента:\r\n", "٢٣٠٤‑٤٠١٢‑٣٤٥٢", "KZ_BIN", Validation.CHECKSUM_VALID),
+    ("mixed", "ЖСН / IIN: ", "990101\u202f301207", "KZ_IIN", Validation.CHECKSUM_VALID),
+    ("en", "Call ", "＋1（202）555‑0111", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
+    ("en", "Mail ", "name＠xn--e1afmkfd．xn--p1ai", "EMAIL_ADDRESS", Validation.STRUCTURE_VALID),
+    ("ru", "Доставка ", "e\u0301@cafe\u0301.test", "EMAIL_ADDRESS", Validation.STRUCTURE_VALID),
+    ("mixed", "IBAN: ", "КZ07 0000 0000 0000 0000", "IBAN_CODE", Validation.INVALID),
+    ("mixed", "Send to ", "contact@ex\u200bample.test", "EMAIL_ADDRESS", Validation.AMBIGUOUS),
+    ("mixed", "IIN: ", "990101\u2060301208", "KZ_IIN", Validation.AMBIGUOUS),
+])
+def test_compatibility_formatting_and_original_span(detector, language, prefix, value, entity, status):
+    segment = Segment("synthetic", "🧾\r\n" + prefix + value + "; end")
+    finding, = detector.detect(segment, language=language)
+    assert (finding.entity_type, finding.validation) == (entity, status)
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+@pytest.mark.parametrize(("language", "text", "entity", "value"), [
+    ("kk", "Тізімге Айдос Сарым қосылды.", "PERSON", "Айдос Сарым"),
+    ("ru", "Согласовано с Олегом Михайловичем.", "PERSON", "Олегом Михайловичем"),
+    ("en", "Send to Alice O’Neill or wait.", "PERSON", "Alice O’Neill"),
+    ("mixed", "Review with Ms. Zehra van Dalen, кейін қайта тексеріңіз.", "PERSON", "Zehra van Dalen"),
+    ("ru", "Акт отправлен в г. Казань, ул. Малая, д. 14, кв. 3.", "ADDRESS",
+     "г. Казань, ул. Малая, д. 14, кв. 3"),
+    ("kk", "Мынаған жеткізіңіз: Арал көшесі 7.", "ADDRESS", "Арал көшесі 7"),
+    ("en", "Send to 14 Market Avenue, Apt 2.", "ADDRESS", "14 Market Avenue, Apt 2"),
+    ("mixed", "Контрагент — «Қарағай» АҚ.", "ORGANIZATION", "«Қарағай» АҚ"),
+    ("en", "Vendor is Redwood Instruments LLC.", "ORGANIZATION", "Redwood Instruments LLC"),
+    ("kk", "Келісімде әр данасына 850 ₸ төленеді.", "COMMERCIAL_AMOUNT", "850 ₸"),
+    ("ru", "Закупочная цена составляет 15 000 RUB.", "COMMERCIAL_AMOUNT", "15 000 RUB"),
+    ("en", "They offered payment due within 30 business days.", "COMMERCIAL_TERMS",
+     "payment due within 30 business days"),
+])
+def test_prose_without_field_labels(detector, language, text, entity, value):
+    segment = Segment("synthetic", text)
+    finding, = detector.detect(segment, language=language)
+    assert (finding.entity_type, finding.validation) == (entity, Validation.CONTEXTUAL)
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+def test_custom_rules_still_scan_the_source(detector):
+    rule = Rule("custom.source", "OTHER", "ＡＢＣ", 1)
+    assert not Detector(extra_rules=(rule,)).detect(Segment("synthetic", "ABC"))
+    finding, = Detector(extra_rules=(rule,)).detect(Segment("synthetic", "ＡＢＣ"))
+    assert finding.rule_id == rule.rule_id
+
+
 def test_mixed_mode_runs_language_specific_rules_once():
     rules = (
         Rule("kk.field", "KZ_FIELD", "Құпия", 0.7, languages=("kk",)),

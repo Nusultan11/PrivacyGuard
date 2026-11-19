@@ -37,23 +37,29 @@ def offline_images():
     return ParserSandbox(parser), ProviderGateway(provider)
 
 
-def fixture(kind, *, private=PRIVATE):
+def fixture(kind, *, private=PRIVATE, contact=CONTACT):
     if kind is DocumentFormat.CSV:
-        return f"{CONTACT},{private}\nrecord A,{NUMBERS[0]}\nrecord B,{NUMBERS[1]}\n".encode(), (
+        return f"{contact},{private}\nrecord A,{NUMBERS[0]}\nrecord B,{NUMBERS[1]}\n".encode(), (
             ("table", "row.2", "cell.2"), ("table", "row.3", "cell.2"),
         )
     if kind is DocumentFormat.PDF:
         with pymupdf.open() as document:
             page = document.new_page()
-            for index, value in enumerate((CONTACT, private, *NUMBERS)):
+            embedded = not contact.isascii()
+            if embedded:
+                page.insert_font(fontname="pgembedded", fontbuffer=pymupdf.Font("cjk").buffer)
+            page.insert_text((72, 80), contact, fontname="pgembedded" if embedded else "helv")
+            for index, value in enumerate((private, *NUMBERS), 1):
                 page.insert_text((72, 80 + 55 * index), value)
+            if embedded:
+                document.subset_fonts()
             return document.tobytes(), (("page.1", "block.3"), ("page.1", "block.4"))
     if kind is DocumentFormat.DOCX:
         name = "word/document.xml"
         paragraph = "<w:p><w:r><w:t>{}</w:t></w:r></w:p>"
         rows = "".join(f"<w:tr><w:tc>{paragraph.format(number)}</w:tc></w:tr>" for number in NUMBERS)
         blob = make_package({
-            name: f'<w:document xmlns:w="{W}"><w:body>{paragraph.format(CONTACT)}{paragraph.format(private)}'
+            name: f'<w:document xmlns:w="{W}"><w:body>{paragraph.format(contact)}{paragraph.format(private)}'
                   f'<w:tbl>{rows}</w:tbl></w:body></w:document>',
         }, {name: "wordprocessingml.document.main+xml"}, name)
         return blob, tuple(
@@ -66,7 +72,7 @@ def fixture(kind, *, private=PRIVATE):
               '<sheet name="Fixture" sheetId="1" r:id="rId1"/></sheets></workbook>',
         "xl/_rels/workbook.xml.rels": relationships(("rId1", "worksheet", "worksheets/sheet1.xml", "")),
         sheet: f'<worksheet xmlns="{S}"><sheetData>'
-               f'<row r="1"><c r="A1" t="inlineStr"><is><t>{CONTACT}</t></is></c>'
+               f'<row r="1"><c r="A1" t="inlineStr"><is><t>{contact}</t></is></c>'
                f'<c r="B1" t="inlineStr"><is><t>{private}</t></is></c></row>'
                f'<row r="2"><c r="B2"><v>{NUMBERS[0]}</v></c></row>'
                f'<row r="3"><c r="B3"><v>{NUMBERS[1]}</v></c></row>'
@@ -127,6 +133,21 @@ def test_closed_projection_and_local_oracle_across_formats(
     assert masked.computation is None
     assert plain.text == f"{prefix}{CONTACT}"
     assert plain.computation.value == TOTAL
+
+
+@pytest.mark.parametrize("kind", list(DocumentFormat))
+def test_normalized_contact_round_trips_original_across_formats(store, offline_images, kind):
+    authority, vault, _, _ = store
+    scope = make_scope()
+    context = enroll(authority, scope, RIGHTS | Permission.RESTORE)
+    gateway = LLMGateway(vault, *offline_images)
+    contact = "local-part＠fixture.test"
+    blob, _ = fixture(kind, contact=contact)
+    job = uuid4().hex
+    gateway.submit(job, scope, context, Upload(blob, kind, "Summarize the document"))
+    assert gateway.run(job, scope, context) == JobStatus(JobState.SUCCEEDED)
+    assert gateway.result(job, scope, context).text == "Approved document summary: [REF]"
+    assert gateway.result(job, scope, context, restore=True).text == f"Approved document summary: {contact}"
 
 
 @pytest.mark.parametrize(("kind", "code"), [
