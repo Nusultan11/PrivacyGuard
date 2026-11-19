@@ -21,6 +21,7 @@ from .vault import Permission, Scope, TrustedContext, Vault, VaultError
 
 
 _JOB_LIMIT = 64
+_ACTIVE_JOB_LIMIT = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,6 +297,8 @@ class LLMGateway:
             if pending is not None and time.monotonic() >= pending[0]:
                 self._pending.pop(key)
                 pending = None
+            if pending is not None and len(self._active) >= _ACTIVE_JOB_LIMIT:
+                raise VaultError("RESOURCE_LIMIT")
             record, claimed = self._journal.claim(scope, context, job_id, pending is not None)
             if not claimed:
                 self._pending.pop(key, None)

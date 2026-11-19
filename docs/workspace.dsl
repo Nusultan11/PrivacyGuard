@@ -12,7 +12,8 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
             ui = container "Local UI" "Upload, preview, secure chat and authorized result delivery." "Python CLI / Windows session"
             core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
                 api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
-                jobs = component "Job orchestrator" "Encrypted job states and validated results with transactional execution leases and durable dispatch reservations." "Python"
+                batch = component "Local batch" "Consumes one scoped document partition at a time and emits reconciled local receipts." "Python / iterable manifest"
+                jobs = component "Job orchestrator" "Bounded pending and active jobs, transactional leases, encrypted results and durable dispatch reservations." "Python"
                 coverage = component "Ingestion and coverage" "Validates the parser result against the required document inventory." "Python"
                 detector = component "Detection engine" "Detects policy categories using KZ/RU/EN recognizers and tracks source spans." "Presidio Analyzer"
                 policy = component "Policy engine" "Evaluates profiles, versioned permissions and per-channel disclosure." "Python"
@@ -56,6 +57,11 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
 
         ui -> api "Submits authorized commands"
         api -> jobs "Creates or queries a scoped job"
+        api -> batch "Supplies a trusted ordered manifest and receives local receipts"
+        batch -> coverage "Validates extraction and logical record counts one partition at a time"
+        batch -> policy "Applies the local document policy"
+        batch -> vault "Commits a scoped local projection"
+        batch -> compute "Executes an optional approved partition plan"
         api -> policy "Checks current permissions and requested purpose"
         api -> store "Uses scoped job and ACL repositories"
         jobs -> coverage "Requests validated extraction"

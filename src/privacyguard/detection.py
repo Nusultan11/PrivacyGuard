@@ -83,6 +83,7 @@ class _RuleRecognizer(EntityRecognizer):
     def __init__(self, rule: Rule, language: str, pattern: regex.Pattern) -> None:
         self.rule = rule
         self.pattern = pattern
+        self._value_group = "value" if "value" in pattern.groupindex else 0
         super().__init__(
             supported_entities=[rule.entity_type],
             supported_language=language,
@@ -98,9 +99,8 @@ class _RuleRecognizer(EntityRecognizer):
         if self.rule.entity_type not in entities:
             return []
         results = []
-        value_group = "value" if "value" in self.pattern.groupindex else 0
         for match in self.pattern.finditer(text, overlapped=True, timeout=2):
-            start, end = match.span(value_group)
+            start, end = match.span(self._value_group)
             results.append(RecognizerResult(self.rule.entity_type, start, end, self.rule.score))
         return results
 
@@ -228,7 +228,11 @@ class Detector:
                     registry.add_recognizer(_RuleRecognizer(rule, language, pattern))
             registry.validate_nlp_engine_compatibility(self._nlp)
             self._registry = registry
-            self._rules = rules
+            self._expected = {
+                language: {rule.rule_id: rule.entity_type for rule in rules
+                           if language == "mixed" or language in rule.languages}
+                for language in (*LANGUAGES, "mixed")
+            }
             return
         except Exception:
             # Leave the handler before raising so even __context__ omits input details.
@@ -262,7 +266,7 @@ class Detector:
     def _scan(self, segment: Segment, language: str, entities: tuple[str, ...]) -> DetectionReport:
         languages = LANGUAGES if language == "mixed" else (language,)
         try:
-            findings, expected = self._detect(segment, languages, entities)
+            findings, expected = self._detect(segment, languages, self._expected[language], entities)
             return DetectionReport(
                 segment.segment_id, language, findings, frozenset(expected),
                 frozenset(expected.values()),
@@ -274,28 +278,25 @@ class Detector:
         raise DetectionError(code)
 
     def _detect(
-        self, segment: Segment, languages: tuple[str, ...], entities: tuple[str, ...]
+        self, segment: Segment, languages: tuple[str, ...], expected: dict[str, str], entities: tuple[str, ...]
     ) -> tuple[tuple[Finding, ...], dict[str, str]]:
         candidates: list[Evidence] = []
-        expected = {
-            rule.rule_id: rule.entity_type for rule in self._rules
-            if any(lang in rule.languages for lang in languages)
-        }
         executed: set[str] = set()
         for language in languages:
-            artifacts = self._nlp.process_text(segment.text, language)
             # Presidio's high-level analyzer deduplicates raw spans before callers
-            # can enforce protection precedence, so use its registry directly.
+            # can enforce protection precedence. The local adapters use no NLP artifacts.
             for recognizer in self._registry.get_recognizers(language=language, all_fields=True):
                 if recognizer.name in executed:
                     continue
                 if expected.get(recognizer.name) != recognizer.rule.entity_type:
                     raise ValueError
-                results = recognizer.analyze(segment.text, recognizer.supported_entities, artifacts)
+                results = recognizer.analyze(segment.text, recognizer.supported_entities)
                 candidates.extend(recognizer.to_evidence(item, segment) for item in results)
                 executed.add(recognizer.name)
         if executed != expected.keys():
             raise ValueError
+        if entities:
+            expected = expected.copy()
         start = len(segment.text) - len(segment.text.lstrip())
         end = len(segment.text.rstrip())
         for entity in entities:

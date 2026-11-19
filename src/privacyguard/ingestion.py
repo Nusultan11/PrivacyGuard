@@ -93,7 +93,7 @@ def analyze_document(
         return DocumentAnalysis(document, (), Action.BLOCK, ("DETECTION_LANGUAGE_UNSUPPORTED",))
     fields = {} if trusted_fields is None else dict(trusted_fields)
     if (
-        not fields.keys() <= {element.locator.path for element in document.elements}
+        (fields and not fields.keys() <= {element.locator.path for element in document.elements})
         or any(type(value) is not DetectionContext for value in fields.values())
     ):
         return DocumentAnalysis(document, (), Action.BLOCK, ("POLICY_CONFIG_INVALID",))
@@ -101,8 +101,9 @@ def analyze_document(
         policy = engine if engine is not None else PolicyEngine()
     except DetectionError as error:
         return DocumentAnalysis(document, (), Action.BLOCK, (error.code,))
+    complete = document.complete
     context = PolicyContext(
-        channel=Channel.LOCAL, access_granted=True, coverage_complete=document.complete,
+        channel=Channel.LOCAL, access_granted=True, coverage_complete=complete,
         category_rules=category_rules, required_categories=required_categories, required_rules=required_rules,
     )
     planned = []
@@ -114,7 +115,7 @@ def analyze_document(
                                    detection_context=fields.get(path))
         planned.append((path, decision))
     decisions = tuple(planned)
-    if not document.complete:
+    if not complete:
         return DocumentAnalysis(document, decisions, Action.BLOCK, ("COVERAGE_INCOMPLETE",))
     present = {decision.action for _, decision in decisions}
     action = next((candidate for candidate in (Action.BLOCK, Action.MASK, Action.TOKENIZE)

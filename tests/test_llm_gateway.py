@@ -112,6 +112,35 @@ def test_two_rounds_and_computation_are_independent(setup, monkeypatch):
             assert protected not in payload
 
 
+def test_running_budget_preserves_pending_job_and_allows_retry(setup, monkeypatch):
+    sent = install_transport(monkeypatch)
+    gateway, first, scope, context = submit(setup)
+    _, second, _, _ = submit(setup)
+    entered, release = threading.Event(), threading.Event()
+    execute = gateway._execute
+
+    def blocked(*args):
+        entered.set()
+        assert release.wait(10)
+        return execute(*args)
+
+    monkeypatch.setattr(llm_gateway, "_ACTIVE_JOB_LIMIT", 1)
+    monkeypatch.setattr(gateway, "_execute", blocked)
+    with ThreadPoolExecutor(1) as pool:
+        future = pool.submit(gateway.run, first, scope, context)
+        try:
+            assert entered.wait(10)
+            with pytest.raises(VaultError, match="^RESOURCE_LIMIT$"):
+                gateway.run(second, scope, context)
+            assert gateway.status(second, scope, context).state is JobState.RECEIVED
+        finally:
+            release.set()
+        assert future.result().state is JobState.SUCCEEDED
+    assert gateway.run(second, scope, context).state is JobState.SUCCEEDED
+    assert gateway.run(second, scope, context).state is JobState.SUCCEEDED
+    assert len(sent) == 2
+
+
 @pytest.mark.parametrize("reply", [
     b'{"answer":[],"answer":[{"text":"duplicate"}]}',
     b'{"answer":[{"ref":true}]}',
