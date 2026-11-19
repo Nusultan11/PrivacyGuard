@@ -12,6 +12,7 @@ from .validation import Validation
 
 
 POLICY_VERSION = "stage3.v1"
+COMPUTATION_POLICY_VERSION = "stage6.v1"
 
 
 class Action(StrEnum):
@@ -130,6 +131,15 @@ class PolicyEngine:
 
     def __init__(self, detector: Detector | None = None) -> None:
         self._detector = detector if detector is not None else Detector()
+
+    @staticmethod
+    def computation_action(profile: Profile, channel: Channel, *, restore: bool,
+                           release_approved: bool) -> Action:
+        """Allow only the local financial profile and explicitly approved local release."""
+        if (profile is Profile.FINANCIAL_ANALYSIS and channel is Channel.LOCAL
+                and (not restore or release_approved is True)):
+            return Action.ALLOW
+        return Action.BLOCK
 
     def evaluate(
         self, segment: Segment, *, profile: Profile | str = Profile.STRICT,

@@ -32,11 +32,25 @@ _SCHEMA = (
     ) STRICT, WITHOUT ROWID""",
     "CREATE TABLE data.header (slot INTEGER PRIMARY KEY CHECK(slot=1), marker BLOB NOT NULL) STRICT",
     """CREATE TABLE data.records (
-        scope BLOB NOT NULL, space BLOB NOT NULL, kind INTEGER NOT NULL CHECK(kind IN (1,2)),
+        scope BLOB NOT NULL, space BLOB NOT NULL, kind INTEGER NOT NULL CHECK(kind IN (1,2,3,4)),
         id BLOB NOT NULL CHECK(length(id)=16), lookup BLOB NOT NULL, payload BLOB NOT NULL,
         PRIMARY KEY(scope, space, kind, id), UNIQUE(scope, space, kind, lookup)
     ) STRICT, WITHOUT ROWID""",
 )
+
+
+def _enable_computation(tx: "_Transaction") -> None:
+    """Upgrade Stage 5 data in the registration transaction, preserving sealed records."""
+    version, = tx.db.execute("PRAGMA data.user_version").fetchone()
+    if version == 1:
+        return
+    if version != 0:
+        raise VaultError("VAULT_INTEGRITY")
+    tx.db.execute("ALTER TABLE data.records RENAME TO records_v5")
+    tx.db.execute(_SCHEMA[-1])
+    tx.db.execute("INSERT INTO data.records SELECT * FROM data.records_v5")
+    tx.db.execute("DROP TABLE data.records_v5")
+    tx.db.execute("PRAGMA data.user_version=1")
 
 
 def _pack(value: object) -> bytes:
@@ -166,6 +180,7 @@ class _Store:
                 with self.connect() as db:
                     for statement in _SCHEMA:
                         db.execute(statement)
+                    db.execute("PRAGMA data.user_version=1")
                     ident = uuid4()
                     root = _key(self.keys, ident, 0, create=True)
                     tx = self._transaction(db, ident, 1, root, create=True)

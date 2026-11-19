@@ -28,6 +28,8 @@ __all__ = ["Permission", "Scope", "TrustedContext", "Vault", "VaultAuthority", "
 
 _MAPPING = 1
 _PROJECTION = 2
+_COMPUTE_GROUP = 3
+_COMPUTE_RESULT = 4
 _MASK_TEXT = "[MASK]"
 _MAX_RESTORED_BYTES = MAX_OUTPUT
 
@@ -55,6 +57,7 @@ class Permission(IntFlag):
     NONE = 0
     TOKENIZE = 1
     RESTORE = 2
+    COMPUTE = 4
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -76,7 +79,7 @@ def _valid_identifier(value: object) -> bool:
 
 
 def _valid_permissions(permissions: object) -> bool:
-    return type(permissions) is Permission and 0 <= permissions.value <= 3
+    return type(permissions) is Permission and 0 <= permissions.value <= 7
 
 
 def _scope_tags(tx: _AuthorityTransaction, scope: Scope) -> tuple[bytes, bytes]:
@@ -98,7 +101,7 @@ def _access(tx: _AuthorityTransaction, tag: bytes, doc: bytes, state: bytes) -> 
         _open(tx.authority, tx.auth_aad("scope", tag, doc), state),
     )
     if (not all(map(_integer, (epoch, expiry, version))) or type(flags) is not int
-            or not _valid_id(generation) or not 0 <= flags <= 3 or type(deleted) is not bool):
+            or not _valid_id(generation) or not 0 <= flags <= 7 or type(deleted) is not bool):
         raise ValueError
     return _Access(epoch, generation, expiry, Permission(flags), deleted, version)
 
@@ -212,6 +215,8 @@ class VaultAuthority:
 
     def purge_expired(self) -> int:
         """Remove ciphertext for expired, revoked, deleted, and superseded scopes or epochs."""
+        from .computation import _purge_results
+
         removed = 0
         with self._store.transaction() as tx:
             now = time.time()
@@ -228,8 +233,10 @@ class VaultAuthority:
                         or current is None or current[0] != access.document_version):
                     removed += tx.db.execute("DELETE FROM data.records WHERE scope=?", (tag,)).rowcount
                 else:
+                    space = _space(tx, tag, access)
                     removed += tx.db.execute("DELETE FROM data.records WHERE scope=? AND space!=?",
-                                             (tag, _space(tx, tag, access))).rowcount
+                                             (tag, space)).rowcount
+                    removed += _purge_results(tx, tag, space, now)
         return removed
 
     def rotate_keys(self) -> int:
@@ -340,6 +347,10 @@ class VaultAuthority:
                 references = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
                 for node in references:
                     _original(tx, scope, space, node)
+            elif kind in (_COMPUTE_GROUP, _COMPUTE_RESULT):
+                from .computation import _verify_record
+
+                _verify_record(tx, scope, space, kind, clear)
 
 
 def _bind_source(tx: _Transaction, doc: bytes, document: DocumentIR) -> None:
@@ -396,10 +407,19 @@ def _materialize(tx: _Transaction, tag: bytes, space: bytes, plan: _Plan,
     return result
 
 
-def _projection(tx: _Transaction, tag: bytes, space: bytes, projection_id: str) -> SanitizedDocument:
+def _projection(tx: _Transaction, tag: bytes, space: bytes, projection_id: str, *,
+                max_bytes: int | None = None) -> SanitizedDocument:
     if not _valid_id(projection_id):
         raise VaultError("REFERENCE_INVALID")
-    record = _read_record(tx, tag, space, _PROJECTION, ref=bytes.fromhex(projection_id))
+    ref = bytes.fromhex(projection_id)
+    if max_bytes is not None:
+        row = tx.db.execute(
+            "SELECT length(payload) FROM data.records WHERE scope=? AND space=? AND kind=? AND id=?",
+            (tag, space, _PROJECTION, ref),
+        ).fetchone()
+        if row is not None and row[0] > max_bytes:
+            raise VaultError("RESOURCE_LIMIT")
+    record = _read_record(tx, tag, space, _PROJECTION, ref=ref)
     if record is None:
         raise VaultError("REFERENCE_INVALID")
     return _rebuild_document(projection_id, _unpack(record[1]))
