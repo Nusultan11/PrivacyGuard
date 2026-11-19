@@ -209,7 +209,7 @@ class SecurityGate:
         return prepared, Permit(nonce, expires, signature)
 
     def consume(self, scope: Scope, context: TrustedContext, dispatch: Dispatch, payload: bytes,
-                permit: Permit) -> None:
+                permit: Permit, *, checkpoint=None) -> None:
         if (
             type(payload) is not bytes or len(payload) > REQUEST_LIMIT or type(permit) is not Permit
             or not _valid_id(permit.nonce) or type(permit.expires) is not int
@@ -228,6 +228,8 @@ class SecurityGate:
             signature = _mac(tx.index, b"llm-permit-v1", binding, encode([permit.nonce, permit.expires]))
             if not hmac.compare_digest(canonical.payload, payload) or not hmac.compare_digest(signature, permit.signature):
                 raise VaultError("PERMIT_INVALID")
+            if checkpoint is not None:
+                checkpoint(tx, tag, access)
             self._audit_table(tx)
             slot = self._slot(tx, tag, dispatch.job_id, dispatch.round)
             state = _seal(tx.authority, tx.auth_aad("llm-dispatch", slot), encode([

@@ -1,15 +1,13 @@
 """Local job orchestration. Provider data is treated as untrusted throughout."""
 
 import hashlib
-import hmac
-import os
 import re
 import threading
 import time
 from dataclasses import dataclass, field
-from enum import StrEnum
 from uuid import UUID
 
+from ._llm_jobs import RUN_SECONDS, TTL_SECONDS, JobJournal, JobState, JobStatus
 from ._llm_protocol import MAX_FIELDS, MAX_NODES, PROVIDER_READY, RESPONSE_LIMIT, decode, encode, safe_text
 from ._sandbox import ParserSandbox, run_isolated
 from . import _provider_routes
@@ -22,22 +20,7 @@ from .tokenization import Fragment, Text, TokenRef, _valid_id
 from .vault import Permission, Scope, TrustedContext, Vault, VaultError
 
 
-class JobState(StrEnum):
-    RECEIVED = "RECEIVED"
-    EXTRACTING = "EXTRACTING"
-    PROTECTING = "PROTECTING"
-    WAITING_PROVIDER = "WAITING_PROVIDER"
-    COMPUTING = "COMPUTING"
-    SUCCEEDED = "SUCCEEDED"
-    BLOCKED = "BLOCKED"
-    FAILED = "FAILED"
-    CANCELLED = "CANCELLED"
-
-
-_TERMINAL = frozenset({JobState.SUCCEEDED, JobState.BLOCKED, JobState.FAILED, JobState.CANCELLED})
 _JOB_LIMIT = 64
-_TTL_SECONDS = 300
-_RUN_SECONDS = 100
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,12 +40,6 @@ class Upload:
 
 
 @dataclass(frozen=True, slots=True)
-class JobStatus:
-    state: JobState
-    code: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
 class LocalAnswer:
     text: str = field(repr=False)
     computation: LocalResult | None = field(default=None, repr=False)
@@ -70,13 +47,11 @@ class LocalAnswer:
 
 @dataclass(slots=True, repr=False)
 class _Job:
+    job_id: str
     scope: Scope
     context: TrustedContext
-    upload: Upload | None
-    expires: float
+    lease: str
     policy: bytes
-    input_tag: bytes
-    status: JobStatus = field(default_factory=lambda: JobStatus(JobState.RECEIVED))
     cancelled: threading.Event = field(default_factory=threading.Event)
     projection: str | None = None
     fragments: tuple[Fragment, ...] = ()
@@ -118,7 +93,7 @@ class ProviderGateway:
 
 
 class LLMGateway:
-    """Bounded in-process jobs. Dispatch reservations survive process and data-only restores."""
+    """Durable job metadata with bounded, process-local source buffers."""
 
     def __init__(self, vault: Vault, sandbox: ParserSandbox, provider: ProviderGateway,
                  policy: GatewayPolicy = GatewayPolicy()) -> None:
@@ -129,8 +104,10 @@ class LLMGateway:
         self._provider = provider
         self._gate = SecurityGate(vault, policy, provider.route)
         self._compute = SecureComputation(vault)
-        self._jobs: dict[str, _Job] = {}
-        self._request_key = os.urandom(32)
+        self._journal = JobJournal(vault, self._gate, provider.route)
+        self._pending: dict[tuple, tuple[float, Upload]] = {}
+        self._active: dict[tuple, _Job] = {}
+        self._active_bytes = 0
         self._lock = threading.Lock()
 
     def submit(self, job_id: str, scope: Scope, context: TrustedContext, upload: Upload) -> JobStatus:
@@ -146,81 +123,59 @@ class LLMGateway:
             ))
         ):
             raise VaultError("INPUT_INVALID")
+        permission = RIGHTS
+        identity = hashlib.sha256(hashlib.sha256(upload.blob).digest())
+        identity.update(encode([upload.format, upload.question, upload.first_row_header]))
         if upload.compute is not None:
-            self._gate.authorize(scope, context, RIGHTS | Permission.COMPUTE)
-        mac = hmac.new(self._request_key, digestmod=hashlib.sha256)
-        mac.update(hashlib.sha256(upload.blob).digest())
-        mac.update(encode([upload.format, upload.question, upload.first_row_header]))
-        # The plan remains in trusted memory. Its deterministic fields belong to the input identity.
-        if upload.compute is not None:
+            permission |= Permission.COMPUTE
             table = upload.compute.table
             try:
-                mac.update(encode([upload.compute.operation, table.paths, sorted(table.operations), table.unit,
-                                   table.division_scale, table.release_approved]))
+                identity.update(encode([upload.compute.operation, table.paths, sorted(table.operations), table.unit,
+                                        table.division_scale, table.release_approved]))
             except (TypeError, ValueError):
                 raise VaultError("INPUT_INVALID") from None
-        input_tag = mac.digest()
+        key = scope, context, job_id
         with self._lock:
             now = time.monotonic()
-            self._jobs = {key: job for key, job in self._jobs.items()
-                          if now < job.expires or job.status.state not in _TERMINAL | {JobState.RECEIVED}}
-            existing = self._jobs.get(job_id)
-            if existing is not None:
-                self._check_owner(existing, scope, context)
-                if not hmac.compare_digest(existing.input_tag, input_tag):
-                    raise VaultError("JOB_CONFLICT")
-                return existing.status
-            # Bound retained source bytes as well as job count.
-            if len(self._jobs) >= _JOB_LIMIT or sum(
-                len(job.upload.blob) for job in self._jobs.values() if job.upload is not None
-            ) + len(upload.blob) > 2 * MAX_INPUT:
+            self._pending = {key: item for key, item in self._pending.items() if now < item[0]}
+            previous_size = len(self._pending[key][1].blob) if key in self._pending else 0
+            used = self._active_bytes + sum(len(item[1].blob) for item in self._pending.values())
+            if key not in self._pending and len(self._pending) + len(self._active) >= _JOB_LIMIT:
                 raise VaultError("RESOURCE_LIMIT")
-            job = _Job(scope, context, upload, now + _TTL_SECONDS, self._gate.policy.fingerprint(), input_tag)
-            self._jobs[job_id] = job
-            return job.status
-
-    @staticmethod
-    def _check_owner(job: _Job, scope: Scope, context: TrustedContext) -> None:
-        if (job.scope != scope or job.context != context) or time.monotonic() >= job.expires:
-            raise VaultError("JOB_UNAVAILABLE")
-
-    def _get(self, job_id: str, scope: Scope, context: TrustedContext) -> _Job:
-        if not _valid_id(job_id):
-            raise VaultError("JOB_UNAVAILABLE")
-        job = self._jobs.get(job_id)
-        if job is None:
-            raise VaultError("JOB_UNAVAILABLE")
-        self._check_owner(job, scope, context)
-        return job
+            if used - previous_size + len(upload.blob) > 2 * MAX_INPUT:
+                raise VaultError("RESOURCE_LIMIT")
+            status = self._journal.submit(scope, context, job_id, identity.digest(), permission)
+            if status.state is JobState.RECEIVED:
+                self._pending[key] = now + TTL_SECONDS, upload
+            else:
+                self._pending.pop(key, None)
+            return status
 
     def status(self, job_id: str, scope: Scope, context: TrustedContext) -> JobStatus:
-        self._gate.authorize(scope, context)
-        with self._lock:
-            return self._get(job_id, scope, context).status
+        return self._journal.get(scope, context, job_id).status
 
     def cancel(self, job_id: str, scope: Scope, context: TrustedContext) -> JobStatus:
-        self._gate.authorize(scope, context)
+        status = self._journal.cancel(scope, context, job_id)
+        key = scope, context, job_id
         with self._lock:
-            job = self._get(job_id, scope, context)
-            if job.status.state not in _TERMINAL:
-                job.cancelled.set()
-                if job.status.state is JobState.RECEIVED:
-                    job.upload = None
-                    job.status = JobStatus(JobState.CANCELLED, "CANCELLED")
-            return job.status
+            if key in self._active:
+                self._active[key].cancelled.set()
+            self._pending.pop(key, None)
+        return status
 
     def _check(self, job: _Job, deadline: float) -> None:
         if job.cancelled.is_set():
             raise VaultError("CANCELLED")
-        if time.monotonic() >= min(deadline, job.expires):
+        if time.monotonic() >= deadline:
             raise VaultError("JOB_TIMEOUT")
         if job.policy != self._gate.policy.fingerprint():
             raise VaultError("POLICY_STALE")
 
     def _phase(self, job: _Job, state: JobState, deadline: float) -> None:
         self._check(job, deadline)
-        with self._lock:
-            job.status = JobStatus(state)
+        status = self._journal.update(job.scope, job.context, job.job_id, job.lease, JobStatus(state))
+        if status.state is not state:
+            raise VaultError(status.code or "JOB_UNAVAILABLE")
 
     def _round(self, job: _Job, dispatch: Dispatch, deadline: float) -> tuple[dict, Prepared]:
         self._phase(job, JobState.WAITING_PROVIDER, deadline)
@@ -230,7 +185,12 @@ class LLMGateway:
         def before_send() -> None:
             nonlocal reserved
             self._check(job, deadline)
-            self._gate.consume(job.scope, job.context, dispatch, prepared.payload, permit)
+            self._gate.consume(
+                job.scope, job.context, dispatch, prepared.payload, permit,
+                checkpoint=lambda tx, tag, access: self._journal.verify_lease(
+                    tx, tag, access, job.job_id, job.lease,
+                ),
+            )
             reserved = True
             job.dispatched = True
             self._check(job, deadline)
@@ -328,57 +288,73 @@ class LLMGateway:
 
     def run(self, job_id: str, scope: Scope, context: TrustedContext) -> JobStatus:
         self._gate.authorize(scope, context)
+        if not _valid_id(job_id):
+            raise VaultError("JOB_UNAVAILABLE")
+        key = scope, context, job_id
         with self._lock:
-            job = self._get(job_id, scope, context)
-            if job.status.state is not JobState.RECEIVED:
-                return job.status
-            upload = job.upload
-            job.status = JobStatus(JobState.EXTRACTING)
+            pending = self._pending.get(key)
+            if pending is not None and time.monotonic() >= pending[0]:
+                self._pending.pop(key)
+                pending = None
+            record, claimed = self._journal.claim(scope, context, job_id, pending is not None)
+            if not claimed:
+                self._pending.pop(key, None)
+                return record.status
+            _, upload = self._pending.pop(key)
+            job = _Job(job_id, scope, context, record.lease, self._gate.policy.fingerprint())
+            self._active[key] = job
+            self._active_bytes += len(upload.blob)
+        deadline = time.monotonic() + max(0, min(RUN_SECONDS, record.lease_until - time.time()))
         try:
-            self._execute(job_id, job, upload, time.monotonic() + _RUN_SECONDS)
-            status = JobStatus(JobState.SUCCEEDED)
-        except (VaultError, IngestionError) as error:
-            code = str(error.code)
-            failed = {"DELIVERY_UNKNOWN", "PARSER_FAILED", "PARSER_TIMEOUT", "SANDBOX_UNAVAILABLE",
-                      "PROVIDER_UNAVAILABLE", "VAULT_INTEGRITY", "JOB_TIMEOUT"}
-            state = JobState.FAILED if code in failed else JobState.BLOCKED
-            status = JobStatus(state, code)
-        except (ValueError, TypeError):
-            status = JobStatus(JobState.BLOCKED, "INPUT_INVALID")
-        except Exception:
-            status = JobStatus(JobState.FAILED, "INTERNAL_ERROR")
-        except BaseException:
+            try:
+                self._execute(job_id, job, upload, deadline)
+                status = JobStatus(JobState.SUCCEEDED)
+            except (VaultError, IngestionError) as error:
+                code = str(error.code)
+                failed = {"DELIVERY_UNKNOWN", "PARSER_FAILED", "PARSER_TIMEOUT", "SANDBOX_UNAVAILABLE",
+                          "PROVIDER_UNAVAILABLE", "VAULT_INTEGRITY", "JOB_TIMEOUT"}
+                state = JobState.FAILED if code in failed else JobState.BLOCKED
+                status = JobStatus(state, code)
+            except (ValueError, TypeError):
+                status = JobStatus(JobState.BLOCKED, "INPUT_INVALID")
+            except Exception:
+                status = JobStatus(JobState.FAILED, "INTERNAL_ERROR")
+            except BaseException:
+                self._finish(job, JobStatus(JobState.CANCELLED,
+                                            "DELIVERY_UNKNOWN" if job.dispatched else "INTERRUPTED"))
+                raise
+            return self._finish(job, status)
+        finally:
             with self._lock:
-                job.upload = None
-                job.status = JobStatus(JobState.CANCELLED, "DELIVERY_UNKNOWN" if job.dispatched else "INTERRUPTED")
-            raise
-        with self._lock:
-            job.upload = None
-            if job.cancelled.is_set():
-                status = JobStatus(JobState.CANCELLED, status.code if status.code == "DELIVERY_UNKNOWN" else "CANCELLED")
-            if status.state is not JobState.SUCCEEDED:
-                job.projection, job.fragments, job.computation = None, (), None
-            job.status = status
-            return status
+                self._active.pop(key, None)
+                self._active_bytes -= len(upload.blob)
+
+    def _finish(self, job: _Job, status: JobStatus) -> JobStatus:
+        try:
+            return self._journal.update(job.scope, job.context, job.job_id, job.lease, status,
+                                        result=(job.projection, job.fragments, job.computation))
+        except VaultError as error:
+            if error.code == "AUTH_SCOPE_INVALID":
+                return JobStatus(JobState.BLOCKED, error.code)
+            # No successful delivery or result can be reported without a durable commit.
+            return JobStatus(JobState.FAILED, "DELIVERY_UNKNOWN" if job.dispatched else error.code)
 
     def result(self, job_id: str, scope: Scope, context: TrustedContext, *, restore: bool = False) -> LocalAnswer:
         if type(restore) is not bool:
             raise VaultError("INPUT_INVALID")
-        with self._lock:
-            job = self._get(job_id, scope, context)
-            if job.status.state is not JobState.SUCCEEDED or job.policy != self._gate.policy.fingerprint():
-                raise VaultError("JOB_UNAVAILABLE")
-            projection, fragments, computation = job.projection, job.fragments, job.computation
+        record = self._journal.get(scope, context, job_id)
+        if record.status.state is not JobState.SUCCEEDED:
+            raise VaultError("JOB_UNAVAILABLE")
         rights = RIGHTS | Permission.RESTORE if restore else RIGHTS
         self._gate.authorize(scope, context, rights)
         local = None
         if restore:
-            text = self._vault.restore_fragments(scope, context, projection, fragments)
-            if computation is not None:
+            text = self._vault.restore_fragments(scope, context, record.projection, record.fragments)
+            if record.computation is not None:
                 rights |= Permission.COMPUTE
-                local = self._compute.restore(scope, context, computation)
+                local = self._compute.restore(scope, context, record.computation)
         else:
-            text = "".join(node.text if type(node) is Text else "[REF]" for node in fragments)
+            text = "".join(node.text if type(node) is Text else "[REF]" for node in record.fragments)
+        self._journal.get(scope, context, job_id)
         self._gate.authorize(scope, context, rights)
-        self._check(job, job.expires)
         return LocalAnswer(text, local)

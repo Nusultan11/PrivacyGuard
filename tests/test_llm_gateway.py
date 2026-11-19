@@ -3,15 +3,23 @@
 import io
 import json
 import os
+import socket
+import ssl
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
-from privacyguard import ingestion, llm_gateway
+from privacyguard import _llm_jobs, ingestion, llm_gateway
 from privacyguard._llm_protocol import mock_response
 from privacyguard._parser_worker import extract
 from privacyguard._provider_https import post
@@ -181,7 +189,7 @@ def test_revocation_during_worker_execution(setup, monkeypatch, when):
     gateway, job, scope, context = submit(setup)
     assert gateway.run(job, scope, context).code == "AUTH_SCOPE_INVALID"
     assert len(sent) == (when == "after")
-    with pytest.raises(VaultError, match="JOB_UNAVAILABLE"):
+    with pytest.raises(VaultError, match="AUTH_SCOPE_INVALID"):
         gateway.result(job, scope, context, restore=True)
 
 
@@ -294,6 +302,85 @@ def test_https_rejects_redirect_and_invalid_framing(status, headers):
     assert sock.sent[1:] == [b'{"approved":true}']
 
 
+def test_pending_job_requires_identical_reupload_after_restart(setup, store, monkeypatch):
+    sent = install_transport(monkeypatch)
+    _, job, scope, context = submit(setup)
+    restarted = LLMGateway(store[1], ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+    assert restarted.status(job, scope, context).state is JobState.RECEIVED
+    with pytest.raises(VaultError, match="UPLOAD_REQUIRED"):
+        restarted.run(job, scope, context)
+    with pytest.raises(VaultError, match="JOB_CONFLICT"):
+        restarted.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, "different"))
+    restarted.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, QUESTION))
+    assert restarted.run(job, scope, context).state is JobState.SUCCEEDED
+    assert len(sent) == 1
+
+
+def test_failed_terminal_commit_recovers_reserved_job_as_unknown(setup, store, monkeypatch):
+    sent = install_transport(monkeypatch)
+    gateway, job, scope, context = submit(setup)
+    update = gateway._journal.update
+
+    def interrupt(*args, result=None):
+        if result is not None:
+            raise VaultError("VAULT_INTEGRITY")
+        return update(*args)
+
+    monkeypatch.setattr(gateway._journal, "update", interrupt)
+    assert gateway.run(job, scope, context).code == "DELIVERY_UNKNOWN"
+    restarted = LLMGateway(store[1], ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+    assert restarted.status(job, scope, context).state is JobState.WAITING_PROVIDER
+    clock = _llm_jobs.time.time
+    monkeypatch.setattr(_llm_jobs, "time", SimpleNamespace(time=lambda: clock() + _llm_jobs.RUN_SECONDS + 1))
+    assert restarted.status(job, scope, context).code == "DELIVERY_UNKNOWN"
+    assert restarted.run(job, scope, context).code == "DELIVERY_UNKNOWN"
+    assert len(sent) == 1
+    with pytest.raises(VaultError, match="JOB_UNAVAILABLE"):
+        restarted.result(job, scope, context, restore=True)
+
+
+def test_one_job_claim_across_cores(setup, store, monkeypatch):
+    gateway, job, scope, context = submit(setup)
+    other = LLMGateway(store[1], ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+    other.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, QUESTION))
+    waiting, release = threading.Event(), threading.Event()
+    sent = []
+
+    def exchange(self, payload, deadline, before_send):
+        before_send()
+        sent.append(payload)
+        waiting.set()
+        assert release.wait(5)
+        return mock_response(payload)
+
+    monkeypatch.setattr(ProviderGateway, "_exchange", exchange)
+    with ThreadPoolExecutor(1) as pool:
+        running = pool.submit(gateway.run, job, scope, context)
+        try:
+            assert waiting.wait(5)
+            assert other.run(job, scope, context).state is JobState.WAITING_PROVIDER
+        finally:
+            release.set()
+        assert running.result(timeout=10).state is JobState.SUCCEEDED
+    assert other.status(job, scope, context).state is JobState.SUCCEEDED
+    assert len(sent) == 1
+
+
+def test_cross_core_cancel_is_checked_inside_dispatch_reservation(setup, store, monkeypatch):
+    _, _, scope, context = setup
+    gateway, job, _, _ = submit(setup)
+    other = LLMGateway(store[1], ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
+
+    def exchange(self, payload, deadline, before_send):
+        other.cancel(job, scope, context)
+        before_send()
+        pytest.fail("Cancelled dispatch reached the transport")
+
+    monkeypatch.setattr(ProviderGateway, "_exchange", exchange)
+    assert gateway.run(job, scope, context).state is JobState.CANCELLED
+    assert not gateway._gate.verify_reservation(scope, context, job, 1)
+
+
 def test_https_route_is_disabled():
     with pytest.raises(VaultError, match="ROUTE_UNQUALIFIED"):
         _ = ProviderGateway(IMAGE, https=True).route
@@ -309,6 +396,62 @@ def test_https_sends_one_exact_body_and_accepts_bounded_json():
     body = b'{"approved":true}'
     assert post(sock, profile, body) == reply
     assert sock.sent[1:] == [body]
+
+
+@pytest.mark.parametrize("server_name", ["provider.example.test", "other.example.test"])
+def test_https_adapter_over_real_tls_on_local_sockets(tmp_path, server_name):
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "provider.example.test")])
+    key = ec.generate_private_key(ec.SECP256R1())
+    now = datetime.now(timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+            .public_key(key.public_key()).serial_number(x509.random_serial_number())
+            .not_valid_before(now - timedelta(minutes=1)).not_valid_after(now + timedelta(minutes=5))
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName("provider.example.test")]), critical=False)
+            .sign(key, hashes.SHA256()))
+    pem = tmp_path / "peer.pem"
+    private_key = tmp_path / "peer.key"
+    pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    private_key.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()))
+    server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server_context.load_cert_chain(pem, private_key)
+    client_context = ssl.create_default_context(cafile=str(pem))
+    request = b'{"synthetic":true}'
+    response = b'{"answer":[{"text":"Available"}]}'
+    server, client = socket.socketpair()
+    server.settimeout(5)
+    client.settimeout(5)
+
+    def remote():
+        try:
+            with server_context.wrap_socket(server, server_side=True) as channel, channel.makefile("rb") as stream:
+                assert stream.readline() == b"POST /v1/ask HTTP/1.1\r\n"
+                headers = {}
+                while (line := stream.readline()) != b"\r\n":
+                    header, value = line.split(b":", 1)
+                    headers[header.lower()] = value.strip()
+                body = stream.read(int(headers[b"content-length"]))
+                channel.sendall(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                    + str(len(response)).encode() + b"\r\nConnection: close\r\n\r\n" + response,
+                )
+                return body
+        except ssl.SSLError:
+            if server_name == "provider.example.test":
+                raise
+            return None
+
+    with server, client, ThreadPoolExecutor(1) as pool:
+        peer = pool.submit(remote)
+        if server_name != "provider.example.test":
+            with pytest.raises(ssl.SSLCertVerificationError):
+                client_context.wrap_socket(client, server_hostname=server_name)
+            assert peer.result(timeout=6) is None
+        else:
+            with client_context.wrap_socket(client, server_hostname=server_name) as channel:
+                profile = HTTPSProfile("93.184.216.34", server_name, "/v1/ask")
+                assert post(channel, profile, request) == response
+            assert peer.result(timeout=6) == request
 
 
 def test_reserved_round_survives_data_only_restore(setup, store, monkeypatch, tmp_path):
@@ -327,8 +470,9 @@ def test_reserved_round_survives_data_only_restore(setup, store, monkeypatch, tm
     assert gateway.run(job, scope, context).state is JobState.SUCCEEDED
     authority.restore_data_offline(snapshot)
     restarted = LLMGateway(store[1], ParserSandbox(IMAGE), ProviderGateway(IMAGE), POLICY)
-    restarted.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, QUESTION))
-    assert restarted.run(job, scope, context).code == "DELIVERY_UNKNOWN"
+    assert restarted.submit(job, scope, context, Upload(PAYLOAD, DocumentFormat.CSV, QUESTION)).state is JobState.SUCCEEDED
+    assert restarted.run(job, scope, context).state is JobState.SUCCEEDED
+    assert EMAIL in restarted.result(job, scope, context, restore=True).text
     assert len(sent) == 1
 
 
