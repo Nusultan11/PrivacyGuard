@@ -7,11 +7,16 @@ import regex
 from presidio_analyzer import EntityRecognizer, RecognizerRegistry, RecognizerResult
 from presidio_analyzer.nlp_engine import NlpArtifacts, NoOpNlpEngine
 
-from .detection_rules import BASE_RULES, LANGUAGES, Rule, Validation
+from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
+from .detection_rules import BASE_RULES, LANGUAGES, Rule
 from .segments import Segment
+from .validation import Validation
 
 
-__all__ = ["DetectionError", "Detector", "Evidence", "Finding", "Rule", "Validation"]
+__all__ = [
+    "DetectionContext", "DetectionError", "DetectionReport", "Detector",
+    "Evidence", "Finding", "Rule", "Validation",
+]
 
 
 class DetectionError(RuntimeError):
@@ -61,6 +66,17 @@ class Finding:
         return self.evidence[0].validation
 
 
+@dataclass(frozen=True, slots=True)
+class DetectionReport:
+    """Successful execution inventory for a single segment and language mode."""
+
+    segment_id: str = field(repr=False)
+    language: str
+    findings: tuple[Finding, ...]
+    rules_run: frozenset[str]
+    categories_scanned: frozenset[str]
+
+
 class _RuleRecognizer(EntityRecognizer):
     """Presidio adapter with a timeout that propagates instead of dropping matches."""
 
@@ -98,8 +114,13 @@ class _RuleRecognizer(EntityRecognizer):
             or not 0 <= result.start < result.end <= len(segment.text)
         ):
             raise ValueError
-        if self.rule.checksum is not None:
-            valid = self.rule.checksum(segment.read_span(result.start, result.end))
+        value = segment.read_span(result.start, result.end)
+        if self.rule.validator is not None:
+            validation = self.rule.validator(value)
+            if type(validation) is not Validation:
+                raise ValueError
+        elif self.rule.checksum is not None:
+            valid = self.rule.checksum(value)
             if type(valid) is not bool:
                 raise ValueError
             validation = Validation.CHECKSUM_VALID if valid else Validation.CHECKSUM_INVALID
@@ -114,6 +135,7 @@ def _compile_rule(rule: Rule) -> regex.Pattern:
         not isinstance(rule, Rule)
         or type(rule.rule_id) is not str
         or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,79}", rule.rule_id)
+        or rule.rule_id.startswith("field.")
         or type(rule.entity_type) is not str
         or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,63}", rule.entity_type)
         or type(rule.pattern) is not str
@@ -126,6 +148,8 @@ def _compile_rule(rule: Rule) -> regex.Pattern:
         or any(type(lang) is not str or lang not in LANGUAGES for lang in rule.languages)
         or len(set(rule.languages)) != len(rule.languages)
         or (rule.checksum is not None and not callable(rule.checksum))
+        or (rule.validator is not None and not callable(rule.validator))
+        or (rule.validator is not None and rule.checksum is not None)
     ):
         raise ValueError
     pattern = regex.compile(rule.pattern, regex.IGNORECASE | regex.VERSION0)
@@ -136,9 +160,13 @@ def _compile_rule(rule: Rule) -> regex.Pattern:
 
 
 _VALIDATION_RANK = {
-    Validation.CHECKSUM_VALID: 2,
-    Validation.FORMAT_ONLY: 1,
+    Validation.CHECKSUM_VALID: 4,
+    Validation.STRUCTURE_VALID: 4,
+    Validation.CONTEXTUAL: 3,
+    Validation.FORMAT_ONLY: 2,
+    Validation.AMBIGUOUS: 1,
     Validation.CHECKSUM_INVALID: 0,
+    Validation.INVALID: 0,
 }
 
 
@@ -190,7 +218,8 @@ class Detector:
             self._nlp.load()
             registry = RecognizerRegistry(supported_languages=languages)
             rule_ids: set[str] = set()
-            for rule in BASE_RULES + extra_rules:
+            rules = BASE_RULES + CONTEXT_RULES + extra_rules
+            for rule in rules:
                 pattern = _compile_rule(rule)
                 if rule.rule_id in rule_ids:
                     raise ValueError
@@ -199,30 +228,59 @@ class Detector:
                     registry.add_recognizer(_RuleRecognizer(rule, language, pattern))
             registry.validate_nlp_engine_compatibility(self._nlp)
             self._registry = registry
+            self._rules = rules
             return
         except Exception:
             # Leave the handler before raising so even __context__ omits input details.
             pass
         raise DetectionError("DETECTION_CONFIG_INVALID")
 
-    def detect(self, segment: Segment, *, language: str = "mixed") -> tuple[Finding, ...]:
+    def detect(
+        self, segment: Segment, *, language: str = "mixed",
+        context: DetectionContext | None = None,
+    ) -> tuple[Finding, ...]:
+        return self.scan(segment, language=language, context=context).findings
+
+    def scan(
+        self, segment: Segment, *, language: str = "mixed",
+        context: DetectionContext | None = None,
+    ) -> DetectionReport:
         if not isinstance(segment, Segment):
             raise DetectionError("DETECTION_SEGMENT_INVALID")
         if type(language) is not str or language not in (*LANGUAGES, "mixed"):
             raise DetectionError("DETECTION_LANGUAGE_UNSUPPORTED")
-        if not segment.text:
-            return ()
+        try:
+            if context is not None and type(context) is not DetectionContext:
+                raise ValueError
+            entities = context_entities(context) if context is not None else ()
+        except ValueError:
+            pass
+        else:
+            return self._scan(segment, language, entities)
+        raise DetectionError("DETECTION_CONTEXT_INVALID")
+
+    def _scan(self, segment: Segment, language: str, entities: tuple[str, ...]) -> DetectionReport:
         languages = LANGUAGES if language == "mixed" else (language,)
         try:
-            return self._detect(segment, languages)
+            findings, expected = self._detect(segment, languages, entities)
+            return DetectionReport(
+                segment.segment_id, language, findings, frozenset(expected),
+                frozenset(expected.values()),
+            )
         except TimeoutError:
             code = "DETECTION_TIMEOUT"
         except Exception:
             code = "COVERAGE_INCOMPLETE"
         raise DetectionError(code)
 
-    def _detect(self, segment: Segment, languages: tuple[str, ...]) -> tuple[Finding, ...]:
-        candidates = []
+    def _detect(
+        self, segment: Segment, languages: tuple[str, ...], entities: tuple[str, ...]
+    ) -> tuple[tuple[Finding, ...], dict[str, str]]:
+        candidates: list[Evidence] = []
+        expected = {
+            rule.rule_id: rule.entity_type for rule in self._rules
+            if any(lang in rule.languages for lang in languages)
+        }
         executed: set[str] = set()
         for language in languages:
             artifacts = self._nlp.process_text(segment.text, language)
@@ -231,7 +289,26 @@ class Detector:
             for recognizer in self._registry.get_recognizers(language=language, all_fields=True):
                 if recognizer.name in executed:
                     continue
+                if expected.get(recognizer.name) != recognizer.rule.entity_type:
+                    raise ValueError
                 results = recognizer.analyze(segment.text, recognizer.supported_entities, artifacts)
                 candidates.extend(recognizer.to_evidence(item, segment) for item in results)
                 executed.add(recognizer.name)
-        return _resolve(segment.segment_id, candidates)
+        if executed != expected.keys():
+            raise ValueError
+        start = len(segment.text) - len(segment.text.lstrip())
+        end = len(segment.text.rstrip())
+        for entity in entities:
+            rule_id = f"field.{entity.lower()}.v1"
+            expected[rule_id] = entity
+            if start < end:
+                validation = validate_field(entity, segment.read_span(start, end))
+                candidates.append(Evidence(entity, start, end, rule_id, 0.9, validation, 20))
+        specific_ids = {
+            (item.start, item.end) for item in candidates if item.entity_type in {"KZ_IIN", "KZ_BIN"}
+        }
+        findings = _resolve(segment.segment_id, [
+            item for item in candidates if item.rule_id != "kz.identifier.shape.v1"
+            or (item.start, item.end) not in specific_ids
+        ])
+        return findings, expected

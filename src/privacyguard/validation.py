@@ -1,0 +1,139 @@
+"""Local structural checks. No check establishes issuance or ownership."""
+
+import re
+from datetime import date
+from enum import StrEnum
+
+import phonenumbers
+import regex
+
+
+EMAIL = (
+    r"[\w!#$%&'*+/=?^\x60{|}~-]+(?:\.[\w!#$%&'*+/=?^\x60{|}~-]+)*@"
+    r"(?:[^\W_](?:[^\W_]|-(?=[^\W_]))*\.)+[^\W\d_]{2,63}"
+)
+DOCUMENT = r"(?:(?a:[A-Z])[0-9]{8}|[0-9]{2}[ \u00a0]?[0-9]{2}[ \u00a0]?[0-9]{6}|[0-9]{9})"
+_EMAIL_PATTERN = regex.compile(EMAIL, regex.IGNORECASE | regex.VERSION0)
+
+
+class Validation(StrEnum):
+    FORMAT_ONLY = "format_only"
+    CHECKSUM_VALID = "checksum_valid"
+    CHECKSUM_INVALID = "checksum_invalid"
+    STRUCTURE_VALID = "structure_valid"
+    INVALID = "invalid"
+    AMBIGUOUS = "ambiguous"
+    CONTEXTUAL = "contextual"
+
+
+def _id_checksum(value: str) -> bool:
+    digits = [int(digit) for digit in value]
+    check = sum(digit * weight for weight, digit in enumerate(digits[:11], 1)) % 11
+    if check == 10:
+        weights = (3, 4, 5, 6, 7, 8, 9, 10, 11, 1, 2)
+        check = sum(digit * weight for digit, weight in zip(digits, weights)) % 11
+    return check == digits[-1]
+
+
+def validate_iin(value: str) -> Validation:
+    if not re.fullmatch(r"[0-9]{12}", value) or value == "0" * 12:
+        return Validation.INVALID
+    if not _id_checksum(value):
+        return Validation.CHECKSUM_INVALID
+    # The current formation rule does not require a birth-date prefix.
+    # Use the historical structure as corroboration, never to reject a checksum hit.
+    century = int(value[6])
+    if not 1 <= century <= 6:
+        return Validation.AMBIGUOUS
+    try:
+        date(1800 + 100 * ((century - 1) // 2) + int(value[:2]),
+             int(value[2:4]), int(value[4:6]))
+    except ValueError:
+        return Validation.AMBIGUOUS
+    return Validation.CHECKSUM_VALID
+
+
+def validate_bin(value: str) -> Validation:
+    if not re.fullmatch(r"[0-9]{12}", value):
+        return Validation.INVALID
+    if not 1 <= int(value[2:4]) <= 12 or value[4] in "0123" or value[5] not in "0124":
+        return Validation.INVALID
+    if not _id_checksum(value):
+        return Validation.CHECKSUM_INVALID
+    return Validation.AMBIGUOUS if value[4] in "789" else Validation.CHECKSUM_VALID
+
+
+def validate_iban(value: str) -> Validation:
+    if not value.replace("\u00a0", "").isascii():
+        return Validation.INVALID
+    if re.search(r"[ \u00a0]", value) and not re.fullmatch(
+        r"[A-Za-z0-9]{4}(?:[ \u00a0][A-Za-z0-9]{4})*[ \u00a0][A-Za-z0-9]{1,4}", value
+    ):
+        return Validation.INVALID
+    compact = value.replace(" ", "").replace("\u00a0", "").upper()
+    if not compact.startswith("KZ"):
+        return (
+            Validation.AMBIGUOUS if re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", compact)
+            else Validation.INVALID
+        )
+    if not re.fullmatch(r"KZ[0-9]{5}[A-Z0-9]{13}", compact):
+        return Validation.INVALID
+    if not 2 <= int(compact[2:4]) <= 98:
+        return Validation.CHECKSUM_INVALID
+    rotated = compact[4:] + compact[:4]
+    digits = "".join(c if c.isdigit() else str(ord(c) - ord("A") + 10) for c in rotated)
+    return Validation.CHECKSUM_VALID if int(digits) % 97 == 1 else Validation.CHECKSUM_INVALID
+
+
+def validate_phone(value: str) -> Validation:
+    if not re.fullmatch(
+        r"(?:\+?[0-9]+|\([0-9]{2,5}\)[ \u00a0-]?[0-9]+)"
+        r"(?:[ .\u00a0-][0-9]+|[ \u00a0-]?\([0-9]+\)[ \u00a0-]?[0-9]+)*", value
+    ):
+        return Validation.INVALID
+    digits = "".join(c for c in value if "0" <= c <= "9")
+    if value.startswith("+"):
+        canonical = "+" + digits
+    elif len(digits) == 11 and digits.startswith("8"):
+        canonical = "+7" + digits[1:]
+    else:
+        return Validation.AMBIGUOUS if 7 <= len(digits) <= 12 else Validation.INVALID
+    if not 8 <= len(digits) <= 15:
+        return Validation.INVALID
+    try:
+        number = phonenumbers.parse(canonical, None)
+    except phonenumbers.NumberParseException:
+        return Validation.INVALID
+    if phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164) != canonical:
+        return Validation.INVALID
+    return Validation.STRUCTURE_VALID if phonenumbers.is_valid_number(number) else Validation.INVALID
+
+
+def validate_email(value: str) -> Validation:
+    local, separator, domain = value.rpartition("@")
+    local_bytes = len(local.encode("utf-8"))
+    if (
+        not separator or not 1 <= local_bytes <= 64 or len(domain) > 253
+        or _EMAIL_PATTERN.fullmatch(value, timeout=2) is None
+    ):
+        return Validation.INVALID
+    try:
+        ascii_domain = domain.encode("idna")
+    except UnicodeError:
+        return Validation.INVALID
+    if local_bytes + 1 + len(ascii_domain) > 254 or any(
+        re.fullmatch(rb"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label) is None
+        for label in ascii_domain.split(b".")
+    ):
+        return Validation.INVALID
+    return Validation.STRUCTURE_VALID
+
+
+def validate_document(value: str) -> Validation:
+    # Issuance and jurisdiction cannot be inferred from a shared label.
+    if re.fullmatch(DOCUMENT, value, flags=re.IGNORECASE) is None:
+        return Validation.INVALID
+    digits = "".join(char for char in value if char.isascii() and char.isdigit())
+    if not digits.strip("0"):
+        return Validation.INVALID
+    return Validation.FORMAT_ONLY
