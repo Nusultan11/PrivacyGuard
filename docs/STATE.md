@@ -88,7 +88,7 @@ These affect users and are disclosed in the [README](../README.md#limitations) a
 
 | Field | Value |
 | --- | --- |
-| Identifier | `stage-14-20261124` |
-| Commit | `c910edc` |
-| Location | `C:\Users\nurs\backups\privacyguard` (`stage-14-20261124.zip`, `.sha256` receipt, `privacyguard_ai-1.0.0-py3-none-any.whl`) |
-| Restoration check | Extracted archive produced Git tree `81988cc`; checksums matched |
+| Identifier | `docs-restructure-20261124` |
+| Commit | `4c9fa65` |
+| Location | `C:\Users\nurs\backups\privacyguard` (`docs-restructure-20261124.zip`, `.sha256` receipt) |
+| Restoration check | Extracted archive produced Git tree `9922add`; checksums matched |
