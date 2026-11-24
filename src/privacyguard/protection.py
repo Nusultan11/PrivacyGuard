@@ -1,0 +1,864 @@
+"""PrivacyGuard product service: analyse, review, protect, verify, restore.
+
+`Workspace` is the stable programming interface used by the desktop application.
+Documents are extracted in an isolated worker, detection runs through the Presidio
+registry, protected text is rendered by Presidio Anonymizer, reversible values are
+kept in the local Vault, and every written file is extracted again and compared
+before it is returned. Any failure raises `ProtectionError` with a stable code and
+no document content.
+"""
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from uuid import uuid4
+
+from presidio_anonymizer import AnonymizerEngine
+from presidio_anonymizer.entities import OperatorConfig, RecognizerResult
+
+from ._sandbox import Sandbox
+from .categories import CATEGORIES, describe
+from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
+from .ingestion import (
+    DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
+)
+from .policies import Action, Profile
+from .tokenization import Text, TokenRef
+from .validation import Validation
+from .vault import Permission, Scope, TrustedContext, Vault, VaultAuthority, VaultError
+
+
+__all__ = ["Item", "Output", "ProtectionError", "Session", "Workspace", "detect_format"]
+
+Progress = Callable[[str, float], None]
+RESTORE_DAYS = 365
+SESSION_SECONDS = 30 * 60
+_EXTENSIONS = {
+    ".pdf": DocumentFormat.PDF, ".docx": DocumentFormat.DOCX, ".xlsx": DocumentFormat.XLSX,
+    ".csv": DocumentFormat.CSV, ".txt": DocumentFormat.TEXT,
+}
+_MEDIA = {
+    DocumentFormat.PDF: "application/pdf",
+    DocumentFormat.DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    DocumentFormat.XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    DocumentFormat.CSV: "text/csv; charset=utf-8",
+    DocumentFormat.TEXT: "text/plain; charset=utf-8",
+}
+_CONTENT = frozenset({
+    ElementType.PDF_BLOCK, ElementType.WORD_PARAGRAPH, ElementType.WORD_HEADING,
+    ElementType.CELL, ElementType.COMMENT,
+})
+# Author fields are cleared from Office properties even when nothing was detected in them.
+_AUTHOR_FIELDS = frozenset({
+    "{http://purl.org/dc/elements/1.1/}creator",
+    "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}lastModifiedBy",
+    "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Company",
+    "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Manager",
+})
+_TAGS = "|".join(sorted({re.escape(item.tag) for item in CATEGORIES.values()}, key=len, reverse=True))
+LABEL = re.compile(rf"\[({_TAGS})-([1-9][0-9]{{0,5}})(?:#([0-9a-f]{{4}}))?\]")
+# Values never contain NUL: decoders reject control characters and XML forbids it.
+_SEPARATOR = "\x00"
+_PRODUCER = re.compile(r"MuPDF [0-9.]{1,16}")
+_CONFIDENCE = {
+    Validation.CHECKSUM_VALID: "high", Validation.STRUCTURE_VALID: "high",
+    Validation.CONTEXTUAL: "medium", Validation.FORMAT_ONLY: "medium",
+}
+
+
+class ProtectionError(Exception):
+    """A stable, content-free code; `messages.explain` turns it into plain language."""
+
+    def __init__(self, code: str, details: tuple[str, ...] = ()) -> None:
+        self.code = code
+        self.details = details
+        super().__init__(code)
+
+
+@dataclass(slots=True)
+class Item:
+    """All occurrences of one value in one category."""
+
+    item_id: str
+    entity_type: str
+    value: str = field(repr=False)
+    confidence: str
+    locked: bool
+    occurrences: list[tuple[tuple[str, ...], int, int]] = field(default_factory=list, repr=False)
+    manual: bool = False
+    source: str = "detector"
+    """`detector`, `column` (suggested by a table header and confirmed by review) or `manual`."""
+
+    @property
+    def label(self) -> str:
+        return describe(self.entity_type).label
+
+
+@dataclass(slots=True)
+class Session:
+    session_id: str
+    name: str
+    format: DocumentFormat
+    blob: bytes = field(repr=False)
+    options: dict
+    document: DocumentIR = field(repr=False)
+    analysis: DocumentAnalysis = field(repr=False)
+    items: dict[str, Item] = field(repr=False)
+    issues: tuple[str, ...]
+    notes: tuple[str, ...]
+    touched: float
+
+    @property
+    def complete(self) -> bool:
+        return self.document.complete
+
+
+@dataclass(frozen=True, slots=True)
+class Output:
+    name: str
+    media_type: str
+    content: bytes = field(repr=False)
+    summary: dict
+    record_id: str | None = None
+
+
+def detect_format(name: str, blob: bytes) -> DocumentFormat:
+    suffix = Path(name).suffix.lower()
+    if suffix not in _EXTENSIONS:
+        raise ProtectionError("FILE_TYPE_UNSUPPORTED")
+    format = _EXTENSIONS[suffix]
+    if not blob:
+        raise ProtectionError("INPUT_INVALID")
+    if len(blob) > MAX_INPUT:
+        raise ProtectionError("RESOURCE_LIMIT")
+    signature = {DocumentFormat.PDF: b"%PDF-", DocumentFormat.DOCX: b"PK\x03\x04", DocumentFormat.XLSX: b"PK\x03\x04"}
+    if format in signature and not blob.startswith(signature[format]):
+        if blob.startswith(b"\xd0\xcf\x11\xe0"):
+            raise ProtectionError("OFFICE_ENCRYPTED_OR_LEGACY")
+        raise ProtectionError("FORMAT_INVALID")
+    return format
+
+
+def _content(element) -> bool:
+    return element.element_type in _CONTENT or (
+        element.locator.path[0] in ("table", "body") and element.element_type is not ElementType.METADATA
+    ) or element.locator.path[-1].startswith(("paragraph.", "cell."))
+
+
+class _History:
+    """Restore records. Names and label maps are encrypted for the Windows account."""
+
+    def __init__(self, path: Path, seal: Callable[[bytes], bytes], unseal: Callable[[bytes], bytes]) -> None:
+        self._path, self._seal, self._unseal = path, seal, unseal
+        with self._connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, created INTEGER NOT NULL,"
+                       " expires INTEGER NOT NULL, output_sha TEXT NOT NULL, payload BLOB NOT NULL)")
+
+    @contextmanager
+    def _connect(self):
+        # sqlite3's own context manager commits but never closes; Windows keeps open files locked.
+        db = sqlite3.connect(self._path, timeout=10, isolation_level="IMMEDIATE")
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def add(self, record_id: str, created: int, expires: int, output_sha: str, payload: dict) -> None:
+        sealed = self._seal(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        with self._connect() as db:
+            db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)", (record_id, created, expires, output_sha, sealed))
+
+    def get(self, record_id: str) -> dict | None:
+        with self._connect() as db:
+            row = db.execute("SELECT payload FROM records WHERE id=?", (record_id,)).fetchone()
+        return None if row is None else json.loads(self._unseal(row[0]))
+
+    def by_output(self, digest: str) -> str | None:
+        with self._connect() as db:
+            row = db.execute("SELECT id FROM records WHERE output_sha=? ORDER BY created DESC", (digest,)).fetchone()
+        return None if row is None else row[0]
+
+    def list(self) -> list[tuple[str, int, int, dict]]:
+        with self._connect() as db:
+            rows = db.execute("SELECT id, created, expires, payload FROM records ORDER BY created DESC").fetchall()
+        result = []
+        for record_id, created, expires, payload in rows:
+            try:
+                result.append((record_id, created, expires, json.loads(self._unseal(payload))))
+            except (OSError, ValueError):
+                result.append((record_id, created, expires, {"name": "", "unavailable": True}))
+        return result
+
+    def remove(self, record_id: str) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM records WHERE id=?", (record_id,))
+
+
+def _windows_seal() -> tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]]:
+    from .vault_keys import _dpapi
+
+    entropy = b"PrivacyGuard history v1"
+    return (lambda data: _dpapi(data, entropy, protect=True)), (lambda data: _dpapi(data, entropy, protect=False))
+
+
+class Workspace:
+    """One local user's PrivacyGuard data directory and isolated document worker."""
+
+    def __init__(self, home: Path, sandbox: Sandbox, *, key_store=None, sealer=None,
+                 clock: Callable[[], float] = time.time) -> None:
+        self._home = Path(home)
+        self._sandbox = sandbox
+        self._clock = clock
+        self._lock = threading.RLock()
+        self._sessions: dict[str, Session] = {}
+        self._anonymizer = AnonymizerEngine()
+        vault_dir = self._home / "vault"
+        keys_dir = vault_dir / "keys"
+        keys_dir.mkdir(parents=True, exist_ok=True)
+        if key_store is None:
+            from .vault_keys import WindowsKeyStore
+
+            key_store = WindowsKeyStore(keys_dir)
+        authority_path, data_path = vault_dir / "authority.db", vault_dir / "data.db"
+        self._authority = VaultAuthority(authority_path, data_path, key_store)
+        try:
+            if authority_path.exists() and data_path.exists():
+                self._authority.verify_data()
+            elif not authority_path.exists() and not data_path.exists():
+                self._authority.initialize()
+            else:
+                raise VaultError("VAULT_UNAVAILABLE")
+            self._authority.purge_expired()
+        except (VaultError, OSError) as error:
+            raise ProtectionError(getattr(error, "code", "VAULT_UNAVAILABLE")) from None
+        self._vault = Vault(authority_path, data_path, key_store)
+        seal, unseal = sealer if sealer is not None else _windows_seal()
+        self._history = _History(self._home / "history.db", seal, unseal)
+
+    # Analysis -----------------------------------------------------------------
+
+    def analyze(self, name: str, blob: bytes, *, progress: Progress | None = None) -> Session:
+        progress = progress or (lambda _stage, _value: None)
+        format = detect_format(name, blob)
+        progress("Открываем документ в защищённой среде", 0.05)
+        document, options, notes = self._ingest(blob, format)
+        progress("Ищем конфиденциальные данные", 0.2)
+        total = max(1, len(document.elements))
+        done = [0]
+
+        def checkpoint() -> None:
+            done[0] += 1
+            if done[0] % 200 == 0:
+                progress("Ищем конфиденциальные данные", 0.2 + 0.75 * done[0] / total)
+
+        analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
+                                    checkpoint=checkpoint)
+        if analysis.action is Action.BLOCK and analysis.reasons != ("COVERAGE_INCOMPLETE",):
+            raise ProtectionError(analysis.reasons[0] if analysis.reasons else "POLICY_BLOCKED")
+        items = self._items(document, analysis)
+        _column_hints(document, items)
+        issues = tuple(sorted({code for _, code in document.coverage.unsupported}))
+        session = Session(uuid4().hex, Path(name).name, format, blob, options, document, analysis, items,
+                          issues, notes, self._clock())
+        with self._lock:
+            self._expire()
+            self._sessions[session.session_id] = session
+        progress("Готово", 1.0)
+        return session
+
+    def analyze_text(self, text: str, *, progress: Progress | None = None) -> Session:
+        if type(text) is not str or not text.strip():
+            raise ProtectionError("INPUT_INVALID")
+        return self.analyze("Текст.txt", text.encode("utf-8"), progress=progress)
+
+    def _ingest(self, blob: bytes, format: DocumentFormat) -> tuple[DocumentIR, dict, tuple[str, ...]]:
+        attempts: list[dict] = [{}]
+        if format in (DocumentFormat.CSV, DocumentFormat.TEXT):
+            attempts = [{"encoding": None}, {"encoding": "cp1251"}]
+        notes: list[str] = []
+        last = "FORMAT_INVALID"
+        for options in attempts:
+            options = dict(options)
+            if format is DocumentFormat.CSV:
+                options["first_row_header"] = True
+            try:
+                return ingest_document(blob, format, sandbox=self._sandbox, **options), options, tuple(notes)
+            except IngestionError as error:
+                last = error.code.value
+                if error.code is Issue.CSV_DIALECT_AMBIGUOUS:
+                    options["delimiter"] = _likely_delimiter(blob, options.get("encoding"))
+                    try:
+                        document = ingest_document(blob, format, sandbox=self._sandbox, **options)
+                        notes.append("DELIMITER_GUESSED")
+                        return document, options, tuple(notes)
+                    except IngestionError as retry:
+                        last = retry.code.value
+                if error.code is not Issue.ENCODING_INVALID:
+                    break
+                notes.append("ENCODING_CP1251")
+        raise ProtectionError(last)
+
+    @staticmethod
+    def _items(document: DocumentIR, analysis: DocumentAnalysis) -> dict[str, Item]:
+        items: dict[tuple[str, str], Item] = {}
+        for element, (path, decision) in zip(document.elements, analysis.decisions, strict=True):
+            for span in decision.spans:
+                finding = span.finding
+                value = element.segment.text[finding.start:finding.end]
+                key = (finding.entity_type, value)
+                confidence = "low" if finding.requires_mask else _CONFIDENCE.get(finding.validation, "low")
+                locked = any(describe(item.entity_type).locked for item in finding.evidence)
+                item = items.get(key)
+                if item is None:
+                    item = items[key] = Item(f"i{len(items) + 1}", finding.entity_type, value, confidence, locked)
+                else:
+                    item.locked = item.locked or locked
+                    if ("low", "medium", "high").index(confidence) > ("low", "medium", "high").index(item.confidence):
+                        item.confidence = confidence
+                item.occurrences.append((path, finding.start, finding.end))
+        return {item.item_id: item for item in items.values()}
+
+    def session(self, session_id: str) -> Session:
+        with self._lock:
+            self._expire()
+            session = self._sessions.get(session_id)
+            if session is None:
+                raise ProtectionError("SESSION_EXPIRED")
+            session.touched = self._clock()
+            return session
+
+    def close(self, session_id: str) -> None:
+        with self._lock:
+            self._sessions.pop(session_id, None)
+
+    def _expire(self) -> None:
+        limit = self._clock() - SESSION_SECONDS
+        for key in [key for key, value in self._sessions.items() if value.touched < limit]:
+            del self._sessions[key]
+
+    def add_manual(self, session_id: str, text: str, entity_type: str) -> Item:
+        """Mark every exact occurrence of a text fragment the detector missed."""
+        session = self.session(session_id)
+        if type(text) is not str or not text.strip() or len(text) > 500 or entity_type not in CATEGORIES:
+            raise ProtectionError("REVIEW_INVALID")
+        text = text.strip()
+        taken = {}
+        for item in session.items.values():
+            for path, start, end in item.occurrences:
+                taken.setdefault(path, []).append((start, end))
+        occurrences = []
+        for element in session.document.elements:
+            path, value = element.locator.path, element.segment.text
+            position = value.find(text)
+            while position >= 0:
+                end = position + len(text)
+                if not any(position < right and left < end for left, right in taken.get(path, ())):
+                    occurrences.append((path, position, end))
+                position = value.find(text, end)
+        if not occurrences:
+            raise ProtectionError("REVIEW_OVERLAP" if any(text in e.segment.text for e in session.document.elements)
+                                  else "MANUAL_NOT_FOUND")
+        item = Item(f"m{uuid4().hex[:10]}", entity_type, text, "high", False, occurrences, manual=True,
+                    source="manual")
+        session.items[item.item_id] = item
+        return item
+
+    def remove_manual(self, session_id: str, item_id: str) -> None:
+        session = self.session(session_id)
+        if item_id in session.items and session.items[item_id].manual:
+            del session.items[item_id]
+
+    def preview(self, session_id: str, *, limit: int = 3000) -> list[dict]:
+        """Readable elements with highlighted ranges, in document order."""
+        session = self.session(session_id)
+        marks: dict[tuple[str, ...], list] = {}
+        for item in session.items.values():
+            for path, start, end in item.occurrences:
+                marks.setdefault(path, []).append((start, end, item.item_id))
+        result = []
+        for element in session.document.elements:
+            path = element.locator.path
+            if not element.segment.text or (not _content(element) and path not in marks):
+                continue
+            entry = {"text": element.segment.text, "marks": sorted(marks.get(path, ())),
+                     "hidden": element.locator.hidden, "where": _where(path, session.format, element)}
+            if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
+                entry["table"] = "/".join(path[:-2])
+                entry["row"] = int(path[-2].split(".", 1)[1])
+                entry["col"] = int(path[-1].split(".", 1)[1])
+            result.append(entry)
+            if len(result) >= limit:
+                break
+        return result
+
+    # Protection ---------------------------------------------------------------
+
+    def protect(self, session_id: str, *, kept: frozenset[str] = frozenset(), reversible: bool = True,
+                text_only: bool = False, progress: Progress | None = None) -> Output:
+        progress = progress or (lambda _stage, _value: None)
+        session = self.session(session_id)
+        if not session.complete:
+            text_only = True
+        reversible = reversible and session.complete and session.format is not DocumentFormat.PDF
+        unknown = kept - session.items.keys()
+        if unknown:
+            raise ProtectionError("REVIEW_INVALID")
+        if any(session.items[item_id].locked for item_id in kept):
+            raise ProtectionError("REVIEW_LOCKED")
+        keep = frozenset((path, start, end) for item_id in kept if session.items[item_id].source == "detector"
+                         for path, start, end in session.items[item_id].occurrences)
+        added = tuple(ReviewedSpan(path, start, end, item.entity_type)
+                      for item in session.items.values() if item.source != "detector" and item.item_id not in kept
+                      for path, start, end in item.occurrences)
+        progress("Применяем выбранную защиту", 0.1)
+        try:
+            reviewed = apply_review(session.analysis, keep=keep, added=added, partial=not session.complete)
+        except ReviewError as error:
+            raise ProtectionError(error.code) from None
+        suffix = self._label_suffix(session)
+        record = None
+        if reversible:
+            progress("Сохраняем ключи восстановления", 0.25)
+            record, labels = self._tokenize(session, reviewed, suffix)
+        else:
+            labels = self._plain_labels(session, reviewed, suffix)
+        edits, expected = self._render(session, reviewed, labels)
+        summary = self._summary(session, reviewed, reversible, text_only)
+        summary["preview"] = [expected[element.locator.path][:4000] for element in session.document.elements
+                              if _content(element) and expected[element.locator.path].strip()][:400]
+        if text_only:
+            content = self._text_export(session, expected).encode("utf-8")
+            name = _output_name(session.name, ".txt")
+            output = Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
+        elif not edits:
+            output = Output(_output_name(session.name, None), _MEDIA[session.format], session.blob, summary)
+        else:
+            progress("Записываем защищённый документ", 0.45)
+            try:
+                content = write_document(session.blob, session.format, edits, sandbox=self._sandbox,
+                                         **_write_options(session.options))
+                progress("Проверяем результат", 0.7)
+                self._verify(session, content, expected)
+            except IngestionError as error:
+                if record is not None:
+                    self._drop(record)
+                raise ProtectionError(error.code.value) from None
+            output = Output(_output_name(session.name, None), _MEDIA[session.format], content, summary)
+        if record is not None:
+            self._history.add(record["id"], record["created"], record["expires"],
+                              hashlib.sha256(output.content).hexdigest(), record)
+            output = Output(output.name, output.media_type, output.content, summary, record["id"])
+        progress("Готово", 1.0)
+        return output
+
+    @staticmethod
+    def _label_suffix(session: Session) -> str:
+        if any(LABEL.search(element.segment.text) for element in session.document.elements):
+            return "#" + secrets.token_hex(2)
+        return ""
+
+    def _plain_labels(self, session: Session, reviewed: DocumentAnalysis, suffix: str) -> dict:
+        counters: dict[str, int] = {}
+        labels: dict[tuple[str, str], str] = {}
+        result = {}
+        for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True):
+            for span in decision.spans:
+                finding = span.finding
+                key = (finding.entity_type, element.segment.text[finding.start:finding.end])
+                if key not in labels:
+                    tag = describe(finding.entity_type).tag
+                    counters[tag] = counters.get(tag, 0) + 1
+                    labels[key] = f"[{tag}-{counters[tag]}{suffix}]"
+                result[(path, finding.start, finding.end)] = labels[key]
+        return result
+
+    def _tokenize(self, session: Session, reviewed: DocumentAnalysis, suffix: str) -> tuple[dict, dict]:
+        now = int(self._clock())
+        record_id = uuid4().hex
+        document = session.document
+        scope = Scope("local", "owner", record_id, document.document_id, document.document_version)
+        expires = now + RESTORE_DAYS * 86_400
+        with self._lock:
+            try:
+                epoch = self._authority.enroll(scope, Permission.TOKENIZE | Permission.RESTORE, expires_at=expires)
+                context = TrustedContext("local", "owner", record_id, epoch)
+                # Changing rights would invalidate the projection, so the scope keeps its
+                # enrolment; deleting the record tombstones it.
+                projection = self._vault.tokenize(scope, context, reviewed)
+            except VaultError as error:
+                raise ProtectionError(error.code) from None
+        counters: dict[str, int] = {}
+        by_ref: dict[str, str] = {}
+        refs: dict[str, list] = {}
+        result = {}
+        for element, sanitized, (path, decision) in zip(document.elements, projection.elements,
+                                                        reviewed.decisions, strict=True):
+            fragments = [item for item in sanitized.fragments if item.kind == "REF" or item.kind == "MASK"]
+            if len(fragments) != len(decision.spans):
+                raise ProtectionError("OUTPUT_UNVERIFIED")
+            for span, fragment in zip(decision.spans, fragments):
+                finding = span.finding
+                if fragment.kind == "MASK":
+                    tag = describe(finding.entity_type).tag
+                    counters[tag] = counters.get(tag, 0) + 1
+                    label = f"[{tag}-{counters[tag]}{suffix}]"
+                else:
+                    label = by_ref.get(fragment.ref_id)
+                    if label is None:
+                        tag = describe(fragment.category).tag
+                        counters[tag] = counters.get(tag, 0) + 1
+                        label = by_ref[fragment.ref_id] = f"[{tag}-{counters[tag]}{suffix}]"
+                        refs[label] = [fragment.ref_id, fragment.category, fragment.value_kind.value]
+                result[(path, finding.start, finding.end)] = label
+        record = {
+            "id": record_id, "created": now, "expires": expires, "name": session.name,
+            "format": session.format.value, "options": session.options, "projection": projection.projection_id,
+            "scope": [scope.tenant_id, scope.owner_user_id, scope.session_id, scope.document_id,
+                      scope.document_version],
+            "epoch": epoch, "labels": refs,
+        }
+        return record, result
+
+    def _drop(self, record: dict) -> None:
+        scope = Scope(*record["scope"])
+        with self._lock:
+            try:
+                self._authority.delete(scope, record["epoch"])
+            except VaultError:
+                pass
+
+    def _render(self, session: Session, reviewed: DocumentAnalysis, labels: dict) -> tuple[dict, dict]:
+        """Presidio Anonymizer produces each protected value; the writer applies the same spans."""
+        edits: dict[tuple[str, ...], tuple[tuple[int, int, str], ...]] = {}
+        expected: dict[tuple[str, ...], str] = {}
+        for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True):
+            text = element.segment.text
+            spans = tuple((span.finding.start, span.finding.end, labels[(path, span.finding.start, span.finding.end)])
+                          for span in decision.spans if span.action is not Action.ALLOW)
+            if (session.format in (DocumentFormat.DOCX, DocumentFormat.XLSX)
+                    and element.lexical in _AUTHOR_FIELDS and text):
+                spans = ((0, len(text), ""),)
+            elif session.format is DocumentFormat.PDF and element.locator.bbox is None and text and (
+                    any(part.startswith("metadata.") for part in path) or path[-1] == "producer"):
+                spans = ((0, len(text), ""),)
+            if not spans:
+                expected[path] = text
+                continue
+            results = [RecognizerResult(f"PG{index}", start, end, 1.0)
+                       for index, (start, end, _) in enumerate(spans)]
+            # Presidio "replace" substitutes its own placeholder for an empty value; "redact" removes text.
+            operators = {f"PG{index}": OperatorConfig("replace", {"new_value": label}) if label
+                         else OperatorConfig("redact") for index, (_, _, label) in enumerate(spans)}
+            rendered = self._anonymizer.anonymize(text=text, analyzer_results=results, operators=operators).text
+            if rendered != _apply(text, spans):
+                raise ProtectionError("OUTPUT_UNVERIFIED")
+            edits[path] = spans
+            expected[path] = rendered
+        return edits, expected
+
+    def _verify(self, session: Session, content: bytes, expected: dict) -> None:
+        options = {key: value for key, value in session.options.items()}
+        written = ingest_document(content, session.format, sandbox=self._sandbox, **options)
+        if not written.complete:
+            raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+        if session.format is DocumentFormat.PDF:
+            self._verify_pdf(session, written, expected)
+            return
+        actual = {element.locator.path: element for element in written.elements}
+        # A cleared author field becomes an empty XML element, which carries no value.
+        cleared = {path for path, text in expected.items() if text == "" and path not in actual}
+        if actual.keys() != expected.keys() - cleared or any(
+                element.lexical not in _AUTHOR_FIELDS for element in session.document.elements
+                if element.locator.path in cleared):
+            raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+        for element in session.document.elements:
+            path = element.locator.path
+            if path in cleared:
+                continue
+            result = actual[path]
+            if result.segment.text != expected[path]:
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+            if result.kind is not element.kind and not (
+                    element.kind is ValueKind.NUMBER and result.kind is ValueKind.TEXT
+                    and expected[path] != element.segment.text):
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+
+    @staticmethod
+    def _verify_pdf(session: Session, written: DocumentIR, expected: dict) -> None:
+        pages = {element.locator.path[0] for element in session.document.elements if element.locator.bbox}
+        after = {element.locator.path[0] for element in written.elements if element.locator.bbox}
+        if not after <= pages:
+            raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+        text_by_page: dict[str, str] = {}
+        for element in written.elements:
+            if element.locator.bbox is None and element.segment.text and not (
+                    element.locator.path[-1] == "producer" and _PRODUCER.fullmatch(element.segment.text)):
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)  # Metadata must be gone.
+            text_by_page[element.locator.path[0]] = (text_by_page.get(element.locator.path[0], "")
+                                                     + "".join(element.segment.text.split()))
+        kept_by_page: dict[str, str] = {}
+        for element in session.document.elements:
+            if element.locator.bbox is not None:
+                page = element.locator.path[0]
+                kept_by_page[page] = kept_by_page.get(page, "") + "".join(
+                    LABEL.sub("", expected[element.locator.path]).split())
+        for element in session.document.elements:
+            path = element.locator.path
+            if element.locator.bbox is None or expected[path] == element.segment.text:
+                continue
+            page = path[0]
+            for span in _changed(element.segment.text, expected[path]):
+                needle = "".join(span.split())
+                if needle and needle in text_by_page.get(page, "") and needle not in kept_by_page.get(page, ""):
+                    raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+
+    def _summary(self, session: Session, reviewed: DocumentAnalysis, reversible: bool, text_only: bool) -> dict:
+        counts: dict[str, int] = {}
+        for _, decision in reviewed.decisions:
+            for span in decision.spans:
+                label = describe(span.finding.entity_type).label
+                counts[label] = counts.get(label, 0) + 1
+        kept = sum(1 for item in session.items.values() for _ in item.occurrences) - sum(counts.values())
+        return {
+            "protected": counts, "total": sum(counts.values()), "kept": max(0, kept),
+            "reversible": reversible, "text_only": text_only, "complete": session.complete,
+            "issues": list(session.issues), "metadata_cleared": session.format is not DocumentFormat.TEXT
+            and session.format is not DocumentFormat.CSV,
+        }
+
+    @staticmethod
+    def _text_export(session: Session, expected: dict) -> str:
+        lines = []
+        for element in session.document.elements:
+            if _content(element):
+                value = expected[element.locator.path]
+                if value.strip():
+                    lines.append(value)
+        header = ("PrivacyGuard: проверенная текстовая версия документа. Форматирование и непроверенные части"
+                  " (картинки, вложения, формулы) в неё не входят.")
+        return header + "\n\n" + "\n".join(lines) + "\n"
+
+    # Restoration --------------------------------------------------------------
+
+    def history(self) -> list[dict]:
+        now = int(self._clock())
+        return [{
+            "id": record_id, "created": created, "expires": expires, "name": payload.get("name", ""),
+            "format": payload.get("format", ""), "count": len(payload.get("labels", {})),
+            "active": expires > now and not payload.get("unavailable"),
+        } for record_id, created, expires, payload in self._history.list()]
+
+    def forget(self, record_id: str) -> None:
+        record = self._history.get(record_id)
+        if record is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        self._drop(record)
+        self._history.remove(record_id)
+
+    def find_record(self, blob: bytes) -> str | None:
+        return self._history.by_output(hashlib.sha256(blob).hexdigest())
+
+    def _values(self, record: dict, labels: set[str]) -> dict[str, str]:
+        scope = Scope(*record["scope"])
+        context = TrustedContext(scope.tenant_id, scope.owner_user_id, scope.session_id, record["epoch"])
+        known = sorted(label for label in labels if label in record["labels"])
+        if not known:
+            return {}
+        # One Vault transaction for all labels: the projection is loaded and checked once.
+        fragments: list = []
+        for label in known:
+            ref = record["labels"][label]
+            fragments += [TokenRef(ref[0], ref[1], ValueKind(ref[2])), Text(_SEPARATOR)]
+        with self._lock:
+            try:
+                joined = self._vault.restore_fragments(scope, context, record["projection"], tuple(fragments))
+            except VaultError as error:
+                raise ProtectionError(error.code) from None
+        parts = joined.split(_SEPARATOR)
+        if len(parts) != len(known) + 1 or parts[-1]:
+            raise ProtectionError("OUTPUT_UNVERIFIED")
+        return dict(zip(known, parts[:-1]))
+
+    def restore_text(self, text: str, record_id: str) -> tuple[str, int]:
+        record = self._history.get(record_id) if type(record_id) is str else None
+        if record is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        if type(text) is not str or len(text) > MAX_INPUT:
+            raise ProtectionError("INPUT_INVALID")
+        found = {match[0] for match in LABEL.finditer(text)}
+        if not found:
+            raise ProtectionError("RESTORE_NO_LABELS")
+        values = self._values(record, found)
+        restored = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
+        return restored, sum(1 for match in LABEL.finditer(text) if match[0] in values)
+
+    def restore(self, name: str, blob: bytes, *, record_id: str | None = None,
+                progress: Progress | None = None) -> Output:
+        progress = progress or (lambda _stage, _value: None)
+        format = detect_format(name, blob)
+        record_id = record_id or self.find_record(blob)
+        record = self._history.get(record_id) if record_id else None
+        if record is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        if format is DocumentFormat.PDF:
+            raise ProtectionError("RESTORE_PDF")
+        options = record.get("options", {})
+        progress("Открываем документ в защищённой среде", 0.1)
+        try:
+            document = ingest_document(blob, format, sandbox=self._sandbox, **options)
+        except IngestionError as error:
+            raise ProtectionError(error.code.value) from None
+        if not document.complete:
+            raise ProtectionError("COVERAGE_INCOMPLETE")
+        found = {match[0] for element in document.elements for match in LABEL.finditer(element.segment.text)}
+        if not found:
+            raise ProtectionError("RESTORE_NO_LABELS")
+        progress("Восстанавливаем значения", 0.3)
+        values = self._values(record, found)
+        edits, expected = {}, {}
+        for element in document.elements:
+            text = element.segment.text
+            spans = tuple((match.start(), match.end(), values[match[0]])
+                          for match in LABEL.finditer(text) if match[0] in values)
+            expected[element.locator.path] = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
+            if spans:
+                edits[element.locator.path] = spans
+        if not edits:
+            raise ProtectionError("RESTORE_NO_LABELS")
+        progress("Записываем документ", 0.5)
+        try:
+            content = write_document(blob, format, edits, sandbox=self._sandbox, **_write_options(options))
+            progress("Проверяем результат", 0.75)
+            written = ingest_document(content, format, sandbox=self._sandbox, **options)
+        except IngestionError as error:
+            raise ProtectionError(error.code.value) from None
+        actual = {element.locator.path: element.segment.text for element in written.elements}
+        if not written.complete or actual != expected:
+            raise ProtectionError("OUTPUT_UNVERIFIED")
+        progress("Готово", 1.0)
+        summary = {"restored": sum(len(spans) for spans in edits.values()), "missing": len(found - values.keys())}
+        return Output(_restored_name(name), _MEDIA[format], content, summary, record_id)
+
+
+def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
+    """Suggest whole cells under a recognised header (ФИО, Телефон, ИИН…) for review.
+
+    A header from an untrusted file never changes the policy by itself; the suggestion
+    becomes protection only through the person's review, like a manual mark.
+    """
+    from .detection import DetectionContext
+    from .detection_context import context_entities
+
+    covered = {path for item in items.values() for path, _, _ in item.occurrences}
+    headers: dict[tuple, str] = {}
+    cells = []
+    for element in document.elements:
+        path = element.locator.path
+        if len(path) < 2 or not path[-1].startswith("cell.") or not path[-2].startswith("row."):
+            continue
+        table, row, column = path[:-2], int(path[-2][4:]), path[-1]
+        text = element.segment.text.strip()
+        if row == 1:
+            try:
+                entities = context_entities(DetectionContext(header=text)) if 0 < len(text) <= 120 else ()
+            except ValueError:
+                entities = ()
+            if len(entities) == 1:
+                headers[(table, column)] = entities[0]
+        elif text and path not in covered and element.kind in (ValueKind.TEXT, ValueKind.NUMBER):
+            cells.append((table, column, element))
+    grouped: dict[tuple[str, str], Item] = {}
+    for table, column, element in cells:
+        entity = headers.get((table, column))
+        if entity is None:
+            continue
+        value = element.segment.text
+        start = len(value) - len(value.lstrip())
+        end = len(value.rstrip())
+        key = (entity, value[start:end])
+        item = grouped.get(key)
+        if item is None:
+            item = grouped[key] = Item(f"c{len(items) + len(grouped) + 1}", entity, value[start:end], "medium",
+                                       False, source="column")
+        item.occurrences.append((element.locator.path, start, end))
+    items.update((item.item_id, item) for item in grouped.values())
+
+
+def _apply(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:
+    parts, cursor = [], 0
+    for start, end, label in spans:
+        parts += [text[cursor:start], label]
+        cursor = end
+    return "".join(parts) + text[cursor:]
+
+
+def _changed(original: str, protected: str) -> list[str]:
+    """Original fragments that the protected text replaced with labels."""
+    pieces = LABEL.split(protected)
+    literals = [pieces[index] for index in range(0, len(pieces), 4)]
+    result, cursor = [], 0
+    for index, literal in enumerate(literals):
+        position = original.find(literal, cursor) if literal else (len(original) if index == len(literals) - 1
+                                                                    else cursor)
+        if position < 0:
+            return [original]
+        if index:
+            result.append(original[cursor:position])
+        cursor = position + len(literal)
+    return [item for item in result if item]
+
+
+def _likely_delimiter(blob: bytes, encoding: str | None) -> str:
+    try:
+        head = blob[:65536].decode(encoding or "utf-8", errors="ignore").splitlines()[0]
+    except IndexError:
+        return ","
+    return max((",", ";", "\t", "|"), key=head.count)
+
+
+def _write_options(options: dict) -> dict:
+    return {key: value for key, value in options.items() if key in ("encoding", "delimiter", "first_row_header")}
+
+
+def _output_name(name: str, suffix: str | None) -> str:
+    path = Path(name)
+    return f"{path.stem} (защищено){suffix or path.suffix}"
+
+
+def _restored_name(name: str) -> str:
+    path = Path(name)
+    stem = path.stem.replace(" (защищено)", "")
+    return f"{stem} (восстановлено){path.suffix}"
+
+
+def _where(path: tuple[str, ...], format: DocumentFormat, element) -> str:
+    """A short human location such as «Страница 2» or «Строка 5, столбец 3»."""
+    numbers = {part.split(".", 1)[0]: part.split(".", 1)[1] for part in path if "." in part}
+    if format is DocumentFormat.PDF and "page" in numbers:
+        return f"Страница {numbers['page']}"
+    if "row" in numbers and "cell" in numbers:
+        return f"Строка {numbers['row']}, столбец {numbers['cell']}"
+    if format is DocumentFormat.TEXT and "paragraph" in numbers:
+        return f"Строка {numbers['paragraph']}"
+    if element.element_type is ElementType.COMMENT:
+        return "Примечание"
+    if element.element_type is ElementType.METADATA:
+        return "Свойства документа"
+    return ""
+
+
+def default_home() -> Path:
+    base = os.environ.get("LOCALAPPDATA")
+    if not base:
+        raise ProtectionError("VAULT_UNAVAILABLE")
+    return Path(base) / "PrivacyGuard" / "data"

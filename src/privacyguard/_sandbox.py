@@ -31,6 +31,20 @@ class ParserSandbox:
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
 
 
+@dataclass(frozen=True, slots=True)
+class WindowsSandbox:
+    """A private runtime directory granted only to the PrivacyGuard AppContainer."""
+
+    runtime: Path
+
+    def __post_init__(self) -> None:
+        if os.name != "nt" or not isinstance(self.runtime, Path) or not (self.runtime / "python.exe").is_file():
+            raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
+
+
+Sandbox = ParserSandbox | WindowsSandbox
+
+
 def _docker() -> tuple[list[str], dict[str, str]]:
     if os.name == "nt":
         host = "npipe:////./pipe/dockerDesktopLinuxEngine"
@@ -165,7 +179,11 @@ def _exchange(
         process.stdout.close()
 
 
-def parse_isolated(sandbox: ParserSandbox, header: bytes, blob: bytes) -> bytes:
+def parse_isolated(sandbox: Sandbox, header: bytes, blob: bytes) -> bytes:
+    if type(sandbox) is WindowsSandbox:
+        from ._win_sandbox import run_contained
+
+        return run_contained(sandbox.runtime, ["-m", "privacyguard._parser_worker"], header, blob)
     if type(sandbox) is not ParserSandbox:
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
     return run_isolated(sandbox.image_id, header, blob)

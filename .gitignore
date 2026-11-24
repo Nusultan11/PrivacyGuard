@@ -22,3 +22,6 @@ dist/
 /data/
 /vault/
 /backups/
+
+# Local tool configuration
+/.claude/

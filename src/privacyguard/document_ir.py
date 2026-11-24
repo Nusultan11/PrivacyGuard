@@ -39,6 +39,10 @@ class DocumentFormat(StrEnum):
     DOCX = "docx"
     XLSX = "xlsx"
     CSV = "csv"
+    TEXT = "txt"
+
+
+_SOURCE_FORMATS = frozenset({DocumentFormat.CSV, DocumentFormat.TEXT})
 
 
 class CoverageStatus(StrEnum):
@@ -72,6 +76,8 @@ class Issue(StrEnum):
     PDF_FORM = "PDF_FORM"
     PDF_FEATURE_UNSUPPORTED = "PDF_FEATURE_UNSUPPORTED"
     PDF_TEXT_UNVERIFIED = "PDF_TEXT_UNVERIFIED"
+    OUTPUT_UNSUPPORTED = "OUTPUT_UNSUPPORTED"
+    OUTPUT_UNVERIFIED = "OUTPUT_UNVERIFIED"
 
 
 class ValueKind(StrEnum):
@@ -229,6 +235,7 @@ def decode_ir(
     anchors = {
         DocumentFormat.PDF: {"page"}, DocumentFormat.DOCX: {"body"},
         DocumentFormat.XLSX: {"sheet"}, DocumentFormat.CSV: {"row", "header_row"},
+        DocumentFormat.TEXT: {"body"},
     }
     if not anchors[format].intersection(catalog.values()):
         raise ValueError
@@ -259,7 +266,7 @@ def decode_ir(
         ):
             raise ValueError
         is_pdf_block = format is DocumentFormat.PDF and path[-1].startswith("block.")
-        if is_pdf_block != (bbox is not None) or (format is DocumentFormat.CSV) != (source is not None):
+        if is_pdf_block != (bbox is not None) or (format in _SOURCE_FORMATS) != (source is not None):
             raise ValueError
         source_range = _range(source, MAX_INPUT) if source is not None else None
         if source_range is not None:

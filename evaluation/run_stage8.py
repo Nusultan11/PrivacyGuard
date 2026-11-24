@@ -309,7 +309,8 @@ def scenario(args, directory, metrics, outcome):
     control = VaultAuthority(directory / "authority.db", directory / "data.db", keys := MemoryKeys())
     control.initialize()
     vault = Vault(directory / "authority.db", directory / "data.db", keys)
-    sandbox = ingestion.ParserSandbox(args.parser_image or DUMMY_IMAGE)
+    sandbox = (ingestion.WindowsSandbox(Path(args.runtime)) if args.runtime
+               else ingestion.ParserSandbox(args.parser_image or DUMMY_IMAGE))
     if args.batch:
         return batch_scenario(args, directory, metrics, control, vault, sandbox, outcome)
     gateway = LLMGateway(vault, sandbox, ProviderGateway(args.provider_image or DUMMY_IMAGE),
@@ -380,6 +381,7 @@ def main():
     parser.add_argument("records", type=int, choices=(1000, 10000, 100000))
     parser.add_argument("--parser-image")
     parser.add_argument("--provider-image")
+    parser.add_argument("--runtime", help="Installed PrivacyGuard runtime for the Windows AppContainer worker")
     parser.add_argument("--batch", action="store_true", help="Use LocalBatch and verify recovered records")
     parser.add_argument("--parallel", type=int, choices=range(1, 5), default=2)
     parser.add_argument("--timeout", type=int, default=1800, help="Scenario deadline in seconds")
@@ -405,7 +407,7 @@ def main():
         failure = None
         with ThreadPoolExecutor(max_workers=1) as sampler, ExitStack() as stack:
             sampling = sampler.submit(metrics.sample)
-            if not args.parser_image:
+            if not args.parser_image and not args.runtime:
                 stack.enter_context(patch.object(ingestion, "parse_isolated", synthetic_parse))
             if not args.provider_image:
                 stack.enter_context(patch.object(ProviderGateway, "_exchange", synthetic_exchange))
@@ -428,7 +430,7 @@ def main():
             scenario=args.scenario, records=args.records, batch=args.batch,
             partition=report.get("partition", PARTITION[args.scenario]),
             parallel=args.parallel if args.scenario == "gateway" else 1, timeout_seconds=args.timeout,
-            parser="docker" if args.parser_image else "in_process_synthetic",
+            parser="docker" if args.parser_image else "appcontainer" if args.runtime else "in_process_synthetic",
             parser_image=args.parser_image, provider_image=args.provider_image,
             wall_seconds=elapsed, process_cpu_seconds=time.process_time() - before_cpu,
             processed_records_per_second=outcomes["processed"] / elapsed,

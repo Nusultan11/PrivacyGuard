@@ -4,14 +4,16 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .detection import DetectionContext, DetectionError, DetectionReport, Detector, Finding
+from .categories import CATEGORIES
+from .detection import PRESIDIO_RULES, DetectionContext, DetectionError, DetectionReport, Detector, Finding
 from .detection_context import CONTEXT_RULES
 from .detection_rules import BASE_RULES
 from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v4"
+POLICY_VERSION = "detection.v5"
+REVIEW_PREFIX = "review."
 COMPUTATION_POLICY_VERSION = "stage6.v1"
 
 
@@ -72,7 +74,8 @@ class PolicyDecision:
 
 
 _RANK = {action: rank for rank, action in enumerate(Action)}
-_CATEGORIES = frozenset(rule.entity_type for rule in BASE_RULES + CONTEXT_RULES)
+_SCANNED = frozenset(rule.entity_type for rule in BASE_RULES + CONTEXT_RULES + PRESIDIO_RULES)
+_CATEGORIES = _SCANNED | frozenset(CATEGORIES)
 _COMMERCIAL = frozenset({"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS"})
 _CONFIRMED = frozenset({Validation.CHECKSUM_VALID, Validation.STRUCTURE_VALID})
 
@@ -100,9 +103,16 @@ def _valid_context(context: PolicyContext) -> bool:
 
 def _decide_span(finding: Finding, profile: Profile, context: PolicyContext) -> SpanDecision:
     constraints: list[tuple[Action, str]] = []
-    if finding.requires_mask:
+    evidence = finding.evidence
+    if evidence[0].rule_id.startswith(REVIEW_PREFIX):
+        # A person confirmed this exact range and one category. That decision
+        # supersedes the automated evidence for the same range, never widens it.
+        evidence = tuple(item for item in evidence if item.rule_id.startswith(REVIEW_PREFIX))
+        if len(evidence) != 1 or (evidence[0].start, evidence[0].end) != (finding.start, finding.end):
+            constraints.append((Action.BLOCK, "REVIEW_INVALID"))
+    elif finding.requires_mask:
         constraints.append((Action.MASK, "OVERLAP_REQUIRES_MASK"))
-    for item in finding.evidence:
+    for item in evidence:
         entity = item.entity_type
         overrides = [rule.action for rule in context.category_rules if rule.entity_type == entity]
         if entity not in _CATEGORIES:
@@ -116,7 +126,7 @@ def _decide_span(finding: Finding, profile: Profile, context: PolicyContext) -> 
         if overrides:
             constraints.append((max(overrides, key=_RANK.__getitem__), "CATEGORY_RULE"))
         confirmed = item.validation in _CONFIRMED or (
-            item.validation is Validation.CONTEXTUAL and item.rule_id.startswith("field.")
+            item.validation is Validation.CONTEXTUAL and item.rule_id.startswith(("field.", REVIEW_PREFIX))
         )
         if not confirmed:
             constraints.append((Action.MASK, "MATCH_UNCONFIRMED"))
@@ -163,7 +173,7 @@ class PolicyEngine:
         reasons = set()
         required = context.required_categories
         if context.channel is Channel.EXTERNAL:
-            required = required | _CATEGORIES
+            required = required | _SCANNED
             if not context.coverage_complete:
                 reasons.add("COVERAGE_INCOMPLETE")
             if not context.projection_approved:

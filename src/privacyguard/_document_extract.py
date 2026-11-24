@@ -9,6 +9,9 @@ class Inventory:
         self.done: list[Path] = []
         self.issues: list[tuple[Path, Issue]] = []
         self.records: list[tuple] = []
+        self.nodes: dict[Path, object] | None = None
+        self.owners: dict[int, tuple] = {}
+        self.files: dict[str, bytes] = {}
         self.add(("document",), "document")
 
     def add(self, path: Path, kind: str, issue: Issue | None = None) -> None:
@@ -26,11 +29,14 @@ class Inventory:
         self, path: Path, text: str, kind: ValueKind = ValueKind.TEXT, *,
         lexical: str | None = None, bbox: tuple | None = None,
         source_range: tuple | None = None, fragments: tuple = (), hidden: bool = False,
-        issue: Issue | None = None,
+        issue: Issue | None = None, node: object = None,
     ) -> None:
         if len(text) > MAX_VALUE or (lexical is not None and len(lexical) > MAX_VALUE):
             raise IngestionError(Issue.RESOURCE_LIMIT)
         self.add(path, "value", issue)
+        if self.nodes is not None and node is not None:
+            # The document writer edits this node. Nothing here crosses the wire.
+            self.nodes[path] = node
         self.records.append((path, kind, text, lexical, bbox, source_range, fragments, hidden))
 
     def wire(self) -> tuple:

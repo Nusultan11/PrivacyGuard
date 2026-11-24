@@ -134,7 +134,7 @@ class Word:
             chunks.append(chunk)
             offsets.append((index, position, position + len(chunk)))
             position += len(chunk)
-        self.inventory.value(path, "".join(chunks), fragments=tuple(offsets))
+        self.inventory.value(path, "".join(chunks), fragments=tuple(offsets), node=("paragraph", node))
 
     def blocks(self, node: Element, path: Path, depth: int = 0) -> None:
         if depth >= 6:

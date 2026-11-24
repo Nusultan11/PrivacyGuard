@@ -3,6 +3,7 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: pymupdf-lite==2.1 d
 COPY src/privacyguard/__init__.py src/privacyguard/segments.py src/privacyguard/document_ir.py \
      src/privacyguard/_parser_worker.py src/privacyguard/_parser_protocol.py src/privacyguard/_parser_isolation.py \
      src/privacyguard/_document_extract.py src/privacyguard/_extract_*.py src/privacyguard/_ooxml.py \
+     src/privacyguard/_write_document.py \
      /opt/worker/privacyguard/
 WORKDIR /opt/worker
 USER 65534:65534

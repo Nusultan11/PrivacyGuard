@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>PrivacyGuard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#" data-go="start">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5 13.2 12 15 7-1.8 12-7.5 12-15V7z" class="brand-shield"/><rect x="9" y="12" width="14" height="4" rx="1" class="brand-bar"/><rect x="9" y="18" width="9" height="3" rx="1" class="brand-line"/></svg>
+    <span>PrivacyGuard</span>
+  </a>
+  <nav aria-label="Разделы">
+    <button type="button" data-go="start" class="nav is-current">Защитить</button>
+    <button type="button" data-go="restore" class="nav">Восстановить</button>
+    <button type="button" data-go="history" class="nav">История</button>
+    <button type="button" data-go="help" class="nav">Помощь</button>
+  </nav>
+  <p class="local" title="Документы обрабатываются на этом компьютере в изолированной среде без доступа к интернету">Работает без интернета</p>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="startup" class="notice notice-error" hidden></div>
+
+  <section id="view-start" class="view">
+    <div class="intro">
+      <h1>Уберите личные данные из документа перед отправкой</h1>
+      <p>PrivacyGuard находит имена, телефоны, адреса, номера документов, ИИН и банковские реквизиты и заменяет их метками вроде <span class="stamp">[ИМЯ-1]</span>. Документ не покидает этот компьютер.</p>
+    </div>
+    <div class="start-grid">
+      <label id="drop" class="drop" for="file">
+        <input id="file" type="file" accept=".pdf,.docx,.xlsx,.csv,.txt">
+        <span class="drop-title">Перетащите документ сюда</span>
+        <span class="drop-or">или</span>
+        <span class="button primary">Выбрать файл</span>
+        <span class="drop-formats">PDF, Word (DOCX), Excel (XLSX), CSV, TXT · до 16 МБ</span>
+      </label>
+      <form id="text-form" class="paste">
+        <label for="text-input">Или вставьте текст</label>
+        <textarea id="text-input" rows="8" placeholder="Например, письмо клиенту или фрагмент договора"></textarea>
+        <button type="submit" class="button">Проверить текст</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-progress" class="view" hidden>
+    <div class="progress-card" role="status" aria-live="polite">
+      <h2 id="progress-title">Проверяем документ</h2>
+      <p id="progress-stage">Подготовка</p>
+      <div class="meter"><div id="progress-bar"></div></div>
+      <p class="hint">Документ открывается в изолированной среде. Большие таблицы проверяются несколько минут.</p>
+    </div>
+  </section>
+
+  <section id="view-review" class="view" hidden>
+    <div class="review-head">
+      <div>
+        <h2 id="review-title"></h2>
+        <p id="review-summary" class="muted"></p>
+      </div>
+      <button type="button" class="button quiet" data-go="start">Выбрать другой документ</button>
+    </div>
+    <div id="review-warning" class="notice notice-caution" hidden></div>
+    <div class="review-grid">
+      <article class="sheet-wrap" aria-label="Документ">
+        <p class="sheet-hint">Жёлтым отмечено то, что будет скрыто. Заметили пропуск? Выделите текст мышью и нажмите «Скрыть».</p>
+        <div id="sheet" class="sheet"></div>
+        <div id="pick" class="pick" hidden>
+          <select id="pick-category" aria-label="Что это за данные"></select>
+          <button type="button" id="pick-hide" class="button primary small">Скрыть</button>
+        </div>
+      </article>
+      <aside class="panel" aria-label="Найденные данные">
+        <h3 id="found-title">Найдено</h3>
+        <div id="groups"></div>
+        <details class="manual">
+          <summary>Добавить вручную</summary>
+          <form id="manual-form">
+            <label for="manual-text">Текст, который нужно скрыть</label>
+            <input id="manual-text" maxlength="500" autocomplete="off">
+            <label for="manual-category">Что это</label>
+            <select id="manual-category"></select>
+            <button type="submit" class="button small">Скрыть везде в документе</button>
+          </form>
+        </details>
+        <fieldset class="mode">
+          <legend>Как скрыть</legend>
+          <label class="choice"><input type="radio" name="mode" value="reversible" checked><span><strong>Заменить метками</strong>Исходные данные можно будет вернуть на этом компьютере</span></label>
+          <label class="choice"><input type="radio" name="mode" value="final"><span><strong>Удалить безвозвратно</strong>Метки останутся, но вернуть данные будет нельзя</span></label>
+          <p id="mode-note" class="hint" hidden></p>
+        </fieldset>
+        <button type="button" id="protect" class="button primary wide">Защитить документ</button>
+        <p class="hint">Автоматический поиск не гарантирует, что найдено всё. Просмотрите документ перед отправкой.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-result" class="view" hidden>
+    <div class="result-head">
+      <h2 id="result-title">Документ защищён</h2>
+      <p id="result-lead" class="muted"></p>
+    </div>
+    <div class="result-grid">
+      <article class="sheet-wrap">
+        <div id="result-sheet" class="sheet"></div>
+      </article>
+      <aside class="panel">
+        <h3>Что сделано</h3>
+        <ul id="result-list" class="facts"></ul>
+        <a id="save" class="button primary wide" href="#" download>Сохранить файл</a>
+        <button type="button" class="button wide" data-go="start">Защитить другой документ</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-restore" class="view" hidden>
+    <div class="intro">
+      <h1>Вернуть исходные данные</h1>
+      <p>Если документ защищали меткой на этом компьютере, PrivacyGuard заменит метки обратно на исходные значения. Так можно восстановить и ответ, который прислали по защищённому документу.</p>
+    </div>
+    <div class="start-grid">
+      <label id="restore-drop" class="drop" for="restore-file">
+        <input id="restore-file" type="file" accept=".docx,.xlsx,.csv,.txt">
+        <span class="drop-title">Перетащите защищённый файл</span>
+        <span class="drop-or">или</span>
+        <span class="button primary">Выбрать файл</span>
+        <span class="drop-formats">DOCX, XLSX, CSV, TXT с метками PrivacyGuard</span>
+      </label>
+      <form id="restore-text-form" class="paste">
+        <label for="restore-text">Или вставьте текст с метками</label>
+        <textarea id="restore-text" rows="6" placeholder="Например: Позвоните [ИМЯ-1] по номеру [ТЕЛЕФОН-1]"></textarea>
+        <label for="restore-record">Из какого документа метки</label>
+        <select id="restore-record"></select>
+        <button type="submit" class="button">Восстановить текст</button>
+      </form>
+    </div>
+    <div id="restore-output" class="restored" hidden>
+      <h3>Восстановленный текст</h3>
+      <pre id="restore-result"></pre>
+      <button type="button" id="copy" class="button small">Копировать</button>
+    </div>
+  </section>
+
+  <section id="view-history" class="view" hidden>
+    <div class="intro">
+      <h1>История защиты</h1>
+      <p>Здесь хранятся ключи, которые позволяют вернуть исходные данные. Сами документы PrivacyGuard не хранит. Если удалить запись, метки в выданных файлах уже нельзя будет расшифровать.</p>
+    </div>
+    <div id="history"></div>
+  </section>
+
+  <section id="view-help" class="view" hidden>
+    <div class="intro">
+      <h1>Помощь</h1>
+    </div>
+    <div class="help">
+      <details open><summary>Куда уходят мои документы?</summary><p>Никуда. PrivacyGuard работает только на этом компьютере. Документ открывается в изолированной среде Windows, у которой нет доступа к интернету и к другим вашим файлам. Окно программы связано только с самим компьютером.</p></details>
+      <details><summary>Что PrivacyGuard находит?</summary><p>Имена и инициалы, телефоны, адреса электронной почты, почтовые адреса, названия организаций, ИИН и БИН, номера паспортов и удостоверений, СНИЛС, банковские счета IBAN, номера карт, криптокошельки, IP-адреса, суммы и коммерческие условия. Поддерживаются казахский, русский и английский языки.</p></details>
+      <details><summary>Что, если программа что-то не нашла?</summary><p>Автоматический поиск ошибается, особенно с именами и адресами в свободном тексте. Перед защитой просмотрите документ. Пропущенный фрагмент выделите мышью и нажмите «Скрыть»: PrivacyGuard скроет его во всём документе.</p></details>
+      <details><summary>Как сохранить результат?</summary><p>После защиты нажмите «Сохранить файл». Защищённая копия сохранится в папку «Загрузки» с пометкой «защищено» в названии. Исходный файл не меняется.</p></details>
+      <details><summary>Как вернуть исходные данные?</summary><p>Откройте вкладку «Восстановить» и выберите защищённый файл или вставьте текст с метками. Это работает, если документ защищали способом «Заменить метками» на этом компьютере и в этой учётной записи Windows. Для PDF восстановление недоступно: данные удаляются из файла.</p></details>
+      <details><summary>Почему документ проверен не полностью?</summary><p>Картинки, сканы, формулы, вложенные объекты и некоторые элементы PDF программа не умеет надёжно читать. Такие документы нельзя сохранить в исходном формате как безопасные. Можно сохранить проверенный текст без форматирования.</p></details>
+      <details><summary>Безопасны ли мои данные?</summary><p>Ключи восстановления зашифрованы и привязаны к вашей учётной записи Windows. Документы и результаты хранятся только в памяти, пока окно открыто. Если вы не хотите, чтобы данные можно было вернуть, выберите «Удалить безвозвратно» или удалите запись в истории.</p></details>
+    </div>
+    <div class="selfcheck">
+      <h3>Проверка системы</h3>
+      <p class="muted">Проверяет поиск данных, изолированную среду и хранилище ключей на встроенном примере.</p>
+      <button type="button" id="selfcheck" class="button">Проверить</button>
+      <ul id="checks" class="checks"></ul>
+    </div>
+    <p id="version" class="muted small-print"></p>
+  </section>
+
+  <div id="error" class="notice notice-error" role="alert" hidden></div>
+</main>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h3 id="confirm-title"></h3>
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button value="cancel" class="button quiet">Отмена</button>
+      <button value="ok" id="confirm-ok" class="button primary">Продолжить</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

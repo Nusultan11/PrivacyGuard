@@ -6,14 +6,22 @@ from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from ._extract_csv import DELIMITERS, ENCODINGS
-from ._sandbox import ParserSandbox, parse_isolated
-from .detection import DetectionContext, DetectionError
+from ._sandbox import ParserSandbox, Sandbox, WindowsSandbox, parse_isolated
+from .categories import CATEGORIES
+from .detection import DetectionContext, DetectionError, Evidence, Finding
 from .detection_rules import LANGUAGES
 from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, IngestionError, Issue, Path, decode_ir
-from .policies import Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile
+from .policies import (
+    POLICY_VERSION, Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile,
+    _decide_span,
+)
+from .validation import Validation
 
 
-__all__ = ["DocumentAnalysis", "ParserSandbox", "analyze_document", "ingest_document"]
+__all__ = [
+    "DocumentAnalysis", "ParserSandbox", "ReviewError", "ReviewedSpan", "WindowsSandbox",
+    "analyze_document", "apply_review", "ingest_document", "write_document",
+]
 
 
 def _nonfinite(_: str) -> None:
@@ -21,7 +29,7 @@ def _nonfinite(_: str) -> None:
 
 
 def ingest_document(
-    blob: bytes, format: DocumentFormat | str, *, sandbox: ParserSandbox,
+    blob: bytes, format: DocumentFormat | str, *, sandbox: Sandbox,
     document_id: UUID | None = None, document_version: int = 1,
     encoding: str | None = None, delimiter: str | None = None, first_row_header: bool = False,
 ) -> DocumentIR:
@@ -39,7 +47,8 @@ def ingest_document(
         raise IngestionError(Issue.RESOURCE_LIMIT)
     format = DocumentFormat(format)
     if (
-        (format is not DocumentFormat.CSV and (encoding is not None or delimiter is not None))
+        (format not in (DocumentFormat.CSV, DocumentFormat.TEXT) and encoding is not None)
+        or (format is not DocumentFormat.CSV and delimiter is not None)
         or (format not in (DocumentFormat.CSV, DocumentFormat.XLSX) and first_row_header)
     ):
         raise IngestionError(Issue.INPUT_INVALID)
@@ -126,4 +135,135 @@ def analyze_document(
     if action is not Action.BLOCK:
         object.__setattr__(result, "_verified", True)
         object.__setattr__(result, "profile", Profile(profile))
+    return result
+
+
+def write_document(
+    blob: bytes, format: DocumentFormat | str, edits: Mapping[Path, tuple[tuple[int, int, str], ...]], *,
+    sandbox: Sandbox, encoding: str | None = None, delimiter: str | None = None, first_row_header: bool = False,
+) -> bytes:
+    """Write replacement spans into a copy of the document inside an isolated worker.
+
+    The result is untrusted until the caller extracts it again and compares every value.
+    """
+    if (type(blob) is not bytes or not blob or len(blob) > MAX_INPUT or format not in DocumentFormat
+            or not isinstance(edits, Mapping) or not edits):
+        raise IngestionError(Issue.INPUT_INVALID)
+    format = DocumentFormat(format)
+    wire = [[list(path), [[start, end, text] for start, end, text in spans]] for path, spans in edits.items()]
+    body = json.dumps(wire, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    header = json.dumps(["write", format, len(blob), [encoding, delimiter, first_row_header], len(body)]).encode()
+    raw = parse_isolated(sandbox, header + b"\n", body + blob)
+    line, separator, document = raw.partition(b"\n")
+    try:
+        status, payload = json.loads(line.decode("utf-8"), parse_constant=_nonfinite)
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        raise IngestionError(Issue.RESPONSE_INVALID) from None
+    if status == "ok" and separator and type(payload) is int and payload == len(document) > 0:
+        return document
+    if status == "error" and not separator and payload in set(Issue):
+        raise IngestionError(Issue(payload))
+    raise IngestionError(Issue.RESPONSE_INVALID)
+
+
+class ReviewError(ValueError):
+    """A review cannot be applied; the code names the reason."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True, slots=True)
+class ReviewedSpan:
+    """A range that a person marked as sensitive in one element."""
+
+    path: Path
+    start: int
+    end: int
+    entity_type: str
+
+
+_REVIEW_PRIORITY = 100
+_ACTION_ORDER = tuple(Action)
+
+
+def apply_review(
+    analysis: DocumentAnalysis, *, keep: frozenset[tuple[Path, int, int]] = frozenset(),
+    added: tuple[ReviewedSpan, ...] = (), partial: bool = False,
+) -> DocumentAnalysis:
+    """Apply a review to a verified local analysis.
+
+    Every finding that is not kept becomes a confirmed range of one category.
+    Only categories that are not locked can be kept readable. Added ranges must
+    not overlap any remaining finding. With `partial`, an analysis blocked only by
+    incomplete coverage is reviewed for a text export; the result stays unverified
+    and cannot be tokenized or written in the original format.
+    """
+    if type(analysis) is not DocumentAnalysis or type(keep) is not frozenset or type(added) is not tuple:
+        raise ReviewError("REVIEW_INVALID")
+    if analysis._verified and analysis.action is not Action.BLOCK and type(analysis.profile) is Profile:
+        profile = analysis.profile
+    elif (partial is True and analysis.reasons == ("COVERAGE_INCOMPLETE",) and analysis.decisions
+          and type(profile := analysis.decisions[0][1].profile) is Profile
+          and all(decision.profile is profile for _, decision in analysis.decisions)):
+        pass
+    else:
+        raise ReviewError("REVIEW_INVALID")
+    elements = {element.locator.path: element for element in analysis.document.elements}
+    by_path: dict[Path, list[ReviewedSpan]] = {}
+    for span in added:
+        element = elements.get(span.path) if type(span) is ReviewedSpan else None
+        if (element is None or type(span.start) is not int or type(span.end) is not int
+                or not 0 <= span.start < span.end <= len(element.segment.text)
+                or type(span.entity_type) is not str or span.entity_type not in CATEGORIES):
+            raise ReviewError("REVIEW_INVALID")
+        by_path.setdefault(span.path, []).append(span)
+    known = {(path, span.finding.start, span.finding.end)
+             for path, decision in analysis.decisions for span in decision.spans}
+    if not keep <= known:
+        raise ReviewError("REVIEW_INVALID")
+    context = PolicyContext(channel=Channel.LOCAL, access_granted=True, coverage_complete=True)
+    decisions = []
+    for path, decision in analysis.decisions:
+        segment_id = elements[path].segment.segment_id
+        findings = []
+        for span in decision.spans:
+            finding = span.finding
+            if (path, finding.start, finding.end) in keep:
+                if any(item.entity_type not in CATEGORIES or CATEGORIES[item.entity_type].locked
+                       for item in finding.evidence):
+                    raise ReviewError("REVIEW_LOCKED")
+                continue
+            confirmed = Evidence(finding.entity_type, finding.start, finding.end, "review.confirmed.v1",
+                                 1.0, Validation.CONTEXTUAL, _REVIEW_PRIORITY)
+            findings.append(Finding(segment_id, finding.start, finding.end, (confirmed, *finding.evidence), False))
+        for span in by_path.get(path, ()):
+            marked = Evidence(span.entity_type, span.start, span.end, "review.added.v1",
+                              1.0, Validation.CONTEXTUAL, _REVIEW_PRIORITY)
+            findings.append(Finding(segment_id, span.start, span.end, (marked,), False))
+        findings.sort(key=lambda item: (item.start, item.end))
+        for left, right in zip(findings, findings[1:]):
+            if right.start < left.end:
+                raise ReviewError("REVIEW_OVERLAP")
+        report = decision.report
+        if report is None:
+            raise ReviewError("REVIEW_INVALID")
+        spans = tuple(_decide_span(finding, profile, context) for finding in findings)
+        report = type(report)(report.segment_id, report.language, tuple(findings),
+                              report.rules_run, report.categories_scanned)
+        action = max((span.action for span in spans), key=_ACTION_ORDER.index, default=Action.ALLOW)
+        if action is Action.BLOCK:
+            raise ReviewError("REVIEW_BLOCKED")
+        reasons = tuple(sorted({reason for span in spans for reason in span.reasons} or {"LOCAL_ACCESS"}))
+        decisions.append((path, PolicyDecision(action, reasons, profile, Channel.LOCAL, report, spans,
+                                               POLICY_VERSION)))
+    present = {decision.action for _, decision in decisions}
+    action = next((item for item in (Action.MASK, Action.TOKENIZE) if item in present), Action.ALLOW)
+    reasons = {reason for _, decision in decisions if decision.action is action for reason in decision.reasons}
+    result = DocumentAnalysis(analysis.document, tuple(decisions), action,
+                              tuple(sorted(reasons)) if action is not Action.ALLOW else ("LOCAL_ACCESS",))
+    if analysis._verified:
+        object.__setattr__(result, "_verified", True)
+        object.__setattr__(result, "profile", profile)
     return result

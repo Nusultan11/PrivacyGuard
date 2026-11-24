@@ -1,0 +1,76 @@
+{
+  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. PrivacyGuard does not train models on these sets; they are held-out test splits.",
+  "datasets": [
+    {
+      "id": "tab-echr-test",
+      "name": "Text Anonymization Benchmark (TAB), test split",
+      "language": "en",
+      "real": true,
+      "provenance": "Judgments of the European Court of Human Rights, manually annotated for personal identifiers and masking decisions (Pilán et al., 2022).",
+      "licence": "MIT",
+      "licence_url": "https://github.com/NorskRegnesentral/text-anonymization-benchmark/blob/558e09e26d6b36f5f78440074e6a233946d98bd9/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/NorskRegnesentral/text-anonymization-benchmark/558e09e26d6b36f5f78440074e6a233946d98bd9/echr_test.json",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "format": "tab",
+      "role": "held_out",
+      "labels": {"PERSON": "PERSON", "ORG": "ORGANIZATION"}
+    },
+    {
+      "id": "uner-en-ewt-test",
+      "name": "Universal NER, English Web Treebank, test split",
+      "language": "en",
+      "real": true,
+      "provenance": "Web text (emails, reviews, forums, blogs) from UD English-EWT, gold NER annotation by Universal NER (Mayhew et al., 2024).",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/UniversalNER/UNER_English-EWT/blob/8ed072de2fd24022cc62458997fe96a8fe191ea4/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalNER/UNER_English-EWT/8ed072de2fd24022cc62458997fe96a8fe191ea4/en_ewt-ud-test.iob2",
+      "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
+      "format": "uner",
+      "role": "held_out",
+      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"}
+    },
+    {
+      "id": "uner-ru-pud-test",
+      "name": "Universal NER, Russian PUD, test split",
+      "language": "ru",
+      "real": true,
+      "provenance": "News and Wikipedia sentences of UD Russian-PUD, gold NER annotation by Universal NER (Mayhew et al., 2024).",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://github.com/UniversalNER/UNER_Russian-PUD/blob/6f5acd6d728f70b20e4326d841356567796ee844/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalNER/UNER_Russian-PUD/6f5acd6d728f70b20e4326d841356567796ee844/ru_pud-ud-test.iob2",
+      "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
+      "format": "uner",
+      "role": "held_out",
+      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"}
+    },
+    {
+      "id": "kaznerd-test",
+      "name": "KazNERD, test split",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh television news transcripts, manually annotated with 25 entity classes (Yeshpanov et al., 2022).",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/IS2AI/KazNERD/blob/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/LICENSE",
+      "url": "https://raw.githubusercontent.com/IS2AI/KazNERD/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/KazNERD/IOB2_test.txt",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "format": "kaznerd",
+      "role": "reported_before",
+      "labels": {"PERSON": "PERSON", "ORGANISATION": "ORGANIZATION"}
+    }
+  ],
+  "excluded": [
+    {"id": "hivetrace/pii-bench", "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."},
+    {"id": "alrosait/pii-synthetic-ru", "reason": "Synthetic by construction."},
+    {"id": "A10Networks/RedactionBench", "reason": "The part used in stage 13 is synthetic."},
+    {"id": "redmadrobot-rnd/pii_benchmark", "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."},
+    {"id": "TonicAI/Privacy-Bench", "reason": "Persona documents are generated; excluded from evidence."},
+    {"id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv", "reason": "Written by the project authors (template text); kept as regression fixtures only."},
+    {"id": "nerel-ds/NEREL", "reason": "Real Russian news, but the repository publishes no licence; not used until the licence is confirmed."}
+  ],
+  "not_evaluated": [
+    "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",
+    "PHONE_NUMBER, EMAIL_ADDRESS in real documents: no licensed real annotated corpus with enough mentions was found.",
+    "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
+    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus is available."
+  ]
+}

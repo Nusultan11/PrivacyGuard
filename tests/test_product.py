@@ -1,0 +1,488 @@
+"""Product scenarios: analyse, review, protect, verify, restore, history, local window API.
+
+Document bytes are synthetic fixtures for functional checks only. Quality is measured
+separately on real datasets (evaluation/real_data.py).
+"""
+
+import io
+import json
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+import zipfile
+from pathlib import Path
+
+import pymupdf
+import pytest
+
+from conftest import R, S, W, make_package, relationships
+from privacyguard import ingestion
+from privacyguard._write_document import write_document as worker_write
+from privacyguard.categories import CATEGORIES
+from privacyguard.detection import Detector
+from privacyguard.document_ir import DocumentFormat, IngestionError, Issue
+from privacyguard.protection import LABEL, ProtectionError, Workspace, detect_format
+from privacyguard.segments import Segment
+
+
+class MemoryKeys:
+    def __init__(self):
+        self.values = {}
+
+    def create(self, vault_id, version):
+        return self.values.setdefault((vault_id, version), os.urandom(32))
+
+    def load(self, vault_id, version):
+        return self.values[vault_id, version]
+
+
+SEALER = (lambda data: b"sealed:" + data, lambda data: data.removeprefix(b"sealed:"))
+TEXT = ("Менеджер: Айгерим Сапарова\nТелефон: +7 701 555 01 19\nE-mail: aigerim.saparova@example.kz\n"
+        "IBAN: KZ86125KZT5004100100\nКарта 4111 1111 1111 1111")
+
+
+def inprocess_parse(_sandbox, header: bytes, blob: bytes) -> bytes:
+    """The worker protocol without process isolation, for logic tests only."""
+    from privacyguard._parser_worker import extract
+
+    request = json.loads(header)
+    try:
+        if request[0] == "write":
+            _, raw_format, _, options, edits_length = request
+            document = worker_write(blob[edits_length:], DocumentFormat(raw_format), options,
+                                    json.loads(blob[:edits_length]))
+            return json.dumps(["ok", len(document)]).encode() + b"\n" + document
+        raw_format, _, options = request
+        return json.dumps(["ok", extract(blob, DocumentFormat(raw_format), options)], ensure_ascii=False).encode()
+    except IngestionError as error:
+        return json.dumps(["error", error.code]).encode()
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingestion, "parse_isolated", inprocess_parse)
+    return Workspace(tmp_path, object(), key_store=MemoryKeys(), sealer=SEALER)
+
+
+def docx_bytes(paragraphs, *, core_author="Автор Документа"):
+    main = "word/document.xml"
+    body = "".join(paragraphs)
+    parts = {main: f'<w:document xmlns:w="{W}"><w:body>{body}<w:sectPr/></w:body></w:document>'}
+    blob = make_package(parts, {main: "wordprocessingml.document.main+xml"}, main)
+    if core_author is None:
+        return blob
+    source = zipfile.ZipFile(io.BytesIO(blob))
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as target:
+        for info in source.infolist():
+            data = source.read(info.filename)
+            if info.filename == "docProps/core.xml":
+                data = data.replace(b"</cp:coreProperties>",
+                                    f'<dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">{core_author}'
+                                    "</dc:creator></cp:coreProperties>".encode())
+            target.writestr(info, data)
+    return output.getvalue()
+
+
+def run(text):
+    return f'<w:p><w:r><w:t xml:space="preserve">{text}</w:t></w:r></w:p>'
+
+
+def xlsx_bytes():
+    main, sheet, shared = "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/sharedStrings.xml"
+    parts = {
+        main: f'<workbook xmlns="{S}" xmlns:r="{R}"><sheets><sheet name="Клиенты" sheetId="1" r:id="rId1"/>'
+              "</sheets></workbook>",
+        "xl/_rels/workbook.xml.rels": relationships(("rId1", "worksheet", "worksheets/sheet1.xml", ""),
+                                                     ("rId3", "sharedStrings", "sharedStrings.xml", "")),
+        shared: f'<sst xmlns="{S}"><si><t>ФИО</t></si><si><t>Телефон</t></si>'
+                "<si><t>Почта: aigerim.saparova@example.kz</t></si><si><t>Карта</t></si></sst>",
+        sheet: f'<worksheet xmlns="{S}"><sheetData>'
+               '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>3</v></c></row>'
+               '<row r="2"><c r="A2" t="inlineStr"><is><t>Сапарова Айгерим</t></is></c>'
+               '<c r="B2" t="inlineStr"><is><t>+7 701 555 01 19</t></is></c><c r="C2"><v>4111111111111111</v></c></row>'
+               '<row r="3"><c r="A3" t="s"><v>2</v></c><c r="E3"><v>123.45</v></c></row>'
+               '<row r="4"><c r="A4" t="s"><v>2</v></c></row></sheetData></worksheet>',
+    }
+    return make_package(parts, {main: "spreadsheetml.sheet.main+xml", sheet: "spreadsheetml.worksheet+xml",
+                                shared: "spreadsheetml.sharedStrings+xml"}, main)
+
+
+def pdf_bytes(*lines):
+    with pymupdf.open() as document:
+        page = document.new_page()
+        for index, line in enumerate(lines):
+            page.insert_text((72, 80 + 30 * index), line)
+        return document.tobytes()
+
+
+def values(workspace, blob, name):
+    document = ingestion.ingest_document(blob, detect_format(name, blob), sandbox=object())
+    return {element.locator.path: element.segment.text for element in document.elements}
+
+
+# Detection through Presidio -----------------------------------------------------
+
+def test_presidio_predefined_recognizers_validate_checksums():
+    detector = Detector()
+    found = {(f.entity_type, f.validation.value) for f in detector.detect(Segment("s", (
+        "Карта 4111 1111 1111 1111, неверная 4111 1111 1111 1112, счёт DE89 3704 0044 0532 0130 00, "
+        "BTC 1BoatSLRHtKNngkdXEeobR76b53LETtpyT, сервер 192.168.1.10")))}
+    assert ("CREDIT_CARD", "checksum_valid") in found
+    assert ("IBAN_CODE", "checksum_valid") in found
+    assert ("CRYPTO", "checksum_valid") in found
+    assert ("IP_ADDRESS", "format_only") in found
+    cards = [f for f in detector.detect(Segment("s", "4111 1111 1111 1112")) if f.entity_type == "CREDIT_CARD"]
+    assert not cards
+    report = detector.scan(Segment("s", "нет данных"))
+    assert {"presidio.credit_card.v1", "presidio.iban.v1", "presidio.crypto.v1", "presidio.ip.v1"} <= report.rules_run
+
+
+def test_every_detected_category_has_a_plain_name():
+    from privacyguard.detection import PRESIDIO_RULES
+    from privacyguard.detection_context import CONTEXT_RULES
+    from privacyguard.detection_prose import PROSE_RULES
+    from privacyguard.detection_rules import BASE_RULES
+
+    for rule in BASE_RULES + CONTEXT_RULES + PROSE_RULES + PRESIDIO_RULES:
+        assert rule.entity_type in CATEGORIES
+    assert all(item.label and item.tag for item in CATEGORIES.values())
+
+
+# Protection end to end ---------------------------------------------------------
+
+def test_text_protect_and_restore_round_trip(workspace):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    categories = {item.entity_type for item in session.items.values()}
+    assert {"PHONE_NUMBER", "EMAIL_ADDRESS", "IBAN_CODE", "CREDIT_CARD"} <= categories
+    output = workspace.protect(session.session_id, reversible=True)
+    protected = output.content.decode()
+    for secret in ("+7 701 555 01 19", "aigerim.saparova@example.kz", "KZ86125KZT5004100100", "4111 1111 1111 1111"):
+        assert secret not in protected
+    assert "[ТЕЛЕФОН-1]" in protected and output.record_id
+    restored = workspace.restore(output.name, output.content)
+    assert restored.content == TEXT.encode()
+    text, count = workspace.restore_text("Звоните [ТЕЛЕФОН-1], пишите [ПОЧТА-1]", output.record_id)
+    assert text == "Звоните +7 701 555 01 19, пишите aigerim.saparova@example.kz" and count == 2
+
+
+def test_irreversible_mode_stores_nothing(workspace):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    output = workspace.protect(session.session_id, reversible=False)
+    assert output.record_id is None and workspace.history() == []
+    assert "[КАРТА-1]" in output.content.decode()
+
+
+def test_review_keep_add_and_locked(workspace):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    phone = next(item for item in session.items.values() if item.entity_type == "PHONE_NUMBER")
+    card = next(item for item in session.items.values() if item.entity_type == "CREDIT_CARD")
+    with pytest.raises(ProtectionError) as locked:
+        workspace.protect(session.session_id, kept=frozenset({card.item_id}))
+    assert locked.value.code == "REVIEW_LOCKED"
+    manual = workspace.add_manual(session.session_id, "Айгерим Сапарова", "PERSON")
+    with pytest.raises(ProtectionError) as overlap:
+        workspace.add_manual(session.session_id, "example.kz", "SENSITIVE_OTHER")
+    assert overlap.value.code == "REVIEW_OVERLAP"
+    with pytest.raises(ProtectionError) as missing:
+        workspace.add_manual(session.session_id, "нет такого текста", "PERSON")
+    assert missing.value.code == "MANUAL_NOT_FOUND"
+    output = workspace.protect(session.session_id, kept=frozenset({phone.item_id}), reversible=True)
+    text = output.content.decode()
+    assert "+7 701 555 01 19" in text and "Айгерим Сапарова" not in text and "[ИМЯ-1]" in text
+    assert output.summary["kept"] == 1 and manual.item_id
+    assert workspace.restore(output.name, output.content).content == TEXT.encode()
+
+
+def test_csv_preserves_quoting_and_encoding(workspace):
+    blob = ("name;phone\r\nАйгерим Сапарова;+7 701 555 01 19\r\n\"Жанна; Ли\";a.b@example.kz\r\n").encode("cp1251")
+    session = workspace.analyze("table.csv", blob)
+    assert session.notes == ("ENCODING_CP1251",)
+    output = workspace.protect(session.session_id)
+    assert output.content.decode("cp1251") == "name;phone\r\nАйгерим Сапарова;[ТЕЛЕФОН-1]\r\n\"Жанна; Ли\";[ПОЧТА-1]\r\n"
+    assert workspace.restore(output.name, output.content).content == blob
+
+
+def test_column_header_suggests_cells_for_review(workspace):
+    blob = "ФИО;Город\r\nСапарова Айгерим;Алматы\r\n".encode("utf-8")
+    session = workspace.analyze("people.csv", blob)
+    suggested = [item for item in session.items.values() if item.source == "column"]
+    assert [(item.entity_type, item.value) for item in suggested] == [("PERSON", "Сапарова Айгерим")]
+    kept = workspace.protect(session.session_id, kept=frozenset({suggested[0].item_id})).content.decode()
+    assert "Сапарова Айгерим" in kept
+    session = workspace.analyze("people.csv", blob)
+    assert "[ИМЯ-1]" in workspace.protect(session.session_id).content.decode()
+
+
+def test_docx_keeps_markup_and_clears_author(workspace):
+    blob = docx_bytes([
+        run("Телефон: +7 701 555 01 19"),
+        '<w:p><w:r><w:t xml:space="preserve">Почта: aigerim.</w:t></w:r>'
+        '<w:r><w:rPr><w:b/></w:rPr><w:t>saparova@example.kz</w:t></w:r></w:p>',
+    ])
+    session = workspace.analyze("letter.docx", blob)
+    output = workspace.protect(session.session_id)
+    result = values(workspace, output.content, "letter.docx")
+    assert "Телефон: [ТЕЛЕФОН-1]" in result.values() and "Почта: [ПОЧТА-1]" in result.values()
+    assert "Автор Документа" not in output.content.decode("latin-1")
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        document = archive.read("word/document.xml").decode()
+    assert "<w:b/>" in document and "saparova" not in document
+    restored = values(workspace, workspace.restore(output.name, output.content).content, "letter.docx")
+    assert "Почта: aigerim.saparova@example.kz" in restored.values()
+
+
+def test_xlsx_shared_strings_numbers_and_header_hints(workspace):
+    session = workspace.analyze("book.xlsx", xlsx_bytes())
+    email = next(item for item in session.items.values() if item.entity_type == "EMAIL_ADDRESS")
+    assert len(email.occurrences) == 3  # The shared string and both cells that use it.
+    output = workspace.protect(session.session_id)
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        joined = b"".join(archive.read(name) for name in archive.namelist()).decode()
+    for secret in ("aigerim.saparova", "4111111111111111", "+7 701 555 01 19", "Сапарова Айгерим"):
+        assert secret not in joined
+    assert "123.45" in joined
+    restored = values(workspace, workspace.restore(output.name, output.content).content, "book.xlsx")
+    assert "4111111111111111" in restored.values() and "Сапарова Айгерим" in restored.values()
+
+
+def test_pdf_redaction_removes_text_and_is_final(workspace):
+    blob = pdf_bytes("Contact: contact@example.test", "Card 4111 1111 1111 1111")
+    session = workspace.analyze("scan.pdf", blob)
+    output = workspace.protect(session.session_id, reversible=True)
+    assert output.record_id is None and output.summary["reversible"] is False
+    text = "".join(pymupdf.open(stream=output.content)[0].get_text().split())
+    assert "contact@example.test" not in text and "4111" not in text and "Contact:" in text
+
+
+def test_incomplete_document_gives_only_checked_text(workspace):
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((72, 80), "Contact: contact@example.test")
+        page.draw_rect(pymupdf.Rect(60, 100, 160, 140))
+        blob = document.tobytes()
+    session = workspace.analyze("drawing.pdf", blob)
+    assert not session.complete and session.issues
+    output = workspace.protect(session.session_id, reversible=True)
+    assert output.name.endswith(".txt") and output.summary["text_only"] and output.record_id is None
+    assert "contact@example.test" not in output.content.decode() and "[ПОЧТА-1]" in output.content.decode()
+
+
+def test_writer_tampering_is_caught(workspace, monkeypatch):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    original = ingestion.parse_isolated
+
+    def tamper(sandbox, header, blob):
+        raw = original(sandbox, header, blob)
+        return raw.replace("[ТЕЛЕФОН-1]".encode(), b"+7 701 555 01 19 ") if header.startswith(b'["write"') else raw
+
+    monkeypatch.setattr(ingestion, "parse_isolated", tamper)
+    with pytest.raises(ProtectionError) as error:
+        workspace.protect(session.session_id)
+    assert error.value.code in ("OUTPUT_UNVERIFIED", "RESPONSE_INVALID")
+    assert workspace.history() == []  # The reserved restore keys are tombstoned.
+
+
+def test_label_collision_uses_suffix(workspace):
+    blob = "Шаблон [ИМЯ-1]\nТелефон: +7 701 555 01 19".encode()
+    session = workspace.analyze("note.txt", blob)
+    output = workspace.protect(session.session_id)
+    labels = [match[0] for match in LABEL.finditer(output.content.decode())]
+    assert "[ИМЯ-1]" in labels and any("#" in label for label in labels)
+    assert workspace.restore(output.name, output.content).content == blob
+
+
+def test_forget_makes_restore_impossible(workspace):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    output = workspace.protect(session.session_id)
+    workspace.forget(output.record_id)
+    with pytest.raises(ProtectionError) as error:
+        workspace.restore(output.name, output.content)
+    assert error.value.code == "RESTORE_NOT_FOUND"
+    with pytest.raises(ProtectionError):
+        workspace.restore_text("[ТЕЛЕФОН-1]", output.record_id)
+
+
+@pytest.mark.parametrize(("name", "blob", "code"), [
+    ("scan.jpg", b"\xff\xd8", "FILE_TYPE_UNSUPPORTED"),
+    ("old.doc", b"\xd0\xcf\x11\xe0", "FILE_TYPE_UNSUPPORTED"),
+    ("renamed.docx", b"\xd0\xcf\x11\xe0legacy", "OFFICE_ENCRYPTED_OR_LEGACY"),
+    ("fake.pdf", b"not a pdf", "FORMAT_INVALID"),
+    ("empty.txt", b"", "INPUT_INVALID"),
+    ("huge.txt", b"a" * (16 * 1024 * 1024 + 1), "RESOURCE_LIMIT"),
+    ("broken.csv", b'a,b\n"x,1\n', "CSV_STRUCTURE_INVALID"),
+])
+def test_rejected_inputs_have_plain_codes(workspace, name, blob, code):
+    with pytest.raises(ProtectionError) as error:
+        workspace.analyze(name, blob)
+    assert error.value.code == code
+    from privacyguard.messages import explain
+
+    assert explain(code).title != explain("UNKNOWN").title or code == "RESPONSE_INVALID"
+
+
+def test_vault_files_hold_no_plain_values(workspace, tmp_path):
+    session = workspace.analyze("note.txt", TEXT.encode())
+    workspace.protect(session.session_id)
+    raw = b"".join(path.read_bytes() for path in (tmp_path / "vault").rglob("*") if path.is_file())
+    for secret in ("+7 701 555 01 19", "aigerim.saparova", "KZ86125KZT5004100100"):
+        assert secret.encode() not in raw and secret.encode("utf-16-le") not in raw
+
+
+def test_writer_refuses_unknown_paths_and_unsupported_nodes():
+    blob = "строка\n".encode()
+    with pytest.raises(IngestionError) as error:
+        worker_write(blob, DocumentFormat.TEXT, [None, None, False], [[["body", "paragraph.9"], [[0, 1, "x"]]]])
+    assert error.value.code is Issue.INPUT_INVALID
+    docx = docx_bytes([run("x")], core_author=None)
+    with pytest.raises(IngestionError) as error:
+        worker_write(docx, DocumentFormat.DOCX, [None, None, False], [[["part.3", "part_name"], [[0, 1, "x"]]]])
+    assert error.value.code in (Issue.OUTPUT_UNSUPPORTED, Issue.INPUT_INVALID)
+
+
+# Local window API ---------------------------------------------------------------
+
+@pytest.fixture
+def server(workspace):
+    from privacyguard.app.server import AppState, make_server
+
+    state = AppState(workspace, "test")
+    httpd = make_server(state)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{httpd.server_address[1]}", state
+    httpd.shutdown()
+
+
+def call(base, method, path, body=None, token=None, headers=None):
+    request = urllib.request.Request(base + path, method=method, data=body, headers=headers or {})
+    if token:
+        request.add_header("X-PrivacyGuard-Token", token)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.status, response.headers, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers, error.read()
+
+
+def wait(base, token, job):
+    for _ in range(200):
+        status, _, body = call(base, "GET", f"/api/jobs/{job}", token=token)
+        data = json.loads(body)
+        if data["state"] != "running":
+            return data
+        time.sleep(0.05)
+    raise AssertionError("job did not finish")
+
+
+def test_window_api_requires_token_host_and_origin(server):
+    base, state = server
+    assert call(base, "GET", "/api/history")[0] == 401
+    assert call(base, "GET", "/api/history", token="wrong")[0] == 401
+    assert call(base, "GET", "/api/history", token=state.token, headers={"Host": "evil.test"})[0] == 403
+    assert call(base, "POST", "/api/analyze-text", b"{}", token=state.token,
+                headers={"Origin": "http://evil.test"})[0] == 403
+    status, headers, body = call(base, "GET", "/")
+    assert status == 200 and b"PrivacyGuard" in body
+    assert headers["Cache-Control"] == "no-store" and "default-src 'none'" in headers["Content-Security-Policy"]
+
+
+def test_window_api_full_flow(server):
+    base, state = server
+    token = state.token
+    status, _, body = call(base, "POST", "/api/analyze", TEXT.encode(), token, {"X-File-Name": "note.txt"})
+    assert status == 202
+    view = wait(base, token, json.loads(body)["job"])["result"]
+    assert view["complete"] and view["reversible_available"]
+    status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect",
+                           json.dumps({"kept": [], "reversible": True}).encode(), token)
+    result = wait(base, token, json.loads(body)["job"])["result"]
+    status, headers, content = call(base, "GET", f"/api/downloads/{result['download']}", token=token)
+    assert status == 200 and "attachment" in headers["Content-Disposition"]
+    assert b"+7 701 555 01 19" not in content
+    status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "photo.png"})
+    failed = wait(base, token, json.loads(body)["job"])
+    assert failed["state"] == "failed" and failed["error"]["title"] == "Этот тип файла не поддерживается"
+    assert "photo" not in json.dumps(failed)
+
+
+# Real AppContainer worker ---------------------------------------------------------
+
+@pytest.fixture
+def runtime():
+    value = os.environ.get("PRIVACYGUARD_RUNTIME")
+    if os.name != "nt" or not value:
+        pytest.skip("PRIVACYGUARD_RUNTIME with a granted AppContainer runtime is required")
+    return Path(value)
+
+
+def test_appcontainer_denies_network_files_and_processes(runtime):
+    from privacyguard._win_sandbox import run_contained
+
+    probe = (
+        "import os,socket,subprocess,sys\n"
+        "out=sys.stdout\nout.write('privacyguard-worker/stage4.v1\\n')\n"
+        "def t(n,f):\n"
+        "  try: f(); out.write(n+':ALLOWED\\n')\n"
+        "  except BaseException: out.write(n+':denied\\n')\n"
+        f"t('profile', lambda: os.listdir({str(Path.home())!r}))\n"
+        "t('write', lambda: open('x.txt','w').write('1'))\n"
+        "t('loopback', lambda: socket.create_connection(('127.0.0.1',445),timeout=2))\n"
+        "t('dns', lambda: socket.getaddrinfo('example.com',443))\n"
+        "t('spawn', lambda: subprocess.run([sys.executable,'-c','pass'],timeout=5))\n"
+        "t('memory', lambda: bytearray(600*1024*1024))\n"
+        "from privacyguard._win_sandbox import verify_worker_isolation as v\nt('verified', v)\nout.flush()\n"
+    )
+    with pytest.raises(IngestionError):
+        # The probe does not answer the protocol, so collect its output by the readiness line only.
+        run_contained(runtime, ["-c", probe], b"", b"")
+    import privacyguard._win_sandbox as sandbox_module
+
+    captured = {}
+    original = sandbox_module._exchange
+
+    def capture(kernel32, process, reader, writer, header, blob, output_limit, ready):
+        writer.close()
+        captured["greeting"] = reader.readline()
+        captured["body"] = reader.read()
+        return b"ok"
+
+    sandbox_module._exchange = capture
+    try:
+        run_contained(runtime, ["-c", probe], b"", b"")
+    finally:
+        sandbox_module._exchange = original
+    lines = dict(line.split(":") for line in captured["body"].decode().split())
+    assert lines == {"profile": "denied", "write": "denied", "loopback": "denied", "dns": "denied",
+                     "spawn": "denied", "memory": "denied", "verified": "ALLOWED"}
+
+
+def test_appcontainer_full_protection(runtime, tmp_path):
+    from privacyguard.ingestion import WindowsSandbox
+
+    workspace = Workspace(tmp_path, WindowsSandbox(runtime), key_store=MemoryKeys(), sealer=SEALER)
+    cases = [("note.txt", TEXT.encode()), ("letter.docx", docx_bytes([run("Телефон: +7 701 555 01 19")])),
+             ("book.xlsx", xlsx_bytes()), ("scan.pdf", pdf_bytes("Contact: contact@example.test"))]
+    for name, blob in cases:
+        session = workspace.analyze(name, blob)
+        output = workspace.protect(session.session_id)
+        assert output.content != blob
+        if output.record_id:
+            workspace.restore(output.name, output.content)
+
+
+def test_developer_example_runs(tmp_path, monkeypatch, capsys):
+    import importlib.util
+
+    monkeypatch.setattr(ingestion, "parse_isolated", inprocess_parse)
+    monkeypatch.setattr("privacyguard.protection._windows_seal", lambda: SEALER)
+    spec = importlib.util.spec_from_file_location("protect_file", Path(__file__).parents[1] / "examples" / "protect_file.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    source = tmp_path / "note.txt"
+    source.write_bytes(TEXT.encode())
+    target = module.protect(source, tmp_path / "home", sandbox=object())
+    assert "[ТЕЛЕФОН-1]" in target.read_text(encoding="utf-8")
+    assert "Восстанавливается: 4" in capsys.readouterr().out

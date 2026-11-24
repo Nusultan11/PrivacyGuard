@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from .categories import CATEGORIES
+from .detection import PRESIDIO_RULES
 from .detection_context import CONTEXT_RULES
 from .detection_rules import BASE_RULES, LANGUAGES
 from .document_ir import EXTRACTION_VERSION, DocumentFormat, Locator, ValueKind
@@ -84,8 +86,8 @@ class _Plan:
     elements: tuple[tuple[Text | Mask | _Original, ...], ...] = field(repr=False)
 
 
-_RULES = BASE_RULES + CONTEXT_RULES
-_CATEGORIES = frozenset(rule.entity_type for rule in _RULES)
+_RULES = BASE_RULES + CONTEXT_RULES + PRESIDIO_RULES
+_CATEGORIES = frozenset(rule.entity_type for rule in _RULES) | frozenset(CATEGORIES)
 _LANGUAGE_RULES = {
     lang: tuple(rule for rule in _RULES if lang == "mixed" or lang in rule.languages)
     for lang in (*LANGUAGES, "mixed")
@@ -202,7 +204,7 @@ def _rebuild_document(projection_id: str, data: list) -> SanitizedDocument:
     format, extraction, profile, policy, elements = data
     # These versions share the stored wire format. The Security Gate still
     # requires the active policy before issuing or consuming a permit.
-    if extraction != EXTRACTION_VERSION or policy not in ("stage3.v1", "detection.v2", "detection.v3", POLICY_VERSION):
+    if extraction != EXTRACTION_VERSION or policy not in ("stage3.v1", "detection.v2", "detection.v3", "detection.v4", POLICY_VERSION):
         raise ValueError
     sanitized = []
     for (path, bbox, source_range, fragments, hidden), kind, nodes in elements:

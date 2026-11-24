@@ -7,6 +7,9 @@ from dataclasses import dataclass, field, replace
 import regex
 from presidio_analyzer import EntityRecognizer, RecognizerRegistry, RecognizerResult
 from presidio_analyzer.nlp_engine import NlpArtifacts, NoOpNlpEngine
+from presidio_analyzer.predefined_recognizers import (
+    CreditCardRecognizer, CryptoRecognizer, IbanRecognizer, IpRecognizer,
+)
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
 from .detection_prose import PROSE_RULES
@@ -21,8 +24,20 @@ _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
-    "KZ_IDENTIFIER", "RU_SNILS", "ADDRESS", "COMMERCIAL_AMOUNT",
+    "KZ_IDENTIFIER", "RU_SNILS", "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
 })
+# Presidio's predefined checksum recognizers cover international formats. The
+# PrivacyGuard rules keep the KZ/RU identifiers, Unicode handling and contexts.
+PRESIDIO_RULES = (
+    Rule("presidio.credit_card.v1", "CREDIT_CARD", "(?!)", 1.0, priority=9),
+    Rule("presidio.iban.v1", "IBAN_CODE", "(?!)", 1.0, priority=8),
+    Rule("presidio.crypto.v1", "CRYPTO", "(?!)", 1.0, priority=5),
+    Rule("presidio.ip.v1", "IP_ADDRESS", "(?!)", 0.6),
+)
+_PRESIDIO_FACTORIES = {
+    "presidio.credit_card.v1": CreditCardRecognizer, "presidio.iban.v1": IbanRecognizer,
+    "presidio.crypto.v1": CryptoRecognizer, "presidio.ip.v1": IpRecognizer,
+}
 
 
 __all__ = [
@@ -144,6 +159,43 @@ class _RuleRecognizer(EntityRecognizer):
         )
 
 
+class _PresidioRecognizer(EntityRecognizer):
+    """Adapter for a Presidio predefined recognizer with checksum validation."""
+
+    def __init__(self, rule: Rule, language: str) -> None:
+        self.rule = rule
+        self._inner = _PRESIDIO_FACTORIES[rule.rule_id](supported_language=language)
+        super().__init__(supported_entities=[rule.entity_type], supported_language=language, name=rule.rule_id)
+
+    def load(self) -> None:
+        """Presidio compiles the patterns in the wrapped recognizer."""
+
+    def analyze(
+        self, text: str, entities: list[str], nlp_artifacts: NlpArtifacts | None = None
+    ) -> list[RecognizerResult]:
+        if self.rule.entity_type not in entities:
+            return []
+        results = self._inner.analyze(text, [self.rule.entity_type], None)
+        if self.rule.entity_type == "IP_ADDRESS":
+            # The unspecified and very short IPv6 forms collide with ordinary punctuation.
+            results = [item for item in results if item.end - item.start >= 7]
+        return results
+
+    def to_evidence(self, result: RecognizerResult, view: DetectionText) -> Evidence:
+        if (result.entity_type != self.rule.entity_type or type(result.start) is not int
+                or type(result.end) is not int or not 0 <= result.start < result.end <= len(view.text)):
+            raise ValueError
+        start, end = view.source_range(result.start, result.end)
+        # Presidio sets the maximum score only after Luhn, mod 97 or address checksums.
+        # An IP address has a valid structure, yet version and clause numbers share it.
+        validation = (Validation.CHECKSUM_VALID if result.score >= 1.0 and self.rule.entity_type != "IP_ADDRESS"
+                      else Validation.FORMAT_ONLY)
+        if (view.omissions or view.ends) and view.uncertain_range(result.start, result.end):
+            validation = Validation.AMBIGUOUS
+        return Evidence(result.entity_type, start, end, self.rule.rule_id, self.rule.score,
+                        validation, self.rule.priority)
+
+
 def _compile_rule(rule: Rule) -> regex.Pattern:
     if (
         not isinstance(rule, Rule)
@@ -242,13 +294,17 @@ class Detector:
             registry = RecognizerRegistry(supported_languages=languages)
             rule_ids: set[str] = set()
             builtins = BASE_RULES + CONTEXT_RULES + PROSE_RULES
-            rules = builtins + extra_rules
-            self._builtin_ids = frozenset(rule.rule_id for rule in builtins)
+            rules = builtins + PRESIDIO_RULES + extra_rules
+            self._builtin_ids = frozenset(rule.rule_id for rule in builtins + PRESIDIO_RULES)
             for rule in rules:
-                pattern = _compile_rule(rule)
                 if rule.rule_id in rule_ids:
                     raise ValueError
                 rule_ids.add(rule.rule_id)
+                if rule in PRESIDIO_RULES:
+                    for language in rule.languages:
+                        registry.add_recognizer(_PresidioRecognizer(rule, language))
+                    continue
+                pattern = _compile_rule(rule)
                 for language in rule.languages:
                     registry.add_recognizer(_RuleRecognizer(rule, language, pattern))
             registry.validate_nlp_engine_compatibility(self._nlp)

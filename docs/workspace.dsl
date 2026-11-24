@@ -12,7 +12,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         }
 
         privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
-            ui = container "Local UI" "Document upload, hidden question or plan entry, status and authorized local result." "Python CLI / Windows session"
+            ui = container "Desktop window" "Choose a document or paste text, review findings, choose protection, save, restore and view history. Loopback-only server with a per-launch token; also the legacy console." "Edge app window / HTML / Python http.server on 127.0.0.1"
             core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
                 api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
                 batch = component "Local batch" "Consumes one scoped document partition at a time and emits reconciled local receipts." "Python / iterable manifest"
@@ -28,7 +28,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 restore = component "Response validation and restoration" "Validates answer AST and resolves permitted issued references." "Python"
                 output = component "Output policy and export" "Checks current release permissions and emits safe local formats." "Python"
             }
-            parser = container "Parser worker" "Reads one document over stdio and returns typed values and inventory after verifying kernel isolation." "Linux Docker / seccomp / Python / PyMuPDF / OOXML" {
+            parser = container "Document worker" "Reads one document over stdio, returns typed values and inventory, or writes a protected copy, after verifying its isolation." "Windows AppContainer without capabilities + Job Object, or Linux Docker / seccomp; Python / PyMuPDF / OOXML" {
                 tags "Isolated"
             }
             gateway = container "Provider Gateway" "One isolated worker per approved round. Offline mock or qualified single-destination TLS." "Restricted Python / HTTPS" {
@@ -52,7 +52,7 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
         ui -> user "Displays an authorized result locally"
         admin -> core "Manages policies" "Trusted local Python calls"
         ui -> core "Submits commands and retrieves authorized status and results" "Trusted local Python calls"
-        core -> parser "Sends one input and receives IR and coverage" "Bounded local IPC"
+        core -> parser "Sends one input and receives IR and coverage, or edits and receives a copy that is extracted again" "Bounded local IPC"
         core -> store "Persists encrypted projections and job results, live ACL and dispatch audit" "Local access"
         core -> keys "Obtains versioned local keys" "OS API"
         core -> gateway "Sends approved bytes using a one-time permit" "Dedicated bounded stdio"

@@ -1,0 +1,71 @@
+{
+  "input_bytes": 3688890,
+  "outcomes": {
+    "processed": 100000
+  },
+  "unprocessed": 0,
+  "accepted": 100000,
+  "rejected": 0,
+  "stop_code": null,
+  "batch_complete": true,
+  "partition": 5000,
+  "scenario": "csv",
+  "records": 100000,
+  "batch": true,
+  "parallel": 1,
+  "timeout_seconds": 3600,
+  "parser": "appcontainer",
+  "parser_image": null,
+  "provider_image": null,
+  "wall_seconds": 88.57388829999945,
+  "process_cpu_seconds": 85.65625,
+  "processed_records_per_second": 1129.0009044347285,
+  "rejection_rate": 0.0,
+  "process_io": {
+    "read_count": 154878,
+    "write_count": 20883,
+    "read_bytes": 673727659,
+    "write_bytes": 82514733,
+    "other_count": 35233,
+    "other_bytes": 2149690
+  },
+  "sampled_host_peak_rss_bytes": 236904448,
+  "sampled_workspace_peak_bytes": 64083120,
+  "sampled_auxiliary_peak_bytes": 293560,
+  "sampling_interval_seconds": 0.02,
+  "phases": {
+    "batch_partition": {
+      "samples": 20,
+      "seconds": 79.09934180000164,
+      "records_per_second": 1264.2330229857605,
+      "p50_seconds": 3.949791699999878,
+      "p95_seconds": 4.0124601000006805,
+      "thread_cpu_seconds": 74.734375
+    },
+    "batch_restore": {
+      "samples": 20,
+      "seconds": 6.062019500001043,
+      "records_per_second": 16496.15280847955,
+      "p50_seconds": 0.3029123999995136,
+      "p95_seconds": 0.33004020000043965,
+      "thread_cpu_seconds": 5.953125
+    }
+  },
+  "run_failure": null,
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "python": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+    "sqlite": "3.45.1",
+    "logical_cpus": 16,
+    "ram_bytes": 16541597696,
+    "dependencies": {
+      "presidio-analyzer": "2.2.366",
+      "cryptography": "50.0.2",
+      "regex": "2026.11.19",
+      "psutil": "7.2.2",
+      "defusedxml": "0.7.1",
+      "PyMuPDF": "1.28.2"
+    }
+  }
+}

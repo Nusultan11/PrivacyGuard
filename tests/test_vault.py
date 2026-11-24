@@ -429,9 +429,8 @@ def test_document_formats_preserve_coordinates_and_semantics(store, request, for
     control, vault, _, _ = store
     scope = make_scope()
     ctx = enroll(control, scope)
-    blob = f"{EMAIL},plain\n".encode() if format is DocumentFormat.CSV else request.getfixturevalue(
-        {"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format],
-    )()
+    blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
+        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
     document = local(scope, blob, format)
     projection = vault.tokenize(scope, ctx, analyze(document))
     assert refs(projection) and projection.format is format
@@ -453,9 +452,8 @@ def test_real_worker_to_vault(store, request, format):
     control, vault, _, _ = store
     scope = make_scope()
     ctx = enroll(control, scope)
-    blob = f"{EMAIL},plain\n".encode() if format is DocumentFormat.CSV else request.getfixturevalue(
-        {"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format],
-    )()
+    blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
+        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
     document = ingest_document(blob, format, sandbox=ParserSandbox(image_id),
                                document_id=UUID(scope.document_id), document_version=scope.document_version)
     projection = vault.tokenize(scope, ctx, analyze(document))

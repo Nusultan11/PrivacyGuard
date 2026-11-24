@@ -175,6 +175,8 @@ class _MarkupBuilder(TreeBuilder):
 class Package:
     def __init__(self, blob: bytes, family: str, inventory: Inventory) -> None:
         self.files = _contents(blob)
+        if inventory.nodes is not None:
+            inventory.files = self.files
         self.paths = {name: (f"part.{i}",) for i, name in enumerate(self.files, 1)}
         self.family = family
         self.inventory = inventory
@@ -199,6 +201,9 @@ class Package:
             self.auxiliary_markup.add(name)
         if expected is not None and root.tag != expected:
             raise invalid()
+        if self.inventory.nodes is not None:
+            for order, element in enumerate(root.iter()):
+                self.inventory.owners[id(element)] = (name, order, element)
         nodes = [(root, 0)]
         count = 0
         while nodes:
@@ -345,7 +350,8 @@ class Package:
                 for index, node in enumerate(root.iter(), 1):
                     at = (*path, f"metadata.{index}")
                     if node.text is not None and (not len(node) or node.text.strip()):
-                        self.inventory.value(at, node.text, lexical=node.tag)
+                        self.inventory.value(at, node.text, lexical=node.tag,
+                                             node=("text", node) if not len(node) else None)
                     for attr_index, (key, value) in enumerate(sorted(node.attrib.items()), 1):
                         self.inventory.value((*at, f"attribute.{attr_index}"), value, lexical=key)
                     if node.tail is not None and node.tail.strip():

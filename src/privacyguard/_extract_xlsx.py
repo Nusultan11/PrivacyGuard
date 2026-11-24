@@ -126,7 +126,7 @@ def _shared(package: Package) -> list[tuple]:
             # A skipped child must not shift any shared string index.
             raise invalid()
         value, raw, offsets = _rich(child, at, inventory)
-        inventory.value(at, value, lexical=raw, fragments=offsets)
+        inventory.value(at, value, lexical=raw, fragments=offsets, node=("rich", child))
         strings.append((value, offsets))
     if "uniqueCount" in root.attrib and _index(root.get("uniqueCount"), 10_000_000) != len(strings):
         raise invalid()
@@ -199,7 +199,8 @@ def _cell(
         if raw is not None or cell_type != "inlineStr":
             raise invalid()
         text, lexical, offsets = _rich(values["is"], path, inventory)
-        inventory.value(path, text, lexical=lexical, fragments=offsets, hidden=hidden)
+        inventory.value(path, text, lexical=lexical, fragments=offsets, hidden=hidden,
+                        node=("rich", values["is"]))
     elif raw is None or raw == "" and cell_type == "n":
         if raw is None and cell_type not in ("n", "inlineStr", "str"):
             raise invalid()
@@ -209,10 +210,11 @@ def _cell(
         if index >= len(strings):
             raise invalid()
         text, offsets = strings[index]
-        inventory.value(path, text, lexical=raw, fragments=offsets, hidden=hidden)
+        inventory.value(path, text, lexical=raw, fragments=offsets, hidden=hidden, node=("shared", index))
     elif cell_type in {"n", "str", "b", "d", "e"}:
         value, kind = _typed(raw, cell_type)
-        inventory.value(path, value, kind, lexical=raw, hidden=hidden)
+        inventory.value(path, value, kind, lexical=raw, hidden=hidden,
+                        node=("cell", node) if cell_type == "n" else None)
     elif cell_type != "inlineStr":
         inventory.value(path, raw, lexical=raw, hidden=hidden)
     else:
@@ -371,8 +373,9 @@ def _comments(
             if child is not children[0]:
                 unsupported(inventory, (*at, f"extra.{index}"))
         text, raw, offsets = _rich(children[0], at, inventory)
+        comment_node = ("rich", children[0])
         comment_hidden = row_visibility.get(row, hidden or default_hidden) or bool(columns[col])
-        inventory.value(at, text, lexical=raw, fragments=offsets, hidden=comment_hidden)
+        inventory.value(at, text, lexical=raw, fragments=offsets, hidden=comment_hidden, node=comment_node)
     for index, child in enumerate(root, 1):
         if child not in (authors[0], comments[0]):
             unsupported(inventory, (*path, f"item.{index}"))
