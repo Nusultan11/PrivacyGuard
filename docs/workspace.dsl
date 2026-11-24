@@ -1,116 +1,140 @@
-workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its external boundary." {
+workspace "PrivacyGuard" "C4 model of PrivacyGuard 1.0.0 as implemented. Descriptive; see docs/ARCHITECTURE.md." {
     !impliedRelationships false
 
     model {
-        user = person "Authorized user" "Uploads documents, submits a question and receives results under current permissions."
-        admin = person "Policy administrator" "Manages policy versions, approved provider routes and retention."
-        planner = softwareSystem "Claude Code or Codex" "Authors a public operation plan. Has no direct interface to the trusted Core." {
+        user = person "User" "Protects documents, reviews findings, saves protected copies, restores values and manages history."
+        operator = person "Operator" "Runs the lower-level operator console in a trusted Windows session."
+
+        planner = softwareSystem "Claude Code or Codex" "Writes a public operation plan for the operator. Has no interface to PrivacyGuard." {
             tags "External"
         }
-        provider = softwareSystem "External LLM provider" "Processes approved projections and returns untrusted structured events." {
+        provider = softwareSystem "External LLM provider" "Not connected. The HTTPS route registry is empty and the cloud profile is BLOCK." {
+            tags "External,Closed"
+        }
+        sources = softwareSystem "python.org and PyPI" "Serve the pinned Python embeddable package, pip and locked wheels." {
             tags "External"
         }
 
-        privacy = softwareSystem "PrivacyGuard AI" "Local extraction, pseudonymization, computation and controlled restoration." {
-            ui = container "Desktop window" "Choose a document or paste text, review findings, choose protection, save, restore and view history. Loopback-only server with a per-launch token; also the legacy console." "Edge app window / HTML / Python http.server on 127.0.0.1"
-            core = container "Privacy Core" "Authenticates, applies policy, manages sensitive data and authorizes outbound requests." "Python" {
-                api = component "API and authorization" "Validates requests and resolves trusted scope, ACL and session." "Python / Vault ACL"
-                batch = component "Local batch" "Consumes one scoped document partition at a time and emits reconciled local receipts." "Python / iterable manifest"
-                jobs = component "Job orchestrator" "Bounded pending and active jobs, transactional leases, encrypted results and durable dispatch reservations." "Python"
-                coverage = component "Ingestion and coverage" "Validates the parser result against the required document inventory." "Python"
-                detector = component "Detection engine" "Detects policy categories using KZ/RU/EN recognizers and tracks source spans." "Presidio Analyzer"
-                policy = component "Policy engine" "Evaluates profiles, versioned permissions and per-channel disclosure." "Python"
-                tokenizer = component "Tokenizer" "Creates typed fragments in local projections from verified document decisions." "Python"
-                vault = component "Secure Vault access" "Commits and resolves issued mappings using live scope, ACL and expiry." "SQLite / cryptography"
-                gate = component "Security Quality Gate" "Checks coverage, residual data, exact wire bytes, route and active authorization." "Python"
-                agent = component "Agent protocol adapter" "Builds outbound request bytes and validates inbound event envelopes." "Bounded UTF-8 JSON"
-                compute = component "Secure computation broker" "Runs scoped operations over registered tables and issues sealed local result references." "Decimal / Python"
-                restore = component "Response validation and restoration" "Validates answer AST and resolves permitted issued references." "Python"
-                output = component "Output policy and export" "Checks current release permissions and emits safe local formats." "Python"
+        privacy = softwareSystem "PrivacyGuard" "Local detection, protection, verification and restoration of personal and confidential data in documents." {
+            window = container "Application window" "Selects a document or text, shows findings, collects review decisions, saves and restores files, shows history and self-check." "Microsoft Edge app window / HTML / JavaScript"
+
+            core = container "Trusted process" "Runs the window server or the operator console, the Workspace and all decisions on sensitive data with the user's Windows rights." "Python 3.12" {
+                server = component "Window server" "Loopback-only HTTP server. Checks launch token, Host, Origin and Sec-Fetch-Site; runs operations as background jobs; keeps downloads in memory." "http.server on 127.0.0.1"
+                workspace = component "Workspace" "Sessions, items, manual marks, column suggestions, protection, output verification, restoration and history." "privacyguard.protection"
+                ingestion = component "Ingestion and coverage" "Sends documents to a verified worker, decodes DocumentIR, applies policy to every element, applies review." "privacyguard.ingestion"
+                detector = component "Detection engine" "Presidio RecognizerRegistry with NoOpNlpEngine, PrivacyGuard KK/RU/EN rules and Presidio predefined checksum recognizers." "Presidio Analyzer"
+                policy = component "Policy engine" "Versioned protection decisions detection.v5 and computation policy stage6.v1." "privacyguard.policies"
+                renderer = component "Label renderer" "Renders labeled text for each protected element." "Presidio Anonymizer"
+                vault = component "Vault" "Scoped pseudonymization, authorization epochs, encrypted projections and controlled restoration." "SQLite / cryptography"
+                history = component "History" "Restore records with sealed names and label maps, found by the SHA-256 of the released file." "SQLite / DPAPI"
+                batch = component "Local batch" "Processes a manifest of up to 100,000 records one part at a time and emits receipts." "privacyguard.batch"
+                console = component "Operator console" "Hidden-input console for one document; accepts a public agent plan after one-time code confirmation." "privacyguard.cli"
+                gateway = component "LLM gateway" "Job orchestration, durable journal and response validation for provider rounds." "privacyguard.llm_gateway"
+                gate = component "Security Gate" "Issues one-time permits for exact outbound bytes and commits durable reservations." "privacyguard.llm_gate"
+                compute = component "Secure computation" "Decimal operations over registered table cells with sealed local results." "privacyguard.computation"
             }
-            parser = container "Document worker" "Reads one document over stdio, returns typed values and inventory, or writes a protected copy, after verifying its isolation." "Windows AppContainer without capabilities + Job Object, or Linux Docker / seccomp; Python / PyMuPDF / OOXML" {
+
+            worker = container "Document worker" "Single-use process. Verifies its isolation, then extracts one document or writes one protected copy." "Windows AppContainer with zero capabilities and a Job Object, or Linux Docker with seccomp; Python / PyMuPDF / OOXML" {
                 tags "Isolated"
             }
-            gateway = container "Provider Gateway" "One isolated worker per approved round. Offline mock or qualified single-destination TLS." "Restricted Python / HTTPS" {
-                tags "Egress"
+            providerWorker = container "Provider worker" "Single-use process for one approved round. Only the offline mock is enabled." "Linux Docker, network none" {
+                tags "Isolated"
             }
-            store = container "Local data store" "Encrypted data and an independent live authority database for ACL and deletion state." "SQLite / local filesystem" {
+            store = container "Local data store" "authority.db and data.db (encrypted Vault) and history.db." "SQLite / %LOCALAPPDATA%/PrivacyGuard/data" {
                 tags "Data"
             }
-            keys = container "Local keystore" "Holds versioned cryptographic keys for the trusted core." "Windows DPAPI / KeyStore" {
+            keys = container "Key store" "Vault keys sealed with the user's DPAPI." "Windows DPAPI" {
                 tags "Data"
             }
+            installer = container "Installer" "Installs the runtime for the current user, verifies every download by SHA-256, grants the AppContainer read and execute rights, runs the self-check." "PowerShell"
         }
 
-        user -> privacy "Uses secure document processing"
-        user -> planner "Requests a public operation"
-        planner -> user "Returns an untrusted summary or sum plan for manual confirmation" "Static JSON"
-        admin -> privacy "Manages policies and provider routes"
-        privacy -> provider "Planned exchange for a qualified route. Disabled in 0.10.0." "HTTPS"
+        # System context
+        user -> privacy "Protects and restores documents"
+        operator -> privacy "Runs lower-level console operations"
+        operator -> planner "Requests a public operation plan"
+        planner -> operator "Returns a two-field plan for manual confirmation" "Static JSON"
+        privacy -> sources "Downloads pinned installation files" "HTTPS, installer only"
+        privacy -> provider "No connection; route closed" "HTTPS, BLOCK"
 
-        user -> ui "Uploads documents and views authorized results" "Authenticated local OS session"
-        ui -> user "Displays an authorized result locally"
-        admin -> core "Manages policies" "Trusted local Python calls"
-        ui -> core "Submits commands and retrieves authorized status and results" "Trusted local Python calls"
-        core -> parser "Sends one input and receives IR and coverage, or edits and receives a copy that is extracted again" "Bounded local IPC"
-        core -> store "Persists encrypted projections and job results, live ACL and dispatch audit" "Local access"
-        core -> keys "Obtains versioned local keys" "OS API"
-        core -> gateway "Sends approved bytes using a one-time permit" "Dedicated bounded stdio"
-        gateway -> core "Returns a bounded untrusted event" "Dedicated bounded stdio"
-        gateway -> provider "Approved wire bytes for a qualified route. Disabled in 0.10.0." "Allowlisted HTTPS"
-        provider -> gateway "Potential final answer or tool proposal after qualification" "HTTPS response"
+        # Containers
+        user -> window "Uses"
+        operator -> core "Runs privacyguard-chat" "Interactive Windows console"
+        user -> installer "Runs once to install or update"
+        installer -> sources "Downloads pinned files" "HTTPS with SHA-256 checks"
+        installer -> core "Installs the runtime and runs the self-check" "Local files"
+        window -> core "Sends commands, files and review decisions; receives results" "HTTP on 127.0.0.1 with launch token"
+        core -> worker "Sends one document or one write instruction; receives untrusted DocumentIR or bytes" "Anonymous pipes or Docker stdio"
+        core -> providerWorker "Sends approved bytes under a one-time permit; receives an untrusted event" "Docker stdio"
+        providerWorker -> provider "No connection; HTTPS route registry empty" "HTTPS, BLOCK"
+        core -> store "Reads and writes encrypted Vault records and sealed history" "SQLite"
+        core -> keys "Unseals versioned keys" "DPAPI"
 
-        ui -> api "Submits authorized commands"
-        api -> jobs "Creates or queries a scoped job"
-        api -> batch "Supplies a trusted ordered manifest and receives local receipts"
-        batch -> coverage "Validates extraction and logical record counts one partition at a time"
-        batch -> policy "Applies the local document policy"
-        batch -> vault "Commits a scoped local projection"
-        batch -> compute "Executes an optional approved partition plan"
-        api -> policy "Checks current permissions and requested purpose"
-        api -> store "Uses scoped job and ACL repositories"
-        jobs -> coverage "Requests validated extraction"
-        coverage -> parser "Requests extraction with a fixed profile"
-        coverage -> detector "Provides validated IR and source locations"
-        detector -> policy "Provides typed findings and validation flags"
-        policy -> tokenizer "Provides approved disclosure actions"
-        tokenizer -> vault "Commits references and projection together"
-        jobs -> agent "Starts a bounded provider round"
-        agent -> gate "Submits final bytes, route and policy context"
-        gate -> policy "Checks active access and egress profile"
-        gate -> gateway "Releases verified bytes using a one-time permit"
-        gateway -> agent "Returns an untrusted event from the provider"
-        gate -> jobs "Blocks the action when any required check fails"
-        api -> compute "Dispatches an authorized local computation"
-        agent -> compute "Proposes one preselected operation for execution after the final round"
-        compute -> policy "Checks allowlist, scope and release rules"
-        compute -> vault "Reads scoped operands and commits a sealed result"
-        compute -> api "Returns an opaque local reference or an approved local result"
-        agent -> restore "Submits the bounded final answer AST"
-        restore -> vault "Verifies issued references for masked display and resolves them when RESTORE is authorized"
-        restore -> output "Passes the authorized local result"
-        output -> policy "Rechecks release rights and export format"
-        output -> api "Supplies final payload for authorized delivery"
-        jobs -> store "Commits scoped job transitions and durable dispatch reservations"
-        policy -> store "Reads policy versions, ACL and quota state"
-        vault -> store "Reads and writes encrypted mappings in scope"
+        # Components
+        window -> server "Calls /api/*" "HTTP on 127.0.0.1"
+        operator -> console "Enters the document, hidden question or plan and confirmation code"
+        server -> workspace "Runs analyze, protect, restore, history and self-check"
+        workspace -> ingestion "Extracts, analyzes, reviews and writes documents"
+        workspace -> renderer "Renders labeled text"
+        workspace -> vault "Tokenizes reviewed values and restores labels in one transaction"
+        workspace -> history "Adds, finds, lists and deletes restore records"
+        ingestion -> worker "Requests extraction or a protected copy" "Bounded IPC"
+        ingestion -> detector "Scans each element"
+        ingestion -> policy "Applies detection.v5 to every element and to review decisions"
+        detector -> policy "Provides findings, evidence and the executed-rule inventory"
+        vault -> store "Persists encrypted mappings, projections and live authority"
         vault -> keys "Uses encryption and indexing keys"
+        history -> store "Persists sealed restore records"
+        history -> keys "Seals names and label maps" "DPAPI"
+        batch -> ingestion "Extracts and analyzes one part at a time"
+        batch -> vault "Commits one projection per part"
+        batch -> compute "Runs an optional approved computation per part"
+        console -> gateway "Submits one job"
+        gateway -> ingestion "Extracts and analyzes the document"
+        gateway -> vault "Tokenizes and restores under current rights"
+        gateway -> gate "Requests a permit for exact request bytes"
+        gate -> policy "Checks the current policy version and projection"
+        gate -> vault "Checks live rights and commits the dispatch reservation"
+        gateway -> providerWorker "Exchanges approved bytes" "Docker stdio"
+        gateway -> compute "Runs the preselected operation after the last round"
+        compute -> policy "Checks the computation policy"
+        compute -> vault "Reads scoped operands and seals the result"
 
-        deploymentEnvironment "MVP" {
-            deploymentNode "Managed local host" "Trusted deployment boundary." "Workstation or server" {
-                deploymentNode "Local interfaces" "Authenticated user-facing environment." "Interactive Windows CLI" {
-                    containerInstance ui
+        deploymentEnvironment "Desktop" {
+            deploymentNode "Windows 10 or 11 workstation" "One user account; no administrator rights required." "Windows x64" {
+                deploymentNode "Microsoft Edge" "App mode with a private profile in %LOCALAPPDATA%/PrivacyGuard/window." "Edge" {
+                    containerInstance window
                 }
-                deploymentNode "Trusted Core and local data" "Local account boundary. OS-level Core egress restrictions require separate qualification." "Windows / local ACL / DPAPI" {
+                deploymentNode "User session" "Trusted boundary of the user's Windows account." "Windows" {
                     containerInstance core
+                    containerInstance installer
+                }
+                deploymentNode "Data folder" "%LOCALAPPDATA%/PrivacyGuard/data, accessible to the user only." "NTFS" {
                     containerInstance store
                     containerInstance keys
                 }
-                deploymentNode "Parser sandbox" "Untrusted input boundary. No network, keys or vault mount." "Restricted worker" {
-                    containerInstance parser
+                deploymentNode "AppContainer PrivacyGuard.DocumentWorker" "Zero capabilities; read and execute on the program folder only; Job Object limits." "Windows AppContainer" {
+                    containerInstance worker
                 }
-                deploymentNode "Offline provider sandbox" "One mock worker per approved round, without a network interface other than loopback or a Vault mount." "Linux Docker / seccomp" {
-                    containerInstance gateway
+            }
+        }
+
+        deploymentEnvironment "Console" {
+            deploymentNode "Windows workstation with Docker Desktop" "Trusted operator account with a private Vault directory." "Windows x64" {
+                deploymentNode "Operator session" "Interactive console." "Windows" {
+                    containerInstance core
+                }
+                deploymentNode "Private Vault directory" "Accessible to the operator account only." "NTFS / DPAPI" {
+                    containerInstance store
+                    containerInstance keys
+                }
+                deploymentNode "Linux Docker Engine" "Images referenced by immutable ID; no mounts; logging disabled." "Docker Desktop" {
+                    deploymentNode "Parser container" "Network none, read-only root, UID 65534, seccomp." "Docker" {
+                        containerInstance worker
+                    }
+                    deploymentNode "Provider container" "Network none; offline mock." "Docker" {
+                        containerInstance providerWorker
+                    }
                 }
             }
         }
@@ -119,46 +143,50 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
     views {
         systemContext privacy "Context" {
             include *
-            include planner
             autoLayout lr
         }
         container privacy "Containers" {
             include *
             autoLayout lr
         }
-        component core "CoreComponents" {
+        component core "TrustedProcess" {
             include *
             autoLayout lr
         }
-        dynamic privacy "SecureChat" {
-            user -> ui "Upload a document and submit a question"
-            ui -> core "Start an authenticated job"
-            core -> parser "Extract with a complete coverage report"
-            core -> store "Commit scoped references and a minimized projection"
-            core -> gateway "Dispatch approved bytes and one-time permit"
-            gateway -> core "Deliver the bounded response from the offline mock"
-            core -> store "Read authorized values after a new access check"
-            ui -> core "Retrieve the current authorized result"
-            ui -> user "Display the restored result locally"
+        dynamic core "ProtectDocument" "Analysis, review, protection and output verification in the desktop application." {
+            window -> server "Upload a document"
+            server -> workspace "Start an analysis job"
+            workspace -> ingestion "Extract and analyze"
+            ingestion -> worker "Extract in a new isolated worker"
+            ingestion -> detector "Scan every element"
+            detector -> policy "Return findings and rule inventory"
+            window -> server "Send review decisions and the protection method"
+            server -> workspace "Start a protection job"
+            workspace -> vault "Tokenize reviewed values (reversible mode)"
+            workspace -> renderer "Render labeled text"
+            workspace -> ingestion "Write the copy, then extract it again in a new worker and compare"
+            workspace -> history "Store the restore record after verification"
             autoLayout lr
         }
-        dynamic core "SecureComputation" {
-            agent -> gate "Validate the second-round receipt before computation"
-            agent -> compute "After the final response, propose the preselected operation"
-            compute -> policy "Check current access, operation and budget"
-            compute -> vault "Resolve operands and seal the typed local outcome"
-            compute -> api "Return an opaque local reference or an approved local result"
+        dynamic core "RestoreDocument" "Restoration of a protected file." {
+            window -> server "Upload a protected file"
+            server -> workspace "Start a restoration job"
+            workspace -> history "Find the record by file SHA-256"
+            workspace -> ingestion "Extract the file in a new worker"
+            workspace -> vault "Resolve all labels in one transaction"
+            workspace -> ingestion "Write and verify the restored copy"
             autoLayout lr
         }
-        dynamic core "BlockedEgress" {
-            api -> jobs "Start an authenticated job"
-            jobs -> coverage "Check the extraction result"
-            jobs -> agent "Prepare a candidate round when coverage is known"
-            agent -> gate "Evaluate prerequisites and exact wire bytes"
-            gate -> jobs "Record BLOCKED for a missing prerequisite without issuing a permit"
+        dynamic core "BlockedEgress" "Operator console with the HTTPS route requested." {
+            operator -> console "Request a run with --https"
+            console -> gateway "Build the provider route; the registry is empty, so ROUTE_UNQUALIFIED is returned before the document or the Vault is opened"
             autoLayout lr
         }
-        deployment * "MVP" "LocalDeployment" {
+        deployment privacy "Desktop" "DesktopDeployment" {
+            include *
+            autoLayout lr
+        }
+        deployment privacy "Console" "ConsoleDeployment" {
             include *
             autoLayout lr
         }
@@ -185,12 +213,11 @@ workspace "PrivacyGuard AI" "C4 model of the local-first privacy gateway and its
                 background #555e70
                 color #ffffff
             }
+            element "Closed" {
+                border dashed
+            }
             element "Isolated" {
                 background #6a527b
-                color #ffffff
-            }
-            element "Egress" {
-                background #8b501b
                 color #ffffff
             }
             element "Data" {

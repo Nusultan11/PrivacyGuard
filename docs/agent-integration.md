@@ -1,46 +1,54 @@
-# Локальный интерфейс для Claude Code и Codex
+# External AI Clients: Public Plan Handoff
 
-Агент составляет публичный план из двух полей. Оператор подтверждает одну операцию в отдельной Windows-консоли PrivacyGuard, выбирает документ и видит локальный результат. PrivacyGuard передаёт ограниченную проекцию изолированному mock через Security Gate. Закрытый контур включает исходник, Vault, таблицу операндов, журналы заданий и вывод консоли.
+Type: runtime integration instructions for operators who use Claude Code or Codex next to PrivacyGuard. Development agents working on this repository follow [AGENTS.md](../AGENTS.md) instead. The security requirement for this interface is [`SR-15`](security-model.md#sr-15-external-agent-plans); the external route is closed under [`SR-09`](security-model.md#sr-09-external-communication).
 
-| Режим | Доступность |
+## Model
+
+The AI client writes a public plan of two fields. The operator confirms one operation in a separate PrivacyGuard Windows console, selects the document there, and sees the result there. PrivacyGuard passes a bounded projection to the isolated offline mock through the Security Gate. The source document, the Vault, the operand table, job records, and console output stay inside the trusted boundary.
+
+| Mode | Availability |
 | --- | --- |
-| Публичный план `summary` или `sum` | Общий формат skill для Claude Code и Codex. В агентском сеансе используются только публичное намерение и фиксированный JSON. |
-| Обработка и выдача оператору | Локальный Windows Core и Linux Docker без сети у parser и mock. Для точной выдачи оператор задаёт `--restore`. |
-| Проекция или результат в Claude Code, Codex или по HTTPS | Закрыто. Для прямого подключения нужны отдельные доказательства изоляции, качества и режима хранения. |
-| Агент в удалённой среде | Закрыто для защищённых задач. Публичный шаблон сам по себе не требует подключения к Core. |
+| Public plan `summary` or `sum` | Available through the shipped skill for Claude Code and Codex. Only the public intent and a fixed JSON object are used in the AI session |
+| Processing and delivery to the operator | Local Windows trusted process with Linux Docker workers without network for the parser and the mock |
+| Projection or result sent to Claude Code, Codex, or over HTTPS | `BLOCK` |
+| AI client in a remote environment | `BLOCK` for protected work. The public plan itself needs no connection to PrivacyGuard |
 
-## Установка skill
+## Install the skill
 
-Подготовьте **публичный** проект агента в отдельной среде, у которой нет доступа к исходникам, Vault, Docker socket, буферу с защищёнными данными и локальной истории PrivacyGuard. Рабочая директория и настройки инструмента сами по себе такого доступа не ограничивают. Для защищённого материала используйте отдельную операторскую сессию. Совместный запуск под одной учётной записью в доступном агенту окружении остаётся неподтверждённым.
+Prepare a **public** project for the AI client in a separate environment that has no access to source documents, the Vault, the Docker socket, a clipboard with protected data, or PrivacyGuard history. The working directory and tool settings alone do not provide this separation. Use a separate operator session for protected material. Running both under one account in an environment reachable by the AI client is not qualified.
 
-Выберите каталог публичного проекта по клиенту и сохраните в него поставляемый файл. [SKILL.md](../src/privacyguard/skills/privacyguard-local/SKILL.md)
+Copy the shipped [SKILL.md](../src/privacyguard/skills/privacyguard-local/SKILL.md) into the public project:
 
-| Клиент | Каталог файла | Явный вызов |
+| Client | File location | Explicit call |
 | --- | --- | --- |
 | Claude Code | `.claude/skills/privacyguard-local/SKILL.md` | `/privacyguard-local` |
 | Codex | `.agents/skills/privacyguard-local/SKILL.md` | `$privacyguard-local` |
 
-Файл также включён в wheel. Из установленного пакета команда `privacyguard-agent skill` печатает исходный Markdown. Команды `privacyguard-agent plan summary` и `privacyguard-agent plan sum` печатают публичный JSON для ручной проверки. Сам skill обходится без запуска shell и без регистрации MCP. [Skills Claude Code](https://code.claude.com/docs/en/skills) · [Skills Codex](https://learn.chatgpt.com/docs/build-skills)
+The file is also in the wheel. `privacyguard-agent skill` prints it; `privacyguard-agent plan summary` and `privacyguard-agent plan sum` print the public JSON for manual checking. The skill needs no shell access and no MCP registration.
 
-## Операция в локальной консоли
+## Run an operation in the local console
 
-Подготовьте приватный каталог Vault, пакет и Docker-образы по [инструкции локального запуска](stage7-gateway.md#локальный-запуск-на-windows). Ниже `$pgParser` и `$pgMock` содержат неизменяемые ID доверенных локальных образов parser и mock. Синтетический пример `input.csv` содержит две строки данных с операндами в столбце 2 после заголовка.
+Prepare a private Vault directory and Docker images as described in [core-api.md](developer/core-api.md#operator-console). `$pgParser` and `$pgMock` below hold the immutable IDs of the trusted parser and mock images. The example `input.csv` has a header and two data rows with operands in column 2.
 
-Установите выпущенный wheel в новую активированную среду PowerShell.
+Install the locked dependencies and the package into a new Python 3.12 environment on Windows x64:
 
 ```powershell
-python -m pip install -c .\evaluation\release-requirements.txt .\privacyguard_ai-0.10.2-py3-none-any.whl
+python -m pip install --require-hashes --only-binary=:all: -r .\installer\requirements.lock
 ```
 
-Для офлайн-установки добавьте `--no-index --find-links <каталог-колёс>`.
+```powershell
+python -m pip install --no-deps .\privacyguard_ai-1.0.0-py3-none-any.whl
+```
+
+For offline installation add `--no-index --find-links <wheel folder>` to both commands.
 
 ```powershell
 privacyguard-chat .\input.csv --format csv --first-row-header --vault .\vault --parser-image $pgParser --provider-image $pgMock --agent-plan
 ```
 
-Вставьте только JSON-план в окно скрытого ввода. Проверьте отображённую операцию и наберите показанный одноразовый код в локальной консоли. Для `summary` mock формирует сводку доступных полей или ссылок. Модельная достоверность этой сводки не оценивалась. Флаг `--restore` добавляет право локальной подстановки.
+Paste only the JSON plan into the hidden input. Check the displayed operation and type the shown one-time code in the local console. For `summary`, the mock returns a summary of available fields or references; the factual quality of such a summary from a real model is `NOT_EVALUATED`. `--restore` adds the right to substitute original values locally.
 
-Для `sum` сохраните операторскую схему в локальном файле `sum.json`. Пути должны точно указывать физические позиции в поддерживаемой таблице. Unit задаёт единицу по доверенной схеме и может быть `scalar` или трёхбуквенным кодом валюты. Формат путей [описан в контракте вычислений](stage6-computation.md).
+For `sum`, save the operator schema in a local file `sum.json`. Point each path to an exact physical position in a supported table ([admissible operands](developer/core-api.md#secure-computation)). `unit` is `scalar` or a three-letter currency code from the trusted schema.
 
 ```json
 {"paths":[["table","row.2","cell.2"],["table","row.3","cell.2"]],"unit":"scalar"}
@@ -50,10 +58,8 @@ privacyguard-chat .\input.csv --format csv --first-row-header --vault .\vault --
 privacyguard-chat .\input.csv --format csv --first-row-header --vault .\vault --parser-image $pgParser --provider-image $pgMock --agent-plan --sum-table .\sum.json --restore
 ```
 
-Точная сумма печатается отдельным JSON-объектом с десятичной строкой `value` и `unit` после успешной проверки ответа и действующих прав. Сохранение и показ результата происходят в доверенном контуре. План задаёт только операцию. Неизвестное поле, повтор ключа, лишний параметр, неизвестная версия и неподтверждённое действие блокируются до открытия Vault или документа. Для расчёта обязательны локальная схема и явное право `--restore`.
+The exact sum is printed as a separate JSON object with a decimal string `value` and `unit`, after the response and current rights are verified. The plan selects only the operation. An unknown field, a repeated key, an extra parameter, an unknown version, or an unconfirmed action is rejected before the Vault or the document is opened. A sum requires the local schema and `--restore`.
 
-## Граница приёмки
+## Boundary
 
-Реестр HTTPS закрыт. Native-процессы Claude Code и Codex имеют собственные каналы модели, инструментов, истории и телеметрии, которые не проходят через Security Gate PrivacyGuard. Поэтому выпуск не предоставляет им API к Core и не допускает передачу им рабочих проекций. [Sandbox Claude Code](https://code.claude.com/docs/en/sandboxing) · [Безопасность Codex](https://learn.chatgpt.com/docs/security)
-
-Для квалификации потребуется отдельно проверить конкретный клиент, аккаунт, аутентификацию, провайдерский режим хранения, отключение альтернативных каналов, изоляцию Core и точные исходящие байты. Настройки API-хранения нельзя переносить на подписочный или hosted-сценарий. В этой версии к провайдерам не передавались даже синтетические документы. [Хранение Anthropic](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) · [Хранение OpenAI API](https://developers.openai.com/api/docs/guides/your-data)
+The HTTPS route registry is empty. Claude Code and Codex have their own channels for model calls, tools, history, and telemetry that do not pass through the PrivacyGuard Security Gate. PrivacyGuard therefore gives them no interface to the trusted process and no projections. Opening such a route requires qualification of the specific client, account, authentication, provider retention terms, disabled alternative channels, trusted-process isolation, and exact outbound bytes. API retention settings do not transfer to subscription or hosted use. No document, including synthetic documents, has been sent to a provider.

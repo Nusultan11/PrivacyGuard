@@ -1,24 +1,24 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Устанавливает PrivacyGuard для текущего пользователя Windows без прав администратора.
+  Installs PrivacyGuard for the current Windows user without administrator rights.
 
 .DESCRIPTION
-  1. Загружает официальный встраиваемый Python 3.12 и проверяет SHA-256.
-  2. Устанавливает зависимости из requirements.lock только с совпадающими SHA-256.
-  3. Копирует PrivacyGuard в отдельную папку программы.
-  4. Разрешает изолированной среде AppContainer только чтение этой папки.
-  5. Выполняет самопроверку, создаёт ярлыки и запись «Приложения и возможности».
-  Данные пользователя (ключи восстановления и история) хранятся отдельно и при обновлении сохраняются.
+  1. Downloads the official Python 3.12 embeddable package and verifies its SHA-256.
+  2. Installs the dependencies of requirements.lock only with matching SHA-256 values.
+  3. Copies PrivacyGuard into a separate program folder.
+  4. Grants the AppContainer isolated environment read access to that folder only.
+  5. Runs the self-check and creates shortcuts and the "Apps & features" entry.
+  User data (restore keys and history) is stored separately and is kept on update.
 
 .PARAMETER WheelDir
-  Папка для установки без интернета: python-3.12.10-embed-amd64.zip, pip-26.3-py3-none-any.whl
-  и все пакеты из requirements.lock.
+  Folder for installation without internet: python-3.12.10-embed-amd64.zip, pip-26.3-py3-none-any.whl
+  and every package of requirements.lock.
 #>
 param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\PrivacyGuard'),
     [string]$WheelDir = '',
-    [switch]$NoShortcuts,  # Без ярлыков, записи в «Приложения и возможности» и запуска.
+    [switch]$NoShortcuts,  # No shortcuts, no "Apps & features" entry, no launch.
     [switch]$NoLaunch
 )
 
@@ -68,7 +68,7 @@ Write-Host ''
 Write-Host "Установка PrivacyGuard $Version" -ForegroundColor Cyan
 Write-Host ''
 
-# 1. Проверка компьютера ---------------------------------------------------------
+# 1. Computer check ---------------------------------------------------------------
 Write-Step 'Проверяем компьютер'
 if ($env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
     Stop-Install 'Нужна 64-разрядная Windows 10 или 11.' 'Установите PrivacyGuard на компьютер с 64-разрядной Windows 10 или 11.'
@@ -105,7 +105,7 @@ try {
     Set-Content -Path (Join-Path $runtime 'python312._pth') -Value "python312.zip`r`n.`r`nLib\site-packages`r`n" -Encoding ASCII -NoNewline
     $python = Join-Path $runtime 'python.exe'
 
-    # 3. Пакеты ------------------------------------------------------------------
+    # 3. Packages ---------------------------------------------------------------------
     Write-Step 'Устанавливаем компоненты распознавания (около 70 МБ, несколько минут)'
     $pip = Get-Verified $PipUrl $PipFile $PipSha $work
     $lock = Join-Path $PSScriptRoot 'requirements.lock'
@@ -118,14 +118,14 @@ try {
         Stop-Install 'Не удалось установить компоненты.' 'Проверьте подключение к интернету и запустите установку ещё раз.'
     }
 
-    # 4. Программа ---------------------------------------------------------------
+    # 4. Program ----------------------------------------------------------------------
     Write-Step 'Копируем PrivacyGuard'
     Copy-Item (Join-Path $Source 'src\privacyguard') $packages -Recurse -Force
     Get-ChildItem $packages -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
     Copy-Item (Join-Path $PSScriptRoot 'uninstall.ps1') $stage
     Copy-Item (Join-Path $PSScriptRoot 'privacyguard.ico') $stage
 
-    # 5. Изолированная среда -----------------------------------------------------
+    # 5. Isolated environment ---------------------------------------------------------
     Write-Step 'Настраиваем изолированную среду для документов'
     $sid = (& $python -I -c "from privacyguard._win_sandbox import container_sid_string; print(container_sid_string())").Trim()
     if ($LASTEXITCODE -ne 0 -or $sid -notmatch '^S-1-15-2(-\d+){7}$') {
@@ -138,7 +138,7 @@ try {
     $marker = @{ sandbox = 'appcontainer'; granted = $true; version = $Version; container = $sid } | ConvertTo-Json
     [IO.File]::WriteAllText((Join-Path $runtime 'privacyguard-runtime.json'), $marker, (New-Object Text.UTF8Encoding $false))
 
-    # 6. Самопроверка -------------------------------------------------------------
+    # 6. Self-check -------------------------------------------------------------------
     Write-Step 'Проверяем работу'
     $check = & $python -I -m privacyguard.doctor 2>&1
     if ($LASTEXITCODE -ne 0) {
@@ -146,7 +146,7 @@ try {
         Stop-Install 'Самопроверка не прошла.' 'Перезагрузите компьютер и запустите установку ещё раз.'
     }
 
-    # 7. Замена прежней версии ----------------------------------------------------
+    # 7. Replace the previous version ------------------------------------------------
     if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }
     Move-Item $stage $InstallDir
 } finally {
@@ -158,7 +158,7 @@ $runtime = Join-Path $InstallDir 'runtime'
 $launcher = Join-Path $runtime 'pythonw.exe'
 $icon = Join-Path $InstallDir 'privacyguard.ico'
 
-# 8. Ярлыки и удаление ----------------------------------------------------------
+# 8. Shortcuts and uninstall entry -----------------------------------------------
 if (-not $NoShortcuts) {
     Write-Step 'Создаём ярлыки на рабочем столе и в меню «Пуск»'
     $shell = New-Object -ComObject WScript.Shell

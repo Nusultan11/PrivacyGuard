@@ -1,77 +1,89 @@
-# Установка и обслуживание PrivacyGuard
+# PrivacyGuard Installation and Maintenance
 
-[README](../../README.md) · [Модель безопасности](../security-model.md)
+[README](../../README.md) · [Security model](../security-model.md) · [Architecture](../ARCHITECTURE.md)
 
-## Что делает установщик
+This guide is for administrators who install, update, diagnose, or remove PrivacyGuard. Security requirements for installation are defined in [`SR-13`](../security-model.md#sr-13-supply-chain).
 
-`Установить PrivacyGuard.cmd` запускает `installer\install.ps1` для текущего пользователя, без прав администратора:
+## What the installer does
 
-1. Проверяет Windows 10/11 x64, 800 МБ свободного места и то, что программа не запущена.
-2. Скачивает `python-3.12.10-embed-amd64.zip` с python.org и `pip-26.3` с PyPI. Оба файла проверяются по SHA-256, записанным в скрипте.
-3. Ставит 58 пакетов из `installer\requirements.lock` в режиме `--require-hashes --only-binary=:all: --no-deps`. Каждый пакет проверяется по SHA-256, исходники не собираются.
-4. Копирует `src\privacyguard` в `runtime\Lib\site-packages`.
-5. Создаёт профиль AppContainer `PrivacyGuard.DocumentWorker` и выдаёт его SID только чтение и запуск папки программы (`icacls … (OI)(CI)RX`). К остальным файлам у рабочего процесса доступа нет.
-6. Запускает `python -m privacyguard.doctor`. При неудачной самопроверке установка прерывается, а прежняя версия остаётся на месте.
-7. Заменяет прежнюю версию, создаёт ярлыки на рабочем столе и в «Пуске» и запись в «Приложения и возможности» (HKCU).
+`Установить PrivacyGuard.cmd` runs `installer\install.ps1` for the current user, without administrator rights:
 
-Размер установки — около 305 МБ. Измеренное время на тестовом компьютере — 4 мин 13 с с загрузкой из интернета.
+1. Checks Windows 10/11 x64, 800 MB of free space, and that PrivacyGuard is not running.
+2. Downloads `python-3.12.10-embed-amd64.zip` from python.org and `pip-26.3-py3-none-any.whl` from PyPI and verifies both against SHA-256 values written in the script.
+3. Installs the 58 packages of `installer\requirements.lock` with `--require-hashes --only-binary=:all: --no-deps`. Every package is verified by SHA-256; nothing is built from source.
+4. Copies `src\privacyguard` into `runtime\Lib\site-packages`.
+5. Creates the AppContainer profile `PrivacyGuard.DocumentWorker` and grants its SID read and execute rights on the program folder only (`icacls … (OI)(CI)RX`). The worker has no access to other files.
+6. Runs `python -m privacyguard.doctor`. If the self-check fails, installation stops and the previous version stays in place.
+7. Replaces the previous version, creates desktop and Start menu shortcuts, and registers the uninstall entry under `HKCU`.
 
-## Параметры
+Installed size: about 305 MB. Measured time on the test computer: 4 min 13 s with downloads.
+
+## Parameters
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\install.ps1 -InstallDir D:\Apps\PrivacyGuard
 ```
 
-| Параметр | Назначение |
+| Parameter | Purpose |
 | --- | --- |
-| `-InstallDir` | Папка программы. По умолчанию `%LOCALAPPDATA%\Programs\PrivacyGuard` |
-| `-WheelDir` | Установка без интернета из подготовленной папки |
-| `-NoShortcuts` | Без ярлыков, записи в «Приложения и возможности» и автозапуска, например для проверочной установки |
-| `-NoLaunch` | Не открывать программу после установки |
+| `-InstallDir` | Program folder. Default: `%LOCALAPPDATA%\Programs\PrivacyGuard` |
+| `-WheelDir` | Install without internet from a prepared folder |
+| `-NoShortcuts` | No shortcuts, no uninstall entry, no launch; for test installations |
+| `-NoLaunch` | Do not open the program after installation |
 
-## Установка без интернета
+## Offline installation
 
-На компьютере с интернетом подготовьте папку:
+On a computer with internet access, prepare a folder:
 
 ```powershell
 python -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 --no-deps -r installer\requirements.lock -d offline
 ```
 
-Добавьте в эту папку `python-3.12.10-embed-amd64.zip` и `pip-26.3-py3-none-any.whl`, затем перенесите её и запустите:
+Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to the folder, move it to the target computer, and run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\install.ps1 -WheelDir E:\offline
 ```
 
-Контрольные суммы проверяются и при установке без интернета.
+Checksums are verified in offline mode as well.
 
-## Данные и права
+## Data and permissions
 
-| Путь | Содержимое | Доступ |
+| Path | Content | Access |
 | --- | --- | --- |
-| `%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` | Python, пакеты, PrivacyGuard, маркер `privacyguard-runtime.json` | Пользователь; AppContainer — только чтение |
-| `%LOCALAPPDATA%\PrivacyGuard\data\vault` | `authority.db`, `data.db` (шифрование AES-GCM), ключи `keys\*.dpapi` (DPAPI пользователя) | Только пользователь |
-| `%LOCALAPPDATA%\PrivacyGuard\data\history.db` | Записи истории: SHA-256 выданного файла, сроки, зашифрованные DPAPI имя и карта меток | Только пользователь |
-| `%LOCALAPPDATA%\PrivacyGuard\window` | Профиль окна Edge. Ответы программы не кэшируются | Только пользователь |
+| `%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` | Python, packages, PrivacyGuard, marker `privacyguard-runtime.json` | User; AppContainer read and execute only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\vault` | `authority.db`, `data.db` (AES-256-GCM), keys `keys\*.dpapi` (user DPAPI) | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\history.db` | Restore records: SHA-256 of the released file, dates, DPAPI-sealed name and label map | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\window` | Edge profile of the application window. Responses are not cached | User only |
 
-Резервная копия ключей восстановления работает только в той же учётной записи Windows: DPAPI привязан к пользователю. Ключи хранятся 365 дней, затем удаляются при следующем запуске.
+A backup of the restore keys works only in the same Windows account, because DPAPI is bound to the user. Restore records expire after 365 days; expired Vault data is purged at the next start.
 
-## Диагностика
+## Diagnostics
 
-- В программе: «Помощь» → «Проверить».
-- В консоли: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor`. Код 0 — всё готово.
+- In the program: «Помощь» (Help) → «Проверить» (Check).
+- In a console: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor`. Exit code 0 means ready; `--quiet` prints nothing.
 
-| Проблема | Причина и решение |
+| Problem | Cause and solution |
 | --- | --- |
-| «Изолированная среда — проблема» | Права папки программы сброшены, например после копирования. Запустите установщик ещё раз |
-| «Хранилище восстановления — проблема» | Файлы Vault повреждены или принадлежат другой учётной записи. Войдите под нужной учётной записью; при повреждении удалите `%LOCALAPPDATA%\PrivacyGuard\data` (восстановление старых файлов станет невозможным) |
-| Окно не открывается | Нет Microsoft Edge: программа откроется в браузере по умолчанию. Если не открывается ничего, запустите `runtime\python.exe -I -m privacyguard.app --no-window` и откройте выведенный адрес |
-| SmartScreen блокирует `.cmd` | Файл скачан из интернета. «Подробнее» → «Выполнить в любом случае» или «Свойства» → «Разблокировать» |
+| «Изолированная среда — проблема» (isolated environment problem) | The program folder permissions were reset, for example after copying. Run the installer again |
+| «Хранилище восстановления — проблема» (restore storage problem) | Vault files are damaged or belong to another Windows account. Sign in with the right account. If the files are damaged, delete `%LOCALAPPDATA%\PrivacyGuard\data`; restoring earlier files then becomes impossible |
+| The window does not open | Without Microsoft Edge the program opens in the default browser. If nothing opens, run `runtime\python.exe -I -m privacyguard.app --no-window` and open the printed address |
+| SmartScreen blocks the `.cmd` file | The file was downloaded from the internet. Click «Подробнее» → «Выполнить в любом случае», or open the file properties and select «Разблокировать» (Unblock) |
 
-## Удаление
+`python -m privacyguard.app` also accepts `--port N` (fixed port on `127.0.0.1`) and `--home DIR` (data folder other than `%LOCALAPPDATA%\PrivacyGuard\data`).
 
-«Параметры Windows» → «Приложения» → PrivacyGuard → «Удалить» или `installer\uninstall.ps1`. Скрипт удаляет ярлыки, запись реестра, профиль AppContainer и папку программы. Ключи восстановления удаляются только после подтверждения или с параметром `-RemoveData`.
+## Removal
 
-## Docker-профиль
+Windows Settings → Apps → PrivacyGuard → Uninstall, or run `installer\uninstall.ps1`. The script removes the shortcuts, the registry entry, the AppContainer profile, and the program folder. It asks before deleting restore keys and history; `-RemoveData` deletes them without asking, `-KeepData` keeps them without asking.
 
-Для серверных сценариев и `LocalBatch` поддерживается изоляция в Linux Docker: `containers/parser.Dockerfile`, параметры в [stage4-documents.md](../stage4-documents.md). Окно приложения использует Docker, если задан `PRIVACYGUARD_PARSER_IMAGE`, а установленной среды AppContainer нет.
+## Docker profile
+
+For servers, the library, `LocalBatch`, and the operator console, documents can be processed in Linux Docker workers instead of the AppContainer. Build the images from the repository root and use their immutable IDs:
+
+```powershell
+docker build --pull=false --tag privacyguard-parser:1.0.0 --file containers/parser.Dockerfile .
+docker build --pull=false --tag privacyguard-provider:1.0.0 --file containers/provider.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.0.0 --format '{{.Id}}'
+```
+
+The application window uses Docker only when `PRIVACYGUARD_PARSER_IMAGE` is set and no granted AppContainer runtime is found. Container settings are listed in [ARCHITECTURE.md §7](../ARCHITECTURE.md#7-resource-limits) and verified before input ([`SR-02`](../security-model.md#sr-02-isolated-document-worker)). The Docker daemon and the images are part of the trusted computing base.

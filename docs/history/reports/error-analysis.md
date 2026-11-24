@@ -1,6 +1,8 @@
+> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../README.md).
+
 # PrivacyGuard AI 0.10.3 · анализ ошибок и проверка обобщения
 
-База сравнения — `a09276a` (0.10.2, `detection.v3`). Кандидат — 0.10.3, `detection.v4`. Облачный профиль сохраняет статус `BLOCK`. [Машиночитаемые результаты](stage13-results.json)
+База сравнения — `a09276a` (0.10.2, `detection.v3`). Кандидат — 0.10.3, `detection.v4`. Облачный профиль сохраняет статус `BLOCK`. [Машиночитаемые результаты](../evidence/stage13-results.json)
 
 ## Данные и методика
 
@@ -91,7 +93,7 @@ ALROSA сохранил 4 124 из 4 500 строк. Четыре допол
 
 ## Воспроизведение
 
-Данные хранятся вне рабочего дерева. Загрузите десять файлов по схеме [этапа 12](stage12-acceptance.md#воспроизведение), четыре файла из `confirmation_source` и два файла из `final_sources` в [JSON](stage13-results.json). Базовое и итоговое дерево проверяются одним runner. Для каждого запуска задайте `PYTHONPATH` на `src` соответствующего дерева. Параметр `--receipts` пишет локальный gzip JSONL с кодами, диапазонами, путями исходных синтетических документов и ID записей. В нём нет исходных лексем. Квитанции сторонних корпусов остаются локальными.
+Данные хранятся вне рабочего дерева. Загрузите десять файлов по схеме [этапа 12](stage12-acceptance.md#воспроизведение), четыре файла из `confirmation_source` и два файла из `final_sources` в [JSON](../evidence/stage13-results.json). Базовое и итоговое дерево проверяются одним runner. Для каждого запуска задайте `PYTHONPATH` на `src` соответствующего дерева. Параметр `--receipts` пишет локальный gzip JSONL с кодами, диапазонами, путями исходных синтетических документов и ID записей. В нём нет исходных лексем. Квитанции сторонних корпусов остаются локальными.
 
 ```powershell
 python evaluation/run_error_analysis.py --inputs $pgSources --output $pgMetrics --receipts $pgReceipts

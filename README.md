@@ -1,82 +1,84 @@
 # PrivacyGuard
 
-PrivacyGuard — программа для Windows, которая убирает личные и конфиденциальные данные из документов перед отправкой. Она находит имена, телефоны, адреса почты, ИИН и БИН, номера паспортов и удостоверений, банковские счета и карты, заменяет их метками вроде `[ИМЯ-1]` или `[ТЕЛЕФОН-2]` и сохраняет защищённую копию файла. Исходные данные можно вернуть на этом же компьютере.
+PrivacyGuard is a Windows program that removes personal and confidential data from documents before you send them. It finds names, phone numbers, e-mail addresses, Kazakhstan IIN and BIN numbers, passport and ID numbers, bank accounts, and card numbers. It replaces them with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-2]` and saves a protected copy of the file. You can bring the original data back on the same computer.
 
-Всё происходит на вашем компьютере. Документы не отправляются в интернет.
+Everything happens on your computer. Your documents are not sent to the internet.
 
-## Зачем это нужно
+**На русском:** [руководство пользователя](docs/user/guide.ru.md). The program window is in Russian.
 
-Перед тем как отправить договор подрядчику, таблицу клиентов коллеге или текст в чат с ИИ, из них нужно убрать данные людей. Вручную это долго и легко что-то пропустить. PrivacyGuard быстро находит и скрывает такие данные, показывает, что именно будет скрыто, и даёт поправить результат.
+## Why you need it
 
-## Что поддерживается
+Before you send a contract to a contractor, a customer table to a colleague, or a text to an AI chat, you should remove people's data from it. Doing this by hand is slow, and it is easy to miss something. PrivacyGuard finds and hides such data quickly, shows you what will be hidden, and lets you correct the result.
 
-| Что | Подробности |
+## What it supports
+
+| Item | Details |
 | --- | --- |
-| Файлы | Word (DOCX), Excel (XLSX), PDF с текстовым слоем, CSV, TXT, а также вставленный текст. До 16 МБ |
-| Языки | Казахский, русский, английский и их смесь |
-| Данные | Имена, телефоны, эл. почта, адреса, организации, ИИН, БИН, номера документов, СНИЛС, IBAN, номера карт, криптокошельки, IP-адреса, суммы и условия договоров |
-| Система | Windows 10 или 11 (64 бита), 800 МБ на диске, права администратора не нужны |
+| Files | Word (DOCX), Excel (XLSX), PDF with a text layer, CSV, TXT, and pasted text. Up to 16 MB |
+| Languages of documents | Kazakh, Russian, English, and a mix of them |
+| Data | Names, phone numbers, e-mail, addresses, organizations, IIN, BIN, document numbers, SNILS, IBAN, card numbers, crypto wallets, IP addresses, amounts and contract terms |
+| Computer | Windows 10 or 11 (64-bit), 800 MB of free disk space. No administrator rights needed |
 
-## Установка
+## Install
 
-1. Скачайте архив PrivacyGuard: на странице проекта на GitHub нажмите **Code → Download ZIP**.
-2. Распакуйте архив: правый щелчок → **Извлечь все**.
-3. В распакованной папке дважды щёлкните **«Установить PrivacyGuard»**.
-4. Дождитесь сообщения «PrivacyGuard установлен». Установка занимает 3–5 минут и требует интернета.
+1. Download PrivacyGuard: on the project page on GitHub, click **Code → Download ZIP**.
+2. Unpack the archive: right-click it and choose **Extract All**.
+3. In the unpacked folder, double-click **«Установить PrivacyGuard»** (Install PrivacyGuard).
+4. Wait for the message «PrivacyGuard установлен» (PrivacyGuard is installed). Installation takes 3–5 minutes and needs the internet.
 
-На рабочем столе появится ярлык **PrivacyGuard**, и программа откроется сама. Если Windows покажет предупреждение SmartScreen, нажмите «Подробнее» → «Выполнить в любом случае». Установщик проверяет подлинность каждого скачанного компонента по контрольной сумме.
+A **PrivacyGuard** shortcut appears on the desktop, and the program opens by itself. If Windows shows a SmartScreen warning, click «Подробнее» (More info) and then «Выполнить в любом случае» (Run anyway). The installer checks every downloaded part against a fixed checksum.
 
-## Как защитить первый документ
+## Protect your first document
 
-1. Откройте PrivacyGuard ярлыком на рабочем столе.
-2. Перетащите документ в окно или нажмите **«Выбрать файл»**. Можно вставить текст в поле справа.
-3. Просмотрите документ. Жёлтым отмечено то, что будет скрыто. Справа — список найденного по категориям.
-4. Снимите галочку с того, что нужно оставить. Номера документов, ИИН, БИН, счета и карты скрываются всегда.
-5. Если программа что-то пропустила, выделите этот текст мышью и нажмите **«Скрыть»**. Он будет скрыт во всём документе.
-6. Выберите способ: **«Заменить метками»** (данные можно будет вернуть) или **«Удалить безвозвратно»**.
-7. Нажмите **«Защитить документ»**, затем **«Сохранить файл»**. Копия с пометкой «защищено» появится в папке «Загрузки». Исходный файл не меняется.
+1. Open PrivacyGuard with the desktop shortcut.
+2. Drag a document into the window or click **«Выбрать файл»** (Choose file). You can also paste text into the text box.
+3. Look through the document. Yellow marks show what will be hidden. The list on the right shows what was found, by type.
+4. Untick anything that should stay readable. Document numbers, IIN, BIN, accounts, and cards are always hidden.
+5. If the program missed something, select that text with the mouse and click **«Скрыть»** (Hide). It is hidden everywhere in the document.
+6. Choose a method: **«Заменить метками»** (Replace with labels — you can bring the data back later) or **«Удалить безвозвратно»** (Delete permanently).
+7. Click **«Защитить документ»** (Protect document), then **«Сохранить файл»** (Save file). A copy marked «защищено» (protected) appears in your Downloads folder. Your original file does not change.
 
-## Как вернуть исходные данные
+## Bring the original data back
 
-Откройте вкладку **«Восстановить»** и выберите защищённый файл. Можно также вставить текст с метками, например ответ, который вам прислали по защищённому документу, и выбрать документ из списка. Восстановление работает на том компьютере и в той учётной записи Windows, где документ защищали. Для PDF восстановление недоступно: скрытый текст удаляется из файла.
+Open the **«Восстановить»** (Restore) tab and choose the protected file. You can also paste text that contains labels, for example a reply someone sent you about the protected document, and pick the document it belongs to. Restoring works only on the computer and in the Windows account where the document was protected. Restoring is not available for PDF, because the hidden text is cut out of the file.
 
-## Безопасны ли мои данные
+## Is my data safe
 
-- Документы обрабатываются только на вашем компьютере. Каждый файл открывается в изолированной среде Windows (AppContainer), у которой нет доступа к интернету, к вашим папкам и к запуску других программ.
-- Окно программы связано только с этим компьютером и защищено одноразовым ключом.
-- Документы и результаты хранятся в памяти, пока открыто окно. На диск PrivacyGuard записывает только зашифрованные ключи восстановления. Они привязаны к вашей учётной записи Windows.
-- Готовый файл открывается повторно и сравнивается с ожидаемым результатом. Если проверка не прошла, файл не выдаётся.
-- Ключи восстановления можно удалить на вкладке «История». После этого метки уже нельзя будет заменить исходными данными.
+- Documents are processed only on your computer. Each file is opened in an isolated Windows environment that has no access to the internet, to your folders, or to starting other programs.
+- The program window talks only to this computer and is protected by a one-time key.
+- Documents and results stay in memory while the window is open. On disk, PrivacyGuard keeps only encrypted restore keys. They are tied to your Windows account.
+- Every finished file is opened again and compared with the expected result. If the check fails, you do not get the file.
+- You can delete restore keys on the **«История»** (History) tab. After that, labels can no longer be turned back into the original data.
 
-## Ограничения
+## Limitations
 
-Автоматический поиск не находит всё. Это главное, что нужно знать.
+Automatic search does not find everything. This is the most important thing to know.
 
-- **Имена и названия организаций в обычном тексте программа часто пропускает.** На реальных размеченных текстах доля найденных имён составила от 0,2 % в русских новостях до 22 % в казахских. Найденное при этом почти всегда верно: точность 87–96 % на английских наборах и 100 % на казахском. Поэтому PrivacyGuard всегда показывает документ перед защитой, а ручная отметка скрывает фрагмент сразу во всём файле. В таблицах столбцы с заголовками «ФИО», «Телефон», «ИИН» и подобными программа предлагает скрыть целиком.
-- Точность поиска ИИН, БИН, номеров документов, телефонов и счетов на реальных документах не измерена: открытых размеченных наборов с такими данными нет. Контрольные суммы ИИН, БИН, IBAN и карт проверяются.
-- Картинки, сканы, формулы Excel, вложенные объекты и особые элементы PDF программа не читает. Такие документы можно сохранить только как проверенный текст (TXT) без форматирования.
-- Отправка документов во внешние ИИ-сервисы из программы отключена.
+- **The program often misses names and organization names in ordinary text.** On real texts marked up by people, it found between 0.2 % (Russian news) and 22 % (Kazakh news) of names. What it does find is almost always right: 87–96 % on English sets and 100 % on the Kazakh set. That is why PrivacyGuard always shows you the document before protecting it, and a manual mark hides a fragment in the whole file. In tables, columns with headers such as «ФИО», «Телефон», «ИИН» are offered for hiding as a whole.
+- How well the program finds IIN, BIN, document numbers, phone numbers, and accounts in real documents has not been measured, because no open, marked-up collections of such data exist. Checksums of IIN, BIN, IBAN, and card numbers are checked.
+- The program does not read pictures, scans, Excel formulas, embedded objects, or special PDF elements. Such documents can be saved only as checked text (TXT) without formatting.
+- Sending documents to online AI services from the program is switched off.
 
-Подробные измерения — в разделе [качество распознавания](docs/quality/README.md).
+Detailed measurements are in the [quality report](docs/quality/README.md).
 
-## Что делать, если…
+## If something goes wrong
 
-| Ситуация | Что сделать |
+| Situation | What to do |
 | --- | --- |
-| Программа не распознала имя или номер | Выделите текст в документе и нажмите «Скрыть». Или откройте «Добавить вручную» в правой панели |
-| «Документ проверен не полностью» | В файле есть картинки, формулы или другие нечитаемые части. Сохраните проверенный текст или уберите эти части в исходной программе |
-| «Защищённая среда обработки недоступна» | Откройте «Помощь» → «Проверить». Если проблема остаётся, запустите установщик ещё раз |
-| Не получается восстановить | Восстановление работает только в той учётной записи Windows, где документ защищали, и пока запись есть в «Истории» |
+| The program did not recognize a name or number | Select the text in the document and click «Скрыть» (Hide), or use «Добавить вручную» (Add manually) in the right panel |
+| «Документ проверен не полностью» (Document not fully checked) | The file has pictures, formulas, or other parts the program cannot read. Save the checked text, or remove those parts in the original program |
+| «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | Open «Помощь» (Help) → «Проверить» (Check). If the problem stays, run the installer again |
+| Restoring does not work | Restoring works only in the Windows account where the document was protected, and only while its record is in «История» (History) |
 
-Все сообщения об ошибках и способы решения — в [руководстве пользователя](docs/user/guide.md).
+All messages and solutions are in the [user guide](docs/user/guide.md).
 
-## Документация
+## Documentation
 
-- [Руководство пользователя](docs/user/guide.md) — установка, работа, ошибки, удаление.
-- [Для администраторов](docs/admin/deployment.md) — установка без интернета, папки данных, обновление, удаление.
-- [Для разработчиков](docs/developer/api.md) — программный интерфейс, примеры, ошибки и ограничения безопасности.
-- [Качество распознавания](docs/quality/README.md) — реальные датасеты, методика, результаты.
-- [Архитектура](docs/ARCHITECTURE.md), [модель безопасности](docs/security-model.md), [дорожная карта](docs/ROADMAP.md), [состояние проекта](docs/STATE.md).
-- [Правила для участников и ИИ-агентов](AGENTS.md).
+- [User guide](docs/user/guide.md) ([на русском](docs/user/guide.ru.md)) — installation, everyday use, messages, removal.
+- [For administrators](docs/admin/deployment.md) — offline installation, data folders, updates, removal.
+- [For developers](docs/developer/api.md) — programming interface, examples, errors, security limits.
+- [Quality report](docs/quality/README.md) — real datasets, method, results.
+- [Documentation map](docs/README.md) — architecture, security model, project state, roadmap.
+- [Rules for contributors and AI agents](AGENTS.md).
 
-PrivacyGuard построен на [Microsoft Presidio](https://github.com/data-privacy-stack/presidio): Presidio Analyzer ищет данные, Presidio Anonymizer заменяет их метками.
+PrivacyGuard is built on [Microsoft Presidio](https://github.com/data-privacy-stack/presidio): Presidio Analyzer finds the data and Presidio Anonymizer replaces it with labels.

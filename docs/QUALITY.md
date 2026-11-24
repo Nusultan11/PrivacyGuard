@@ -1,70 +1,145 @@
-# PrivacyGuard AI · оценка и приёмка
+# PrivacyGuard Quality and Evidence Rules
 
-[Архитектура](ARCHITECTURE.md) · [Модель безопасности](security-model.md) · [Политики](policies.md)
+Type: normative. This document owns the status vocabulary, evidence classes, data governance, quality thresholds `QR-*`, and release criteria. The dataset register is [evaluation/datasets.json](../evaluation/datasets.json). Current measurements are in [quality/README.md](quality/README.md). Verification status is in [STATE.md](STATE.md).
 
-## 0. Правило доказательств с версии 1.0
+## 1. Scope
 
-Качество распознавания подтверждается только на реальных наборах с ручной разметкой и лицензией из [реестра](../evaluation/datasets.json). Синтетические и шаблонные наборы этапов 3–13 остаются функциональными и регрессионными проверками, но не доказательством качества. Результаты 1.0, методика, контроль утечек и решение об ML — в [отчёте о качестве](quality/README.md). Продуктовые сценарии (установка с нуля, защита всех форматов в AppContainer, восстановление, окно приложения) проверяются тестами `tests/test_product.py` и вручную в установленной программе.
+These rules apply to every claim about recognition quality, extraction, protection, restoration, security behavior, performance, and product readiness, in every document, commit message, and report.
 
-## 1. Что измеряется
+## 2. Status vocabulary
 
-Этап 13 сравнивает 0.10.3 с 0.10.2 и воспроизводит границы ошибок с локальными квитанциями. Отдельно измерены точное совпадение, охват локальной защиты и поведение Security Gate. Статус облачной квалификации — `BLOCK`. [Методика, измерения и остаточные риски](error-analysis.md)
-
-Этап 12 сравнил 0.10.2 с 0.10.1 на закреплённых независимых срезах. Русскоязычный диагностический профиль телефонов получил `FAIL`, казахстанские формализованные категории — `NOT_EVALUATED`. Облачный допуск закрыт. [Методика и результаты этапа 12](stage12-acceptance.md)
-
-В 0.10.1 формализованный синтетический контроль дал 2 304/2 304. Независимый порог выпуска остаётся неподтверждённым. [Сравнение с 0.10.0, интервалы и ограничения](detection-quality.md)
-
-Для этапа 3 проведена [синтетическая оценка детекции](stage3-evaluation.md) с точными диапазонами. Этап 4 добавил синтетические документы, проверку инвентаря и тесты песочницы. [Приёмка этапа 9](stage9-acceptance.md) содержит фактическое измерение и статус для каждого критерия. Пороги ниже — целевые. Release evidence хранит версию кода, конфигурации, распознавателей и парсеров, хэши и версии данных, версию Python, профиль хоста, состав выборки, результаты тестов и коды пропусков. Отдельно указываются ожидаемые блокировки, неожиданные отказы, таймауты и непрогнанные случаи. Порог проверяется по измеренной метрике с известным знаменателем. Для малых подвыборок приводятся границы неопределённости и размер выборки.
-
-| Метрика | Измерение и целевое условие |
+| Label | Meaning |
 | --- | --- |
-| Precision, Recall, F1 детекции | Exact-span + entity type, сопоставление один к одному. По категории и языку KZ/RU/EN/mixed, с support и разбивкой по форматам; для формализованных идентификаторов Recall ≥ 99%, Precision ≥ 98% на независимом наборе. Неразмеченная/пустая подвыборка обозначается N/A, не выдаётся за 100% |
-| Извлечение | Доля документов с полным покрытием, пропуски обязательных элементов, расхождения текста и координат. Отдельно supported, unsupported и unknown coverage |
-| Блокировки | BLOCKED / все принятые задания, по причинам и форматам. Доля ложных блокировок среди ожидаемо допустимых и доля ложных разрешений среди ожидаемо недопустимых |
-| Псевдонимы | Доля согласованных точных повторов в Scope, ложные слияния разных оригиналов, повторное использование между независимыми scopes. Контрактные тесты требуют отсутствие непредусмотренных слияний |
-| Восстановление | Точное равенство сохранённому UTF‑8 для известных валидных REF — цель 100%; несанкционированные раскрытия и смешение контекстов — 0 в наборе проверок. Качество утверждений LLM измеряется отдельно |
-| Исходящие утечки | Для каждого outbound transport проверяются байты тела, заголовков, URL, tool results, счётчики и разрешённые destinations. Цель — 0 защищённых исходников и секретных производных в прогонах. Используются эталонные канарейки и правила поиска, независимые от детектора |
-| Secure Computation | Совпадение типизированного результата с независимым Decimal/рациональным oracle, совместимость единиц/валют, точность округления и одинаковость внешних ответов для разных секретных результатов. Цель — прохождение всех контрактных проверок |
-| Надёжность / ресурсы | p50/p95 времени, CPU, peak RSS, объём временных файлов и доля отказов, отдельно parse/detect/tokenize/egress/restore. Сценарии до 100 000 записей запускаются локальными партиями; фиксировать характеристики ноутбука, размеры файлов и параллелизм. Пороги устанавливаются по репрезентативному baseline |
-| Пригодность ответа | На замороженных вопросах проверяются правильность фактов, наличие обязательных значений, использование инструмента и объяснимость отказа. Внешняя LLM оценивается отдельно от deterministic mock |
+| `IMPLEMENTED` | Code exists and its functional tests pass. Product verification is not claimed. |
+| `VERIFIED` | The required verification for the item was performed and passed. The evidence is referenced. |
+| `NOT_VERIFIED` | Implemented, but the required verification was not performed. The reason is stated. |
+| `PASS` | A measured result meets its threshold. |
+| `FAIL` | A measured result misses its threshold, or a required check failed. |
+| `NOT_EVALUATED` | No admissible evidence exists for the claim. |
+| `BLOCK` | The capability is closed by policy until stated conditions hold. |
+| `PLANNED` | Listed in the roadmap; not implemented. |
+| `LIMITATION` | A known restriction of the current version, disclosed to users where it affects them. |
 
-Этап 8 фиксирует время и счётчики для синтетических объёмов 1 000, 10 000 и 100 000. Проверки `LocalBatch` сверяют покрытие, координаты, восстановленные значения, результаты Decimal и остаток после отказа. Матрица Core измеряет детекцию вместе с политикой, а изолированные прогоны включают IPC и запуск контейнера. RSS и I/O хоста измеряются отдельно от лимитов Linux worker. [Методика, профили и результаты](stage8-performance.md)
+Archived reports under [history/](history/README.md) use additional labels (`PASS_LOCAL`, `PASS_MOCK`, `NOT_QUALIFIED`, `PASS_FUNCTIONAL_LOAD`, `N/A_WEB`). They keep their recorded meaning and are not used for new claims.
 
-Приводить micro/macro как сводку рядом с результатами по категориям. Для ФИО, адресов и коммерческих тайн пороги устанавливаются после пилотной оценки и пересмотра профилей. Вендорское качество LLM, синтетическое покрытие и результаты одного языка не переносятся на другие профили.
+A result MUST NOT be presented with a stronger label than its evidence supports. A skipped, timed-out, or unrun check MUST be reported as such.
 
-## 2. Наборы и воспроизводимость
+## 3. Evidence classes
 
-Основной корпус — собственные синтетические KZ/RU/EN и смешанные договоры, счета, кадровые документы, таблицы и текстовые запросы. Seed генератора, шаблон и версии сохраняются. Gold annotations содержат Unicode-смещения, тип сущности, полный структурный путь и ожидаемое решение. Разделение dev/test идёт по шаблонам, авторам, семействам документов и значениям, чтобы исключить утечки между сплитами. Независимый тестовый набор покрывает склонения, кириллицу/латиницу, транслитерацию, locale, составные имена, неоднозначные форматы, отрицательные примеры, содержимое за пределами основного текста и честные предупреждения о неполном извлечении. Проверка независимыми разметчиками или ревью обязательна для заявляемых категорий пилотного профиля.
+| Class | What it proves | Admissible sources |
+| --- | --- | --- |
+| E1 Recognition quality | How well detection finds real sensitive data | Only datasets admitted under `QR-01` |
+| E2 Functional and security correctness | That code meets its contracts, including adverse cases | Automated tests; synthetic and template fixtures are allowed |
+| E3 Product verification | That a visible function works in the installed program | Installation by `installer/install.ps1` and use of the real window or worker (`QR-09`) |
+| E4 Performance | Time, memory, and throughput under stated load | Measurements with recorded environment (`QR-10`); synthetic load input is allowed |
 
-| Источник | Роль и условия использования |
+E2 results MUST NOT be presented as recognition quality. Diagnostic runs on synthetic or unadmitted corpora are not evidence of any class; past diagnostics are kept in [history](history/README.md) for traceability.
+
+## 4. Data governance
+
+### QR-01 Admissible recognition evidence
+
+Recognition quality MUST be measured only on datasets that are listed in `evaluation/datasets.json` with `"real": true` and that meet all of the following:
+
+- natural text written by people for purposes other than this project;
+- human annotation of the measured categories;
+- documented provenance;
+- a licence that permits the use, with a pinned licence URL;
+- a pinned download URL (commit or revision) and SHA-256.
+
+A dataset with unknown rights, undocumented provenance, or generated content MUST be listed under `excluded` with the reason.
+
+### QR-02 Synthetic data
+
+Synthetic, template, and machine-generated data MUST NOT be used for training, tuning, calibration, model selection, threshold setting, or quality evidence. It MAY be used only in functional and security tests (class E2) and as load input for performance measurements (class E4). A performance result MUST NOT be presented as recognition quality.
+
+### QR-03 Dataset roles and test discipline
+
+- Each admitted dataset MUST have a role: `held_out` (never used for development) or `reported_before` (measured earlier; disclosed as such).
+- Rules, thresholds, and models MUST NOT be adjusted on a test split. A measurement taken after such an adjustment on the same split is invalid.
+- A model MAY be trained or tuned only on a separate admitted training split. Training and test data MUST be checked for leakage against each other.
+
+### QR-04 Leakage control and privacy of datasets
+
+- Samples that share any 8-word shingle with repository text MUST be excluded from measurement, and the count of exclusions MUST be reported.
+- Dataset files MUST be cached outside the repository. Reports MUST contain aggregate counts only, never dataset text.
+- Real identifiers of people (IIN, document numbers, accounts) MUST NOT be committed in any form.
+
+## 5. Measurement rules
+
+### QR-05 Metric definitions and reporting
+
+- **Precision, recall, F1** are reported per dataset, language, and category, with support (gold count) and prediction count. A metric with an empty denominator is reported as `—` or `N/A`, never as 100 %.
+- **Match rule** MUST be stated with each result. The admissible rules are:
+  - *exact span*: one-to-one match of category and half-open Unicode code-point range;
+  - *overlap*: a gold mention counts as found when any prediction of the same category overlaps it; a prediction counts as correct when it overlaps any gold mention of the same category.
+- **Fully protected rate** is the share of gold mentions that lie completely inside some finding of any category.
+- Small samples MUST report the sample size; confidence intervals SHOULD be given (Wilson 95 %).
+- Results of one language, dataset, or category MUST NOT be generalized to others.
+- Categories without admissible data MUST be listed as `NOT_EVALUATED` with the reason.
+
+## 6. Thresholds
+
+### QR-06 External profile qualification
+
+The cloud and external provider profile ([`SR-09`](security-model.md#sr-09-external-communication)) MAY open only when formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `IBAN_CODE`, `PHONE_NUMBER`, `EMAIL_ADDRESS`) reach **precision ≥ 98 %** and **recall ≥ 99 %** under the exact-span rule on independent admitted data. The results MUST be reported per category and language (`QR-05`). Thresholds for names, addresses, organizations, and commercial terms MUST be defined before any profile that relies on them is opened.
+
+### QR-07 NLP model or training
+
+A statistical recognizer, an NLP model, or trained component MAY be added only when:
+
+- it improves F1 for `PERSON` or `ORGANIZATION` on the independent admitted datasets of the register;
+- it does not reduce precision by more than 5 percentage points on any of them;
+- it was trained only on admitted real, human-annotated data (`QR-01`, `QR-03`);
+- it runs locally, without network access, through the Presidio registry, and is pinned with hashes.
+
+If these conditions are not met, the decision not to add the model MUST be recorded with the measurements.
+
+### QR-08 Functional and security targets
+
+Each target is checked by automated tests (class E2) and MUST hold for every release:
+
+| Area | Target |
 | --- | --- |
-| Russian PII Benchmark | Дополнительный русский тест. Карточка указывает MIT; до использования проверить исходную лицензию, разрешения на содержимое и маппинг меток. [Карточка](https://huggingface.co/datasets/redmadrobot-rnd/pii_benchmark) |
-| AI4Privacy PII Masking 200k | Варианты англоязычной PII для оценки устойчивости при сопоставимых метках. Условия использования проверяются по карточке и файлам лицензии конкретной ревизии. [Карточка](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) |
-| KazNERD | Дополнительный казахский NER-корпус имён и организаций. Карточка указывает CC BY 4.0 и требует принятия условий для получения файлов. Покрытие ИИН/БИН и других PII оценивается отдельно. [Карточка](https://huggingface.co/datasets/issai/kaznerd) |
-| Privacy-Bench | Англоязычный корпус со span-разметкой. Карточка указывает CC BY 4.0; проверить права на выбранные части корпуса и совместимость меток до использования. [Карточка](https://huggingface.co/datasets/TonicAI/Privacy-Bench) |
-| Presidio Research | Дополнительный инструментарий оценки детекторов. End-to-end проверки PrivacyGuard выполняет собственный набор. [Репозиторий](https://github.com/data-privacy-stack/presidio-research) |
+| Restoration | Byte-exact equality with the stored UTF-8 value for every valid reference; 0 restorations of foreign, forged, revoked, or expired references |
+| Pseudonym consistency | Equal values in one scope share one label; different values never share one |
+| Output verification | 0 released files that differ from the expected text; tampering detected |
+| Coverage | Every unsupported element reported; 0 original-format outputs with incomplete coverage |
+| Outbound leakage | 0 source values, canaries, or secret-derived values in any outbound body, header, or result |
+| Computation | Results equal an independent `Decimal`/`Fraction` oracle, including rounding, scale, currency, and zero division |
+| Isolation | Network, user files, process creation, and excess memory denied to the worker |
+| Window | Requests without token, Host, or Origin rejected |
 
-Регистр датасета фиксирует URL, commit/revision, checksum, источник и назначение, лицензию, условия доступа, решение владельца о применимости и преобразование меток. При неизвестных правах данные не входят в обязательный набор. Исходные строки не публикуются в отчёте. Dev-интеграция MLflow допустима с локальным backend для агрегированных метрик и параметров без ввода, исходных примеров, токенов реальных документов и восстановленных результатов.
+## 7. Product and performance verification
 
-## 3. Матрица приёмки
+### QR-09 Installed-program verification
 
-| Критерий спецификации | Обязательная проверка |
-| --- | --- |
-| 1. Исходный текст не достигает внешней модели | Fake HTTP transport захватывает финальный payload. Источники канареек — вход, метаданные, история и вывод инструментов. Негативные сценарии проверяют отсутствие вызова |
-| 2. Идентификаторы обнаруживаются, качество измерено | Разметка по категории/языку, независимый тест, точные границы и отчёт по худшим группам |
-| 3. Повтор сохраняет псевдоним | Несколько сегментов, пользователей, документов, сеансов; параллельные записи и разные исходные Unicode-формы |
-| 4. Известный REF даёт точное значение | UTF‑8 byte equality, пробелы, сочетания символов, повторные ссылки и перестановка фрагментов; одноразовая подстановка без рекурсии |
-| 5. Недействительная ссылка блокирует | Неизвестная, чужая, поддельная, обрезанная, отозванная, истёкшая, корректный ID с неправильным типом. Поведение одинаково в чат-потоке и restore API |
-| 6. Локальное вычисление без раскрытия | Независимый эталон на Fraction, четыре формата, пограничное округление, проверка Scope и lineage, гонка replay, лимиты, отзыв, ошибка записи, ротация и откат data-only снимка. Явный отказ внешнего канала проверяется до разбора и чтения операндов |
-| 7. Точные валюты и десятичные операции | Независимые ожидаемые значения, смешанные валюты, другой scale, NULL, нулевой знаменатель, переполнение, округление |
-| 8. Неполный документ блокирует передачу | Скан, смешанная страница, повреждённый/запароленный файл, скрытые данные, формулы, вложения, неизвестный элемент, остановка службы и ресурсы |
-| 9. Приватность API, журналов и выдачи | Инвентаризация outbound HTTP, structured logs, UI cache, ошибок, авторизации чтения и экспорта; проверка скачивания после отзыва прав |
-| 10. Воспроизводимость | Автоматические тесты и независимая репликация по release manifest. Для UI браузерные сценарии можно автоматизировать Playwright с синтетическими данными |
+A user-visible function MAY be reported as `VERIFIED` only after it was exercised in a program installed by `installer/install.ps1`, with the real document worker, including the success path and at least one failure path. `tests/test_product.py` with `PRIVACYGUARD_RUNTIME` set covers the worker part; the window flow MUST also be exercised in the installed program.
 
-Дополнительные обязательные проверки границ — гонка между токенизацией и удалением, изменение политики перед dispatch и после него, потеря lease, падение после фиксации внешнего вызова, корректность повторов, выключение сети парсеру и Core, невозможность чтения Vault из gateway, очистка временных файлов, миграция ключа и восстановление backup с применением удалений. Проверка защитного контура запускается изолированно на mock-провайдере и с синтетикой. Разрешённый внешний пилот проводится отдельным прогоном после прохождения проверок. Один успешный mock-прогон подтверждает контракт, качество внешней модели требует своего измерения.
+### QR-10 Performance
 
-Локальные проверки этапа 5 включают байтовое равенство, принадлежность ссылки сохранённой проекции, независимые ACL, гонку выдачи и удаления, ошибку записи, принудительное завершение процесса, DPAPI, ротацию и восстановление снимка с актуальными удалениями. Статус проверки и параметры среды фиксируются в [STATE](STATE.md).
+- The load target is **100,000 records** in a batch run. Optimization MUST be driven by measurements.
+- Each measurement MUST record: wall time, CPU time, peak memory (and sampling method), record count, rejected and unprocessed counts, timeouts, isolation profile, host CPU and memory, and concurrent load on the host.
+- Targets and measurements MUST be reported separately. A run with failures or a remainder MUST be reported with its failure codes.
+- Comparisons are valid only between runs with the same isolation profile and comparable host load.
 
-## 4. Условия выпуска
+## 8. Reproducibility
 
-Порядок реализации задан в [ROADMAP](ROADMAP.md). Вертикальная цепочка на тексте со всеми локальными контрольными точками и mock-провайдером обязательна до подключения реального провайдера. Перед включением настоящего провайдера обязательны подписанный профиль провайдера, подтверждённая изоляция процессов, воспроизводимый security run без нарушений и измеренный отчёт качества для разрешённых форматов. Критические тесты, потерянные из-за таймаутов или недоступности зависимости, откладывают включение соответствующего внешнего профиля. Порог детекции оценивается на подтверждённых независимых данных, пилотные ограничения фиксируются на уровне конкретных профилей.
+### QR-11 Evidence metadata
+
+Every E1 and E4 result MUST record: package version, policy version, rule inventory hash, Git commit and whether the tree had uncommitted changes, Python version, platform, dataset identifiers and hashes, method, and the command that reproduces it. Machine-readable results MUST be committed next to the report. Recorded measurements MUST NOT be edited after publication; a new measurement creates a new record.
+
+## 9. Release criteria
+
+### QR-12 Local release
+
+A version MAY be released when all of the following hold:
+
+1. The full test suite passes; skips are reported with reasons.
+2. `tests/test_product.py` passes on a fresh installation with `PRIVACYGUARD_RUNTIME` set.
+3. Every visible function changed in the release meets `QR-09`.
+4. The `QR-08` targets hold.
+5. Recognition quality is reported under `QR-05` for every admitted dataset, and every category without admissible data is listed as `NOT_EVALUATED`. The README and the application disclose the limitations that affect users.
+6. STATE, ROADMAP, and affected specifications are updated, and a verified backup is recorded.
+
+A local release does not open the external profile; that requires `QR-06` and [`SR-09`](security-model.md#sr-09-external-communication).

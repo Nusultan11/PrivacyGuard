@@ -1,74 +1,91 @@
-# Качество распознавания PrivacyGuard 1.0
+# PrivacyGuard 1.0 Quality Report
 
-[README](../../README.md) · [Реестр датасетов](../../evaluation/datasets.json) · [Сырые результаты](real-data.json) · [Нагрузка](load-appcontainer-csv-100k.json)
+Type: evidence. This report records the recognition quality and load measurements of version 1.0.0. The rules that govern it are in [QUALITY.md](../QUALITY.md). Raw results: [real-data.json](real-data.json), [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
 
-## Правило доказательств
+## 1. Summary
 
-Качество подтверждается только на реальных текстах с ручной разметкой, известным происхождением и лицензией, допускающей использование. Синтетические, шаблонные и сгенерированные наборы, в том числе использованные на этапах 9–13, исключены из доказательств. Они перечислены в реестре с причиной исключения. PrivacyGuard не обучает модели на этих наборах: используются только тестовые части, правила при измерении не менялись.
+| Area | Status |
+| --- | --- |
+| `PERSON`, `ORGANIZATION` in free text (real data, 4 datasets) | Measured. Precision 87–100 % where predictions suffice; recall 0–21.8 %. Most names and organizations in narrative text are missed |
+| Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`) | `NOT_EVALUATED`: no admissible real dataset |
+| `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset |
+| External profile threshold ([`QR-06`](../QUALITY.md#qr-06-external-profile-qualification)) | `NOT_EVALUATED`; the cloud profile stays `BLOCK` |
+| NLP model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)) | Needed by the measurements; not added (section 5) |
+| Load, 100,000 CSV records in the AppContainer worker | 88.6 s, 0 rejected, 0 unprocessed |
 
-Воспроизведение:
+## 2. Method
+
+- Datasets: only entries of the register with `"real": true`, a licence, a pinned URL, and SHA-256. Only test splits are used. No model is trained.
+- Rules were not changed while these numbers were produced.
+- Match rule: *overlap* (`QR-05`). A gold mention is found when any prediction of the same category overlaps it; a prediction is correct when it overlaps any gold mention of the same category.
+- Fully hidden: share of gold mentions that lie completely inside any finding, that is, actually hidden in the protected document.
+- Leakage control: samples that share any 8-word shingle with repository text are excluded. Excluded: 0.
+- The report contains counts only, no dataset text.
+- Metadata recorded in `real-data.json`: package 1.0.0, policy `detection.v5`, rule inventory SHA-256 `3c081144ff86c033bf75a2383dadef26ddfc0dce8cd84235bf358f40c6eb5b4e`, Git commit `845d54a` with uncommitted source changes (`src_modified: true`; the changes were committed as `c910edc`), Python 3.12.3, Windows 11 build 26300.
+
+Reproduce:
 
 ```powershell
 python evaluation/real_data.py
 ```
 
-Скрипт скачивает файлы по закреплённым коммитам, сверяет SHA-256 и отказывается работать с набором без отметки `real` и лицензии. Кэш хранится вне репозитория. Образцы, совпадающие с текстом репозитория хотя бы по одному 8-словному шинглу, исключаются (контроль утечек: исключено 0). В отчёт попадают только счётчики, без текста. Отчёт фиксирует версию пакета, политику `detection.v5`, SHA-256 инвентаря правил, коммит и платформу.
+The script downloads each dataset at its pinned commit, verifies SHA-256, refuses any entry without `real` and a licence, and caches files outside the repository.
 
-## Наборы
+## 3. Datasets
 
-| Набор | Язык | Происхождение | Лицензия | Роль | Образцов |
+| Dataset | Language | Provenance | Licence | Role | Size |
 | --- | --- | --- | --- | --- | --- |
-| TAB, test | en | Решения ЕСПЧ, ручная разметка персональных идентификаторов | MIT | ранее не использовался | 127 документов, 648 тыс. знаков |
-| Universal NER EWT, test | en | Веб-тексты: письма, отзывы, форумы | CC BY-SA 4.0 | ранее не использовался | 2 077 предложений |
-| Universal NER PUD, test | ru | Новости и Википедия | CC BY-SA 3.0 | ранее не использовался | 1 000 предложений |
-| KazNERD, test | kk | Новостные передачи казахского ТВ | CC BY 4.0 | использовался как внешний контроль на этапе 9 | 11 307 предложений |
+| TAB, test | en | European Court of Human Rights judgments, manual annotation of personal identifiers | MIT | `held_out` | 127 documents, 648 thousand characters |
+| Universal NER EWT, test | en | Web text: e-mails, reviews, forums | CC BY-SA 4.0 | `held_out` | 2,077 sentences |
+| Universal NER PUD, test | ru | News and Wikipedia | CC BY-SA 3.0 | `held_out` | 1,000 sentences |
+| KazNERD, test | kk | Kazakh television news transcripts | CC BY 4.0 | `reported_before` (external control in stage 9) | 11,307 sentences |
 
-## Результаты 1.0
+## 4. Results
 
-Совпадение засчитывается при любом пересечении с эталонным упоминанием той же категории. «Скрыто целиком» — доля эталонных упоминаний, полностью попавших в любую находку, то есть реально скрытых в документе.
-
-| Набор | Категория | Эталон | Найдено | Точность | Полнота | F1 | Скрыто целиком |
+| Dataset | Category | Gold | Predicted | Precision | Recall | F1 | Fully hidden |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| TAB | PERSON | 1 018 | 102 | 96,1 % | 9,6 % | 17,5 % | 4,7 % |
-| TAB | ORGANIZATION | 1 995 | 19 | 89,5 % | 0,9 % | 1,7 % | 0,6 % |
-| UNER EWT | PERSON | 449 | 30 | 86,7 % | 5,8 % | 10,9 % | 5,4 % |
-| UNER EWT | ORGANIZATION | 322 | 18 | 94,4 % | 5,3 % | 10,0 % | 4,4 % |
-| UNER PUD | PERSON | 414 | 1 | — (n = 1) | 0,2 % | 0,5 % | 0,2 % |
+| TAB | PERSON | 1,018 | 102 | 96.1 % | 9.6 % | 17.5 % | 4.7 % |
+| TAB | ORGANIZATION | 1,995 | 19 | 89.5 % | 0.9 % | 1.7 % | 0.6 % |
+| UNER EWT | PERSON | 449 | 30 | 86.7 % | 5.8 % | 10.9 % | 5.4 % |
+| UNER EWT | ORGANIZATION | 322 | 18 | 94.4 % | 5.3 % | 10.0 % | 4.4 % |
+| UNER PUD | PERSON | 414 | 1 | — (n = 1) | 0.2 % | 0.5 % | 0.2 % |
 | UNER PUD | ORGANIZATION | 276 | 0 | — | 0 % | — | 0 % |
-| KazNERD | PERSON | 1 332 | 290 | 100 % | 21,8 % | 35,8 % | 21,6 % |
-| KazNERD | ORGANIZATION | 735 | 59 | 88,1 % | 7,1 % | 13,1 % | 7,1 % |
+| KazNERD | PERSON | 1,332 | 290 | 100 % | 21.8 % | 35.8 % | 21.6 % |
+| KazNERD | ORGANIZATION | 735 | 59 | 88.1 % | 7.1 % | 13.1 % | 7.1 % |
 
-Пропуски почти целиком приходятся на тип «не найдено вообще», а не на неточные границы: например, 1 041 из 1 046 пропусков PERSON в KazNERD и 413 из 413 в UNER PUD. Ложные срабатывания дают только грамматики свободного текста (`prose`), их мало.
+Almost all misses are mentions not found at all, not boundary errors: for example, 1,041 of 1,046 missed `PERSON` mentions in KazNERD and 413 of 413 in UNER PUD. False positives come only from the free-text grammars (`prose`) and are few.
 
-Скорость детекции на этих текстах — 350–550 тыс. знаков в секунду в одном потоке.
+Detection speed on these texts: 350–550 thousand characters per second in one thread.
 
-## Что это значит
+## 5. Interpretation
 
-1. Правила PrivacyGuard хорошо работают на подписанных полях («ФИО: …», «ИИН …») и формализованных идентификаторах, но в обычном повествовательном тексте пропускают большинство имён и организаций. Это измерено впервые на независимых реальных данных. Прежние оценки на синтетике (2 304/2 304 и подобные) не переносятся на реальные тексты.
-2. Найденное надёжно: точность 87–100 % там, где находок достаточно для оценки.
-3. Продукт учитывает это ограничение, а не скрывает его. Документ всегда показывается человеку перед защитой. Ручная отметка скрывает фрагмент сразу во всём файле. Столбцы таблиц с заголовками «ФИО», «Телефон», «ИИН» и подобными предлагаются целиком. Интерфейс и README прямо говорят, что имена в тексте часто пропускаются.
+1. The rules work on labeled fields («ФИО: …», «ИИН …») and formal identifiers. In narrative text they miss most names and organizations. This is the first measurement on independent real data. Earlier synthetic results (for example 2,304/2,304 in release 0.10.1) do not transfer to real text.
+2. What is found is reliable: precision 87–100 % where predictions suffice for an estimate.
+3. The product discloses this limitation. The document is always shown to the person before protection, a manual mark hides a fragment in the whole file, table columns with headers such as «ФИО», «Телефон», «ИИН» are suggested as a whole, and the README and the interface state that names in text are often missed.
 
-## Решение об обучении и ML
+### Training and model decision
 
-Измерения доказывают, что для имён и организаций в свободном тексте нужен статистический распознаватель: правилами разрыв не закрыть. Обучение или подключение модели в 1.0 не выполнено по трём причинам:
+The measurements show that names and organizations in free text need a statistical recognizer; rules cannot close the gap. No model was trained or added in 1.0:
 
-- для казахского и русского не найден реальный корпус персональных данных с подтверждённой лицензией, пригодный для обучения и отдельной независимой проверки. KazNERD и UNER нужны как тестовые, NEREL без лицензии;
-- готовые модели spaCy для русского и многоязычная обучены на автоматически размеченных данных (Nerus, WikiNER), что противоречит правилу «только реальные данные»;
-- контрольный эксперимент с моделью `en_core_web_sm` (обучена на OntoNotes с ручной разметкой) через `SpacyNlpEngine` Presidio подготовлен, но загрузка модели в этой среде не была разрешена. Он стоит первым пунктом этапа 15.
+- No real Kazakh or Russian personal-data corpus with a confirmed licence, suitable for training plus a separate independent test, was found. KazNERD and UNER are needed as test sets; NEREL has no licence.
+- The available spaCy models for Russian and the multilingual model were trained on automatically labeled data (Nerus, WikiNER), which violates `QR-02`.
+- A control experiment with `en_core_web_sm` (trained on manually annotated OntoNotes) through Presidio `SpacyNlpEngine` was prepared, but downloading the model was not permitted in the build environment. It is the first item of the [roadmap](../ROADMAP.md).
 
-Архитектура готова к модели: детектор построен на `RecognizerRegistry` Presidio, и NER-распознаватель добавляется как ещё один источник свидетельств с той же политикой и проверкой человеком. Условие включения — выигрыш F1 на независимых наборах выше без потери точности более чем на 5 п. п.
+The detector is built on the Presidio `RecognizerRegistry`, so a recognizer can be added as another evidence source under the same policy and review. The acceptance condition is `QR-07`.
 
-## Не измерено
+## 6. Not evaluated
 
-ИИН, БИН, номера документов, СНИЛС, IBAN, карты, телефоны, адреса почты, почтовые адреса и коммерческие сведения не оценены на реальных данных: открытых лицензированных корпусов с ручной разметкой таких значений нет, а реальные идентификаторы людей публиковать нельзя. Валидаторы контрольных сумм покрыты модульными тестами, но это проверка корректности, а не качества. Облачный профиль остаётся `BLOCK`: порог Recall ≥ 99 % для формализованных идентификаторов на независимом наборе не подтверждён.
+`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `PHONE_NUMBER`, `EMAIL_ADDRESS`, postal addresses, and commercial terms were not evaluated on real data. No public licensed corpus with human annotation of these values exists, and real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests; these prove correctness, not quality. The real NER sets label locations, not postal addresses, so `ADDRESS` is not comparable.
 
-## Нагрузка
+## 7. Load
 
-| Сценарий | Результат |
+| Scenario | Result |
 | --- | --- |
-| `LocalBatch`, 100 000 записей CSV, рабочий процесс AppContainer, профиль `financial_analysis` | 88,6 с; 1 129 записей/с; отклонено и не обработано 0; пиковая RSS Core 237 МБ. [Квитанция](load-appcontainer-csv-100k.json) |
-| Окно приложения: один CSV на 28 000 строк × 4 столбца (112 004 ячейки), AppContainer | Анализ 45,5 с, защита с повторной проверкой 23,0 с, восстановление 18,0 с; восстановленный файл побайтово равен исходному; RSS после прогона 980 МБ. Время растёт линейно (3 000 и 12 000 строк в [квитанции](app-large-csv.json)) |
+| `LocalBatch`, 100,000 CSV records, AppContainer worker, profile `financial_analysis` | 88.6 s; 1,129 records/s; 0 rejected, 0 unprocessed; peak RSS of the trusted process 237 MB. [Receipt](load-appcontainer-csv-100k.json) |
+| Application, one CSV of 28,000 rows × 4 columns (112,004 cells), AppContainer | Analysis 45.5 s, protection with verification 23.0 s, restoration 18.0 s; the restored file is byte-equal to the original; RSS after the run 980 MB. Time grows linearly (3,000 and 12,000 rows in the [receipt](app-large-csv.json)) |
 
-Первая версия восстановления читала проекцию Vault для каждой метки и не завершилась за 12 минут. Теперь все метки разрешаются в одной транзакции.
+Load inputs are synthetic performance fixtures generated in memory. They measure time and resources only (class E4), not recognition quality.
 
-Сравнение с этапом 13 (467 с на Docker) некорректно напрямую: другая изоляция и загрузка хоста. Прогоны выполнены на общем рабочем компьютере (16 логических CPU, 16 ГБ ОЗУ).
+The first restoration implementation read the Vault projection for every label and did not finish within 12 minutes. All labels are now resolved in one transaction.
+
+A direct comparison with stage 13 (467 s on Docker) is not valid: the isolation profile and host load differ. The runs used a shared workstation with 16 logical CPUs and 16 GB RAM.

@@ -1,3 +1,5 @@
+> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../README.md).
+
 # PrivacyGuard AI · локальное извлечение документов
 
 ## Профиль stage4.v1

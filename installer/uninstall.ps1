@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Удаляет PrivacyGuard текущего пользователя. Ключи восстановления удаляются только с согласия.
+  Removes PrivacyGuard for the current user. Restore keys are deleted only with consent.
 #>
 param(
     [string]$InstallDir = $PSScriptRoot,

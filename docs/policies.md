@@ -1,97 +1,99 @@
-# PrivacyGuard AI · политики и локальные вычисления
+# PrivacyGuard Protection Policy
 
-[Архитектура](ARCHITECTURE.md) · [Модель безопасности](security-model.md) · [Критерии проверки](QUALITY.md)
+Type: normative. This document owns the protection decision rules `PR-*`. The policy is implemented in `src/privacyguard/policies.py` (detection decisions, version `detection.v5`), `src/privacyguard/ingestion.py` (document analysis and review), `src/privacyguard/categories.py` (categories), and `src/privacyguard/computation.py` (computation policy `stage6.v1`). Security requirements that depend on these rules are in [security-model.md](security-model.md).
 
-Для документов этапа 4 `analyze_document` принимает контекст от доверенного кода по структурным путям IR. Неполный CoverageReport блокирует суммарное решение, сохраняя локальные решения по извлечённым сегментам. `external_action` всегда `BLOCK`. [Контракт извлечения](stage4-documents.md).
+## PR-01 Actions and precedence
 
-## 1. Профиль и правила принятия решения
+Every protected span receives one action:
 
-Политика — версионируемый доверенный артефакт. Он описывает допустимые форматы/схемы, языки, проекции полей, обязательные категории и распознаватели, действия с данными, роли и allowed provider routes. Также задаёт перечни разрешённых вычислительных операций, параметры вывода, квоты и TTL. Замены состава профиля публикуются атомарно с новой версией. Некорректная, неизвестная или отозванная конфигурация закрывает внешний режим для затронутых задач.
-
-| Действие | Поведение |
+| Action | Meaning |
 | --- | --- |
-| ALLOW | Использовать только в конкретном канале, где политикой разрешено поле |
-| TOKENIZE | Заменить обратимой ссылкой, проверить право восстановления отдельно |
-| MASK | Невосстановимая метка или удаление. Явно отмечается влияние на таблицу и текст |
-| BLOCK | Остановить внешний вызов или выдачу с объяснимым кодом причины |
+| `ALLOW` | The value stays readable in the channel where the policy permits it. |
+| `TOKENIZE` | The value is replaced by a reversible reference. Restoration requires a separate right. |
+| `MASK` | The value is replaced by a non-reversible label or removed. |
+| `BLOCK` | The operation or release stops with a reason code. |
 
-Пересечение ACL, профиля документа, правила категории, назначения запроса и ограничения канала определяет решение. При конфликте применяется BLOCK > MASK > TOKENIZE > ALLOW. Неизвестное внешнее поле по умолчанию исключается, а когда оно обязательно или не покрыто извлечением, операция блокируется. Разные каналы оцениваются независимо — локальный предпросмотр, LLM, инструментальный результат, восстановленный ответ и выгрузка.
+When several constraints apply, the strictest action MUST win: `BLOCK` > `MASK` > `TOKENIZE` > `ALLOW`. The order of rules MUST NOT change the result. The decision of a document is the strictest decision of its elements.
 
-| Политика | Выдача модели | Вычисление и восстановление |
-| --- | --- | --- |
-| strict | Только одобренный минимальный набор полей. PII и коммерческие секреты заменяются либо маскируются. Непроверенный свободный текст остаётся локальным | Внешние вычислительные вызовы выключены по умолчанию. Восстановление ограничено форматом ответа, scopes и отдельным правом |
-| financial_analysis | Идентификаторы и денежные/коммерческие поля заменяются. Группировка строится по одобренной схеме | Финансовый allowlist. Агенту доступны только RESULT-ссылки. Точный результат локально при наличии прав |
-| basic_pii | Прямые идентификаторы защищаются. Для остальных полей требуется явное решение владельца профиля, включая коммерческие категории | Внешний брокер выключен по умолчанию. Локальные вычисления по предписаниям профиля |
+## PR-02 Profiles
 
-Утверждённая оператором операция над коммерческим документом не отменяет проверку скрытых элементов и не даёт дополнительных прав восстановлению. Внешняя отправка разрешена для конкретного действия и версии документа; локальный предпросмотр не служит сетевым допуском.
-
-### Контракт этапа 3
-
-`PolicyEngine.evaluate` запускает детекцию и возвращает версию политики, канал, общий итог, локальный инвентарь распознавания и `SpanDecision` для каждого защищаемого диапазона. Каждое свидетельство участвует в решении. Общий итог определяется самым строгим ограничением. Локальный Vault применяет отдельные диапазоны после проверки области и прав. `MASK` покрывает всю группу пересечений. `BLOCK` или неполный отчёт блокирует фиксацию документа. [Контракт этапа 5](stage5-vault.md)
-
-Политика 0.10.3 имеет версию `detection.v4`. Security Gate выдаёт допуск только для актуальной версии. Проекции `stage3.v1`, `detection.v2` и `detection.v3` поддерживают авторизованное локальное восстановление. При выдаче нового допуска используется повторный анализ исходного документа. Утверждённые внешние литералы с разделителем email маскируются даже при отсутствии полного адреса в одном элементе. Email, который удалось сопоставить только после удаления пробелов, маскируется.
-
-| Профиль | Действие для найденного значения |
+| Profile | Action for a detected value |
 | --- | --- |
-| `strict` | `MASK` для известных категорий |
-| `financial_analysis` | `TOKENIZE` для структурно подтверждённых значений и контекстных значений из доверенной схемы |
-| `basic_pii` | `TOKENIZE` для подтверждённых прямых идентификаторов. Коммерческая категория требует правила владельца профиля |
+| `strict` | `MASK` for every known category. |
+| `financial_analysis` | `TOKENIZE` for structurally confirmed values and for values confirmed by a trusted schema field or by review. |
+| `basic_pii` | `TOKENIZE` for confirmed direct identifiers. A commercial category (`COMMERCIAL_AMOUNT`, `COMMERCIAL_TERMS`) requires an explicit `CategoryRule`; without it the action is `BLOCK`. |
 
-Во всех профилях сомнительные значения и контекстные находки без подтверждённой схемы получают минимум `MASK`. Неизвестная категория и коммерческая находка без требуемого правила дают `BLOCK`. Дополнительные `CategoryRule` могут усилить действие. При конфликте действует порядок `BLOCK > MASK > TOKENIZE > ALLOW` независимо от порядка правил.
+A trusted caller MAY add `CategoryRule` entries. A rule MAY make an action stricter; through `PR-01` it cannot make one weaker than another applicable constraint.
 
-`PolicyContext` заполняет доверенный вызывающий. По умолчанию выбран внешний канал без доступа и согласованной проекции. Для планирования внешнего действия необходимы подтверждённый доступ, утверждённая проекция, полное покрытие извлечения и выполнение обязательных категорий и правил. Поле должно быть явно утверждено как публичное по схеме либо иметь находку от доверенной метки, покрывающую всё его значение за вычетом внешних пробелов. Пустой результат в непроверенном поле даёт `FIELD_UNVERIFIED`. Во внешнем канале `ALLOW` доступен для утверждённого публичного поля без находок. Локальный канал позволяет инспекцию при подтверждённом доступе. Этап 7 дополнительно требует Security Gate, живое право `EGRESS` и допуск на конкретный исходящий запрос. [Политика Gateway](stage7-gateway.md#контракты-core)
+The desktop application and `Workspace` use the profile `financial_analysis` in the local channel. Irreversible protection and PDF output render every protected span as a label without storing the value.
 
-Таймаут, сбой распознавателя или отсутствующее обязательное правило блокирует оценку. Покрытие правил учитывает факт исполнения и режим языка. Отчёт по `Segment` сам по себе не удостоверяет полноту извлечения документа или качество распознавания свободного текста.
+## PR-03 Unconfirmed matches
 
-## 2. Типизированный контракт
+A finding is confirmed when its validation is `CHECKSUM_VALID` or `STRUCTURE_VALID`, or when it is `CONTEXTUAL` and comes from a trusted schema field (`field.*`) or a review decision (`review.*`). In every profile, an unconfirmed finding MUST receive at least `MASK` (reason `MATCH_UNCONFIRMED`).
 
-Фактические условия этапа 6 определены в [контракте Secure Computation](stage6-computation.md). Реализация принимает только профиль `financial_analysis` в локальном канале. Запрос выбирает операцию из allowlist зарегистрированной группы. Выдача точного результата требует отдельного одобрения группы и права восстановления. Ниже описан также проект расширения для агентского протокола этапа 7.
+## PR-04 Unknown categories
 
-ComputationRequest содержит op из enum и типоспецифичные параметры. Контекст пользователя, dataset, пределы и scope берутся из серверного состояния, недоверенный вызывающий их не назначает. Вычисление принимает операнды только из реестра выданных входных ссылок. Табличная операция принимает одну table_ref, зарегистрированный projection/group ID и enum агрегата, зафиксированные сервером с версией и правами. Реестр проверяется до чтения Vault. Количество, порядок и типы операндов определяются по op. Свободные SQL, выражения, регулярные выражения, пользовательские joins, URL, кастомные фильтры и произвольные литералы запрещены. Публичная пользовательская операция и вызов модели идут в один use case с разными правами.
+A finding of a category that is neither scanned by a registered recognizer nor listed in `categories.py` MUST receive `BLOCK` (reason `CATEGORY_UNKNOWN`).
 
-| Операция | Семантика |
-| --- | --- |
-| sum, average, min, max | Один числовой тип и совместимые единицы/валюты. Пустое множество — INVALID_OPERANDS |
-| subtract | Два упорядоченных операнда одинаковой размерности |
-| multiply | Два скаляра либо величина × безразмерный коэффициент из разрешённого поля. Величина × величина требует отдельной спецификации |
-| divide | Однотипные величины дают коэффициент; величина / скаляр сохраняет единицу. Нулевой знаменатель — DIVISION_BY_ZERO внутри доверенного контура |
-| percentage_change | (новое − старое) / старое × 100. Нулевая/отрицательная база для финансового профиля блокируется; профиль с иной семантикой версии формулы объявляет отдельно |
-| count | Число допустимых элементов; для таблиц count_rows либо count_present по зафиксированному полю. NULL отличается от нуля |
-| compare | Enum LT/EQ/GT для совместимых величин, опционально дат одинаковой семантики. Результат чувствителен |
-| Табличные агрегаты | sum/average/min/max/count по фиксированной проекции. Нет динамического фильтра или вычисления вне выбранного набора |
+## PR-05 Overlapping findings
 
-Числа извлекаются из валидированного поля с известным locale. Decimal создаётся из точной строки или проверенного канонического числового представления, не через двоичное число. Неоднозначные разделители, NaN/Infinity, недопустимая экспонента/масштаб и переполнение приводят к отказу. Денежные операции требуют явного currency code. Обмен валют и автоматические догадки о единице выключены. Профиль версионирует рабочую точность, масштаб каждой валюты/типа и режим округления (стартовый HALF_EVEN), округляет один раз на границе результата. Для операций деления с бесконечной дробью фиксируются рабочая точность и целевой масштаб, контрольные примеры сравниваются с независимым high-precision oracle. Для nullable таблиц правила пропусков явно задаются оператором; дробные суммы, даты и нули проходят отдельные проверки. Первый backend агрегатов выполняет Decimal-операции над ограниченными локальными наборами. Совместимость pandas/DuckDB с выбранной семантикой проверяется отдельным контрактом перед подключением.
+Overlapping findings MUST be merged into one span that covers the whole connected group, so that no unprotected tail remains. When the evidence disagrees on the category or the primary match does not cover the whole span, the finding MUST carry `requires_mask` and MUST receive at least `MASK` (reason `OVERLAP_REQUIRES_MASK`). The primary evidence is selected by rule priority, validation strength, length, rule identifier, and offsets, in that order.
 
-## 3. Контроль выдачи и риск косвенного раскрытия
+## PR-06 External channel
 
-Успешный вызов резервирует операцию и квоту, вычисляет либо сохраняет локальную причину отказа, и для допустимого по публичной форме плана выдаёт строго однородный RESULT ref. Агент не получает числа, масштаб, знаки, флаг сравнения, наличие NULL, округление, размер скрытой группы и подробные причины. Если значение операнда определяет успех вычисления, наружу возвращается ссылка той же формы, а результат помечается внутри как недоступный; пользователь получает ошибку операции при финальной выдаче. Исключения, зависящие от секрета, не управляют числом внешних попыток. Время и объём протокола измеряются отдельно; для чувствительных профилей при обнаружимом различии канал отключается либо ответы отправляются по ограниченному расписанию и выравниваются по форме.
+A decision for the external channel MUST be `BLOCK` unless all of the following hold:
 
-В MVP RESULT refs нельзя использовать как операнды модели. Входные scopes и права на операнды наследуются результатом. Точная локальная выдача требует отдельного restore-разрешения и прав раскрытия всех зависимых значений, кроме случая будущей явно разрешённой политикой деклассификации. Агрегаты без права на исходные данные, точные сравнения наружу и освобождение результата по одному порогу размера группы выходят за границы MVP: перекрывающиеся группы, повторные запросы и метаданные могут раскрывать значения.
+- access is granted by the trusted caller;
+- the projection is approved;
+- document coverage is complete;
+- every scanned category was run and every required category and rule ran;
+- the field is approved as public by the schema, or a trusted field finding covers the whole value except outer whitespace (otherwise reason `FIELD_UNVERIFIED`).
 
-Начальные бюджеты настраиваются доверенным администратором: до 10 МБ на файл, 200 страниц PDF, 100 000 ячеек таблицы, 16 операндов на скалярную операцию, 10 000 строк на табличную проекцию, 4 агентских вызова инструмента на job, 3 внешних раунда и лимит на сессию/документ/пользователя за окно. Распаковка, глубина структуры, время, CPU/RAM и размеры ответа ограничиваются отдельно на каждом слое. Повтор административной операции или смена сессии не сбрасывают общий бюджет. Хранилище идемпотентности привязывает вызов к job, разрешённому раунду, tool call ID и каноническому плану; несовпадение плана под тем же ID отклоняется. Стартовые бюджеты — проектное допущение для проверки, их превышение блокирует задачу до внешней отправки или следующего раунда.
+`ALLOW` in the external channel is possible only for an approved public field without findings. A local preview never serves as authorization for external dispatch. External dispatch additionally requires the Security Gate and the live `EGRESS` right ([`SR-09`](security-model.md#sr-09-external-communication)).
 
-## 4. Коды решений
+## PR-07 Detection failure
 
-| Код | Уровень | Типичная причина |
-| --- | --- | --- |
-| FORMAT_UNSUPPORTED, COVERAGE_INCOMPLETE | Документ | Неполный профиль разбора либо непроверяемый элемент |
-| LIMIT_EXCEEDED | Ввод / вычисления | Заданный ресурсный или накопительный бюджет исчерпан |
-| POLICY_BLOCKED | Проекция / маршрут | Внешний режим не разрешён или обнаружен запрещённый элемент |
-| AUTH_SCOPE_INVALID | Доступ | ACL, версия или срок действия недействительны. При риске подтверждения существования выдаётся общий not found |
-| AGENT_RESPONSE_INVALID, TOOL_NOT_ALLOWED | Агент | Нарушение схемы/реестра либо недействительная ссылка |
-| COMPUTATION_UNAVAILABLE | Пользовательский результат | Безопасная категория локального отказа. Точное объяснение разрешается только при соответствующих правах |
-| DELIVERY_UNKNOWN, STORAGE_UNAVAILABLE | Инфраструктура | Нет надёжного подтверждения доставки либо состояние хранилища не позволяет продолжить |
+A regular-expression timeout, a missing recognizer, a failing recognizer, or a required category or rule that did not run MUST produce `BLOCK` for the segment (reasons such as `DETECTION_TIMEOUT` or `RECOGNIZER_COVERAGE_INCOMPLETE`). Recognizer coverage counts executed rules per language mode. A recognizer report for a segment does not certify document coverage or free-text recognition quality.
 
-Публичные сообщения стабильны, ограничены шаблонами и correlation ID. Внутренний audit code уточняет этап без открытого значения.
+## PR-08 Human review
 
-## Проверка человеком (`detection.v5`)
+Review is applied by `ingestion.apply_review` to a verified analysis. A person can:
 
-Версия 1.0 добавляет решение человека как свидетельство политики. `ingestion.apply_review` принимает проверенный анализ и три вида решений: оставить находку открытой, подтвердить находку или добавить диапазон. Подтверждённый или добавленный диапазон получает свидетельство `review.*` с проверкой `CONTEXTUAL`. Политика считает его подтверждённым так же, как поле доверенной схемы (`field.*`), и для этого диапазона рассматривает только его. Ограничения:
+1. keep a finding readable;
+2. confirm a finding (every finding that is not kept is confirmed);
+3. add a range that the detector missed.
 
-- открытыми можно оставить только незаблокированные категории; ИИН, БИН, номера документов, СНИЛС, IBAN, карты и криптокошельки остаются скрытыми (`REVIEW_LOCKED`);
-- свидетельство человека должно совпадать с диапазоном находки, иначе действие `BLOCK` (`REVIEW_INVALID`);
-- добавленные диапазоны не могут пересекаться с другими (`REVIEW_OVERLAP`);
-- для документа с неполным покрытием результат проверки остаётся непроверенным анализом: его нельзя токенизировать или записать в исходном формате, допускается только проверенный текст.
+Rules:
 
-Проекции `detection.v4` и более ранние доступны для авторизованного локального восстановления. Security Gate требует актуальную `detection.v5`.
+- A confirmed or added range receives evidence `review.confirmed.v1` or `review.added.v1` with validation `CONTEXTUAL`. For that range the policy MUST consider only the review evidence. It supersedes automated evidence for the same range and MUST NOT widen it.
+- Only findings whose evidence contains no locked category ([`PR-09`](#pr-09-locked-categories)) MAY be kept readable; otherwise `REVIEW_LOCKED`.
+- Review evidence MUST match the finding range exactly; otherwise `BLOCK` (`REVIEW_INVALID`).
+- Added ranges MUST NOT overlap any other remaining range (`REVIEW_OVERLAP`).
+- A review of an analysis blocked only by incomplete coverage MAY be applied for the verified text export. The result stays unverified and MUST NOT be tokenized or written in the original format.
 
+In the application, a manual mark covers every exact occurrence of the marked text that does not overlap an existing finding.
+
+## PR-09 Locked categories
+
+Review MUST NOT leave these categories readable: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`. An unknown category is treated as locked. The `locked` flag in `categories.py` is the implementation of this list.
+
+## PR-10 Policy versions
+
+The current detection policy version is `detection.v5`. A change to decision behavior MUST introduce a new version. The Security Gate MUST accept only projections of the current version. Projections of `stage3.v1`, `detection.v2`, `detection.v3`, and `detection.v4` remain valid for authorized local restoration only; a new outbound permit requires a fresh analysis of the source document.
+
+## PR-11 Column header suggestions
+
+The application MAY suggest whole table cells for protection when the first row of the column has a recognized header such as «ФИО», «Телефон», or «ИИН». A header read from a document is untrusted text. A suggestion MUST NOT change the policy by itself; it becomes protection only through review, in the same way as a manual mark.
+
+## PR-12 Local computation
+
+The computation policy is `stage6.v1`. It applies to `SecureComputation` in the lower-level library ([core-api.md](developer/core-api.md#secure-computation)).
+
+- Computation MUST be allowed only for the `financial_analysis` profile in the local channel. Releasing an exact result additionally requires the `RESTORE` right and an explicit `release_approved` decision for the registered table.
+- Operations are limited to `add`, `subtract`, `multiply`, `divide`, `percentage_change`, `sum`, `average`, `min`, `max`, and `count` over cells registered by the trusted caller. Free expressions, SQL, filters, joins, and caller-supplied literals are prohibited.
+- Numbers MUST be parsed from the exact source lexeme into `Decimal`. Binary floating point MUST NOT be used. Ambiguous separators, NaN, infinity, excessive exponent or scale, and overflow MUST be rejected.
+- Money requires the registered currency code. Currency conversion and unit guessing are prohibited.
+- Division, percentage change, and average MUST be rounded once, from the exact rational value, with `HALF_EVEN` to the registered scale (0–12). Percentage change requires a strictly positive base.
+- Multiplication is allowed for two scalars. Division of compatible quantities yields a scalar.
+- A computation result inherits the scope and restrictions of its operands. A result reference MUST NOT be used as an operand or substituted for a value reference.
+- The external channel MUST NOT receive a computation result, reference, or any outcome that depends on secret operands. In the gateway flow the model receives only a fixed receipt, and computation runs after the last provider round.

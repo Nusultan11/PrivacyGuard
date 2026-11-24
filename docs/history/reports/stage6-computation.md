@@ -1,3 +1,5 @@
+> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../README.md).
+
 # Этап 6 · локальные вычисления
 
 `SecureComputation` работает в доверенном Core поверх существующего `Vault`. Доверенный код устанавливает Scope, TrustedContext, поля и допустимые операции. Строка из документа, заголовок таблицы или входной JSON не назначают права, единицы и формат выдачи.

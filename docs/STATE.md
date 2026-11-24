@@ -1,119 +1,94 @@
-# PrivacyGuard · состояние проекта
+# PrivacyGuard Project State
 
-Дата фиксации — 2026-11-24. Версия — 1.0.0.
+Type: status. This document records the facts of the latest version only. Status labels follow [QUALITY.md §2](QUALITY.md#2-status-vocabulary). Earlier versions are summarized in [history/README.md](history/README.md).
 
-## Этап 14 · продукт 1.0 для людей
+| Field | Value |
+| --- | --- |
+| Version | 1.0.0 (`pyproject.toml`, `src/privacyguard/__init__.py`) |
+| Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
+| Last recorded cycle | 2026-11-24, documentation restructuring (no product behavior change) |
+| Policy versions | detection `detection.v5`, computation `stage6.v1`, gateway `stage7.v1` |
+| Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 locked packages |
 
-База этапа — `845d54a` (0.10.3). PrivacyGuard стал приложением Windows: окно с выбором документа или вставкой текста, просмотром найденного, ручной правкой, выбором способа защиты, сохранением, восстановлением и историей. Установка — двойной щелчок по «Установить PrivacyGuard», без прав администратора и ручной настройки. [Руководство](user/guide.md) · [Для разработчиков](developer/api.md) · [Для администраторов](admin/deployment.md) · [Качество](quality/README.md)
+## 1. Functions and verification status
 
-Что сделано:
+"Installed program" means a fresh installation by `installer/install.ps1`, exercised in the application window, recorded at the 1.0 release (2026-11-24). "Installed runtime" means `tests/test_product.py` run with `PRIVACYGUARD_RUNTIME` set (28 of 28 passed at the 1.0 release).
 
-- **Presidio — основной движок.** Все правила работают как `EntityRecognizer` в `RecognizerRegistry`. Добавлены predefined-распознаватели Presidio с контрольными суммами: карты (Луна), IBAN любой страны (mod 97), криптокошельки, IP. Текст с метками строит `AnonymizerEngine`, а `presidio-anonymizer` стал обязательной зависимостью. Unicode-координаты, валидаторы РК/РФ и fail-closed-инвентарь сохранены.
-- **Изоляция без Docker.** Новый рабочий процесс Windows AppContainer без capabilities в Job Object (384 МБ, 12 с CPU, 1 процесс, kill-on-close, UI-ограничения). Родитель и рабочий процесс проверяют токен и лимиты до обмена. Тест подтверждает запрет чтения профиля, записи, loopback, DNS, запуска процессов и выделения 600 МБ. Docker-профиль сохранён.
-- **Защищённые копии документов.** DOCX и XLSX правятся по байтам XML: меняются только текстовые узлы, стиль и таблицы сохраняются. CSV и TXT сохраняют кодировку и кавычки. PDF редактируется через `apply_redactions` с удалением текста. Автор и организация удаляются из свойств. Каждая копия повторно извлекается в новом процессе и сверяется; при расхождении — `OUTPUT_UNVERIFIED`, выдачи нет. Неполное покрытие даёт только проверенный TXT.
-- **Проверка человеком.** Политика `detection.v5` и `ingestion.apply_review`: подтверждение, исключение незаблокированных находок, ручные отметки на все вхождения, подсказки по заголовкам столбцов «ФИО», «Телефон», «ИИН» и подобным. ИИН, БИН, документы, СНИЛС, IBAN, карты и криптокошельки открыть нельзя.
-- **Восстановление и история.** Обратимые метки `[ИМЯ-1]` создаются через Vault. Запись истории (имя и карта меток под DPAPI) находит файл по SHA-256. Текст с метками, например ответ ИИ, восстанавливается без файла. Удаление записи уничтожает область Vault. Все метки разрешаются одной транзакцией.
-- **Окно.** Сервер `http.server` только на `127.0.0.1`, 256-битный токен запуска во фрагменте URL, проверка Host, Origin и Sec-Fetch-Site, CSP без встроенных скриптов, `no-store`, без журнала запросов. Окно Edge в режиме приложения, завершение через 90 с после закрытия.
-- **Установщик.** Python 3.12.10 embeddable и pip 26.3 по SHA-256, 58 пакетов из `installer/requirements.lock` с `--require-hashes`, ACL AppContainer, самопроверка `privacyguard.doctor`, ярлыки, запись «Приложения и возможности», удаление с выбором сохранения ключей.
-- **Документация** разделена по аудиториям. README отвечает на вопросы обычного человека. Перечислены ограничения и сообщения об ошибках.
+| Function | Status | Evidence |
+| --- | --- | --- |
+| Installation without administrator rights, self-check, shortcuts, uninstall entry | `VERIFIED` | Fresh install 4 min 13 s, repeat 2 min 48 s, 305 MB, self-check passed |
+| Analysis of pasted text | `VERIFIED` | Installed program |
+| Analysis and protection of CSV and DOCX | `VERIFIED` | Installed program; installed runtime |
+| PDF with incomplete coverage → verified text export | `VERIFIED` | Installed program |
+| Protection of XLSX, TXT, and PDF | `VERIFIED` (worker); window flow `NOT_VERIFIED` | Installed runtime (`test_appcontainer_full_protection`) |
+| Manual mark hides every occurrence | `VERIFIED` | Installed program |
+| Review: keep items, locked categories | `IMPLEMENTED` | `test_review_keep_add_and_locked`; not recorded in the installed program |
+| Column header suggestions | `IMPLEMENTED` | `test_column_header_suggests_cells_for_review`; not recorded in the installed program |
+| Reversible protection with output verification | `VERIFIED` | Installed program; installed runtime |
+| Irreversible protection | `IMPLEMENTED` | `test_irreversible_mode_stores_nothing`; not recorded in the installed program |
+| Restoration of labeled text | `VERIFIED` | Installed program |
+| Restoration of a protected file | `VERIFIED` (worker); window flow `NOT_VERIFIED` | Installed runtime |
+| History list | `VERIFIED` | Installed program |
+| History deletion makes restoration impossible | `IMPLEMENTED` | `test_forget_makes_restore_impossible`; not recorded in the installed program |
+| Self-check («Помощь» → «Проверить», `privacyguard-doctor`) | `VERIFIED` | Installed program |
+| AppContainer isolation denies profile read, write, loopback, DNS, process start, 600 MB allocation | `VERIFIED` | Installed runtime (`test_appcontainer_denies_network_files_and_processes`) |
+| Window server token, Host, and Origin checks | `IMPLEMENTED` | `test_window_api_requires_token_host_and_origin` |
+| Docker document worker | `IMPLEMENTED`; not run in the 1.0 cycle | Docker tests skip without `PRIVACYGUARD_TEST_IMAGE` |
+| Lower-level library: Vault, computation, `LocalBatch`, `LLMGateway` with mock, operator console, agent plan | `IMPLEMENTED`; Docker-dependent tests not run in the 1.0 cycle | Last full Docker run: release 0.10.3, 361 tests ([history](history/README.md#stage-13--error-analysis-0103)) |
+| `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
 
-Измерения:
+## 2. Measurements
 
-- Реальные данные, только лицензированные наборы с ручной разметкой: TAB (ЕСПЧ, en), Universal NER EWT (en) и PUD (ru), KazNERD (kk). Точность PERSON 87–100 %, полнота PERSON 0,2–21,8 %, ORGANIZATION 0–7,1 %. Правила в свободном тексте пропускают большинство имён. Решение по ML: модель нужна, но не подключена (нет лицензированного реального корпуса kk/ru; эксперимент с `en_core_web_sm` не выполнен: загрузка модели в среде агента не разрешена). Формализованные идентификаторы на реальных данных — `NOT_EVALUATED`. Синтетические наборы этапов 9–13 исключены из доказательств. [Отчёт](quality/README.md) · [Результаты](quality/real-data.json)
-- `LocalBatch`, 100 000 CSV-записей на AppContainer: 88,6 с, отклонений и остатка 0, RSS 237 МБ. Окно приложения, CSV на 112 004 ячейки: анализ 45,5 с, защита 23,0 с, восстановление 18,0 с, RSS 980 МБ.
-- Тесты: исходники — 350 пройдено, 45 пропущено (нужны Docker-образы или подготовленная среда); `tests/test_product.py` на финальной установке с `PRIVACYGUARD_RUNTIME` — 28 из 28, включая отрицательную проверку AppContainer и защиту четырёх форматов в реальном рабочем процессе. Wheel 1.0.0 содержит интерфейс и точки входа `privacyguard`, `privacyguard-doctor`.
-- Установка с нуля во временную папку: 4 мин 13 с и 2 мин 48 с при повторе, 305 МБ, самопроверка пройдена. Установленная программа проверена в браузере: вставка текста, CSV, DOCX, PDF с неполным покрытием, ручная отметка, защита, восстановление текста, история, самопроверка.
+Details and raw results are in the [quality report](quality/README.md).
 
-Идентификатор резервного снимка — `stage-14-20261124` (коммит `c910edc`). В `C:\Users\nurs\backups\privacyguard` лежат архив Git-дерева, квитанция SHA-256 и `privacyguard_ai-1.0.0-py3-none-any.whl`. Распакованный архив дал то же Git-дерево `81988cc`, контрольные суммы сверены.
+- Real data (TAB, UNER EWT, UNER PUD, KazNERD): `PERSON` precision 86.7–100 %, recall 0.2–21.8 %; `ORGANIZATION` recall 0–7.1 %.
+- Formal identifiers, phones, e-mail, postal addresses, commercial terms on real data: `NOT_EVALUATED`.
+- `LocalBatch`, 100,000 CSV records, AppContainer: 88.6 s, 0 rejected, 0 unprocessed, peak RSS 237 MB.
+- Application, CSV of 112,004 cells: analysis 45.5 s, protection 23.0 s, restoration 18.0 s, RSS 980 MB.
 
-Остаётся закрытым: облачный профиль `BLOCK`, реальные HTTPS-маршруты, OCR и формулы Excel. Установщик не подписан. DSL C4 изменён только в описаниях контейнеров, Structurizr CLI в этой среде не запускался.
+## 3. Test status
 
+| Run | Date | Result |
+| --- | --- | --- |
+| Source tree, no Docker, no installed runtime | 2026-11-24 (this cycle) | 350 passed, 45 skipped. Skips: 43 need Docker image IDs (`PRIVACYGUARD_TEST_IMAGE`, `PRIVACYGUARD_TEST_PROVIDER_IMAGE`), 2 need `PRIVACYGUARD_RUNTIME` |
+| `tests/test_product.py` on the installed runtime | 2026-11-24 (1.0 release) | 28 of 28 passed |
+| Full suite with real Docker workers | Last run at release 0.10.3 | 361 passed, 0 skipped |
 
-## Этап 13 · анализ ошибок и обобщения
+## 4. Known limitations
 
-База этапа — `a09276a` (0.10.2). Реализованы каноническая композиция Unicode с исходными диапазонами, защита email с внутренними пробелами, раздельная маска серии и номера паспорта РФ и расширение контекстных грамматик. Новый допуск требует `detection.v4`. Авторизованное локальное восстановление проекций `detection.v3` сохраняется. [Воспроизводимый анализ](error-analysis.md) · [Метрики и причины](stage13-results.json)
+These affect users and are disclosed in the [README](../README.md#limitations) and the [user guide](user/guide.md).
 
-На диагностическом русском срезе micro F1 вырос с 33,13% до 47,34%, полный охват локальной защиты — с 528/1 847 до 762/1 847. На независимом ALROSA добавлены четыре точных диапазона PERSON при прежнем числе FP. На синтетической части независимого RedactionBench полностью защищено 550 → 556 из 6 620 обязательных диапазонов. Эффект ограничен отдельными сценариями. Независимая квалификация ИИН, БИН, документов РК, KZ IBAN и коммерческой чувствительности — `NOT_EVALUATED`. Облачный профиль — `BLOCK`.
+- Names and organizations in narrative text are mostly missed (section 2). Review before protection is required.
+- Quality for IIN, BIN, document numbers, SNILS, accounts, cards, phones, and e-mail on real documents is not measured.
+- Images, scans, Excel formulas, embedded objects, and special PDF elements are not read. Such documents are saved only as verified text.
+- PDF protection is irreversible; PDF restoration is unavailable.
+- Restoration works only in the Windows account that protected the document, for 365 days.
+- The interface is in Russian only.
 
-Исходники прошли 361 тест с реальными Docker worker, без пропусков. Установленный офлайн wheel прошёл 136 регрессионных тестов детекции. Матрица 16 документов дала полное извлечение и 40/44 точных совпадения в каждом из четырёх форматов против 38/44 на базе. В 12 допустимых синтетических сценариях Security Gate не дал ложных блокировок, в 4 недопустимых — ложных разрешений.
+## 5. Open technical problems
 
-Финальный `LocalBatch` обработал 100 000 CSV-записей без отклонений и остатка. Измеренное время выросло с 429,78 до 467,44 с, пиковая выборочная RSS Core — с 213,12 до 223,66 МиБ. Контроль выполнялся на общем хосте.
+| Problem | Impact | Next step |
+| --- | --- | --- |
+| No statistical recognizer for `PERSON` and `ORGANIZATION` | Low recall in free text | ROADMAP item 1 |
+| No admissible real data for formal identifiers | `QR-06` cannot be evaluated; cloud profile stays `BLOCK` | ROADMAP item 2 |
+| Installer and `.cmd` are not code-signed | SmartScreen warning; no publisher verification | ROADMAP item 4 |
+| Window flows for XLSX, file restoration, irreversible protection, review keep, column suggestions, and history deletion not recorded in the installed program | `QR-09` not met for these functions | Verify at the next installed-program run |
+| Docker-dependent tests not run since 0.10.3 | Library and console profile not re-verified on 1.0 | Run with `PRIVACYGUARD_TEST_IMAGE` and `PRIVACYGUARD_TEST_PROVIDER_IMAGE` |
+| `docs/workspace.dsl` not validated by Structurizr in this environment | Model syntax unverified | Validate with Structurizr CLI |
 
-Идентификатор резервного снимка — `stage-13-20261119`. В `C:\Users\nurs\backups\privacyguard` сохранены проверенный архив Git-дерева с SHA-256, wheel 0.10.3 и отдельный архив локальных квитанций без исходных значений. Восстановленные файлы сверены с blob-идентификаторами Git.
+## 6. Closed capabilities
 
-## Этап 12 · независимая проверка профилей
+| Capability | Status | Condition to open |
+| --- | --- | --- |
+| Cloud or external provider profile, HTTPS route | `BLOCK` (`ROUTE_UNQUALIFIED`) | [`SR-09`](security-model.md#sr-09-external-communication) and [`QR-06`](QUALITY.md#qr-06-external-profile-qualification) |
+| Projections or results for Claude Code, Codex, or other native AI clients | `BLOCK` | `SR-09` |
+| OS-level egress restriction of the trusted process | `NOT_EVALUATED` | Qualification under `SR-09` |
 
-База этапа — 0.10.1, `3bc6932`. На диагностическом HiveTrace исправлены 10 пропусков слитной формы телефона с начальной 7 и четыре пересечения со СНИЛС. На отдельном redmadrobot Precision телефонов составила 93,8%, Recall — 75,6%, F1 вырос с 74,0 до 83,7%. Английский PERSON на свежем PrivacyBench вырос по F1 с 1,0 до 19,2%. Улучшение свободного текста неравномерно. Для независимой оценки ИИН, БИН, документов РК, KZ IBAN и коммерческих сведений отсутствует достаточный проверенный корпус. [Приёмка и ограничения](stage12-acceptance.md)
+## 7. Backup
 
-Политика `detection.v3` допускает защищённые проекции актуального анализа к локальному изолированному mock. Для прежних проекций проверяется авторизованное локальное восстановление. Облачная квалификация имеет статус `BLOCK`.
-
-На парном CSV-прогоне 100 000 записей без отклонений время сократилось со 137,88 до 121,97 с, CPU Core — со 112,25 до 100,28 с, sampled peak RSS Core — с 213,89 до 211,25 МиБ. [Квитанции нагрузки](stage12-load.json)
-
-PDF, DOCX и XLSX обработали по 100 000 записей без отклонений и необработанного остатка. Синтетический формализованный контроль дал 2 304/2 304 при 0 FP. Исторический контроль дал 23/23 в каждом из четырёх форматов. Исходники и офлайн-установленный wheel прошли по 342 теста без пропусков с реальными worker. Codex обнаружил поставляемый skill в отдельном публичном проекте. Для Claude Code проверены файл и контракт плана.
-
-Идентификатор резервного снимка — `stage-12-20261119`. Архив исходников, квитанция SHA-256 и `privacyguard_ai-0.10.2-py3-none-any.whl` хранятся в `C:\Users\nurs\backups\privacyguard`. Снимок содержит только версионируемые файлы. Восстановление сверено по Git-дереву. Из восстановленной копии повторена офлайн-сборка идентичного wheel.
-
-## Этап 11 · улучшение детекции
-
-Базовый выпуск — 0.10.0, коммит `e4f0fe5`. Детектор использует локальное нормализованное представление с исходными Unicode-координатами и расширенные правила для формализованных идентификаторов и свободного текста KK/RU/EN/mixed. Сомнительные совпадения маскируются. Политика `detection.v2` требует актуальной проекции для Security Gate. Исторические проекции остаются доступны для авторизованного локального восстановления.
-
-Исторический контроль формализованных значений улучшен с 20/23 до 23/23 в каждом из четырёх форматов. Новый синтетический контроль дал 2 304/2 304 при 0 FP. Независимый порог остаётся неподтверждённым. Свежий HiveTrace для телефонов дал Precision 93,8% и Recall 85,7%. На независимых срезах выросли показатели имён и адресов, распознавание произвольных организаций остаётся слабым. HTTPS, прямые интерфейсы клиента и удалённые сценарии закрыты. [Методика, показатели и ограничения](detection-quality.md)
-
-Исходники и чистая офлайн-установка wheel прошли по 324 теста с реальными изолированными worker без пропусков. Проверены четыре формата и восстановление точного Unicode в Vault. Codex обнаружил поставляемый skill в публичном тестовом проекте. Для Claude Code проверены файл и контракт плана. Native-клиент в тестовой среде отсутствовал.
-
-На 100 000 записей в каждом из PDF, DOCX, XLSX и CSV отклонённых и необработанных записей 0. В парном CSV-прогоне время изменилось со 101,55 до 115,19 с, CPU Core с 81,06 до 98,28 с, sampled peak RSS Core с 208,81 до 213,73 МиБ. [Нагрузочные квитанции](detection-quality-load.json)
-
-Идентификатор резервного снимка — `stage-11-20261119`. Архив исходников, квитанция SHA-256 и `privacyguard_ai-0.10.1-py3-none-any.whl` хранятся в `C:\Users\nurs\backups\privacyguard`. Снимок содержит только версионируемые файлы. Восстановление сверено по Git-дереву, повторная офлайн-сборка wheel дала тот же SHA-256.
-
-## Этап 10 · финальный аудит и локальный интерфейс
-
-Выпуск добавляет публичный skill для Claude Code и Codex и приём закрытого плана в доверенной консоли. План связывается с одним локальным запуском через операторское подтверждение. Core выполняет сводку или точную сумму, используя существующие Security Gate и Vault. Парсер использует `pymupdf-lite` 2.1. Облачные и удалённые маршруты для данных закрыты. [Матрица приёмки и ограничения](release-acceptance.md) · [Инструкция по skill](agent-integration.md)
-
-База этапа — `e4c898f`. Исходники и чистая офлайн-установка wheel прошли по 296 тестов с реальными Docker worker без пропусков. Проверены два интерактивных запуска установленной CLI с Windows ConPTY и DPAPI, C4 и обнаружение skill клиентом Codex. Для Claude Code подтверждён формат установки, исполнение native-клиентом не проверялось. Формальная детекция остаётся на 20/23 и Recall 87,0%.
-
-Контроль на новом PDF-парсере обработал 100 000 записей за 308,92 с с нулём отклонённых и необработанных. [Отчёт нагрузки](release-load.json) · [Отчёт детекции](release-detection.json)
-
-Идентификатор резервного снимка — `stage-10-20261119`. В каталоге `C:\Users\nurs\backups\privacyguard` находятся архив `stage-10-20261119.zip`, его квитанция SHA-256 и `privacyguard_ai-0.10.0-py3-none-any.whl`. Восстановление проверено побайтово по Git-дереву. Повторная сборка wheel выполнена из восстановленной копии. Снимок содержит только версионируемые файлы.
-
-## Этап 9 · стабилизация и приёмка
-
-Локальный профиль Windows, Linux Docker, DPAPI и offline mock проверен для поддерживаемых PDF, DOCX, XLSX и CSV. Core аутентифицирует ссылки Vault даже при выдаче `[REF]`. CLI закрывает ввод с эхом и возвращает код при сбое фонового выполнения. Сквозной оракул проверяет проекцию, ответ, сумму Decimal и локальное восстановление. [Отчёт и матрица QUALITY](stage9-acceptance.md)
-
-На пересобранных worker исходники и чистая установка wheel 0.9.0 прошли по 268 тестов без пропусков. Интерактивный Windows CLI проверен с двумя запусками и одним DPAPI Vault. C4 прошла валидацию.
-
-На финальных образах все 12 сценариев `LocalBatch` и три сценария изолированного Gateway на 1 000, 10 000 и 100 000 записей завершились без отклонений и необработанного остатка. Изолированный Gateway обработал 100 000 записей за 1 052,24 с. Внутрипроцессный контроль перегрузки сохранил ожидаемые 36 000 отклонений с `RESOURCE_LIMIT`. [Замеры и статусы](stage9-acceptance.md#нагрузка-и-ресурсы)
-
-Синтетическое извлечение с известным оракулом дало 16/16 полных документов и 192/192 совпадения текста и пути. Для формализованных идентификаторов на новых данных измерены Precision 100% и Recall 87,0% при 23 эталонных диапазонах. Порог Recall 99% не достигнут. Внешняя оценка на трёх корпусах и смешанном текстовом контроле выявила пропуски свободного текста. [Разбивка по форматам](stage9-detection.json) · [Внешние контроли](stage9-independent.json)
-
-Реальный HTTPS закрыт `ROUTE_UNQUALIFIED`. Квалификация системного ограничения egress Core, конкретного сетевого маршрута и условий поставщика не выполнена. Качество реальной LLM и извлечение на независимом корпусе реальных документов имеют статус `NOT_EVALUATED`.
-
-Идентификатор резервного снимка исходников — `stage-09-20261119`. Архив `C:\Users\nurs\backups\privacyguard\stage-09-20261119.zip`. SHA-256 хранится в одноимённом файле с суффиксом `.sha256`. Снимок содержит Git-дерево и исключает файлы Vault, ключи, локальные окружения и сырые внешние корпуса.
-
-При проверке GitHub удалённая `main` оставалась на `28d8fd9`. Автопроверка публикации требует отдельного явного разрешения на push в ветку по умолчанию.
-
-## Этап 8 · производительность
-
-`LocalBatch` последовательно принимает части манифеста в действующих лимитах, сверяет логический объём с IR, сохраняет проекции Vault и выдаёт локальные квитанции. Для табличной части можно выполнить утверждённый план SecureComputation. Остановленные и отклонённые части отражаются в счётчиках отдельно. Gateway ограничивает число одновременных запусков четырьмя на экземпляр. [Контракт и нагрузочные измерения](stage8-performance.md)
-
-Изолированный `LocalBatch` обработал все 12 сочетаний PDF, DOCX, XLSX и CSV с объёмами 1 000, 10 000 и 100 000 синтетических записей. Отклонений и необработанного остатка 0. Изолированный Gateway обработал 10 000 записей в 40 заданиях, до двух одновременно, с одной резервацией на задание. Внутрипроцессный тест перегрузки Gateway на 100 000 записей обработал 64 000 и отклонил 36 000 с `RESOURCE_LIMIT`. Необработанного остатка 0.
-
-Исходники и установленный офлайн wheel 0.8.0 прошли по 254 теста с реальными parser и mock worker без пропусков. Модель C4 валидирована Structurizr CLI. Независимый корпус реальных документов и продуктивный HTTPS-маршрут имеют статус `NOT_EVALUATED`.
-
-## Этап 7 · LLM Gateway
-
-Локальная вертикаль объединяет проверенное извлечение PDF, DOCX, XLSX и CSV, детекцию, Vault, Security Gate, одноразовый Provider Worker, проверку ответа и восстановление по действующим правам. `privacyguard-chat` работает в интерактивном сеансе Windows. Поддерживаются один обычный раунд и второй раунд для предвыбранного вычисления. [Контракт и запуск](stage7-gateway.md)
-
-Outbound разрешается только для утверждённых литералов, номерных ссылок и структурных полей закрытого протокола. Gate связывает допуск с точными байтами, маршрутом, версией документа, полномочиями и политикой. Долговечная резервация закрывает повтор отправки после сбоя или data-only восстановления. Метаданные заданий и проверенные ответы зашифрованы в живой базе полномочий. Исходные загрузки и вопросы остаются в памяти. Аренда защищает запуск между экземплярами Core. Отмена перед резервацией проверяется в той же транзакции.
-
-## Проверки и ограничения
-
-- На Windows с Linux Docker проверена цепочка с реальными одноразовыми парсером и mock. Итоговый прогон исходников — 246 тестов без пропусков. Проверены один и два раунда на реальном mock, подмена worker, Windows DPAPI, межпроцессная аренда и восстановление статуса после отказа записи результата. Два интерактивных запуска CLI использовали один временный Vault. Без `--restore` выдан `[REF]`, с `--restore` восстановлено синтетическое значение. Docker Desktop первоначально не запускал WSL backend, после штатного перезапуска Docker Engine ответил и контейнерные тесты прошли.
-- Проверки протокола охватывают подмену байтов, истечение и повтор допуска, конкурентное потребление, неполное покрытие, инъекцию, недоверенный JSON, отзыв, отмену, потерю соединения и локальные вычисления. C4 DSL прошёл валидацию локальным Structurizr CLI.
-- HTTPS-адаптер ограничен одним статическим TLS peer и совместимым JSON-сервисом. Проверены точные байты на локальном TLS и отказ при несовпадении имени сертификата. Утверждённого профиля поставщика пока нет. Реестр утверждённых HTTPS-образов пуст. Фактическая изоляция сетевого маршрута, условия обработки внешним поставщиком и продуктивный прогон — `NOT_EVALUATED`. Внешние запросы с пользовательскими данными отсутствуют.
-
-## Git и резервный снимок
-
-- Идентификатор снимка исходников этапа 8 — `stage-08-20261119`. Архив `C:\Users\nurs\backups\privacyguard\stage-08-20261119.zip`. SHA-256 хранится в одноимённом файле с суффиксом `.sha256`. Снимок содержит Git-дерево без баз данных, ключей, сред и конфигурации машины.
-- Этап 7 зафиксирован в `main` коммитом `28d8fd9`.
-- Резервное исходное дерево используется для отдельной офлайн-сборки wheel 0.7.1 и прогона полной матрицы после установки.
-- Идентификатор резервного снимка исходников — `stage-07-20261119-r2`. Архив `C:\Users\nurs\backups\privacyguard\stage-07-20261119-r2.zip`. SHA-256 хранится в соседнем `stage-07-20261119-r2.zip.sha256`. Снимок исключает данные Vault, конфигурацию машины и ключи.
+| Field | Value |
+| --- | --- |
+| Identifier | `stage-14-20261124` |
+| Commit | `c910edc` |
+| Location | `C:\Users\nurs\backups\privacyguard` (`stage-14-20261124.zip`, `.sha256` receipt, `privacyguard_ai-1.0.0-py3-none-any.whl`) |
+| Restoration check | Extracted archive produced Git tree `81988cc`; checksums matched |

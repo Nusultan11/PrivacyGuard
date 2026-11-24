@@ -1,3 +1,5 @@
+> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../README.md).
+
 # Этап 8 · пакетная обработка и производительность
 
 ## Контракт LocalBatch
@@ -55,7 +57,7 @@ Gateway в четырёх попарных внутрипроцессных пр
 
 ## Результаты
 
-Измерения выполнены на Windows 11, Python 3.12.3 и SQLite 3.45.1. Среда предоставляла 16 логических CPU и 15,4 ГиБ RAM. Ниже приведено полное время каждого прогона. Полный [JSON измерений](stage8-results.json) содержит p50/p95, CPU, I/O, размеры временных файлов, счётчики и параметры запусков. При одной части p50 и p95 совпадают с единственной измеренной задержкой.
+Измерения выполнены на Windows 11, Python 3.12.3 и SQLite 3.45.1. Среда предоставляла 16 логических CPU и 15,4 ГиБ RAM. Ниже приведено полное время каждого прогона. Полный [JSON измерений](../evidence/stage8-results.json) содержит p50/p95, CPU, I/O, размеры временных файлов, счётчики и параметры запусков. При одной части p50 и p95 совпадают с единственной измеренной задержкой.
 
 ### Изолированный LocalBatch
 
