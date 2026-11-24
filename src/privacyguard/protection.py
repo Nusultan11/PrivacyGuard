@@ -410,7 +410,9 @@ class Workspace:
                 continue
             if len(result) >= limit:
                 return {"elements": result, "next": offset + limit}
-            entry = {"text": element.segment.text, "marks": sorted(marks.get(path, ())),
+            # A whole-cell column suggestion is drawn over the findings inside it (longest first).
+            entry = {"text": element.segment.text,
+                     "marks": sorted(marks.get(path, ()), key=lambda mark: (mark[0], -mark[1], mark[2])),
                      "hidden": element.locator.hidden, "where": _where(path, session.format, element)}
             if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
                 entry["table"] = "/".join(path[:-2])
@@ -436,8 +438,15 @@ class Workspace:
             raise ProtectionError("REVIEW_INVALID")
         if any(items[item_id].locked for item_id in kept):
             raise ProtectionError("REVIEW_LOCKED")
-        keep = frozenset((path, start, end) for item_id in kept if items[item_id].source == "detector"
-                         for path, start, end in items[item_id].occurrences)
+        keep = {(path, start, end) for item_id in kept if items[item_id].source == "detector"
+                for path, start, end in items[item_id].occurrences}
+        # A confirmed column suggestion covers its whole cell and replaces the findings inside it.
+        cells = {path: (start, end) for item in items.values() if item.source == "column" and item.item_id not in kept
+                 for path, start, end in item.occurrences}
+        keep |= {(path, start, end) for item in items.values() if item.source == "detector" and not item.locked
+                 for path, start, end in item.occurrences
+                 if path in cells and cells[path][0] <= start and end <= cells[path][1]}
+        keep = frozenset(keep)
         added = tuple(ReviewedSpan(path, start, end, item.entity_type)
                       for item in items.values() if item.source != "detector" and item.item_id not in kept
                       for path, start, end in item.occurrences)
@@ -458,7 +467,7 @@ class Workspace:
             # Nothing restorable was written: keep no keys and no history entry for it.
             self._drop(record)
             record = None
-        summary = self._summary(session, items, reviewed, record is not None, text_only)
+        summary = self._summary(session, items, kept, reviewed, record is not None, text_only)
         # Labels are never empty, so an empty replacement is a cleared author or metadata field.
         summary["metadata_cleared"] = not text_only and any(
             not label for spans in edits.values() for _, _, label in spans)
@@ -639,14 +648,15 @@ class Workspace:
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
     @staticmethod
-    def _summary(session: Session, items: dict[str, Item], reviewed: DocumentAnalysis, reversible: bool,
-                 text_only: bool) -> dict:
+    def _summary(session: Session, items: dict[str, Item], kept_ids: frozenset[str], reviewed: DocumentAnalysis,
+                 reversible: bool, text_only: bool) -> dict:
         counts: dict[str, int] = {}
         for _, decision in reviewed.decisions:
             for span in decision.spans:
                 label = describe(span.finding.entity_type).label
                 counts[label] = counts.get(label, 0) + 1
-        kept = sum(len(item.occurrences) for item in items.values()) - sum(counts.values())
+        # Only what the person chose to keep; findings covered by a confirmed column suggestion are hidden.
+        kept = sum(len(items[item_id].occurrences) for item_id in kept_ids)
         return {
             "protected": counts, "total": sum(counts.values()), "kept": max(0, kept),
             "reversible": reversible, "text_only": text_only, "complete": session.complete,
@@ -797,7 +807,13 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
     from .detection import DetectionContext
     from .detection_context import context_entities
 
-    covered = {path for item in items.values() for path, _, _ in item.occurrences}
+    # Cells with findings keep them, unless every finding is a part of the cell of the column's own
+    # unlocked category (for example only the surname of a full name): then the whole cell is
+    # still suggested and, if confirmed, replaces those findings (Workspace.protect).
+    found: dict[tuple, list[tuple[Item, int, int]]] = {}
+    for item in items.values():
+        for path, start, end in item.occurrences:
+            found.setdefault(path, []).append((item, start, end))
     headers: dict[tuple, str] = {}
     cells = []
     for element in document.elements:
@@ -813,7 +829,7 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
                 entities = ()
             if len(entities) == 1:
                 headers[(table, column)] = entities[0]
-        elif text and path not in covered and element.kind in (ValueKind.TEXT, ValueKind.NUMBER):
+        elif text and element.kind in (ValueKind.TEXT, ValueKind.NUMBER):
             cells.append((table, column, element))
     grouped: dict[tuple[str, str], Item] = {}
     for table, column, element in cells:
@@ -823,6 +839,9 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
         value = element.segment.text
         start = len(value) - len(value.lstrip())
         end = len(value.rstrip())
+        inside = found.get(element.locator.path, ())
+        if any(item.locked or item.entity_type != entity or (s, e) == (start, end) for item, s, e in inside):
+            continue
         key = (entity, value[start:end])
         item = grouped.get(key)
         if item is None:

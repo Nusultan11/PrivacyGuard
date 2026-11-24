@@ -1,100 +1,102 @@
 # PrivacyGuard Project State
 
-Type: status. Records facts of the latest version only. Status labels follow [QUALITY.md §1](QUALITY.md#1-status-vocabulary). Earlier versions: [history/README.md](history/README.md).
+Type: status. Records facts of the latest version only. Status labels follow [QUALITY.md §1](QUALITY.md#1-status-vocabulary). Earlier versions: [history/README.md](history/README.md) and Git.
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1.1 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
+| Version | 1.2.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-24 — engineering review and stabilization (1.1.1): fail-closed Presidio patterns, window lifecycle, storage policy, verification gaps of ROADMAP #1 |
-| Policy version | detection `detection.v5` (findings byte-identical; see §5) |
-| Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps), 305 MB installed |
+| Last recorded cycle | 2026-11-24 — ROADMAP #2: local model for personal names in Kazakh text (1.2.0). Previous: development agent skills (no product change); engineering review and stabilization (1.1.1) |
+| Policy version | detection `detection.v6` (adds the name model; rule findings byte-identical to `detection.v5`) |
+| Name model | `privacyguard/models/ner`, 9.3 MB, SHA-256 `1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07` (D-12); `PERSON` only, Kazakh text only |
+| Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.4 MB installed |
 
 ## 1. Functions and verification status
 
-"Installed program" means version 1.1.1 installed by `installer/install.ps1` with shortcuts into a test folder (fresh install 235 s, then an upgrade install over it), exercised in the application window (Edge via Playwright, loopback) on 2026-11-24, then removed by `uninstall.ps1`. "Installed runtime" means `tests/test_product.py` with `PRIVACYGUARD_RUNTIME` pointing to that installation (37/37 passed).
+"Installed program" means version 1.2.0 installed by `installer/install.ps1` with shortcuts into a test folder (fresh install 41 s, then three upgrade installs over it, 48–58 s), exercised in the application window (Chromium via Playwright, loopback) on 2026-11-24, then removed by `uninstall.ps1`. "Installed runtime" means `tests/test_product.py` with `PRIVACYGUARD_RUNTIME` pointing to that installation (40/40 passed). Functions not touched by 1.2.0 keep the 1.1.1 evidence named in the table.
 
 | Function | Status | Evidence |
 | --- | --- | --- |
-| Install without admin rights, upgrade, self-check | `VERIFIED` | Fresh install 235 s, 305 MB; upgrade install over it 42 s; self-check passed (1.1.1) and no longer depends on persistent storage |
-| Shortcuts (desktop, Start menu), «Apps & features» entry, uninstall | `VERIFIED` | Both `.lnk` files point to `runtime\pythonw.exe -I -m privacyguard.app`; HKCU uninstall entry `DisplayVersion 1.1.1`; `uninstall.ps1 -KeepData` removed shortcuts, entry and program folder |
-| Intake: file choice, pasted text | `VERIFIED` | Installed program (TXT, pasted text); drag-and-drop and DOCX/XLSX/PDF intake unchanged since 1.1.0 (`VERIFIED` there) and covered by the installed runtime |
-| Images and scans (PNG, JPG, TIFF…) refused with a plain explanation | `VERIFIED` | Installed program (PNG); `test_rejected_inputs_have_plain_codes` |
-| Review: highlights, keyboard navigation, keep by click or list, locked categories | `VERIFIED` | Installed program; `test_preview_pages_cover_every_element_once`, `test_review_keep_add_and_locked` |
-| Active review keeps its session (activity ping); unattended session expires after 30 min with an immediate explanation | `VERIFIED` | Installed program (ping after keyboard activity → `active`); `test_window_ping_keeps_an_active_review` |
-| Manual mark hides every occurrence | `VERIFIED` | Installed program |
-| Column suggestions from table headers | `VERIFIED` | 1.1.0 installed program (XLSX); `test_column_header_suggests_cells_for_review` |
-| Reversible protection with output verification (TXT, DOCX, XLSX) | `VERIFIED` | Installed program (TXT); installed runtime (DOCX, XLSX, CSV) |
-| Confirmations: keep readable, irreversible mode, text-only export, delete keys, show restored values | `VERIFIED` | Installed program (keep readable, delete keys, restore); 1.1.0 installed program (irreversible, text-only) |
+| Personal names in Kazakh text found by the name model, shown for review as «вероятно», kept or hidden, protected and restored | `VERIFIED` | Installed program (pasted Kazakh text: 2 names found, one kept after the keep-readable confirmation, «[ИМЯ-1]» written and verified, restored from labeled text with an unknown label left as is); `test_kazakh_names_from_the_model_are_reviewed_protected_and_restored`, `tests/test_ner.py` (31 tests) |
+| Missing, altered or extra model file stops analysis with a plain message; reinstall repairs it | `VERIFIED` | Installed program: extra file in the model folder → self-check «ПРОБЛЕМА … NER_MODEL_UNAVAILABLE», window «Не работает поиск имён … Запустите установщик PrivacyGuard ещё раз»; installer run again → self-check passes; `test_altered_model_is_refused_and_blocks_analysis`, `test_missing_model_never_downloads` |
+| Model inference failure or missing artifacts block the segment (`SR-12`) | `VERIFIED` (E2) | `test_inference_failure_blocks_the_segment`, `test_missing_artifacts_are_not_a_clean_scan` |
+| Column suggestion covers a whole cell also when the model found only part of it; confirmed suggestion replaces the partial finding; result counts only values the person kept | `VERIFIED` | Installed program (CSV «ФИО»: «Клиент7 Сейітова» marked «по столбцу», written as «[ИМЯ-1]», no «оставлено открытым» line); `test_column_suggestion_covers_a_cell_the_detector_found_only_in_part`, `test_result_counts_only_what_the_person_kept` |
+| Install without admin rights, upgrade, self-check | `VERIFIED` | Fresh install 41 s, 314.4 MB; upgrade installs 48–58 s; self-check 5/5 ready, including the name model |
+| Shortcuts (desktop, Start menu), «Apps & features» entry, uninstall | `VERIFIED` | Both `.lnk` files point to `runtime\pythonw.exe -I -m privacyguard.app`; HKCU uninstall entry `DisplayVersion 1.2.0`; `uninstall.ps1 -KeepData` removed shortcuts, entry and program folder |
+| Intake: file choice, pasted text | `VERIFIED` | Installed program (CSV file, pasted text); drag-and-drop and DOCX/XLSX/PDF intake unchanged since 1.1.0 and covered by the installed runtime |
+| Images and scans (PNG, JPG, TIFF…) refused with a plain explanation | `VERIFIED` | 1.1.1 installed program (PNG); `test_rejected_inputs_have_plain_codes` |
+| Review: highlights, keyboard navigation, keep by click or list, locked categories | `VERIFIED` | Installed program (highlights, keep by list); 1.1.1 installed program; `test_preview_pages_cover_every_element_once`, `test_review_keep_add_and_locked` |
+| Active review keeps its session (activity ping); unattended session expires after 30 min with an immediate explanation | `VERIFIED` | 1.1.1 installed program; `test_window_ping_keeps_an_active_review` |
+| Manual mark hides every occurrence | `VERIFIED` | 1.1.1 installed program; `test_review_keep_add_and_locked` |
+| Reversible protection with output verification (TXT, DOCX, XLSX, CSV) | `VERIFIED` | Installed program (TXT, CSV); installed runtime (DOCX, XLSX, CSV) |
+| Confirmations: keep readable, irreversible mode, text-only export, delete keys, show restored values | `VERIFIED` | Installed program (keep readable, show restored values); 1.1.1 installed program (delete keys); 1.1.0 installed program (irreversible, text-only) |
 | PDF protection (text removed, irreversible only); incomplete coverage → verified TXT | `VERIFIED` | Installed runtime; 1.1.0 installed program |
 | Detection failure in a document with incomplete coverage blocks analysis | `VERIFIED` | `test_detection_failure_in_incomplete_document_is_not_hidden` (E2) |
-| Before/after comparison and result facts (author removal reported only when a field was cleared; no history entry when nothing was protected) | `VERIFIED` | Installed program; `test_nothing_to_protect_keeps_no_restore_record`, `test_docx_keeps_markup_and_clears_author` |
-| Download of the protected file; downloads and unfetched results expire after 15 min | `VERIFIED` | Installed program; `test_window_downloads_and_results_expire` |
-| Restoration of a protected file and of labeled text from a history record | `VERIFIED` | Installed program (TXT file, 5 values; text, 3 values, unknown label kept) |
-| History list, deletion tombstones the scope; failed tombstone keeps the record | `VERIFIED` | Installed program (restore after deletion → «Не найдены данные для восстановления»); `test_forget_fails_closed_when_the_scope_cannot_be_tombstoned` |
-| Self-check («Справка» → «Проверить», `privacyguard-doctor`) | `VERIFIED` | Installed program: 5 checks ready |
-| Responsive layout (1280 px, 375 px without horizontal scroll, all four sections visible), visible focus, reduced motion | `VERIFIED` | Installed program at 375×812: start, review, restore, history, help without overflow |
+| Before/after comparison and result facts | `VERIFIED` | Installed program; `test_nothing_to_protect_keeps_no_restore_record`, `test_docx_keeps_markup_and_clears_author` |
+| Download of the protected file; downloads and unfetched results expire after 15 min | `VERIFIED` | 1.1.1 installed program; `test_window_downloads_and_results_expire`. The 1.2.0 window check did not download a file |
+| Restoration of a protected file and of labeled text from a history record | `VERIFIED` | Installed program (labeled text: 2 values); installed runtime (files); 1.1.1 installed program (TXT file) |
+| History list, deletion tombstones the scope; failed tombstone keeps the record | `VERIFIED` | 1.1.1 installed program; `test_forget_fails_closed_when_the_scope_cannot_be_tombstoned` |
+| Self-check («Справка» → «Проверить», `privacyguard-doctor`) | `VERIFIED` | Installed program: 5 checks ready; failure path above |
+| Responsive layout (375 px without horizontal scroll), visible focus, reduced motion | `VERIFIED` | Installed program at 375×812: help with the changed text, no overflow; 1.1.1 installed program for the other sections |
 | Window console free of errors and CSP violations | `VERIFIED` | Installed program: 0 errors, 0 warnings |
 | AppContainer isolation (no net/files/procs, memory limit) | `VERIFIED` | Installed runtime (`test_appcontainer_denies_network_files_and_processes`) |
 | Window server token, Host, Origin, CSP checks, bounded inputs | `VERIFIED` | `test_window_api_requires_token_host_and_origin`, `test_window_api_full_flow`, `test_window_ping_keeps_an_active_review` |
-| Docker document worker (`--network none`) | `VERIFIED` | Image `sha256:f4efd407…` from `containers/parser.Dockerfile`; 74 Docker-backed document and Vault tests passed |
+| Docker document worker (`--network none`) | `VERIFIED` | Image `sha256:f1b2e844…` from `containers/parser.Dockerfile`; Docker-backed document and Vault tests passed in the full suite |
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
-| Persistent storage for maintainer tools (datasets, reports, source backups) | `VERIFIED` (development tool) | `tests/test_storage.py` (9/9); the application no longer reads or writes it (`SR-15`), so it is not a function of the installed program |
-| Shortcut launch of the window | `NOT_VERIFIED` | The window was opened with `--no-window` and Playwright; the shortcut target and arguments were checked, not double-clicked |
+| Persistent storage for maintainer tools (datasets, reports, source backups) | `VERIFIED` (development tool) | `tests/test_storage.py`; not used by the application (`SR-15`) |
+| Shortcut launch of the window | `NOT_VERIFIED` | The window was opened with `--no-window` and Playwright; shortcut targets and arguments were checked, not double-clicked |
+| Window in Microsoft Edge for 1.2.0 | `NOT_VERIFIED` | Checked in Playwright Chromium; Edge (Chromium) was used for 1.1.1 |
 
 ## 2. Measurements
 
 Details and raw JSON: [quality/README.md](quality/README.md).
 
-- Real data (TAB, UNER EWT, UNER PUD, KazNERD): `PERSON` precision 86.7–100 %, recall 0.2–21.8 %; `ORGANIZATION` recall 0–7.1 %. Unchanged in 1.1.1: findings are byte-identical to 1.1.0 on 19,668 text × 4 language-mode scans.
-- Formal identifiers, phones, e-mail, postal addresses, commercial terms on real data: `NOT_EVALUATED`.
-- Application load (CSV, 112,004 cells, i.e. above the 100,000-record target, AppContainer, 1.1.1 vs. `016921d` on one host): analysis 32.7–33.1 s (baseline 36.4–38.2 s), protection 21.9–23.1 s, restoration 16.5–18.1 s (noise), RSS 983 MB ([receipt](quality/app-large-csv-1.1.1.json)).
+- Real data, test sets, 1.1.1 → 1.2.0 on the same samples (test sentences duplicated in learning data excluded for both): KazNERD `PERSON` F1 33.8 → 94.6 %, recall 20.3 → 93.5 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (−4.3 points; paired bootstrap 95 % interval −5.6 to −3.1). All other sets and categories unchanged (TAB, UNER EWT, UNER PUD: `PERSON` recall 0.2–9.6 %; `ORGANIZATION` recall 0–7.2 % everywhere). [`QR-07`](QUALITY.md#qr-07-nlp-model-or-training) `PASS` for the shipped configuration.
+- Rejected with measurements: `en_core_web_sm` (precision −10 to −32 points on development sets); own model on all text (precision −7.1 to −48.7 points on TAB, UNER EWT, UNER PUD); its organization part on Kazakh text (KazNERD `ORGANIZATION` F1 13.3 → 81.1 % but precision −5.9 points).
+- Quality on Kazakh business documents outside KazNERD's domain: `NOT_EVALUATED`. Formal identifiers, phones, e-mail, postal addresses, commercial terms on real data: `NOT_EVALUATED`.
+- Rule findings byte-identical to 1.1.1 (`detection_snapshot.py --rules-only`, 19,932 scans).
+- Application load (CSV, 112,004 cells, AppContainer, 1.2.0 vs. 1.1.1 on one host): surnames without Kazakh letters — analysis 33.0–33.4 → 34.0–34.5 s; Kazakh surnames (model on 28,000 cells) — analysis 32.8–32.9 → 46.0–46.1 s, RSS 983 → 1,044 MB; protection and restoration unchanged; restored files byte-equal ([receipt](quality/app-large-csv-1.2.0.json)). Batched inference removed a measured hotspot (105.7–131.3 s before). Model load 0.12 s, +12 MB.
 
 ## 3. Test status
 
 | Run | Date | Result |
 | --- | --- | --- |
-| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker) and `PRIVACYGUARD_RUNTIME` (AppContainer, installed 1.1.1) | 2026-11-24 (this cycle) | **268 passed, 0 failed, 0 skipped** |
-| `tests/test_product.py` on the installed 1.1.1 runtime | 2026-11-24 (this cycle) | 37 passed, 0 skipped |
-| Source tree only (no Docker image, no runtime) | 2026-11-24 (this cycle) | 255 passed, 13 skipped (11 need `PRIVACYGUARD_TEST_IMAGE`, 2 need `PRIVACYGUARD_RUNTIME`) |
-| C4 model `docs/workspace.dsl` (Structurizr MCP, local container) | 2026-11-24 (this cycle) | `validate` OK; `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md) |
+| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker) and `PRIVACYGUARD_RUNTIME` (AppContainer, installed 1.2.0) | 2026-11-24 (this cycle) | **306 passed, 0 failed, 0 skipped** |
+| `tests/test_product.py` on the installed 1.2.0 runtime | 2026-11-24 (this cycle) | 40 passed, 0 skipped |
+| Source tree only (no Docker image, no runtime) | 2026-11-24 (this cycle) | 293 passed, 13 skipped (11 need `PRIVACYGUARD_TEST_IMAGE`, 2 need `PRIVACYGUARD_RUNTIME`) |
+| C4 model `docs/workspace.dsl` (Structurizr CLI, local container) | 2026-11-24 (this cycle) | `validate` OK after removing the external `theme default` (its host no longer resolves; validation failed on 1.1.1 too); `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md) |
 
 ## 4. Known limitations and open problems
 
-Disclosed in [README](../README.md#limitations) and [user guide](user/guide.md):
-- Names and organizations in narrative text are mostly missed (no statistical NLP recognizer yet → ROADMAP #2).
+Disclosed in [README](../README.md#limitations), [user guide](user/guide.md) and the window help:
+- Names in Russian and English text and organization names in all languages are mostly missed (rules only; → ROADMAP #2). The name model works only on text with Kazakh letters; a name alone in Russian letters (for example a table cell) gets rules only.
+- Kazakh name quality is measured on television news from the same collection as the training data; on contracts, letters and forms it is not measured.
 - Formal identifiers, phones, e-mail, addresses, commercial terms are `NOT_EVALUATED` on real data (→ ROADMAP #3; external/cloud profile remains `BLOCK` under `SR-09` and `QR-06`).
 - Image files are refused; images, scans, Excel formulas, embedded objects, and special PDF elements inside documents are not read (verified TXT export only; → ROADMAP #4).
-- PDF protection is irreversible; restoration works only in the same Windows account for 365 days; UI is Russian only (dynamic strings are centralized for localization).
+- PDF protection is irreversible; restoration works only in the same Windows account for 365 days; UI is Russian only.
 - Installer and `.cmd` launcher are unsigned (SmartScreen warning; → ROADMAP #5).
-- The window is verified in Microsoft Edge (Chromium); other browsers are `NOT_VERIFIED`.
 
 Engineering limitations (not user-visible):
-- Presidio Analyzer imports spaCy at module load, so the runtime carries spaCy, thinc, numpy and their dependencies (most of the 58 packages and of the 305 MB) although no NLP model is loaded (`NoOpNlpEngine`). Removing them would require patching Presidio; not done.
+- Kazakh text is analysed about 10× slower than other text (about 23 thousand characters per second per thread); a 250,000-character Kazakh paragraph takes about 10 s.
+- The shipped model was trained on 306 short KazNERD sentences that also occur in the KazNERD test split; they are excluded from scoring, and the next retraining should drop them in `train_ner.py prepare`.
+- Presidio Analyzer imports spaCy at module load; the runtime carries spaCy, thinc and numpy, which the name model now uses.
 - `IbanRecognizer`'s country-format check keeps Presidio's internal 60 s timeout on one candidate of at most 34 characters; the scan of the text itself is bounded by the 2 s fail-closed pass.
 
-## 5. Changes in 1.1.1
+## 5. Changes in 1.2.0
 
-| Area | Defect | Correction | Evidence |
-| --- | --- | --- | --- |
-| Detection (`SR-12`) | Presidio predefined recognizers (card, IBAN, crypto, IP) caught regex timeouts after 60 s, logged them and returned partial results as complete | PrivacyGuard pattern pass with Presidio's patterns, flags, checksums and scores; 2 s timeout propagates (D-11) | `test_presidio_recognizer_timeout_blocks_instead_of_dropping`; snapshot byte-identical |
-| Diagnostics (`SR-11`) | `IbanRecognizer` logs rejected candidates verbatim to the console | Presidio loggers disabled | `test_presidio_loggers_cannot_print_values` |
-| Policy (`PR-07`) | With incomplete coverage, a failed element scan was hidden behind `COVERAGE_INCOMPLETE`; review showed "nothing found" there and protection later failed with `REVIEW_INVALID` | Element block reasons are reported first; analysis stops with the real code | `test_detection_failure_in_incomplete_document_is_not_hidden` |
-| Vault (`SR-14`) | `forget` removed the history record even when the tombstone failed | Record is kept and the error reported | `test_forget_fails_closed_when_the_scope_cannot_be_tombstoned` |
-| Window (`SR-07`) | Download expiry was checked only when a new file was created; unfetched job results stayed until exit | Expiry on access and every 2 s in the idle loop | `test_window_downloads_and_results_expire` |
-| Window (UX) | Review choices live in the window, so an active review of more than 30 min lost its session at «Защитить» | Activity-based keep-alive; unattended sessions still expire and are explained at once | `test_window_ping_keeps_an_active_review`; installed program |
-| Workspace | Manual mark during a running protection could change the item dict being read | Items are copied under the Workspace lock | Code review |
-| Result screen | «Удалены сведения об авторе» shown when nothing was cleared; empty history record and Vault scope when nothing was protected | Fact reported only for a cleared field; no record without restorable labels | `test_nothing_to_protect_keeps_no_restore_record` |
-| Storage (AGENTS.md §3, `SR-15`) | Encrypted Vault/history snapshots could be uploaded to a synced cloud folder; a per-user pointer made the installed self-check (and so installation) depend on the cloud drive | Vault snapshot backup/restore, per-user pointer and storage self-check removed; storage refuses every database | `tests/test_storage.py`, `test_self_check_never_touches_persistent_storage` |
-| UI | On a 375 px window «Справка» was scrolled out of the top bar without a cue; clipboard failure unhandled; retention text inaccurate | Compact tabs below 420 px; plain error for copy failure; retention wording in help and README | Installed program |
-| Code | Dead code (`VaultAuthority.vault_metadata`, `is_scope_active`, unused imports, `privacyguard-storage` entry point) | Removed | pyflakes clean |
-| Docs | STATE 1.1.0 listed `workspace.dsl` as removed while it was kept and referenced | C4 model updated (maintainer tools container) and validated | §3 |
+| Area | Change | Evidence |
+| --- | --- | --- |
+| Detection (ROADMAP #2, `QR-07`, D-12) | spaCy name model trained on admitted real data (KazNERD, TAB, FactRuEval-2016, Broad Twitter Corpus) with leakage exclusion and contrast classes; run by Presidio `SpacyNlpEngine` + `SpacyRecognizer` (`ner.person.v1`) on segments with Kazakh letters; SHA-256 pinned, never downloaded, any failure blocks; batched per document part; `detection.v6` | [quality report §5](quality/README.md#5-name-model-why-which-and-where), `tests/test_ner.py` |
+| Quality method (`QR-03`, `QR-04`) | Learning roles `training`/`development` in the register; hash splits for corpora without splits; test samples equal to learning samples excluded and counted; mixed-mode measurement; paired bootstrap | `evaluation/real_data.py`, `evaluation/train_ner.py`, [datasets.json](../evaluation/datasets.json) |
+| Review (`PR-11`) | Column suggestion also for a cell the detector found only in part; a confirmed suggestion replaces the partial finding; result counts only values the person kept | Installed program; product tests |
+| UI and docs | Help, README and guides state where the model works and what is still missed; plain message for an unusable model | Installed program |
+| C4 model | Detection components added; dead external theme removed | §3 |
 
 ## 6. Backup
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261124-stabilize-final` (supersedes `cycle-20261124-stabilize` of `7cade53`) |
-| Commit | `4908cbb` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-stabilize-final.zip`, `.sha256`, `.meta.json`) |
-| Restoration check | `restore-source` extracted the archive; Git tree `b3e04dc` matched `HEAD^{tree}`; SHA-256 `b8193a206b368ec1...` matched |
+| Identifier | BACKUP_ID |
+| Commit | BACKUP_COMMIT |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.sha256`, `.meta.json`) |
+| Restoration check | BACKUP_CHECK |

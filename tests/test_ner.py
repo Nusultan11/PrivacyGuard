@@ -1,0 +1,318 @@
+"""Statistical name/organization recognizer: integrity, fail-closed behaviour, coordinates (E2).
+
+These tests prove behaviour of the pinned model, not recognition quality; quality is
+measured only on admitted real data (evaluation/real_data.py, QR-01).
+"""
+
+import json
+import shutil
+import socket
+import threading
+import time
+
+import pytest
+import spacy.cli
+
+from privacyguard import detection_ner
+from privacyguard._parser_worker import extract
+from privacyguard.detection import DetectionError, Detector
+from privacyguard.detection_ner import MODEL_DIR, MODEL_SHA256, NerModel, NerModelError, model_digest
+from privacyguard.document_ir import DocumentFormat, decode_ir
+from privacyguard.ingestion import analyze_document, apply_review
+from privacyguard.messages import explain
+from privacyguard.policies import Action, Channel, PolicyContext, PolicyEngine, Profile
+from privacyguard.segments import Segment
+
+_LOCAL = PolicyContext(channel=Channel.LOCAL, access_granted=True, coverage_complete=True)
+NBSP, ZWSP, LSEP = chr(0xA0), chr(0x200B), chr(0x2028)
+
+
+@pytest.fixture(scope="module")
+def detector() -> Detector:
+    return Detector()
+
+
+def _ner(detector, text, language="mixed"):
+    segment = Segment("opaque-ner", text)
+    return [(segment.read_span(item.start, item.end), item.entity_type)
+            for finding in detector.detect(segment, language=language)
+            for item in finding.evidence if item.rule_id.startswith("ner.")]
+
+
+def _forbid_network(monkeypatch, calls):
+    def forbidden(*args, **kwargs):
+        calls.append(True)
+        raise AssertionError("network or download attempted")
+
+    monkeypatch.setattr(spacy.cli, "download", forbidden)
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+    monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
+    monkeypatch.setattr(socket, "getaddrinfo", forbidden)
+
+
+def test_packaged_model_is_pinned_and_registered(detector):
+    assert model_digest(MODEL_DIR) == MODEL_SHA256
+    assert detector.ner_model_sha256 == MODEL_SHA256
+    report = detector.scan(Segment("opaque-ner", "x"))
+    assert "ner.person.v1" in report.rules_run and "PERSON" in report.categories_scanned
+    # The organization part failed QR-07 on KazNERD test: it is not registered.
+    assert "ner.organization.v1" not in report.rules_run
+    for language in ("kk", "ru", "en", "mixed"):
+        names = [step.recognizer.name for step in detector._plans[language]]
+        assert names.count("ner.person.v1") == 1 and "ner.organization.v1" not in names
+
+
+def test_model_organizations_are_ignored_but_a_candidate_can_map_them(detector):
+    text = "«ҚазМұнайГаз» ұлттық компаниясы есеп берді. ҚМГ басшылары кездесті."
+    evidence = [item.rule_id for finding in detector.detect(Segment("opaque-ner", text)) for item in finding.evidence]
+    assert "ner.organization.v1" not in evidence
+    candidate = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256,
+                                            labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}))
+    assert "ner.organization.v1" in candidate.scan(Segment("opaque-ner", text)).rules_run
+
+
+def _copy_model(tmp_path):
+    target = tmp_path / "ner"
+    shutil.copytree(MODEL_DIR, target)
+    return target
+
+
+def test_altered_model_is_refused_and_blocks_analysis(tmp_path, monkeypatch):
+    target = _copy_model(tmp_path)
+    weights = target / "ner" / "model"
+    data = bytearray(weights.read_bytes())
+    data[len(data) // 2] ^= 1
+    weights.write_bytes(bytes(data))
+    with pytest.raises(NerModelError) as error:
+        NerModel(target, MODEL_SHA256)
+    assert str(error.value) == "NER_MODEL_INTEGRITY"
+    monkeypatch.setattr(detection_ner, "MODEL_DIR", target)
+    monkeypatch.setattr(detection_ner, "_PACKAGED", None)
+    with pytest.raises(DetectionError) as error:
+        Detector()
+    assert error.value.code == "NER_MODEL_UNAVAILABLE"
+    payload = json.loads(json.dumps(extract("Ерлан Сапаров".encode(), DocumentFormat.TEXT, [None, None, False])))
+    analysis = analyze_document(decode_ir(payload, "doc-ner", 1, DocumentFormat.TEXT), access_granted=True,
+                                profile=Profile.FINANCIAL_ANALYSIS)
+    assert analysis.action is Action.BLOCK and analysis.reasons == ("NER_MODEL_UNAVAILABLE",)
+    message = explain("NER_MODEL_UNAVAILABLE")
+    assert "NER" not in message.title + message.detail + message.action
+    assert "установщик" in message.action
+
+
+def test_missing_model_never_downloads(tmp_path, monkeypatch):
+    calls: list = []
+    _forbid_network(monkeypatch, calls)
+    monkeypatch.setattr(detection_ner, "MODEL_DIR", tmp_path / "absent")
+    monkeypatch.setattr(detection_ner, "_PACKAGED", None)
+    with pytest.raises(DetectionError) as error:
+        Detector()
+    assert error.value.code == "NER_MODEL_UNAVAILABLE"
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(NerModelError):
+        NerModel(tmp_path / "empty", MODEL_SHA256)
+    assert not calls
+
+
+def test_extra_file_in_model_directory_is_refused(tmp_path):
+    target = _copy_model(tmp_path)
+    (target / "ner" / "extra.bin").write_bytes(b"\0")
+    with pytest.raises(NerModelError):
+        NerModel(target, MODEL_SHA256)
+
+
+def test_model_loads_and_runs_offline(monkeypatch):
+    calls: list = []
+    _forbid_network(monkeypatch, calls)
+    detector = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256))
+    detector.detect(Segment("opaque-ner", "Келісімшартқа директор Ерлан Сапаров қол қойды."))
+    assert not calls
+
+
+def test_inference_failure_blocks_the_segment(monkeypatch):
+    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    detector = Detector(ner_model=model)
+
+    def broken(text, language):
+        raise RuntimeError(text)
+
+    monkeypatch.setattr(model._engine, "process_text", broken)
+    segment = Segment("opaque-ner", "Нұрлан Әбенов банкте жұмыс істейді.")
+    with pytest.raises(DetectionError) as error:
+        detector.scan(segment)
+    assert error.value.code == "COVERAGE_INCOMPLETE"
+    assert "Нұрлан" not in repr(error.value) and error.value.__context__ is None
+    decision = PolicyEngine(detector).evaluate(segment, profile=Profile.FINANCIAL_ANALYSIS, context=_LOCAL)
+    assert decision.action is Action.BLOCK and decision.reasons == ("COVERAGE_INCOMPLETE",)
+
+
+def test_missing_artifacts_are_not_a_clean_scan(monkeypatch):
+    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    detector = Detector(ner_model=model)
+    monkeypatch.setattr(model, "artifacts", lambda text: None)
+    with pytest.raises(DetectionError):
+        detector.scan(Segment("opaque-ner", "Нұрлан Әбенов"))
+
+
+def test_model_reads_only_text_in_its_qualified_scope(monkeypatch):
+    # QR-07 evidence supports the model for Kazakh text only: it runs on a segment with a
+    # Kazakh-specific letter and nowhere else; rules still scan every segment.
+    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    assert model.scope == detection_ner.MODEL_SCOPE == "kazakh"
+    detector = Detector(ner_model=model)
+    seen = []
+    original = model.artifacts
+
+    def tracking(text):
+        seen.append(text)
+        return original(text)
+
+    monkeypatch.setattr(model, "artifacts", tracking)
+    outside = ("", "   ", "+7 701 000 00 00", "12.05.2024 - 15 000,00", "αβ", "иван петров",
+               "Договор подписал директор Ерлан Сапаров.", "Meeting with John Carter.")
+    for text in outside:
+        report = detector.scan(Segment("opaque-ner", text))
+        assert "ner.person.v1" in report.rules_run
+    assert not seen
+    for text in ("Айгерім", "ұлы", "Сапаров Ерлан Қайратұлы", "HEAD office Нұр-Сұлтан", "ІІМ"):
+        seen.clear()
+        detector.scan(Segment("opaque-ner", text))
+        assert set(seen) == {text}
+
+
+def test_model_scope_options_are_checked():
+    broad = NerModel(MODEL_DIR, MODEL_SHA256, scope="all")
+    assert broad.applies_to("αβ") and not broad.applies_to("12 345")
+    for scope, upper in (("russian", False), ("all", 1)):
+        with pytest.raises(NerModelError):
+            NerModel(MODEL_DIR, MODEL_SHA256, scope=scope, require_upper=upper)
+
+
+def test_both_categories_share_one_model_pass(monkeypatch):
+    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    detector = Detector(ner_model=model)
+    calls = []
+    original = model._engine.process_text
+
+    def counting(text, language):
+        calls.append(1)
+        return original(text, language)
+
+    monkeypatch.setattr(model._engine, "process_text", counting)
+    detector.scan(Segment("opaque-ner", "Айгерім Сейітова Kaspi Bank компаниясында жұмыс істейді."))
+    assert len(calls) == 1
+    # The next segment is a new text: the cached artifacts are never reused for it.
+    detector.scan(Segment("opaque-ner", "Айгерім Сейітова Halyk Bank компаниясында жұмыс істейді."))
+    assert len(calls) == 2
+
+
+def test_rules_only_detector_has_no_model_rules():
+    text = "Келісімшартқа директор Ерлан Сапаров қол қойды."
+    detector = Detector(ner_model=None)
+    assert not [f for f in detector.detect(Segment("opaque-ner", text))
+                if any(e.rule_id.startswith("ner.") for e in f.evidence)]
+    assert "ner.person.v1" not in detector.scan(Segment("opaque-ner", text)).rules_run
+
+
+def test_wrong_model_type_is_a_configuration_error():
+    with pytest.raises(DetectionError) as error:
+        Detector(ner_model="model")
+    assert error.value.code == "DETECTION_CONFIG_INVALID"
+
+
+@pytest.mark.parametrize("text", [
+    "Ива" + chr(0x301) + "нов Иван" + ZWSP + " Петрович",
+    "Нурлан" + NBSP + "Абенов\tи" + LSEP + "ТОО «Сункар»",
+    "\x00\x01\x02 Abenov",
+    "А" * 5000,
+    "Абенов " * 3000,
+    "Meeting with Айгерім Сейітова (Kaspi Bank) – ﻿BOM inside",
+])
+def test_adverse_input_either_completes_with_exact_coordinates_or_fails_closed(detector, text):
+    segment = Segment("opaque-ner", text)
+    try:
+        findings = detector.detect(segment)
+    except DetectionError as error:
+        assert error.code in {"COVERAGE_INCOMPLETE", "DETECTION_TIMEOUT"}
+        return
+    for finding in findings:
+        assert 0 <= finding.start < finding.end <= len(text)
+        assert segment.read_span(finding.start, finding.end) == text[finding.start:finding.end]
+    for value, _ in _ner(detector, text):
+        assert value == value.strip() and not value.endswith(ZWSP)
+
+
+def test_lone_surrogate_never_reaches_the_model():
+    with pytest.raises(ValueError):
+        Segment("opaque-ner", chr(0xD800) + " Нурлан Абенов")
+
+
+def test_long_segment_is_bounded(detector):
+    text = ("Өтініш беруші Нұрлан Әбенов «Қазақтелеком» АҚ-қа шағым түсірді. " * 3500)[:250_000]
+    started = time.perf_counter()
+    findings = detector.detect(Segment("opaque-ner", text))
+    assert time.perf_counter() - started < 60
+    assert all(0 <= f.start < f.end <= len(text) for f in findings)
+
+
+def test_concurrent_scans_match_sequential_results(detector):
+    texts = [
+        "Нурлан Абенов работает в АО «Казахтелеком».",
+        "Meeting with John Carter of Halyk Bank on Monday.",
+        "Айгерім Сейітова Астана қаласында тұрады.",
+        "Сапаров Е. Қ. «Самұрық-Қазына» АҚ басқармасының мүшесі.",
+        "Иван Петров и Мария Сидорова подписали договор с ООО «Ромашка».",
+    ] * 10
+    expected = [detector.detect(Segment("opaque-ner", text)) for text in texts]
+    results: list = [None] * len(texts)
+
+    def run(indexes):
+        for index in indexes:
+            results[index] = detector.detect(Segment("opaque-ner", texts[index]))
+
+    threads = [threading.Thread(target=run, args=(range(start, len(texts), 4),)) for start in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert results == expected
+
+
+def test_model_finding_is_unconfirmed_until_review_and_then_tokenized(detector):
+    text = "Келісімшартқа директор Ерлан Сапаров қол қойды."
+    payload = json.loads(json.dumps(extract(text.encode(), DocumentFormat.TEXT, [None, None, False])))
+    document = decode_ir(payload, "doc-ner", 1, DocumentFormat.TEXT)
+    analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
+                                engine=PolicyEngine(detector))
+    (path, decision), = analysis.decisions
+    span, = [span for span in decision.spans if span.finding.entity_type == "PERSON"]
+    assert any(item.rule_id == "ner.person.v1" for item in span.finding.evidence)
+    assert span.action is Action.MASK and "MATCH_UNCONFIRMED" in span.reasons
+    reviewed = apply_review(analysis)
+    assert reviewed.decisions[0][1].action is Action.TOKENIZE
+    kept = apply_review(analysis, keep=frozenset({(path, span.finding.start, span.finding.end)}))
+    assert kept.decisions[0][1].action is Action.ALLOW
+
+
+@pytest.mark.parametrize(("text", "values", "entity"), [
+    ("Бүгін Ерлан Сапаров мәжіліске келмеді.", ["Ерлан Сапаров"], "PERSON"),             # full name
+    ("Айгерім Сейітованың өтініші қаралды.", ["Айгерім Сейітованың"], "PERSON"),       # genitive suffix
+    ("Нұрсұлтан Назарбаевтың сөзі.", ["Нұрсұлтан Назарбаевтың"], "PERSON"),
+    ("Шартқа Е. Қ. Сапаров қол қойды.", ["Е. Қ. Сапаров"], "PERSON"),                  # initials (with rules)
+    ("Иван Петров пен Анна Смирнова Алматыда тұрады.", ["Иван Петров", "Анна Смирнова"], "PERSON"),
+    ("Мен John Smith-пен кездестім.", ["John Smith"], "PERSON"),                       # Latin name in Kazakh
+    ("«Қазақтелеком» АҚ директоры Бауыржан Омаров", ["«Қазақтелеком» АҚ"], "ORGANIZATION"),  # rules keep legal forms
+])
+def test_pinned_model_hides_kazakh_names_and_organizations(detector, text, values, entity):
+    """Functional regression of the pinned model (E2), not quality evidence."""
+    segment = Segment("opaque-ner", text)
+    findings = detector.detect(segment)
+    for value in values:
+        start = text.index(value)
+        assert any(f.start <= start and start + len(value) <= f.end and f.entity_type == entity
+                   for f in findings), value
+
+
+def test_pinned_model_leaves_a_place_name_alone(detector):
+    findings = detector.detect(Segment("opaque-ner", "Ол Астана қаласында тұрады."))
+    assert not [f for f in findings if f.entity_type in {"PERSON", "ORGANIZATION"}]

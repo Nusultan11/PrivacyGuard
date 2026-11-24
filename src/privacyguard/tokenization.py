@@ -204,7 +204,9 @@ def _rebuild_document(projection_id: str, data: list) -> SanitizedDocument:
     format, extraction, profile, policy, elements = data
     # These versions share the stored wire format. The Security Gate still
     # requires the active policy before issuing or consuming a permit.
-    if extraction != EXTRACTION_VERSION or policy not in ("stage3.v1", "detection.v2", "detection.v3", "detection.v4", POLICY_VERSION):
+    if extraction != EXTRACTION_VERSION or policy not in (
+        "stage3.v1", "detection.v2", "detection.v3", "detection.v4", "detection.v5", POLICY_VERSION,
+    ):
         raise ValueError
     sanitized = []
     for (path, bbox, source_range, fragments, hidden), kind, nodes in elements:

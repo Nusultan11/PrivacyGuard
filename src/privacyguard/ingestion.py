@@ -80,6 +80,25 @@ class DocumentAnalysis:
     profile: Profile | None = field(default=None, init=False)
 
 
+_CHUNK_ELEMENTS = 256
+_CHUNK_CHARACTERS = 500_000
+
+
+def _chunks(elements):
+    """Consecutive element groups for batched model inference with bounded memory."""
+    chunk: list = []
+    size = 0
+    for element in elements:
+        length = len(element.segment.text)
+        if chunk and (len(chunk) >= _CHUNK_ELEMENTS or size + length > _CHUNK_CHARACTERS):
+            yield chunk
+            chunk, size = [], 0
+        chunk.append(element)
+        size += length
+    if chunk:
+        yield chunk
+
+
 def analyze_document(
     document: DocumentIR, *, access_granted: bool = False,
     profile: Profile | str = Profile.STRICT, language: str = "mixed",
@@ -116,13 +135,18 @@ def analyze_document(
         category_rules=category_rules, required_categories=required_categories, required_rules=required_rules,
     )
     planned = []
-    for element in document.elements:
-        if checkpoint is not None:
-            checkpoint()
-        path = element.locator.path
-        decision = policy.evaluate(element.segment, profile=profile, context=context, language=language,
-                                   detection_context=fields.get(path))
-        planned.append((path, decision))
+    try:
+        for chunk in _chunks(document.elements):
+            policy.prefetch(tuple(element.segment for element in chunk))
+            for element in chunk:
+                if checkpoint is not None:
+                    checkpoint()
+                path = element.locator.path
+                decision = policy.evaluate(element.segment, profile=profile, context=context, language=language,
+                                           detection_context=fields.get(path))
+                planned.append((path, decision))
+    finally:
+        policy.release()
     decisions = tuple(planned)
     if not complete:
         # An element-level block (detection timeout, failed recognizer) must stay visible:

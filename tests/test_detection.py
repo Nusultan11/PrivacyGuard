@@ -8,13 +8,14 @@ import spacy.cli
 from presidio_analyzer import RecognizerResult
 from presidio_analyzer.nlp_engine import NoOpNlpEngine
 
+from privacyguard import detection_ner
 from privacyguard.detection import DetectionError, Detector, Rule, Validation, _RuleRecognizer
 from privacyguard.segments import Segment
 
 
 @pytest.fixture(scope="module")
 def detector() -> Detector:
-    return Detector()
+    return Detector(ner_model=None)  # rule behaviour; the model is covered in test_ner.py
 
 
 @pytest.mark.parametrize(
@@ -131,8 +132,8 @@ def test_prose_without_field_labels(detector, language, text, entity, value):
 
 def test_custom_rules_still_scan_the_source(detector):
     rule = Rule("custom.source", "OTHER", "ＡＢＣ", 1)
-    assert not Detector(extra_rules=(rule,)).detect(Segment("synthetic", "ABC"))
-    finding, = Detector(extra_rules=(rule,)).detect(Segment("synthetic", "ＡＢＣ"))
+    assert not Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("synthetic", "ABC"))
+    finding, = Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("synthetic", "ＡＢＣ"))
     assert finding.rule_id == rule.rule_id
 
 
@@ -173,7 +174,7 @@ def test_mixed_mode_runs_language_specific_rules_once():
         Rule("ru.field", "RU_FIELD", "Секрет", 0.7, languages=("ru",)),
         Rule("en.field", "EN_FIELD", "Private", 0.7, languages=("en",)),
     )
-    detector = Detector(extra_rules=rules)
+    detector = Detector(ner_model=None, extra_rules=rules)
     segment = Segment("opaque-1", "Құпия Секрет Private a@example.test")
     mixed = detector.detect(segment)
     assert [finding.entity_type for finding in mixed] == [
@@ -192,12 +193,12 @@ def test_overlap_chain_preserves_union_and_adjacent_span():
         Rule("adjacent", "CUSTOM", "hi", 0.9),
     )
     segment = Segment("opaque-1", "abcdefghi")
-    detector = Detector(extra_rules=rules)
+    detector = Detector(ner_model=None, extra_rules=rules)
     joined, adjacent = detector.detect(segment)
     assert (joined.start, joined.end, joined.requires_mask) == (0, 7, True)
     assert [e.rule_id for e in joined.evidence] == ["second", "first", "third"]
     assert (adjacent.start, adjacent.end, adjacent.requires_mask) == (7, 9, False)
-    assert Detector(extra_rules=rules[::-1]).detect(segment) == (joined, adjacent)
+    assert Detector(ner_model=None, extra_rules=rules[::-1]).detect(segment) == (joined, adjacent)
     assert all(detector.detect(segment) == (joined, adjacent) for _ in range(5))
 
 
@@ -210,7 +211,7 @@ def test_containment_and_ties_rank_by_priority_validation_length_and_rule_id():
         Rule("invalid", "CUSTOM", "abcdef", 0.8, priority=5, checksum=lambda _: False),
         Rule("lower", "CUSTOM", "abcdef", 1, priority=4, checksum=lambda _: True),
     )
-    finding, = Detector(extra_rules=rules).detect(Segment("opaque-1", "abcdef"))
+    finding, = Detector(ner_model=None, extra_rules=rules).detect(Segment("opaque-1", "abcdef"))
     assert (finding.start, finding.end, finding.requires_mask) == (0, 6, False)
     assert [e.rule_id for e in finding.evidence] == [
         "outer", "z.outer", "nested", "format", "invalid", "lower"
@@ -223,14 +224,14 @@ def test_required_mask_for_higher_ranked_inner_or_incompatible_category(other_ty
         Rule("outer", "CUSTOM", "abcdef", 0.8),
         Rule("inner", other_type, "bcd", 0.8, priority=2),
     )
-    finding, = Detector(extra_rules=rules).detect(Segment("opaque-1", "abcdef"))
+    finding, = Detector(ner_model=None, extra_rules=rules).detect(Segment("opaque-1", "abcdef"))
     assert (finding.start, finding.end, finding.rule_id, finding.requires_mask) == (0, 6, "inner", True)
     assert (finding.evidence[0].start, finding.evidence[0].end) == (1, 4)
 
 
 def test_exact_cross_category_conflict_requires_mask():
     rule = Rule("other", "OTHER", "user@example.test", 0.8)
-    finding, = Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "user@example.test"))
+    finding, = Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("opaque-1", "user@example.test"))
     assert finding.requires_mask
     assert {e.entity_type for e in finding.evidence} == {"EMAIL_ADDRESS", "OTHER"}
 
@@ -290,7 +291,7 @@ def test_spaced_candidate_does_not_extend_confirmed_mail_into_prose(detector):
 
 def test_same_rule_overlap_preserves_tail():
     rule = Rule("custom", "CUSTOM", "aba", 0.7)
-    finding, = Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "ababa"))
+    finding, = Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("opaque-1", "ababa"))
     assert (finding.start, finding.end, finding.requires_mask) == (0, 5, True)
     assert [(item.start, item.end) for item in finding.evidence] == [(0, 3), (2, 5)]
 
@@ -315,7 +316,7 @@ def test_same_rule_overlap_preserves_tail():
 )
 def test_invalid_configuration(extra_rules):
     with pytest.raises(DetectionError, match="^DETECTION_CONFIG_INVALID$") as failure:
-        Detector(extra_rules=extra_rules)
+        Detector(ner_model=None, extra_rules=extra_rules)
     assert failure.value.__context__ is None
 
 
@@ -333,7 +334,7 @@ def test_unsupported_parameters_fail_before_empty_shortcut(detector):
 def test_invalid_bounds_from_rules_fail_scan(pattern):
     rule = Rule("custom", "CUSTOM", pattern, 0.7)
     with pytest.raises(DetectionError, match="^COVERAGE_INCOMPLETE$"):
-        Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "a"))
+        Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("opaque-1", "a"))
 
 
 @pytest.mark.parametrize(
@@ -349,7 +350,7 @@ def test_failure_discards_other_matches_and_sanitizes_exception(exception, code,
     rule = Rule("custom", "CUSTOM", r"private@example\.test", 0.8, checksum=fail)
     with caplog.at_level(logging.DEBUG):
         with pytest.raises(DetectionError, match=f"^{code}$") as failure:
-            Detector(extra_rules=(rule,)).detect(Segment("opaque-1", text))
+            Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("opaque-1", text))
     assert failure.value.code == code
     assert failure.value.__context__ is None
     assert text not in "".join(traceback.format_exception(failure.value))
@@ -369,7 +370,7 @@ def test_recognizer_invalid_span_is_rejected(monkeypatch, detector):
 def test_regex_timeout_is_fail_closed():
     rule = Rule("custom", "CUSTOM", r"(?:a+)+b", 0.7)
     with pytest.raises(DetectionError, match="^DETECTION_TIMEOUT$"):
-        Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "a" * 50_000))
+        Detector(ner_model=None, extra_rules=(rule,)).detect(Segment("opaque-1", "a" * 50_000))
 
 
 def test_presidio_recognizer_timeout_blocks_instead_of_dropping(monkeypatch):
@@ -379,7 +380,7 @@ def test_presidio_recognizer_timeout_blocks_instead_of_dropping(monkeypatch):
     from privacyguard import detection
 
     text = "4111 1111 1111 1111; " * 10_000
-    card = next(step.recognizer for step in Detector()._plans["mixed"]
+    card = next(step.recognizer for step in Detector(ner_model=None)._plans["mixed"]
                 if step.recognizer.name == "presidio.credit_card.v1")
     full = card.analyze(text, ["CREDIT_CARD"])
     assert len(full) == 10_000
@@ -390,7 +391,7 @@ def test_presidio_recognizer_timeout_blocks_instead_of_dropping(monkeypatch):
     with pytest.raises(TimeoutError):
         card.analyze(text, ["CREDIT_CARD"])
     with pytest.raises(DetectionError, match="^DETECTION_TIMEOUT$"):
-        Detector().detect(Segment("opaque-1", text))
+        Detector(ner_model=None).detect(Segment("opaque-1", text))
 
 
 def test_presidio_loggers_cannot_print_values():
@@ -399,18 +400,20 @@ def test_presidio_loggers_cannot_print_values():
     assert logging.getLogger("presidio-anonymizer").disabled
 
 
-def test_local_noop_run_without_model_loading_or_network(monkeypatch, caplog):
+def test_local_run_without_network_or_model_download(monkeypatch, caplog):
     attempts = []
 
     def forbidden(*args, **kwargs):
         attempts.append(True)
-        raise AssertionError("unexpected network or NLP model call")
+        raise AssertionError("unexpected network call or model download")
 
     monkeypatch.setattr(socket.socket, "connect", forbidden)
     monkeypatch.setattr(socket.socket, "connect_ex", forbidden)
     monkeypatch.setattr(socket, "getaddrinfo", forbidden)
-    monkeypatch.setattr(spacy, "load", forbidden)
     monkeypatch.setattr(spacy.cli, "download", forbidden)
+    # The packaged recognizer is loaded from the program folder after its hash check;
+    # the rule pass itself keeps Presidio's NoOpNlpEngine.
+    monkeypatch.setattr(detection_ner, "_PACKAGED", None)
     source = "private@example.test"
     segment = Segment("opaque-test", source)
     with caplog.at_level(logging.DEBUG):

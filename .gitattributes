@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 *.ico binary
+# Model files are hashed byte for byte (detection_ner.MODEL_SHA256): never convert them.
+src/privacyguard/models/** binary

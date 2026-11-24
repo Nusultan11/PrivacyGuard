@@ -33,7 +33,7 @@ Recognition quality MUST be measured only on datasets in `evaluation/datasets.js
 Synthetic, template, or generated data MUST NOT be used for training, tuning, calibration, model selection, threshold setting, or recognition quality evidence. Allowed only for E2 tests and E4 load benchmarks.
 
 ### QR-03 Dataset roles and test discipline
-Admitted sets have role `held_out` or `reported_before`. Rules, thresholds, and models MUST NOT be tuned on a test split. Training requires a separate admitted training split with leakage checks.
+Admitted test sets have role `held_out` or `reported_before`; only they produce quality evidence. Admitted learning sets have role `training` (model weights) or `development` (early stopping, candidate and checkpoint selection); they meet `QR-01` like test sets and never produce quality evidence. A corpus without its own split MAY be divided deterministically by text hash (`development_share` in the register). Rules, thresholds, and models MUST NOT be tuned on a test split. Training samples that share any 8-word shingle with a test split or repository text MUST be excluded and counted (`evaluation/train_ner.py`).
 
 ### QR-04 Leakage control and privacy
 Samples sharing any 8-word shingle with repository text MUST be excluded and counted. Dataset caches MUST live outside the repository; reports contain aggregate counts only, never dataset text or real personal identifiers.

@@ -1,5 +1,5 @@
 {
-  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. PrivacyGuard does not train models on these sets; they are held-out test splits.",
+  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. Roles (QR-03): held_out and reported_before are test splits and the only quality evidence; training and development splits train and select the local recognizer (evaluation/train_ner.py) and are never reported as quality. Training samples sharing an 8-word shingle with any test split or repository text are excluded. Auxiliary labels (LOCATION) are used only during training so that the model learns to tell places from names and organizations; the shipped recognizer ignores them.",
   "datasets": [
     {
       "id": "tab-echr-test",
@@ -13,7 +13,10 @@
       "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
       "format": "tab",
       "role": "held_out",
-      "labels": {"PERSON": "PERSON", "ORG": "ORGANIZATION"}
+      "labels": {
+        "PERSON": "PERSON",
+        "ORG": "ORGANIZATION"
+      }
     },
     {
       "id": "uner-en-ewt-test",
@@ -27,7 +30,10 @@
       "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
       "format": "uner",
       "role": "held_out",
-      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"}
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      }
     },
     {
       "id": "uner-ru-pud-test",
@@ -41,7 +47,10 @@
       "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
       "format": "uner",
       "role": "held_out",
-      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"}
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      }
     },
     {
       "id": "kaznerd-test",
@@ -55,17 +64,186 @@
       "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
       "format": "kaznerd",
       "role": "reported_before",
-      "labels": {"PERSON": "PERSON", "ORGANISATION": "ORGANIZATION"}
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      }
+    },
+    {
+      "id": "kaznerd-train",
+      "name": "KazNERD, training split",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh television news transcripts, manually annotated with 25 entity classes (Yeshpanov et al., 2022). Same release as kaznerd-test.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/IS2AI/KazNERD/blob/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/LICENSE",
+      "url": "https://raw.githubusercontent.com/IS2AI/KazNERD/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/KazNERD/IOB2_train.txt",
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "format": "kaznerd",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "GPE": "LOCATION",
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "kaznerd-valid",
+      "name": "KazNERD, validation split",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh television news transcripts, manually annotated (Yeshpanov et al., 2022). Same release as kaznerd-test.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/IS2AI/KazNERD/blob/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/LICENSE",
+      "url": "https://raw.githubusercontent.com/IS2AI/KazNERD/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/KazNERD/IOB2_valid.txt",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "format": "kaznerd",
+      "role": "development",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "GPE": "LOCATION",
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "tab-echr-train",
+      "name": "Text Anonymization Benchmark (TAB), training split",
+      "language": "en",
+      "real": true,
+      "provenance": "Judgments of the European Court of Human Rights, manually annotated for personal identifiers (Pilán et al., 2022). Same release as tab-echr-test.",
+      "licence": "MIT",
+      "licence_url": "https://github.com/NorskRegnesentral/text-anonymization-benchmark/blob/558e09e26d6b36f5f78440074e6a233946d98bd9/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/NorskRegnesentral/text-anonymization-benchmark/558e09e26d6b36f5f78440074e6a233946d98bd9/echr_train.json",
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+      "format": "tab",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      }
+    },
+    {
+      "id": "tab-echr-dev",
+      "name": "Text Anonymization Benchmark (TAB), development split",
+      "language": "en",
+      "real": true,
+      "provenance": "Judgments of the European Court of Human Rights, manually annotated (Pilán et al., 2022). Same release as tab-echr-test.",
+      "licence": "MIT",
+      "licence_url": "https://github.com/NorskRegnesentral/text-anonymization-benchmark/blob/558e09e26d6b36f5f78440074e6a233946d98bd9/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/NorskRegnesentral/text-anonymization-benchmark/558e09e26d6b36f5f78440074e6a233946d98bd9/echr_dev.json",
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "format": "tab",
+      "role": "development",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      }
+    },
+    {
+      "id": "factrueval-2016",
+      "name": "FactRuEval-2016, devset and testset (all published documents)",
+      "language": "ru",
+      "real": true,
+      "provenance": "Russian news and analytical articles, manually annotated with spans, objects and coreference by the Dialogue Evaluation organizers (Starostin et al., 2016). Documents are split deterministically: SHA-256 of the text, first 8 hex digits mod 100 < 15 is development, the rest training.",
+      "licence": "MIT",
+      "licence_url": "https://github.com/dialogue-evaluation/factRuEval-2016/blob/dfe96237fce79fde13b2021d1938587e4ea3042e/LICENSE",
+      "url": "https://codeload.github.com/dialogue-evaluation/factRuEval-2016/zip/dfe96237fce79fde13b2021d1938587e4ea3042e",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "format": "factrueval",
+      "role": "training",
+      "development_share": 15,
+      "labels": {
+        "Person": "PERSON",
+        "Org": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "Location": "LOCATION",
+        "LocOrg": "LOCATION"
+      }
+    },
+    {
+      "id": "uner-en-ewt-dev",
+      "name": "Universal NER, English Web Treebank, development split",
+      "language": "en",
+      "real": true,
+      "provenance": "Web text from UD English-EWT, gold NER annotation by Universal NER (Mayhew et al., 2024). Development role only: checkpoint and candidate selection, never model training data (share-alike licence).",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/UniversalNER/UNER_English-EWT/blob/8ed072de2fd24022cc62458997fe96a8fe191ea4/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalNER/UNER_English-EWT/8ed072de2fd24022cc62458997fe96a8fe191ea4/en_ewt-ud-dev.iob2",
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "format": "uner",
+      "role": "development",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      }
+    },
+    {
+      "id": "btc-twitter",
+      "name": "Broad Twitter Corpus, sections A, B, E, F, G, H (CoNLL)",
+      "language": "en",
+      "real": true,
+      "provenance": "English tweets stratified by time, place and social use, annotated for persons, organizations and locations by experts (A, B) or crowd workers with expert adjudication (E-H) (Derczynski et al., 2016). Split deterministically by text hash like factrueval-2016.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/GateNLP/broad_twitter_corpus/blob/0c45ef7b1924a6b8115bceab388781590b1b553a/LICENSE",
+      "url": "https://codeload.github.com/GateNLP/broad_twitter_corpus/zip/0c45ef7b1924a6b8115bceab388781590b1b553a",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "format": "conll_archive",
+      "role": "training",
+      "development_share": 15,
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      }
     }
   ],
   "excluded": [
-    {"id": "hivetrace/pii-bench", "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."},
-    {"id": "alrosait/pii-synthetic-ru", "reason": "Synthetic by construction."},
-    {"id": "A10Networks/RedactionBench", "reason": "The part used in stage 13 is synthetic."},
-    {"id": "redmadrobot-rnd/pii_benchmark", "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."},
-    {"id": "TonicAI/Privacy-Bench", "reason": "Persona documents are generated; excluded from evidence."},
-    {"id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv", "reason": "Written by the project authors (template text); kept as regression fixtures only."},
-    {"id": "nerel-ds/NEREL", "reason": "Real Russian news, but the repository publishes no licence; not used until the licence is confirmed."}
+    {
+      "id": "hivetrace/pii-bench",
+      "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."
+    },
+    {
+      "id": "alrosait/pii-synthetic-ru",
+      "reason": "Synthetic by construction."
+    },
+    {
+      "id": "A10Networks/RedactionBench",
+      "reason": "The part used in stage 13 is synthetic."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_benchmark",
+      "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."
+    },
+    {
+      "id": "TonicAI/Privacy-Bench",
+      "reason": "Persona documents are generated; excluded from evidence."
+    },
+    {
+      "id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv",
+      "reason": "Written by the project authors (template text); kept as regression fixtures only."
+    },
+    {
+      "id": "nerel-ds/NEREL",
+      "reason": "Real Russian news, but the repository publishes no licence; not used until the licence is confirmed."
+    }
   ],
   "not_evaluated": [
     "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",

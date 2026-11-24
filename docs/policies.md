@@ -1,6 +1,6 @@
 # PrivacyGuard Protection Policy
 
-Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v5`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, and `categories.py`).
+Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v6`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, and `categories.py`).
 
 ## PR-01 Actions and precedence
 Spans receive one action: `ALLOW` (readable), `TOKENIZE` (reversible reference), `MASK` (irreversible label/removal), or `BLOCK` (operation stops). Strictest wins: `BLOCK` > `MASK` > `TOKENIZE` > `ALLOW`. Rule order MUST NOT affect results. Document decision is the strictest element decision.
@@ -38,7 +38,7 @@ Regex timeout, missing/failing recognizer, or unrun required category/rule MUST 
 Review MUST NOT keep these categories readable: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`, plus any unknown category (`locked=True` in `categories.py`).
 
 ## PR-10 Policy versions
-Current detection policy is `detection.v5`. Decision behavior changes MUST increment the version. Older versions (`stage3.v1`, `detection.v2`–`detection.v4`) remain valid for authorized local restoration only.
+Current detection policy is `detection.v6` (adds the name/organization model, D-12). Decision behavior changes MUST increment the version. Older versions (`stage3.v1`, `detection.v2`–`detection.v5`) remain valid for authorized local restoration only.
 
 ## PR-11 Column header suggestions
-The application MAY suggest whole cells under recognized first-row table headers (e.g. «ФИО», «Телефон», «ИИН»). Untrusted headers never alter policy directly; suggestions take effect only through human review.
+The application MAY suggest whole cells under recognized first-row table headers (e.g. «ФИО», «Телефон», «ИИН»). Untrusted headers never alter policy directly; suggestions take effect only through human review. A cell whose findings are all parts of it in the header's own unlocked category (for example only a surname) is still suggested whole; a confirmed suggestion replaces those findings with the whole cell, and a kept suggestion leaves them in force.

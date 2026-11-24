@@ -1,0 +1,105 @@
+{
+  "scenario": "Workspace.analyze -> preview (first page) -> protect(reversible) -> restore, one CSV document, AppContainer worker",
+  "data": "Synthetic performance fixtures generated in memory (not quality evidence): 28 000 rows x 4 columns, 112 004 cells. 'ru': surname 'Тестов' (no Kazakh letter, the name model does not run); 'kk': surname 'Сейітова' (the name model reads every name cell)",
+  "version": "1.2.0",
+  "command": "PRIVACYGUARD_RUNTIME=<test install>\runtime; PYTHONPATH=<checkout>\\src python evaluation/load_app.py [--kazakh] (baseline and change alternated, two runs each per fixture)",
+  "runtime": "AppContainer worker from installer/install.ps1 1.2.0; trusted side from each checkout",
+  "baseline": {
+    "commit": "6ee204e (1.1.1)",
+    "ru": {
+      "analyze_seconds": [
+        33.38,
+        33.03
+      ],
+      "protect_seconds": [
+        22.35,
+        22.09
+      ],
+      "restore_seconds": [
+        16.71,
+        16.45
+      ],
+      "items": 57000,
+      "preview_page_seconds": 0.58,
+      "preview_json_kb": 312,
+      "restored_equal": true,
+      "rss_mb": 981,
+      "bytes": 2180824
+    },
+    "kk": {
+      "analyze_seconds": [
+        32.89,
+        32.83
+      ],
+      "protect_seconds": [
+        21.71,
+        21.75
+      ],
+      "restore_seconds": [
+        16.37,
+        16.27
+      ],
+      "items": 57000,
+      "preview_page_seconds": 0.58,
+      "preview_json_kb": 314,
+      "restored_equal": true,
+      "rss_mb": 983,
+      "bytes": 2292824
+    }
+  },
+  "measured": {
+    "ru": {
+      "analyze_seconds": [
+        34.5,
+        33.99
+      ],
+      "protect_seconds": [
+        22.58,
+        25.1
+      ],
+      "restore_seconds": [
+        16.29,
+        16.32
+      ],
+      "items": 57000,
+      "preview_page_seconds": 0.07,
+      "preview_json_kb": 312,
+      "restored_equal": true,
+      "rss_mb": 993,
+      "bytes": 2180824
+    },
+    "kk": {
+      "analyze_seconds": [
+        46.11,
+        46.03
+      ],
+      "protect_seconds": [
+        22.38,
+        22.83
+      ],
+      "restore_seconds": [
+        16.16,
+        17.39
+      ],
+      "items": 57001,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 321,
+      "restored_equal": true,
+      "rss_mb": 1044,
+      "bytes": 2292824
+    }
+  },
+  "model": {
+    "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+    "size_mb": 9.3,
+    "verify_and_load_seconds": 0.12,
+    "rss_increase_mb": 12,
+    "single_vs_batch_ms_per_short_cell": [
+      1.55,
+      0.29
+    ],
+    "batch_identity": "identical entities for 19,252 texts (development corpus plus 3,000 cells)"
+  },
+  "change": "Name model (D-12) on Kazakh text with batched inference per document part (256 elements / 500,000 characters). Before batching the 'kk' fixture took 105.7-131.3 s to analyze (measured hotspot); batching reduced it to 46 s. Column suggestions also cover cells the model found only in part (items 57 000 -> 57 001: the model adds one surname item, column suggestions stay). Restored files are byte-equal in all runs.",
+  "host": "Windows 11 build 26300, 16 logical CPUs, 16 GB RAM, shared workstation; 3.12.3"
+}

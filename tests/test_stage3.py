@@ -11,7 +11,7 @@ from privacyguard.segments import Segment
 
 @pytest.fixture(scope="module")
 def detector():
-    return Detector()
+    return Detector(ner_model=None)  # rule behaviour; the model is covered in test_ner.py
 
 
 @pytest.mark.parametrize(("text", "entity", "validation"), [
@@ -152,7 +152,7 @@ def test_policy_masks_unconfirmed_value_instead_of_tokenizing(detector):
 
 
 def test_coverage_is_checked_on_empty_input_and_after_missing_recognizer(monkeypatch):
-    detector = Detector()
+    detector = Detector(ner_model=None)
     engine = PolicyEngine(detector)
     empty = Segment("id", "")
     assert "email.format.v1" in detector.scan(empty).rules_run
@@ -179,7 +179,7 @@ def test_policy_blocks_on_failed_validator_and_sanitizes_configuration(caplog):
     def fail(value):
         raise RuntimeError(value)
 
-    engine = PolicyEngine(Detector(extra_rules=(Rule("test.error", "ERROR", ".+", 0.7, validator=fail),)))
+    engine = PolicyEngine(Detector(ner_model=None, extra_rules=(Rule("test.error", "ERROR", ".+", 0.7, validator=fail),)))
     source = "private marker"
     segment = Segment("id", source)
     error = engine.evaluate(segment, context=_LOCAL)

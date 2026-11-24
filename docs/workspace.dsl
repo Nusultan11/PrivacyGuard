@@ -5,10 +5,15 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
 
         privacyguard = softwareSystem "PrivacyGuard" "Local Windows desktop application and Python library for document privacy protection." {
             window = container "Application Window" "Local web application UI (HTML/CSS/JS) in a Microsoft Edge app window or the default browser: paged review, before/after comparison, restore, history (Russian UI, no external resources)." "HTML/JS"
-            core = container "Trusted Core Process" "Loopback window server, Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12"
+            core = container "Trusted Core Process" "Loopback window server, Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
+                registry = component "Detection Registry" "Presidio RecognizerRegistry: PrivacyGuard rules, Presidio checksum recognizers, fail-closed 2 s pattern pass." "presidio-analyzer"
+                nerModel = component "Name Model" "SHA-256 pinned spaCy pipeline in the program folder, run by Presidio SpacyNlpEngine and SpacyRecognizer for personal names in Kazakh text only; trained on admitted real data (QR-07)." "spaCy 3.8"
+                policy = component "Policy and Review" "detection.v6 decisions, overlap merging, human review." "Python"
+                anonymizer = component "Anonymizer" "Presidio AnonymizerEngine renders labels; Vault tokenization and restoration." "presidio-anonymizer"
+            }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer with no network or user-file access." "Windows AppContainer / Linux Docker"
             localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
-            tools = container "Maintainer Tools" "Test suite, real-data evaluation, load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
+            tools = container "Maintainer Tools" "Test suite, real-data evaluation, recognizer training (evaluation/train_ner.py), load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
         }
 
         cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
@@ -19,6 +24,10 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         core -> worker "Extracts or writes one document per worker" "Anonymous pipes / stdio"
         core -> localStore "Reads/writes the Vault, history, and DPAPI keys" "Local filesystem"
         tools -> core "Exercises Workspace, detection, and Vault" "Python API"
+        tools -> nerModel "Trains, packages and pins the model from admitted training splits" "spaCy train + SHA-256"
+        registry -> nerModel "Runs the verified model for PERSON in document-part batches" "Presidio NlpArtifacts"
+        policy -> registry "Scans each segment; any failure blocks it" "Python"
+        anonymizer -> policy "Renders reviewed decisions" "Python"
         tools -> cloudStorage "Atomically stores datasets, reports, and source archives (opt-in)" "Atomic file I/O + SHA-256"
     }
 
@@ -31,7 +40,10 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             include *
             autoLayout
         }
-        theme default
+        component core "Detection" {
+            include *
+            autoLayout
+        }
     }
 
     configuration {

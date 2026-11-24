@@ -12,7 +12,7 @@ from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v5"
+POLICY_VERSION = "detection.v6"
 REVIEW_PREFIX = "review."
 
 
@@ -140,6 +140,15 @@ class PolicyEngine:
 
     def __init__(self, detector: Detector | None = None) -> None:
         self._detector = detector if detector is not None else Detector()
+
+    def prefetch(self, segments) -> None:
+        """Let the detector batch the statistical model over the next segments; results are unchanged."""
+        if isinstance(self._detector, Detector):
+            self._detector.prefetch(segments)
+
+    def release(self) -> None:
+        if isinstance(self._detector, Detector):
+            self._detector.release()
 
     def evaluate(
         self, segment: Segment, *, profile: Profile | str = Profile.STRICT,

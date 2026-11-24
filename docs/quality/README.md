@@ -1,77 +1,103 @@
-# PrivacyGuard 1.0 Quality Report
+# PrivacyGuard Quality Report
 
-Type: evidence. This report records the recognition quality and load measurements of version 1.0.0. The rules that govern it are in [QUALITY.md](../QUALITY.md). Raw results: [real-data.json](real-data.json), [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
+Type: evidence. Records the recognition quality and load measurements of the current version (1.2.0) against version 1.1.1. The rules that govern it are in [QUALITY.md](../QUALITY.md). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
+
+Raw results (machine-readable, aggregate counts only):
+- 1.2.0 test sets: [real-data-1.2.0.json](real-data-1.2.0.json) (each set in its own language mode), [real-data-1.2.0-mixed.json](real-data-1.2.0-mixed.json) (mixed mode, as the application runs); 1.1.1 rules on the same samples: [real-data-1.2.0-baseline-rules.json](real-data-1.2.0-baseline-rules.json), [real-data-1.2.0-baseline-rules-mixed.json](real-data-1.2.0-baseline-rules-mixed.json); paired bootstrap: [real-data-1.2.0-bootstrap.json](real-data-1.2.0-bootstrap.json).
+- Rejected configurations on test sets: [real-data-1.2.0-person-org.json](real-data-1.2.0-person-org.json), [real-data-1.2.0-person-org-mixed.json](real-data-1.2.0-person-org-mixed.json) (model also for organizations), [real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json) (model on all text, names and organizations).
+- Model training and selection on development data: [ner-selection-1.2.0.json](ner-selection-1.2.0.json).
+- Earlier versions (rules only): [real-data.json](real-data.json); load: [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json), [app-large-csv-1.2.0.json](app-large-csv-1.2.0.json).
 
 ## 1. Summary
 
 | Area | Status |
 | --- | --- |
-| `PERSON`, `ORGANIZATION` in free text (real data, 4 datasets) | Measured. Precision 87–100 % where predictions suffice; recall 0–21.8 %. Most names and organizations in narrative text are missed |
-| Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`) | `NOT_EVALUATED`: no admissible real dataset |
-| `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset |
+| `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)). In-domain: KazNERD test shares its source with the training split |
+| `ORGANIZATION` in Kazakh text | Unchanged (rules: F1 13.3 %). The model's organization part reached F1 81.1 % but lowered precision by 5.9 points and was rejected (`QR-07` `FAIL`) |
+| `PERSON`, `ORGANIZATION` in Russian and English text (UNER PUD, UNER EWT, TAB) | Unchanged from 1.1.1 (rules only): recall 0–9.6 %. The model fails `QR-07` there and does not run on such text |
+| Name model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
+| Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`), `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset. Rule findings are byte-identical to 1.1.1 (section 2) |
 | External profile threshold ([`QR-06`](../QUALITY.md#qr-06-external-profile-qualification)) | `NOT_EVALUATED`; the cloud profile stays `BLOCK` |
-| NLP model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)) | Needed by the measurements; not added (section 5) |
-| Load, 100,000 CSV records in the AppContainer worker | 88.6 s, 0 rejected, 0 unprocessed |
 
 ## 2. Method
 
-- Datasets: only entries of the register with `"real": true`, a licence, a pinned URL, and SHA-256. Only test splits are used. No model is trained.
-- Rules were not changed while these numbers were produced.
-- Match rule: *overlap* (`QR-05`). A gold mention is found when any prediction of the same category overlaps it; a prediction is correct when it overlaps any gold mention of the same category.
-- Fully hidden: share of gold mentions that lie completely inside any finding, that is, actually hidden in the protected document.
-- Leakage control: samples that share any 8-word shingle with repository text are excluded. Excluded: 0.
-- The report contains counts only, no dataset text.
-- Metadata recorded in `real-data.json`: package 1.0.0, policy `detection.v5`, rule inventory SHA-256 `3c081144ff86c033bf75a2383dadef26ddfc0dce8cd84235bf358f40c6eb5b4e`, Git commit `845d54a` with uncommitted source changes (`src_modified: true`; the changes were committed as `c910edc`), Python 3.12.3, Windows 11 build 26300.
+- Test sets: register roles `held_out` and `reported_before` (`QR-01`). The configuration was fixed on development data before the first test measurement.
+- Learning sets: roles `training` (model weights) and `development` (early stopping, candidate selection), admitted under the same conditions (`QR-03`). FactRuEval-2016 and the Broad Twitter Corpus have no published split; they are divided by text hash (15 % development).
+- Leakage control (`QR-04`): learning samples (sentences, tweets, lines of long documents) sharing an 8-word shingle with a test split or repository text were excluded from training and counted (413 KazNERD, 6,567 TAB — mostly court boilerplate; 40 + 894 + 6 development). Short sentences escape shingles: the first test run found 306 KazNERD training sentences (276 name/organization mentions) equal, after normalization, to KazNERD test sentences. Since then every test sample equal to a training or development sample is excluded from scoring and counted (353 KazNERD, 134 UNER EWT), for both systems. All numbers below use these samples.
+- Match rule: *overlap* (`QR-05`): a gold mention is found when a prediction of the same category overlaps it; a prediction is correct when it overlaps a gold mention of the same category. *Exact* F1 is in the JSON. *Fully hidden*: share of gold mentions lying completely inside a finding of any category (the privacy measure).
+- Baseline: 1.1.1 rules on the same samples. `evaluation/detection_snapshot.py --rules-only` on the current code and on the 1.1.1 code over the same corpus (19,932 scans) gave byte-identical output (SHA-256 `b0ee5803…`): the rules did not change.
+- Reproducibility metadata (`QR-11`) is in each JSON: package 1.2.0, policy `detection.v6`, rule inventory SHA-256, model SHA-256 `1c8d71e5…`, Git commit with `src_modified: true` (the measured source is committed together with this report), Python 3.12.3, Windows 11 build 26300.
 
-Reproduce:
+Reproduce (training needs about 3.5 hours on one CPU core; see [api.md](../developer/api.md#nameorganization-model-detection_nerpy-d-12)):
 
 ```powershell
-python evaluation/real_data.py
+python evaluation/train_ner.py prepare --work <folder outside the repository>
+python evaluation/train_ner.py train --work <folder>
+python evaluation/train_ner.py package --work <folder>
+python evaluation/real_data.py --output docs/quality/real-data-1.2.0.json
+python evaluation/real_data.py --language-mode mixed --output docs/quality/real-data-1.2.0-mixed.json
+python evaluation/real_data.py --ner none --output docs/quality/real-data-1.2.0-baseline-rules.json
 ```
-
-The script downloads each dataset at its pinned commit, verifies SHA-256, refuses any entry without `real` and a licence, and caches files outside the repository.
 
 ## 3. Datasets
 
-| Dataset | Language | Provenance | Licence | Role | Size |
+| Dataset | Language | Provenance | Licence | Role | Size used |
 | --- | --- | --- | --- | --- | --- |
-| TAB, test | en | European Court of Human Rights judgments, manual annotation of personal identifiers | MIT | `held_out` | 127 documents, 648 thousand characters |
-| Universal NER EWT, test | en | Web text: e-mails, reviews, forums | CC BY-SA 4.0 | `held_out` | 2,077 sentences |
-| Universal NER PUD, test | ru | News and Wikipedia | CC BY-SA 3.0 | `held_out` | 1,000 sentences |
-| KazNERD, test | kk | Kazakh television news transcripts | CC BY 4.0 | `reported_before` (external control in stage 9) | 11,307 sentences |
+| TAB test / train / dev | en | European Court of Human Rights judgments, manual annotation | MIT | `held_out` / `training` / `development` | 127 documents / 19,134 / 1,468 paragraphs |
+| Universal NER EWT test / dev | en | Web text: e-mails, reviews, forums | CC BY-SA 4.0 | `held_out` / `development` (never training) | 1,943 / 1,995 sentences |
+| Universal NER PUD test | ru | News and Wikipedia | CC BY-SA 3.0 | `held_out` | 1,000 sentences |
+| KazNERD test / train / valid | kk | Kazakh television news transcripts, manual annotation | CC BY 4.0 | `reported_before` / `training` / `development` | 10,954 / 89,815 / 11,127 sentences |
+| FactRuEval-2016 | ru | Russian news and analytical articles, expert annotation | MIT | `training` (85 %) / `development` (15 %) | 1,424 / 248 paragraphs |
+| Broad Twitter Corpus | en | Tweets stratified by time, place and use; expert or crowd + expert annotation | CC BY 4.0 | `training` (85 %) / `development` (15 %) | 7,925 / 1,414 tweets |
 
-## 4. Results
+Training mentions: `PERSON` 26,478, `ORGANIZATION` 29,546, `LOCATION` 23,894 (organizations and places are contrast classes the shipped recognizer ignores; exact counts in [ner-selection-1.2.0.json](ner-selection-1.2.0.json)). The model is a derivative of CC BY 4.0 (KazNERD, Broad Twitter Corpus) and MIT (TAB, FactRuEval-2016) data; this table is the attribution.
+
+## 4. Results (test sets)
+
+Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 95 % intervals where the result changed.
 
 | Dataset | Category | Gold | Predicted | Precision | Recall | F1 | Fully hidden |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| KazNERD | PERSON | 1,128 | 229 → 1,101 | 100 → 95.7 % (94.4–96.8) | 20.3 → 93.5 % (91.9–94.8) | 33.8 → 94.6 % | 20.0 → 92.8 % |
+| KazNERD | ORGANIZATION | 712 | 57 | 89.5 % | 7.2 % | 13.3 % | 7.2 → 7.6 % |
 | TAB | PERSON | 1,018 | 102 | 96.1 % | 9.6 % | 17.5 % | 4.7 % |
 | TAB | ORGANIZATION | 1,995 | 19 | 89.5 % | 0.9 % | 1.7 % | 0.6 % |
-| UNER EWT | PERSON | 449 | 30 | 86.7 % | 5.8 % | 10.9 % | 5.4 % |
-| UNER EWT | ORGANIZATION | 322 | 18 | 94.4 % | 5.3 % | 10.0 % | 4.4 % |
+| UNER EWT | PERSON | 423 | 30 | 86.7 % | 6.2 % | 11.5 % | 5.7 % |
+| UNER EWT | ORGANIZATION | 321 | 18 | 94.4 % | 5.3 % | 10.0 % | 4.4 % |
 | UNER PUD | PERSON | 414 | 1 | — (n = 1) | 0.2 % | 0.5 % | 0.2 % |
 | UNER PUD | ORGANIZATION | 276 | 0 | — | 0 % | — | 0 % |
-| KazNERD | PERSON | 1,332 | 290 | 100 % | 21.8 % | 35.8 % | 21.6 % |
-| KazNERD | ORGANIZATION | 735 | 59 | 88.1 % | 7.1 % | 13.1 % | 7.1 % |
 
-Almost all misses are mentions not found at all, not boundary errors: for example, 1,041 of 1,046 missed `PERSON` mentions in KazNERD and 413 of 413 in UNER PUD. False positives come only from the free-text grammars (`prose`) and are few.
+- Paired bootstrap over KazNERD test sentences (2,000 resamples): `PERSON` F1 difference +57.7 to +63.9 points, precision difference −5.6 to −3.1 points (95 %). The point estimate of the precision loss is within `QR-07`; its interval reaches beyond 5 points.
+- Exact-span `PERSON` F1 on KazNERD: 30.7 → 91.3 %. Remaining misses: 72 names not found at all, 9 partly covered.
+- Mixed mode (how the application runs) gives the same 1.2.0 numbers; the 1.1.1 mixed baseline has 284 KazNERD `PERSON` predictions (precision 99.6 %, F1 40.1 %, fully hidden 24.7 %) and 2 UNER PUD `ORGANIZATION` predictions from other languages' rules, so the mixed-mode precision change on KazNERD `PERSON` is −3.9 points.
+- The figures differ from the 1.1.1 report (KazNERD gold 1,332 there) because test sentences duplicated in learning data are now excluded for both systems.
+- Detection speed (one thread): 260–360 thousand characters per second on English and Russian text (model not run); about 23 thousand on Kazakh text, about 10× slower than rules alone.
 
-Detection speed on these texts: 350–550 thousand characters per second in one thread.
+## 5. Name model: why, which, and where
 
-## 5. Interpretation
+**Underlying cause.** On development data 94–99.7 % of missed names and organizations were never touched by any rule (not boundary errors): the rules need a cue such as «ФИО:», a listed first name, a patronymic, initials or a legal form. More word lists cannot close this gap; a statistical recognizer is needed.
 
-1. The rules work on labeled fields («ФИО: …», «ИИН …») and formal identifiers. In narrative text they miss most names and organizations. This is the first measurement on independent real data. Earlier synthetic results (for example 2,304/2,304 in release 0.10.1) do not transfer to real text.
-2. What is found is reliable: precision 87–100 % where predictions suffice for an estimate.
-3. The product discloses this limitation. The document is always shown to the person before protection, a manual mark hides a fragment in the whole file, table columns with headers such as «ФИО», «Телефон», «ИИН» are suggested as a whole, and the README and the interface state that names in text are often missed.
+**Candidates** (selected on development data only; [ner-selection-1.2.0.json](ner-selection-1.2.0.json)):
 
-### Training and model decision
+| Candidate | Result | Decision |
+| --- | --- | --- |
+| Third-party ru/multilingual spaCy, Natasha/Slovnet, WikiNER-based models | Trained on automatically labeled data | Rejected without measurement (`QR-02`) |
+| `en_core_web_sm` 3.8.0 through Presidio `SpacyNlpEngine` (ROADMAP control experiment) | English F1 rises (TAB `PERSON` 16.9 → 79.5 %), precision falls 10–32 points (UNER EWT `PERSON` 90 → 69 %, `ORGANIZATION` 69 → 39 %); unusable on kk/ru (KazNERD `PERSON` precision 11 %) | Rejected: fails `QR-07`; OntoNotes is not an admitted, leakage-checkable split |
+| Transformer models (XLM-R, BERT) | Not tried | Rejected in advance: PyTorch would add several hundred MB and roughly triple the installed size; no admitted kk/ru training data beyond what the spaCy model uses |
+| Own spaCy model v1 (`PERSON`, `ORGANIZATION` only) | Places tagged as names (Russian city and country names) | Replaced by v2 |
+| Own model v2 (adds `LOCATION` as a contrast class and the Broad Twitter Corpus), all text | Large gains, but precision falls more than 5 points on FactRuEval (−13.5 / −20.3), UNER EWT (−25.4 / −19.0) and BTC (−15.9 / −37.8) | Rejected (`QR-07`) |
+| Model v2 with an uppercase filter, or beam probabilities | Filter: no gain; beam parses of a greedily trained model are not calibrated | Rejected |
+| Model v2, Kazakh text only, names and organizations | Development: `PERSON` −3.9, `ORGANIZATION` +11.6 points. Test: `ORGANIZATION` F1 13.3 → 81.1 %, but precision 89.5 → 83.5 % (−5.9 points) | Selected on development data; organization part rejected by the test gate (`QR-07` `FAIL`) |
+| **Model v2, Kazakh text only, names** | Test: `PERSON` −4.3 points, F1 +60.9 points; every other set unchanged | **Shipped** |
 
-The measurements show that names and organizations in free text need a statistical recognizer; rules cannot close the gap. No model was trained or added in 1.0:
+**Scope.** Kazakh text is recognised by its specific letters (`ә ғ қ ң ө ұ ү һ і`); Russian and English text do not contain them. English court judgments (TAB) also passed on development data, but they cannot be told apart from other English text, where the model fails. On all text the model would raise TAB `PERSON` F1 to 92.3 % and UNER PUD `PERSON` to 60.5 %, but precision falls by 7.1 (TAB), 17.7 (UNER EWT) and 31.1 points (UNER PUD) ([real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json), measured after the configuration was fixed).
 
-- No real Kazakh or Russian personal-data corpus with a confirmed licence, suitable for training plus a separate independent test, was found. KazNERD and UNER are needed as test sets; NEREL has no licence.
-- The available spaCy models for Russian and the multilingual model were trained on automatically labeled data (Nerus, WikiNER), which violates `QR-02`.
-- A control experiment with `en_core_web_sm` (trained on manually annotated OntoNotes) through Presidio `SpacyNlpEngine` was prepared, but downloading the model was not permitted in the build environment. It is the first item of the [roadmap](../ROADMAP.md).
-
-The detector is built on the Presidio `RecognizerRegistry`, so a recognizer can be added as another evidence source under the same policy and review. The acceptance condition is `QR-07`.
+**Limits of the evidence.**
+- KazNERD test shares source and annotation guidelines with the training split; quality on Kazakh contracts, letters or forms is `NOT_EVALUATED`. KazNERD has role `reported_before`, and the names-only configuration was measured after the organization part had been rejected on it (the held-out sets are not affected: the model does not run on them).
+- The shipped model saw 306 short KazNERD sentences that also occur in the test split; they are excluded from scoring, not from the model (next retraining: drop normalized duplicates in `prepare`).
+- Remaining KazNERD `PERSON` false positives are mostly places and objects named after people (districts, buildings, events) — ambiguous by nature.
+- A segment without a Kazakh letter (for example a table cell «Нурлан Абенов», or a Russian paragraph in a Kazakh document) gets rules only.
+- Russian: the only admitted human-annotated training corpus found is FactRuEval-2016 (1,735 names); NEREL, Collection3 and BSNLP have no usable licence. English: the admitted training data does not cover web text well enough.
 
 ## 6. Not evaluated
 
@@ -85,6 +111,7 @@ The detector is built on the Presidio `RecognizerRegistry`, so a recognizer can 
 | Application, one CSV of 28,000 rows × 4 columns (112,004 cells), AppContainer | Analysis 45.5 s, protection with verification 23.0 s, restoration 18.0 s; the restored file is byte-equal to the original; RSS after the run 980 MB. Time grows linearly (3,000 and 12,000 rows in the [receipt](app-large-csv.json)) |
 | Same document, version 1.1.0 against the previous commit on one host | Analysis 42.4–43.0 s → 34.8–35.4 s (−17 %); protection 21.6–22.0 s and restoration 15.9–16.2 s unchanged; first preview page 469 → 312 KB; findings identical. [Receipt](app-large-csv-1.1.json) |
 | Same document, version 1.1.1 against the previous commit on one host | Analysis 36.4–38.2 s → 32.7–33.1 s; protection 22.0–22.2 s → 21.9–23.1 s and restoration 16.3–16.5 s → 16.5–18.1 s (run-to-run noise); RSS 983 MB; findings byte-identical. Measured to show that the fail-closed Presidio pattern pass adds no cost. [Receipt](app-large-csv-1.1.1.json) |
+| Same document, version 1.2.0 against 1.1.1 (`6ee204e`) on one host, two fixtures | Surnames without Kazakh letters (model not run): analysis 33.0–33.4 s → 34.0–34.5 s, protection 22.1–22.4 s → 22.6–25.1 s, restoration unchanged; RSS 981 → 993 MB. Kazakh surnames (model reads all 28,000 name cells): analysis 32.8–32.9 s → 46.0–46.1 s (+40 %), protection and restoration unchanged, RSS 983 → 1,044 MB; before batched inference the same run took 105.7–131.3 s (measured hotspot). Restored files byte-equal. Model: 9.3 MB, verified and loaded in 0.12 s, +12 MB RSS. Installed size 305 → 314.4 MB; fresh install 41 s, upgrade 48–58 s. [Receipt](app-large-csv-1.2.0.json) |
 
 Load inputs are synthetic performance fixtures generated in memory. They measure time and resources only (class E4), not recognition quality.
 

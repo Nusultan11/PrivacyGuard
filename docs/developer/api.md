@@ -73,6 +73,17 @@ Add a `detection_rules.Rule` (with validator) or Presidio recognizer in `detecti
 2. Add unit tests for form/checksum (E2 correctness only, `QR-02`).
 3. Measure on admitted real datasets in `evaluation/datasets.json` via `python evaluation/real_data.py`, update `docs/quality/README.md` and `docs/STATE.md`. Increment `POLICY_VERSION` on decision behavior changes (`PR-10`).
 
+### Name/organization model (`detection_ner.py`, D-12)
+
+The model is retrained only from register entries with role `training`/`development` (`QR-03`); the work folder holds dataset text and must be outside the repository:
+
+1. `python evaluation/train_ner.py prepare --work <folder>` — fetches the pinned sets, drops samples that share an 8-word shingle with a test split or repository text, writes `training.spacy`, `development.spacy` and an aggregate `prepare-receipt.json`.
+2. `python evaluation/train_ner.py train --work <folder>` — `spacy train evaluation/ner/config.cfg` (CPU, about 3.5 hours for 20,000 steps on the reference workstation).
+3. Select candidates on development data only: `python evaluation/real_data.py --split development --language-mode mixed --ner <folder>\output\model-best [--ner-scope all|kazakh]`; compare with `--ner none` under the `QR-07` precision limit.
+4. `python evaluation/train_ner.py package --work <folder>` — copies `model-best` to `src/privacyguard/models/ner`, removes machine paths, reduces the string store after proving identical entities, and prints the digest. Put it into `detection_ner.MODEL_SHA256`; then measure the test sets once (`python evaluation/real_data.py`), and prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`.
+
+`Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests; the application always uses the packaged model. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
+
 ## 6. Tests and verification
 
 Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.
@@ -87,8 +98,8 @@ Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not 
 Installed window check (`QR-09`): start `<test>\PrivacyGuard\runtime\python.exe -I -m privacyguard.app --no-window --port 8766 --home <test>\home`, open the printed URL (the token is in the `#` fragment), exercise each affected flow, and read the console for errors. Shortcuts and the «Apps & features» entry are verified only by an install without `-NoShortcuts`.
 
 Regression and load tools (synthetic inputs, never quality evidence):
-- `evaluation/detection_snapshot.py <out.json>` — detector output snapshot; a refactor must give a byte-identical file against the previous commit (instructions in the script).
-- `evaluation/load_app.py [--rows N]` — analyze, preview, protect, restore timings and RSS on a generated CSV in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
+- `evaluation/detection_snapshot.py [--rules-only] <out.json>` — detector output snapshot; a refactor must give a byte-identical file against the previous commit (instructions in the script). `--rules-only` proves unchanged rules when the model changes.
+- `evaluation/load_app.py [--rows N] [--kazakh]` — analyze, preview, protect, restore timings and RSS on a generated CSV in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
 
 ## 7. Persistent storage and source backup
 

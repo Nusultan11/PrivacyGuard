@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyguard-ai"
-version = "1.1.1"
+version = "1.2.0"
 description = "Local protection of personal and confidential data in documents, built on Microsoft Presidio"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -31,7 +31,7 @@ test = ["pytest>=8,<10"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-privacyguard = ["app/static/*"]
+privacyguard = ["app/static/*", "models/ner/*", "models/ner/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -214,6 +214,20 @@ def test_csv_preserves_quoting_and_encoding(workspace):
     assert workspace.restore(output.name, output.content).content == blob
 
 
+def test_kazakh_names_from_the_model_are_reviewed_protected_and_restored(workspace):
+    text = "Келісімшартқа директор Ерлан Сапаров қол қойды.\nАйгерім Сейітованың өтініші қаралды.\n"
+    session = workspace.analyze_text(text)
+    people = {item.value: item for item in session.items.values() if item.entity_type == "PERSON"}
+    assert {"Ерлан Сапаров", "Айгерім Сейітованың"} <= people.keys()
+    assert all(item.source == "detector" and item.confidence == "medium" for item in people.values())
+    kept = people["Айгерім Сейітованың"].item_id
+    output = workspace.protect(session.session_id, kept=frozenset({kept}))
+    protected = output.content.decode()
+    assert "Ерлан Сапаров" not in protected and "[ИМЯ-1]" in protected
+    assert "Айгерім Сейітованың" in protected
+    assert workspace.restore(output.name, output.content).content == text.encode()
+
+
 def test_column_header_suggests_cells_for_review(workspace):
     blob = "ФИО;Город\r\nСапарова Айгерим;Алматы\r\n".encode("utf-8")
     session = workspace.analyze("people.csv", blob)
@@ -626,3 +640,30 @@ def test_developer_example_runs(tmp_path, monkeypatch, capsys):
     target = module.protect(source, tmp_path / "home", sandbox=object())
     assert "[ТЕЛЕФОН-1]" in target.read_text(encoding="utf-8")
     assert "Восстанавливается: 4" in capsys.readouterr().out
+
+
+def test_column_suggestion_covers_a_cell_the_detector_found_only_in_part(workspace):
+    # The name model may find only the surname of a cell under «ФИО»; the whole cell is still
+    # suggested, and confirming it replaces the partial finding (no readable remainder).
+    blob = "ФИО;Город\r\nКлиент7 Сейітова;Алматы\r\nАйгерім Сейітова;Астана\r\n".encode("utf-8")
+    session = workspace.analyze("people.csv", blob)
+    column = {item.value: item for item in session.items.values() if item.source == "column"}
+    detected = [item for item in session.items.values() if item.source == "detector" and item.entity_type == "PERSON"]
+    assert "Клиент7 Сейітова" in column and detected
+    page = workspace.preview(session.session_id)
+    cell = next(element for element in page["elements"] if element["text"] == "Клиент7 Сейітова")
+    assert tuple(cell["marks"][0][:3]) == (0, len("Клиент7 Сейітова"), column["Клиент7 Сейітова"].item_id)
+    output = workspace.protect(session.session_id).content.decode()
+    assert "Клиент7" not in output and "Сейітова" not in output
+    assert workspace.restore("people (защищено).csv", output.encode()).content == blob
+    kept = workspace.protect(session.session_id, kept=frozenset({column["Клиент7 Сейітова"].item_id}))
+    assert "Клиент7" in kept.content.decode()
+
+
+def test_result_counts_only_what_the_person_kept(workspace):
+    blob = "ФИО;Город\r\nКлиент7 Сейітова;Алматы\r\n".encode("utf-8")
+    session = workspace.analyze("people.csv", blob)
+    assert workspace.protect(session.session_id).summary["kept"] == 0
+    session = workspace.analyze("people.csv", blob)
+    column, = [item for item in session.items.values() if item.source == "column"]
+    assert workspace.protect(session.session_id, kept=frozenset({column.item_id})).summary["kept"] == 1

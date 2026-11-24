@@ -9,6 +9,7 @@ aggregate counts only: no dataset text is written.
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import platform
@@ -18,6 +19,7 @@ import sys
 import time
 import unicodedata
 import urllib.request
+import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -27,6 +29,9 @@ sys.path.insert(0, str(ROOT / "src"))
 from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
+from privacyguard.detection_ner import (  # noqa: E402
+    MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, NerModel, model_digest,
+)
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
 from privacyguard.policies import POLICY_VERSION  # noqa: E402
@@ -37,6 +42,8 @@ from privacyguard.storage import CloudStorage, LocalCacheManager, resolve_storag
 def load_registry() -> dict:
     registry = json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
     for item in registry["datasets"]:
+        if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES:
+            raise SystemExit(f"dataset {item.get('id')} has no known role")
         if item.get("real") is not True or not item.get("licence") or not re.fullmatch("[0-9a-f]{64}", item["sha256"]):
             raise SystemExit(f"dataset {item.get('id')} is not admissible evidence")
     return registry
@@ -139,7 +146,87 @@ def parse_tab(data: bytes):
         yield document["text"], [(m["start_offset"], m["end_offset"], m["entity_type"]) for m in mentions]
 
 
-PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab}
+def parse_factrueval(data: bytes):
+    """FactRuEval-2016 archive: one sample per document, mentions from the object layer.
+
+    An object (Person, Org, ...) lists its spans; adjacent spans form one mention. Offsets
+    are verified against the token layer, and a document with any mismatch is skipped.
+    """
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = sorted(name for name in archive.namelist()
+                       if name.endswith(".txt") and ("/devset/" in name or "/testset/" in name))
+        for name in names:
+            base = name[:-4]
+            try:
+                text = archive.read(name).decode("utf-8")
+                spans_raw = archive.read(base + ".spans").decode("utf-8")
+                objects_raw = archive.read(base + ".objects").decode("utf-8")
+            except KeyError:
+                continue
+            spans, valid = {}, True
+            for line in spans_raw.splitlines():
+                fields = line.split("#", 1)[0].split()
+                if len(fields) < 4:
+                    continue
+                start, length = int(fields[2]), int(fields[3])
+                if not 0 <= start < start + length <= len(text) or text[start:start + length].strip() != text[start:start + length]:
+                    valid = False
+                spans[fields[0]] = (start, start + length)
+            mentions = []
+            for line in objects_raw.splitlines():
+                fields = line.split("#", 1)[0].split()
+                if len(fields) < 3 or any(item not in spans for item in fields[2:]):
+                    valid = valid and len(fields) >= 3
+                    continue
+                parts = sorted(spans[item] for item in fields[2:])
+                current = list(parts[0])
+                for start, end in parts[1:]:
+                    gap = text[current[1]:start]
+                    if start <= current[1] or (len(gap) <= 3 and not any(char.isalnum() for char in gap)):
+                        current[1] = max(current[1], end)
+                    else:
+                        mentions.append((current[0], current[1], fields[1]))
+                        current = [start, end]
+                mentions.append((current[0], current[1], fields[1]))
+            yield (text, mentions) if valid else (text, None)
+
+
+def parse_conll_archive(data: bytes):
+    """Archive of tab-separated CoNLL files at its top level (Broad Twitter Corpus): one sample per tweet."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = sorted(name for name in archive.namelist() if name.count("/") == 1 and name.endswith(".conll"))
+        for name in names:
+            tokens = []
+            for line in archive.read(name).decode("utf-8").splitlines() + [""]:
+                if not line.strip():
+                    if tokens:
+                        yield _align(" ".join(token for token, _ in tokens), tokens)
+                    tokens = []
+                    continue
+                token, _, label = line.rpartition("	")
+                tokens.append((token, label.strip()))
+
+
+PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
+           "conll_archive": parse_conll_archive}
+EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
+LEARNING_ROLES = frozenset({"training", "development"})
+
+
+def part_of(item: dict, text: str) -> str:
+    """Role of one sample: a registered `development_share` splits a corpus by text hash."""
+    share = item.get("development_share")
+    if share is None:
+        return item["role"]
+    bucket = int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16) % 100
+    return "development" if bucket < share else "training"
+
+
+def dataset_samples(item: dict, data: bytes, part: str | None = None):
+    """Parsed (text, spans) of one registered dataset, optionally only one part of it."""
+    for text, spans in PARSERS[item["format"]](data):
+        if part is None or part_of(item, text) == part:
+            yield text, spans
 
 
 # Leakage control ----------------------------------------------------------------
@@ -163,27 +250,50 @@ def leaked(text: str, shingles: set[int]) -> bool:
     return any(hash(tuple(words[index:index + 8])) in shingles for index in range(len(words) - 7))
 
 
+def normalized(text: str) -> str:
+    """Comparison key for duplicates: NFKC, case-folded words only."""
+    return " ".join(_words(unicodedata.normalize("NFKC", text)))
+
+
+def learning_texts(registry: dict, cache, storage=None) -> set[str]:
+    """Normalized training and development samples (as the model saw them: lines of long texts).
+
+    Short sentences escape the 8-word shingle check; a test sample equal to one of these is
+    excluded and counted, so a model is never scored on text it was trained or selected on.
+    """
+    texts = set()
+    for item in registry["datasets"]:
+        if item["role"] in LEARNING_ROLES:
+            for text, _ in PARSERS[item["format"]](fetch(item, cache, storage=storage)):
+                texts.update(normalized(line) for line in text.split("\n") if line.strip())
+    return texts
+
+
 # Scoring --------------------------------------------------------------------------
 
-def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int]) -> dict:
+def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
+             mode: str = "dataset", learned: frozenset[str] = frozenset()) -> dict:
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
     errors = {target: Counter() for target in targets}
     false_rules: dict[str, Counter] = defaultdict(Counter)
-    samples = skipped = leaks = characters = 0
+    samples = skipped = leaks = duplicates = characters = 0
     protection = Counter()
     started = time.perf_counter()
-    for text, spans in PARSERS[item["format"]](data):
+    for text, spans in dataset_samples(item, data, part):
         if spans is None:
             skipped += 1
             continue
         if leaked(text, shingles):
             leaks += 1
             continue
+        if learned and normalized(text) in learned:
+            duplicates += 1
+            continue
         samples += 1
         characters += len(text)
-        findings = detector.detect(Segment("eval", text), language=item["language"])
+        findings = detector.detect(Segment("eval", text), language=item["language"] if mode == "dataset" else "mixed")
         gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
         for target in targets:
             truth = {(s, e) for s, e, t in gold if t == target}
@@ -225,7 +335,9 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int]) ->
         }
     return {
         "dataset": item["id"], "language": item["language"], "role": item["role"], "sha256": item["sha256"],
+        "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
+        "excluded_duplicate_of_learning_data": duplicates,
         "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
     }
@@ -243,7 +355,8 @@ def _round(value):
 
 def rule_inventory() -> str:
     digest = hashlib.sha256()
-    for rule in sorted(BASE_RULES + CONTEXT_RULES + PROSE_RULES + PRESIDIO_RULES, key=lambda r: r.rule_id):
+    for rule in sorted(BASE_RULES + CONTEXT_RULES + PROSE_RULES + PRESIDIO_RULES + NER_RULES,
+                       key=lambda r: r.rule_id):
         digest.update(f"{rule.rule_id}\0{rule.entity_type}\0{rule.pattern}\0{rule.priority}\n".encode())
     return digest.hexdigest()
 
@@ -267,30 +380,65 @@ def main() -> int:
                         help="Also archive the report under experiments/ in persistent storage")
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "quality" / "real-data.json")
     parser.add_argument("--only", nargs="*", help="dataset ids")
+    parser.add_argument("--split", choices=("test", "development"), default="test",
+                        help="test: held-out sets (quality evidence); development: candidate selection only")
+    parser.add_argument("--ner", default="packaged",
+                        help="'packaged' (the shipped model), 'none' (rules only) or a candidate spaCy model directory")
+    parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS),
+                        help="JSON mapping of candidate model labels to PERSON / ORGANIZATION")
+    parser.add_argument("--language-mode", choices=("dataset", "mixed"), default="dataset",
+                        help="dataset: the set's language; mixed: all languages, as the application runs")
+    parser.add_argument("--ner-scope", choices=("kazakh", "all"), default=None,
+                        help="candidate model scope (default: the shipped MODEL_SCOPE)")
+    parser.add_argument("--ner-require-upper", action="store_true", help="candidate: drop entities without capitals")
     args = parser.parse_args()
     storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
     storage = CloudStorage(storage_root) if storage_root is not None else None
     cache_dir = args.cache if args.cache is not None else (None if storage is not None else default_cache)
     registry = load_registry()
-    detector = Detector()
+    if args.ner == "packaged":
+        detector, ner = Detector(), {"model": "packaged", "sha256": MODEL_SHA256, "scope": MODEL_SCOPE}
+    elif args.ner == "none":
+        detector, ner = Detector(ner_model=None), {"model": "none"}
+    else:
+        path = Path(args.ner)
+        digest = model_digest(path)
+        scope = args.ner_scope or MODEL_SCOPE
+        detector = Detector(ner_model=NerModel(path, digest, labels=json.loads(args.ner_labels), scope=scope,
+                                               require_upper=args.ner_require_upper))
+        ner = {"model": path.name, "sha256": digest, "labels": json.loads(args.ner_labels), "scope": scope,
+               "require_upper": args.ner_require_upper}
     shingles = repository_shingles()
+    learned = frozenset(learning_texts(registry, cache_dir, storage)) if args.split == "test" else frozenset()
     results = []
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
             continue
+        if args.split == "test":
+            if item["role"] not in EVALUATION_ROLES:
+                continue  # training and development splits never produce quality evidence
+            part = None
+        elif item["role"] == "development" or item.get("development_share"):
+            part = "development"
+        else:
+            continue
         print(f"{item['id']}: evaluating", flush=True)
-        result = evaluate(item, fetch(item, cache_dir, storage=storage), detector, shingles)
+        result = evaluate(item, fetch(item, cache_dir, storage=storage), detector, shingles, part,
+                          args.language_mode, learned)
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
     report = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
+        "split": args.split, "ner": ner,
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
-            "leakage_control": "samples sharing any 8-word shingle with repository text are excluded",
-            "training": "none; rules were not changed while these numbers were produced",
+            "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
+                                "whose normalized text equals a training or development sample are excluded"),
+            "training": ("statistical recognizer trained only on registered training splits "
+                         "(evaluation/train_ner.py); rules and model were not changed while test numbers were produced"),
         },
         "results": results, "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }

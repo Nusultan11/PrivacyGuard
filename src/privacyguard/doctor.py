@@ -17,6 +17,9 @@ def _check(name: str, action, fix: str) -> dict:
         return {"name": name, "ok": False, "detail": detail, "fix": fix}
 
 
+_NER_SAMPLE = "Келісімшартқа директор Ерлан Сапаров қол қойды."
+
+
 def _python() -> str:
     if sys.version_info < (3, 12):
         raise RuntimeError("PYTHON_TOO_OLD")
@@ -27,14 +30,19 @@ def _engine() -> str:
     from .detection import Detector
     from .segments import Segment
 
-    findings = Detector().detect(Segment("selfcheck", "Почта: test@example.kz, карта 4111 1111 1111 1111"))
+    detector = Detector()
+    findings = detector.detect(Segment("selfcheck", "Почта: test@example.kz, карта 4111 1111 1111 1111"))
     found = {finding.entity_type for finding in findings}
     if not {"EMAIL_ADDRESS", "CREDIT_CARD"} <= found:
         raise RuntimeError("DETECTION_FAILED")
+    # The name model was verified by SHA-256 when the detector was built; it must also answer.
+    sample = Segment("selfcheck", _NER_SAMPLE)
+    if not any(item.rule_id == "ner.person.v1" for finding in detector.detect(sample) for item in finding.evidence):
+        raise RuntimeError("NER_MODEL_UNAVAILABLE")
     from presidio_anonymizer import AnonymizerEngine
 
     AnonymizerEngine()
-    return "Presidio Analyzer и Anonymizer работают локально"
+    return "Presidio Analyzer, модель для поиска имён и Anonymizer работают локально"
 
 
 def _sandbox(sandbox) -> str:

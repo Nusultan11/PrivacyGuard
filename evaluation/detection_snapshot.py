@@ -8,6 +8,9 @@ the same corpus must be byte-identical when detection behaviour is unchanged:
     $env:PYTHONPATH = "<scratch>\\base\\src"; .\\.venv\\Scripts\\python.exe evaluation\\detection_snapshot.py <scratch>\\old.json
     $env:PYTHONPATH = "src";                  .\\.venv\\Scripts\\python.exe evaluation\\detection_snapshot.py <scratch>\\new.json
     fc.exe /b <scratch>\\old.json <scratch>\\new.json
+
+`--rules-only` builds the detector without the statistical recognizer (`ner_model=None`), so a
+commit that adds or retrains the model can still prove that the rule findings are unchanged.
 """
 
 import ast
@@ -28,13 +31,14 @@ def corpus(root: Path) -> list[str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
+    args = [item for item in sys.argv[1:] if item != "--rules-only"]
+    if len(args) != 1:
         print(__doc__)
         return 2
     from privacyguard.detection import Detector
     from privacyguard.segments import Segment
 
-    detector = Detector()
+    detector = Detector(ner_model=None) if "--rules-only" in sys.argv[1:] else Detector()
     snapshot = {}
     for text in corpus(Path(__file__).resolve().parents[1]):
         for language in ("mixed", "kk", "ru", "en"):
@@ -47,7 +51,7 @@ def main() -> int:
                 ] + [sorted(report.rules_run)]
             except Exception as error:  # the error code is part of the behaviour
                 snapshot[f"{language}|{text}"] = f"{type(error).__name__}:{getattr(error, 'code', '')}"
-    Path(sys.argv[1]).write_text(json.dumps(snapshot, ensure_ascii=True, sort_keys=True), encoding="ascii")
+    Path(args[0]).write_text(json.dumps(snapshot, ensure_ascii=True, sort_keys=True), encoding="ascii")
     print(len(snapshot))
     return 0
 

@@ -126,7 +126,7 @@ def test_token_like_value_restored_once(store):
     document = local(scope, f'"{text}",{EMAIL}\n'.encode())
     rule = Rule("custom.opaque.literal.v1", "COMMERCIAL_TERMS", re.escape(text), 1.0,
                 validator=lambda _: Validation.STRUCTURE_VALID)
-    projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(extra_rules=(rule,)))))
+    projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(ner_model=None, extra_rules=(rule,)))))
     assert refs(projection)[0].category == "COMMERCIAL_TERMS"
     assert vault.restore_document(scope, ctx, projection.projection_id).elements[0].text == text
 
@@ -432,7 +432,8 @@ def test_document_formats_preserve_coordinates_and_semantics(store, request, for
     blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
         request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
     document = local(scope, blob, format)
-    projection = vault.tokenize(scope, ctx, analyze(document))
+    # Format semantics are checked on rule findings only: an unreviewed model finding is masked.
+    projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(ner_model=None))))
     assert refs(projection) and projection.format is format
     restored = vault.restore_document(scope, ctx, projection.projection_id)
     for source, protected, result in zip(document.elements, projection.elements, restored.elements, strict=True):
@@ -456,7 +457,8 @@ def test_real_worker_to_vault(store, request, format):
         request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
     document = ingest_document(blob, format, sandbox=ParserSandbox(image_id),
                                document_id=UUID(scope.document_id), document_version=scope.document_version)
-    projection = vault.tokenize(scope, ctx, analyze(document))
+    # Worker round trip on rule findings; an unreviewed model finding would be masked irreversibly.
+    projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(ner_model=None))))
     restored = vault.restore_document(scope, ctx, projection.projection_id)
     assert refs(projection) and [item.text for item in restored.elements] == [e.segment.text for e in document.elements]
 

@@ -1,0 +1,25 @@
+{
+  "dataset": "kaznerd-test",
+  "category": "PERSON",
+  "unit": "sentence",
+  "samples": 10954,
+  "resamples": 2000,
+  "seed": 0,
+  "systems": {
+    "1.1.1_rules": "Detector(ner_model=None)",
+    "1.2.0": "Detector() packaged, scope kazakh, PERSON only"
+  },
+  "f1_overlap": {
+    "1.1.1": 0.3375,
+    "1.2.0": 0.9462
+  },
+  "f1_difference_95ci": [
+    0.5772,
+    0.6393
+  ],
+  "precision_difference_95ci": [
+    -0.0555,
+    -0.0312
+  ],
+  "method": "paired bootstrap over test sentences after repository-shingle and learning-duplicate exclusion (QR-04); overlap match"
+}

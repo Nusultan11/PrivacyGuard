@@ -13,6 +13,7 @@ from presidio_analyzer.predefined_recognizers import (
 )
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
+from .detection_ner import NER_RULES, NerModel, NerModelError, NerRecognizer, packaged_model
 from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
@@ -31,6 +32,8 @@ for _name in ("presidio-analyzer", "presidio-anonymizer"):
 _DIGIT = re.compile(r"[0-9]")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
+# Default for `Detector(ner_model=...)`: the verified model shipped with PrivacyGuard.
+PACKAGED = object()
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
     "KZ_IDENTIFIER", "RU_SNILS", "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
@@ -261,6 +264,7 @@ class _Step:
     needs_separator: bool
     needs_upper: bool
     needs_org: bool
+    needs_model_scope: bool = False
 
 
 def _compile_rule(rule: Rule) -> regex.Pattern:
@@ -349,10 +353,15 @@ def _extends_compact_email(item: Evidence, compact: list[tuple[int, int]]) -> bo
 class Detector:
     """Run an immutable set of local rules; a failed scan returns no partial result."""
 
-    def __init__(self, *, extra_rules: tuple[Rule, ...] = ()) -> None:
+    def __init__(self, *, extra_rules: tuple[Rule, ...] = (), ner_model: NerModel | None | object = PACKAGED) -> None:
+        """`ner_model=None` runs the rules alone; it exists for measurements and rule tests."""
         try:
             if type(extra_rules) is not tuple:
                 raise ValueError
+            model = packaged_model() if ner_model is PACKAGED else ner_model
+            if model is not None and not isinstance(model, NerModel):
+                raise ValueError
+            ner_rules = tuple(rule for rule in NER_RULES if model is not None and rule.entity_type in model.entities)
             languages = list(LANGUAGES)
             self._nlp = NoOpNlpEngine(
                 models=[{"lang_code": lang, "model_name": ""} for lang in languages]
@@ -361,8 +370,11 @@ class Detector:
             registry = RecognizerRegistry(supported_languages=languages)
             rule_ids: set[str] = set()
             builtins = BASE_RULES + CONTEXT_RULES + PROSE_RULES
-            rules = builtins + PRESIDIO_RULES + extra_rules
+            rules = builtins + PRESIDIO_RULES + ner_rules + extra_rules
             self._builtin_ids = frozenset(rule.rule_id for rule in builtins + PRESIDIO_RULES)
+            self._ner_ids = frozenset(rule.rule_id for rule in ner_rules)
+            self.ner_model_sha256 = model.sha256 if model is not None else None
+            self._model = model
             for rule in rules:
                 if rule.rule_id in rule_ids:
                     raise ValueError
@@ -370,6 +382,10 @@ class Detector:
                 if rule in PRESIDIO_RULES:
                     for language in rule.languages:
                         registry.add_recognizer(_PresidioRecognizer(rule, language))
+                    continue
+                if rule in ner_rules:
+                    for language in rule.languages:
+                        registry.add_recognizer(NerRecognizer(rule, language, model))
                     continue
                 pattern = _compile_rule(rule)
                 for language in rule.languages:
@@ -388,10 +404,12 @@ class Detector:
                 for language in (*LANGUAGES, "mixed")
             }
             return
+        except NerModelError:
+            code = "NER_MODEL_UNAVAILABLE"
         except Exception:
             # Leave the handler before raising so even __context__ omits input details.
-            pass
-        raise DetectionError("DETECTION_CONFIG_INVALID")
+            code = "DETECTION_CONFIG_INVALID"
+        raise DetectionError(code)
 
     def _plan(self, languages: tuple[str, ...], expected: dict[str, str]) -> tuple[_Step, ...]:
         steps: list[_Step] = []
@@ -418,10 +436,21 @@ class Detector:
                     needs_separator=builtin and (name.startswith("context.") or ".role." in name),
                     needs_upper=prose and entity == "PERSON",
                     needs_org=prose and entity == "ORGANIZATION",
+                    # The model reads only texts within its qualified scope (NerModel.applies_to).
+                    needs_model_scope=name in self._ner_ids,
                 ))
         if seen != expected.keys():
             raise ValueError
         return tuple(steps)
+
+    def prefetch(self, segments) -> None:
+        """Prepare model artifacts for the next segments of a document in one batch (optional)."""
+        if self._model is not None:
+            self._model.prefetch([segment.text for segment in segments if isinstance(segment, Segment)])
+
+    def release(self) -> None:
+        if self._model is not None:
+            self._model.release()
 
     def detect(
         self, segment: Segment, *, language: str = "mixed",
@@ -473,13 +502,17 @@ class Detector:
         has_label_separator = ":" in text or "=" in text
         has_at = "@" in text
         has_mail_padding = has_at and _MAIL_PADDING.search(text) is not None
+        in_model_scope: bool | None = None
         for step in plan:
             # These conditions are necessary for the corresponding built-in
             # patterns. A skipped pattern has a provably empty result.
             if ((step.needs_digit and not has_digit) or (step.needs_at and not has_at)
                     or (step.needs_padding and not has_mail_padding) or (step.needs_plus and "+" not in text)
                     or (step.needs_separator and not has_label_separator)
-                    or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)):
+                    or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)
+                    or (step.needs_model_scope and not (
+                        in_model_scope if in_model_scope is not None
+                        else (in_model_scope := step.recognizer.applies_to(segment.text))))):
                 continue
             recognizer = step.recognizer
             name = recognizer.name
@@ -537,7 +570,7 @@ class Detector:
             item for item in candidates
             if not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
             and not _extends_compact_email(item, compact_emails)
-            and not ((item.rule_id.startswith("prose.")
+            and not ((item.rule_id.startswith(("prose.", "ner."))
                       or (item.rule_id == "phone.kz_ru.v1" and item.validation is Validation.AMBIGUOUS))
                      and (item.entity_type, item.start, item.end) in confirmed_fields)
         ])

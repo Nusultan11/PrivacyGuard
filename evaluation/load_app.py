@@ -4,7 +4,9 @@ Runs Workspace.analyze -> preview (first page) -> protect(reversible) -> restore
 of 28,000 rows x 4 columns in the configured isolated worker and prints one JSON line.
 
     $env:PRIVACYGUARD_RUNTIME = "<install dir>\\runtime"
-    .\\.venv\\Scripts\\python.exe evaluation\\load_app.py [--rows 28000]
+    .\\.venv\\Scripts\\python.exe evaluation\\load_app.py [--rows 28000] [--kazakh]
+
+`--kazakh` writes the surnames with a Kazakh letter, so the name model reads every name cell.
 """
 
 import argparse
@@ -25,13 +27,15 @@ def _rss_mb() -> float | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rows", type=int, default=28_000)
-    rows = parser.parse_args().rows
+    parser.add_argument("--kazakh", action="store_true", help="Kazakh surnames: the name model reads every name cell")
+    args = parser.parse_args()
+    rows, surname = args.rows, ("Сейітова" if args.kazakh else "Тестов")
 
     from privacyguard.app.launch import find_sandbox
     from privacyguard.protection import Workspace
 
     lines = ["ФИО,Телефон,Почта,Сумма"] + [
-        f"Клиент{i} Тестов,+7 701 {i % 1000:03d} {i % 100:02d} 19,user{i}@example.kz,{1000 + i} KZT"
+        f"Клиент{i} {surname},+7 701 {i % 1000:03d} {i % 100:02d} 19,user{i}@example.kz,{1000 + i} KZT"
         for i in range(rows)
     ]
     blob = ("\n".join(lines) + "\n").encode("utf-8")
@@ -39,7 +43,7 @@ def main() -> int:
     # The scratch Vault and history are removed afterwards; nothing of the run stays on disk.
     with tempfile.TemporaryDirectory(prefix="pg-load-", ignore_cleanup_errors=True) as home:
         workspace = Workspace(Path(home), sandbox)
-        result: dict = {"sandbox": label, "cells": (rows + 1) * 4, "bytes": len(blob)}
+        result: dict = {"sandbox": label, "cells": (rows + 1) * 4, "bytes": len(blob), "kazakh": args.kazakh}
 
         def timed(key, work):
             start = time.perf_counter()
