@@ -96,5 +96,5 @@ Engineering limitations (not user-visible):
 | --- | --- |
 | Identifier | `cycle-20261124-stabilize-final` (supersedes `cycle-20261124-stabilize` of `7cade53`) |
 | Commit | `4908cbb` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261124-stabilize-final.zip`, `.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-stabilize-final.zip`, `.sha256`, `.meta.json`) |
 | Restoration check | `restore-source` extracted the archive; Git tree `b3e04dc` matched `HEAD^{tree}`; SHA-256 `b8193a206b368ec1...` matched |
