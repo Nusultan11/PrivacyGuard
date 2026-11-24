@@ -77,7 +77,7 @@ Removed unused legacy subsystems from stages 6–10 (`llm_gateway`, `llm_gate`, 
 
 | Field | Value |
 | --- | --- |
-| Identifier | `simplify-20261124` |
-| Commit | `ecb3e20` |
-| Location | `C:\Users\nurs\backups\privacyguard` (`simplify-20261124.zip`, `.sha256` receipt) |
-| Restoration check | Extracted archive produced Git tree `9dabb8b`; checksums matched |
+| Identifier | `storage-20261124` |
+| Commit | `cab89ee` |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`storage-20261124.zip`, `.sha256`, `.meta.json`) |
+| Restoration check | Extracted archive produced Git tree `3b76cdf`; SHA-256 `dd8894a05a778aa3...` matched |
