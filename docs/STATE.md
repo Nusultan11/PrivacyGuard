@@ -95,6 +95,6 @@ Engineering limitations (not user-visible):
 | Field | Value |
 | --- | --- |
 | Identifier | `cycle-20261124-stabilize` |
-| Commit | recorded after commit |
+| Commit | `7cade53` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-stabilize.zip`, `.sha256`, `.meta.json`) |
-| Restoration check | recorded after backup |
+| Restoration check | `restore-source` extracted the archive; Git tree `ba4db36` matched `HEAD^{tree}`; SHA-256 `d78785ff56259adf...` matched |
