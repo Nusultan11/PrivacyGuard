@@ -9,6 +9,7 @@ Each topic has one authoritative document. Other documents link to it instead of
 | [README](../README.md) | User | Product summary, install, first use, limitations |
 | [User guide](user/guide.md) ([Russian](user/guide.ru.md)) | User | All user operations, messages, data locations |
 | [AGENTS.md](../AGENTS.md) | Normative | Agent process, repository rules, completion criteria |
+| [.agents/skills/](../.agents/skills/) | Procedure | Machine learning skills for development agents ([AGENTS.md §8](../AGENTS.md#agent-skills)); subordinate to normative documents |
 | [security-model.md](security-model.md) | Normative | Security requirements `SR-*`, trust boundaries, residual risks |
 | [QUALITY.md](QUALITY.md) | Normative | Status vocabulary, evidence governance, thresholds `QR-*`, release criteria |
 | [evaluation/datasets.json](../evaluation/datasets.json) | Normative | Admitted and excluded datasets, licences, hashes |
