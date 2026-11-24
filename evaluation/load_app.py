@@ -36,24 +36,27 @@ def main() -> int:
     ]
     blob = ("\n".join(lines) + "\n").encode("utf-8")
     sandbox, label = find_sandbox()
-    workspace = Workspace(Path(tempfile.mkdtemp(prefix="pg-load-")), sandbox)
-    result: dict = {"sandbox": label, "cells": (rows + 1) * 4, "bytes": len(blob)}
+    # The scratch Vault and history are removed afterwards; nothing of the run stays on disk.
+    with tempfile.TemporaryDirectory(prefix="pg-load-", ignore_cleanup_errors=True) as home:
+        workspace = Workspace(Path(home), sandbox)
+        result: dict = {"sandbox": label, "cells": (rows + 1) * 4, "bytes": len(blob)}
 
-    def timed(key, work):
-        start = time.perf_counter()
-        value = work()
-        result[key] = round(time.perf_counter() - start, 2)
-        return value
+        def timed(key, work):
+            start = time.perf_counter()
+            value = work()
+            result[key] = round(time.perf_counter() - start, 2)
+            return value
 
-    session = timed("analyze_seconds", lambda: workspace.analyze("load.csv", blob))
-    result["items"] = len(session.items)
-    page = timed("preview_page_seconds", lambda: workspace.preview(session.session_id))
-    result["preview_json_kb"] = round(len(json.dumps(page, ensure_ascii=False).encode()) / 1024)
-    output = timed("protect_seconds", lambda: workspace.protect(session.session_id, reversible=True))
-    restored = timed("restore_seconds", lambda: workspace.restore(output.name, output.content))
-    result["restored_equal"] = restored.content == blob
-    result["rss_mb"] = _rss_mb()
-    print(json.dumps(result, ensure_ascii=False))
+        session = timed("analyze_seconds", lambda: workspace.analyze("load.csv", blob))
+        result["items"] = len(session.items)
+        page = timed("preview_page_seconds", lambda: workspace.preview(session.session_id))
+        result["preview_json_kb"] = round(len(json.dumps(page, ensure_ascii=False).encode()) / 1024)
+        output = timed("protect_seconds", lambda: workspace.protect(session.session_id, reversible=True))
+        restored = timed("restore_seconds", lambda: workspace.restore(output.name, output.content))
+        result["restored_equal"] = restored.content == blob
+        result["rss_mb"] = _rss_mb()
+        print(json.dumps(result, ensure_ascii=False))
+        del workspace
     return 0 if result["restored_equal"] else 1
 
 
