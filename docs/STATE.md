@@ -96,7 +96,7 @@ Engineering limitations (not user-visible):
 
 | Field | Value |
 | --- | --- |
-| Identifier | BACKUP_ID |
-| Commit | BACKUP_COMMIT |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.sha256`, `.meta.json`) |
-| Restoration check | BACKUP_CHECK |
+| Identifier | `cycle-20261124-ner-kk` |
+| Commit | `73eaf3a` |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-ner-kk.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `restore-source` extracted the archive; Git tree `7409fab` matched `HEAD^{tree}`; SHA-256 `ba08deb4137b918c...` matched; the restored model directory reproduces `MODEL_SHA256` |
