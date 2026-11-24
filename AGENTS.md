@@ -99,16 +99,13 @@ Canonical skills live in [.agents/skills/](.agents/skills/) ([Agent Skills](http
 
 | Skill | Use for |
 |---|---|
-| `ml-engineering` | Whether ML is justified; baseline, approach ladder, cost, accept/reject |
-| `dataset-engineering` | Dataset discovery, admission, splits, leakage, storage |
-| `data-quality-engineering` | Annotation, encoding, offset, and representativeness audits |
-| `multilingual-nlp-ner` | kk/ru/en name and organization recognition inside Presidio |
-| `model-training-optimization` | Base model, training, selection, compression |
-| `ml-evaluation-error-analysis` | Quality measurement, comparisons, error analysis |
-| `ml-inference-deployment` | Local offline model loading, validation, performance, packaging |
-| `mlops-reproducibility` | Receipts, artifact hashes, storage, replacement, cleanup |
+| `architecture-reliability` | Design, reuse, module boundaries, decisions, timeouts, limits, atomicity, recovery |
+| `presidio-engineering` | Recognizers, validators, regex, categories, policies, rendering, document path |
+| `privacy-security-engineering` | Data flow, worker, Vault, keys, window server, errors, dependencies, storage |
+| `usability-engineering` | Window, Russian wording, confirmations, accessibility, user guides |
+| `verification-performance` | Tests, regression, security and installed verification, profiling, load measurement |
 
-- Load only the skills the task needs. Skills add procedure; they never relax §2 documents, and §3 applies whether or not a skill is loaded.
+- Load only the skills the task needs. Machine learning work (models, training, datasets, recognition-quality evaluation) has no skill at this stage; follow `QR-01`–`QR-07` and the existing `evaluation/` tools. Skills add procedure; they never relax §2 documents, and §3 applies whether or not a skill is loaded.
 - Edit the canonical file, then copy changed front matter into the Claude Code stub. Cite requirement IDs instead of restating them.
 
 ## 9. Environment notes (Windows workstation)
