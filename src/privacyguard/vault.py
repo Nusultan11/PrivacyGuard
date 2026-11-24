@@ -1,5 +1,6 @@
 """Local pseudonymization, current authorization, and controlled restoration."""
 
+import ctypes
 import hmac
 import os
 import shutil
@@ -7,6 +8,7 @@ import sqlite3
 import tempfile
 import time
 from contextlib import closing
+from ctypes import wintypes
 from dataclasses import dataclass, field
 from enum import IntFlag
 from pathlib import Path
@@ -152,6 +154,19 @@ def _authorize(tx: _Transaction, scope: Scope, context: TrustedContext,
     return tag, doc, access
 
 
+def _publish_new_file(staging: Path, destination: Path) -> None:
+    """Atomically publish staging to destination without overwriting an existing file."""
+    if os.name == "nt":
+        move = ctypes.WinDLL("kernel32", use_last_error=True).MoveFileExW
+        move.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD]
+        move.restype = wintypes.BOOL
+        # MOVEFILE_WRITE_THROUGH (8) without MOVEFILE_REPLACE_EXISTING.
+        if not move(str(staging), str(destination), 8):
+            raise OSError(ctypes.get_last_error(), "publish failed")
+    else:
+        os.link(staging, destination)
+
+
 class VaultAuthority:
     """Trusted provisioning and retention plane. Keep out of request handlers and workers."""
 
@@ -280,9 +295,35 @@ class VaultAuthority:
                         src.backup(dst, pages=256, progress=check_deadline, sleep=0.05)
                 with staging.open("r+b") as stream:
                     os.fsync(stream.fileno())
-                os.link(staging, destination)
+                _publish_new_file(staging, destination)
             finally:
                 staging.unlink(missing_ok=True)
+
+    def vault_metadata(self) -> dict[str, object]:
+        """Return non-secret Vault identity and key version for backup manifests."""
+        with self._store.control_transaction() as tx:
+            return {"vault_id": tx.vault_id.hex, "key_version": tx.version}
+
+    def is_scope_active(self, scope: Scope, expected_epoch: int) -> bool:
+        """Return True iff the scope exists, matches epoch/version, is not deleted/expired, and has RESTORE."""
+        if not _integer(expected_epoch):
+            return False
+        with self._store.control_transaction() as tx:
+            try:
+                tag, doc = _scope_tags(tx, scope)
+                access = _get_access(tx, tag, doc)
+            except VaultError:
+                return False
+            if access.deleted or access.expires_at <= time.time():
+                return False
+            document = _document(tx, doc)
+            return (
+                access.epoch == expected_epoch
+                and Permission.RESTORE in access.permissions
+                and document is not None
+                and document[0] == scope.document_version
+                and access.document_version == scope.document_version
+            )
 
     def verify_data(self) -> None:
         """Validate the current data snapshot before resuming Core after offline recovery."""

@@ -13,7 +13,7 @@ Each topic has one authoritative document. Other documents link to it instead of
 | [QUALITY.md](QUALITY.md) | Normative | Status vocabulary, evidence governance, thresholds `QR-*`, release criteria |
 | [evaluation/datasets.json](../evaluation/datasets.json) | Normative | Admitted and excluded datasets, licences, hashes |
 | [policies.md](policies.md) | Normative | Protection decision rules `PR-*`, review rules |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Descriptive | Components, data flows, interfaces, limits, design decisions |
+| [ARCHITECTURE.md](ARCHITECTURE.md) ([C4 DSL](workspace.dsl)) | Descriptive | Components, data flows, storage architecture, interfaces, limits, design decisions |
 | [STATE.md](STATE.md) | Status | Implementation, verification, open problems, latest backup |
 | [ROADMAP.md](ROADMAP.md) | Plan | Remaining work and exit criteria |
 | [quality/README.md](quality/README.md) | Evidence | Current recognition quality and load measurements |

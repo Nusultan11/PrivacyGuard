@@ -23,6 +23,7 @@ privacyguard = "privacyguard.app.__main__:main"
 
 [project.scripts]
 privacyguard-doctor = "privacyguard.doctor:main"
+privacyguard-storage = "privacyguard.storage:main"
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]

@@ -17,6 +17,7 @@ Type: normative. Owns security requirements `SR-*`. On conflict with any documen
 | Trusted process → document worker | One document and one instruction over pipes/stdio | `SR-02` |
 | Document worker → trusted process | One untrusted extraction or written copy | `SR-03`, `SR-04` |
 | Trusted process → disk | Encrypted Vault, DPAPI-sealed history | `SR-07`, `SR-14` |
+| Trusted process → persistent storage (optional) | Verified datasets, source archives, encrypted Vault data snapshots, sealed history snapshots (no keys, no `authority.db`) | `SR-07`, `SR-14`, `SR-15` |
 | Person → policy | Keep, confirm, or add ranges | `SR-10`, [`PR-08`](policies.md#pr-08-human-review) |
 | Trusted process → network | None (outbound route closed) | `SR-01`, `SR-09` |
 | Installer → internet | Pinned Python, pip, and hash-locked packages | `SR-13` |
@@ -64,3 +65,6 @@ A regex timeout (2 s per rule pass), missing recognizer, or recognizer failure M
 
 ### SR-14 Keys, authorization, and deletion
 Encryption, index, and authority keys MUST be independent, with DPAPI envelopes bound to Vault ID and key version. Every Vault operation MUST verify scope rights (`TOKENIZE`, `RESTORE`), epoch, document version, and expiry in the same transaction; missing and foreign IDs return the same error (`AUTH_SCOPE_INVALID`). Deleting a history record MUST tombstone its scope immediately; expired scopes MUST be purged at Workspace start. Key rotation MUST be atomic. Restoring a data-only Vault snapshot MUST honor live authority tombstones and expiry.
+
+### SR-15 Persistent cloud storage (optional)
+Persistent cloud storage (such as a synced Google Drive folder) MUST be strictly opt-in and MUST NOT be required for local end-user operation. Live SQLite databases MUST NOT be opened directly on synced cloud folders. Cryptographic keys (`*.dpapi`, `*.key`, `*.pem`), environment secrets (`.env*`), and `authority.db` MUST NEVER be written or synchronized to cloud storage. Every cloud write MUST be staged atomically with `fsync`, free-space checks, and post-write SHA-256 verification; failures MUST NOT report success or delete local source copies. Restoring a Vault/history snapshot from cloud storage MUST verify snapshot SHA-256 digests and live `vault_id`, validate ciphertext against live local `authority.db` and keys, purge tombstoned/expired records, and strip deleted, revoked, or expired entries from restored `history.db`. Persistent storage MUST NOT open any external LLM or third-party processing route (`SR-01`, `SR-09`).

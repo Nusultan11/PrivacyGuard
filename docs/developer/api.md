@@ -80,15 +80,32 @@ python -m pytest -q -ra
 
 Set `PRIVACYGUARD_RUNTIME` to enable AppContainer worker tests (`tests/test_product.py`), and `PRIVACYGUARD_TEST_IMAGE` to enable Linux Docker worker tests (`tests/test_documents.py`, `tests/test_vault.py`). Skipped tests are not passed tests.
 
-## 7. Source backup
+## 7. Persistent storage and source backup
 
-At the end of each work cycle, archive `HEAD` outside the working tree and verify its Git tree hash:
+Persistent cloud storage is optional for ordinary users and configured on development machines via `PRIVACYGUARD_STORAGE_ROOT` or a gitignored `.privacyguard-storage.json` file (managed by `privacyguard.storage` / `privacyguard-storage`):
 
 ```powershell
-$id = 'cycle-YYYYMMDD'
-$dir = 'C:\Users\nurs\backups\privacyguard'
-git archive --format=zip --output "$dir\$id.zip" HEAD
-(Get-FileHash "$dir\$id.zip" -Algorithm SHA256).Hash.ToLower() + "  $id.zip" | Set-Content -Encoding ascii "$dir\$id.zip.sha256"
+python -m privacyguard.storage configure "G:\Мой диск\PrivacyGuard"
+python -m privacyguard.storage init
+python -m privacyguard.storage status
 ```
 
-Extract to a temporary folder, run `git init; git add -A; git write-tree`, and confirm equality with `git rev-parse HEAD^{tree}`. Record the identifier, commit, location, and check in [STATE.md](../STATE.md).
+- **Real datasets & experiments:** `evaluation/real_data.py` automatically reads and persists pinned real datasets (`evaluation/datasets.json`) under `<storage_root>/datasets/raw/` with SHA-256 verification and zero duplicate local copies. Pass `--save-experiment` to archive reports under `experiments/`.
+- **Consistent Vault snapshots:** `python -m privacyguard.storage backup-vault` publishes an atomic `sqlite3.backup()` snapshot of encrypted `data.db` and DPAPI-sealed `history.db` under `backups/vaults/<snapshot_id>/`. Keys (`keys/*.dpapi`) and `authority.db` stay strictly local (`SR-15`). `python -m privacyguard.storage restore-vault <snapshot_id>` verifies checksums, validates ciphertext against live `authority.db` and local keys, purges expired/tombstoned records, and strips deleted/revoked/expired entries from restored `history.db`.
+- **Bounded local cache:** `python -m privacyguard.storage prune-cache` cleans temporary and expired local cache files.
+
+### Source backup
+
+At the end of each work cycle, create and verify a Git archive of `HEAD` in persistent storage (tree-hash check against `HEAD^{tree}` runs automatically):
+
+```powershell
+python -m privacyguard.storage backup-source cycle-YYYYMMDD
+```
+
+To restore and verify a source archive:
+
+```powershell
+python -m privacyguard.storage restore-source cycle-YYYYMMDD C:\path\to\restore
+```
+
+Record the identifier, commit, location, and tree-hash verification in [STATE.md](../STATE.md).

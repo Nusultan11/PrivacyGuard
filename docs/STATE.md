@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.0.0 (`pyproject.toml`, `src/privacyguard/__init__.py`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-24 — architectural simplification and complexity reduction |
+| Last recorded cycle | 2026-11-24 — opt-in persistent cloud storage architecture & Google Drive migration |
 | Policy version | detection `detection.v5` |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps) |
 
@@ -32,6 +32,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | Window server token, Host, Origin, CSP checks | `IMPLEMENTED` | `test_window_api_requires_token_host_and_origin`, `test_window_api_full_flow` |
 | Docker document worker (`--network none`) | `IMPLEMENTED` | Skipped without `PRIVACYGUARD_TEST_IMAGE` (last full Docker run: 0.10.3) |
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
+| Opt-in persistent cloud storage, consistent Vault/history backup & restore, bounded local cache (`privacyguard.storage`) | `VERIFIED` (dev/Google Drive); installed app `NOT_VERIFIED` | `tests/test_storage.py` (9/9), live DPAPI Vault round-trip + source restore + 4 real datasets on Google Drive (`SR-15`) |
 
 ## 2. Measurements
 
@@ -45,7 +46,7 @@ Details and raw JSON: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
-| Source tree, no Docker, no installed runtime | 2026-11-24 (this cycle) | **235 passed, 0 failed, 13 skipped** (11 need `PRIVACYGUARD_TEST_IMAGE`, 2 need `PRIVACYGUARD_RUNTIME`) |
+| Source tree, no Docker, no installed runtime | 2026-11-24 (this cycle) | **244 passed, 0 failed, 13 skipped** (11 need `PRIVACYGUARD_TEST_IMAGE`, 2 need `PRIVACYGUARD_RUNTIME`) |
 | `tests/test_product.py` on installed runtime | 2026-11-24 (1.0 release) | 28 passed, 0 skipped |
 
 ## 4. Known limitations and open problems

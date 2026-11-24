@@ -36,9 +36,17 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 | `%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` | Python, packages, PrivacyGuard, `privacyguard-runtime.json` | User; AppContainer RX only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\vault` | `authority.db`, `data.db` (AES-256-GCM), `keys\*.dpapi` | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` | File SHA-256, dates, DPAPI-sealed name and label map | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\cache` | Bounded ephemeral local cache (auto-pruned, max 256 MiB / 7 days) | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\window` | Edge app profile (no cached responses) | User only |
 
 DPAPI keys work only in the same Windows account. Restore records expire after 365 days and are purged at start.
+
+## Optional persistent storage (development / backups)
+
+Ordinary end users run PrivacyGuard completely locally without cloud storage. Administrators or maintainers may optionally point persistent backups, datasets, and consistent encrypted Vault snapshots to a synced folder (such as Google Drive) via `PRIVACYGUARD_STORAGE_ROOT` or `python -m privacyguard.storage configure <DIR>`:
+- Live SQLite databases (`authority.db`, `data.db`, `history.db`) and DPAPI keys (`keys/*.dpapi`) ALWAYS remain strictly local (`SR-15`).
+- Snapshot backup: `python -m privacyguard.storage backup-vault [--home DIR]`.
+- Snapshot restore (honors live `authority.db` tombstones, revocations, key rotations, and expiry): `python -m privacyguard.storage restore-vault <snapshot_id> [--home DIR]`.
 
 ## Diagnostics and removal
 

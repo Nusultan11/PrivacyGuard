@@ -25,9 +25,20 @@ PrivacyGuard is a local Python 3.12 monolith for Windows 10/11 running under the
                                       └───────────────────────────────────────────────────┘
 ```
 
+```mermaid
+flowchart LR
+    User["User / Maintainer"] --> UI["Edge App Window<br/>(HTML/JS, loopback only)"]
+    UI -->|"127.0.0.1 HTTP + Token"| Core["Trusted Process<br/>(app.server, Workspace, Presidio, Vault)"]
+    Core -->|"Anonymous pipes / stdio"| Worker["Single-Use Document Worker<br/>(AppContainer or Docker --network none)"]
+    Core -->|"Active SQLite + DPAPI"| LocalData["Local Active State<br/>(%LOCALAPPDATA%\\PrivacyGuard\\data<br/>authority.db, data.db, history.db, keys/*.dpapi)"]
+    Core -.->|"Opt-in atomic snapshots & artifacts<br/>(NO keys, NO authority.db)"| Cloud["Persistent Cloud Storage<br/>(e.g. Google Drive: datasets, models,<br/>experiments, verified backups, vault snapshots)"]
+```
+
+C4 model source: [workspace.dsl](workspace.dsl).
+
 Deployment profiles:
-- **Desktop application (product profile):** Edge app window (or default browser), loopback window server, `Workspace`, Vault, Windows AppContainer worker (`%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` with `privacyguard-runtime.json`).
-- **Python library (developers):** `Workspace` or lower-level `ingestion`/`vault` using an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or Linux Docker parser image (`PRIVACYGUARD_PARSER_IMAGE`). Without a sandbox, document analysis is refused.
+- **Desktop application (product profile):** Edge app window (or default browser), loopback window server, `Workspace`, local Vault, Windows AppContainer worker (`%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` with `privacyguard-runtime.json`). Requires no cloud storage.
+- **Python library & development environment:** `Workspace`, `ingestion`, `vault`, `evaluation`, and `storage` using an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or Linux Docker parser image (`PRIVACYGUARD_PARSER_IMAGE`), with optional persistent storage configured via `PRIVACYGUARD_STORAGE_ROOT` or `.privacyguard-storage.json`. Without a sandbox, document analysis is refused.
 
 ## 2. Modules (`src/privacyguard/`)
 
@@ -41,6 +52,7 @@ Deployment profiles:
 | `detection.py`, `detection_rules.py`, `detection_context.py`, `detection_prose.py`, `detection_text.py`, `validation.py` | Presidio `RecognizerRegistry` (`kk`, `ru`, `en` + `NoOpNlpEngine`), KZ/RU validators (IIN, BIN, passports, SNILS), Presidio predefined checksum recognizers (card, IBAN, crypto, IP), source-mapped normalization, overlap merging. |
 | `policies.py`, `categories.py`, `tokenization.py` | Protection decision rules (`detection.v5`, `PR-*`), category registry (`locked` flags, Russian labels/tags), typed projection fragments (`Text`, `TokenRef`, `Mask`). |
 | `vault.py`, `_vault_store.py`, `vault_keys.py` | Scoped pseudonymization, single-transaction restoration, AES-256-GCM encryption, DPAPI key store (`authority.db` + `data.db`). |
+| `storage.py` | Opt-in persistent cloud storage (`CloudStorage`), atomic SHA-256 transfers, verified Git source backups, consistent encrypted Vault/history snapshot backup & reconciled restore, bounded local cache (`LocalCacheManager`). |
 | `doctor.py`, `messages.py` | Readiness self-check (`privacyguard-doctor`) and plain-language Russian error/issue explanations. |
 
 ## 3. Core data flows
@@ -90,3 +102,17 @@ Deployment profiles:
 | D-05 | Byte-level XML text patching + independent re-extraction verification | Preserves Office styles/markup while treating the writer as untrusted (`SR-04`). |
 | D-06 | Single-transaction batch Vault restoration | Per-label reads took >12 min on 112k-cell tables; single transaction finishes in ~18 s. |
 | D-07 | No outbound network / cloud gateway in codebase | Keeps attack surface minimal; cloud profile stays `BLOCK` until `QR-06` and `SR-09` are satisfied. |
+| D-08 | Split active local execution vs. opt-in persistent cloud storage | Live SQLite (`authority.db`, `data.db`, `history.db`) and DPAPI keys stay strictly local on NTFS to prevent sync corruption and key exposure (`SR-14`, `SR-15`); datasets, models, experiments, source archives, and consistent encrypted snapshots persist atomically in cloud storage when configured. |
+
+## 8. Persistent storage architecture
+
+When configured (`PRIVACYGUARD_STORAGE_ROOT`, `.privacyguard-storage.json`, or `%LOCALAPPDATA%\PrivacyGuard\storage.json`), `privacyguard.storage.CloudStorage` organizes persistent artifacts under a single root:
+
+| Directory | Lifecycle & contents | Local retention |
+| --- | --- | --- |
+| `datasets/raw/`, `datasets/processed/`, `datasets/registry.json` | Pinned real evaluation datasets (`evaluation/datasets.json`) and future splits, SHA-256 verified | None (read directly or via bounded `LocalCacheManager`) |
+| `models/checkpoints/`, `models/artifacts/` | Trained local NLP models and checkpoints (`QR-07`) | Ephemeral compute cache only |
+| `experiments/` | Evaluation reports and large analytical artifacts | Summary evidence in `docs/quality/` only |
+| `backups/source/`, `backups/releases/` | Tree-hash-verified Git archives (`.zip`, `.sha256`, `.meta.json`) and release wheels | None (migrated and removed after SHA-256 check) |
+| `backups/vaults/<snapshot_id>/` | Consistent `sqlite3.backup()` snapshots of encrypted `data.db`, DPAPI-sealed `history.db`, and `snapshot.json` | Active `authority.db`, `data.db`, `history.db`, and `keys/*.dpapi` remain local only |
+| `metadata/` | `manifest.json`, `migration-log.json`, exclusive `.storage.lock` | Machine-local pointer `.privacyguard-storage.json` (gitignored) |

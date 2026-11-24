@@ -31,6 +31,7 @@ from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
 from privacyguard.policies import POLICY_VERSION  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
+from privacyguard.storage import CloudStorage, LocalCacheManager, resolve_storage_root  # noqa: E402
 
 
 def load_registry() -> dict:
@@ -41,17 +42,38 @@ def load_registry() -> dict:
     return registry
 
 
-def fetch(item: dict, cache: Path) -> bytes:
-    path = cache / f"{item['id']}-{item['sha256'][:12]}"
-    if not path.exists():
-        cache.mkdir(parents=True, exist_ok=True)
-        request = urllib.request.Request(item["url"], headers={"User-Agent": "privacyguard-evaluation"})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = response.read()
-        path.write_bytes(data)
-    data = path.read_bytes()
-    if hashlib.sha256(data).hexdigest() != item["sha256"]:
+def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -> bytes:
+    filename = f"{item['id']}-{item['sha256'][:12]}"
+    expected = item["sha256"]
+    if storage is not None:
+        cloud_path = storage.layout.datasets_raw / filename
+        if cloud_path.is_file():
+            data = cloud_path.read_bytes()
+            if hashlib.sha256(data).hexdigest() == expected:
+                return data
+            raise SystemExit(f"checksum mismatch for {item['id']} in persistent storage")
+    manager = LocalCacheManager(cache) if cache is not None else None
+    if manager is not None:
+        cached = manager.get(filename, expected_sha256=expected)
+        if cached is not None:
+            if storage is not None:
+                storage.initialize()
+                storage.put_bytes(cached, "datasets/raw", filename, expected_sha256=expected, overwrite=True)
+                storage.record_dataset(item["id"], filename, sha256=expected, size=len(cached),
+                                       licence=item.get("licence", ""), role=item.get("role", ""))
+            return cached
+    request = urllib.request.Request(item["url"], headers={"User-Agent": "privacyguard-evaluation"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != expected:
         raise SystemExit(f"checksum mismatch for {item['id']}")
+    if storage is not None:
+        storage.initialize()
+        storage.put_bytes(data, "datasets/raw", filename, expected_sha256=expected, overwrite=True)
+        storage.record_dataset(item["id"], filename, sha256=expected, size=len(data),
+                               licence=item.get("licence", ""), role=item.get("role", ""))
+    elif manager is not None:
+        manager.put(filename, data, expected_sha256=expected)
     return data
 
 
@@ -238,11 +260,17 @@ def git_state() -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    default_cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "datasets"
-    parser.add_argument("--cache", type=Path, default=default_cache)
+    default_cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache" / "datasets"
+    parser.add_argument("--cache", type=Path, default=None, help="Override local cache directory")
+    parser.add_argument("--storage-root", type=Path, default=None, help="Override persistent storage root")
+    parser.add_argument("--save-experiment", action="store_true",
+                        help="Also archive the report under experiments/ in persistent storage")
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "quality" / "real-data.json")
     parser.add_argument("--only", nargs="*", help="dataset ids")
     args = parser.parse_args()
+    storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
+    storage = CloudStorage(storage_root) if storage_root is not None else None
+    cache_dir = args.cache if args.cache is not None else (None if storage is not None else default_cache)
     registry = load_registry()
     detector = Detector()
     shingles = repository_shingles()
@@ -251,7 +279,7 @@ def main() -> int:
         if args.only and item["id"] not in args.only:
             continue
         print(f"{item['id']}: evaluating", flush=True)
-        result = evaluate(item, fetch(item, args.cache), detector, shingles)
+        result = evaluate(item, fetch(item, cache_dir, storage=storage), detector, shingles)
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
     report = {
@@ -266,9 +294,16 @@ def main() -> int:
         },
         "results": results, "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
+    rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(rendered, encoding="utf-8")
     print(f"written {args.output.relative_to(ROOT) if args.output.is_relative_to(ROOT) else args.output}")
+    if args.save_experiment and storage is not None:
+        storage.initialize()
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        receipt = storage.put_bytes(rendered.encode("utf-8"), "experiments", f"real-data-{stamp}.json",
+                                    overwrite=True)
+        print(f"archived experiment {receipt['relative']}")
     return 0
 
 

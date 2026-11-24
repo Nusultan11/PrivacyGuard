@@ -11,6 +11,7 @@ dist/
 
 # Machine-specific configuration, credentials and runtime data
 /.codex/
+.privacyguard-storage.json
 .env
 .env.*
 *.pem
@@ -22,6 +23,8 @@ dist/
 /data/
 /vault/
 /backups/
+/cache/
+.tmp-*
 
 # Local tool configuration
 /.claude/
