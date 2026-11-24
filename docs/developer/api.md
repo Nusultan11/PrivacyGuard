@@ -72,13 +72,22 @@ Add a `detection_rules.Rule` (with validator) or Presidio recognizer in `detecti
 2. Add unit tests for form/checksum (E2 correctness only, `QR-02`).
 3. Measure on admitted real datasets in `evaluation/datasets.json` via `python evaluation/real_data.py`, update `docs/quality/README.md` and `docs/STATE.md`. Increment `POLICY_VERSION` on decision behavior changes (`PR-10`).
 
-## 6. Tests
+## 6. Tests and verification
 
-```powershell
-python -m pytest -q -ra
-```
+Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.
 
-Set `PRIVACYGUARD_RUNTIME` to enable AppContainer worker tests (`tests/test_product.py`), and `PRIVACYGUARD_TEST_IMAGE` to enable Linux Docker worker tests (`tests/test_documents.py`, `tests/test_vault.py`). Skipped tests are not passed tests.
+| Level | Command | Covers |
+| --- | --- | --- |
+| Source tree | `.\.venv\Scripts\python.exe -m pytest -q -ra` | Everything except real workers (13 skips) |
+| Linux worker | `docker build -f containers/parser.Dockerfile -t privacyguard-parser:test .`, then `$env:PRIVACYGUARD_TEST_IMAGE = docker image inspect privacyguard-parser:test --format '{{.Id}}'` | `tests/test_documents.py`, `tests/test_vault.py` |
+| Windows worker | `powershell -ExecutionPolicy Bypass -File installer\install.ps1 -InstallDir <test>\PrivacyGuard -NoShortcuts -NoLaunch`, then `$env:PRIVACYGUARD_RUNTIME = "<test>\PrivacyGuard\runtime"` | `tests/test_product.py` AppContainer tests |
+| Release gate | Both variables set, full suite | 0 failures, 0 skips |
+
+Installed window check (`QR-09`): start `<test>\PrivacyGuard\runtime\python.exe -I -m privacyguard.app --no-window --port 8766 --home <test>\home`, open the printed URL (the token is in the `#` fragment), exercise each affected flow, and read the console for errors. Shortcuts and the «Apps & features» entry are verified only by an install without `-NoShortcuts`.
+
+Regression and load tools (synthetic inputs, never quality evidence):
+- `evaluation/detection_snapshot.py <out.json>` — detector output snapshot; a refactor must give a byte-identical file against the previous commit (instructions in the script).
+- `evaluation/load_app.py [--rows N]` — analyze, preview, protect, restore timings and RSS on a generated CSV in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
 
 ## 7. Persistent storage and source backup
 
@@ -112,7 +121,7 @@ Record the identifier, commit, location, and tree-hash verification in [STATE.md
 
 ## 8. Development MCP servers
 
-Optional agent tooling under the policy in [AGENTS.md §6](../../AGENTS.md#6-development-tooling-mcp-planning-and-architecture); nothing here is installed with the product. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Claude Code reads [.mcp.json](../../.mcp.json) and starts the servers listed in [.claude/settings.json](../../.claude/settings.json) (`enabledMcpjsonServers`); approve Structurizr or Task Master only for the task that needs them. Codex uses an equivalent gitignored `.codex/config.toml` (`enabled = false` for on-demand servers, Serena limited by `enabled_tools`).
+Optional agent tooling under the policy in [AGENTS.md §8](../../AGENTS.md#8-development-tooling-mcp); nothing here is installed with the product. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Claude Code reads [.mcp.json](../../.mcp.json) and starts the servers listed in [.claude/settings.json](../../.claude/settings.json) (`enabledMcpjsonServers`); approve Structurizr or Task Master only for the task that needs them. Codex uses an equivalent gitignored `.codex/config.toml` (`enabled = false` for on-demand servers, Serena limited by `enabled_tools`).
 
 Measured on 2026-11-24 by MCP `initialize` + `tools/list` against the exact configuration (tool definition size ≈ characters / 4):
 

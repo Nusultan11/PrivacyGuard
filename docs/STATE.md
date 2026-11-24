@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.1.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-24 — web application rework on the Presidio core (1.1.0) |
+| Last recorded cycle | 2026-11-24 — web application rework on the Presidio core (1.1.0); agent procedure as checklists, `evaluation/load_app.py` and `evaluation/detection_snapshot.py` |
 | Policy version | detection `detection.v5` |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps) |
 

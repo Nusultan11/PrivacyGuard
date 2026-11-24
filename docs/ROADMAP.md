@@ -1,6 +1,6 @@
 # PrivacyGuard Roadmap
 
-Type: plan. Remaining work after version 1.1.0. Completed stages are in [history/README.md](history/README.md). Each item is one work cycle ([AGENTS.md §5](../AGENTS.md#5-work-cycle-and-completion-criteria)).
+Type: plan. Remaining work after version 1.1.0. Completed stages are in [history/README.md](history/README.md). Each item is one work cycle ([AGENTS.md §4–7](../AGENTS.md#4-preflight)).
 
 | # | Item | Scope | Exit criteria |
 | --- | --- | --- | --- |
