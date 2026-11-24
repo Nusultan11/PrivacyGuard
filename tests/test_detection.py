@@ -372,6 +372,33 @@ def test_regex_timeout_is_fail_closed():
         Detector(extra_rules=(rule,)).detect(Segment("opaque-1", "a" * 50_000))
 
 
+def test_presidio_recognizer_timeout_blocks_instead_of_dropping(monkeypatch):
+    """Presidio's own loop logs a timeout and returns the partial scan as complete (SR-12)."""
+    from presidio_analyzer import pattern_recognizer
+
+    from privacyguard import detection
+
+    text = "4111 1111 1111 1111; " * 10_000
+    card = next(step.recognizer for step in Detector()._plans["mixed"]
+                if step.recognizer.name == "presidio.credit_card.v1")
+    full = card.analyze(text, ["CREDIT_CARD"])
+    assert len(full) == 10_000
+    assert full == card._inner.analyze(text, ["CREDIT_CARD"], None)  # same patterns and checksum
+    monkeypatch.setattr(pattern_recognizer, "REGEX_TIMEOUT_SECONDS", 1e-6)
+    assert len(card._inner.analyze(text, ["CREDIT_CARD"], None)) < len(full)  # upstream: silent partial
+    monkeypatch.setattr(detection, "REGEX_SECONDS", 1e-6)
+    with pytest.raises(TimeoutError):
+        card.analyze(text, ["CREDIT_CARD"])
+    with pytest.raises(DetectionError, match="^DETECTION_TIMEOUT$"):
+        Detector().detect(Segment("opaque-1", text))
+
+
+def test_presidio_loggers_cannot_print_values():
+    # IbanRecognizer logs "Failed to validate text <value>"; values never reach a console (SR-11).
+    assert logging.getLogger("presidio-analyzer").disabled
+    assert logging.getLogger("presidio-anonymizer").disabled
+
+
 def test_local_noop_run_without_model_loading_or_network(monkeypatch, caplog):
     attempts = []
 

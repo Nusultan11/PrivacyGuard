@@ -99,7 +99,7 @@ Open «Справка» (Help) and click «Проверить» (Check) under «
 | «Защищённый файл не прошёл проверку» (The protected file failed the check) | The finished file differs from the expected result | The file is not given out. Save the checked text |
 | «Эти данные нельзя оставить открытыми» (This data cannot stay readable) | You tried to untick an IIN, account, or similar | Keep the mark |
 | «Фрагмент пересекается с уже найденными данными» (The fragment overlaps found data) | The selected text partly covers another finding | Select the fragment alone, without neighboring found values |
-| «Документ больше не открыт» (The document is no longer open) | The window was idle for more than 30 minutes | Choose the document again |
+| «Документ больше не открыт» (The document is no longer open) | Nothing was done in the window for more than 30 minutes | Choose the document again |
 | «Не найдены данные для восстановления» (No restore data found) | The file was protected on another computer, it was changed after protection, or its keys were deleted | If the file was changed, paste its text and choose the document from the list; otherwise use the original document |
 | «В файле нет меток PrivacyGuard» (No PrivacyGuard labels in the file) | The file contains no labels such as `[ИМЯ-1]` | Choose a file that PrivacyGuard protected |
 | «Восстановление больше недоступно» (Restoring is no longer available) | The 365-day term expired or the keys were deleted | Use the original document |

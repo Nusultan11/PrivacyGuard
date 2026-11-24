@@ -42,7 +42,7 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks/removes non-overlapping exact occurrences (≤ 500 chars, category in `categories.CATEGORIES`). |
 | `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`; `summary["changes"]` holds before/after pairs with replaced ranges. Incomplete coverage forces TXT; PDF is always irreversible. |
 | `restore(name, blob, record_id=None)` / `restore_text(text, record_id)` | Restores labels in one Vault transaction; verifies restored files (`SR-04`). |
-| `history()`, `forget(record_id)`, `find_record(blob)`, `session(id)`, `close(id)` | History inspection, permanent scope tombstoning, SHA-256 lookup, session management. |
+| `history()`, `forget(record_id)`, `find_record(blob)`, `session(id)`, `close(id)` | History inspection, permanent scope tombstoning (the record stays if the tombstone fails), SHA-256 lookup, session management (`session(id)` renews the 30-minute idle limit). |
 
 All failures raise `ProtectionError(code, details)` with no document content; `privacyguard.messages.explain(code)` returns plain-language Russian text. Tests may pass custom `key_store=` and `sealer=` to `Workspace(...)`.
 
@@ -59,11 +59,12 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 ## 4. Window HTTP API (internal)
 
 `python -m privacyguard.app [--no-window] [--port N] [--home DIR]` binds `127.0.0.1` and requires `X-PrivacyGuard-Token` on all `/api/*` routes (`SR-06`):
-- `GET /api/status`, `GET /api/categories`, `POST /api/ping`, `POST /api/selfcheck`
+- `GET /api/status`, `GET /api/categories`, `POST /api/selfcheck`
+- `POST /api/ping` (optional body `{"session": id}`, sent only after keyboard or mouse activity in the review; answers `"session": "active"` or `"expired"` with a plain-language error)
 - `POST /api/analyze` (`X-File-Name`), `POST /api/analyze-text`, `GET /api/jobs/<id>`
 - `GET /api/sessions/<id>/preview[?offset=N]`, `POST /api/sessions/<id>/{protect,manual,unmark,close}`
 - `POST /api/restore` (`X-File-Name`, optional `X-Record`), `POST /api/restore-text`
-- `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>`
+- `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>` (downloads and unfetched job results expire after 15 minutes)
 
 ## 5. Extending detection
 
@@ -91,7 +92,7 @@ Regression and load tools (synthetic inputs, never quality evidence):
 
 ## 7. Persistent storage and source backup
 
-Persistent cloud storage is optional for ordinary users and configured on development machines via `PRIVACYGUARD_STORAGE_ROOT` or a gitignored `.privacyguard-storage.json` file (managed by `privacyguard.storage` / `privacyguard-storage`):
+Persistent storage is a maintainer tool; the application never uses it ([`SR-15`](../security-model.md#sr-15-persistent-storage-development-only)). Configure it on a development machine via `PRIVACYGUARD_STORAGE_ROOT` or the repository's gitignored `.privacyguard-storage.json` (there is no per-user pointer):
 
 ```powershell
 python -m privacyguard.storage configure "G:\Мой диск\PrivacyGuard"
@@ -100,7 +101,7 @@ python -m privacyguard.storage status
 ```
 
 - **Real datasets & experiments:** `evaluation/real_data.py` automatically reads and persists pinned real datasets (`evaluation/datasets.json`) under `<storage_root>/datasets/raw/` with SHA-256 verification and zero duplicate local copies. Pass `--save-experiment` to archive reports under `experiments/`.
-- **Consistent Vault snapshots:** `python -m privacyguard.storage backup-vault` publishes an atomic `sqlite3.backup()` snapshot of encrypted `data.db` and DPAPI-sealed `history.db` under `backups/vaults/<snapshot_id>/`. Keys (`keys/*.dpapi`) and `authority.db` stay strictly local (`SR-15`). `python -m privacyguard.storage restore-vault <snapshot_id>` verifies checksums, validates ciphertext against live `authority.db` and local keys, purges expired/tombstoned records, and strips deleted/revoked/expired entries from restored `history.db`.
+- **Vault and history stay local:** storage refuses keys, secrets and every SQLite database, including encrypted Vault and history files. For a local Vault backup use `VaultAuthority.backup_data(dest)` and `restore_data_offline(snapshot)` on the same volume.
 - **Bounded local cache:** `python -m privacyguard.storage prune-cache` cleans temporary and expired local cache files.
 
 ### Source backup

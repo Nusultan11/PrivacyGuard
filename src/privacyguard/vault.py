@@ -9,7 +9,7 @@ import tempfile
 import time
 from contextlib import closing
 from ctypes import wintypes
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import IntFlag
 from pathlib import Path
 
@@ -298,32 +298,6 @@ class VaultAuthority:
                 _publish_new_file(staging, destination)
             finally:
                 staging.unlink(missing_ok=True)
-
-    def vault_metadata(self) -> dict[str, object]:
-        """Return non-secret Vault identity and key version for backup manifests."""
-        with self._store.control_transaction() as tx:
-            return {"vault_id": tx.vault_id.hex, "key_version": tx.version}
-
-    def is_scope_active(self, scope: Scope, expected_epoch: int) -> bool:
-        """Return True iff the scope exists, matches epoch/version, is not deleted/expired, and has RESTORE."""
-        if not _integer(expected_epoch):
-            return False
-        with self._store.control_transaction() as tx:
-            try:
-                tag, doc = _scope_tags(tx, scope)
-                access = _get_access(tx, tag, doc)
-            except VaultError:
-                return False
-            if access.deleted or access.expires_at <= time.time():
-                return False
-            document = _document(tx, doc)
-            return (
-                access.epoch == expected_epoch
-                and Permission.RESTORE in access.permissions
-                and document is not None
-                and document[0] == scope.document_version
-                and access.document_version == scope.document_version
-            )
 
     def verify_data(self) -> None:
         """Validate the current data snapshot before resuming Core after offline recovery."""

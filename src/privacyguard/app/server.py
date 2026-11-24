@@ -34,6 +34,8 @@ _STATIC = {"/": "index.html", "/app.js": "app.js", "/app.css": "app.css", "/favi
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
         "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 _DOWNLOAD_SECONDS = 15 * 60
+# A finished job whose result the window never fetched is dropped after this time.
+_JOB_SECONDS = 15 * 60
 _IDLE_SECONDS = 90
 
 
@@ -48,8 +50,9 @@ class _Job:
     stage: str = "Подготовка"
     progress: float = 0.0
     state: str = "running"
-    result: dict | None = None
+    result: dict | None = field(default=None, repr=False)
     error: dict | None = None
+    finished: float = 0.0
 
 
 @dataclass
@@ -71,9 +74,26 @@ class AppState:
         self.last_ping = time.monotonic()
         self.pinged = False
 
+    def expire(self) -> None:
+        """Drop results and downloads nobody fetched in time: they may hold document content."""
+        now = time.monotonic()
+        with self.lock:
+            for key in [key for key, item in self.downloads.items() if now - item.created > _DOWNLOAD_SECONDS]:
+                del self.downloads[key]
+            for key in [key for key, job in self.jobs.items()
+                        if job.state != "running" and now - job.finished > _JOB_SECONDS]:
+                del self.jobs[key]
+
+    def download(self, download_id: str) -> Output | None:
+        self.expire()
+        with self.lock:
+            item = self.downloads.get(download_id)
+        return None if item is None else item.output
+
     def submit(self, work) -> str:
         job_id = uuid4().hex
         job = _Job()
+        self.expire()
         with self.lock:
             self.jobs[job_id] = job
 
@@ -83,12 +103,14 @@ class AppState:
         def run() -> None:
             try:
                 job.result = work(progress)
-                job.state = "done"
+                job.finished, job.state = time.monotonic(), "done"
             except ProtectionError as error:
-                job.error, job.state = _error(error.code, error.details), "failed"
+                job.error = _error(error.code, error.details)
+                job.finished, job.state = time.monotonic(), "failed"
             except Exception:
                 # Never echo exception text: it may quote document content.
-                job.error, job.state = _error("INTERNAL"), "failed"
+                job.error = _error("INTERNAL")
+                job.finished, job.state = time.monotonic(), "failed"
                 if __debug__ and _DEBUG:
                     traceback.print_exc()
 
@@ -97,11 +119,9 @@ class AppState:
 
     def keep(self, output: Output) -> dict:
         download_id = uuid4().hex
+        self.expire()
         with self.lock:
-            now = time.monotonic()
-            for key in [key for key, item in self.downloads.items() if now - item.created > _DOWNLOAD_SECONDS]:
-                del self.downloads[key]
-            self.downloads[download_id] = _Download(output, now)
+            self.downloads[download_id] = _Download(output, time.monotonic())
         return {"download": download_id, "name": output.name, "size": len(output.content),
                 "summary": output.summary, "record": output.record_id}
 
@@ -241,7 +261,7 @@ class _Handler(BaseHTTPRequestHandler):
             if route == ("GET", "status"):
                 self._json(200, self._status())
             elif route == ("POST", "ping"):
-                self._json(200, {"ok": True})
+                self._ping()
             elif route == ("GET", "categories"):
                 self._json(200, [{"id": item.entity_type, "label": item.label, "description": item.description}
                                  for item in CATEGORIES.values()])
@@ -272,7 +292,11 @@ class _Handler(BaseHTTPRequestHandler):
                 self._restore()
             elif route == ("POST", "restore-text"):
                 body = self._json_body() or {}
-                text, count = state.workspace.restore_text(body.get("text"), body.get("record"))
+                record = body.get("record")
+                if type(record) is not str or not 0 < len(record) <= 64:
+                    self._fail(400, "RESTORE_NOT_FOUND")
+                    return
+                text, count = state.workspace.restore_text(body.get("text"), record)
                 self._json(200, {"text": text, "count": count})
             elif route == ("GET", "history"):
                 self._json(200, {"records": state.workspace.history()})
@@ -290,6 +314,28 @@ class _Handler(BaseHTTPRequestHandler):
                 self._fail(404, "NOT_FOUND")
         except ProtectionError as error:
             self._json(400, {"error": _error(error.code, error.details)})
+
+    def _ping(self) -> None:
+        """Keep-alive. With `session`, the window reports that the person is still reviewing it.
+
+        Review choices live in the window, so an active review would otherwise reach the
+        30-minute idle limit without a single request. The window sends the session only
+        after real keyboard or mouse activity; an unattended window still expires.
+        """
+        body = self._json_body() or {}
+        session_id = body.get("session")
+        if session_id is None or self.state.workspace is None:
+            self._json(200, {"ok": True})
+            return
+        if type(session_id) is not str or not 0 < len(session_id) <= 64:
+            self._fail(400, "INPUT_INVALID")
+            return
+        try:
+            self.state.workspace.session(session_id)
+        except ProtectionError as error:
+            self._json(200, {"ok": True, "session": "expired", "error": _error(error.code)})
+            return
+        self._json(200, {"ok": True, "session": "active"})
 
     def _status(self) -> dict:
         return {"version": __version__, "ready": self.state.workspace is not None,
@@ -336,6 +382,9 @@ class _Handler(BaseHTTPRequestHandler):
     def _restore(self) -> None:
         name = unquote(self.headers.get("X-File-Name", ""))[:255]
         record = self.headers.get("X-Record") or None
+        if record is not None and len(record) > 64:
+            self._fail(400, "RESTORE_NOT_FOUND")
+            return
         blob = self._body(MAX_INPUT)
         if blob is None:
             self._fail(413, "RESOURCE_LIMIT")
@@ -360,11 +409,10 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(200, body)
 
     def _download(self, download_id: str) -> None:
-        item = self.state.downloads.get(download_id)
-        if item is None:
+        output = self.state.download(download_id)
+        if output is None:
             self._fail(404, "SESSION_EXPIRED")
             return
-        output = item.output
         from urllib.parse import quote
 
         disposition = f"attachment; filename=\"protected{_suffix(output.name)}\"; filename*=UTF-8''{quote(output.name)}"
@@ -393,9 +441,11 @@ def serve_until_idle(server: ThreadingHTTPServer, state: AppState, *, idle: floa
     try:
         while True:
             time.sleep(2)
+            state.expire()
             quiet = time.monotonic() - state.last_ping
             if (state.pinged and quiet > idle) or (not state.pinged and time.monotonic() - started > 600):
-                running = any(job.state == "running" for job in state.jobs.values())
+                with state.lock:
+                    running = any(job.state == "running" for job in state.jobs.values())
                 if not running:
                     break
     finally:

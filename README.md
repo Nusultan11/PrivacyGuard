@@ -46,7 +46,7 @@ Open the **«Восстановить»** (Restore) tab and choose the protected
 
 - Documents are processed only on your computer. Each file is opened in an isolated Windows environment that has no access to the internet, to your folders, or to starting other programs.
 - The program window talks only to this computer and is protected by a one-time key.
-- Documents and results stay in memory while the window is open. On disk, PrivacyGuard keeps only encrypted restore keys. They are tied to your Windows account.
+- Documents and results stay only in memory: an open document is discarded after 30 minutes without any action in the window, a finished file after 15 minutes. On disk, PrivacyGuard keeps only encrypted restore keys. They are tied to your Windows account.
 - Every finished file is opened again and compared with the expected result. If the check fails, you do not get the file.
 - You can delete restore keys on the **«История»** (History) tab. After that, labels can no longer be turned back into the original data.
 

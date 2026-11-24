@@ -1,5 +1,6 @@
 """Local Presidio detection over the original, unmodified Segment text."""
 
+import logging
 import re
 from bisect import bisect_left
 from dataclasses import dataclass, field, replace
@@ -18,6 +19,14 @@ from .detection_text import DetectionText
 from .segments import Segment
 from .validation import Validation, validate_bin, validate_iin
 
+
+# SR-12: one regex pass may take at most this long; a timeout blocks the segment.
+REGEX_SECONDS = 2
+# Presidio logs some rejected candidates verbatim ("Failed to validate text …") and swallows
+# regex timeouts with a warning. Values must never reach a console or log (SR-11), and the
+# timeouts are enforced by PrivacyGuard itself below.
+for _name in ("presidio-analyzer", "presidio-anonymizer"):
+    logging.getLogger(_name).disabled = True
 
 _DIGIT = re.compile(r"[0-9]")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
@@ -126,7 +135,7 @@ class _RuleRecognizer(EntityRecognizer):
         if self.rule.entity_type not in entities:
             return []
         results = []
-        for match in self.pattern.finditer(text, overlapped=True, timeout=2):
+        for match in self.pattern.finditer(text, overlapped=True, timeout=REGEX_SECONDS):
             start, end = match.span(self._value_group)
             results.append(RecognizerResult(self.rule.entity_type, start, end, self.rule.score))
         return results
@@ -160,22 +169,65 @@ class _RuleRecognizer(EntityRecognizer):
 
 
 class _PresidioRecognizer(EntityRecognizer):
-    """Adapter for a Presidio predefined recognizer with checksum validation."""
+    """Adapter for a Presidio predefined recognizer with checksum validation.
+
+    Presidio's own pattern loop catches a regex timeout, logs it and returns the other
+    matches as if the scan were complete (after 60 s). The adapter therefore runs the
+    recognizer's patterns itself with the PrivacyGuard timeout and lets the timeout
+    propagate, while the patterns, flags, checksums and scoring stay Presidio's.
+    """
 
     def __init__(self, rule: Rule, language: str) -> None:
         self.rule = rule
         self._inner = _PRESIDIO_FACTORIES[rule.rule_id](supported_language=language)
+        flags = self._inner.global_regex_flags
+        self._patterns = tuple((regex.compile(item.regex, flags), item.score) for item in self._inner.patterns)
+        # IbanRecognizer has its own loop: it trims trailing groups until a checksum passes.
+        self._trim_groups = isinstance(self._inner, IbanRecognizer)
         super().__init__(supported_entities=[rule.entity_type], supported_language=language, name=rule.rule_id)
 
     def load(self) -> None:
-        """Presidio compiles the patterns in the wrapped recognizer."""
+        """Patterns are compiled during detector initialization."""
+
+    def _score(self, value: str, score: float) -> float:
+        valid = self._inner.validate_result(value)
+        if valid is not None:
+            score = EntityRecognizer.MAX_SCORE if valid else EntityRecognizer.MIN_SCORE
+        if not self._trim_groups and self._inner.invalidate_result(value):
+            score = EntityRecognizer.MIN_SCORE
+        return score
+
+    def _scan(self, text: str) -> list[RecognizerResult]:
+        entity = self.rule.entity_type
+        results = []
+        for pattern, base in self._patterns:
+            for match in pattern.finditer(text, timeout=REGEX_SECONDS):
+                if self._trim_groups:
+                    # Same candidate order as IbanRecognizer: longest group end first.
+                    for group in reversed(range(1, len(match.groups()) + 1)):
+                        start = match.span(0)[0]
+                        end = match.span(group)[1] if match.span(group)[1] > 0 else match.span(0)[1]
+                        if start == end:
+                            continue
+                        score = self._score(text[start:end], base)
+                        if score > EntityRecognizer.MIN_SCORE:
+                            results.append(RecognizerResult(entity, start, end, score))
+                            break
+                    continue
+                start, end = match.span()
+                if start == end:
+                    continue
+                score = self._score(text[start:end], base)
+                if score > EntityRecognizer.MIN_SCORE:
+                    results.append(RecognizerResult(entity, start, end, score))
+        return results if self._trim_groups else EntityRecognizer.remove_duplicates(results)
 
     def analyze(
         self, text: str, entities: list[str], nlp_artifacts: NlpArtifacts | None = None
     ) -> list[RecognizerResult]:
         if self.rule.entity_type not in entities:
             return []
-        results = self._inner.analyze(text, [self.rule.entity_type], None)
+        results = self._scan(text)
         if self.rule.entity_type == "IP_ADDRESS":
             # The unspecified and very short IPv6 forms collide with ordinary punctuation.
             results = [item for item in results if item.end - item.start >= 7]

@@ -359,6 +359,11 @@ class Workspace:
         if type(text) is not str or not text.strip() or len(text) > 500 or entity_type not in CATEGORIES:
             raise ProtectionError("REVIEW_INVALID")
         text = text.strip()
+        with self._lock:
+            return self._add_manual(session, text, entity_type)
+
+    @staticmethod
+    def _add_manual(session: Session, text: str, entity_type: str) -> Item:
         taken = {}
         for item in session.items.values():
             for path, start, end in item.occurrences:
@@ -382,8 +387,9 @@ class Workspace:
 
     def remove_manual(self, session_id: str, item_id: str) -> None:
         session = self.session(session_id)
-        if item_id in session.items and session.items[item_id].manual:
-            del session.items[item_id]
+        with self._lock:
+            if item_id in session.items and session.items[item_id].manual:
+                del session.items[item_id]
 
     def preview(self, session_id: str, *, offset: int = 0, limit: int = PREVIEW_PAGE) -> dict:
         """One page of readable elements with highlighted ranges, in document order."""
@@ -419,18 +425,21 @@ class Workspace:
                 text_only: bool = False, progress: Progress | None = None) -> Output:
         progress = progress or (lambda _stage, _value: None)
         session = self.session(session_id)
+        with self._lock:
+            # A manual mark may arrive from another window request while this job runs.
+            items = dict(session.items)
         if not session.complete:
             text_only = True
         reversible = reversible and session.complete and session.format is not DocumentFormat.PDF
-        unknown = kept - session.items.keys()
+        unknown = kept - items.keys()
         if unknown:
             raise ProtectionError("REVIEW_INVALID")
-        if any(session.items[item_id].locked for item_id in kept):
+        if any(items[item_id].locked for item_id in kept):
             raise ProtectionError("REVIEW_LOCKED")
-        keep = frozenset((path, start, end) for item_id in kept if session.items[item_id].source == "detector"
-                         for path, start, end in session.items[item_id].occurrences)
+        keep = frozenset((path, start, end) for item_id in kept if items[item_id].source == "detector"
+                         for path, start, end in items[item_id].occurrences)
         added = tuple(ReviewedSpan(path, start, end, item.entity_type)
-                      for item in session.items.values() if item.source != "detector" and item.item_id not in kept
+                      for item in items.values() if item.source != "detector" and item.item_id not in kept
                       for path, start, end in item.occurrences)
         progress("Применяем выбранную защиту", 0.1)
         try:
@@ -445,7 +454,14 @@ class Workspace:
         else:
             labels = self._plain_labels(session, reviewed, suffix)
         edits, expected = self._render(session, reviewed, labels)
-        summary = self._summary(session, reviewed, reversible, text_only)
+        if record is not None and not record["labels"]:
+            # Nothing restorable was written: keep no keys and no history entry for it.
+            self._drop(record)
+            record = None
+        summary = self._summary(session, items, reviewed, record is not None, text_only)
+        # Labels are never empty, so an empty replacement is a cleared author or metadata field.
+        summary["metadata_cleared"] = not text_only and any(
+            not label for spans in edits.values() for _, _, label in spans)
         summary["changes"] = _comparison(session, edits, expected)
         if text_only:
             content = self._text_export(session, expected).encode("utf-8")
@@ -527,13 +543,15 @@ class Workspace:
         }
         return record, result
 
-    def _drop(self, record: dict) -> None:
+    def _drop(self, record: dict, *, strict: bool = False) -> None:
+        """Tombstone a record's Vault scope. Best effort after a failed write; strict for deletion."""
         scope = Scope(*record["scope"])
         with self._lock:
             try:
                 self._authority.delete(scope, record["epoch"])
-            except VaultError:
-                pass
+            except VaultError as error:
+                if strict:
+                    raise ProtectionError(error.code) from None
 
     def _render(self, session: Session, reviewed: DocumentAnalysis, labels: dict) -> tuple[dict, dict]:
         """Presidio Anonymizer produces each protected value; the writer applies the same spans."""
@@ -620,18 +638,19 @@ class Workspace:
                 if needle and needle in text_by_page.get(page, "") and needle not in kept_by_page.get(page, ""):
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
-    def _summary(self, session: Session, reviewed: DocumentAnalysis, reversible: bool, text_only: bool) -> dict:
+    @staticmethod
+    def _summary(session: Session, items: dict[str, Item], reviewed: DocumentAnalysis, reversible: bool,
+                 text_only: bool) -> dict:
         counts: dict[str, int] = {}
         for _, decision in reviewed.decisions:
             for span in decision.spans:
                 label = describe(span.finding.entity_type).label
                 counts[label] = counts.get(label, 0) + 1
-        kept = sum(1 for item in session.items.values() for _ in item.occurrences) - sum(counts.values())
+        kept = sum(len(item.occurrences) for item in items.values()) - sum(counts.values())
         return {
             "protected": counts, "total": sum(counts.values()), "kept": max(0, kept),
             "reversible": reversible, "text_only": text_only, "complete": session.complete,
-            "issues": list(session.issues), "metadata_cleared": session.format is not DocumentFormat.TEXT
-            and session.format is not DocumentFormat.CSV,
+            "issues": list(session.issues),
         }
 
     @staticmethod
@@ -660,7 +679,8 @@ class Workspace:
         record = self._history.get(record_id)
         if record is None:
             raise ProtectionError("RESTORE_NOT_FOUND")
-        self._drop(record)
+        # SR-14: the record disappears only after its scope is tombstoned.
+        self._drop(record, strict=True)
         self._history.remove(record_id)
 
     def find_record(self, blob: bytes) -> str | None:

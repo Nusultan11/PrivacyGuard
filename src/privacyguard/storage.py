@@ -3,14 +3,13 @@
 PrivacyGuard works fully locally without cloud storage. When a persistent storage root
 (for example ``G:\\Мой диск\\PrivacyGuard``) is configured via ``PRIVACYGUARD_STORAGE_ROOT``
 or a machine-local JSON config file, this module manages datasets, models, experiment
-artifacts, verified Git source archives, and consistent encrypted Vault/history snapshots.
+artifacts, and verified Git source archives. It is a development tool: the installed
+application never reads or writes persistent storage.
 
 Security invariants:
-- Live SQLite databases NEVER open directly on synced cloud folders.
-- Cryptographic keys (``*.dpapi``, ``*.key``, ``*.pem``) and ``authority.db`` NEVER leave
-  the local machine or enter cloud storage.
-- Restoring a Vault snapshot honors live ``authority.db`` tombstones, revocations, key
-  rotations, and expiry for both ``data.db`` and ``history.db``.
+- Vault and history databases (even encrypted), keys (``*.dpapi``, ``*.key``, ``*.pem``) and
+  environment secrets NEVER enter cloud storage (AGENTS.md: no Vault contents to any external
+  service); they stay in the local data folder.
 """
 
 from __future__ import annotations
@@ -22,21 +21,17 @@ import json
 import os
 import secrets
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 import zipfile
-from collections.abc import Callable, Iterator
-from contextlib import closing, contextmanager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-
-from .vault import Scope, VaultAuthority, VaultError
-from .vault_keys import KeyStore
 
 __all__ = [
     "CATEGORIES",
@@ -64,12 +59,14 @@ CATEGORIES: tuple[str, ...] = (
     "experiments",
     "backups/source",
     "backups/releases",
-    "backups/vaults",
     "metadata",
 )
 
-_FORBIDDEN_SUFFIXES = frozenset({".dpapi", ".key", ".pem", ".pfx", ".p12"})
-_FORBIDDEN_NAMES = frozenset({"authority.db", "authority.db-journal", "authority.db-wal", ".env"})
+# Keys, secrets and every SQLite database (Vault data, authority and history, even when
+# encrypted) are local-only; persistent storage has no legitimate use for them.
+_FORBIDDEN_SUFFIXES = frozenset({".dpapi", ".key", ".pem", ".pfx", ".p12", ".db", ".db-journal", ".db-wal",
+                                 ".db-shm", ".sqlite", ".sqlite3"})
+_FORBIDDEN_NAMES = frozenset({".env"})
 
 
 class StorageError(RuntimeError):
@@ -111,7 +108,7 @@ def _safe_relative(rel: str | Path) -> Path:
     if path.is_absolute() or ".." in path.parts or not path.parts:
         raise StorageError("STORAGE_POLICY_VIOLATION", "invalid relative storage path")
     if _is_forbidden_cloud_path(path):
-        raise StorageError("STORAGE_POLICY_VIOLATION", "secrets and authority databases cannot be stored in cloud")
+        raise StorageError("STORAGE_POLICY_VIOLATION", "keys, secrets and databases cannot be stored in cloud")
     return path
 
 
@@ -180,7 +177,7 @@ def _atomic_copy_file(source: Path, destination: Path, *, overwrite: bool = Fals
     if not source.is_file():
         raise StorageError("STORAGE_NOT_FOUND", f"source missing: {source.name}")
     if _is_forbidden_cloud_path(source):
-        raise StorageError("STORAGE_POLICY_VIOLATION", "secrets and authority databases cannot be stored in cloud")
+        raise StorageError("STORAGE_POLICY_VIOLATION", "keys, secrets and databases cannot be stored in cloud")
     size = source.stat().st_size
     destination.parent.mkdir(parents=True, exist_ok=True)
     _check_free_space(destination.parent, size, min_free_bytes)
@@ -250,8 +247,9 @@ def resolve_storage_root(explicit: Path | str | None = None, *, repo_root: Path 
     1. Explicit path argument
     2. ``PRIVACYGUARD_STORAGE_ROOT`` environment variable
     3. ``<repo_root>/.privacyguard-storage.json`` (machine-local, gitignored)
-    4. ``%LOCALAPPDATA%\\PrivacyGuard\\storage.json``
-    5. ``None`` (standalone local-only mode)
+    4. ``None`` (standalone local-only mode)
+
+    There is deliberately no per-user pointer, so the installed application never sees one.
     """
     if explicit is not None and str(explicit).strip():
         return Path(explicit)
@@ -261,11 +259,6 @@ def resolve_storage_root(explicit: Path | str | None = None, *, repo_root: Path 
     root = repo_root or _find_repo_root()
     if root is not None:
         configured = _read_config_root(root / CONFIG_FILENAME)
-        if configured is not None:
-            return configured
-    local_app = os.environ.get("LOCALAPPDATA", "").strip()
-    if local_app:
-        configured = _read_config_root(Path(local_app) / "PrivacyGuard" / "storage.json")
         if configured is not None:
             return configured
     return None
@@ -325,10 +318,6 @@ class StorageLayout:
     @property
     def backups_releases(self) -> Path:
         return self.root / "backups" / "releases"
-
-    @property
-    def backups_vaults(self) -> Path:
-        return self.root / "backups" / "vaults"
 
     @property
     def metadata(self) -> Path:
@@ -412,7 +401,7 @@ class CloudStorage:
                         "keys_synced": False,
                         "authority_db_synced": False,
                         "live_sqlite_on_cloud": False,
-                        "vault_snapshots_encrypted": True,
+                        "vault_data_synced": False,
                     },
                 }
                 _atomic_write_json(self.layout.manifest, manifest, overwrite=True,
@@ -628,172 +617,6 @@ class CloudStorage:
             zf.extractall(dest)
         return {"backup_id": safe_id, "sha256": actual, "destination": str(dest)}
 
-    # Consistent Vault + History snapshot backup & restore ---------------------
-
-    def backup_vault(self, workspace_home: Path | str, *, key_store: KeyStore | None = None,
-                     snapshot_id: str | None = None) -> dict[str, Any]:
-        """Publish a consistent encrypted data-only Vault + sealed history snapshot.
-
-        Keys (``keys/*.dpapi``) and ``authority.db`` are NEVER copied to cloud storage (`SR-14`).
-        """
-        self.initialize()
-        home = Path(workspace_home).resolve()
-        vault_dir = home / "vault"
-        authority_path = vault_dir / "authority.db"
-        data_path = vault_dir / "data.db"
-        history_path = home / "history.db"
-        if not authority_path.is_file() or not data_path.is_file():
-            raise StorageError("STORAGE_NOT_FOUND", "local vault databases not found")
-        if key_store is None:
-            from .vault_keys import WindowsKeyStore
-
-            key_store = WindowsKeyStore(vault_dir / "keys")
-        authority = VaultAuthority(authority_path, data_path, key_store)
-        try:
-            meta = authority.vault_metadata()
-        except VaultError as error:
-            raise StorageError("STORAGE_INTEGRITY", error.code) from None
-
-        snap_id = _safe_relative(
-            snapshot_id or f"vault-{meta['vault_id'][:8]}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"
-        ).name
-        snap_dir = self.layout.backups_vaults / snap_id
-        if snap_dir.exists():
-            raise StorageError("STORAGE_EXISTS", f"snapshot already exists: {snap_id}")
-
-        with tempfile.TemporaryDirectory(prefix="pg-vault-snap-") as tmp:
-            tmp_path = Path(tmp)
-            staged_data = tmp_path / "data.db"
-            try:
-                authority.backup_data(staged_data)
-            except VaultError as error:
-                raise StorageError("STORAGE_INTEGRITY", error.code) from None
-            data_sha = sha256_file(staged_data)
-            data_size = staged_data.stat().st_size
-
-            files_manifest: dict[str, dict[str, Any]] = {
-                "data.db": {"sha256": data_sha, "bytes": data_size},
-            }
-            staged_history = tmp_path / "history.db"
-            has_history = False
-            if history_path.is_file():
-                _backup_sqlite_consistent(history_path, staged_history)
-                files_manifest["history.db"] = {
-                    "sha256": sha256_file(staged_history),
-                    "bytes": staged_history.stat().st_size,
-                }
-                has_history = True
-
-            manifest = {
-                "schema_version": STORAGE_SCHEMA_VERSION,
-                "snapshot_id": snap_id,
-                "created_at": _utc_now(),
-                "vault_id": meta["vault_id"],
-                "key_version": meta["key_version"],
-                "includes_keys": False,
-                "includes_authority": False,
-                "files": files_manifest,
-            }
-            with self._lock():
-                snap_dir.mkdir(parents=True, exist_ok=False)
-                try:
-                    _atomic_copy_file(staged_data, snap_dir / "data.db",
-                                      expected_sha256=data_sha, min_free_bytes=self._min_free_bytes)
-                    if has_history:
-                        _atomic_copy_file(staged_history, snap_dir / "history.db",
-                                          expected_sha256=files_manifest["history.db"]["sha256"],
-                                          min_free_bytes=self._min_free_bytes)
-                    _atomic_write_json(snap_dir / "snapshot.json", manifest, overwrite=False,
-                                       min_free_bytes=self._min_free_bytes)
-                except Exception:
-                    shutil.rmtree(snap_dir, ignore_errors=True)
-                    raise
-        return manifest
-
-    def restore_vault(self, snapshot_id: str, workspace_home: Path | str, *,
-                      key_store: KeyStore | None = None,
-                      sealer: tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]] | None = None) -> dict[str, Any]:
-        """Restore encrypted data.db and reconciled history.db while honoring live authority.db (`SR-14`).
-
-        Any scope tombstoned, revoked, or expired in live ``authority.db`` remains permanently
-        inaccessible and is stripped from restored ``history.db`` and purged from ``data.db``.
-        """
-        self._require_available()
-        snap_id = _safe_relative(snapshot_id).name
-        snap_dir = self.layout.backups_vaults / snap_id
-        manifest_path = snap_dir / "snapshot.json"
-        if not manifest_path.is_file():
-            raise StorageError("STORAGE_NOT_FOUND", f"snapshot not found: {snap_id}")
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            raise StorageError("STORAGE_INTEGRITY", f"corrupt snapshot manifest: {error}") from None
-
-        files = manifest.get("files", {})
-        data_meta = files.get("data.db")
-        if not isinstance(data_meta, dict) or "sha256" not in data_meta:
-            raise StorageError("STORAGE_INTEGRITY", "snapshot missing data.db metadata")
-        snap_data = snap_dir / "data.db"
-        if not snap_data.is_file() or sha256_file(snap_data) != data_meta["sha256"]:
-            raise StorageError("STORAGE_INTEGRITY", "snapshot data.db checksum mismatch")
-
-        home = Path(workspace_home).resolve()
-        vault_dir = home / "vault"
-        authority_path = vault_dir / "authority.db"
-        data_path = vault_dir / "data.db"
-        if not authority_path.is_file():
-            raise StorageError("STORAGE_NOT_FOUND", "live local authority.db is required for restoration")
-        if key_store is None:
-            from .vault_keys import WindowsKeyStore
-
-            key_store = WindowsKeyStore(vault_dir / "keys")
-        authority = VaultAuthority(authority_path, data_path, key_store)
-        try:
-            live_meta = authority.vault_metadata()
-        except VaultError as error:
-            raise StorageError("STORAGE_INTEGRITY", error.code) from None
-        if live_meta["vault_id"] != manifest.get("vault_id"):
-            raise StorageError("STORAGE_INTEGRITY", "snapshot vault_id does not match live authority")
-
-        with tempfile.TemporaryDirectory(prefix="pg-vault-restore-") as tmp:
-            tmp_path = Path(tmp)
-            local_data = tmp_path / "data.db"
-            shutil.copy2(snap_data, local_data)
-            try:
-                authority.restore_data_offline(local_data)
-                purged = authority.purge_expired()
-            except VaultError as error:
-                raise StorageError("STORAGE_INTEGRITY", error.code) from None
-
-            restored_history = 0
-            filtered_history = 0
-            history_meta = files.get("history.db")
-            if isinstance(history_meta, dict) and "sha256" in history_meta:
-                snap_history = snap_dir / "history.db"
-                if not snap_history.is_file() or sha256_file(snap_history) != history_meta["sha256"]:
-                    raise StorageError("STORAGE_INTEGRITY", "snapshot history.db checksum mismatch")
-                if sealer is None:
-                    from .protection import _windows_seal
-
-                    _, unseal = _windows_seal()
-                else:
-                    _, unseal = sealer
-                staged_history = home / f".history-restore-{os.getpid()}-{secrets.token_hex(4)}.db"
-                try:
-                    shutil.copy2(snap_history, staged_history)
-                    restored_history, filtered_history = _reconcile_history(staged_history, authority, unseal)
-                    os.replace(staged_history, home / "history.db")
-                finally:
-                    staged_history.unlink(missing_ok=True)
-
-        return {
-            "snapshot_id": snap_id,
-            "vault_id": live_meta["vault_id"],
-            "purged_vault_records": purged,
-            "history_restored": restored_history,
-            "history_filtered_out": filtered_history,
-        }
-
     # Inventory ----------------------------------------------------------------
 
     def inventory(self) -> dict[str, Any]:
@@ -820,58 +643,6 @@ class CloudStorage:
             "total_bytes": total_bytes,
             "categories": summary,
         }
-
-
-def _backup_sqlite_consistent(source: Path, destination: Path) -> None:
-    """Create a consistent SQLite snapshot after integrity verification."""
-    try:
-        with (
-            closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=5)) as src,
-            closing(sqlite3.connect(destination, timeout=5)) as dst,
-        ):
-            if src.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
-                raise StorageError("STORAGE_INTEGRITY", f"corrupt sqlite database: {source.name}")
-            src.backup(dst, pages=256, sleep=0.05)
-        with closing(sqlite3.connect(destination, timeout=5)) as verify:
-            if verify.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
-                raise StorageError("STORAGE_INTEGRITY", f"backup integrity failed: {destination.name}")
-    except StorageError:
-        raise
-    except sqlite3.Error as error:
-        raise StorageError("STORAGE_INTEGRITY", str(error)) from None
-
-
-def _reconcile_history(history_db: Path, authority: VaultAuthority,
-                       unseal: Callable[[bytes], bytes]) -> tuple[int, int]:
-    """Remove any history record whose scope is tombstoned, revoked, or expired in live authority.db."""
-    kept = 0
-    removed = 0
-    with closing(sqlite3.connect(history_db, timeout=10, isolation_level="IMMEDIATE")) as db:
-        if db.execute("PRAGMA integrity_check(1)").fetchall() != [("ok",)]:
-            raise StorageError("STORAGE_INTEGRITY", "corrupt history snapshot")
-        rows = db.execute("SELECT id, expires, payload FROM records").fetchall()
-        now = time.time()
-        to_delete: list[str] = []
-        for record_id, expires, sealed_payload in rows:
-            if expires <= now:
-                to_delete.append(record_id)
-                continue
-            try:
-                payload = json.loads(unseal(sealed_payload))
-                scope = Scope(*payload["scope"])
-                epoch = int(payload["epoch"])
-                active = authority.is_scope_active(scope, epoch)
-            except Exception:
-                active = False
-            if active:
-                kept += 1
-            else:
-                to_delete.append(record_id)
-        for record_id in to_delete:
-            db.execute("DELETE FROM records WHERE id=?", (record_id,))
-            removed += 1
-        db.commit()
-    return kept, removed
 
 
 class LocalCacheManager:
@@ -965,14 +736,6 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("backup_id")
     rs.add_argument("destination", type=Path)
 
-    bv = sub.add_parser("backup-vault", help="Create consistent encrypted Vault + history snapshot")
-    bv.add_argument("--home", type=Path, default=None)
-    bv.add_argument("--snapshot-id", default=None)
-
-    rv = sub.add_parser("restore-vault", help="Restore encrypted Vault + reconciled history snapshot")
-    rv.add_argument("snapshot_id")
-    rv.add_argument("--home", type=Path, default=None)
-
     mig = sub.add_parser("migrate", help="Migrate a local file to cloud storage with SHA-256 verification")
     mig.add_argument("source", type=Path)
     mig.add_argument("category", choices=CATEGORIES)
@@ -1015,16 +778,6 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(storage.backup_source(repo, args.backup_id), ensure_ascii=False, indent=2))
         elif args.command == "restore-source":
             print(json.dumps(storage.restore_source(args.backup_id, args.destination), ensure_ascii=False, indent=2))
-        elif args.command == "backup-vault":
-            from .protection import default_home
-
-            print(json.dumps(storage.backup_vault(args.home or default_home(), snapshot_id=args.snapshot_id),
-                             ensure_ascii=False, indent=2))
-        elif args.command == "restore-vault":
-            from .protection import default_home
-
-            print(json.dumps(storage.restore_vault(args.snapshot_id, args.home or default_home()),
-                             ensure_ascii=False, indent=2))
         elif args.command == "migrate":
             print(json.dumps(storage.migrate_file(args.source, args.category, args.name,
                                                   delete_source=args.delete_source, overwrite=args.overwrite),

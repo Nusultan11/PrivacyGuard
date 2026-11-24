@@ -4,18 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import subprocess
 import time
 from pathlib import Path
-from uuid import UUID
 
 import pytest
 
-from privacyguard import ingestion
-from privacyguard._write_document import write_document as worker_write
-from privacyguard.document_ir import DocumentFormat, IngestionError
-from privacyguard.protection import Workspace
 from privacyguard.storage import (
     CATEGORIES,
     CloudStorage,
@@ -25,46 +19,6 @@ from privacyguard.storage import (
     save_storage_config,
     sha256_file,
 )
-from privacyguard.vault import VaultAuthority
-
-
-def _inprocess_parse(_sandbox, header: bytes, blob: bytes) -> bytes:
-    from privacyguard._parser_worker import extract
-
-    request = json.loads(header)
-    try:
-        if request[0] == "write":
-            _, raw_format, _, options, edits_length = request
-            document = worker_write(blob[edits_length:], DocumentFormat(raw_format), options,
-                                    json.loads(blob[:edits_length]))
-            return json.dumps(["ok", len(document)]).encode() + b"\n" + document
-        raw_format, _, options = request
-        return json.dumps(["ok", extract(blob, DocumentFormat(raw_format), options)], ensure_ascii=False).encode()
-    except IngestionError as error:
-        return json.dumps(["error", error.code]).encode()
-
-
-class _MemoryKeyStore:
-    def __init__(self) -> None:
-        self.values: dict[tuple[UUID, int], bytes] = {}
-
-    def create(self, vault_id: UUID, version: int) -> bytes:
-        return self.values.setdefault((vault_id, version), os.urandom(32))
-
-    def load(self, vault_id: UUID, version: int) -> bytes:
-        try:
-            return self.values[(vault_id, version)]
-        except KeyError:
-            raise OSError("KEY_UNAVAILABLE") from None
-
-
-def _xor_sealer() -> tuple:
-    key = b"\x5a" * 32
-
-    def xor(data: bytes) -> bytes:
-        return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))
-
-    return xor, xor
 
 
 def test_config_resolution_precedence_and_standalone_mode(tmp_path, monkeypatch):
@@ -78,12 +32,11 @@ def test_config_resolution_precedence_and_standalone_mode(tmp_path, monkeypatch)
     # Standalone ordinary user: no config -> None
     assert resolve_storage_root(repo_root=repo) is None
 
-    # LOCALAPPDATA config
-    app_target = tmp_path / "app-cloud"
-    save_storage_config(app_target, local_app / "PrivacyGuard" / "storage.json")
-    assert resolve_storage_root(repo_root=repo) == app_target
+    # A per-user pointer is ignored: the installed application must never see cloud storage.
+    save_storage_config(tmp_path / "app-cloud", local_app / "PrivacyGuard" / "storage.json")
+    assert resolve_storage_root(repo_root=repo) is None
 
-    # Repo-local config overrides LOCALAPPDATA
+    # Repo-local config
     repo_target = tmp_path / "repo-cloud"
     save_storage_config(repo_target, repo / ".privacyguard-storage.json")
     assert resolve_storage_root(repo_root=repo) == repo_target
@@ -132,15 +85,16 @@ def test_initialize_health_inventory_and_atomic_writes(tmp_path):
 def test_policy_blocks_secrets_authority_and_traversal(tmp_path):
     storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
     storage.initialize()
-    for bad in ("secret.dpapi", "vault.key", "cert.pem", "authority.db", ".env", ".env.local", "keys/k1.bin", "../x"):
+    for bad in ("secret.dpapi", "vault.key", "cert.pem", "authority.db", "data.db", "history.db",
+                "data.db-journal", "snap/history.sqlite", ".env", ".env.local", "keys/k1.bin", "../x"):
         with pytest.raises(StorageError) as exc:
-            storage.put_bytes(b"secret", "backups/vaults", bad)
+            storage.put_bytes(b"secret", "backups/releases", bad)
         assert exc.value.code == "STORAGE_POLICY_VIOLATION"
 
     bad_src = tmp_path / "authority.db"
     bad_src.write_bytes(b"sqlite")
     with pytest.raises(StorageError) as exc:
-        storage.migrate_file(bad_src, "backups/vaults", "safe.bin", delete_source=True)
+        storage.migrate_file(bad_src, "backups/releases", "safe.bin", delete_source=True)
     assert exc.value.code == "STORAGE_POLICY_VIOLATION"
     assert bad_src.exists()  # source never deleted on refusal
 
@@ -189,68 +143,10 @@ def test_migrate_file_verifies_and_deletes_only_when_requested(tmp_path):
     assert len(log["migrations"]) == 2
 
 
-def test_vault_snapshot_backup_restore_honors_tombstones_and_rotation(tmp_path, monkeypatch):
-    monkeypatch.setattr(ingestion, "parse_isolated", _inprocess_parse)
-    storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
-    storage.initialize()
-    home = tmp_path / "home"
-    keys = _MemoryKeyStore()
-    sealer = _xor_sealer()
-    ws = Workspace(home, object(), key_store=keys, sealer=sealer)
-
-    s1 = ws.analyze_text("Контакт: survivor@example.kz")
-    out1 = ws.protect(s1.session_id, reversible=True)
-    s2 = ws.analyze_text("Контакт: forgotten@example.kz")
-    out2 = ws.protect(s2.session_id, reversible=True)
-    assert out1.record_id and out2.record_id
-
-    # Create cloud snapshot BEFORE forgetting out2
-    snap = storage.backup_vault(home, key_store=keys, snapshot_id="snap-1")
-    snap_dir = storage.layout.backups_vaults / "snap-1"
-    assert snap["includes_keys"] is False
-    assert snap["includes_authority"] is False
-    assert not (snap_dir / "authority.db").exists()
-    assert not (snap_dir / "keys").exists()
-    # Encrypted ciphertext must never contain plaintext user values
-    raw_data = (snap_dir / "data.db").read_bytes()
-    assert b"survivor@example.kz" not in raw_data
-    assert b"forgotten@example.kz" not in raw_data
-
-    # Now forget out2 locally (tombstone in live authority.db + remove from history.db)
-    ws.forget(out2.record_id)
-    assert len(ws.history()) == 1
-
-    # Simulate loss of local data.db and history.db (live authority.db and keys remain local)
-    (home / "vault" / "data.db").unlink()
-    (home / "history.db").unlink()
-
-    # Restore from older cloud snapshot
-    result = storage.restore_vault("snap-1", home, key_store=keys, sealer=sealer)
-    assert result["history_restored"] == 1
-    assert result["history_filtered_out"] == 1
-    assert result["purged_vault_records"] >= 2
-
-    # Re-open workspace: survivor restores byte-exact, forgotten record stays dead!
-    ws2 = Workspace(home, object(), key_store=keys, sealer=sealer)
-    assert [row["id"] for row in ws2.history()] == [out1.record_id]
-    restored_text, count = ws2.restore_text(out1.content.decode("utf-8"), out1.record_id)
-    assert count == 1
-    assert "survivor@example.kz" in restored_text
-    with pytest.raises(Exception):
-        ws2.restore_text(out2.content.decode("utf-8"), out2.record_id)
-
-    # Key rotation invalidates older snapshot
-    authority = VaultAuthority(home / "vault" / "authority.db", home / "vault" / "data.db", keys)
-    assert authority.rotate_keys() == 2
-    with pytest.raises(StorageError) as exc:
-        storage.restore_vault("snap-1", home, key_store=keys, sealer=sealer)
-    assert exc.value.code == "STORAGE_INTEGRITY"
-
-    # Tampering with snapshot data.db is detected before touching local files
-    (snap_dir / "data.db").write_bytes(b"tampered")
-    with pytest.raises(StorageError) as exc:
-        storage.restore_vault("snap-1", home, key_store=keys, sealer=sealer)
-    assert exc.value.code == "STORAGE_INTEGRITY"
+def test_vault_snapshots_are_not_a_storage_category():
+    # AGENTS.md forbids Vault contents in any external service, even encrypted.
+    assert not any("vault" in category for category in CATEGORIES)
+    assert not hasattr(CloudStorage, "backup_vault") and not hasattr(CloudStorage, "restore_vault")
 
 
 def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path):

@@ -91,6 +91,8 @@
     restoreSave: "Скачать восстановленный файл",
     restoreCopy: "Копировать",
     restoreCopied: "Текст скопирован",
+    copyFailedTitle: "Не удалось скопировать текст",
+    copyFailedAction: "Выделите текст мышью и нажмите Ctrl+C.",
     restoreNotFoundAction: "Если файл изменяли после защиты, вставьте его текст справа и выберите документ из списка.",
     restoreNoRecords: "Нет документов, которые можно восстановить",
     restoreChoose: "Выберите документ",
@@ -712,8 +714,8 @@
     if (summary.kept) facts.push(el("li", { class: "is-warning", text: T.resultKept(summary.kept) }));
     if (summary.metadata_cleared) facts.push(el("li", { text: T.resultMeta }));
     if (!summary.text_only && summary.total) facts.push(el("li", { text: T.resultVerified }));
-    if (pdf && !summary.text_only) facts.push(el("li", { text: T.resultPdf }));
-    facts.push(el("li", summary.reversible ? { text: T.resultReversible } : { class: "is-warning", text: T.resultFinal }));
+    if (pdf && !summary.text_only && summary.total) facts.push(el("li", { text: T.resultPdf }));
+    if (summary.total) facts.push(el("li", summary.reversible ? { text: T.resultReversible } : { class: "is-warning", text: T.resultFinal }));
     if (summary.text_only) facts.push(el("li", { class: "is-warning", text: T.resultTextOnly }));
     $("result-list").replaceChildren(...facts);
     $("save").textContent = summary.text_only ? T.downloadText : T.download;
@@ -817,7 +819,14 @@
       hideError();
       showRestored(T.restoreTextDone(result.count), "", result.text, {
         label: T.restoreCopy,
-        run: async () => { await navigator.clipboard.writeText(result.text); toast(T.restoreCopied); },
+        run: async () => {
+          try {
+            await navigator.clipboard.writeText(result.text);
+            toast(T.restoreCopied);
+          } catch {
+            showError({ title: T.copyFailedTitle, action: T.copyFailedAction });
+          }
+        },
       });
     } catch (error) { showError(error); }
   }
@@ -923,7 +932,23 @@
     $("restore-text-form").addEventListener("submit", restoreText);
     $("history-filter").addEventListener("input", renderHistory);
     $("selfcheck").addEventListener("click", selfcheck);
-    setInterval(() => api("POST", "/api/ping").catch(() => {}), 15000);
+    // Review choices stay in the window, so the ping tells the program that the person is still
+    // working on the open document. Without keyboard or mouse activity it expires after 30 minutes.
+    let active = false;
+    for (const type of ["pointerdown", "keydown", "wheel", "input"]) {
+      document.addEventListener(type, () => { active = true; }, { capture: true, passive: true });
+    }
+    setInterval(async () => {
+      const session = state.session && !$("view-review").hidden && active ? state.session.session : null;
+      active = false;
+      try {
+        const answer = await api("POST", "/api/ping", session ? { session } : undefined);
+        if (answer.session === "expired" && state.session && state.session.session === session) {
+          state.session = null;
+          showError(answer.error, "start");
+        }
+      } catch { /* The connection-lost message appears with the next action. */ }
+    }, 15000);
     window.addEventListener("pagehide", closeSession);
     try {
       const status = await api("GET", "/api/status");

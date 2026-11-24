@@ -444,6 +444,13 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
   .compare-head span + span { display: none; }
   .workbar { flex-wrap: wrap; }
 }
+/* All four sections stay visible on a 375 px phone-width window, without hidden scrolling. */
+@media (max-width: 420px) {
+  .topbar { gap: 10px; padding: 0 12px; }
+  .tabs { gap: 0; }
+  .tab { padding: 0 6px; font-size: 14px; }
+  .tab[aria-current="page"]::after { left: 4px; right: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

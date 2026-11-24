@@ -175,6 +175,15 @@ def test_irreversible_mode_stores_nothing(workspace):
     assert "[КАРТА-1]" in output.content.decode()
 
 
+def test_nothing_to_protect_keeps_no_restore_record(workspace):
+    session = workspace.analyze("plain.txt", "Отчёт о погоде на завтра.".encode())
+    output = workspace.protect(session.session_id, reversible=True)
+    assert output.content == "Отчёт о погоде на завтра.".encode()
+    assert output.record_id is None and workspace.history() == []
+    assert output.summary["total"] == 0 and not output.summary["reversible"]
+    assert not output.summary["metadata_cleared"]
+
+
 def test_review_keep_add_and_locked(workspace):
     session = workspace.analyze("note.txt", TEXT.encode())
     phone = next(item for item in session.items.values() if item.entity_type == "PHONE_NUMBER")
@@ -226,7 +235,7 @@ def test_docx_keeps_markup_and_clears_author(workspace):
     output = workspace.protect(session.session_id)
     result = values(workspace, output.content, "letter.docx")
     assert "Телефон: [ТЕЛЕФОН-1]" in result.values() and "Почта: [ПОЧТА-1]" in result.values()
-    assert "Автор Документа" not in output.content.decode("latin-1")
+    assert "Автор Документа" not in output.content.decode("latin-1") and output.summary["metadata_cleared"]
     with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
         document = archive.read("word/document.xml").decode()
     assert "<w:b/>" in document and "saparova" not in document
@@ -270,6 +279,29 @@ def test_incomplete_document_gives_only_checked_text(workspace):
     assert "contact@example.test" not in output.content.decode() and "[ПОЧТА-1]" in output.content.decode()
 
 
+def test_detection_failure_in_incomplete_document_is_not_hidden(workspace, monkeypatch):
+    # A coverage gap allows a reviewed text export; a failed scan of a readable element must not
+    # pass as "nothing found" behind it (PR-07).
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.insert_text((72, 80), "Contact: contact@example.test")
+        page.draw_rect(pymupdf.Rect(60, 100, 160, 140))
+        blob = document.tobytes()
+    scan = Detector.scan
+
+    def failing(self, segment, **kwargs):
+        if "contact@" in segment.text:
+            from privacyguard.detection import DetectionError
+
+            raise DetectionError("DETECTION_TIMEOUT")
+        return scan(self, segment, **kwargs)
+
+    monkeypatch.setattr(Detector, "scan", failing)
+    with pytest.raises(ProtectionError) as error:
+        workspace.analyze("drawing.pdf", blob)
+    assert error.value.code == "DETECTION_TIMEOUT"
+
+
 def test_writer_tampering_is_caught(workspace, monkeypatch):
     session = workspace.analyze("note.txt", TEXT.encode())
     original = ingestion.parse_isolated
@@ -292,6 +324,25 @@ def test_label_collision_uses_suffix(workspace):
     labels = [match[0] for match in LABEL.finditer(output.content.decode())]
     assert "[ИМЯ-1]" in labels and any("#" in label for label in labels)
     assert workspace.restore(output.name, output.content).content == blob
+
+
+def test_forget_fails_closed_when_the_scope_cannot_be_tombstoned(workspace, monkeypatch):
+    from privacyguard.vault import VaultError
+
+    session = workspace.analyze("note.txt", TEXT.encode())
+    output = workspace.protect(session.session_id)
+
+    def unavailable(*_args):
+        raise VaultError("VAULT_UNAVAILABLE")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(workspace._authority, "delete", unavailable)
+        with pytest.raises(ProtectionError) as error:
+            workspace.forget(output.record_id)
+    assert error.value.code == "VAULT_UNAVAILABLE"
+    assert [record["id"] for record in workspace.history()] == [output.record_id]
+    workspace.forget(output.record_id)
+    assert workspace.history() == []
 
 
 def test_forget_makes_restore_impossible(workspace):
@@ -425,6 +476,60 @@ def test_window_api_full_flow(server):
     status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "notes.odt"})
     failed = wait(base, token, json.loads(body)["job"])
     assert failed["error"]["title"] == "Этот тип файла не поддерживается"
+
+
+def test_window_downloads_and_results_expire(server):
+    base, state = server
+    token = state.token
+    status, _, body = call(base, "POST", "/api/analyze-text", json.dumps({"text": TEXT}).encode(), token)
+    view = wait(base, token, json.loads(body)["job"])["result"]
+    status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect",
+                           json.dumps({"kept": [], "reversible": False}).encode(), token)
+    result = wait(base, token, json.loads(body)["job"])["result"]
+    state.downloads[result["download"]].created -= 16 * 60  # SR-07: 15 minutes
+    assert call(base, "GET", f"/api/downloads/{result['download']}", token=token)[0] == 404
+    assert not state.downloads
+    # A result the window never fetched (closed mid-job) is dropped as well.
+    job = state.submit(lambda progress: {"text": TEXT})
+    for _ in range(100):
+        if state.jobs[job].state == "done":
+            break
+        time.sleep(0.02)
+    state.jobs[job].finished -= 16 * 60
+    state.expire()
+    assert job not in state.jobs
+
+
+def test_window_ping_keeps_an_active_review(server):
+    base, state = server
+    token = state.token
+    status, _, body = call(base, "POST", "/api/analyze-text", json.dumps({"text": TEXT}).encode(), token)
+    session = wait(base, token, json.loads(body)["job"])["result"]["session"]
+    workspace = state.workspace
+    workspace._sessions[session].touched -= 29 * 60
+    status, _, body = call(base, "POST", "/api/ping", json.dumps({"session": session}).encode(), token)
+    assert status == 200 and json.loads(body)["session"] == "active"
+    assert time.time() - workspace._sessions[session].touched < 60
+    workspace._sessions[session].touched -= 31 * 60  # no activity reported for 30 minutes
+    status, _, body = call(base, "POST", "/api/ping", json.dumps({"session": session}).encode(), token)
+    answer = json.loads(body)
+    assert answer["session"] == "expired" and answer["error"]["code"] == "SESSION_EXPIRED"
+    assert json.loads(call(base, "POST", "/api/ping", b"", token)[2]) == {"ok": True}
+    assert call(base, "POST", "/api/ping", json.dumps({"session": 5}).encode(), token)[0] == 400
+    for record in (None, 7, "x" * 65):
+        status, _, body = call(base, "POST", "/api/restore-text",
+                               json.dumps({"text": "[ИМЯ-1]", "record": record}).encode(), token)
+        assert status == 400 and json.loads(body)["error"]["code"] == "RESTORE_NOT_FOUND"
+
+
+def test_self_check_never_touches_persistent_storage(workspace, monkeypatch, tmp_path):
+    from privacyguard.doctor import run_checks
+
+    monkeypatch.setenv("PRIVACYGUARD_STORAGE_ROOT", str(tmp_path / "disconnected-drive"))
+    checks = run_checks(workspace, sandbox=object())
+    assert all("хранилище" not in check["name"].lower() or "восстановления" in check["name"].lower()
+               for check in checks)
+    assert not (tmp_path / "disconnected-drive").exists()
 
 
 def test_preview_pages_cover_every_element_once(workspace):

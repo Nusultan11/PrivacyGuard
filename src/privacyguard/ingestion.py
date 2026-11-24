@@ -125,7 +125,11 @@ def analyze_document(
         planned.append((path, decision))
     decisions = tuple(planned)
     if not complete:
-        return DocumentAnalysis(document, decisions, Action.BLOCK, ("COVERAGE_INCOMPLETE",))
+        # An element-level block (detection timeout, failed recognizer) must stay visible:
+        # only a pure coverage gap may continue to a reviewed text export (PR-07, PR-08).
+        blocked = sorted({reason for _, decision in decisions if decision.action is Action.BLOCK
+                          for reason in decision.reasons} - {"COVERAGE_INCOMPLETE"})
+        return DocumentAnalysis(document, decisions, Action.BLOCK, (*blocked, "COVERAGE_INCOMPLETE"))
     present = {decision.action for _, decision in decisions}
     action = next((candidate for candidate in (Action.BLOCK, Action.MASK, Action.TOKENIZE)
                    if candidate in present), Action.ALLOW)

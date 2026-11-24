@@ -41,12 +41,9 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 
 DPAPI keys work only in the same Windows account. Restore records expire after 365 days and are purged at start.
 
-## Optional persistent storage (development / backups)
+## Persistent storage (maintainers only)
 
-Ordinary end users run PrivacyGuard completely locally without cloud storage. Administrators or maintainers may optionally point persistent backups, datasets, and consistent encrypted Vault snapshots to a synced folder (such as Google Drive) via `PRIVACYGUARD_STORAGE_ROOT` or `python -m privacyguard.storage configure <DIR>`:
-- Live SQLite databases (`authority.db`, `data.db`, `history.db`) and DPAPI keys (`keys/*.dpapi`) ALWAYS remain strictly local (`SR-15`).
-- Snapshot backup: `python -m privacyguard.storage backup-vault [--home DIR]`.
-- Snapshot restore (honors live `authority.db` tombstones, revocations, key rotations, and expiry): `python -m privacyguard.storage restore-vault <snapshot_id> [--home DIR]`.
+The installed application never reads or writes persistent storage, and the installer does not configure it. Restore keys, the Vault and history stay in `%LOCALAPPDATA%\PrivacyGuard\data` and are never copied to a synced folder, even encrypted (`SR-15`). Maintainers configure persistent storage only for public datasets and source backups ([developer guide §7](../developer/api.md#7-persistent-storage-and-source-backup)). Earlier development builds read a per-user pointer `%LOCALAPPDATA%\PrivacyGuard\storage.json`; 1.1.1 ignores it, and it can be deleted.
 
 ## Diagnostics and removal
 

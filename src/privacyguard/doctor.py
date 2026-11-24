@@ -83,17 +83,6 @@ def run_checks(workspace=None, sandbox=None, home: Path | None = None) -> list[d
 
     checks.append(_check("Хранилище восстановления", vault,
                          "Проверьте, что вы вошли в ту же учётную запись Windows, и перезапустите PrivacyGuard."))
-    from .storage import CloudStorage, resolve_storage_root
-
-    storage_root = resolve_storage_root()
-    if storage_root is not None:
-        def _cloud_storage() -> str:
-            info = CloudStorage(storage_root).health()
-            free_gb = info["free_bytes"] / (1024 ** 3)
-            return f"Постоянное хранилище доступно ({storage_root}, свободно {free_gb:.1f} ГБ)"
-
-        checks.append(_check("Постоянное хранилище", _cloud_storage,
-                             "Проверьте подключение облачного диска или обновите путь в конфигурации хранилища."))
     checks.append({"name": "Интернет", "ok": True, "fix": "",
                    "detail": "PrivacyGuard не отправляет данные в интернет: окно связано только с этим компьютером"})
     return checks
