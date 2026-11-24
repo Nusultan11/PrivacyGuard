@@ -11,24 +11,19 @@ description: Extract, map, write, and re-verify PDF, DOCX, XLSX, CSV, and TXT do
 
 ## Rules
 
-1. Parse and write only in a single-use worker (`SR-02`); the trusted side decodes the response with `decode_ir` bounds (`SR-03`).
-2. Identify format by extension and signature, then limits ([§6](../../../docs/ARCHITECTURE.md#6-resource-limits)): ZIP parts, ratio, XML depth and nodes, pages, sheets. No DTD or external entity resolution.
+1. The trusted side decodes worker responses only through `decode_ir` bounds (`SR-03`).
+2. Identify format by extension and signature, then apply [limits](../../../docs/ARCHITECTURE.md#6-resource-limits): ZIP parts, ratio, XML depth and nodes, pages, sheets. No DTD or external entity resolution.
 3. Inventory every part, object, and feature. Anything not extracted and writable (images, scans, fields, tracked changes, comments, formulas, attachments, unknown parts) marks coverage partial with a specific `Issue`. Unknown is partial, never ignored.
 4. Every element keeps a `Locator` and exact text; spans address that text. Never normalize before mapping; `DetectionText` owns normalization.
 5. Decode strictly (UTF-8, UTF-16 BOM, CP1251, CP1252 as registered); no `errors="replace"`. Ambiguous CSV dialect: reject or report.
 6. Write by minimal patching (D-05): OOXML `w:t` and cell text bytes, CSV/TXT span replacement in the original encoding. Keep markup, styles, and structure. Clear author and PDF metadata.
-7. Release only after a new worker re-extracts the written file and every element matches the expected protected text (`SR-04`). Mismatch: withhold, `OUTPUT_UNVERIFIED`, delete the new Vault scope.
-8. Incomplete coverage: only verified TXT (`SR-05`). PDF: irreversible redaction only. Images: `IMAGE_UNSUPPORTED`; no OCR route (D-09).
+7. Verification uses a new worker that re-extracts the written file and compares every element with the expected protected text. Mismatch: withhold, `OUTPUT_UNVERIFIED`, delete the new Vault scope.
+8. PDF: irreversible redaction only. No OCR route (D-09).
 9. New format or feature: real need first, then extractor, inventory, writer, verifier, limits, and rejection tests together.
 
 ## Critical failure modes
 
 - Text in a skipped part released in an original-format copy.
-- Offsets computed on decoded-and-normalized text instead of element text.
-- Writer trusted without independent re-extraction.
-
-## Done when
-
-Docker worker tests (`tests/test_documents.py`) cover normal, malformed, oversized, partial, and verification-failure files with 0 skips; installed runtime passes `tests/test_product.py`.
+- Offsets computed on normalized text instead of element text.
 
 Sources: ISO 32000-2 (PDF 2.0); ECMA-376 (Office Open XML); RFC 4180 (CSV); Unicode UAX #15; PyMuPDF redaction docs; OWASP XXE and File Upload Cheat Sheets.

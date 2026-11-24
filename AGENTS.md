@@ -114,7 +114,7 @@ Skills live only in [.agents/skills/](.agents/skills/) ([Agent Skills](https://a
 ### Engineering principles (every task)
 
 - Understand the problem and its requirement before choosing a solution; no requirement, no work.
-- Simplest sufficient change: reuse existing code and Presidio before writing new code; delete before adding; no abstraction, option, or dependency without a present need. Readable over short.
+- Simplest sufficient change: reuse existing code and Presidio before writing new code; delete before adding; no layer, abstraction, option, or dependency without a present need. Readable over short.
 - Prefer measured improvement over theoretical advantage; never trade correctness, privacy, security, or necessary verification for speed or brevity.
 - Finish the whole change (code, tests, documents) and nothing beyond it.
 - Context economy: read only the relevant files and sections, search before reading, reuse what is already known, avoid repeated tool calls, narration, and temporary artifacts.
