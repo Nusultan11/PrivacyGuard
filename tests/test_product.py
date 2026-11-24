@@ -306,7 +306,9 @@ def test_forget_makes_restore_impossible(workspace):
 
 
 @pytest.mark.parametrize(("name", "blob", "code"), [
-    ("scan.jpg", b"\xff\xd8", "FILE_TYPE_UNSUPPORTED"),
+    ("scan.jpg", b"\xff\xd8", "IMAGE_UNSUPPORTED"),
+    ("photo.PNG", b"\x89PNG", "IMAGE_UNSUPPORTED"),
+    ("notes.odt", b"PK\x03\x04", "FILE_TYPE_UNSUPPORTED"),
     ("old.doc", b"\xd0\xcf\x11\xe0", "FILE_TYPE_UNSUPPORTED"),
     ("renamed.docx", b"\xd0\xcf\x11\xe0legacy", "OFFICE_ENCRYPTED_OR_LEGACY"),
     ("fake.pdf", b"not a pdf", "FORMAT_INVALID"),
@@ -399,16 +401,46 @@ def test_window_api_full_flow(server):
     assert status == 202
     view = wait(base, token, json.loads(body)["job"])["result"]
     assert view["complete"] and view["reversible_available"]
+    status, _, body = call(base, "GET", f"/api/sessions/{view['session']}/preview", token=token)
+    page = json.loads(body)
+    assert status == 200 and page["next"] is None and any(item["marks"] for item in page["elements"])
+    for bad in ("-1", "abc", "1" * 9, "1&a=1&b=1&c=1&d=1&e=1&f=1&g=1&h=1"):
+        assert call(base, "GET", f"/api/sessions/{view['session']}/preview?offset={bad}", token=token)[0] == 400
     status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect",
                            json.dumps({"kept": [], "reversible": True}).encode(), token)
     result = wait(base, token, json.loads(body)["job"])["result"]
+    changes = result["summary"]["changes"]
+    assert changes["total"] == len(changes["items"]) >= 1
+    assert all("+7 701 555 01 19" not in item["after"] for item in changes["items"])
+    assert any("+7 701 555 01 19" in item["before"] for item in changes["items"])
+    removed = [item["before"][start:end] for item in changes["items"] for start, end in item["removed"]]
+    assert "+7 701 555 01 19" in removed
     status, headers, content = call(base, "GET", f"/api/downloads/{result['download']}", token=token)
     assert status == 200 and "attachment" in headers["Content-Disposition"]
     assert b"+7 701 555 01 19" not in content
     status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "photo.png"})
     failed = wait(base, token, json.loads(body)["job"])
-    assert failed["state"] == "failed" and failed["error"]["title"] == "Этот тип файла не поддерживается"
+    assert failed["state"] == "failed" and failed["error"]["title"] == "Картинки и сканы не проверяются"
     assert "photo" not in json.dumps(failed)
+    status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "notes.odt"})
+    failed = wait(base, token, json.loads(body)["job"])
+    assert failed["error"]["title"] == "Этот тип файла не поддерживается"
+
+
+def test_preview_pages_cover_every_element_once(workspace):
+    from privacyguard.protection import PREVIEW_PAGE
+
+    lines = "\n".join(f"Строка {index} тел. +7 701 555 {index % 100:02d} 19" for index in range(PREVIEW_PAGE + 5))
+    session = workspace.analyze_text(lines)
+    first = workspace.preview(session.session_id)
+    second = workspace.preview(session.session_id, offset=first["next"])
+    assert len(first["elements"]) == PREVIEW_PAGE and first["next"] == PREVIEW_PAGE
+    assert len(second["elements"]) == 5 and second["next"] is None
+    texts = [item["text"] for item in first["elements"] + second["elements"]]
+    assert len(texts) == len(set(texts)) == PREVIEW_PAGE + 5
+    for bad in ({"offset": -1}, {"limit": 0}, {"limit": PREVIEW_PAGE + 1}, {"offset": "1"}):
+        with pytest.raises(ProtectionError):
+            workspace.preview(session.session_id, **bad)
 
 
 # Real AppContainer worker ---------------------------------------------------------

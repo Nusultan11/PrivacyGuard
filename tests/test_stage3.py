@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from privacyguard.detection import DetectionContext, Detector, Rule, Validation
+from privacyguard.detection import DetectionContext, DetectionError, Detector, Rule, Validation
 from privacyguard.policies import (
     Action, CategoryRule, Channel, PolicyContext, PolicyEngine, Profile,
 )
@@ -160,14 +160,19 @@ def test_coverage_is_checked_on_empty_input_and_after_missing_recognizer(monkeyp
     assert engine.evaluate(empty, context=context).reasons == ("RECOGNIZER_COVERAGE_INCOMPLETE",)
     context = replace(_LOCAL, required_rules=frozenset({"context.person.kk.v1"}))
     assert engine.evaluate(empty, context=context, language="en").action is Action.BLOCK
-    original = detector._registry.get_recognizers
+    # The execution plan is fixed when the detector is built; a registry that lost a
+    # recognizer cannot produce a detector, so no scan can run with partial coverage.
+    from presidio_analyzer import RecognizerRegistry
 
-    def incomplete(**kwargs):
-        return [rule for rule in original(**kwargs) if rule.name != "email.format.v1"]
+    original = RecognizerRegistry.get_recognizers
 
-    monkeypatch.setattr(detector._registry, "get_recognizers", incomplete)
-    result = engine.evaluate(empty, context=_LOCAL)
-    assert (result.action, result.reasons, result.report) == (Action.BLOCK, ("COVERAGE_INCOMPLETE",), None)
+    def incomplete(self, **kwargs):
+        return [rule for rule in original(self, **kwargs) if rule.name != "email.format.v1"]
+
+    monkeypatch.setattr(RecognizerRegistry, "get_recognizers", incomplete)
+    with pytest.raises(DetectionError) as error:
+        Detector()
+    assert error.value.code == "DETECTION_CONFIG_INVALID"
 
 
 def test_policy_blocks_on_failed_validator_and_sanitizes_configuration(caplog):

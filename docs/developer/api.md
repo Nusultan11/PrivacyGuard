@@ -37,10 +37,10 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 
 | Method | Summary |
 | --- | --- |
-| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB), extracts in worker, runs `detection.v5`, returns `Session` (`items`, `complete`, `issues`, `notes`). |
-| `preview(session_id, limit=3000)` | Ordered readable elements with highlighted ranges. |
+| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in worker, runs `detection.v5`, returns `Session` (`items`, `complete`, `issues`, `notes`). |
+| `preview(session_id, offset=0, limit=2000)` | One page of readable elements with highlighted ranges: `{"elements": [...], "next": offset or None}`. |
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks/removes non-overlapping exact occurrences (≤ 500 chars, category in `categories.CATEGORIES`). |
-| `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`. Incomplete coverage forces TXT; PDF is always irreversible. |
+| `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`; `summary["changes"]` holds before/after pairs with replaced ranges. Incomplete coverage forces TXT; PDF is always irreversible. |
 | `restore(name, blob, record_id=None)` / `restore_text(text, record_id)` | Restores labels in one Vault transaction; verifies restored files (`SR-04`). |
 | `history()`, `forget(record_id)`, `find_record(blob)`, `session(id)`, `close(id)` | History inspection, permanent scope tombstoning, SHA-256 lookup, session management. |
 
@@ -61,7 +61,7 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 `python -m privacyguard.app [--no-window] [--port N] [--home DIR]` binds `127.0.0.1` and requires `X-PrivacyGuard-Token` on all `/api/*` routes (`SR-06`):
 - `GET /api/status`, `GET /api/categories`, `POST /api/ping`, `POST /api/selfcheck`
 - `POST /api/analyze` (`X-File-Name`), `POST /api/analyze-text`, `GET /api/jobs/<id>`
-- `GET /api/sessions/<id>/preview`, `POST /api/sessions/<id>/{protect,manual,unmark,close}`
+- `GET /api/sessions/<id>/preview[?offset=N]`, `POST /api/sessions/<id>/{protect,manual,unmark,close}`
 - `POST /api/restore` (`X-File-Name`, optional `X-Record`), `POST /api/restore-text`
 - `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>`
 

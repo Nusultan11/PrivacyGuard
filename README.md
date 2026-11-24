@@ -1,6 +1,6 @@
 # PrivacyGuard
 
-PrivacyGuard is a Windows program that removes personal and confidential data from documents before you send them. It finds names, phone numbers, e-mail addresses, Kazakhstan IIN and BIN numbers, passport and ID numbers, bank accounts, and card numbers. It replaces them with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-2]` and saves a protected copy of the file. You can bring the original data back on the same computer.
+PrivacyGuard is a Windows program (it opens as a window in Microsoft Edge and works without the internet) that removes personal and confidential data from documents before you send them. It finds names, phone numbers, e-mail addresses, Kazakhstan IIN and BIN numbers, passport and ID numbers, bank accounts, and card numbers. It replaces them with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-2]` and saves a protected copy of the file. You can bring the original data back on the same computer.
 
 Everything happens on your computer. Your documents are not sent to the internet.
 
@@ -33,10 +33,10 @@ A **PrivacyGuard** shortcut appears on the desktop, and the program opens by its
 1. Open PrivacyGuard with the desktop shortcut.
 2. Drag a document into the window or click **«Выбрать файл»** (Choose file). You can also paste text into the text box.
 3. Look through the document. Yellow marks show what will be hidden. The list on the right shows what was found, by type.
-4. Untick anything that should stay readable. Document numbers, IIN, BIN, accounts, and cards are always hidden.
-5. If the program missed something, select that text with the mouse and click **«Скрыть»** (Hide). It is hidden everywhere in the document.
-6. Choose a method: **«Заменить метками»** (Replace with labels — you can bring the data back later) or **«Удалить безвозвратно»** (Delete permanently).
-7. Click **«Защитить документ»** (Protect document), then **«Сохранить файл»** (Save file). A copy marked «защищено» (protected) appears in your Downloads folder. Your original file does not change.
+4. To keep something readable, click its highlight or untick it in the list. Document numbers, IIN, BIN, accounts, and cards are always hidden.
+5. If the program missed something, select that text with the mouse and click **«Скрыть везде»** (Hide everywhere). It is hidden everywhere in the document.
+6. Choose a method: **«Заменить метками»** (Replace with labels — you can bring the data back later) or **«Удалить без возврата»** (Delete without a way back).
+7. Click **«Защитить документ»** (Protect document). Compare «Было» (Before) and «Стало» (After), then click **«Скачать защищённый файл»** (Download protected file). A copy marked «защищено» (protected) goes to your downloads folder. Your original file does not change.
 
 ## Bring the original data back
 
@@ -56,7 +56,7 @@ Automatic search does not find everything. This is the most important thing to k
 
 - **The program often misses names and organization names in ordinary text.** On real texts marked up by people, it found between 0.2 % (Russian news) and 22 % (Kazakh news) of names. What it does find is almost always right: 87–96 % on English sets and 100 % on the Kazakh set. That is why PrivacyGuard always shows you the document before protecting it, and a manual mark hides a fragment in the whole file. In tables, columns with headers such as «ФИО», «Телефон», «ИИН» are offered for hiding as a whole.
 - How well the program finds IIN, BIN, document numbers, phone numbers, and accounts in real documents has not been measured, because no open, marked-up collections of such data exist. Checksums of IIN, BIN, IBAN, and card numbers are checked.
-- The program does not read pictures, scans, Excel formulas, embedded objects, or special PDF elements. Such documents can be saved only as checked text (TXT) without formatting.
+- The program does not read pictures, scans, Excel formulas, embedded objects, or special PDF elements. Documents that contain them can be saved only as checked text (TXT) without formatting; image files (PNG, JPG, TIFF) are not accepted.
 - Sending documents to online AI services from the program is switched off.
 
 Detailed measurements are in the [quality report](docs/quality/README.md).
@@ -65,9 +65,9 @@ Detailed measurements are in the [quality report](docs/quality/README.md).
 
 | Situation | What to do |
 | --- | --- |
-| The program did not recognize a name or number | Select the text in the document and click «Скрыть» (Hide), or use «Добавить вручную» (Add manually) in the right panel |
+| The program did not recognize a name or number | Select the text in the document and click «Скрыть везде» (Hide everywhere), or use «Скрыть то, что не нашлось» (Hide what was not found) in the right panel |
 | «Документ проверен не полностью» (Document not fully checked) | The file has pictures, formulas, or other parts the program cannot read. Save the checked text, or remove those parts in the original program |
-| «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | Open «Помощь» (Help) → «Проверить» (Check). If the problem stays, run the installer again |
+| «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | Open «Справка» (Help) → «Проверить» (Check). If the problem stays, run the installer again |
 | Restoring does not work | Restoring works only in the Windows account where the document was protected, and only while its record is in «История» (History) |
 
 All messages and solutions are in the [user guide](docs/user/guide.md).

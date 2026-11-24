@@ -4,7 +4,7 @@ Operational rules for development agents and contributors. Technical requirement
 
 ## 1. Mission and communication
 
-- PrivacyGuard is a local Windows desktop application for non-technical users, built on Microsoft Presidio. It detects personal and confidential data, replaces it with labels such as `[ИМЯ-1]`, saves a verified protected copy, and restores original values on the same computer.
+- PrivacyGuard is a local Windows web application (loopback server, Edge app window) for non-technical users, built on Microsoft Presidio. It detects personal and confidential data, replaces it with labels such as `[ИМЯ-1]`, saves a verified protected copy, and restores original values on the same computer.
 - Reply to the maintainer in Russian; keep code, commands, paths, and identifiers in original form.
 - Write repository docs, code comments, and commit messages in English.
 - Keep the application UI in Russian; keep detection support for Kazakh, Russian, English, and mixed text.

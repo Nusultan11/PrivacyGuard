@@ -50,15 +50,15 @@ Ordinary end users run PrivacyGuard completely locally without cloud storage. Ad
 
 ## Diagnostics and removal
 
-- UI: «Помощь» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).
+- UI: «Справка» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).
 - Launch options: `python -m privacyguard.app [--no-window] [--port N] [--home DIR]`.
 - Uninstall: Windows Settings → Apps → PrivacyGuard, or `installer\uninstall.ps1 [-RemoveData | -KeepData]`.
 
 ## Docker worker (optional, for library/CI)
 
 ```powershell
-docker build --pull=false --tag privacyguard-parser:1.0.0 --file containers/parser.Dockerfile .
-$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.0.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-parser:1.1.0 --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.1.0 --format '{{.Id}}'
 ```
 
 Used when `PRIVACYGUARD_PARSER_IMAGE` is set and no granted AppContainer runtime is present. Container limits and `--network none` are verified before input (`SR-02`).

@@ -1,0 +1,13 @@
+{
+  "scenario": "Workspace.analyze -> preview (first page) -> protect(reversible) -> restore, one CSV document, AppContainer worker",
+  "data": "Synthetic performance fixture generated in memory (not quality evidence): 28 000 rows x 4 columns, 2 180 824 bytes",
+  "version": "1.1.0",
+  "baseline": {"commit": "4ecb2b9", "analyze_seconds": [43.0, 42.4], "preview_page_seconds": 0.58, "preview_elements": 3000,
+               "preview_json_kb": 469, "protect_seconds": [22.0, 21.6], "restore_seconds": [16.2, 15.9], "rss_mb": 982},
+  "measured": {"analyze_seconds": [34.8, 35.4], "preview_page_seconds": 0.59, "preview_elements": 2000, "preview_json_kb": 312,
+               "protect_seconds": [21.7, 21.8], "result_summary_kb": 52, "restore_seconds": [16.2, 16.2],
+               "items": 57000, "restored_equal": true, "rss_mb": 983},
+  "change": "The detector builds one execution plan per language mode at construction instead of querying the Presidio registry and re-deriving skip conditions for every segment (336 012 registry calls and 14.7 million string checks removed). Findings are byte-identical to the baseline on 19 692 text x language scans (test literals plus 4 000 table rows).",
+  "host": "Windows 11 build 26300, 16 logical CPU, 16 GB RAM, shared workstation",
+  "date": "2026-11-24"
+}

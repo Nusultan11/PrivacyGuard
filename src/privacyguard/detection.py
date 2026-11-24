@@ -196,6 +196,21 @@ class _PresidioRecognizer(EntityRecognizer):
                         validation, self.rule.priority)
 
 
+@dataclass(frozen=True, slots=True)
+class _Step:
+    """One recognizer in a language plan with the input signals its built-in pattern requires."""
+
+    recognizer: EntityRecognizer
+    builtin: bool
+    needs_digit: bool
+    needs_at: bool
+    needs_padding: bool
+    needs_plus: bool
+    needs_separator: bool
+    needs_upper: bool
+    needs_org: bool
+
+
 def _compile_rule(rule: Rule) -> regex.Pattern:
     if (
         not isinstance(rule, Rule)
@@ -314,11 +329,47 @@ class Detector:
                            if language == "mixed" or language in rule.languages}
                 for language in (*LANGUAGES, "mixed")
             }
+            # The registry is immutable after construction, so each language mode gets a
+            # fixed execution plan once instead of querying the registry for every segment.
+            self._plans = {
+                language: self._plan(LANGUAGES if language == "mixed" else (language,), self._expected[language])
+                for language in (*LANGUAGES, "mixed")
+            }
             return
         except Exception:
             # Leave the handler before raising so even __context__ omits input details.
             pass
         raise DetectionError("DETECTION_CONFIG_INVALID")
+
+    def _plan(self, languages: tuple[str, ...], expected: dict[str, str]) -> tuple[_Step, ...]:
+        steps: list[_Step] = []
+        seen: set[str] = set()
+        for language in languages:
+            # Presidio's high-level analyzer deduplicates raw spans before callers
+            # can enforce protection precedence. The local adapters use no NLP artifacts.
+            for recognizer in self._registry.get_recognizers(language=language, all_fields=True):
+                name = recognizer.name
+                if name in seen:
+                    continue
+                entity = recognizer.rule.entity_type
+                if expected.get(name) != entity:
+                    raise ValueError
+                seen.add(name)
+                builtin = name in self._builtin_ids
+                prose = builtin and name.startswith("prose.")
+                steps.append(_Step(
+                    recognizer, builtin,
+                    needs_digit=builtin and entity in _DIGIT_ENTITIES,
+                    needs_at=builtin and entity == "EMAIL_ADDRESS",
+                    needs_padding=builtin and name == "email.spaced.v1",
+                    needs_plus=builtin and name == "phone.international.padded.v1",
+                    needs_separator=builtin and (name.startswith("context.") or ".role." in name),
+                    needs_upper=prose and entity == "PERSON",
+                    needs_org=prose and entity == "ORGANIZATION",
+                ))
+        if seen != expected.keys():
+            raise ValueError
+        return tuple(steps)
 
     def detect(
         self, segment: Segment, *, language: str = "mixed",
@@ -345,9 +396,8 @@ class Detector:
         raise DetectionError("DETECTION_CONTEXT_INVALID")
 
     def _scan(self, segment: Segment, language: str, entities: tuple[str, ...]) -> DetectionReport:
-        languages = LANGUAGES if language == "mixed" else (language,)
         try:
-            findings, expected = self._detect(segment, languages, self._expected[language], entities)
+            findings, expected = self._detect(segment, self._plans[language], self._expected[language], entities)
             return DetectionReport(
                 segment.segment_id, language, findings, frozenset(expected),
                 frozenset(expected.values()),
@@ -359,10 +409,9 @@ class Detector:
         raise DetectionError(code)
 
     def _detect(
-        self, segment: Segment, languages: tuple[str, ...], expected: dict[str, str], entities: tuple[str, ...]
+        self, segment: Segment, plan: tuple["_Step", ...], expected: dict[str, str], entities: tuple[str, ...]
     ) -> tuple[tuple[Finding, ...], dict[str, str]]:
         candidates: list[Evidence] = []
-        executed: set[str] = set()
         source = DetectionText(segment.text)
         normalized = DetectionText.from_source(segment.text)
         text = normalized.text
@@ -372,63 +421,45 @@ class Detector:
         has_label_separator = ":" in text or "=" in text
         has_at = "@" in text
         has_mail_padding = has_at and _MAIL_PADDING.search(text) is not None
-        for language in languages:
-            # Presidio's high-level analyzer deduplicates raw spans before callers
-            # can enforce protection precedence. The local adapters use no NLP artifacts.
-            for recognizer in self._registry.get_recognizers(language=language, all_fields=True):
-                if recognizer.name in executed:
-                    continue
-                if expected.get(recognizer.name) != recognizer.rule.entity_type:
-                    raise ValueError
-                builtin = recognizer.name in self._builtin_ids
-                entity = recognizer.rule.entity_type
-                executed.add(recognizer.name)
-                # These conditions are necessary for the corresponding built-in
-                # patterns. A skipped pattern has a provably empty result.
-                if builtin and (
-                    (not has_digit and entity in _DIGIT_ENTITIES)
-                    or (entity == "EMAIL_ADDRESS" and not has_at)
-                    or (recognizer.name == "email.spaced.v1" and not has_mail_padding)
-                    or (recognizer.name == "phone.international.padded.v1" and "+" not in text)
-                    or (recognizer.name.startswith("context.") and not has_label_separator)
-                    or (".role." in recognizer.name and not has_label_separator)
-                    or (recognizer.name.startswith("prose.") and (
-                        (entity == "PERSON" and not has_upper)
-                        or (entity == "ORGANIZATION" and not has_org_signal)
-                    ))
+        for step in plan:
+            # These conditions are necessary for the corresponding built-in
+            # patterns. A skipped pattern has a provably empty result.
+            if ((step.needs_digit and not has_digit) or (step.needs_at and not has_at)
+                    or (step.needs_padding and not has_mail_padding) or (step.needs_plus and "+" not in text)
+                    or (step.needs_separator and not has_label_separator)
+                    or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)):
+                continue
+            recognizer = step.recognizer
+            name = recognizer.name
+            view = normalized if step.builtin else source
+            results = recognizer.analyze(view.text, recognizer.supported_entities)
+            for result in results:
+                if name == "email.spaced.v1" and not (
+                    " " in (value := text[result.start:result.end]) or "	" in value
                 ):
                     continue
-                view = normalized if builtin else source
-                results = recognizer.analyze(view.text, recognizer.supported_entities)
-                for result in results:
-                    if recognizer.name == "email.spaced.v1" and not (
-                        " " in (value := text[result.start:result.end]) or "\t" in value
-                    ):
+                item = recognizer.to_evidence(result, view)
+                if (name in {"email.spaced.v1", "phone.international.padded.v1"}
+                        and item.validation is Validation.INVALID):
+                    continue
+                if name == "phone.kz_ru.v1":
+                    value = text[result.start:result.end]
+                    if not phone_evidence_allowed(text, result.start, value, item.validation):
                         continue
-                    item = recognizer.to_evidence(result, view)
-                    if (recognizer.name in {"email.spaced.v1", "phone.international.padded.v1"}
-                            and item.validation is Validation.INVALID):
+                    if value.startswith("7"):
+                        item = replace(item, validation=Validation.AMBIGUOUS)
+                elif name.startswith("phone.international.") and (
+                    item.validation is Validation.INVALID and text[result.start:result.end].startswith("00")
+                ):
+                    continue
+                # A compatibility-folded bare number needs corroboration.
+                # Explicit labels and schema-provided fields have separate rules.
+                if name == "kz.identifier.shape.v1":
+                    value = view.text[result.start:result.end]
+                    if (value != segment.read_span(item.start, item.end)
+                            and Validation.CHECKSUM_VALID not in (validate_iin(value), validate_bin(value))):
                         continue
-                    if recognizer.name == "phone.kz_ru.v1":
-                        value = text[result.start:result.end]
-                        if not phone_evidence_allowed(text, result.start, value, item.validation):
-                            continue
-                        if value.startswith("7"):
-                            item = replace(item, validation=Validation.AMBIGUOUS)
-                    elif recognizer.name.startswith("phone.international.") and (
-                        item.validation is Validation.INVALID and text[result.start:result.end].startswith("00")
-                    ):
-                        continue
-                    # A compatibility-folded bare number needs corroboration.
-                    # Explicit labels and schema-provided fields have separate rules.
-                    if recognizer.name == "kz.identifier.shape.v1":
-                        value = view.text[result.start:result.end]
-                        if (value != segment.read_span(item.start, item.end)
-                                and Validation.CHECKSUM_VALID not in (validate_iin(value), validate_bin(value))):
-                            continue
-                    candidates.append(item)
-        if executed != expected.keys():
-            raise ValueError
+                candidates.append(item)
         if entities:
             expected = expected.copy()
         start = len(segment.text) - len(segment.text.lstrip())

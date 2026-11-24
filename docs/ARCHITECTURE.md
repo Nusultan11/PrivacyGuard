@@ -4,7 +4,7 @@ Type: descriptive. Describes the implemented system. Normative requirements live
 
 ## 1. System overview
 
-PrivacyGuard is a local Python 3.12 monolith for Windows 10/11 running under the user's account. It has no external server component and no outbound network path.
+PrivacyGuard is a local Python 3.12 monolith for Windows 10/11 running under the user's account: a loopback web application that opens in an Edge app window (or the default browser). It has no external server component and no outbound network path.
 
 ```
  Edge app window                       Trusted process (user's Windows account)
@@ -44,7 +44,7 @@ Deployment profiles:
 
 | Modules | Responsibility |
 | --- | --- |
-| `app/__main__.py`, `app/launch.py`, `app/server.py`, `app/static/` | Loopback HTTP server (2-thread job executor, in-memory downloads, idle shutdown), sandbox discovery, Edge launcher, Russian UI. |
+| `app/__main__.py`, `app/launch.py`, `app/server.py`, `app/static/` | Loopback HTTP server (2-thread job executor, in-memory downloads, idle shutdown), sandbox discovery, Edge launcher. Russian UI in plain HTML/CSS/JS without a framework or build step: intake (file or text), paged review with highlights and keyboard navigation, before/after comparison, restore, history, help. Dynamic UI strings live in one table in `app.js`. |
 | `protection.py` | `Workspace`: sessions, items, manual marks, column suggestions, protection, label rendering (Presidio `AnonymizerEngine`), output verification, restoration, DPAPI-sealed history. |
 | `ingestion.py`, `document_ir.py`, `segments.py` | Worker RPC (`ingest_document`, `write_document`), policy application (`analyze_document`, `apply_review`), DocumentIR schema, coverage report, Unicode coordinate contract. |
 | `_sandbox.py`, `_win_sandbox.py` | Start and verify single-use document workers: `WindowsSandbox` (AppContainer + Job Object) and `ParserSandbox` (Docker `--network none`). |
@@ -58,7 +58,7 @@ Deployment profiles:
 ## 3. Core data flows
 
 1. **Analysis:** `detect_format` checks extension, 16 MiB limit, and file signature → `ingest_document` extracts DocumentIR in a new worker (CSV/TXT try UTF-8 then CP1251; ambiguous CSV delimiter tries most frequent first-line delimiter with user note) → `analyze_document` evaluates `detection.v5` (`financial_analysis`, `local`) → `Workspace` groups findings into `Item`s and adds column suggestions (`PR-11`). Sessions expire after 30 min idle.
-2. **Review & protection:** `apply_review` applies kept items and manual/column marks (`PR-08`). Reversible protection (complete coverage, non-PDF) enrolls a 365-day Vault scope (`TOKENIZE | RESTORE`), runs `Vault.tokenize`, and assigns `[TAG-N]` labels (adding `#xxxx` suffix if label-shaped text already exists). Presidio `AnonymizerEngine` renders protected text (cross-checked against direct span replacement; mismatch → `OUTPUT_UNVERIFIED`). Office author fields and PDF metadata are cleared. Incomplete coverage or `text_only` emits verified TXT; otherwise a worker writes the copy and a **new** worker re-extracts and verifies every element (`SR-04`). On verification failure, the file is withheld and any new Vault scope is deleted.
+2. **Review & protection:** The window reads the document in pages (`Workspace.preview`, 2,000 elements per page). `apply_review` applies kept items and manual/column marks (`PR-08`). Reversible protection (complete coverage, non-PDF) enrolls a 365-day Vault scope (`TOKENIZE | RESTORE`), runs `Vault.tokenize`, and assigns `[TAG-N]` labels (adding `#xxxx` suffix if label-shaped text already exists). Presidio `AnonymizerEngine` renders protected text (cross-checked against direct span replacement; mismatch → `OUTPUT_UNVERIFIED`). Office author fields and PDF metadata are cleared. The result carries before/after pairs with exact replaced ranges for the comparison view. Incomplete coverage or `text_only` emits verified TXT; otherwise a worker writes the copy and a **new** worker re-extracts and verifies every element (`SR-04`). On verification failure, the file is withheld and any new Vault scope is deleted.
 3. **Restoration:** Finds history record by file SHA-256 or record ID; extracts file in a worker (complete coverage required) or reads pasted text; resolves all known labels in **one** `Vault.restore_fragments` transaction; for files, writes and re-verifies output (`SR-04`).
 4. **History deletion & expiry:** `forget` tombstones the scope in `authority.db` and removes the history record. Startup verifies the Vault and purges expired/tombstoned scopes.
 
@@ -74,8 +74,19 @@ Deployment profiles:
 
 ## 5. Detection and Presidio integration
 
+| Presidio component | Use | Reason |
+| --- | --- | --- |
+| `RecognizerRegistry`, `EntityRecognizer` | Core of detection: every PrivacyGuard rule is a registered recognizer per language (`kk`, `ru`, `en`) | Single extension point; a future NLP recognizer joins as another evidence source (`QR-07`). |
+| Predefined recognizers | `CreditCardRecognizer`, `IbanRecognizer`, `CryptoRecognizer`, `IpRecognizer` with their checksums | International formats Presidio already validates. KZ/RU identifiers, phones and e-mail stay local because Presidio has no IIN/BIN/SNILS validators or Unicode source mapping. |
+| `NoOpNlpEngine` | Used | No admitted NLP model (D-02); no network, no model download. |
+| `AnonymizerEngine` | Renders every protected value (`replace`/`redact`), cross-checked against direct span replacement | Presidio produces the output text; the cross-check keeps a renderer change from passing silently. |
+| `AnalyzerEngine.analyze` | Not used | It drops contained same-type results and catches no timeouts before PrivacyGuard can apply precedence (`PR-05`), record the full rule inventory (`PR-07`) and fail closed (`SR-12`). The registry is iterated directly instead. |
+| Presidio Structured | Not used | Needs pandas; table cells already pass through the same detector, and column suggestions (`PR-11`) cover header context. |
+| Presidio Image Redactor | Not used | Needs a separate OCR engine, and OCR output cannot prove that an image carries no residual personal data (`SR-04`, `SR-05`). Images and scans are refused or reported as unverified. |
+
 - `Detector` registers PrivacyGuard rules (`EntityRecognizer` adapters) and Presidio predefined recognizers (`CreditCardRecognizer`, `IbanRecognizer`, `CryptoRecognizer`, `IpRecognizer`) in `RecognizerRegistry` with `NoOpNlpEngine` (zero network, no bundled NLP model).
 - PrivacyGuard provides what Presidio lacks: KZ/RU validators, source-mapped Unicode normalization (`DetectionText`), union overlap merging (`PR-05`), and full rule execution inventory (`PR-07`).
+- At construction the detector fixes one execution plan per language mode from the registry and verifies it covers every expected rule; a registry without a rule cannot produce a detector (`PR-07`).
 - Built-in patterns skip provably empty scans (e.g. no digit or `@`) while still counting as executed. Each regex pass has a 2 s timeout; any timeout or error blocks the segment (`SR-12`).
 
 ## 6. Resource limits
@@ -88,6 +99,7 @@ Deployment profiles:
 | PDF / XLSX | 512 pages, 40,000 xref slots / 512 sheets |
 | Document worker | 384 MiB RAM (no swap), 1 process, 12 s CPU, 25 s wall time |
 | Regex / Session / Download / Manual mark | 2 s per rule pass / 30 min idle / 15 min / 500 chars |
+| Review preview / Result comparison | 2,000 elements per page / first 400 changed elements, 4,000 chars each |
 | Window server idle shutdown | 90 s after last ping (600 s if never connected); active jobs finish first |
 | Restore records / Vault restore | 365 days / 32 MiB restored text, 150,000 fragments, 5 s SQLite lock timeout |
 
@@ -103,6 +115,8 @@ Deployment profiles:
 | D-06 | Single-transaction batch Vault restoration | Per-label reads took >12 min on 112k-cell tables; single transaction finishes in ~18 s. |
 | D-07 | No outbound network / cloud gateway in codebase | Keeps attack surface minimal; cloud profile stays `BLOCK` until `QR-06` and `SR-09` are satisfied. |
 | D-08 | Split active local execution vs. opt-in persistent cloud storage | Live SQLite (`authority.db`, `data.db`, `history.db`) and DPAPI keys stay strictly local on NTFS to prevent sync corruption and key exposure (`SR-14`, `SR-15`); datasets, models, experiments, source archives, and consistent encrypted snapshots persist atomically in cloud storage when configured. |
+| D-09 | Presidio registry and anonymizer as the core; `AnalyzerEngine.analyze`, Structured and Image Redactor not used | See §5: each unused component either removes evidence before policy, adds a heavy dependency, or cannot be verified. |
+| D-10 | Framework-free window UI (one HTML, CSS and JS file) | No build chain or third-party runtime code in the trusted window; CSP stays `'self'`; the UI loads instantly from the package. |
 
 ## 8. Persistent storage architecture
 

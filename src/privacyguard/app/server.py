@@ -177,6 +177,14 @@ class _Handler(BaseHTTPRequestHandler):
             return None
         return self.rfile.read(length)
 
+    def _query(self) -> dict[str, str]:
+        from urllib.parse import parse_qsl
+
+        try:
+            return dict(parse_qsl(self.path.partition("?")[2], max_num_fields=8))
+        except ValueError:
+            return {"offset": "invalid"}
+
     def _json_body(self) -> dict | None:
         raw = self._body(MAX_INPUT * 2)
         try:
@@ -253,7 +261,11 @@ class _Handler(BaseHTTPRequestHandler):
             elif route == ("GET", "jobs") and len(parts) == 2:
                 self._job(parts[1])
             elif route[:2] == ("GET", "sessions") and len(parts) == 3 and parts[2] == "preview":
-                self._json(200, {"elements": state.workspace.preview(parts[1])})
+                offset = self._query().get("offset", "0")
+                if not offset.isdecimal() or len(offset) > 7:
+                    self._fail(400, "REVIEW_INVALID")
+                    return
+                self._json(200, state.workspace.preview(parts[1], offset=int(offset)))
             elif route[:2] == ("POST", "sessions") and len(parts) == 3:
                 self._session_action(parts[1], parts[2])
             elif route == ("POST", "restore"):

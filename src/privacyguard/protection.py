@@ -42,10 +42,15 @@ __all__ = ["Item", "Output", "ProtectionError", "Session", "Workspace", "detect_
 Progress = Callable[[str, float], None]
 RESTORE_DAYS = 365
 SESSION_SECONDS = 30 * 60
+PREVIEW_PAGE = 2000
+_COMPARE_LIMIT = 400
+_COMPARE_CHARS = 4000
 _EXTENSIONS = {
     ".pdf": DocumentFormat.PDF, ".docx": DocumentFormat.DOCX, ".xlsx": DocumentFormat.XLSX,
     ".csv": DocumentFormat.CSV, ".txt": DocumentFormat.TEXT,
 }
+_IMAGES = frozenset({".png", ".jpg", ".jpeg", ".jfif", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic",
+                     ".heif"})
 _MEDIA = {
     DocumentFormat.PDF: "application/pdf",
     DocumentFormat.DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -133,6 +138,8 @@ class Output:
 
 def detect_format(name: str, blob: bytes) -> DocumentFormat:
     suffix = Path(name).suffix.lower()
+    if suffix in _IMAGES:
+        raise ProtectionError("IMAGE_UNSUPPORTED")
     if suffix not in _EXTENSIONS:
         raise ProtectionError("FILE_TYPE_UNSUPPORTED")
     format = _EXTENSIONS[suffix]
@@ -378,18 +385,25 @@ class Workspace:
         if item_id in session.items and session.items[item_id].manual:
             del session.items[item_id]
 
-    def preview(self, session_id: str, *, limit: int = 3000) -> list[dict]:
-        """Readable elements with highlighted ranges, in document order."""
+    def preview(self, session_id: str, *, offset: int = 0, limit: int = PREVIEW_PAGE) -> dict:
+        """One page of readable elements with highlighted ranges, in document order."""
         session = self.session(session_id)
+        if type(offset) is not int or type(limit) is not int or offset < 0 or not 0 < limit <= PREVIEW_PAGE:
+            raise ProtectionError("REVIEW_INVALID")
         marks: dict[tuple[str, ...], list] = {}
         for item in session.items.values():
             for path, start, end in item.occurrences:
                 marks.setdefault(path, []).append((start, end, item.item_id))
-        result = []
+        result, seen = [], 0
         for element in session.document.elements:
             path = element.locator.path
             if not element.segment.text or (not _content(element) and path not in marks):
                 continue
+            seen += 1
+            if seen <= offset:
+                continue
+            if len(result) >= limit:
+                return {"elements": result, "next": offset + limit}
             entry = {"text": element.segment.text, "marks": sorted(marks.get(path, ())),
                      "hidden": element.locator.hidden, "where": _where(path, session.format, element)}
             if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
@@ -397,9 +411,7 @@ class Workspace:
                 entry["row"] = int(path[-2].split(".", 1)[1])
                 entry["col"] = int(path[-1].split(".", 1)[1])
             result.append(entry)
-            if len(result) >= limit:
-                break
-        return result
+        return {"elements": result, "next": None}
 
     # Protection ---------------------------------------------------------------
 
@@ -434,8 +446,7 @@ class Workspace:
             labels = self._plain_labels(session, reviewed, suffix)
         edits, expected = self._render(session, reviewed, labels)
         summary = self._summary(session, reviewed, reversible, text_only)
-        summary["preview"] = [expected[element.locator.path][:4000] for element in session.document.elements
-                              if _content(element) and expected[element.locator.path].strip()][:400]
+        summary["changes"] = _comparison(session, edits, expected)
         if text_only:
             content = self._text_export(session, expected).encode("utf-8")
             name = _output_name(session.name, ".txt")
@@ -467,20 +478,14 @@ class Workspace:
             return "#" + secrets.token_hex(2)
         return ""
 
-    def _plain_labels(self, session: Session, reviewed: DocumentAnalysis, suffix: str) -> dict:
-        counters: dict[str, int] = {}
-        labels: dict[tuple[str, str], str] = {}
-        result = {}
-        for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True):
-            for span in decision.spans:
-                finding = span.finding
-                key = (finding.entity_type, element.segment.text[finding.start:finding.end])
-                if key not in labels:
-                    tag = describe(finding.entity_type).tag
-                    counters[tag] = counters.get(tag, 0) + 1
-                    labels[key] = f"[{tag}-{counters[tag]}{suffix}]"
-                result[(path, finding.start, finding.end)] = labels[key]
-        return result
+    @staticmethod
+    def _plain_labels(session: Session, reviewed: DocumentAnalysis, suffix: str) -> dict:
+        labels = _Labels(suffix)
+        return {(path, span.finding.start, span.finding.end): labels.get(
+                    (span.finding.entity_type, element.segment.text[span.finding.start:span.finding.end]),
+                    span.finding.entity_type)
+                for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True)
+                for span in decision.spans}
 
     def _tokenize(self, session: Session, reviewed: DocumentAnalysis, suffix: str) -> tuple[dict, dict]:
         now = int(self._clock())
@@ -497,8 +502,7 @@ class Workspace:
                 projection = self._vault.tokenize(scope, context, reviewed)
             except VaultError as error:
                 raise ProtectionError(error.code) from None
-        counters: dict[str, int] = {}
-        by_ref: dict[str, str] = {}
+        labels = _Labels(suffix)
         refs: dict[str, list] = {}
         result = {}
         for element, sanitized, (path, decision) in zip(document.elements, projection.elements,
@@ -509,16 +513,10 @@ class Workspace:
             for span, fragment in zip(decision.spans, fragments):
                 finding = span.finding
                 if fragment.kind == "MASK":
-                    tag = describe(finding.entity_type).tag
-                    counters[tag] = counters.get(tag, 0) + 1
-                    label = f"[{tag}-{counters[tag]}{suffix}]"
+                    label = labels.new(finding.entity_type)
                 else:
-                    label = by_ref.get(fragment.ref_id)
-                    if label is None:
-                        tag = describe(fragment.category).tag
-                        counters[tag] = counters.get(tag, 0) + 1
-                        label = by_ref[fragment.ref_id] = f"[{tag}-{counters[tag]}{suffix}]"
-                        refs[label] = [fragment.ref_id, fragment.category, fragment.value_kind.value]
+                    label = labels.get(fragment.ref_id, fragment.category)
+                    refs.setdefault(label, [fragment.ref_id, fragment.category, fragment.value_kind.value])
                 result[(path, finding.start, finding.end)] = label
         record = {
             "id": record_id, "created": now, "expires": expires, "name": session.name,
@@ -750,6 +748,26 @@ class Workspace:
         return Output(_restored_name(name), _MEDIA[format], content, summary, record_id)
 
 
+class _Labels:
+    """Allocate readable labels such as [ИМЯ-1]: one per distinct key, numbered per tag."""
+
+    def __init__(self, suffix: str) -> None:
+        self._suffix = suffix
+        self._counters: dict[str, int] = {}
+        self._by_key: dict[object, str] = {}
+
+    def new(self, entity_type: str) -> str:
+        tag = describe(entity_type).tag
+        self._counters[tag] = self._counters.get(tag, 0) + 1
+        return f"[{tag}-{self._counters[tag]}{self._suffix}]"
+
+    def get(self, key: object, entity_type: str) -> str:
+        label = self._by_key.get(key)
+        if label is None:
+            label = self._by_key[key] = self.new(entity_type)
+        return label
+
+
 def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
     """Suggest whole cells under a recognised header (ФИО, Телефон, ИИН…) for review.
 
@@ -792,6 +810,24 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
                                        False, source="column")
         item.occurrences.append((element.locator.path, start, end))
     items.update((item.item_id, item) for item in grouped.values())
+
+
+def _comparison(session: Session, edits: dict, expected: dict) -> dict:
+    """Changed readable elements as before/after pairs with the replaced ranges, in document order."""
+    pairs, total = [], 0
+    for element in session.document.elements:
+        path = element.locator.path
+        after = expected[path]
+        if not _content(element) or after == element.segment.text:
+            continue
+        total += 1
+        if len(pairs) < _COMPARE_LIMIT:
+            before = element.segment.text[:_COMPARE_CHARS]
+            pairs.append({"where": _where(path, session.format, element), "before": before,
+                          "after": after[:_COMPARE_CHARS],
+                          "removed": [[start, min(end, len(before))] for start, end, _ in edits.get(path, ())
+                                      if start < len(before)]})
+    return {"items": pairs, "total": total}
 
 
 def _apply(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:

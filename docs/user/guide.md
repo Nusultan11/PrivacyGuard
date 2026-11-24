@@ -20,13 +20,17 @@ To update, download the new version and run the installer again. Your history an
 
 ### 1. Choose a document or paste text
 
-Drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PDF with a text layer, CSV, and TXT, up to 16 MB. You can also paste text into «Или вставьте текст» (Or paste text) and click «Проверить текст» (Check text).
+On the «Защитить» (Protect) tab, drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PDF with a text layer, CSV, and TXT, up to 16 MB. To check text, open «Текст» (Text), paste it, and click «Проверить текст» (Check text).
+
+Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program does not read text in images, so it cannot promise that nothing personal is left on them.
 
 The document is opened in an isolated Windows environment that has no access to the internet or to your folders. A large table takes a few minutes; the progress is shown on screen.
 
 ### 2. Check what will be hidden
 
-The document is on the left. Found data is highlighted in yellow. On the right is the list «Найдено» (Found), grouped by type. Each entry shows how sure the program is:
+The document is on the left. Data that will be hidden is highlighted in yellow; fragments you marked yourself are violet. Tables are shown as tables. A long document is shown in parts: click «Показать дальше» (Show more) at the end. The arrow buttons above the document jump from one highlight to the next.
+
+On the right you see how many fragments will be hidden and the found data grouped by type. Each entry shows how sure the program is:
 
 - «точно» (certain) — the value passed a format or checksum check, for example IIN, IBAN, or a card number;
 - «вероятно» (likely) — the value looks like data of this type, or it follows a label such as «ФИО:»;
@@ -34,49 +38,50 @@ The document is on the left. Found data is highlighted in yellow. On the right i
 - «по столбцу» (by column) — the cell is in a table column with a header such as «ФИО», «Телефон», or «ИИН»;
 - «вручную» (manual) — you marked this fragment yourself.
 
-Untick an entry to keep the value readable. Document numbers, IIN, BIN, SNILS, bank accounts, cards, and crypto wallets are always hidden; they are marked «скрывается всегда» (always hidden) and cannot be unticked.
+To keep a value readable, click its highlight in the document (or press Enter on it) or untick it in the list; the highlight becomes crossed out. Click again to hide it. Document numbers, IIN, BIN, SNILS, bank accounts, cards, and crypto wallets are always hidden; they are marked «скрывается всегда» (always hidden).
 
 ### 3. Mark what the program missed
 
-Automatic search does not find everything, especially names and addresses in ordinary text. Select the missed fragment with the mouse, choose what it is, and click «Скрыть» (Hide). The fragment is hidden everywhere in the document. You can also type it into «Добавить вручную» (Add manually) and click «Скрыть везде в документе» (Hide everywhere in the document).
+Automatic search does not find everything, especially names and addresses in ordinary text. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
 
 ### 4. Choose how to hide
 
 Under «Как скрыть» (How to hide):
 
 - **«Заменить метками»** (Replace with labels). Data is replaced with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-1]`. Equal values get equal labels, so the text stays understandable. The original values are stored encrypted on this computer and can be brought back.
-- **«Удалить безвозвратно»** (Delete permanently). The labels are the same, but the original values are not stored anywhere.
+- **«Удалить без возврата»** (Delete without a way back). The labels are the same, but the original values are not stored anywhere. The program asks you to confirm.
 
-For PDF only permanent deletion is available: the hidden text is cut out of the file and an empty space remains.
+For PDF only deletion without a way back is available: the hidden text is cut out of the file and an empty space remains. If you leave some found values readable, the program asks you to confirm that too.
 
-### 5. Save the result
+### 5. Compare and download
 
-Click «Защитить документ» (Protect document), then «Сохранить файл» (Save file). A copy with «защищено» (protected) in its name is saved to Downloads. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change. The author and company are removed from Word and Excel file properties.
+Click «Защитить документ» (Protect document). The result screen shows every changed fragment side by side: «Было» (Before) with the hidden values highlighted and «Стало» (After) with the labels. Click «Скачать защищённый файл» (Download protected file); a copy with «защищено» (protected) in its name goes to your downloads folder. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change. The author and company are removed from Word and Excel file properties. Your original file does not change.
 
-If the document was not checked completely, for example because it contains pictures or formulas, the program offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
+If the document was not checked completely, for example because it contains pictures or formulas, the program warns you and offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
 
 ## Restore
 
 On the «Восстановить» (Restore) tab:
 
-- **File.** Choose a protected DOCX, XLSX, CSV, or TXT file. Labels are replaced with the original values. The program finds the file in its history by its exact content. If the file was changed after protection, paste its text into the text field and choose the document from the list.
-- **Text.** Paste text with labels, for example an answer from an AI service or a colleague, choose the document under «Из какого документа метки» (Which document the labels come from), and click «Восстановить текст» (Restore text). You can copy the restored text with «Копировать» (Copy).
+- **File.** Choose a protected DOCX, XLSX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, paste its text into the text field and choose the document from the list.
+- **Text.** Choose the document under «Из какого документа метки» (Which document the labels come from), paste text with labels, for example an answer from a colleague, and click «Показать исходный текст» (Show original text). «Копировать» (Copy) copies the result.
 
 The program asks «Показать исходные данные?» (Show original data?) before it shows the original values. Restoring works only in the Windows account where the document was protected.
 
 ## History
 
-The «История» (History) tab lists documents protected with labels: name, date, number of hidden values, and whether they can still be restored. Restore keys are kept for 365 days. «Удалить ключи» (Delete keys) permanently removes the possibility to restore that document.
+The «История» (History) tab lists documents protected with labels: name, date, number of hidden values, and until when they can be restored. Restore keys are kept for 365 days. «Восстановить текст» (Restore text) opens the restore form for that document. «Удалить ключи» (Delete keys) permanently removes the possibility to restore that document; the program asks you to confirm.
 
 ## Self-check
 
-Open «Помощь» (Help) and click «Проверить» (Check) under «Проверка системы» (System check). The program checks its components, the isolated environment, and the restore key store, and tells you what to do if something is wrong.
+Open «Справка» (Help) and click «Проверить» (Check) under «Проверка системы» (System check). The program checks its components, the isolated environment, and the restore key store, and tells you what to do if something is wrong.
 
 ## Messages
 
 | Message | What it means | What to do |
 | --- | --- | --- |
 | «Этот тип файла не поддерживается» (This file type is not supported) | The file is not DOCX, XLSX, PDF, CSV, or TXT | Save the document in one of these formats |
+| «Картинки и сканы не проверяются» (Pictures and scans are not checked) | The file is an image (PNG, JPG, TIFF…) | Use the original Word or Excel file, a PDF with selectable text, or paste the text |
 | «Файл пустой или повреждён» (The file is empty or damaged) | The content could not be read | Check that the file opens in its usual program, then choose it again |
 | «Файл не соответствует своему типу» (The file does not match its type) | The extension does not match the content, or the file is damaged | Open the file in its usual program and save it again |
 | «Документ слишком большой» (The document is too large) | More than 16 MB, or more than 150,000 cells and paragraphs | Split the document into parts |
@@ -86,7 +91,7 @@ Open «Помощь» (Help) and click «Проверить» (Check) under «П
 | «Файл защищён паролем или сохранён в старом формате» (Password-protected or old format) | An encrypted file or .doc/.xls | Remove the password and save as .docx or .xlsx |
 | «PDF защищён паролем» (The PDF is password-protected) | Encrypted PDF files are not processed | Save a copy of the PDF without a password and choose it again |
 | «Документ проверен не полностью» (Document not fully checked) | The file has pictures, formulas, attachments, or special PDF elements | Save the checked text, or remove those parts |
-| «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | The isolated Windows environment did not start | «Помощь» → «Проверить»; reinstall if needed |
+| «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | The isolated Windows environment did not start | «Справка» → «Проверить»; reinstall if needed |
 | «Обработка заняла слишком много времени» (Processing took too long) | The document was too complex for the time limit | Split the document into smaller parts |
 | «Не удалось разобрать документ» (The document could not be read) | The isolated environment stopped with an error; your data is not affected | Save the file again in its usual program and try again |
 | «Проверка текста заняла слишком много времени» (Text check took too long) | One fragment was too complex to check | Split the document into smaller parts |
@@ -99,7 +104,7 @@ Open «Помощь» (Help) and click «Проверить» (Check) under «П
 | «В файле нет меток PrivacyGuard» (No PrivacyGuard labels in the file) | The file contains no labels such as `[ИМЯ-1]` | Choose a file that PrivacyGuard protected |
 | «Восстановление больше недоступно» (Restoring is no longer available) | The 365-day term expired or the keys were deleted | Use the original document |
 | «Ключ защиты недоступен» (Protection key unavailable) | Keys belong to another Windows account | Sign in to Windows with the same account |
-| «Хранилище PrivacyGuard недоступно» (PrivacyGuard storage unavailable) | Storage files are damaged or not accessible | Run «Проверка системы» in «Помощь» |
+| «Хранилище PrivacyGuard недоступно» (PrivacyGuard storage unavailable) | Storage files are damaged or not accessible | Run «Проверка системы» in «Справка» |
 | «Не удалось завершить операцию» (The operation could not be completed) | PrivacyGuard stopped so as not to give out an unchecked result | Try again; if it repeats, run the system check |
 
 ## Uninstall

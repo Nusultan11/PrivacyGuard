@@ -83,6 +83,7 @@ The detector is built on the Presidio `RecognizerRegistry`, so a recognizer can 
 | --- | --- |
 | `LocalBatch` (removed in simplification refactoring), 100,000 CSV records, AppContainer worker, profile `financial_analysis` | 88.6 s; 1,129 records/s; 0 rejected, 0 unprocessed; peak RSS of the trusted process 237 MB. [Receipt](load-appcontainer-csv-100k.json) |
 | Application, one CSV of 28,000 rows × 4 columns (112,004 cells), AppContainer | Analysis 45.5 s, protection with verification 23.0 s, restoration 18.0 s; the restored file is byte-equal to the original; RSS after the run 980 MB. Time grows linearly (3,000 and 12,000 rows in the [receipt](app-large-csv.json)) |
+| Same document, version 1.1.0 against the previous commit on one host | Analysis 42.4–43.0 s → 34.8–35.4 s (−17 %); protection 21.6–22.0 s and restoration 15.9–16.2 s unchanged; first preview page 469 → 312 KB; findings identical. [Receipt](app-large-csv-1.1.json) |
 
 Load inputs are synthetic performance fixtures generated in memory. They measure time and resources only (class E4), not recognition quality.
 
