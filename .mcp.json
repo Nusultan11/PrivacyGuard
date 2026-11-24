@@ -1,0 +1,48 @@
+{
+  "mcpServers": {
+    "serena": {
+      "command": "uvx",
+      "args": [
+        "-p", "3.13",
+        "--from", "git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc",
+        "serena", "start-mcp-server",
+        "--context", "claude-code",
+        "--project-from-cwd",
+        "--agent-interface", "tools",
+        "--enable-web-dashboard", "false",
+        "--open-web-dashboard", "false"
+      ],
+      "env": { "SERENA_USAGE_REPORTING": "false" }
+    },
+    "context7": {
+      "command": "cmd",
+      "args": ["/d", "/c", "npx", "-y", "@upstash/context7-mcp@4.7.3"]
+    },
+    "playwright": {
+      "command": "cmd",
+      "args": [
+        "/d", "/c", "npx", "-y", "@playwright/mcp@0.0.86",
+        "--isolated", "--headless", "--browser", "msedge",
+        "--allowed-origins", "http://127.0.0.1:*;http://localhost:*",
+        "--block-service-workers",
+        "--image-responses", "omit",
+        "--output-dir", ".playwright-mcp"
+      ]
+    },
+    "huggingface": {
+      "type": "http",
+      "url": "https://huggingface.co/mcp"
+    },
+    "structurizr": {
+      "type": "http",
+      "url": "http://127.0.0.1:3790/mcp"
+    },
+    "taskmaster": {
+      "command": "cmd",
+      "args": ["/d", "/c", "npx", "-y", "task-master-ai@0.43.1"],
+      "env": {
+        "TASK_MASTER_TOOLS": "get_tasks,get_task,next_task,set_task_status,add_task,add_subtask,add_dependency,remove_dependency,validate_dependencies,fix_dependencies,move_task,remove_task"
+      }
+    }
+  }
+}

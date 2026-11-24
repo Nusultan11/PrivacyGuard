@@ -109,3 +109,32 @@ python -m privacyguard.storage restore-source cycle-YYYYMMDD C:\path\to\restore
 ```
 
 Record the identifier, commit, location, and tree-hash verification in [STATE.md](../STATE.md).
+
+## 8. Development MCP servers
+
+Optional agent tooling under the policy in [AGENTS.md §6](../../AGENTS.md#6-development-tooling-mcp-planning-and-architecture); nothing here is installed with the product. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Claude Code reads [.mcp.json](../../.mcp.json) and starts the servers listed in [.claude/settings.json](../../.claude/settings.json) (`enabledMcpjsonServers`); approve Structurizr or Task Master only for the task that needs them. Codex uses an equivalent gitignored `.codex/config.toml` (`enabled = false` for on-demand servers, Serena limited by `enabled_tools`).
+
+Measured on 2026-11-24 by MCP `initialize` + `tools/list` against the exact configuration (tool definition size ≈ characters / 4):
+
+| Server | Pin | Tools | Definitions | Verified behavior |
+|---|---|---:|---:|---|
+| Serena | `oraios/serena@5e4f5cd` (v2.1.0) | 7 | ~2.9k tokens | `find_symbol CloudStorage` → `storage.py:346`; no edit, shell, or memory tools (project `read_only`) |
+| Context7 | `@upstash/context7-mcp@4.7.3` | 2 | ~1.3k | `resolve-library-id presidio` → `/data-privacy-stack/presidio` |
+| Playwright | `@playwright/mcp@0.0.86`, Edge | 25 (24 allowed) | ~5.6k | Loopback page opened; `https://example.com` blocked; `browser_run_code_unsafe` denied |
+| Hugging Face | `https://huggingface.co/mcp` (anonymous) | 4 | ~5.3k | Read-only `hf_fs`, repo search/details |
+| Structurizr | `structurizr/mcp@sha256:fc4ef98b…` | 3 | ~0.3k | `workspace.dsl` → `validate` OK; `inspect` reports only missing embedded docs/decisions (kept in ARCHITECTURE.md) |
+| Task Master | `task-master-ai@0.43.1` | 12 | ~2.7k | Manual tasks, `validate_dependencies`, `next_task` work; AI tools fail without a provider; telemetry off |
+
+Claude Code defers MCP tool definitions through tool search, so idle servers cost little context; Codex loads definitions upfront, hence the smaller default set there.
+
+Start Structurizr only for architecture checks (DSL tools only, loopback port, read-only container, no capabilities):
+
+```powershell
+docker run -d --rm --name pg-structurizr-mcp -p 127.0.0.1:3790:3000 -e PORT=3000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 768m structurizr/mcp@sha256:fc4ef98b7da925d62b08c71a90eb995a527fae30e2c04b39e3041f253c135539 -dsl
+```
+
+```powershell
+docker stop pg-structurizr-mcp
+```
+
+Task Master sends AI prompts and outputs to Sentry unless `.taskmaster/config.json` sets `"anonymousTelemetry": false`; keep that file and start the server only from the repository root.

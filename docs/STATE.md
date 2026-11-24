@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.0.0 (`pyproject.toml`, `src/privacyguard/__init__.py`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-24 — opt-in persistent cloud storage architecture & Google Drive migration |
+| Last recorded cycle | 2026-11-24 — pinned least-privilege development MCP environment ([api.md §8](developer/api.md#8-development-mcp-servers)) |
 | Policy version | detection `detection.v5` |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps) |
 

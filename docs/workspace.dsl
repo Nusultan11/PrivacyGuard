@@ -12,8 +12,8 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
 
         cloudStorage = softwareSystem "Persistent Cloud Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) storing datasets, models, experiments, verified Git source archives, release wheels, and consistent encrypted Vault/history snapshots. Never stores keys or authority.db." "External"
 
-        user -> window "Reviews, protects, and restores documents"
-        maintainer -> core "Runs tests, evaluation, backups, and storage management"
+        user -> window "Reviews, protects, and restores documents" "Desktop UI"
+        maintainer -> core "Runs tests, evaluation, backups, and storage management" "CLI / Python API"
         window -> core "Sends UI commands and files over 127.0.0.1 with launch token" "HTTP/JSON"
         core -> worker "Extracts or writes one document per worker" "Anonymous pipes / stdio"
         core -> localStore "Reads/writes active Vault, history, DPAPI keys, and ephemeral cache" "Local filesystem"
@@ -30,5 +30,9 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             autoLayout
         }
         theme default
+    }
+
+    configuration {
+        scope softwaresystem
     }
 }

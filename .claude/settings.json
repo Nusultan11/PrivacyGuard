@@ -1,0 +1,13 @@
+{
+  "enabledMcpjsonServers": [
+    "serena",
+    "context7",
+    "playwright",
+    "huggingface"
+  ],
+  "permissions": {
+    "deny": [
+      "mcp__playwright__browser_run_code_unsafe"
+    ]
+  }
+}
