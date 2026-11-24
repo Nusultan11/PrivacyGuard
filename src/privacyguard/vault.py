@@ -28,8 +28,6 @@ __all__ = ["Permission", "Scope", "TrustedContext", "Vault", "VaultAuthority", "
 
 _MAPPING = 1
 _PROJECTION = 2
-_COMPUTE_GROUP = 3
-_COMPUTE_RESULT = 4
 _MASK_TEXT = "[MASK]"
 _MAX_RESTORED_BYTES = MAX_OUTPUT
 
@@ -57,8 +55,6 @@ class Permission(IntFlag):
     NONE = 0
     TOKENIZE = 1
     RESTORE = 2
-    COMPUTE = 4
-    EGRESS = 8
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -80,7 +76,7 @@ def _valid_identifier(value: object) -> bool:
 
 
 def _valid_permissions(permissions: object) -> bool:
-    return type(permissions) is Permission and 0 <= permissions.value <= 15
+    return type(permissions) is Permission and 0 <= permissions.value <= 3
 
 
 def _scope_tags(tx: _AuthorityTransaction, scope: Scope) -> tuple[bytes, bytes]:
@@ -104,7 +100,7 @@ def _access(tx: _AuthorityTransaction, tag: bytes, doc: bytes, state: bytes) -> 
     if (not all(map(_integer, (epoch, expiry, version))) or type(flags) is not int
             or not _valid_id(generation) or not 0 <= flags <= 15 or type(deleted) is not bool):
         raise ValueError
-    return _Access(epoch, generation, expiry, Permission(flags), deleted, version)
+    return _Access(epoch, generation, expiry, Permission(flags & 3), deleted, version)
 
 
 def _access_state(tx: _AuthorityTransaction, tag: bytes, doc: bytes, access: _Access) -> bytes:
@@ -216,8 +212,6 @@ class VaultAuthority:
 
     def purge_expired(self) -> int:
         """Remove ciphertext for expired, revoked, deleted, and superseded scopes or epochs."""
-        from .computation import _purge_results
-
         removed = 0
         with self._store.transaction() as tx:
             now = time.time()
@@ -237,7 +231,6 @@ class VaultAuthority:
                     space = _space(tx, tag, access)
                     removed += tx.db.execute("DELETE FROM data.records WHERE scope=? AND space!=?",
                                              (tag, space)).rowcount
-                    removed += _purge_results(tx, tag, space, now)
         return removed
 
     def rotate_keys(self) -> int:
@@ -348,10 +341,6 @@ class VaultAuthority:
                 references = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
                 for node in references:
                     _original(tx, scope, space, node)
-            elif kind in (_COMPUTE_GROUP, _COMPUTE_RESULT):
-                from .computation import _verify_record
-
-                _verify_record(tx, scope, space, kind, clear)
 
 
 def _bind_source(tx: _Transaction, doc: bytes, document: DocumentIR) -> None:
@@ -437,7 +426,7 @@ def _original(tx: _Transaction, tag: bytes, space: bytes, fragment: TokenRef) ->
 
 
 def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDocument,
-            groups: tuple[tuple[Fragment, ...], ...], *, redact_refs: bool = False) -> tuple[str, ...]:
+            groups: tuple[tuple[Fragment, ...], ...]) -> tuple[str, ...]:
     permitted = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
     cache: dict[TokenRef, str] = {}
     output = []
@@ -451,8 +440,7 @@ def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDoc
                 text = _MASK_TEXT
             elif _valid_ref(node) and node in permitted:
                 if node not in cache:
-                    original = _original(tx, tag, space, node)
-                    cache[node] = "[REF]" if redact_refs else original
+                    cache[node] = _original(tx, tag, space, node)
                 text = cache[node]
             else:
                 raise VaultError("REFERENCE_INVALID")

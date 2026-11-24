@@ -39,20 +39,6 @@ _SCHEMA = (
 )
 
 
-def _enable_computation(tx: "_Transaction") -> None:
-    """Upgrade Stage 5 data in the registration transaction, preserving sealed records."""
-    version, = tx.db.execute("PRAGMA data.user_version").fetchone()
-    if version == 1:
-        return
-    if version != 0:
-        raise VaultError("VAULT_INTEGRITY")
-    tx.db.execute("ALTER TABLE data.records RENAME TO records_v5")
-    tx.db.execute(_SCHEMA[-1])
-    tx.db.execute("INSERT INTO data.records SELECT * FROM data.records_v5")
-    tx.db.execute("DROP TABLE data.records_v5")
-    tx.db.execute("PRAGMA data.user_version=1")
-
-
 def _pack(value: object) -> bytes:
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 

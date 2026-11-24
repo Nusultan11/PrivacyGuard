@@ -356,12 +356,15 @@ def server(workspace):
     httpd.shutdown()
 
 
+_DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def call(base, method, path, body=None, token=None, headers=None):
     request = urllib.request.Request(base + path, method=method, data=body, headers=headers or {})
     if token:
         request.add_header("X-PrivacyGuard-Token", token)
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with _DIRECT_HTTP.open(request, timeout=20) as response:
             return response.status, response.headers, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.headers, error.read()

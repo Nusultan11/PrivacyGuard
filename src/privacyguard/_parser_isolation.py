@@ -53,7 +53,7 @@ def _restrict_syscalls() -> None:
         raise RuntimeError
 
 
-def verify_isolation(*, networked: bool = False) -> None:
+def verify_isolation() -> None:
     status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines())
     if (
         os.getpid() != 1 or os.getuid() != 65534 or os.getgid() != 65534
@@ -65,7 +65,7 @@ def verify_isolation(*, networked: bool = False) -> None:
                 if line.split()[4] == "/")
     if "ro" not in root[5].split(","):
         raise RuntimeError
-    if set(os.listdir("/sys/class/net")) != ({"lo", "eth0"} if networked else {"lo"}):
+    if set(os.listdir("/sys/class/net")) != {"lo"}:
         raise RuntimeError
     if Path("/var/run/docker.sock").exists() or os.access("/tmp", os.W_OK):
         raise RuntimeError
@@ -87,8 +87,7 @@ def verify_isolation(*, networked: bool = False) -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 1))
     signal.alarm(WALL_SECONDS)
-    if not networked:
-        seal_network()
+    seal_network()
 
 
 def seal_network() -> None:
