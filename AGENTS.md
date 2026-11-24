@@ -95,18 +95,29 @@ Optional development aids, never runtime dependencies. Native tools first (files
 
 ### Agent Skills
 
-Canonical skills live in [.agents/skills/](.agents/skills/) ([Agent Skills](https://agentskills.io/specification) format, read by Codex); `.claude/skills/<name>/SKILL.md` registers each one for Claude Code with identical front matter and a link to the canonical file (no symlinks: they need Developer Mode on Windows). `tests/test_agent_skills.py` enforces format, registration, and links.
+Skills live only in [.agents/skills/](.agents/skills/) ([Agent Skills](https://agentskills.io/specification) format; Codex discovers them natively). There are no copies in `.claude/skills/` or `.codex/skills/`: agents that do not scan `.agents/skills/` (Claude Code) select a skill from this table and read its `SKILL.md` before starting the task. `tests/test_agent_skills.py` enforces format, this table, and links.
 
 | Skill | Use for |
 |---|---|
-| `architecture-reliability` | Design, reuse, module boundaries, decisions, timeouts, limits, atomicity, recovery |
-| `presidio-engineering` | Recognizers, validators, regex, categories, policies, rendering, document path |
-| `privacy-security-engineering` | Data flow, worker, Vault, keys, window server, errors, dependencies, storage |
-| `usability-engineering` | Window, Russian wording, confirmations, accessibility, user guides |
-| `verification-performance` | Tests, regression, security and installed verification, profiling, load measurement |
+| `product-ux` | Feature value and priority, user flows, window (HTML, CSS, JS), Russian wording, accessibility, user guides |
+| `architecture-reliability` | Design, reuse, contracts, dependencies, decisions, SQLite and Vault transactions, limits, concurrency, recovery, debugging |
+| `privacy-security-engineering` | Pseudonymization and restoration, data flow, worker, Vault, keys, window server, errors, dependencies, storage |
+| `presidio-engineering` | Recognizers, validators, regex, categories, policies, overlaps, rendering |
+| `document-engineering` | PDF, DOCX, XLSX, CSV, TXT extraction, coverage, writing, output verification |
+| `verification-performance` | Tests, regression, installed verification, profiling, load measurement |
+| `release-documentation` | Dependencies, lock, installer, versions, STATE, ROADMAP, specs, guides, backup |
+| `ml-data-evaluation` | Dataset admission, splits, leakage, annotation quality, quality measurement, error analysis |
+| `ml-modeling` | Whether to use ML, training, multilingual NER, local inference, model records, replacement |
 
-- Load only the skills the task needs. Machine learning work (models, training, datasets, recognition-quality evaluation) has no skill at this stage; follow `QR-01`–`QR-07` and the existing `evaluation/` tools. Skills add procedure; they never relax §2 documents, and §3 applies whether or not a skill is loaded.
-- Edit the canonical file, then copy changed front matter into the Claude Code stub. Cite requirement IDs instead of restating them.
+- Load only the skills the task needs (usually one or two). Skills add procedure; they never relax §2 documents, and §3 applies whether or not a skill is loaded. Cite requirement IDs instead of restating them.
+
+### Engineering principles (every task)
+
+- Understand the problem and its requirement before choosing a solution; no requirement, no work.
+- Simplest sufficient change: reuse existing code and Presidio before writing new code; delete before adding; no abstraction, option, or dependency without a present need. Readable over short.
+- Prefer measured improvement over theoretical advantage; never trade correctness, privacy, security, or necessary verification for speed or brevity.
+- Finish the whole change (code, tests, documents) and nothing beyond it.
+- Context economy: read only the relevant files and sections, search before reading, reuse what is already known, avoid repeated tool calls, narration, and temporary artifacts.
 
 ## 9. Environment notes (Windows workstation)
 
