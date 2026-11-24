@@ -77,7 +77,7 @@ Removed unused legacy subsystems from stages 6–10 (`llm_gateway`, `llm_gate`, 
 
 | Field | Value |
 | --- | --- |
-| Identifier | `storage-20261124` |
-| Commit | `cab89ee` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`storage-20261124.zip`, `.sha256`, `.meta.json`) |
-| Restoration check | Extracted archive produced Git tree `3b76cdf`; SHA-256 `dd8894a05a778aa3...` matched |
+| Identifier | `cycle-20261124-mcp` |
+| Commit | `c12b720` |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-mcp.zip`, `.sha256`, `.meta.json`) |
+| Restoration check | Extracted archive produced Git tree `ce65f51`; SHA-256 `fd0eb928b8b85d53...` matched |
