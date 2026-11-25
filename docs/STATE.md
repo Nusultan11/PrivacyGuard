@@ -116,7 +116,7 @@ Installed-program verification (`QR-09`) does not apply to either cycle: no prod
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261125-docs-alignment` |
-| Commit | `11a89ae` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261125-docs-alignment.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `ce71135` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `448bceed0d9e695e...` matched |
+| Identifier | `cycle-20261125-ml-architecture` |
+| Commit | `6955c27` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261125-ml-architecture.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `backup-source` verified Git tree `8ed3fb6` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `916c82e4f23f7505...` matched |
