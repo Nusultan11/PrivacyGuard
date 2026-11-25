@@ -393,7 +393,8 @@ def test_parts(item: dict) -> list[str]:
 # Scoring --------------------------------------------------------------------------
 
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
-             mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None) -> dict:
+             mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
+             per_sample: bool = False) -> dict:
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -401,6 +402,9 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     false_rules: dict[str, Counter] = defaultdict(Counter)
     samples = skipped = leaks = duplicates = characters = 0
     protection = Counter()
+    # Per scored sample and category: gold, predicted, gold found (overlap), predictions correct (overlap),
+    # gold fully hidden. Counts only, for paired comparisons of systems on the same samples.
+    rows: dict[str, list] = {target: [] for target in targets}
     started = time.perf_counter()
     for text, spans in dataset_samples(item, data, part, limit):
         if spans is None:
@@ -424,6 +428,11 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
             counts[target]["exact"] += len(truth & predicted)
             counts[target]["overlap_found"] += sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
             counts[target]["overlap_correct"] += sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
+            if per_sample:
+                rows[target].append([len(truth), len(predicted),
+                                     sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted)),
+                                     sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth)),
+                                     sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))])
             for s, e in truth:
                 covering = [f for f in findings if f.start <= s and e <= f.end]
                 touching = [f for f in findings if f.start < e and s < f.end]
@@ -461,6 +470,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "excluded_duplicate_of_learning_data": duplicates,
         "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
+        **({"per_sample": rows} if per_sample else {}),
     }
 
 
@@ -518,6 +528,14 @@ def main() -> int:
     parser.add_argument("--ner-require-upper", action="store_true", help="candidate: drop entities without capitals")
     parser.add_argument("--ner-threshold", type=float, default=None,
                         help="transformer candidate: minimum entity confidence (fixed on development data)")
+    parser.add_argument("--per-sample", action="store_true",
+                        help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
+    parser.add_argument("--ner-add", default=None,
+                        help="ONNX model directory added beside the model chosen by --ner (its categories must differ)")
+    parser.add_argument("--ner-add-labels", default=json.dumps({"ORGANIZATION": "ORGANIZATION"}),
+                        help="JSON mapping of the added model's labels")
+    parser.add_argument("--ner-add-scope", choices=("kazakh", "cyrillic", "all"), default="kazakh")
+    parser.add_argument("--ner-add-threshold", type=float, default=None)
     args = parser.parse_args()
     storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
     storage = CloudStorage(storage_root) if storage_root is not None else None
@@ -533,7 +551,7 @@ def main() -> int:
         scope = args.ner_scope or MODEL_SCOPE
         labels = json.loads(args.ner_labels)
         if (path / "model.onnx").is_file():  # transformer candidate (evaluation/train_transformer.py)
-            from onnx_ner import OnnxNerModel
+            from privacyguard.detection_ner import OnnxNerModel
 
             model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=args.ner_threshold)
         else:
@@ -541,6 +559,15 @@ def main() -> int:
         detector = Detector(ner_model=model)
         ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": args.ner_threshold}
+    if args.ner_add:
+        from privacyguard.detection_ner import OnnxNerModel
+
+        added = OnnxNerModel(Path(args.ner_add), model_digest(Path(args.ner_add)), labels=json.loads(args.ner_add_labels),
+                             scope=args.ner_add_scope, threshold=args.ner_add_threshold)
+        base = detector._models  # the model(s) of --ner; the added one predicts in the background, so it goes first
+        detector = Detector(ner_model=(added, *base))
+        ner["added"] = {"model": Path(args.ner_add).name, "sha256": added.sha256, "labels": json.loads(args.ner_add_labels),
+                        "scope": args.ner_add_scope, "threshold": args.ner_add_threshold}
     model_sha256 = ner.get("sha256")
     shingles = repository_shingles()
     learned = (frozenset(learning_texts(registry, cache_dir, storage, model_sha256)) if args.split == "test"
@@ -566,7 +593,7 @@ def main() -> int:
         limit = limits[f"{item['id']}/{part}"]
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
-                          learned, limit)
+                          learned, limit, per_sample=args.per_sample)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)

@@ -1,0 +1,30 @@
+{
+  "fixed": "2026-11-25, before the first screening measurement of any shallow encoder and before any test measurement; criteria of qualification-plan.json unchanged",
+  "question": "Does a shallower encoder keep the Kazakh development gains of the MiniLM candidate within the QR-07 resource budget, including mixed-length prose (ROADMAP 2b)?",
+  "why_2b": {
+    "integrated_2c_measurement": "MiniLM-L12 artifact 154545b4 in the product (Kazakh scope, PERSON+ORGANIZATION, background prefetch): load_app.py --prose --rows 1000 analysis 126.0 s vs 9.9 s for 1.2.0 (12.7x), RSS 1,093 vs 146 MB (+947 MB); criterion 4 FAIL before any test measurement",
+    "lower_bound": "best batching of the same artifact (one length-sorted predict over the 860 in-scope paragraphs, 159,811 tokens): 60.4 s at 4 threads, 8 threads no faster (2,600 tokens/s, compute-bound); rules alone 2.6 s; spaCy 1.2.0 5.5 s; so the budget of 2 x 9.9 s leaves the model about 16 s, 4x less compute per token than 12 layers"
+  },
+  "hypothesis": "microsoft/Multilingual-MiniLM-L12-H384 (MIT, self-supervised pretraining) cut to its first K layers and fine-tuned directly on the admitted learning corpus costs K/12 of the compute; K <= 3 is required by the estimate above",
+  "data": "the prepared corpus of the ML cycle after 1.2.0 (prepare-receipt.json, 10,000 lines per role, @IN/screen/corpus); no data newly admitted (ROADMAP 2d found none); test parts unseen",
+  "stages": {
+    "screen": "K in {2, 3, 4} with the fixed default recipe of screen.json (3 epochs, seed 0); 4 only shows the depth-quality curve and cannot pass the budget",
+    "selection_for_tuning": "the deepest K <= 3; K = 2 follows the same stages only if K = 3 fails criterion 4 when measured",
+    "tune": "Optuna TPE seed 0, median pruning (4 startup, 1 warmup), 16 trials, search space of tune.json, development parts only",
+    "train": "best parameters with seeds 0, 1, 2; seed 0 checkpoint is the candidate; spread reported",
+    "export": "int8 embeddings per row with the Latin/Cyrillic vocabulary (the variant of export-lc); criterion 5: >= 99 % of development lines identical to PyTorch fp32",
+    "development_system": "exactly the grid, pass rule and choice rule of qualification-plan.json (thresholds 0.0-0.9, scopes all/cyrillic/kazakh, PERSON+ORGANIZATION or PERSON), against rules-only and shipped 1.2.0 on the same budgeted development samples",
+    "resources": "workstation, AppContainer worker, median of three interleaved with 1.2.0 in one session: CSV fixture with Kazakh surnames, CSV without Kazakh letters, prose fixture (--prose --rows 1000), and two documents at once (--jobs 2); criterion 4 limits apply to each",
+    "test": "only if the development rule and criterion 4 pass: one run of the chosen configuration, rules-only and shipped 1.2.0 on every admitted test part (QR-07 criteria 1-5); no change after the test run"
+  },
+  "reject": "any failed stage keeps 1.2.0; the rejection is recorded with measurements and no candidate code stays in src/",
+  "amendment": {
+    "fixed": "2026-11-25, after the K = 3 development system failed every configuration of the grid and before any measurement of the configuration below or any test measurement",
+    "observed_on_development": "every grid configuration fails on KazNERD PERSON (overlap F1 92.5 % vs shipped 95.7 % - 1; fully protected 91.7 vs 95.0 - 1); the K = 3 organization output alone (thresholds 0.7-0.9) is within 5 points of the rules' organization precision (71.8 % at 0.7 vs 69.7 %) with F1 67.9 % vs 12.3 %",
+    "configuration_family": "the shipped spaCy name model (D-12, PERSON, Kazakh scope) unchanged, plus the K = 3 artifact (digest 4666cada) for ORGANIZATION only, Kazakh scope, thresholds 0.0, 0.5, 0.7, 0.8, 0.9; ROADMAP 2c already lists 'D-12 kept beside it' as an integration target",
+    "development_system": "the whole detector with both models on the same budgeted development samples; pass rule and choice rule of qualification-plan.json unchanged (precision of each shipped category >= rules - 5 points; overlap F1 and fully protected >= shipped - 1 point on every part the scope reads; largest mean F1 gain, ties to the higher threshold)",
+    "resources": "as in stages.resources; the 2x limit applies to both models together",
+    "test": "only if development and criterion 4 pass: one run of the chosen configuration, rules-only and shipped 1.2.0 on every admitted test part; no change after the test run",
+    "why_not_one_model": "the only encoder within the budget is worse than the shipped spaCy model on Kazakh names, so one shared model (D-14) would trade a qualified name result for organizations; two artifacts behind the same contract (SR-17) keep the qualified name result"
+  }
+}

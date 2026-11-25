@@ -1,0 +1,325 @@
+{
+ "t0.0 kazakh PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2651,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.635 < rules 0.697-5"
+  ]
+ },
+ "t0.0 kazakh PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": -0.0158,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1"
+  ]
+ },
+ "t0.0 cyrillic PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.433,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.635 < rules 0.697-5",
+   "factrueval-2016/PERSON precision 0.837 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.787 < rules 1.000-5"
+  ]
+ },
+ "t0.0 cyrillic PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.1098,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.837 < rules 0.989-5"
+  ]
+ },
+ "t0.0 all PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.5453,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.635 < rules 0.697-5",
+   "tab-echr-dev/ORGANIZATION precision 0.737 < rules 0.800-5",
+   "factrueval-2016/PERSON precision 0.837 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.787 < rules 1.000-5",
+   "uner-en-ewt-dev/PERSON precision 0.717 < rules 0.900-5",
+   "uner-en-ewt-dev/ORGANIZATION precision 0.434 < rules 0.688-5",
+   "btc-twitter/PERSON precision 0.780 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.783 < rules 1.000-5",
+   "wnut17-dev/ORGANIZATION precision 0.184 < rules 1.000-5"
+  ]
+ },
+ "t0.0 all PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2685,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.921 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.925 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.837 < rules 0.989-5",
+   "uner-en-ewt-dev/PERSON precision 0.717 < rules 0.900-5",
+   "btc-twitter/PERSON precision 0.780 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.783 < rules 1.000-5"
+  ]
+ },
+ "t0.5 kazakh PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2651,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.646 < rules 0.697-5"
+  ]
+ },
+ "t0.5 kazakh PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": -0.0146,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1"
+  ]
+ },
+ "t0.5 cyrillic PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.4351,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.646 < rules 0.697-5",
+   "factrueval-2016/PERSON precision 0.848 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.800 < rules 1.000-5"
+  ]
+ },
+ "t0.5 cyrillic PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.1112,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.848 < rules 0.989-5"
+  ]
+ },
+ "t0.5 all PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.5487,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "kaznerd-valid/ORGANIZATION precision 0.646 < rules 0.697-5",
+   "tab-echr-dev/ORGANIZATION precision 0.747 < rules 0.800-5",
+   "factrueval-2016/PERSON precision 0.848 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.800 < rules 1.000-5",
+   "uner-en-ewt-dev/PERSON precision 0.731 < rules 0.900-5",
+   "uner-en-ewt-dev/ORGANIZATION precision 0.456 < rules 0.688-5",
+   "btc-twitter/PERSON precision 0.790 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.787 < rules 1.000-5",
+   "wnut17-dev/ORGANIZATION precision 0.198 < rules 1.000-5"
+  ]
+ },
+ "t0.5 all PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2691,
+  "failures": [
+   "kaznerd-valid/PERSON precision 0.926 < rules 1.000-5",
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.917 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.848 < rules 0.989-5",
+   "uner-en-ewt-dev/PERSON precision 0.731 < rules 0.900-5",
+   "btc-twitter/PERSON precision 0.790 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.787 < rules 1.000-5"
+  ]
+ },
+ "t0.7 kazakh PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2665,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1"
+  ]
+ },
+ "t0.7 kazakh PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": -0.0112,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1"
+  ]
+ },
+ "t0.7 cyrillic PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.4383,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.889 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.854 < rules 1.000-5"
+  ]
+ },
+ "t0.7 cyrillic PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.1143,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.889 < rules 0.989-5"
+  ]
+ },
+ "t0.7 all PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.5512,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.889 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.854 < rules 1.000-5",
+   "uner-en-ewt-dev/PERSON precision 0.799 < rules 0.900-5",
+   "uner-en-ewt-dev/ORGANIZATION precision 0.525 < rules 0.688-5",
+   "btc-twitter/PERSON precision 0.848 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.837 < rules 1.000-5",
+   "wnut17-dev/ORGANIZATION precision 0.250 < rules 1.000-5"
+  ]
+ },
+ "t0.7 all PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2704,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.934 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.903 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.889 < rules 0.989-5",
+   "uner-en-ewt-dev/PERSON precision 0.799 < rules 0.900-5",
+   "btc-twitter/PERSON precision 0.848 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.837 < rules 1.000-5"
+  ]
+ },
+ "t0.8 kazakh PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2543,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1"
+  ]
+ },
+ "t0.8 kazakh PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": -0.0148,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1"
+  ]
+ },
+ "t0.8 cyrillic PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.4278,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.919 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.875 < rules 1.000-5"
+  ]
+ },
+ "t0.8 cyrillic PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.1128,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.919 < rules 0.989-5"
+  ]
+ },
+ "t0.8 all PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.5378,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.919 < rules 0.989-5",
+   "factrueval-2016/ORGANIZATION precision 0.875 < rules 1.000-5",
+   "uner-en-ewt-dev/PERSON precision 0.830 < rules 0.900-5",
+   "uner-en-ewt-dev/ORGANIZATION precision 0.597 < rules 0.688-5",
+   "btc-twitter/PERSON precision 0.873 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.849 < rules 1.000-5",
+   "wnut17-dev/ORGANIZATION precision 0.298 < rules 1.000-5"
+  ]
+ },
+ "t0.8 all PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2634,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.927 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.880 < shipped 0.950-1",
+   "factrueval-2016/PERSON precision 0.919 < rules 0.989-5",
+   "uner-en-ewt-dev/PERSON precision 0.830 < rules 0.900-5",
+   "btc-twitter/PERSON precision 0.873 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.849 < rules 1.000-5"
+  ]
+ },
+ "t0.9 kazakh PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.1995,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1"
+  ]
+ },
+ "t0.9 kazakh PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": -0.0223,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1"
+  ]
+ },
+ "t0.9 cyrillic PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.3752,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1",
+   "factrueval-2016/ORGANIZATION precision 0.927 < rules 1.000-5"
+  ]
+ },
+ "t0.9 cyrillic PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.0987,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1"
+  ]
+ },
+ "t0.9 all PERSON+ORGANIZATION": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.4808,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1",
+   "factrueval-2016/ORGANIZATION precision 0.927 < rules 1.000-5",
+   "btc-twitter/PERSON precision 0.906 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.885 < rules 1.000-5",
+   "wnut17-dev/ORGANIZATION precision 0.343 < rules 1.000-5"
+  ]
+ },
+ "t0.9 all PERSON": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped": 0.2419,
+  "failures": [
+   "kaznerd-valid/PERSON F1 0.912 < shipped 0.957-1",
+   "kaznerd-valid/PERSON fully protected 0.839 < shipped 0.950-1",
+   "btc-twitter/PERSON precision 0.906 < rules 1.000-5",
+   "wnut17-dev/PERSON precision 0.885 < rules 1.000-5"
+  ]
+ }
+}

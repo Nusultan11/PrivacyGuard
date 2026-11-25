@@ -1,0 +1,18 @@
+{
+  "kernel": "privacyguard-dev-beside-2b",
+  "status": "privacyguard-dev-beside-2b has status \"kernelworkerstatus.complete\"",
+  "job": "dev-beside-2b",
+  "source": {
+    "commit": "089df64839959d6df998afc05dd81b29d8b12255",
+    "src_modified": true,
+    "source_tree_sha256": "169bab85c95539e8bc8d84e8bc37199a3c780f245bacfbd9c5231c345eed3e9f"
+  },
+  "source_archive_sha256": "97f66764677b9be8268dc152e2c8a585ffbf3b0151a7e078db7d0fbc9bb77902",
+  "gpu": false,
+  "sources": [
+    "screen",
+    "train-2b"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 752
+}

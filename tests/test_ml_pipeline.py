@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kaggle_run  # noqa: E402
-import onnx_ner  # noqa: E402
+from privacyguard import detection_ner as onnx_ner  # noqa: E402
 import real_data  # noqa: E402
 import train_ner  # noqa: E402
 
@@ -265,6 +265,37 @@ def test_release_cancels_pending_background_steps():
     assert len(seen) <= 1 and model._local.steps == {}
 
 
+def test_inference_batches_bound_padding_and_size():
+    from types import SimpleNamespace
+
+    lengths = sorted([3, 4, 4, 5, 40, 41, 44, 200, 256] + [10] * 70)
+    windows = [(i, 0, "", SimpleNamespace(ids=[0] * n)) for i, n in enumerate(lengths)]
+    batches = list(onnx_ner._batches(windows))
+    assert [w for batch in batches for w in batch] == windows  # order kept, nothing lost
+    for batch in batches:
+        sizes = [len(w[3].ids) for w in batch]
+        padded = len(sizes) * max(sizes)
+        assert len(batch) <= onnx_ner.BATCH and padded - sum(sizes) <= onnx_ner.PADDING * padded
+
+
+def test_transformer_model_fails_closed_before_reading_an_unverified_directory(tmp_path):
+    from privacyguard.detection_ner import NerModelError, model_digest
+    from privacyguard.detection_ner import OnnxNerModel
+
+    labels = {"PERSON": "PERSON"}
+    with pytest.raises(NerModelError, match="NER_MODEL_MISSING"):
+        OnnxNerModel(tmp_path / "absent", "0" * 64, labels=labels)
+    (tmp_path / "labels.json").write_text('{"labels": [], "pad_token_id": 1}', encoding="utf-8")
+    with pytest.raises(NerModelError, match="NER_MODEL_INTEGRITY"):
+        OnnxNerModel(tmp_path, "0" * 64, labels=labels)
+    # A verified directory whose files cannot be loaded (no model, wrong labels) is invalid, never empty.
+    with pytest.raises(NerModelError, match="NER_MODEL_INVALID"):
+        OnnxNerModel(tmp_path, model_digest(tmp_path), labels=labels)
+    for options in ({"scope": "everything"}, {"threads": 0}, {"labels": {}}, {"labels": {"DATE": "PERSON"}}):
+        with pytest.raises(NerModelError, match="NER_MODEL_INVALID"):
+            OnnxNerModel(tmp_path, model_digest(tmp_path), **{"labels": labels, **options})
+
+
 def test_vocabulary_pruning_keeps_latin_cyrillic_and_special_pieces_with_remapped_ids():
     import train_transformer
 
@@ -278,3 +309,16 @@ def test_vocabulary_pruning_keeps_latin_cyrillic_and_special_pieces_with_remappe
     assert [piece for piece, _ in pruned["model"]["vocab"]][-1] == "<mask>" and pruned["added_tokens"][1]["id"] == 8
     assert pruned["post_processor"]["sep"] == ["</s>", 2] and pruned["model"]["unk_id"] == 3
     assert len(tokenizer["model"]["vocab"]) == 11  # the input is not modified
+
+
+def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
+    import paired_bootstrap
+
+    base = [[1, 1, 1, 1, 1], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0]] * 20
+    better = [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [0, 0, 0, 0, 0]] * 20
+    same = paired_bootstrap.compare(base, base, resamples=200, seed=0)
+    assert same["f1_difference_95ci"] == [0.0, 0.0]
+    gain = paired_bootstrap.compare(base, better, resamples=200, seed=0)
+    assert gain["candidate"]["f1"] == 1.0 and gain["f1_difference_95ci"][0] > 0
+    with pytest.raises(ValueError):
+        paired_bootstrap.compare(base, better[:-1], resamples=10, seed=0)

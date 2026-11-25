@@ -1,0 +1,91 @@
+{
+ "t0.0": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped_on_read_parts": 0.253,
+  "failures": [
+   "kaznerd-valid/ORGANIZATION precision 0.550 < 0.697-5"
+  ],
+  "kazakh": {
+   "PERSON": [
+    0.9647,
+    0.958,
+    0.9513
+   ],
+   "ORGANIZATION": [
+    0.5497,
+    0.628,
+    0.5735
+   ]
+  }
+ },
+ "t0.5": {
+  "pass": false,
+  "mean_f1_gain_vs_shipped_on_read_parts": 0.2477,
+  "failures": [
+   "kaznerd-valid/ORGANIZATION precision 0.574 < 0.697-5"
+  ],
+  "kazakh": {
+   "PERSON": [
+    0.9647,
+    0.958,
+    0.9513
+   ],
+   "ORGANIZATION": [
+    0.5742,
+    0.6174,
+    0.5324
+   ]
+  }
+ },
+ "t0.7": {
+  "pass": true,
+  "mean_f1_gain_vs_shipped_on_read_parts": 0.2063,
+  "failures": [],
+  "kazakh": {
+   "PERSON": [
+    0.962,
+    0.9566,
+    0.9513
+   ],
+   "ORGANIZATION": [
+    0.6623,
+    0.5359,
+    0.3912
+   ]
+  }
+ },
+ "t0.8": {
+  "pass": true,
+  "mean_f1_gain_vs_shipped_on_read_parts": 0.1447,
+  "failures": [],
+  "kazakh": {
+   "PERSON": [
+    0.962,
+    0.9566,
+    0.9513
+   ],
+   "ORGANIZATION": [
+    0.7259,
+    0.4126,
+    0.2735
+   ]
+  }
+ },
+ "t0.9": {
+  "pass": true,
+  "mean_f1_gain_vs_shipped_on_read_parts": 0.0528,
+  "failures": [],
+  "kazakh": {
+   "PERSON": [
+    0.962,
+    0.9566,
+    0.9499
+   ],
+   "ORGANIZATION": [
+    0.7419,
+    0.2289,
+    0.1324
+   ]
+  }
+ }
+}

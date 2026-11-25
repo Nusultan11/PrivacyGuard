@@ -24,7 +24,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from onnx_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
+from privacyguard.detection_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
 
 TARGETS = ("PERSON", "ORGANIZATION")
 # Dynamic quantization variants (onnxruntime.quantization.quantize_dynamic keyword arguments).
@@ -182,10 +182,12 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
 
     _seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    base, layers = _base(model_id)
+    tokenizer = AutoTokenizer.from_pretrained(base)
     model = AutoModelForTokenClassification.from_pretrained(
-        model_id, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
-        label2id={label: i for i, label in enumerate(LABELS)}, **_dropout(model_id, params["dropout"])).to(device)
+        base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
+        label2id={label: i for i, label in enumerate(LABELS)}, **_dropout(base, params["dropout"]),
+        **({"num_hidden_layers": layers} if layers else {})).to(device)
     train_features, dev_features = encode(tokenizer, train_rows), encode(tokenizer, dev_rows)
     steps = math.ceil(len(train_features) / params["batch_size"]) * params["epochs"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
@@ -230,6 +232,15 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             "parameters": sum(p.numel() for p in model.parameters()), "train_windows": len(train_features),
             "seconds": round(time.time() - started),
             "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu"}
+
+
+def _base(model_id: str) -> tuple[str, int | None]:
+    """`org/model@K` is the pretrained encoder cut to its first K layers (the lower layers keep their
+    pretrained weights; the rest are not loaded): K/12 of the compute per token of a 12-layer model."""
+    base, _, layers = model_id.partition("@")
+    if layers and not (layers.isdigit() and int(layers) >= 1):
+        raise ValueError(f"layer count in {model_id}")
+    return base, int(layers) if layers else None
 
 
 def _dropout(model_id: str, value: float) -> dict:
@@ -408,7 +419,7 @@ def export(args) -> None:
     from onnxruntime.quantization import QuantType, quantize_dynamic
     from transformers import AutoModelForTokenClassification, AutoTokenizer
 
-    from onnx_ner import OnnxNerModel
+    from privacyguard.detection_ner import OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
     tokenizer = AutoTokenizer.from_pretrained(args.checkpoint)
@@ -509,8 +520,8 @@ def parity(args) -> None:
     and the background `prefetch`/`artifacts` route the detector uses, fed in document parts of
     256 texts like `ingestion.analyze_document`. Every mention (all labels, offsets and
     confidence) must be identical on every line; only counts are written."""
-    import onnx_ner
-    from onnx_ner import LABELS as ALL, OnnxNerModel
+    from privacyguard import detection_ner as onnx_ner
+    from privacyguard.detection_ner import LABELS as ALL, OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
     _, dev_rows = _data(args.data)

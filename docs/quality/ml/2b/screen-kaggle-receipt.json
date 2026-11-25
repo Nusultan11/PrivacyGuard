@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-screen-2b",
+  "status": "privacyguard-screen-2b has status \"kernelworkerstatus.complete\"",
+  "job": "screen-2b",
+  "source": {
+    "commit": "089df64839959d6df998afc05dd81b29d8b12255",
+    "src_modified": true,
+    "source_tree_sha256": "5cb12b17e160850d4878095ddf2eb2b738643a1886c0ce9583c74af899ee8dac"
+  },
+  "source_archive_sha256": "53bd1f3c2712d5c35dcd14ebc6c6a5c5ef7de2ad833617e0aba7fd83fce01324",
+  "gpu": true,
+  "sources": [
+    "screen"
+  ],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 378
+}

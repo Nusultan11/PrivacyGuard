@@ -1,0 +1,199 @@
+{
+  "question": "ROADMAP 2c, QR-07 criterion 4 on the integrated product: analysis time of mixed-length prose (NOT_EVALUATED after 2a)",
+  "baseline": "PrivacyGuard 1.2.0 (commit 089df64, spaCy name model 1c8d71e5) from a detached worktree",
+  "changed_variable": "name model: MiniLM-L12 artifact 154545b4 through detection_ner.OnnxNerModel (Kazakh scope, PERSON+ORGANIZATION, threshold 0.0, background prefetch, 4 threads, batches with at most 10 % padding)",
+  "source": {
+    "commit": "089df64",
+    "dirty": true
+  },
+  "command": "evaluation/load_app.py --prose --rows 1000 [--candidate <154545b4 dir>], three runs interleaved with the baseline in one session",
+  "fixture": {
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548
+  },
+  "host": {
+    "cpu": "AMD Ryzen 7 5800HS, 8 cores / 16 logical",
+    "ram_gb": 15.4,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.3",
+    "isolation": "appcontainer"
+  },
+  "runs": [
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 10.41,
+      "items": 298,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1325,
+      "protect_seconds": 1.28,
+      "restore_seconds": 0.89,
+      "restored_equal": true,
+      "rss_mb": 145,
+      "process_cpu_seconds": 12.9
+    },
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "154545b40c7ac5b9b1991e79defa5becaab47f5384d9810477f2ae807eeb415a",
+        "scope": "kazakh",
+        "candidate": true,
+        "model_load_seconds": 0.94,
+        "sync": false,
+        "threads": 4
+      },
+      "analyze_seconds": 74.13,
+      "items": 499,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1374,
+      "protect_seconds": 1.5,
+      "restore_seconds": 0.97,
+      "restored_equal": true,
+      "rss_mb": 594,
+      "process_cpu_seconds": 229.5
+    },
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.24
+      },
+      "analyze_seconds": 9.8,
+      "items": 298,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1325,
+      "protect_seconds": 1.26,
+      "restore_seconds": 0.89,
+      "restored_equal": true,
+      "rss_mb": 145,
+      "process_cpu_seconds": 12.3
+    },
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "154545b40c7ac5b9b1991e79defa5becaab47f5384d9810477f2ae807eeb415a",
+        "scope": "kazakh",
+        "candidate": true,
+        "model_load_seconds": 0.92,
+        "sync": false,
+        "threads": 4
+      },
+      "analyze_seconds": 70.34,
+      "items": 499,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1374,
+      "protect_seconds": 1.41,
+      "restore_seconds": 0.95,
+      "restored_equal": true,
+      "rss_mb": 594,
+      "process_cpu_seconds": 216.9
+    },
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 9.86,
+      "items": 298,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1325,
+      "protect_seconds": 1.26,
+      "restore_seconds": 0.88,
+      "restored_equal": true,
+      "rss_mb": 145,
+      "process_cpu_seconds": 12.3
+    },
+    {
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 1000,
+      "characters": 685818,
+      "bytes": 1132548,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "154545b40c7ac5b9b1991e79defa5becaab47f5384d9810477f2ae807eeb415a",
+        "scope": "kazakh",
+        "candidate": true,
+        "model_load_seconds": 0.87,
+        "sync": false,
+        "threads": 4
+      },
+      "analyze_seconds": 70.5,
+      "items": 499,
+      "preview_page_seconds": 0.01,
+      "preview_json_kb": 1374,
+      "protect_seconds": 1.41,
+      "restore_seconds": 0.97,
+      "restored_equal": true,
+      "rss_mb": 592,
+      "process_cpu_seconds": 214.2
+    }
+  ],
+  "median": {
+    "baseline_analyze_seconds": 9.86,
+    "candidate_analyze_seconds": 70.5,
+    "ratio": 7.15,
+    "baseline_rss_mb": 145,
+    "candidate_rss_mb": 594,
+    "baseline_cpu_seconds": 12.3,
+    "candidate_cpu_seconds": 216.9
+  },
+  "components": {
+    "rules_only_detect_seconds": 2.6,
+    "spacy_1_2_0_batch_seconds": 5.5,
+    "in_scope_unique_paragraphs": 860,
+    "tokens": 159811,
+    "candidate_one_sorted_predict_seconds_4_threads": 60.4,
+    "candidate_steps_of_16_before_padding_bound_seconds": 111.5,
+    "candidate_steps_of_16_with_padding_bound_seconds": 60.8,
+    "first_integrated_run_before_padding_bound": {
+      "analyze_seconds": 125.99,
+      "rss_mb": 1093
+    },
+    "threads_8_vs_4": "300 paragraphs: 20.1 s at 8 threads, about 21 s at 4, 28.0 s at 2 (compute-bound, about 2,600 tokens/s)"
+  },
+  "criterion_4": "FAIL: prose analysis 7.2x of 1.2.0 (limit 2x); RSS growth +449 MB (limit 600) PASS after the padding bound (+947 MB before); the CSV fixture passed at 1.88x in 2a",
+  "decision": "The MiniLM-L12 candidate is rejected for 2c before any test measurement; test parts stay unseen. ROADMAP 2b opens (plan-2b.json). The padding bound is kept for every transformer candidate: identical to single predictions (local check on 200 synthetic paragraphs; development parity on Kaggle with the next candidate)."
+}

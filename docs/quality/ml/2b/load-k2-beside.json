@@ -1,0 +1,108 @@
+{
+  "question": "plan-2b, K = 2: criterion 4 for the K = 2 artifact 7696db1d (ORGANIZATION, Kazakh scope, threshold 0.7) beside the shipped spaCy name model",
+  "baseline": "1.2.0 (commit 089df64) from a detached worktree; same host and session, runs interleaved",
+  "host": {
+    "cpu": "AMD Ryzen 7 5800HS, 8 cores / 16 logical",
+    "ram_gb": 15.4,
+    "os": "Windows-11-10.0.26300-SP0",
+    "isolation": "appcontainer"
+  },
+  "command": "evaluation/load_app.py [--kazakh | --prose --rows 1000 | --prose --rows 300 --jobs 2] --candidate <7696db1d> --beside --labels '{\"ORGANIZATION\": \"ORGANIZATION\"}' --threshold 0.7",
+  "median_of_three": {
+    "--kazakh": {
+      "baseline_analyze_seconds": [
+        54.32,
+        45.01,
+        45.29
+      ],
+      "candidate_analyze_seconds": [
+        53.31,
+        53.22,
+        53.02
+      ],
+      "ratio_of_medians": 1.18,
+      "rss_mb": [
+        1036,
+        1279
+      ],
+      "process_cpu_seconds": [
+        78.2,
+        114.2
+      ],
+      "restored_equal": true
+    },
+    "csv": {
+      "baseline_analyze_seconds": [
+        33.37,
+        33.22,
+        33.32
+      ],
+      "candidate_analyze_seconds": [
+        33.85,
+        33.39,
+        33.51
+      ],
+      "ratio_of_medians": 1.01,
+      "rss_mb": [
+        991,
+        1209
+      ],
+      "process_cpu_seconds": [
+        66.8,
+        67.6
+      ],
+      "restored_equal": true
+    },
+    "--prose --rows 1000": {
+      "baseline_analyze_seconds": [
+        9.48,
+        9.61,
+        9.63
+      ],
+      "candidate_analyze_seconds": [
+        16.17,
+        16.42,
+        16.32
+      ],
+      "ratio_of_medians": 1.7,
+      "rss_mb": [
+        145,
+        535
+      ],
+      "process_cpu_seconds": [
+        12.0,
+        57.8
+      ],
+      "restored_equal": true
+    },
+    "--prose --rows 300 --jobs 2": {
+      "baseline_analyze_seconds": [
+        4.81,
+        4.72,
+        4.71
+      ],
+      "candidate_analyze_seconds": [
+        8.43,
+        8.53,
+        8.65
+      ],
+      "ratio_of_medians": 1.81,
+      "rss_mb": [
+        133,
+        488
+      ],
+      "process_cpu_seconds": [
+        7.8,
+        34.5
+      ],
+      "restored_equal": true
+    }
+  },
+  "model_load_seconds": [
+    0.76,
+    0.83,
+    0.75
+  ],
+  "artifact_bytes": 77857482,
+  "criterion_4": "PASS for analysis time (largest ratio 1.81x, two prose documents at once; prose 1.70x; limit 2x), RSS growth at most +390 MB (limit 600), model load 0.75 s (limit 5 s); installed size measured on the packaged product"
+}

@@ -1,0 +1,125 @@
+{
+  "question": "plan-2b amendment, criterion 4: the K = 3 artifact 4666cada for ORGANIZATION beside the shipped spaCy name model, Kazakh scope",
+  "baseline": "1.2.0 (commit 089df64) from a detached worktree; same host and session, runs interleaved",
+  "host": {
+    "cpu": "AMD Ryzen 7 5800HS, 8 cores / 16 logical",
+    "ram_gb": 15.4,
+    "os": "Windows-11-10.0.26300-SP0",
+    "isolation": "appcontainer"
+  },
+  "command": "evaluation/load_app.py [--kazakh | --prose --rows 1000 | --prose --rows 300 --jobs 2] --candidate <4666cada> --beside --labels '{\"ORGANIZATION\": \"ORGANIZATION\"}' --threshold 0.7 (thresholds do not change cost)",
+  "median_of_three": {
+    "--kazakh": {
+      "baseline_analyze_seconds": [
+        48.17,
+        45.97,
+        47.82
+      ],
+      "candidate_analyze_seconds": [
+        57.06,
+        56.82,
+        56.75
+      ],
+      "ratio_of_medians": 1.19,
+      "rss_mb": [
+        1038,
+        1281
+      ],
+      "process_cpu_seconds": [
+        81.0,
+        135.9
+      ],
+      "baseline_failed_runs": 0
+    },
+    "csv": {
+      "baseline_analyze_seconds": [
+        33.87,
+        33.45,
+        33.29
+      ],
+      "candidate_analyze_seconds": [
+        35.94,
+        33.53,
+        33.63
+      ],
+      "ratio_of_medians": 1.01,
+      "rss_mb": [
+        990,
+        1217
+      ],
+      "process_cpu_seconds": [
+        67.2,
+        68.1
+      ],
+      "baseline_failed_runs": 0
+    },
+    "--prose --rows 1000": {
+      "baseline_analyze_seconds": [
+        9.63,
+        9.64,
+        9.5
+      ],
+      "candidate_analyze_seconds": [
+        20.85,
+        20.97,
+        21.06
+      ],
+      "ratio_of_medians": 2.18,
+      "rss_mb": [
+        145,
+        543
+      ],
+      "process_cpu_seconds": [
+        12.0,
+        78.2
+      ],
+      "baseline_failed_runs": 0
+    },
+    "--prose --rows 300 --jobs 2": {
+      "baseline_analyze_seconds": [
+        4.73
+      ],
+      "candidate_analyze_seconds": [
+        11.69,
+        12.62,
+        11.66
+      ],
+      "ratio_of_medians": 2.47,
+      "rss_mb": [
+        133,
+        496
+      ],
+      "process_cpu_seconds": [
+        7.9,
+        44.5
+      ],
+      "baseline_failed_runs": 2
+    }
+  },
+  "model_load_seconds": [
+    0.74,
+    0.78,
+    0.79
+  ],
+  "artifact_bytes": 84973292,
+  "threads_on_prose": {
+    "base": [
+      9.44,
+      9.59,
+      9.68
+    ],
+    "t8": [
+      20.86,
+      20.93,
+      20.77
+    ],
+    "t6": [
+      20.01,
+      19.96,
+      19.84
+    ]
+  },
+  "model_alone_on_prose": "860 in-scope paragraphs in steps of 16: 15.7 s at 4 threads, 15.3 s at 6, 14.7 s at 8, 19.9 s at 2; Python tokenization and decoding about 0.9 s of it (cProfile); the rest of the integrated time is contention for cores with spaCy and the rules",
+  "criterion_4": "FAIL: prose 2.18x at 4 threads (2.08x at 6 threads, 2.17x at 8; limit 2x); CSV with Kazakh surnames 1.19x and without 1.01x PASS; RSS growth +243 to +398 MB PASS; model load 0.8 s PASS",
+  "decision": "rejected on resources before any test measurement; plan-2b: K = 2 follows the same stages"
+}
