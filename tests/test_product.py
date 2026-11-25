@@ -627,6 +627,32 @@ def test_appcontainer_full_protection(runtime, tmp_path):
             workspace.restore(output.name, output.content)
 
 
+def test_appcontainer_workers_started_at_once_all_succeed(runtime):
+    """The window runs two jobs at a time; workers started at the same moment used to fail
+    SANDBOX_UNAVAILABLE (26 of 40 such starts before the start lock)."""
+    from privacyguard.ingestion import WindowsSandbox
+
+    sandbox, threads, rounds = WindowsSandbox(runtime), 4, 5
+    barrier, failures, documents = threading.Barrier(threads), [], []
+
+    def start(index: int) -> None:
+        for round_number in range(rounds):
+            barrier.wait()
+            try:
+                document = ingestion.ingest_document(f"Строка {index}.{round_number}".encode(), DocumentFormat.TEXT,
+                                                     sandbox=sandbox)
+                documents.append(document.elements[0].segment.text)
+            except IngestionError as error:
+                failures.append(error.code)
+
+    workers = [threading.Thread(target=start, args=(index,)) for index in range(threads)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    assert failures == [] and sorted(documents) == sorted(f"Строка {i}.{r}" for i in range(threads) for r in range(rounds))
+
+
 def test_developer_example_runs(tmp_path, monkeypatch, capsys):
     import importlib.util
 

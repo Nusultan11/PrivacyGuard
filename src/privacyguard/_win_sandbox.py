@@ -42,6 +42,7 @@ _UI_ALL = 0xFF
 # Windows needs these to start a process. They carry no document or user data.
 ENV_NAMES = ("SystemRoot", "LOCALAPPDATA")
 _WORKER_ENV = frozenset({"SYSTEMROOT", "LOCALAPPDATA", "TEMP", "TMP"})
+_STARTING = threading.Lock()
 
 
 class _SidAndAttributes(ctypes.Structure):
@@ -255,100 +256,104 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
     """Run `python -I -B -S <bootstrap>` from the runtime in the AppContainer and exchange once."""
     if os.name != "nt":
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-    try:
-        kernel32, advapi32, userenv = _api()
-        python = runtime / "python.exe"
-        if not python.is_file():
-            raise OSError
-        sid = _container_sid(userenv)
-    except OSError:
-        raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
-    handles: list = []
-    job = process = thread = None
-    attribute_list = None
-    try:
-        child_in, parent_in = _pipe(kernel32, child_reads=True)
-        parent_out, child_out = _pipe(kernel32, child_reads=False)
-        handles += [child_in, parent_in, parent_out, child_out]
-        nul_attributes = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), None, True)
-        kernel32.CreateFileW.restype = wintypes.HANDLE
-        kernel32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
-                                         wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
-        child_err = kernel32.CreateFileW("NUL", 0x40000000, 3, ctypes.byref(nul_attributes), 3, 0, None)
-        if child_err in (None, wintypes.HANDLE(-1).value):
-            raise OSError
-        child_err = wintypes.HANDLE(child_err)
-        handles.append(child_err)
-
-        capabilities = _SecurityCapabilities(sid, None, 0, 0)
-        inherit = (wintypes.HANDLE * 3)(child_in, child_out, child_err)
-        size = ctypes.c_size_t()
-        kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(size))
-        attribute_list = ctypes.create_string_buffer(size.value)
-        if not kernel32.InitializeProcThreadAttributeList(attribute_list, 2, 0, ctypes.byref(size)):
-            raise OSError
-        for attribute, value, length in (
-            (_ATTR_SECURITY_CAPABILITIES, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
-            (_ATTR_HANDLE_LIST, inherit, ctypes.sizeof(inherit)),
-        ):
-            if not kernel32.UpdateProcThreadAttribute(attribute_list, 0, attribute, value, length, None, None):
-                raise OSError
-        startup = _StartupInfoEx()
-        startup.StartupInfo.cb = ctypes.sizeof(_StartupInfoEx)
-        startup.StartupInfo.dwFlags = 0x100  # STARTF_USESTDHANDLES
-        startup.StartupInfo.hStdInput = child_in
-        startup.StartupInfo.hStdOutput = child_out
-        startup.StartupInfo.hStdError = child_err
-        startup.lpAttributeList = ctypes.cast(attribute_list, ctypes.c_void_p)
-        block = "".join(f"{name}={os.environ[name]}\0" for name in ENV_NAMES if name in os.environ) + "\0"
-        environment = (ctypes.c_wchar * len(block))(*block)
-        command = ctypes.create_unicode_buffer(
-            " ".join(f'"{part}"' for part in (str(python), "-I", "-B", *module_args)))
-        information = _ProcessInformation()
-        if not kernel32.CreateProcessW(
-            str(python), command, None, None, True,
-            _EXTENDED_STARTUPINFO_PRESENT | _CREATE_SUSPENDED | _CREATE_NO_WINDOW | _CREATE_UNICODE_ENVIRONMENT,
-            environment, str(runtime), ctypes.byref(startup), ctypes.byref(information),
-        ):
-            raise OSError
-        process, thread = information.hProcess, information.hThread
-        job = kernel32.CreateJobObjectW(None, None)
-        if not job:
-            raise OSError
-        limits = _ExtendedLimits()
-        limits.BasicLimitInformation.LimitFlags = LIMIT_FLAGS
-        limits.BasicLimitInformation.ActiveProcessLimit = 1
-        limits.BasicLimitInformation.PerProcessUserTimeLimit = CPU_SECONDS * 10_000_000
-        limits.ProcessMemoryLimit = MEMORY_LIMIT
-        ui = wintypes.DWORD(_UI_ALL)
-        if (
-            not kernel32.SetInformationJobObject(job, _JOB_EXTENDED, ctypes.byref(limits), ctypes.sizeof(limits))
-            or not kernel32.SetInformationJobObject(job, _JOB_UI, ctypes.byref(ui), ctypes.sizeof(ui))
-            or not kernel32.AssignProcessToJobObject(job, process)
-            or not limits_valid(_job_limits(kernel32, job))
-        ):
-            raise OSError
-        token = wintypes.HANDLE()
-        if not advapi32.OpenProcessToken(process, _TOKEN_QUERY, ctypes.byref(token)):
-            raise OSError
+    # Creating the container profile and the suspended process is serialized: two jobs starting
+    # workers at the same moment made one of these calls fail (SANDBOX_UNAVAILABLE). The
+    # exchange with a started worker stays concurrent.
+    with _STARTING:
         try:
-            if (_token_dword(advapi32, token, _TOKEN_IS_APP_CONTAINER) != 1
-                    or _token_capability_count(advapi32, token) != 0):
+            kernel32, advapi32, userenv = _api()
+            python = runtime / "python.exe"
+            if not python.is_file():
                 raise OSError
-        finally:
-            kernel32.CloseHandle(token)
-        if kernel32.ResumeThread(thread) == 0xFFFFFFFF:
-            raise OSError
-        for handle in (child_in, child_out, child_err):
-            kernel32.CloseHandle(handle)
-            handles.remove(handle)
-    except OSError:
-        if process:
-            kernel32.TerminateProcess(process, 1)
-        _close(kernel32, handles, job, process, thread, attribute_list)
+            sid = _container_sid(userenv)
+        except OSError:
+            raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
+        handles: list = []
+        job = process = thread = None
+        attribute_list = None
+        try:
+            child_in, parent_in = _pipe(kernel32, child_reads=True)
+            parent_out, child_out = _pipe(kernel32, child_reads=False)
+            handles += [child_in, parent_in, parent_out, child_out]
+            nul_attributes = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), None, True)
+            kernel32.CreateFileW.restype = wintypes.HANDLE
+            kernel32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                                             wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+            child_err = kernel32.CreateFileW("NUL", 0x40000000, 3, ctypes.byref(nul_attributes), 3, 0, None)
+            if child_err in (None, wintypes.HANDLE(-1).value):
+                raise OSError
+            child_err = wintypes.HANDLE(child_err)
+            handles.append(child_err)
+
+            capabilities = _SecurityCapabilities(sid, None, 0, 0)
+            inherit = (wintypes.HANDLE * 3)(child_in, child_out, child_err)
+            size = ctypes.c_size_t()
+            kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(size))
+            attribute_list = ctypes.create_string_buffer(size.value)
+            if not kernel32.InitializeProcThreadAttributeList(attribute_list, 2, 0, ctypes.byref(size)):
+                raise OSError
+            for attribute, value, length in (
+                (_ATTR_SECURITY_CAPABILITIES, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
+                (_ATTR_HANDLE_LIST, inherit, ctypes.sizeof(inherit)),
+            ):
+                if not kernel32.UpdateProcThreadAttribute(attribute_list, 0, attribute, value, length, None, None):
+                    raise OSError
+            startup = _StartupInfoEx()
+            startup.StartupInfo.cb = ctypes.sizeof(_StartupInfoEx)
+            startup.StartupInfo.dwFlags = 0x100  # STARTF_USESTDHANDLES
+            startup.StartupInfo.hStdInput = child_in
+            startup.StartupInfo.hStdOutput = child_out
+            startup.StartupInfo.hStdError = child_err
+            startup.lpAttributeList = ctypes.cast(attribute_list, ctypes.c_void_p)
+            block = "".join(f"{name}={os.environ[name]}\0" for name in ENV_NAMES if name in os.environ) + "\0"
+            environment = (ctypes.c_wchar * len(block))(*block)
+            command = ctypes.create_unicode_buffer(
+                " ".join(f'"{part}"' for part in (str(python), "-I", "-B", *module_args)))
+            information = _ProcessInformation()
+            if not kernel32.CreateProcessW(
+                str(python), command, None, None, True,
+                _EXTENDED_STARTUPINFO_PRESENT | _CREATE_SUSPENDED | _CREATE_NO_WINDOW | _CREATE_UNICODE_ENVIRONMENT,
+                environment, str(runtime), ctypes.byref(startup), ctypes.byref(information),
+            ):
+                raise OSError
+            process, thread = information.hProcess, information.hThread
+            job = kernel32.CreateJobObjectW(None, None)
+            if not job:
+                raise OSError
+            limits = _ExtendedLimits()
+            limits.BasicLimitInformation.LimitFlags = LIMIT_FLAGS
+            limits.BasicLimitInformation.ActiveProcessLimit = 1
+            limits.BasicLimitInformation.PerProcessUserTimeLimit = CPU_SECONDS * 10_000_000
+            limits.ProcessMemoryLimit = MEMORY_LIMIT
+            ui = wintypes.DWORD(_UI_ALL)
+            if (
+                not kernel32.SetInformationJobObject(job, _JOB_EXTENDED, ctypes.byref(limits), ctypes.sizeof(limits))
+                or not kernel32.SetInformationJobObject(job, _JOB_UI, ctypes.byref(ui), ctypes.sizeof(ui))
+                or not kernel32.AssignProcessToJobObject(job, process)
+                or not limits_valid(_job_limits(kernel32, job))
+            ):
+                raise OSError
+            token = wintypes.HANDLE()
+            if not advapi32.OpenProcessToken(process, _TOKEN_QUERY, ctypes.byref(token)):
+                raise OSError
+            try:
+                if (_token_dword(advapi32, token, _TOKEN_IS_APP_CONTAINER) != 1
+                        or _token_capability_count(advapi32, token) != 0):
+                    raise OSError
+            finally:
+                kernel32.CloseHandle(token)
+            if kernel32.ResumeThread(thread) == 0xFFFFFFFF:
+                raise OSError
+            for handle in (child_in, child_out, child_err):
+                kernel32.CloseHandle(handle)
+                handles.remove(handle)
+        except OSError:
+            if process:
+                kernel32.TerminateProcess(process, 1)
+            _close(kernel32, handles, job, process, thread, attribute_list)
+            advapi32.FreeSid(sid)
+            raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
         advapi32.FreeSid(sid)
-        raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
-    advapi32.FreeSid(sid)
     import msvcrt
 
     writer = os.fdopen(msvcrt.open_osfhandle(parent_in.value, 0), "wb")

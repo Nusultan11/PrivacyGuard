@@ -1,0 +1,318 @@
+{
+  "question": "Version 1.2.1 (AppContainer worker start lock): unchanged single-document cost, and two documents analyzed at once",
+  "baseline": "1.2.0, commit 089df64, detached worktree; same host, same session, runs interleaved",
+  "changed_variable": "_win_sandbox.run_contained: container profile and suspended-process creation under one process-wide lock",
+  "host": {
+    "cpu": "AMD Ryzen 7 5800HS, 8 cores / 16 logical",
+    "ram_gb": 15.4,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.3",
+    "isolation": "appcontainer (runtime installed from 1.2.0)"
+  },
+  "commands": [
+    "evaluation/load_app.py (CSV 28,000 rows x 4)",
+    "evaluation/load_app.py --jobs 2 --prose --rows 300"
+  ],
+  "csv_runs": [
+    {
+      "version": "1.2.0",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 33.84,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 24.15,
+      "restore_seconds": 16.43,
+      "restored_equal": true,
+      "rss_mb": 991,
+      "process_cpu_seconds": 68.8
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.13
+      },
+      "analyze_seconds": 33.58,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 22.68,
+      "restore_seconds": 16.32,
+      "restored_equal": true,
+      "rss_mb": 992,
+      "process_cpu_seconds": 67.3
+    },
+    {
+      "version": "1.2.0",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.13
+      },
+      "analyze_seconds": 33.61,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 22.26,
+      "restore_seconds": 16.27,
+      "restored_equal": true,
+      "rss_mb": 990,
+      "process_cpu_seconds": 67.0
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 33.77,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 22.28,
+      "restore_seconds": 16.26,
+      "restored_equal": true,
+      "rss_mb": 991,
+      "process_cpu_seconds": 67.1
+    },
+    {
+      "version": "1.2.0",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 33.49,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 22.35,
+      "restore_seconds": 16.27,
+      "restored_equal": true,
+      "rss_mb": 990,
+      "process_cpu_seconds": 67.1
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "csv",
+      "cells": 112004,
+      "bytes": 2180824,
+      "kazakh": false,
+      "jobs": 1,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 33.74,
+      "items": 57000,
+      "preview_page_seconds": 0.06,
+      "preview_json_kb": 312,
+      "protect_seconds": 22.54,
+      "restore_seconds": 16.41,
+      "restored_equal": true,
+      "rss_mb": 992,
+      "process_cpu_seconds": 67.3
+    }
+  ],
+  "jobs_runs": [
+    {
+      "version": "1.2.0",
+      "error": "SANDBOX_UNAVAILABLE"
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 300,
+      "characters": 205463,
+      "bytes": 339375,
+      "kazakh": false,
+      "jobs": 2,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 4.75,
+      "same_items": true,
+      "items": 242,
+      "preview_page_seconds": 0.0,
+      "preview_json_kb": 397,
+      "protect_seconds": 0.58,
+      "restore_seconds": 0.58,
+      "restored_equal": true,
+      "rss_mb": 130,
+      "process_cpu_seconds": 7.8
+    },
+    {
+      "version": "1.2.0",
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 300,
+      "characters": 205463,
+      "bytes": 339375,
+      "kazakh": false,
+      "jobs": 2,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.13
+      },
+      "analyze_seconds": 4.85,
+      "same_items": true,
+      "items": 242,
+      "preview_page_seconds": 0.0,
+      "preview_json_kb": 397,
+      "protect_seconds": 0.59,
+      "restore_seconds": 0.57,
+      "restored_equal": true,
+      "rss_mb": 129,
+      "process_cpu_seconds": 8.0
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 300,
+      "characters": 205463,
+      "bytes": 339375,
+      "kazakh": false,
+      "jobs": 2,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 4.76,
+      "same_items": true,
+      "items": 242,
+      "preview_page_seconds": 0.0,
+      "preview_json_kb": 397,
+      "protect_seconds": 0.58,
+      "restore_seconds": 0.56,
+      "restored_equal": true,
+      "rss_mb": 129,
+      "process_cpu_seconds": 7.8
+    },
+    {
+      "version": "1.2.0",
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 300,
+      "characters": 205463,
+      "bytes": 339375,
+      "kazakh": false,
+      "jobs": 2,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 5.06,
+      "same_items": true,
+      "items": 242,
+      "preview_page_seconds": 0.0,
+      "preview_json_kb": 397,
+      "protect_seconds": 0.57,
+      "restore_seconds": 0.58,
+      "restored_equal": true,
+      "rss_mb": 127,
+      "process_cpu_seconds": 8.3
+    },
+    {
+      "version": "1.2.1",
+      "sandbox": "appcontainer",
+      "fixture": "prose",
+      "paragraphs": 300,
+      "characters": 205463,
+      "bytes": 339375,
+      "kazakh": false,
+      "jobs": 2,
+      "ner": {
+        "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "scope": "kazakh",
+        "candidate": false,
+        "model_load_seconds": 0.12
+      },
+      "analyze_seconds": 4.75,
+      "same_items": true,
+      "items": 242,
+      "preview_page_seconds": 0.0,
+      "preview_json_kb": 397,
+      "protect_seconds": 0.58,
+      "restore_seconds": 0.68,
+      "restored_equal": true,
+      "rss_mb": 133,
+      "process_cpu_seconds": 8.0
+    }
+  ],
+  "median": {
+    "csv_analyze_seconds": {
+      "1.2.0": 33.61,
+      "1.2.1": 33.74
+    },
+    "csv_protect_seconds": {
+      "1.2.0": 22.35,
+      "1.2.1": 22.54
+    },
+    "csv_restore_seconds": {
+      "1.2.0": 16.27,
+      "1.2.1": 16.32
+    },
+    "two_documents_analyze_seconds": {
+      "1.2.0": 4.955,
+      "1.2.1": 4.75
+    }
+  },
+  "stress": "four workers started at the same moment, 10 rounds (scratch script, Workspace.analyze): 1.2.0 26 of 40 analyses failed SANDBOX_UNAVAILABLE, 1.2.1 0 of 40; regression test tests/test_product.py::test_appcontainer_workers_started_at_once_all_succeed fails 3 of 3 on 1.2.0 and passes 5 of 5 on 1.2.1",
+  "result": "single-document analysis, protection and restoration unchanged within run-to-run noise; two documents at once: 1.2.0 failed 1 of 3 runs, 1.2.1 completed 3 of 3 with identical findings"
+}
