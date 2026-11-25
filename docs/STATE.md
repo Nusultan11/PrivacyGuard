@@ -110,7 +110,7 @@ Installed-program verification (`QR-09`) does not apply: no product code, model,
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261124-ner-kk` |
-| Commit | `73eaf3a` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261124-ner-kk.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `restore-source` extracted the archive; Git tree `7409fab` matched `HEAD^{tree}`; SHA-256 `ba08deb4137b918c...` matched; the restored model directory reproduces `MODEL_SHA256` |
+| Identifier | `cycle-20261125-ml-kaggle` |
+| Commit | `c087d21` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261125-ml-kaggle.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `restore-source` extracted the archive; Git tree `48621dc` matched `HEAD^{tree}`; SHA-256 `9f31f605d7b813ef...` matched; the restored model directory reproduces `MODEL_SHA256` |
