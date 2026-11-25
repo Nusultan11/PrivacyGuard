@@ -120,7 +120,7 @@ Installed-program verification (`QR-09`) does not apply to these cycles: no prod
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261125-ml-architecture` |
-| Commit | `6955c27` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261125-ml-architecture.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `8ed3fb6` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `916c82e4f23f7505...` matched |
+| Identifier | `cycle-20261125-roadmap-2a` |
+| Commit | `1ddf69b` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261125-roadmap-2a.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `backup-source` verified Git tree `e91a88b` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `eb80aa3eb740ba6b...` matched |
