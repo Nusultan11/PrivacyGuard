@@ -113,5 +113,5 @@ Installed-program verification (`QR-09`) does not apply: no product code, model,
 | --- | --- |
 | Identifier | `cycle-20261125-docs-alignment` |
 | Commit | `11a89ae` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261125-docs-alignment.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`cycle-20261125-docs-alignment.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | `backup-source` verified Git tree `ce71135` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `448bceed0d9e695e...` matched |
