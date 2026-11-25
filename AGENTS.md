@@ -29,6 +29,7 @@ MUST:
 - Release a written file only after re-extraction and comparison; incomplete coverage allows only verified TXT (`SR-04`, `SR-05`). Image files are refused (`IMAGE_UNSUPPORTED`).
 - Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering. Do not route detection through `AnalyzerEngine.analyze`; do not add Presidio Structured or Image Redactor (D-09). Add an NLP model only under `QR-07`.
 - Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-04`); otherwise `NOT_EVALUATED`.
+- Run ML research computation (data audit, exploration, preparation, splitting, training, Optuna tuning, candidate evaluation, calibration, error analysis) only on Kaggle through `evaluation/kaggle_run.py` (`QR-13`, `SR-16`). Locally: production inference, integration, installed verification, E2/E4 tests. If Kaggle is unavailable, stop the ML step and record the blocker; never substitute a local run.
 - Mark a visible function `VERIFIED` only after exercising it in a program installed by `installer/install.ps1` (`QR-09`).
 - Write UI text in plain Russian, without error codes or jargon, never hiding a quality or security limit. Dynamic strings go into the `T` table in `app.js`.
 - Keep the window framework-free and self-contained: no external resources, CSP `'self'` (D-10).
@@ -36,7 +37,7 @@ MUST:
 
 MUST NOT:
 
-- send documents, extracted values, Vault contents, keys, or results to any external service, model, or tool;
+- send documents, extracted values, Vault contents, keys, or results to any external service, model, or tool (Kaggle receives only project source and registered public datasets);
 - use synthetic or generated data for training, tuning, model selection, or quality evidence (allowed: functional, security, load tests);
 - tune on a test split, or report a measurement after changing rules on the same split;
 - weaken a security control, or report `FAIL`, `NOT_EVALUATED`, `NOT_VERIFIED`, or a skipped test as a pass;
@@ -53,6 +54,7 @@ MUST NOT:
 
 | Area | Rule |
 | --- | --- |
+| Models (`evaluation/train_*.py`, `data_audit.py`, `onnx_ner.py`, `src/privacyguard/models/`) | Admission, split, exploration, preparation, tuning, and qualification follow `QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`; criteria are fixed before the first test measurement. A rejected candidate leaves no code in `src/`. |
 | Detection (`detection*.py`, `validation.py`, `policies.py`) | Behaviour change needs tests for normal and adverse input. A refactor must prove byte-identical findings with `evaluation/detection_snapshot.py` against the previous commit. Never change thresholds on evaluation data. |
 | Protection, Vault, worker, formats | Keep fail-closed paths: any error raises `ProtectionError` with a code and no content. Add a test for every new rejection. |
 | Window server (`app/server.py`) | Every route requires the token, Host and Origin checks; validate every query and body field with bounds; return plain-language errors. |

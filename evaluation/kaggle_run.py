@@ -1,0 +1,268 @@
+"""Run an ML research step on Kaggle and fetch its aggregate results (AGENTS.md §3, QUALITY.md QR-13).
+
+    python evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--timeout S] -- COMMAND ...
+
+Every ML computation (data audit, preparation, training, tuning, candidate evaluation)
+runs in a private Kaggle kernel; the workstation only packages the source and reads
+results. The source of `src/`, `evaluation/` and `pyproject.toml` (tracked and new files,
+never ignored ones) is uploaded as a private Kaggle dataset with a SOURCE.json naming the
+commit; the kernel verifies its SHA-256, installs the pinned detection packages and runs
+COMMAND from the source root. In COMMAND, `@OUT` is the kernel output folder and
+`@IN/JOB` the output folder of an earlier job given with `--source JOB`.
+
+The kernel fetches only the pinned public datasets of evaluation/datasets.json. Prepared
+corpora stay in the kernel output on Kaggle (private); the download keeps only files
+matching `--fetch` (aggregate JSON, logs, charts, packaged candidates), written to a work
+folder outside the repository.
+"""
+
+import argparse
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CODE_DATASET = "privacyguard-ml-code"
+# Not *.tar.gz: Kaggle unpacks uploaded archives, which would lose the SHA-256 check.
+ARCHIVE = "privacyguard-code.bin"
+# Detection packages pinned to the versions the product ships (installer/requirements.lock).
+PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenumbers", "regex", "tldextract")
+# Matched against the lower-cased CLI answer, e.g. "... has status "KernelWorkerStatus.COMPLETE"".
+TERMINAL = ("complete", "error", "cancel")
+
+RUNNER = r'''
+import glob, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, time
+EXPECTED, COMMAND, PIP = {expected!r}, {command!r}, {pip!r}
+OUT = "/kaggle/working"
+archives = glob.glob("/kaggle/input/**/{archive}", recursive=True)
+code = "/kaggle/temp/privacyguard"
+os.makedirs(code, exist_ok=True)
+for path in archives:
+    data = open(path, "rb").read()
+    if hashlib.sha256(data).hexdigest() == EXPECTED:
+        with tarfile.open(path, mode="r:gz") as archive:
+            archive.extractall(code, filter="data")
+        break
+else:
+    print("mounted:", [p[len("/kaggle/input/"):] for p in glob.glob("/kaggle/input/**", recursive=True)][:50])
+    raise SystemExit("source archive with the expected SHA-256 is not mounted yet")
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", *PIP], check=True)
+
+def source(job):
+    for path in sorted(glob.glob("/kaggle/input/**/" + job + "/", recursive=True)) + ["/kaggle/input/" + job]:
+        if os.path.isdir(path):
+            return path.rstrip("/")
+    raise SystemExit("input of job " + job + " is not mounted")
+
+args = []
+for arg in COMMAND:
+    arg = arg.replace("@OUT", OUT)
+    while "@IN/" in arg:
+        head, _, tail = arg.partition("@IN/")
+        job, slash, rest = tail.partition("/")
+        arg = head + source("privacyguard-" + job) + slash + rest
+    args.append(arg)
+freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True).stdout
+from importlib import metadata
+
+
+def version(name):
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+                     capture_output=True, text=True).stdout.strip() if shutil.which("nvidia-smi") else ""
+environment = {{"python": platform.python_version(), "platform": platform.platform(), "cpus": os.cpu_count(),
+               "gpu": gpu, "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
+               "packages": {{name: version(name) for name in ("torch", "transformers", "tokenizers", "optuna",
+               "onnx", "onnxruntime", "spacy", "presidio-analyzer", "numpy", "scikit-learn", "matplotlib")}},
+               "source_sha256": EXPECTED, "command": COMMAND}}
+os.makedirs(OUT, exist_ok=True)
+json.dump(environment, open(OUT + "/environment.json", "w"), indent=2)
+started = time.time()
+code_status = subprocess.run(args, cwd=code, env={{**os.environ, "PYTHONHASHSEED": "0",
+                             "PYTHONPATH": code + "/src:" + code + "/evaluation"}}).returncode
+environment["seconds"] = round(time.time() - started, 1)
+environment["exit_code"] = code_status
+json.dump(environment, open(OUT + "/environment.json", "w"), indent=2)
+raise SystemExit(code_status)
+'''
+
+
+def _kaggle(*args: str, check: bool = True) -> str:
+    result = subprocess.run(["kaggle", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if check and result.returncode != 0:
+        raise SystemExit(f"kaggle {args[0]} {args[1]} failed: {result.stdout[-400:]} {result.stderr[-400:]}")
+    return result.stdout
+
+
+def _user() -> str:
+    match = re.search(r"username: (\S+)", _kaggle("config", "view"))
+    if not match:
+        raise SystemExit("Kaggle CLI has no configured user")
+    return match.group(1)
+
+
+def _source_files() -> list[str]:
+    listed = subprocess.run(["git", "ls-files", "-c", "-o", "--exclude-standard", "src", "evaluation",
+                             "pyproject.toml"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return sorted(name for name in listed.splitlines() if "__pycache__" not in name and (ROOT / name).is_file())
+
+
+def build_archive() -> tuple[bytes, dict]:
+    files = _source_files()
+    tree = hashlib.sha256()
+    for name in files:
+        tree.update(f"{name}\0{hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}\n".encode())
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "evaluation"], cwd=ROOT,
+                                capture_output=True, text=True).stdout.strip())
+    source = {"commit": commit, "src_modified": dirty, "source_tree_sha256": tree.hexdigest()}
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name in files:
+            info = archive.gettarinfo(str(ROOT / name), arcname=name)
+            info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
+            with open(ROOT / name, "rb") as handle:
+                archive.addfile(info, handle)
+        data = json.dumps(source, indent=2).encode()
+        info = tarfile.TarInfo("SOURCE.json")
+        info.size = len(data)
+        archive.addfile(info, io.BytesIO(data))
+    return gzip.compress(buffer.getvalue(), mtime=0), source  # mtime 0: the same source gives the same bytes
+
+
+def _pins() -> list[str]:
+    lock = (ROOT / "installer" / "requirements.lock").read_text(encoding="utf-8")
+    pins = []
+    for name in PINNED:
+        match = re.search(rf"^{re.escape(name)}==(\S+)", lock, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"{name} is not in installer/requirements.lock")
+        pins.append(f"{name}=={match.group(1)}")
+    return pins
+
+
+def upload_source(work: Path, user: str, data: bytes) -> str:
+    folder = work / "code"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        old.unlink()
+    (folder / ARCHIVE).write_bytes(data)
+    meta = {"title": "PrivacyGuard ML source", "id": f"{user}/{CODE_DATASET}",
+            "licenses": [{"name": "other"}], "isPrivate": True}
+    (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    exists = "ref" in _kaggle("datasets", "list", "--mine", "-s", CODE_DATASET, check=False)
+    if exists:
+        _kaggle("datasets", "version", "-p", str(folder), "-m", hashlib.sha256(data).hexdigest()[:12], "-q")
+    else:
+        _kaggle("datasets", "create", "-p", str(folder), "-q")
+    for _ in range(60):
+        if "ready" in _kaggle("datasets", "status", f"{user}/{CODE_DATASET}", check=False):
+            return f"{user}/{CODE_DATASET}"
+        time.sleep(10)
+    raise SystemExit("the source dataset did not become ready")
+
+
+def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
+        work_root: Path, extra_pip: list[str]) -> Path:
+    if work_root.resolve().is_relative_to(ROOT):
+        raise SystemExit("the work folder must be outside the repository")
+    user = _user()
+    work = work_root / job
+    data, source = build_archive()
+    expected = hashlib.sha256(data).hexdigest()
+    dataset = upload_source(work, user, data)
+    kernel = work / "kernel"
+    kernel.mkdir(parents=True, exist_ok=True)
+    script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE)
+    (kernel / "run.py").write_text(script, encoding="utf-8", newline="\n")
+    slug = f"privacyguard-{job}"
+    meta = {"id": f"{user}/{slug}", "title": f"privacyguard-{job}", "code_file": "run.py", "language": "python",
+            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+            "enable_internet": True, "dataset_sources": [dataset],
+            "kernel_sources": [f"{user}/privacyguard-{name}" for name in sources],
+            "competition_sources": [], "model_sources": []}
+    if gpu:
+        meta["machine_shape"] = "NvidiaTeslaT4"
+    (kernel / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    push = ["kernels", "push", "-p", str(kernel)] + (["-t", str(timeout)] if timeout else [])
+    print(_kaggle(*push).strip(), flush=True)
+    pushed = {"job": job, "kernel": f"{user}/{slug}", "source": source, "source_archive_sha256": expected,
+              "gpu": gpu, "sources": sources, "started": time.time()}
+    (work / "pushed.json").write_text(json.dumps(pushed, indent=2) + "\n", encoding="utf-8")
+    return collect(job, fetch, work_root)
+
+
+def collect(job: str, fetch: str, work_root: Path) -> Path:
+    """Wait for the job pushed last, download its outputs and write the receipt."""
+    work = work_root / job
+    pushed = json.loads((work / "pushed.json").read_text(encoding="utf-8"))
+    kernel = pushed.pop("kernel")
+    started = pushed.pop("started")
+    status = ""
+    while not any(word in status for word in TERMINAL):
+        status = _kaggle("kernels", "status", kernel, check=False).strip().lower()
+        print(f"{int(time.time() - started)} s: {status[-80:]}", flush=True)
+        if not any(word in status for word in TERMINAL):
+            time.sleep(60)
+    output = work / "output"
+    output.mkdir(parents=True, exist_ok=True)
+    _kaggle("kernels", "output", kernel, "-p", str(output), "-o", "-q", "--file-pattern", fetch, check=False)
+    _kaggle("kernels", "pull", kernel, "-p", str(work / "pulled"), "-m", check=False)
+    pulled = work / "pulled" / "kernel-metadata.json"
+    # The account name stays out of receipts: they are committed, and the kernel slug suffices.
+    receipt = {"kernel": kernel.split("/")[-1], "status": status.replace(kernel, kernel.split("/")[-1]), **pushed,
+               "docker_image": json.loads(pulled.read_text(encoding="utf-8")).get("docker_image")
+               if pulled.is_file() else None, "wall_seconds": round(time.time() - started)}
+    (output / "kaggle-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(receipt, indent=2))
+    if "complete" not in status:
+        raise SystemExit(f"job {job} ended with status {status}")
+    return output
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("job", help="job name, e.g. audit; the kernel is privacyguard-JOB")
+    parser.add_argument("--gpu", action="store_true", help="NVIDIA T4 (transformer training only)")
+    parser.add_argument("--source", nargs="*", default=[], help="earlier jobs whose output this job reads")
+    parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
+    parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
+    parser.add_argument("--fetch", default=r"\.(json|log|png|txt)$",
+                        help="regex of output files to download (never prepared corpora)")
+    parser.add_argument("--work", type=Path,
+                        default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "kaggle")
+    parser.add_argument("--collect", action="store_true",
+                        help="do not push; wait for the job pushed last and download its outputs")
+    parser.epilog = "COMMAND follows a literal --; everything before it are options of this script."
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    args, command = parser.parse_args(argv[:split]), argv[split + 1:]
+    if args.collect:
+        if command:
+            parser.error("--collect takes no COMMAND")
+        collect(args.job, args.fetch, args.work)
+        return 0
+    if not command:
+        parser.error("COMMAND is required after --")
+    if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
+        parser.error("--pip takes exact pins name==version")
+    run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
+        work_root=args.work, extra_pip=args.pip)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

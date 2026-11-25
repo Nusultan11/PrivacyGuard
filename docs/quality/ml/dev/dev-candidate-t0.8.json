@@ -1,0 +1,464 @@
+{
+  "generated": "2026-11-25T09:38:01Z",
+  "privacyguard": "1.2.0",
+  "policy": "detection.v6",
+  "rule_inventory_sha256": "13f389f6790cc61415a7072c9e6570d5a3ef7cca4225d87959622857fd7c9c84",
+  "git": {
+    "commit": "7ba9cc5e9f6d5905436cb6f1fec167c0088698c0",
+    "src_modified": true,
+    "source_tree_sha256": "5b163a1c358dc7ad18bf305700874a93d200cfae0b5b4962801db3e2a4ce0977"
+  },
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "split": "development",
+  "ner": {
+    "model": "int8-embeddings-per-row",
+    "sha256": "3e5b43671c7b20bab4a03ff5daccf5766654cd9b9a987a94f5fb6721c6c3d7b4",
+    "labels": {
+      "PERSON": "PERSON",
+      "ORGANIZATION": "ORGANIZATION"
+    },
+    "scope": "all",
+    "require_upper": false,
+    "threshold": 0.8
+  },
+  "method": {
+    "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
+    "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
+    "sample_budget": "at most 10000 samples per run, equal quotas per language, then per part, chosen by SHA-256 of the normalized text",
+    "leakage_control": "samples sharing any 8-word shingle with repository text are excluded; test samples whose normalized text equals a training or development sample are excluded",
+    "training": "statistical recognizer trained only on registered training splits (evaluation/train_ner.py); rules and model were not changed while test numbers were produced"
+  },
+  "results": [
+    {
+      "dataset": "kaznerd-valid",
+      "language": "kk",
+      "role": "development",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 5435,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 402937,
+      "seconds": 144.16,
+      "characters_per_second": 2795,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 340,
+          "predicted": 218,
+          "exact": {
+            "precision": 0.7294,
+            "recall": 0.4676,
+            "f1": 0.5699
+          },
+          "overlap": {
+            "precision": 0.8119,
+            "recall": 0.5206,
+            "f1": 0.6344
+          },
+          "protected_fully": 0.5176,
+          "misses": {
+            "missed": 163,
+            "partial": 1
+          },
+          "false_positives_by_rule_family": {
+            "ner": 33,
+            "prose": 8
+          }
+        },
+        "PERSON": {
+          "gold": 719,
+          "predicted": 661,
+          "exact": {
+            "precision": 0.9728,
+            "recall": 0.8943,
+            "f1": 0.9319
+          },
+          "overlap": {
+            "precision": 0.9939,
+            "recall": 0.911,
+            "f1": 0.9507
+          },
+          "protected_fully": 0.9068,
+          "misses": {
+            "missed": 64,
+            "partial": 3
+          },
+          "false_positives_by_rule_family": {
+            "ner": 4
+          }
+        }
+      },
+      "part_samples": 11167,
+      "budget_samples": 5435
+    },
+    {
+      "dataset": "tab-echr-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 127,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 668796,
+      "seconds": 450.96,
+      "characters_per_second": 1483,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 1970,
+          "predicted": 1586,
+          "exact": {
+            "precision": 0.8247,
+            "recall": 0.664,
+            "f1": 0.7357
+          },
+          "overlap": {
+            "precision": 0.9332,
+            "recall": 0.7508,
+            "f1": 0.8321
+          },
+          "protected_fully": 0.7178,
+          "misses": {
+            "partial": 82,
+            "missed": 474,
+            "other_category": 11
+          },
+          "false_positives_by_rule_family": {
+            "ner": 105,
+            "prose": 1
+          }
+        },
+        "PERSON": {
+          "gold": 1212,
+          "predicted": 1213,
+          "exact": {
+            "precision": 0.9101,
+            "recall": 0.9109,
+            "f1": 0.9105
+          },
+          "overlap": {
+            "precision": 0.9431,
+            "recall": 0.9422,
+            "f1": 0.9427
+          },
+          "protected_fully": 0.9315,
+          "misses": {
+            "missed": 70,
+            "partial": 13
+          },
+          "false_positives_by_rule_family": {
+            "ner": 65,
+            "prose": 4
+          }
+        }
+      },
+      "part_samples": 127,
+      "budget_samples": 127
+    },
+    {
+      "dataset": "factrueval-2016",
+      "language": "ru",
+      "role": "split",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 42,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 115228,
+      "seconds": 50.04,
+      "characters_per_second": 2303,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 539,
+          "predicted": 410,
+          "exact": {
+            "precision": 0.878,
+            "recall": 0.6679,
+            "f1": 0.7587
+          },
+          "overlap": {
+            "precision": 0.9634,
+            "recall": 0.7848,
+            "f1": 0.865
+          },
+          "protected_fully": 0.7718,
+          "misses": {
+            "missed": 113,
+            "other_category": 1,
+            "partial": 10
+          },
+          "false_positives_by_rule_family": {
+            "ner": 15
+          }
+        },
+        "PERSON": {
+          "gold": 359,
+          "predicted": 332,
+          "exact": {
+            "precision": 0.9217,
+            "recall": 0.8524,
+            "f1": 0.8857
+          },
+          "overlap": {
+            "precision": 0.9669,
+            "recall": 0.9109,
+            "f1": 0.938
+          },
+          "protected_fully": 0.9192,
+          "misses": {
+            "partial": 3,
+            "missed": 26,
+            "other_category": 6
+          },
+          "false_positives_by_rule_family": {
+            "ner": 11
+          }
+        }
+      },
+      "part_samples": 42,
+      "budget_samples": 42
+    },
+    {
+      "dataset": "uner-en-ewt-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 2001,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 123741,
+      "seconds": 45.72,
+      "characters_per_second": 2706,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 224,
+          "predicted": 170,
+          "exact": {
+            "precision": 0.6824,
+            "recall": 0.5179,
+            "f1": 0.5888
+          },
+          "overlap": {
+            "precision": 0.7353,
+            "recall": 0.558,
+            "f1": 0.6345
+          },
+          "protected_fully": 0.5491,
+          "misses": {
+            "missed": 94,
+            "partial": 7,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {
+            "ner": 40,
+            "prose": 5
+          }
+        },
+        "PERSON": {
+          "gold": 343,
+          "predicted": 286,
+          "exact": {
+            "precision": 0.8182,
+            "recall": 0.6822,
+            "f1": 0.744
+          },
+          "overlap": {
+            "precision": 0.8846,
+            "recall": 0.7347,
+            "f1": 0.8027
+          },
+          "protected_fully": 0.7289,
+          "misses": {
+            "missed": 89,
+            "other_category": 1,
+            "partial": 4
+          },
+          "false_positives_by_rule_family": {
+            "ner": 32,
+            "prose": 1
+          }
+        }
+      },
+      "part_samples": 2001,
+      "budget_samples": 2001
+    },
+    {
+      "dataset": "btc-twitter",
+      "language": "en",
+      "role": "split",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 1386,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 125698,
+      "seconds": 47.02,
+      "characters_per_second": 2673,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 640,
+          "predicted": 283,
+          "exact": {
+            "precision": 0.7279,
+            "recall": 0.3219,
+            "f1": 0.4464
+          },
+          "overlap": {
+            "precision": 0.7951,
+            "recall": 0.3625,
+            "f1": 0.498
+          },
+          "protected_fully": 0.4313,
+          "misses": {
+            "missed": 356,
+            "partial": 8,
+            "other_category": 50
+          },
+          "false_positives_by_rule_family": {
+            "ner": 55,
+            "prose": 3
+          }
+        },
+        "PERSON": {
+          "gold": 1187,
+          "predicted": 946,
+          "exact": {
+            "precision": 0.8816,
+            "recall": 0.7026,
+            "f1": 0.782
+          },
+          "overlap": {
+            "precision": 0.9059,
+            "recall": 0.7254,
+            "f1": 0.8056
+          },
+          "protected_fully": 0.7321,
+          "misses": {
+            "missed": 308,
+            "other_category": 18,
+            "partial": 10
+          },
+          "false_positives_by_rule_family": {
+            "ner": 89
+          }
+        }
+      },
+      "part_samples": 1386,
+      "budget_samples": 1386
+    },
+    {
+      "dataset": "wnut17-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "language_mode": "mixed",
+      "part": "development",
+      "samples": 1009,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "characters": 69831,
+      "seconds": 26.23,
+      "characters_per_second": 2663,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 73,
+          "predicted": 27,
+          "exact": {
+            "precision": 0.5185,
+            "recall": 0.1918,
+            "f1": 0.28
+          },
+          "overlap": {
+            "precision": 0.5926,
+            "recall": 0.2329,
+            "f1": 0.3344
+          },
+          "protected_fully": 0.2329,
+          "misses": {
+            "missed": 55,
+            "other_category": 1,
+            "partial": 1
+          },
+          "false_positives_by_rule_family": {
+            "ner": 11
+          }
+        },
+        "PERSON": {
+          "gold": 470,
+          "predicted": 232,
+          "exact": {
+            "precision": 0.8879,
+            "recall": 0.4383,
+            "f1": 0.5869
+          },
+          "overlap": {
+            "precision": 0.931,
+            "recall": 0.4638,
+            "f1": 0.6192
+          },
+          "protected_fully": 0.4574,
+          "misses": {
+            "missed": 251,
+            "partial": 4,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {
+            "ner": 16
+          }
+        }
+      },
+      "part_samples": 1009,
+      "budget_samples": 1009
+    }
+  ],
+  "skipped_contaminated_for_this_model": [],
+  "not_evaluated": [
+    "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",
+    "PHONE_NUMBER, EMAIL_ADDRESS in real documents: no licensed real annotated corpus with enough mentions was found.",
+    "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
+    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus is available."
+  ],
+  "excluded": [
+    {
+      "id": "hivetrace/pii-bench",
+      "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."
+    },
+    {
+      "id": "alrosait/pii-synthetic-ru",
+      "reason": "Synthetic by construction."
+    },
+    {
+      "id": "A10Networks/RedactionBench",
+      "reason": "The part used in stage 13 is synthetic."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_benchmark",
+      "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."
+    },
+    {
+      "id": "TonicAI/Privacy-Bench",
+      "reason": "Persona documents are generated; excluded from evidence."
+    },
+    {
+      "id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv",
+      "reason": "Written by the project authors (template text); kept as regression fixtures only."
+    },
+    {
+      "id": "nerel-ds/NEREL",
+      "reason": "Real Russian news, but the repository publishes no licence; not used until the licence is confirmed."
+    }
+  ]
+}

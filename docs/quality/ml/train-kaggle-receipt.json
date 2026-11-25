@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-train",
+  "status": "privacyguard-train has status \"kernelworkerstatus.complete\"",
+  "job": "train",
+  "source": {
+    "commit": "7ba9cc5e9f6d5905436cb6f1fec167c0088698c0",
+    "src_modified": true,
+    "source_tree_sha256": "c8d60818ec87f3d707013176183f92683eef18a25d7e247c7329362f77bc36a3"
+  },
+  "source_archive_sha256": "14f939edbc19eb06ec17ebfd114c25076b311818eef57762bad97fdd010b89d2",
+  "gpu": true,
+  "sources": [
+    "screen"
+  ],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 1694
+}

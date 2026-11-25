@@ -42,10 +42,16 @@ from privacyguard.storage import CloudStorage, LocalCacheManager, resolve_storag
 def load_registry() -> dict:
     registry = json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
     for item in registry["datasets"]:
-        if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES:
+        if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES | {"split"}:
             raise SystemExit(f"dataset {item.get('id')} has no known role")
+        split = item.get("split")
+        if (item["role"] == "split") != (split is not None) or (split is not None and (
+                not set(split) <= EVALUATION_ROLES | LEARNING_ROLES or sum(split.values()) != 100)):
+            raise SystemExit(f"dataset {item.get('id')} has an invalid split")
         if item.get("real") is not True or not item.get("licence") or not re.fullmatch("[0-9a-f]{64}", item["sha256"]):
             raise SystemExit(f"dataset {item.get('id')} is not admissible evidence")
+    if not isinstance(registry.get("sample_budget"), int) or registry["sample_budget"] < 1:
+        raise SystemExit("the register has no sample_budget")
     return registry
 
 
@@ -207,26 +213,130 @@ def parse_conll_archive(data: bytes):
                 tokens.append((token, label.strip()))
 
 
+def parse_conll(data: bytes):
+    """One tab-separated CoNLL file (token, BIO label), blank line between samples (WNUT-17)."""
+    tokens = []
+    for line in data.decode("utf-8").splitlines() + [""]:
+        if not line.strip():
+            if tokens:
+                yield _align(" ".join(token for token, _ in tokens), tokens)
+            tokens = []
+            continue
+        token, _, label = line.rpartition("\t")
+        tokens.append((token, label.strip()))
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
-           "conll_archive": parse_conll_archive}
+           "conll_archive": parse_conll_archive, "conll": parse_conll}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
 LEARNING_ROLES = frozenset({"training", "development"})
+# Shingles shared by more samples than this are boilerplate (greetings, court formulas); they
+# still exclude leaked training samples, but they do not join samples into one split group.
+GROUP_SHINGLE_LIMIT = 50
 
 
-def part_of(item: dict, text: str) -> str:
-    """Role of one sample: a registered `development_share` splits a corpus by text hash."""
-    share = item.get("development_share")
-    if share is None:
-        return item["role"]
-    bucket = int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16) % 100
-    return "development" if bucket < share else "training"
+def parts(item: dict) -> tuple[str, ...]:
+    """Roles of the parts of a registered dataset: its role, or the roles of its `split`."""
+    return tuple(item["split"]) if item.get("split") else (item["role"],)
 
 
-def dataset_samples(item: dict, data: bytes, part: str | None = None):
-    """Parsed (text, spans) of one registered dataset, optionally only one part of it."""
-    for text, spans in PARSERS[item["format"]](data):
-        if part is None or part_of(item, text) == part:
-            yield text, spans
+def partition(item: dict, samples: list) -> list[str]:
+    """Part of every sample. A `split` (role shares in percent) assigns whole near-duplicate
+    groups by the SHA-256 of the group's first normalized text, so related samples never
+    fall into different parts. Near duplicates: equal normalized text, or at least half of
+    the shorter sample's 8-word shingles shared. The result does not depend on sample order."""
+    split = item.get("split")
+    if not split:
+        return [item["role"]] * len(samples)
+    keys = [normalized(text) for text, _ in samples]
+    parent = list(range(len(samples)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(first: int, second: int) -> None:
+        first, second = find(first), find(second)
+        if first != second:
+            parent[max(first, second)] = min(first, second)
+
+    seen: dict[str, int] = {}
+    for index, key in enumerate(keys):
+        union(index, seen.setdefault(key, index))
+    sets = [set(_shingles(key.split())) for key in keys]
+    owners: dict = defaultdict(list)
+    for index, shingles in enumerate(sets):
+        for shingle in shingles:
+            owners[shingle].append(index)
+    for index, shingles in enumerate(sets):
+        shared = Counter(other for shingle in shingles if len(owners[shingle]) <= GROUP_SHINGLE_LIMIT
+                         for other in owners[shingle] if other != index)
+        for other, count in shared.items():
+            if 2 * count >= min(len(shingles), len(sets[other])):
+                union(index, other)
+    first: dict[int, str] = {}
+    for index, key in enumerate(keys):
+        root = find(index)
+        first[root] = min(first.get(root, key), key)
+    bounds, total = [], 0
+    for role, share in split.items():
+        total += share
+        bounds.append((total, role))
+    result = []
+    for index in range(len(samples)):
+        bucket = int(hashlib.sha256(first[find(index)].encode("utf-8")).hexdigest()[:8], 16) % 100
+        result.append(next(role for bound, role in bounds if bucket < bound))
+    return result
+
+
+def dataset_samples(item: dict, data: bytes, part: str | None = None, limit: int | None = None) -> list:
+    """Parsed (text, spans) of one registered dataset, optionally only one part of it and at
+    most `limit` samples chosen by `budgeted`."""
+    samples = list(PARSERS[item["format"]](data))
+    chosen = [sample for sample, role in zip(samples, partition(item, samples)) if part is None or role == part]
+    return chosen if limit is None else budgeted(chosen, limit, key=lambda sample: sample[0])
+
+
+# Sample budget (register `sample_budget`) -------------------------------------------
+
+def quotas(sizes: dict, budget: int) -> dict:
+    """Samples per dataset part within a role budget: equal shares, each capped by the part's
+    size, the unused remainder shared among the larger parts (water-filling)."""
+    quota, left, waiting = {}, budget, sorted(sizes, key=lambda name: (sizes[name], name))
+    while waiting:
+        share, extra = divmod(left, len(waiting))
+        if sizes[waiting[0]] <= share:
+            name = waiting.pop(0)
+            quota[name] = sizes[name]
+            left -= sizes[name]
+            continue
+        for index, name in enumerate(waiting):
+            quota[name] = share + (index < extra)
+        break
+    return quota
+
+
+def allocate(sizes: dict, languages: dict, budget: int) -> dict:
+    """Quotas per dataset part: the budget is shared equally by language first (Kazakh,
+    Russian and English weigh the same however many corpora each has), then by part."""
+    totals = Counter()
+    for name, size in sizes.items():
+        totals[languages[name]] += size
+    result = {}
+    for language, share in quotas(dict(totals), budget).items():
+        result.update(quotas({name: size for name, size in sizes.items() if languages[name] == language}, share))
+    return result
+
+
+def budgeted(rows: list, limit: int, key=lambda row: row) -> list:
+    """At most `limit` rows: those with the smallest SHA-256 of the normalized text, so the
+    choice is reproducible, independent of order, and blind to labels and results."""
+    if len(rows) <= limit:
+        return rows
+    digest = lambda row: hashlib.sha256(normalized(key(row)).encode("utf-8")).hexdigest()
+    return sorted(rows, key=digest)[:limit]
 
 
 # Leakage control ----------------------------------------------------------------
@@ -235,19 +345,21 @@ def _words(text: str) -> list[str]:
     return re.findall(r"\w+", unicodedata.normalize("NFC", text).casefold())
 
 
+def _shingles(words: list[str]):
+    return (hash(tuple(words[index:index + 8])) for index in range(len(words) - 7))
+
+
 def repository_shingles() -> set[int]:
     shingles = set()
     for folder in ("tests", "evaluation", "src"):
         for path in (ROOT / folder).rglob("*"):
             if path.suffix in {".py", ".tsv", ".jsonl", ".md", ".txt"} and path.is_file():
-                words = _words(path.read_text(encoding="utf-8", errors="ignore"))
-                shingles.update(hash(tuple(words[index:index + 8])) for index in range(len(words) - 7))
+                shingles.update(_shingles(_words(path.read_text(encoding="utf-8", errors="ignore"))))
     return shingles
 
 
 def leaked(text: str, shingles: set[int]) -> bool:
-    words = _words(text)
-    return any(hash(tuple(words[index:index + 8])) in shingles for index in range(len(words) - 7))
+    return any(shingle in shingles for shingle in _shingles(_words(text)))
 
 
 def normalized(text: str) -> str:
@@ -255,24 +367,33 @@ def normalized(text: str) -> str:
     return " ".join(_words(unicodedata.normalize("NFKC", text)))
 
 
-def learning_texts(registry: dict, cache, storage=None) -> set[str]:
-    """Normalized training and development samples (as the model saw them: lines of long texts).
+def learning_texts(registry: dict, cache, storage=None, model_sha256: str | None = None) -> set[str]:
+    """Normalized samples the evaluated model may have seen (lines of long texts, as trained).
 
+    These are all training and development parts, and the test parts whose register entry
+    lists the model digest in `contaminated_for` (the model was trained before the split).
     Short sentences escape the 8-word shingle check; a test sample equal to one of these is
     excluded and counted, so a model is never scored on text it was trained or selected on.
     """
     texts = set()
     for item in registry["datasets"]:
-        if item["role"] in LEARNING_ROLES:
-            for text, _ in PARSERS[item["format"]](fetch(item, cache, storage=storage)):
-                texts.update(normalized(line) for line in text.split("\n") if line.strip())
+        contaminated = model_sha256 is not None and model_sha256 in item.get("contaminated_for", ())
+        if not contaminated and not set(parts(item)) & LEARNING_ROLES:
+            continue
+        for text, _ in dataset_samples(item, fetch(item, cache, storage=storage)):
+            texts.update(normalized(line) for line in text.split("\n") if line.strip())
     return texts
+
+
+def test_parts(item: dict) -> list[str]:
+    """Test parts of a register entry: its role, or the test roles of its split."""
+    return [role for role in parts(item) if role in EVALUATION_ROLES]
 
 
 # Scoring --------------------------------------------------------------------------
 
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
-             mode: str = "dataset", learned: frozenset[str] = frozenset()) -> dict:
+             mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None) -> dict:
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -281,7 +402,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     samples = skipped = leaks = duplicates = characters = 0
     protection = Counter()
     started = time.perf_counter()
-    for text, spans in dataset_samples(item, data, part):
+    for text, spans in dataset_samples(item, data, part, limit):
         if spans is None:
             skipped += 1
             continue
@@ -362,6 +483,10 @@ def rule_inventory() -> str:
 
 
 def git_state() -> dict:
+    """Commit of the measured source; a Kaggle run reads SOURCE.json written by kaggle_run.py."""
+    source = ROOT / "SOURCE.json"
+    if source.is_file():
+        return json.loads(source.read_text(encoding="utf-8"))
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         dirty = bool(subprocess.run(["git", "status", "--porcelain", "src"], cwd=ROOT, capture_output=True,
@@ -388,9 +513,11 @@ def main() -> int:
                         help="JSON mapping of candidate model labels to PERSON / ORGANIZATION")
     parser.add_argument("--language-mode", choices=("dataset", "mixed"), default="dataset",
                         help="dataset: the set's language; mixed: all languages, as the application runs")
-    parser.add_argument("--ner-scope", choices=("kazakh", "all"), default=None,
+    parser.add_argument("--ner-scope", choices=("kazakh", "cyrillic", "all"), default=None,
                         help="candidate model scope (default: the shipped MODEL_SCOPE)")
     parser.add_argument("--ner-require-upper", action="store_true", help="candidate: drop entities without capitals")
+    parser.add_argument("--ner-threshold", type=float, default=None,
+                        help="transformer candidate: minimum entity confidence (fixed on development data)")
     args = parser.parse_args()
     storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
     storage = CloudStorage(storage_root) if storage_root is not None else None
@@ -404,27 +531,43 @@ def main() -> int:
         path = Path(args.ner)
         digest = model_digest(path)
         scope = args.ner_scope or MODEL_SCOPE
-        detector = Detector(ner_model=NerModel(path, digest, labels=json.loads(args.ner_labels), scope=scope,
-                                               require_upper=args.ner_require_upper))
-        ner = {"model": path.name, "sha256": digest, "labels": json.loads(args.ner_labels), "scope": scope,
-               "require_upper": args.ner_require_upper}
+        labels = json.loads(args.ner_labels)
+        if (path / "model.onnx").is_file():  # transformer candidate (evaluation/train_transformer.py)
+            from onnx_ner import OnnxNerModel
+
+            model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=args.ner_threshold)
+        else:
+            model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
+        detector = Detector(ner_model=model)
+        ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
+               "require_upper": args.ner_require_upper, "threshold": args.ner_threshold}
+    model_sha256 = ner.get("sha256")
     shingles = repository_shingles()
-    learned = frozenset(learning_texts(registry, cache_dir, storage)) if args.split == "test" else frozenset()
-    results = []
+    learned = (frozenset(learning_texts(registry, cache_dir, storage, model_sha256)) if args.split == "test"
+               else frozenset())
+    selected, skipped_contaminated = [], []
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
             continue
-        if args.split == "test":
-            if item["role"] not in EVALUATION_ROLES:
-                continue  # training and development splits never produce quality evidence
-            part = None
-        elif item["role"] == "development" or item.get("development_share"):
-            part = "development"
-        else:
+        # Training and development parts never produce quality evidence; test parts never select.
+        wanted = test_parts(item) if args.split == "test" else [r for r in parts(item) if r == "development"]
+        for part in wanted:
+            data = fetch(item, cache_dir, storage=storage)
+            selected.append((item, part, data, len(dataset_samples(item, data, part if item.get("split") else None))))
+    # Quotas depend on the data only, never on the evaluated model, so every system is scored on the same samples.
+    limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},
+                      {f"{item['id']}/{part}": item["language"] for item, part, _, _ in selected},
+                      registry["sample_budget"])
+    results = []
+    for item, part, data, size in selected:
+        if model_sha256 is not None and model_sha256 in item.get("contaminated_for", ()):
+            skipped_contaminated.append(f"{item['id']}/{part}")
             continue
-        print(f"{item['id']}: evaluating", flush=True)
-        result = evaluate(item, fetch(item, cache_dir, storage=storage), detector, shingles, part,
-                          args.language_mode, learned)
+        limit = limits[f"{item['id']}/{part}"]
+        print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
+        result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
+                          learned, limit)
+        result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
     report = {
@@ -435,12 +578,15 @@ def main() -> int:
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
+            "sample_budget": (f"at most {registry['sample_budget']} samples per run, equal quotas per language, then per part, "
+                              "chosen by SHA-256 of the normalized text"),
             "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
                                 "whose normalized text equals a training or development sample are excluded"),
             "training": ("statistical recognizer trained only on registered training splits "
                          "(evaluation/train_ner.py); rules and model were not changed while test numbers were produced"),
         },
-        "results": results, "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
+        "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
+        "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)

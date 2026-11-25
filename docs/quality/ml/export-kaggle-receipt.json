@@ -1,0 +1,18 @@
+{
+  "kernel": "privacyguard-export",
+  "status": "privacyguard-export has status \"kernelworkerstatus.complete\"",
+  "job": "export",
+  "source": {
+    "commit": "7ba9cc5e9f6d5905436cb6f1fec167c0088698c0",
+    "src_modified": true,
+    "source_tree_sha256": "5b163a1c358dc7ad18bf305700874a93d200cfae0b5b4962801db3e2a4ce0977"
+  },
+  "source_archive_sha256": "b3cc22199841ef69ff276f6eeb94d1e5b151ca8dbed3eb65f974dad3cff06be1",
+  "gpu": false,
+  "sources": [
+    "screen",
+    "train"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1130
+}

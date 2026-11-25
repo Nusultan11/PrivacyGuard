@@ -1,13 +1,14 @@
-"""Train the local multilingual name/organization recognizer from admitted real data (QR-07).
+"""Prepare learning corpora and train the local spaCy name recognizer from admitted real data (QR-07).
 
-    python evaluation/train_ner.py prepare --work DIR     # fetch, leakage-check, convert
-    python evaluation/train_ner.py train --work DIR       # spaCy training with evaluation/ner/config.cfg
-    python evaluation/train_ner.py package --work DIR --target src/privacyguard/models/ner
+    python evaluation/train_ner.py prepare --work DIR                  # corpora + receipt (Kaggle)
+    python evaluation/train_ner.py train --work OUT --data DIR         # spaCy training (Kaggle CPU)
+    python evaluation/train_ner.py package --work DIR --source MODEL --target src/privacyguard/models/ner
 
-Only datasets of evaluation/datasets.json with role `training` or `development` are read;
-test splits (`held_out`, `reported_before`) are used only to remove leaked training samples.
-The work directory must be outside the repository: it holds dataset text. The receipt
-written by `prepare` holds aggregate counts only.
+Run `prepare` and `train` through evaluation/kaggle_run.py: every ML computation runs on
+Kaggle (QR-13). Only training and development parts of evaluation/datasets.json are learned
+from; test parts are read only to remove leaked learning samples. Work folders hold dataset
+text and stay outside the repository; receipts hold aggregate counts only.
+`prepare` also writes JSON lines with character spans, the input of train_transformer.py.
 """
 
 import argparse
@@ -17,7 +18,8 @@ import os
 import shutil
 import subprocess
 import sys
-from collections import Counter
+import unicodedata
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,23 +44,59 @@ def _chunks(text: str, spans: list[tuple[int, int, str]]):
         start = end + 1
 
 
-def _test_shingles() -> set[int]:
-    registry = real_data.load_registry()
-    cache = _cache()
-    shingles = real_data.repository_shingles()
-    for item in registry["datasets"]:
-        if item["role"] in real_data.EVALUATION_ROLES:
-            for text, _ in real_data.dataset_samples(item, real_data.fetch(item, cache)):
-                words = real_data._words(text)
-                shingles.update(hash(tuple(words[i:i + 8])) for i in range(len(words) - 7))
-    return shingles
-
-
 def _cache() -> Path:
     return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache" / "datasets"
 
 
-def prepare(work: Path) -> dict:
+def _blank(char: str) -> bool:
+    return char.isspace() or unicodedata.category(char) == "Cf"
+
+
+def _trim(text: str, start: int, end: int) -> tuple[int, int]:
+    """Blank characters never belong to a mention (the recognizers trim them the same way)."""
+    while start < end and _blank(text[start]):
+        start += 1
+    while end > start and _blank(text[end - 1]):
+        end -= 1
+    return start, end
+
+
+def load(cache: Path) -> list:
+    """Every registered dataset with its parsed samples and the part of each sample."""
+    loaded = []
+    for item in real_data.load_registry()["datasets"]:
+        samples = list(real_data.PARSERS[item["format"]](real_data.fetch(item, cache)))
+        loaded.append((item, samples, real_data.partition(item, samples)))
+    return loaded
+
+
+def test_index(loaded) -> tuple[set[int], set[str]]:
+    """8-word shingles and normalized texts (whole samples and lines) of every test part, plus
+    repository shingles. A short learning line equal to a test text escapes the shingle check;
+    1.2.0 trained on 306 such KazNERD sentences, so both checks apply since 1.3.0."""
+    shingles = real_data.repository_shingles()
+    keys: set[str] = set()
+    for item, samples, roles in loaded:
+        for (text, _), role in zip(samples, roles):
+            if role in real_data.EVALUATION_ROLES:
+                shingles.update(real_data._shingles(real_data._words(text)))
+                keys.update(real_data.normalized(line) for line in [text, *text.split("\n")])
+    keys.discard("")
+    return shingles, keys
+
+
+def prepare(work: Path, cache: Path | None = None) -> dict:
+    """Learning corpora from the training and development parts.
+
+    Steps, each counted per dataset in the receipt (decisions: docs/quality/README.md §3):
+    skip misaligned samples; trim blanks from mentions; split long texts into lines (mentions
+    crossing a line break are counted and dropped); exclude lines sharing an 8-word shingle or
+    a normalized text with any test part or repository text; keep one copy of a line repeated
+    with the same mentions and drop a line repeated with conflicting mentions; drop development
+    lines also present in training; keep at most `sample_budget` lines per part (equal quotas
+    per language, then dataset, chosen by text hash, `real_data.budgeted`); keep the longest of nested or overlapping mentions.
+    Writes spaCy DocBins, JSON lines with the same samples as character spans, and a receipt.
+    """
     import spacy
     from spacy.tokens import DocBin
     from spacy.util import filter_spans
@@ -67,26 +105,74 @@ def prepare(work: Path) -> dict:
         raise SystemExit("the work directory must be outside the repository")
     work.mkdir(parents=True, exist_ok=True)
     nlp = spacy.blank("xx")
-    shingles = _test_shingles()
-    bins = {"training": DocBin(), "development": DocBin()}
+    loaded = load(cache or _cache())
+    shingles, test_keys = test_index(loaded)
+    lines: dict[str, list] = {"training": [], "development": []}
     receipt: dict = {"datasets": {}}
-    for item in real_data.load_registry()["datasets"]:
-        if item["role"] not in real_data.LEARNING_ROLES:
+    counters: dict[str, Counter] = {}
+    for item, samples, roles in loaded:
+        if not set(real_data.parts(item)) & real_data.LEARNING_ROLES:
             continue
-        data = real_data.fetch(item, _cache())
-        counts: Counter = Counter()
-        for text, spans in real_data.PARSERS[item["format"]](data):
-            if spans is None:
-                counts["skipped_misaligned"] += 1
+        counts = counters[item["id"]] = Counter()
+        # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
+        labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
+        for (text, spans), part in zip(samples, roles):
+            if part not in real_data.LEARNING_ROLES:
                 continue
-            part = real_data.part_of(item, text)
-            # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
-            labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
-            gold = [(s, e, labels[label]) for s, e, label in spans if label in labels]
-            for chunk, inner in _chunks(text, gold):
+            if spans is None:
+                counts[f"{part}_skipped_misaligned"] += 1
+                continue
+            gold = []
+            for s, e, label in spans:
+                if label in labels:
+                    start, end = _trim(text, s, e)
+                    counts["mentions_trimmed"] += (start, end) != (s, e)
+                    if start < end:
+                        gold.append((start, end, labels[label]))
+            chunks = list(_chunks(text, gold))
+            counts["mentions_crossing_lines_dropped"] += len(gold) - sum(len(inner) for _, inner in chunks)
+            for chunk, inner in chunks:
                 if real_data.leaked(chunk, shingles):
-                    counts[f"{part}_excluded_overlap_with_test_or_repository"] += 1
-                    continue
+                    counts[f"{part}_excluded_shingle_overlap_with_test_or_repository"] += 1
+                elif real_data.normalized(chunk) in test_keys:
+                    counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
+                else:
+                    lines[part].append((item, chunk, inner))
+    variants: dict[str, set] = defaultdict(set)
+    for rows in lines.values():
+        for _, chunk, inner in rows:
+            # Mentions compared by normalized surface, so case and spacing differences do not conflict.
+            variants[real_data.normalized(chunk)].add(
+                tuple(sorted((real_data.normalized(chunk[s:e]), label) for s, e, label in inner)))
+    training_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
+    bins = {"training": DocBin(), "development": DocBin()}
+    budget = real_data.load_registry()["sample_budget"]
+    for part, rows in lines.items():
+        emitted: set[str] = set()
+        clean: dict[str, list] = defaultdict(list)
+        for item, chunk, inner in rows:
+            counts = counters[item["id"]]
+            key = real_data.normalized(chunk)
+            if len(variants[key]) > 1:
+                counts[f"{part}_dropped_repeated_with_conflicting_mentions"] += 1
+            elif key in emitted:
+                counts[f"{part}_dropped_repeated_copy"] += 1
+            elif part == "development" and key in training_keys:
+                counts["development_dropped_also_in_training"] += 1
+            else:
+                emitted.add(key)
+                clean[item["id"]].append((item, chunk, inner))
+        # Sample budget after cleaning: equal quotas per language, then dataset, chosen by text hash (blind to labels).
+        limits = real_data.allocate({name: len(kept) for name, kept in clean.items()},
+                                    {name: kept[0][0]["language"] for name, kept in clean.items()}, budget)
+        chosen = []
+        for name, kept in clean.items():
+            chosen += real_data.budgeted(kept, limits[name], key=lambda row: row[1])
+            counters[name][f"{part}_not_selected_over_budget"] += len(kept) - limits[name]
+        receipt[f"{part}_budget"] = budget
+        with open(work / f"{part}.jsonl", "w", encoding="utf-8", newline="\n") as handle:
+            for item, chunk, inner in chosen:
+                counts = counters[item["id"]]
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
@@ -94,29 +180,39 @@ def prepare(work: Path) -> dict:
                     if span is None:
                         counts["mentions_unaligned"] += 1
                     else:
-                        ents.append(span)
-                kept = filter_spans(ents)
+                        ents.append((span, (s, e, label)))
+                kept = filter_spans([span for span, _ in ents])
                 counts["mentions_nested_dropped"] += len(ents) - len(kept)
                 doc.ents = kept
                 bins[part].add(doc)
+                chosen = {(span.start, span.end, span.label_) for span in kept}
+                # Character spans of the kept mentions on the original line (training-serving consistency).
+                char_spans = sorted(original for span, original in ents
+                                    if (span.start, span.end, span.label_) in chosen)
+                handle.write(json.dumps({"dataset": item["id"], "language": item["language"], "text": chunk,
+                                         "spans": char_spans}, ensure_ascii=False) + "\n")
                 counts[f"{part}_samples"] += 1
                 counts[f"{part}_tokens"] += len(doc)
                 for span in kept:
                     counts[f"{part}_{span.label_}"] += 1
-        receipt["datasets"][item["id"]] = {"sha256": item["sha256"], "licence": item["licence"], **dict(counts)}
-        print(item["id"], dict(counts), flush=True)
     for part, docbin in bins.items():
         docbin.to_disk(work / f"{part}.spacy")
-        receipt[f"{part}_sha256"] = hashlib.sha256((work / f"{part}.spacy").read_bytes()).hexdigest()
+        for suffix in ("spacy", "jsonl"):
+            receipt[f"{part}_{suffix}_sha256"] = hashlib.sha256((work / f"{part}.{suffix}").read_bytes()).hexdigest()
+    for item, _, _ in loaded:
+        if item["id"] in counters:
+            receipt["datasets"][item["id"]] = {"sha256": item["sha256"], "licence": item["licence"],
+                                               **dict(sorted(counters[item["id"]].items()))}
+            print(item["id"], receipt["datasets"][item["id"]], flush=True)
     (work / "prepare-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
 
 
-def train(work: Path, seed: int) -> None:
+def train(work: Path, data: Path, seed: int, overrides: list[str]) -> None:
     command = [
         sys.executable, "-m", "spacy", "train", str(ROOT / "evaluation" / "ner" / "config.cfg"),
-        "--output", str(work / "output"), "--paths.train", str(work / "training.spacy"),
-        "--paths.dev", str(work / "development.spacy"), "--system.seed", str(seed),
+        "--output", str(work / "output"), "--paths.train", str(data / "training.spacy"),
+        "--paths.dev", str(data / "development.spacy"), "--system.seed", str(seed), *overrides,
     ]
     subprocess.run(command, check=True)
 
@@ -184,14 +280,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", choices=("prepare", "train", "package"))
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--data", type=Path, default=None, help="prepared corpora (default: --work)")
+    parser.add_argument("--cache", type=Path, default=None, help="dataset cache (default: LOCALAPPDATA)")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--override", nargs="*", default=[], help="spaCy config overrides, e.g. --training.max_steps=6000")
     parser.add_argument("--target", type=Path, default=ROOT / "src" / "privacyguard" / "models" / "ner")
     parser.add_argument("--source", type=Path, default=None, help="model directory to package (default: model-best)")
     args = parser.parse_args()
     if args.command == "prepare":
-        prepare(args.work)
+        prepare(args.work, args.cache)
     elif args.command == "train":
-        train(args.work, args.seed)
+        train(args.work, args.data or args.work, args.seed, args.override)
     else:
         print(package(args.work, args.target, args.source))
     return 0

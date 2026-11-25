@@ -1,0 +1,203 @@
+"""ML lifecycle tooling: register, partitions, leakage control, decoding, Kaggle packaging (E2 only).
+
+Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
+"""
+
+import io
+import json
+import re
+import sys
+import tarfile
+from pathlib import Path
+
+import numpy
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "evaluation"))
+
+import kaggle_run  # noqa: E402
+import onnx_ner  # noqa: E402
+import real_data  # noqa: E402
+import train_ner  # noqa: E402
+
+SPLIT = {"role": "split", "split": {"training": 70, "development": 15, "held_out": 15}}
+
+
+def _texts(count: int) -> list[tuple[str, list]]:
+    return [(f"Образец номер {index} про погоду и дорогу в городе с рекой {index * 7}", []) for index in range(count)]
+
+
+def test_register_parts_are_valid_and_split_entries_name_their_roles():
+    registry = real_data.load_registry()
+    for item in registry["datasets"]:
+        assert set(real_data.parts(item)) <= real_data.EVALUATION_ROLES | real_data.LEARNING_ROLES
+        if item["role"] == "split":
+            assert sum(item["split"].values()) == 100
+        for digest in item.get("contaminated_for", ()):
+            assert re.fullmatch("[0-9a-f]{64}", digest)
+    # Every split corpus trained before 1.3.0 is marked contaminated for the shipped model.
+    assert all(item.get("contaminated_for") for item in registry["datasets"] if item["role"] == "split")
+
+
+def test_partition_is_deterministic_order_free_and_close_to_the_shares():
+    samples = _texts(3000)
+    roles = real_data.partition(SPLIT, samples)
+    reverse = real_data.partition(SPLIT, samples[::-1])[::-1]
+    assert roles == reverse
+    shares = {role: roles.count(role) / len(roles) for role in SPLIT["split"]}
+    assert abs(shares["training"] - 0.70) < 0.04 and abs(shares["held_out"] - 0.15) < 0.04
+
+
+def test_near_duplicates_never_cross_parts():
+    base = "Пресс служба сообщила что совещание по вопросам бюджета пройдёт в среду утром в здании"
+    samples = _texts(400) + [(base, []), (base.upper() + "!", []), (base + " снова", [])]
+    roles = real_data.partition(SPLIT, samples)
+    assert len(set(roles[-3:])) == 1
+
+
+def test_official_split_keeps_its_role():
+    assert real_data.partition({"role": "held_out"}, _texts(5)) == ["held_out"] * 5
+
+
+def test_short_learning_line_equal_to_a_test_text_is_excluded():
+    test_item = {"id": "t", "role": "held_out"}
+    loaded = [(test_item, [("Нурлан Абенов приехал.", [])], ["held_out"])]
+    shingles, keys = train_ner.test_index(loaded)
+    assert real_data.normalized("нурлан  абенов приехал") in keys
+    assert not real_data.leaked("Нурлан Абенов приехал", shingles)  # the shingle check alone misses it
+
+
+def test_trim_removes_blank_and_format_characters_only():
+    text = " Нурлан​ "
+    assert train_ner._trim(text, 0, len(text)) == (1, 7)
+
+
+def test_conll_parser_aligns_tokens_and_spans():
+    data = "Нурлан\tB-person\nАбенов\tI-person\nиз\tO\nKaspi\tB-corporation\n\nok\tO\n".encode()
+    samples = list(real_data.parse_conll(data))
+    text, spans = samples[0]
+    assert [text[s:e] for s, e, _ in spans] == ["Нурлан Абенов", "Kaspi"]
+    assert len(samples) == 2
+
+
+def _probabilities(tags):
+    rows = numpy.full((len(tags), len(onnx_ner.LABELS)), 0.01)
+    for row, tag in enumerate(tags):
+        rows[row, onnx_ner.LABELS.index(tag)] = 0.94
+    return rows
+
+
+def test_decoding_covers_whole_inflected_words_and_trims_blanks():
+    text = "Видел Нурланды вчера"
+    offsets = [(0, 5), (6, 10), (10, 14), (15, 20)]
+    spans = onnx_ner.decode_window(text, offsets, _probabilities(["O", "B-PERSON", "O", "O"]))
+    assert [(text[s:e], c) for s, e, c, _ in spans] == [("Нурланды", "PERSON")]
+
+
+def test_decoding_starts_a_new_mention_when_the_category_changes():
+    text = "Иван Kaspi"
+    offsets = [(0, 4), (5, 10)]
+    spans = onnx_ner.decode_window(text, offsets, _probabilities(["B-PERSON", "I-ORGANIZATION"]))
+    assert [c for *_, c, _ in spans] == ["PERSON", "ORGANIZATION"]
+
+
+def test_window_merge_unites_overlapping_mentions_of_one_category():
+    merged = onnx_ner.merge_spans([(0, 6, "PERSON", 0.7), (3, 10, "PERSON", 0.9), (3, 10, "LOCATION", 0.8)])
+    assert merged == [(0, 10, "PERSON", 0.9), (3, 10, "LOCATION", 0.8)]
+
+
+def test_kaggle_source_archive_holds_code_and_source_record_only():
+    data, source = kaggle_run.build_archive()
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        names = archive.getnames()
+        record = json.loads(archive.extractfile("SOURCE.json").read())
+    assert record == source and re.fullmatch("[0-9a-f]{40}", source["commit"])
+    assert "src/privacyguard/detection.py" in names and "evaluation/datasets.json" in names
+    assert not any(n.startswith((".", "tests/", "docs/")) or n.endswith((".db", ".json.lock")) for n in names
+                   if n != "SOURCE.json")
+    assert kaggle_run.build_archive()[0] == data  # reproducible archive
+
+
+def test_kaggle_runner_refuses_a_work_folder_inside_the_repository():
+    with pytest.raises(SystemExit, match="outside the repository"):
+        kaggle_run.run("x", ["python"], gpu=False, sources=[], timeout=None, fetch="x", work_root=ROOT / "tmp",
+                       extra_pip=[])
+
+
+def test_kaggle_runner_pins_detection_packages_from_the_product_lock():
+    pins = kaggle_run._pins()
+    assert all(re.fullmatch(r"[a-z-]+==\S+", pin) for pin in pins) and any(p.startswith("spacy==") for p in pins)
+
+
+def test_budget_quotas_are_equal_capped_and_pass_unused_quota_on():
+    assert real_data.quotas({"small": 100, "mid": 4000, "big": 50000}, 10000) == {"small": 100, "mid": 4000,
+                                                                                    "big": 5900}
+    assert sum(real_data.quotas({"a": 9000, "b": 9000, "c": 9000}, 10000).values()) == 10000
+    assert real_data.quotas({"a": 10, "b": 20}, 10000) == {"a": 10, "b": 20}
+    assert real_data.load_registry()["sample_budget"] == 10000
+
+
+def test_budget_selection_is_reproducible_order_free_and_bounded():
+    rows = [text for text, _ in _texts(500)]
+    chosen = real_data.budgeted(rows, 50)
+    assert len(chosen) == 50 and set(chosen) == set(real_data.budgeted(rows[::-1], 50))
+    assert real_data.budgeted(rows[:10], 50) == rows[:10]
+
+
+def test_kaggle_cli_takes_the_command_only_after_the_separator(monkeypatch):
+    calls = []
+    monkeypatch.setattr(kaggle_run, "collect", lambda *a: calls.append(("collect", a[0])))
+    monkeypatch.setattr(kaggle_run, "run", lambda job, command, **k: calls.append(("run", job, command)))
+    for argv in (["audit", "--collect"], ["audit", "--gpu", "--", "python", "--collect"]):
+        monkeypatch.setattr(sys, "argv", ["kaggle_run.py", *argv])
+        kaggle_run.main()
+    assert calls == [("collect", "audit"), ("run", "audit", ["python", "--collect"])]
+    monkeypatch.setattr(sys, "argv", ["kaggle_run.py", "audit", "--collect", "--", "python"])
+    with pytest.raises(SystemExit):
+        kaggle_run.main()
+
+
+def test_budget_is_shared_by_language_before_corpora():
+    sizes = {"kk": 50000, "ru": 2000, "en-a": 9000, "en-b": 9000, "en-c": 9000}
+    languages = {"kk": "kk", "ru": "ru", "en-a": "en", "en-b": "en", "en-c": "en"}
+    limits = real_data.allocate(sizes, languages, 10000)
+    assert limits["ru"] == 2000 and limits["kk"] == 4000 and sum(limits.values()) == 10000
+    assert limits["en-a"] + limits["en-b"] + limits["en-c"] == 4000
+
+
+def test_candidate_scopes_select_kazakh_cyrillic_or_all_text():
+    from types import SimpleNamespace
+
+    from privacyguard.detection_ner import KAZAKH_LETTERS
+
+    def reads(scope, text):
+        return onnx_ner.OnnxNerModel.applies_to(SimpleNamespace(scope=scope, _kazakh=KAZAKH_LETTERS), text)
+
+    assert [reads("kazakh", t) for t in ("Қазақ", "Иван", "John")] == [True, False, False]
+    assert [reads("cyrillic", t) for t in ("Қазақ", "Иван", "John")] == [True, True, False]
+    assert [reads("all", t) for t in ("Иван", "John", "123")] == [True, True, False]
+
+
+def test_detector_accepts_the_onnx_candidate_adapter():
+    from privacyguard.detection import Detector
+
+    model = object.__new__(onnx_ner.OnnxNerModel)
+    model.sha256, model.scope, model.entities = "0" * 64, "all", frozenset({"PERSON", "ORGANIZATION"})
+    detector = Detector(ner_model=model)
+    assert detector.ner_model_sha256 == "0" * 64
+
+
+def test_vocabulary_pruning_keeps_latin_cyrillic_and_special_pieces_with_remapped_ids():
+    import train_transformer
+
+    vocab = [["<s>", 0.0], ["<pad>", 0.0], ["</s>", 0.0], ["<unk>", 0.0], ["▁Нур", -1.0], ["中", -2.0],
+             ["▁John", -3.0], ["ә", -4.0], ["ا", -5.0], ["42,", -6.0], ["<mask>", 0.0]]
+    tokenizer = {"model": {"type": "Unigram", "unk_id": 3, "vocab": vocab},
+                 "added_tokens": [{"id": 0, "content": "<s>"}, {"id": 10, "content": "<mask>"}],
+                 "post_processor": {"type": "RobertaProcessing", "sep": ["</s>", 2], "cls": ["<s>", 0]}}
+    pruned, keep = train_transformer.prune_vocabulary(tokenizer)
+    assert keep == [0, 1, 2, 3, 4, 6, 7, 9, 10]
+    assert [piece for piece, _ in pruned["model"]["vocab"]][-1] == "<mask>" and pruned["added_tokens"][1]["id"] == 8
+    assert pruned["post_processor"]["sep"] == ["</s>", 2] and pruned["model"]["unk_id"] == 3
+    assert len(tokenizer["model"]["vocab"]) == 11  # the input is not modified

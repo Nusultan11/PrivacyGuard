@@ -1,0 +1,266 @@
+"""Data audit and exploratory analysis of the registered real datasets (QR-01, QR-03, QR-13).
+
+    python evaluation/data_audit.py --output DIR [--cache DIR]     # runs on Kaggle (kaggle_run.py)
+
+Two levels, kept apart so that test data never shapes preprocessing or modelling:
+- integrity (every part, test parts included): sample counts, misaligned samples, invalid,
+  empty, padded, line-crossing and overlapping spans, and leakage between parts (normalized
+  duplicates, 8-word shingles) and with repository text;
+- exploration (training and development parts only): lengths, entities per category,
+  density, co-occurrence, scripts and mixed-script words, Unicode form, invisible and
+  no-break characters, casing and shape of mentions, duplicates and conflicting labels,
+  seen versus unseen mentions, and sequence lengths that need windowing.
+
+Writes data-audit.json (aggregate counts only, no text, no mention surfaces) and two charts.
+"""
+
+import argparse
+import json
+import statistics
+import unicodedata
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import real_data
+from privacyguard.detection_ner import KAZAKH_LETTERS
+
+INVISIBLE = {"​", "‌", "‍", "⁠", "﻿", "­"}
+NO_BREAK = {" ", " ", " "}
+KAZAKH = KAZAKH_LETTERS
+# Words longer than this need windowing in a 256-subword transformer (about 1.5 subwords per word).
+WINDOW_WORDS = 160
+
+
+def _script(char: str) -> str | None:
+    if not char.isalpha():
+        return None
+    name = unicodedata.name(char, "")
+    if name.startswith("CYRILLIC"):
+        return "cyrillic"
+    if name.startswith("LATIN"):
+        return "latin"
+    return "other"
+
+
+def _percentiles(values: list[int]) -> dict:
+    if not values:
+        return {"n": 0}
+    ordered = sorted(values)
+    pick = lambda q: ordered[min(len(ordered) - 1, int(q * len(ordered)))]  # noqa: E731
+    return {"n": len(values), "mean": round(statistics.fmean(values), 1), "p50": pick(0.5), "p90": pick(0.9),
+            "p99": pick(0.99), "max": ordered[-1]}
+
+
+def _shape(surface: str) -> str:
+    letters = [c for c in surface if c.isalpha()]
+    if not letters:
+        return "no_letters"
+    words = [w for w in surface.split() if any(c.isalpha() for c in w)]
+    if all(c.isupper() for c in letters):
+        return "upper"
+    if all(w[0].isupper() for w in words if w[0].isalpha()):
+        return "title"
+    if all(c.islower() for c in letters):
+        return "lower"
+    return "mixed"
+
+
+def integrity(text: str, spans) -> Counter:
+    counts = Counter()
+    if not text.strip():
+        counts["empty_samples"] += 1
+    if spans is None:
+        counts["misaligned_samples"] += 1
+        return counts
+    ordered = sorted(spans)
+    for start, end, _ in ordered:
+        if not 0 <= start < end <= len(text):
+            counts["spans_out_of_bounds_or_empty"] += 1
+            continue
+        surface = text[start:end]
+        if surface != surface.strip():
+            counts["spans_padded_with_blanks"] += 1
+        if "\n" in surface:
+            counts["spans_crossing_line_breaks"] += 1
+    for (s1, e1, l1), (s2, e2, l2) in zip(ordered, ordered[1:]):
+        if s2 < e1:
+            counts["spans_nested" if e2 <= e1 else "spans_overlapping"] += 1
+            if l1 != l2:
+                counts["spans_overlapping_different_labels"] += 1
+    return counts
+
+
+def explore(item: dict, samples: list, labels: dict) -> dict:
+    lengths, words, mention_words, density = [], [], [], []
+    per_label, shapes, co, scripts, unicode = Counter(), defaultdict(Counter), Counter(), Counter(), Counter()
+    surfaces = defaultdict(Counter)  # normalized surface -> count per label (kept in memory only)
+    keys: dict[str, set] = defaultdict(set)
+    long_lines = 0
+    for text, spans in samples:
+        if spans is None:
+            continue
+        lengths.append(len(text))
+        count = len(real_data._words(text))
+        words.append(count)
+        long_lines += sum(1 for line in text.split("\n") if len(line.split()) > WINDOW_WORDS)
+        present = set()
+        gold = [(s, e, labels[label]) for s, e, label in spans if label in labels]
+        for start, end, label in gold:
+            per_label[label] += 1
+            present.add(label)
+            surface = text[start:end]
+            mention_words.append(len(surface.split()))
+            shapes[label][_shape(surface)] += 1
+            if any(c.isdigit() for c in surface):
+                shapes[label]["contains_digit"] += 1
+            if any(len(w.rstrip(".")) == 1 and w.endswith(".") for w in surface.split()):
+                shapes[label]["contains_initial"] += 1
+            surfaces[real_data.normalized(surface)][label] += 1
+        density.append(round(100 * len(gold) / count) if count else 0)
+        co["samples_without_target_mentions"] += not present
+        co["samples_with_person_and_organization"] += {"PERSON", "ORGANIZATION"} <= present
+        found = {s for s in map(_script, text) if s}
+        scripts["+".join(sorted(found)) or "no_letters"] += 1
+        scripts["samples_with_kazakh_letter"] += not KAZAKH.isdisjoint(text)
+        for word in text.split():
+            word_scripts = {s for s in map(_script, word) if s}
+            if {"cyrillic", "latin"} <= word_scripts:
+                unicode["words_mixing_cyrillic_and_latin"] += 1
+        unicode["samples_not_nfc"] += unicodedata.normalize("NFC", text) != text
+        unicode["samples_with_invisible_char"] += any(c in INVISIBLE for c in text)
+        unicode["samples_with_no_break_space"] += any(c in NO_BREAK for c in text)
+        unicode["samples_with_control_char"] += any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in text)
+        keys[real_data.normalized(text)].add(tuple(sorted((e - s, label) for s, e, label in gold)))
+    duplicates = sum(1 for key, variants in keys.items() if key)
+    return {
+        "characters": _percentiles(lengths), "words": _percentiles(words), "mention_words": _percentiles(mention_words),
+        "mentions_per_100_words": _percentiles(density), "mentions": dict(per_label),
+        "mention_shapes": {label: dict(value) for label, value in shapes.items()}, "co_occurrence": dict(co),
+        "scripts": dict(scripts), "unicode": dict(unicode), "lines_longer_than_window": long_lines,
+        "distinct_normalized_samples": duplicates, "normalized_duplicate_samples": len(lengths) - duplicates,
+        "duplicate_texts_with_conflicting_labels": sum(1 for v in keys.values() if len(v) > 1),
+        "distinct_mentions": {label: sum(1 for c in surfaces.values() if c[label]) for label in per_label},
+        "singleton_mentions": {label: sum(1 for c in surfaces.values() if c[label] == 1) for label in per_label},
+        "surfaces_with_conflicting_labels": sum(1 for c in surfaces.values() if len(c) > 1),
+        "_surfaces": surfaces,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, default=Path("/kaggle/temp/cache"))
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    registry = real_data.load_registry()
+    repository = real_data.repository_shingles()
+    loaded = []
+    for item in registry["datasets"]:
+        samples = list(real_data.PARSERS[item["format"]](real_data.fetch(item, args.cache)))
+        loaded.append((item, samples, real_data.partition(item, samples)))
+    # Leakage index over every test part: normalized texts and lines, and 8-word shingles.
+    test_keys, test_shingles = set(), set()
+    for item, samples, roles in loaded:
+        for (text, _), role in zip(samples, roles):
+            if role in real_data.EVALUATION_ROLES:
+                for line in [text, *text.split("\n")]:
+                    test_keys.add(real_data.normalized(line))
+                test_shingles.update(real_data._shingles(real_data._words(text)))
+    report = {"purpose": "Integrity of every part; exploration of training and development parts only. Aggregate "
+                         "counts; no text and no mention surfaces.", "datasets": []}
+    training_surfaces: dict[str, Counter] = defaultdict(Counter)
+    development = []
+    for item, samples, roles in loaded:
+        labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
+        entry = {"id": item["id"], "language": item["language"], "sha256": item["sha256"], "parts": {}}
+        for role in real_data.parts(item):
+            chosen = [sample for sample, r in zip(samples, roles) if r == role]
+            checks = Counter()
+            for text, spans in chosen:
+                checks.update(integrity(text, spans))
+                if role in real_data.LEARNING_ROLES:
+                    lines = [line for line in text.split("\n") if line.strip()]
+                    checks["learning_lines"] += len(lines)
+                    checks["learning_lines_equal_to_test_text"] += sum(
+                        real_data.normalized(line) in test_keys for line in lines)
+                    checks["learning_lines_sharing_shingle_with_test"] += sum(
+                        real_data.leaked(line, test_shingles) for line in lines)
+                checks["samples_sharing_shingle_with_repository"] += real_data.leaked(text, repository)
+            part = {"samples": len(chosen), "integrity": dict(checks)}
+            if role in real_data.LEARNING_ROLES:
+                stats = explore(item, chosen, labels)
+                surfaces = stats.pop("_surfaces")
+                if role == "training":
+                    for key, value in surfaces.items():
+                        training_surfaces[key].update(value)
+                else:
+                    development.append((part, surfaces))
+                part["exploration"] = stats
+            entry["parts"][role] = part
+        report["datasets"].append(entry)
+        print(item["id"], {r: p["samples"] for r, p in entry["parts"].items()}, flush=True)
+    # Memorization risk: share of development mentions whose surface was seen in training.
+    for part, surfaces in development:
+        seen = Counter()
+        for key, value in surfaces.items():
+            for label, count in value.items():
+                seen[label, "total"] += count
+                seen[label, "seen_in_training"] += count if training_surfaces[key][label] else 0
+        part["exploration"]["development_mentions_seen_in_training"] = {
+            label: round(seen[label, "seen_in_training"] / seen[label, "total"], 3)
+            for label in {label for label, _ in seen}}
+    (args.output / "data-audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                                encoding="utf-8")
+    charts(report, args.output)
+    return 0
+
+
+def charts(report: dict, output: Path) -> None:
+    """Two charts of the learning parts: mentions per category, and sample length (words)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    colors = {"PERSON": "#2a78d6", "ORGANIZATION": "#eb6834", "LOCATION": "#1baf7a"}
+    rows = [(f"{d['id']} / {role}", p["exploration"]) for d in report["datasets"] for role, p in d["parts"].items()
+            if "exploration" in p]
+    plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
+                         "axes.edgecolor": "#52514e", "axes.labelcolor": "#0b0b0b", "text.color": "#0b0b0b"})
+    figure, axis = plt.subplots(figsize=(8, 0.42 * len(rows) + 1.2), facecolor="#fcfcfb")
+    axis.set_facecolor("#fcfcfb")
+    left = [0] * len(rows)
+    for label, color in colors.items():
+        values = [stats["mentions"].get(label, 0) for _, stats in rows]
+        axis.barh(range(len(rows)), values, left=left, color=color, edgecolor="#fcfcfb", linewidth=2, label=label,
+                  height=0.7)
+        left = [a + b for a, b in zip(left, values)]
+    axis.set_yticks(range(len(rows)), [name for name, _ in rows])
+    axis.invert_yaxis()
+    axis.set_xlabel("Gold mentions (training and development parts)")
+    axis.legend(frameon=False, loc="lower right")
+    axis.grid(axis="x", color="#e4e3df", linewidth=0.8)
+    axis.set_axisbelow(True)
+    figure.tight_layout()
+    figure.savefig(output / "data-audit-mentions.png", dpi=110)
+    plt.close(figure)
+    figure, axis = plt.subplots(figsize=(8, 0.42 * len(rows) + 1.2), facecolor="#fcfcfb")
+    axis.set_facecolor("#fcfcfb")
+    for index, (_, stats) in enumerate(rows):
+        words = stats["words"]
+        axis.plot([words["p50"], words["p90"]], [index, index], color="#2a78d6", linewidth=2)
+        axis.plot([words["p90"], words["p99"]], [index, index], color="#86b6ef", linewidth=2)
+        axis.scatter([words["p50"]], [index], color="#2a78d6", s=30, zorder=3)
+    axis.set_yticks(range(len(rows)), [name for name, _ in rows])
+    axis.invert_yaxis()
+    axis.set_xscale("log")
+    axis.set_xlabel("Words per sample: median (dot), to 90th (dark) and 99th percentile (light), log scale")
+    axis.grid(axis="x", color="#e4e3df", linewidth=0.8)
+    axis.set_axisbelow(True)
+    figure.tight_layout()
+    figure.savefig(output / "data-audit-lengths.png", dpi=110)
+    plt.close(figure)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

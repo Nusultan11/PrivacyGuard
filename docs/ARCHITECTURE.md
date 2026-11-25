@@ -124,6 +124,7 @@ Deployment profiles:
 | D-10 | Framework-free window UI (one HTML, CSS and JS file) | No build chain or third-party runtime code in the trusted window; CSP stays `'self'`; the UI loads instantly from the package. |
 | D-11 | Presidio predefined recognizers run through a PrivacyGuard pattern pass | Presidio's `PatternRecognizer` catches regex timeouts, logs them and returns partial results after 60 s, which would fail open (`SR-12`). The adapter reuses Presidio's patterns, flags, checksum methods and scores, applies the 2 s timeout and propagates it; findings are byte-identical to Presidio's loop (`evaluation/detection_snapshot.py`, 19,668 texts × 4 language modes). |
 | D-12 | Own spaCy model for personal names, Kazakh text only | Trained only on admitted real, human-annotated training splits (KazNERD, TAB, FactRuEval-2016, Broad Twitter Corpus) with leakage exclusion and `ORGANIZATION`/`LOCATION` as contrast classes; spaCy is already a Presidio dependency, so no package is added. On development sets it met `QR-07` only for Kazakh and for English court judgments, which cannot be told apart from other English text, so it reads only segments with a Kazakh-specific letter. On the KazNERD test its organization output lowered precision by 5.9 points, so only names are used. Russian and English stay rule-only until admitted data supports a model ([quality/README.md](quality/README.md#5-name-model-why-which-and-where)). Attribution of the training data is in the quality report. |
+| D-13 | ML research only on Kaggle, at most 10,000 samples per role; transformer candidates through ONNX Runtime | Development needs GPUs and training packages that never belong on the workstation or in the product (`SR-16`, §9). A per-role budget split evenly by language keeps each experiment to minutes and stops one large corpus from dominating (`QR-03`). A transformer may enter the product only as an ONNX artifact with `onnxruntime` and `tokenizers` (no PyTorch); the first candidate, a fine-tuned multilingual MiniLM, met the development gates for Kazakh text but analysed the load fixture 3.5–8.5× slower than 1.2.0 and was rejected (`QR-07` criterion 4), so D-12 stays ([quality §5.1](quality/README.md#51-transformer-candidate-ml-cycle-after-120)). |
 
 ## 8. Persistent storage (maintainer tools)
 
@@ -132,9 +133,42 @@ The application never uses persistent storage (`SR-15`). Maintainer tools (`eval
 | Directory | Contents |
 | --- | --- |
 | `datasets/raw/`, `datasets/processed/`, `datasets/registry.json` | Pinned public evaluation datasets (`evaluation/datasets.json`), SHA-256 verified; read directly or through the bounded `LocalCacheManager` |
-| `models/checkpoints/`, `models/artifacts/` | Reserved for local NLP models admitted under `QR-07` |
-| `experiments/` | Aggregate evaluation reports (no dataset text) |
+| `models/checkpoints/`, `models/artifacts/` | Candidate model artifacts from Kaggle, named by base model, variant and digest prefix (kept also when rejected, for reproducibility); `artifacts/` holds shipped models |
+| `experiments/` | Aggregate evaluation reports and ML cycle receipts (no dataset text) |
 | `backups/source/`, `backups/releases/` | Tree-hash-verified Git archives (`.zip`, `.sha256`, `.meta.json`) and release wheels |
 | `metadata/` | `manifest.json`, `migration-log.json`, exclusive `.storage.lock` |
 
 Writes refuse keys, secrets and every SQLite database, including encrypted Vault and history files.
+
+## 9. ML development lifecycle
+
+Models are developed in a separate research environment and enter the product only as a verified, hash-pinned artifact. Rules: [`QR-03`](QUALITY.md#qr-03-dataset-roles-splits-and-test-discipline), [`QR-04`](QUALITY.md#qr-04-leakage-control-and-privacy), [`QR-07`](QUALITY.md#qr-07-nlp-model-qualification), [`QR-13`](QUALITY.md#qr-13-ml-computation-and-experiment-records), [`QR-14`](QUALITY.md#qr-14-model-lifecycle), [`SR-16`](security-model.md#sr-16-ml-research-computation-development-only).
+
+```
+ Workstation (no ML computation)            Kaggle (private kernels)                     Product
+ ┌──────────────────────────────┐ source   ┌──────────────────────────────────────┐
+ │ evaluation/kaggle_run.py     ├─────────►│ data_audit.py  → integrity, EDA      │
+ │  packs src/, evaluation/,    │ archive  │ train_ner.py prepare → corpora       │
+ │  SOURCE.json (commit)        │          │ train_ner.py train (spaCy, CPU)      │
+ │                              │◄─────────┤ train_transformer.py screen | tune   │
+ │ docs/quality/*.json receipts │ receipts │   (Optuna) | train | export (GPU)    │
+ │ persistent storage: studies, │ artifact │ real_data.py --split development     │
+ │   candidate artifacts        │          │ real_data.py (test parts, once)      │
+ └──────────────┬───────────────┘          └──────────────────────────────────────┘
+                │ qualified artifact + digest (QR-07, QR-14)
+                ▼
+ src/privacyguard/models/<model>/ → installer → program folder → digest check → Presidio recognizer
+```
+
+| Stage | Tool | Reads | Writes (where) |
+| --- | --- | --- | --- |
+| Admission | `evaluation/datasets.json` | Public dataset cards, licences, pinned URLs | Register entry: role or `split`, label mapping, `contaminated_for` (Git) |
+| Audit and exploration | `data_audit.py` | All parts (integrity, leakage); learning parts (exploration) | `data-audit.json`, charts (Git, `docs/quality/`) |
+| Preparation and split | `real_data.partition`, `train_ner.py prepare` | Learning parts; test parts only to exclude leaks | Corpora (Kaggle output only), receipt (Git) |
+| Baselines and candidates | `real_data.py --split development`, `train_ner.py train`, `train_transformer.py` | Prepared corpora, development parts | Receipts (Git); Optuna study and checkpoints (Kaggle output, persistent storage) |
+| Qualification | `real_data.py` on test parts, `load_app.py`, installed verification | Frozen artifact and threshold | Test receipt, load receipt, STATE (Git) |
+| Packaging and serving | `train_ner.py package` or `train_transformer.py export`; `detection_ner.py` | Selected checkpoint | Model directory and `MODEL_SHA256` (Git, installer) |
+
+- **Separation:** research code lives in `evaluation/` and runs with Kaggle's training packages (PyTorch, Transformers, Optuna) that never enter `installer/requirements.lock`. The product loads only the packaged artifact from the program folder (§5); nothing is downloaded at run time.
+- **Experiment identity:** every receipt names the source commit (`SOURCE.json`), corpus SHA-256, configuration, seeds, Kaggle image and package versions (`environment.json`), and the decision. Git history and the receipts are the experiment log; no tracking server is used.
+- **Replacement and rollback:** a new artifact replaces the previous one only after `QR-07` and `QR-14`; rollback is a Git revert of the model directory, `MODEL_SHA256`, and `POLICY_VERSION`, followed by the release gate.

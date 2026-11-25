@@ -1,0 +1,28 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "2d9426a34984ea90011b344755cbcb44cfa36ef112d2f87679eee4dd49e8657c",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": null,
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "ff73f5a6c1c40e39857c536e090b8ccc9eaa04c661b2c848bd1b9afca5b25114",
+  "command": [
+    "bash",
+    "-c",
+    "python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache && cp @OUT/corpus/prepare-receipt.json @OUT/prepare-receipt.json && python evaluation/train_transformer.py screen --data @OUT/corpus --out @OUT/screen --models microsoft/Multilingual-MiniLM-L12-H384 distilbert/distilbert-base-multilingual-cased FacebookAI/xlm-roberta-base --epochs 3"
+  ],
+  "seconds": 844.5,
+  "exit_code": 0
+}

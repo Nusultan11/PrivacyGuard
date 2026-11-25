@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.2.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-24 — ROADMAP #2: local model for personal names in Kazakh text (1.2.0). Previous: development agent skills (no product change); engineering review and stabilization (1.1.1) |
+| Last recorded cycle | 2026-11-25 — ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (no product change; §6). Previous: local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
 | Policy version | detection `detection.v6` (adds the name model; rule findings byte-identical to `detection.v5`) |
 | Name model | `privacyguard/models/ner`, 9.3 MB, SHA-256 `1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07` (D-12); `PERSON` only, Kazakh text only |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.4 MB installed |
@@ -51,20 +51,23 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 
 Details and raw JSON: [quality/README.md](quality/README.md).
 
-- Real data, test sets, 1.1.1 → 1.2.0 on the same samples (test sentences duplicated in learning data excluded for both): KazNERD `PERSON` F1 33.8 → 94.6 %, recall 20.3 → 93.5 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (−4.3 points; paired bootstrap 95 % interval −5.6 to −3.1). All other sets and categories unchanged (TAB, UNER EWT, UNER PUD: `PERSON` recall 0.2–9.6 %; `ORGANIZATION` recall 0–7.2 % everywhere). [`QR-07`](QUALITY.md#qr-07-nlp-model-or-training) `PASS` for the shipped configuration.
+- Real data, test sets, 1.1.1 → 1.2.0 on the same samples (test sentences duplicated in learning data excluded for both): KazNERD `PERSON` F1 33.8 → 94.6 %, recall 20.3 → 93.5 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (−4.3 points; paired bootstrap 95 % interval −5.6 to −3.1). All other sets and categories unchanged (TAB, UNER EWT, UNER PUD: `PERSON` recall 0.2–9.6 %; `ORGANIZATION` recall 0–7.2 % everywhere). [`QR-07`](QUALITY.md#qr-07-nlp-model-qualification) `PASS` for the shipped configuration.
 - Rejected with measurements: `en_core_web_sm` (precision −10 to −32 points on development sets); own model on all text (precision −7.1 to −48.7 points on TAB, UNER EWT, UNER PUD); its organization part on Kazakh text (KazNERD `ORGANIZATION` F1 13.3 → 81.1 % but precision −5.9 points).
 - Quality on Kazakh business documents outside KazNERD's domain: `NOT_EVALUATED`. Formal identifiers, phones, e-mail, postal addresses, commercial terms on real data: `NOT_EVALUATED`.
 - Rule findings byte-identical to 1.1.1 (`detection_snapshot.py --rules-only`, 19,932 scans).
+- ML cycle 2026-11-25 (development parts only, 10,000 samples per role; [quality §5.1](quality/README.md#51-transformer-candidate-ml-cycle-after-120)): fine-tuned multilingual MiniLM, ONNX with int8 embeddings (149 MB with a Latin/Cyrillic vocabulary, parity 99.8 %, installed size +222 MB), passed the development gates for Kazakh names and organizations (KazNERD `ORGANIZATION` F1 12.3 → 77.7 %) and for Cyrillic names, failed precision on English web text and Russian organizations, and analysed the load fixture 3.5–8.5× slower than 1.2.0 (limit 2×): `QR-07` `FAIL` (criterion 4), rejected before any test measurement.
 - Application load (CSV, 112,004 cells, AppContainer, 1.2.0 vs. 1.1.1 on one host): surnames without Kazakh letters — analysis 33.0–33.4 → 34.0–34.5 s; Kazakh surnames (model on 28,000 cells) — analysis 32.8–32.9 → 46.0–46.1 s, RSS 983 → 1,044 MB; protection and restoration unchanged; restored files byte-equal ([receipt](quality/app-large-csv-1.2.0.json)). Batched inference removed a measured hotspot (105.7–131.3 s before). Model load 0.12 s, +12 MB.
 
 ## 3. Test status
 
 | Run | Date | Result |
 | --- | --- | --- |
-| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker) and `PRIVACYGUARD_RUNTIME` (AppContainer, installed 1.2.0) | 2026-11-24 (this cycle) | **306 passed, 0 failed, 0 skipped** |
-| `tests/test_product.py` on the installed 1.2.0 runtime | 2026-11-24 (this cycle) | 40 passed, 0 skipped |
-| Source tree only (no Docker image, no runtime) | 2026-11-24 (this cycle) | 293 passed, 13 skipped (11 need `PRIVACYGUARD_TEST_IMAGE`, 2 need `PRIVACYGUARD_RUNTIME`) |
-| C4 model `docs/workspace.dsl` (Structurizr CLI, local container) | 2026-11-24 (this cycle) | `validate` OK after removing the external `theme default` (its host no longer resolves; validation failed on 1.1.1 too); `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md) |
+| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:f59ca91d…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ML cycle) | **326 passed, 0 failed, 0 skipped** |
+| Same, 1.2.0 release | 2026-11-24 | 306 passed, 0 failed, 0 skipped |
+| `tests/test_product.py` on the installed 1.2.0 runtime | 2026-11-24 | 40 passed, 0 skipped |
+| Source tree with the AppContainer runtime, no Docker image | 2026-11-25 (ML cycle) | 315 passed, 11 skipped (need `PRIVACYGUARD_TEST_IMAGE`) |
+| C4 model `docs/workspace.dsl` (Structurizr MCP container, pinned digest) | 2026-11-25 (ML cycle) | `validate` OK; `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md), after a landscape view was added for the dataset sources. `structurizr/cli:latest` now prints only a deprecation banner and accepts an invalid file, so it is no longer evidence |
+| C4 model, 1.2.0 (Structurizr CLI, local container) | 2026-11-24 | `validate` OK after removing the external `theme default` (its host no longer resolves; validation failed on 1.1.1 too); `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md) |
 
 ## 4. Known limitations and open problems
 
@@ -78,7 +81,8 @@ Disclosed in [README](../README.md#limitations), [user guide](user/guide.md) and
 
 Engineering limitations (not user-visible):
 - Kazakh text is analysed about 10× slower than other text (about 23 thousand characters per second per thread); a 250,000-character Kazakh paragraph takes about 10 s.
-- The shipped model was trained on 306 short KazNERD sentences that also occur in the KazNERD test split; they are excluded from scoring, and the next retraining should drop them in `train_ner.py prepare`.
+- The shipped model was trained on 306 short KazNERD sentences that also occur in the KazNERD test split; they are excluded from scoring. `train_ner.py prepare` now drops normalized duplicates of test text, so a new model cannot repeat this.
+- A compact transformer would close most of the measured name and organization gap in Kazakh text but costs 3.5–8.5× the analysis time on large tables (→ ROADMAP #2).
 - Presidio Analyzer imports spaCy at module load; the runtime carries spaCy, thinc and numpy, which the name model now uses.
 - `IbanRecognizer`'s country-format check keeps Presidio's internal 60 s timeout on one candidate of at most 34 characters; the scan of the text itself is bounded by the 2 s fail-closed pass.
 
@@ -92,7 +96,17 @@ Engineering limitations (not user-visible):
 | UI and docs | Help, README and guides state where the model works and what is still missed; plain message for an unusable model | Installed program |
 | C4 model | Detection components added; dead external theme removed | §3 |
 
-## 6. Backup
+## 6. ML cycle 2026-11-25 (no product change)
+
+| Area | Change | Evidence |
+| --- | --- | --- |
+| Rules (`QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`, `SR-16`, D-13) | ML research only on Kaggle; corpora without an official split divided 70/15/15 by near-duplicate groups; `contaminated_for`; at most 10,000 samples per role, split evenly by language; qualification criteria fixed before testing; model lifecycle | [QUALITY.md](QUALITY.md), [security-model.md](security-model.md), [ARCHITECTURE §9](ARCHITECTURE.md#9-ml-development-lifecycle) |
+| Tooling (`evaluation/`) | `kaggle_run.py` (private kernels, reproducible source archive, receipts), `data_audit.py`, leakage-free `train_ner.py prepare`, `train_transformer.py` (screen, Optuna, seeds, ONNX export variants), `onnx_ner.py` candidate adapter; WNUT-17 registered | `tests/test_ml_pipeline.py` (20 tests), receipts in [quality/ml/](quality/ml/) |
+| Candidate | Multilingual MiniLM rejected on resources; artifacts and receipts kept in persistent storage (`models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367`, `…-latin-cyrillic-154545b4`, `experiments/ml-cycle-20261125`) | [selection.json](quality/ml/selection.json), [load-candidate.json](quality/ml/load-candidate.json) |
+
+Installed-program verification (`QR-09`) does not apply: no product code, model, dependency or UI text changed; version stays 1.2.0.
+
+## 7. Backup
 
 | Field | Value |
 | --- | --- |

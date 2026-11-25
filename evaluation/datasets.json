@@ -1,5 +1,6 @@
 {
-  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. Roles (QR-03): held_out and reported_before are test splits and the only quality evidence; training and development splits train and select the local recognizer (evaluation/train_ner.py) and are never reported as quality. Training samples sharing an 8-word shingle with any test split or repository text are excluded. Auxiliary labels (LOCATION) are used only during training so that the model learns to tell places from names and organizations; the shipped recognizer ignores them.",
+  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. Roles (QR-03): held_out and reported_before are test parts and the only quality evidence; training and development parts train and select local recognizers and are never reported as quality. A corpus without an official split has role split: its near-duplicate groups are assigned to the listed roles by SHA-256 (evaluation/real_data.py partition). contaminated_for lists model digests trained before a split existed; those models are never scored on its test or development parts. Training and development samples sharing an 8-word shingle or a normalized text with any test part or repository text are excluded and counted. Auxiliary labels (LOCATION) are used only during training so that a model learns to tell places from names and organizations; the shipped recognizer ignores them. sample_budget caps every role (training, development, test) at that many samples per experiment: equal quotas per language, then per dataset part, unused quota passed on, samples chosen by the SHA-256 of their normalized text after cleaning (evaluation/real_data.py allocate, budgeted).",
+  "sample_budget": 10000,
   "datasets": [
     {
       "id": "tab-echr-test",
@@ -74,13 +75,13 @@
       "name": "KazNERD, training split",
       "language": "kk",
       "real": true,
-      "provenance": "Kazakh television news transcripts, manually annotated with 25 entity classes (Yeshpanov et al., 2022). Same release as kaznerd-test.",
+      "provenance": "Kazakh television news transcripts, manually annotated with 25 entity classes (Yeshpanov et al., 2022). Same release as kaznerd-test. Since 1.3.0, 15 % of the near-duplicate groups form a fresh held-out part: kaznerd-test was used for decisions in 1.2.0 (reported_before).",
       "licence": "CC BY 4.0",
       "licence_url": "https://github.com/IS2AI/KazNERD/blob/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/LICENSE",
       "url": "https://raw.githubusercontent.com/IS2AI/KazNERD/bd4333d0f5952b9fafb2ef2ac2fefa0ad3c0333f/KazNERD/IOB2_train.txt",
       "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
       "format": "kaznerd",
-      "role": "training",
+      "role": "split",
       "labels": {
         "PERSON": "PERSON",
         "ORGANISATION": "ORGANIZATION"
@@ -88,7 +89,14 @@
       "auxiliary_labels": {
         "GPE": "LOCATION",
         "LOCATION": "LOCATION"
-      }
+      },
+      "split": {
+        "training": 85,
+        "held_out": 15
+      },
+      "contaminated_for": [
+        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+      ]
     },
     {
       "id": "kaznerd-valid",
@@ -156,14 +164,13 @@
       "name": "FactRuEval-2016, devset and testset (all published documents)",
       "language": "ru",
       "real": true,
-      "provenance": "Russian news and analytical articles, manually annotated with spans, objects and coreference by the Dialogue Evaluation organizers (Starostin et al., 2016). Documents are split deterministically: SHA-256 of the text, first 8 hex digits mod 100 < 15 is development, the rest training.",
+      "provenance": "Russian news and analytical articles, manually annotated with spans, objects and coreference by the Dialogue Evaluation organizers (Starostin et al., 2016). No official split: near-duplicate groups are split 70/15/15 by SHA-256 (since 1.3.0; 1.2.0 used an 85/15 text-hash split).",
       "licence": "MIT",
       "licence_url": "https://github.com/dialogue-evaluation/factRuEval-2016/blob/dfe96237fce79fde13b2021d1938587e4ea3042e/LICENSE",
       "url": "https://codeload.github.com/dialogue-evaluation/factRuEval-2016/zip/dfe96237fce79fde13b2021d1938587e4ea3042e",
       "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
       "format": "factrueval",
-      "role": "training",
-      "development_share": 15,
+      "role": "split",
       "labels": {
         "Person": "PERSON",
         "Org": "ORGANIZATION"
@@ -171,7 +178,15 @@
       "auxiliary_labels": {
         "Location": "LOCATION",
         "LocOrg": "LOCATION"
-      }
+      },
+      "split": {
+        "training": 70,
+        "development": 15,
+        "held_out": 15
+      },
+      "contaminated_for": [
+        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+      ]
     },
     {
       "id": "uner-en-ewt-dev",
@@ -198,20 +213,87 @@
       "name": "Broad Twitter Corpus, sections A, B, E, F, G, H (CoNLL)",
       "language": "en",
       "real": true,
-      "provenance": "English tweets stratified by time, place and social use, annotated for persons, organizations and locations by experts (A, B) or crowd workers with expert adjudication (E-H) (Derczynski et al., 2016). Split deterministically by text hash like factrueval-2016.",
+      "provenance": "English tweets stratified by time, place and social use, annotated for persons, organizations and locations by experts (A, B) or crowd workers with expert adjudication (E-H) (Derczynski et al., 2016). No official split: near-duplicate groups are split 70/15/15 by SHA-256 (since 1.3.0; 1.2.0 used an 85/15 text-hash split).",
       "licence": "CC BY 4.0",
       "licence_url": "https://github.com/GateNLP/broad_twitter_corpus/blob/0c45ef7b1924a6b8115bceab388781590b1b553a/LICENSE",
       "url": "https://codeload.github.com/GateNLP/broad_twitter_corpus/zip/0c45ef7b1924a6b8115bceab388781590b1b553a",
       "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
       "format": "conll_archive",
-      "role": "training",
-      "development_share": 15,
+      "role": "split",
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
       },
       "auxiliary_labels": {
         "LOC": "LOCATION"
+      },
+      "split": {
+        "training": 70,
+        "development": 15,
+        "held_out": 15
+      },
+      "contaminated_for": [
+        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+      ]
+    },
+    {
+      "id": "wnut17-test",
+      "name": "WNUT-17 emerging entities, test split",
+      "language": "en",
+      "real": true,
+      "provenance": "English posts from Reddit, Twitter, YouTube and StackExchange on emerging and rare entities, annotated by crowd workers with adjudication by NLP academics (Derczynski et al., 2017). group (bands, teams, parties) is mapped to ORGANIZATION like the other corpora; product and creative-work are not used.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/leondz/emerging_entities_17/blob/e52a2d2a71ac1a051ca2d532eef28653c5c02603/README.md",
+      "url": "https://raw.githubusercontent.com/leondz/emerging_entities_17/e52a2d2a71ac1a051ca2d532eef28653c5c02603/emerging.test.annotated",
+      "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "corporation": "ORGANIZATION",
+        "group": "ORGANIZATION"
+      }
+    },
+    {
+      "id": "wnut17-train",
+      "name": "WNUT-17 emerging entities, training split",
+      "language": "en",
+      "real": true,
+      "provenance": "English posts from Reddit, Twitter, YouTube and StackExchange on emerging and rare entities, annotated by crowd workers with adjudication by NLP academics (Derczynski et al., 2017). group (bands, teams, parties) is mapped to ORGANIZATION like the other corpora; product and creative-work are not used.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/leondz/emerging_entities_17/blob/e52a2d2a71ac1a051ca2d532eef28653c5c02603/README.md",
+      "url": "https://raw.githubusercontent.com/leondz/emerging_entities_17/e52a2d2a71ac1a051ca2d532eef28653c5c02603/wnut17train.conll",
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+      "format": "conll",
+      "role": "training",
+      "labels": {
+        "person": "PERSON",
+        "corporation": "ORGANIZATION",
+        "group": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION"
+      }
+    },
+    {
+      "id": "wnut17-dev",
+      "name": "WNUT-17 emerging entities, development split",
+      "language": "en",
+      "real": true,
+      "provenance": "English posts from Reddit, Twitter, YouTube and StackExchange on emerging and rare entities, annotated by crowd workers with adjudication by NLP academics (Derczynski et al., 2017). group (bands, teams, parties) is mapped to ORGANIZATION like the other corpora; product and creative-work are not used.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://github.com/leondz/emerging_entities_17/blob/e52a2d2a71ac1a051ca2d532eef28653c5c02603/README.md",
+      "url": "https://raw.githubusercontent.com/leondz/emerging_entities_17/e52a2d2a71ac1a051ca2d532eef28653c5c02603/emerging.dev.conll",
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "format": "conll",
+      "role": "development",
+      "labels": {
+        "person": "PERSON",
+        "corporation": "ORGANIZATION",
+        "group": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION"
       }
     }
   ],

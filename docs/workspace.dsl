@@ -13,10 +13,13 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer with no network or user-file access." "Windows AppContainer / Linux Docker"
             localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
-            tools = container "Maintainer Tools" "Test suite, real-data evaluation, recognizer training (evaluation/train_ner.py), load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
+            tools = container "Maintainer Tools" "Test suite, Kaggle job runner (evaluation/kaggle_run.py), packaging of qualified models, load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
         }
 
-        cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
+        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels that run every ML computation: data audit and exploration, preparation and splits, spaCy and transformer training, Optuna tuning, development and test evaluation (evaluation/*.py). Receives only project source and pinned public datasets (SR-16)." "External"
+        datasets = softwareSystem "Public Dataset Sources" "Pinned, licensed, human-annotated corpora of evaluation/datasets.json (GitHub repositories), verified by SHA-256." "External"
+
+        cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, candidate model artifacts, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
 
         user -> window "Reviews, protects, and restores documents" "Desktop UI"
         maintainer -> tools "Runs tests, evaluation, backups" "CLI"
@@ -24,14 +27,20 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         core -> worker "Extracts or writes one document per worker" "Anonymous pipes / stdio"
         core -> localStore "Reads/writes the Vault, history, and DPAPI keys" "Local filesystem"
         tools -> core "Exercises Workspace, detection, and Vault" "Python API"
-        tools -> nerModel "Trains, packages and pins the model from admitted training splits" "spaCy train + SHA-256"
+        tools -> kaggle "Uploads the source archive, starts jobs, downloads aggregate receipts and candidate artifacts" "Kaggle CLI"
+        kaggle -> datasets "Fetches pinned public datasets" "HTTPS + SHA-256"
+        tools -> nerModel "Packages and pins a model qualified under QR-07" "SHA-256"
         registry -> nerModel "Runs the verified model for PERSON in document-part batches" "Presidio NlpArtifacts"
         policy -> registry "Scans each segment; any failure blocks it" "Python"
         anonymizer -> policy "Renders reviewed decisions" "Python"
-        tools -> cloudStorage "Atomically stores datasets, reports, and source archives (opt-in)" "Atomic file I/O + SHA-256"
+        tools -> cloudStorage "Atomically stores datasets, reports, ML cycle receipts, candidate model artifacts, and source archives (opt-in)" "Atomic file I/O + SHA-256"
     }
 
     views {
+        systemLandscape "Landscape" {
+            include *
+            autoLayout
+        }
         systemContext privacyguard "SystemContext" {
             include *
             autoLayout

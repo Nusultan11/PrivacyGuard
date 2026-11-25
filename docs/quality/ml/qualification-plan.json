@@ -1,0 +1,14 @@
+{
+  "fixed": "2026-11-25, before the candidate's first development system measurement and before any test measurement",
+  "candidate": "microsoft/Multilingual-MiniLM-L12-H384 fine-tuned on the 10,000-line training corpus (prepare-receipt.json), Optuna trial 1 parameters (tune.json), seed 0 checkpoint, ONNX int8 (export.json); seeds 1-2 measure variance only",
+  "why_this_base_model": "best screening objective among candidates within the QR-07 size budget; xlm-roberta-base scored higher but its int8 artifact alone exceeds the 250 MB installed-size budget",
+  "development_selection": {
+    "systems": "whole detector, mixed language mode, the same budgeted development samples for rules-only, shipped 1.2.0 and the candidate",
+    "grid": {"threshold": [0.0, 0.5, 0.7, 0.8, 0.9], "scope": ["all", "cyrillic", "kazakh"], "categories": [["PERSON", "ORGANIZATION"], ["PERSON"]]},
+    "scope_rule": "a scope's result on a part outside its languages equals the rules-only result, so scopes are derived from the scope=all runs",
+    "pass": "on every development part read by the scope: overlap precision of each shipped category >= rules-only - 5 points, and overlap F1 and fully protected rate >= shipped - 1 point",
+    "choice": "the passing configuration with the largest mean overlap F1 gain over development parts against shipped; ties: higher threshold, then narrower scope",
+    "none_passes": "the candidate is rejected without a test measurement and 1.2.0 stays"
+  },
+  "test": "one run of the chosen configuration plus rules-only and shipped on every admitted test part (QR-07 criteria 1-5, budget 10,000 samples, quotas independent of the model); no change after the test run"
+}

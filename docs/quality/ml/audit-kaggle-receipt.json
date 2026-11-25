@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-audit",
+  "status": "privacyguard-audit has status \"kernelworkerstatus.complete\"",
+  "job": "audit",
+  "source": {
+    "commit": "7ba9cc5e9f6d5905436cb6f1fec167c0088698c0",
+    "src_modified": true,
+    "source_tree_sha256": "f5c928ccdb364eeeccb5f94f431bd1c9fe5449b1b81f3c597f2b6b6049a79c5f"
+  },
+  "source_archive_sha256": "f994884a77adce19947c7e1d3dc6e7ffb78ed612a299023c5cd13a70b4cd06b8",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 193
+}

@@ -1,0 +1,79 @@
+{
+  "purpose": "QR-07 criterion 4 (resources) for the transformer candidate, measured before any test measurement; synthetic load fixture (time and resources only, never quality evidence)",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpus": 16,
+    "ram_gb": 15.4,
+    "python": "3.12.3"
+  },
+  "method": "evaluation/load_app.py (CSV 28,000 rows x 4 columns, AppContainer worker from a scratch install of 1.2.0); the candidate replaced privacyguard.detection.packaged_model in the measuring process; onnxruntime 1.32.0, tokenizers 0.23.3, 2 intra-op threads",
+  "candidate": {
+    "variant": "int8-embeddings-per-row",
+    "model_sha256": "3e5b43671c7b20bab4a03ff5daccf5766654cd9b9a987a94f5fb6721c6c3d7b4",
+    "threshold": 0.5
+  },
+  "baseline_1_2_0": {
+    "fixture_default": {
+      "analyze_seconds": 31.48,
+      "protect_seconds": 21.22,
+      "restore_seconds": 15.57,
+      "rss_mb": 993
+    },
+    "fixture_kazakh": {
+      "analyze_seconds": 42.76,
+      "protect_seconds": 20.65,
+      "restore_seconds": 15.14,
+      "rss_mb": 1043
+    }
+  },
+  "candidate_runs": [
+    {
+      "scope": "all",
+      "fixture": "default",
+      "model_load_seconds": 1.09,
+      "analyze_seconds": 267.63,
+      "ratio": 8.5,
+      "protect_seconds": 22.33,
+      "restore_seconds": 16.38,
+      "rss_mb": 1461,
+      "restored_equal": true
+    },
+    {
+      "scope": "cyrillic",
+      "fixture": "default",
+      "model_load_seconds": 1.15,
+      "analyze_seconds": 134.52,
+      "ratio": 4.27,
+      "protect_seconds": 22.88,
+      "restore_seconds": 16.33,
+      "rss_mb": 1454,
+      "restored_equal": true
+    },
+    {
+      "scope": "kazakh",
+      "fixture": "kazakh",
+      "model_load_seconds": 1.1,
+      "analyze_seconds": 148.23,
+      "ratio": 3.47,
+      "protect_seconds": 22.79,
+      "restore_seconds": 15.63,
+      "rss_mb": 1460,
+      "restored_equal": true
+    }
+  ],
+  "inference_profile": "4,000 fixture cells: 8.9 s with 2 threads, Python share 0.12 s (tokenization, decoding); the rest is ONNX Runtime compute; 8 threads and batch 256: 7.4 s",
+  "installed_size_mb": {
+    "new_packages": 82.6,
+    "model_int8_embeddings_per_row": 200.3,
+    "model_latin_cyrillic_vocabulary": 149.0,
+    "removed_spacy_model": 9.3,
+    "growth_int8_embeddings_per_row": 273.6,
+    "growth_latin_cyrillic_vocabulary": 222.3
+  },
+  "criteria": {
+    "analysis_time_at_most_2x": "FAIL in every scope (3.5-8.5x)",
+    "model_load_at_most_5s": "PASS (1.1 s)",
+    "rss_growth_at_most_600mb": "PASS (+411 to +468 MB)",
+    "installed_size_growth_at_most_250mb": "FAIL for int8-embeddings-per-row (273.6 MB); PASS with the Latin/Cyrillic vocabulary (222.3 MB, same parity and development results, export-lc/)"
+  }
+}

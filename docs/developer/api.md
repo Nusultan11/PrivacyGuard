@@ -75,12 +75,19 @@ Add a `detection_rules.Rule` (with validator) or Presidio recognizer in `detecti
 
 ### Name/organization model (`detection_ner.py`, D-12)
 
-The model is retrained only from register entries with role `training`/`development` (`QR-03`); the work folder holds dataset text and must be outside the repository:
+Every ML step runs on Kaggle ([`QR-13`](../QUALITY.md#qr-13-ml-computation-and-experiment-records)) through `evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--pip name==version ...] -- COMMAND`. It uploads `src/`, `evaluation/` and `pyproject.toml` with a `SOURCE.json` as a private Kaggle dataset, runs COMMAND in a private kernel (`@OUT` = kernel output, `@IN/JOB` = output of an earlier job), waits, and downloads only aggregate files (`--fetch`, default JSON, logs, charts) plus `kaggle-receipt.json` into `%LOCALAPPDATA%\PrivacyGuard\kaggle\JOB`. `kaggle_run.py JOB --collect` waits for and downloads a job already pushed. Only a job that completed can be a `--source` (Kaggle mounts no failed kernel), so a job ends at its last step that must succeed. Requires the Kaggle CLI with a configured account; prepared corpora and checkpoints stay in the private kernel output.
 
-1. `python evaluation/train_ner.py prepare --work <folder>` — fetches the pinned sets, drops samples that share an 8-word shingle with a test split or repository text, writes `training.spacy`, `development.spacy` and an aggregate `prepare-receipt.json`.
-2. `python evaluation/train_ner.py train --work <folder>` — `spacy train evaluation/ner/config.cfg` (CPU, about 3.5 hours for 20,000 steps on the reference workstation).
-3. Select candidates on development data only: `python evaluation/real_data.py --split development --language-mode mixed --ner <folder>\output\model-best [--ner-scope all|kazakh]`; compare with `--ner none` under the `QR-07` precision limit.
-4. `python evaluation/train_ner.py package --work <folder>` — copies `model-best` to `src/privacyguard/models/ner`, removes machine paths, reduces the string store after proving identical entities, and prints the digest. Put it into `detection_ner.MODEL_SHA256`; then measure the test sets once (`python evaluation/real_data.py`), and prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`.
+| Step | Command (after `kaggle_run.py JOB [options] --`) |
+| --- | --- |
+| Audit and exploration | `python evaluation/data_audit.py --output @OUT/audit` |
+| Corpora (dedup, leakage exclusion, 70/15/15 splits, 10,000-sample budget per role) | `python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache` |
+| Baselines on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner none\|packaged --cache /kaggle/temp/cache --output @OUT/dev.json` |
+| spaCy candidate (CPU) | `python evaluation/train_ner.py train --work @OUT --data @IN/<job>/corpus` |
+| Transformer screen, Optuna, seeds, export (`--gpu`) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; `export --quantization fp32 int8 ...` measures each variant (size, parity, development metrics) |
+| Candidate on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner <model dir> [--ner-scope all\|cyrillic\|kazakh] [--ner-labels JSON] [--ner-threshold T]` |
+| Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --output @OUT/test.json` |
+
+`train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle).
 
 `Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests; the application always uses the packaged model. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
 

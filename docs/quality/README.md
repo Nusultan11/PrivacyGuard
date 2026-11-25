@@ -6,16 +6,17 @@ Raw results (machine-readable, aggregate counts only):
 - 1.2.0 test sets: [real-data-1.2.0.json](real-data-1.2.0.json) (each set in its own language mode), [real-data-1.2.0-mixed.json](real-data-1.2.0-mixed.json) (mixed mode, as the application runs); 1.1.1 rules on the same samples: [real-data-1.2.0-baseline-rules.json](real-data-1.2.0-baseline-rules.json), [real-data-1.2.0-baseline-rules-mixed.json](real-data-1.2.0-baseline-rules-mixed.json); paired bootstrap: [real-data-1.2.0-bootstrap.json](real-data-1.2.0-bootstrap.json).
 - Rejected configurations on test sets: [real-data-1.2.0-person-org.json](real-data-1.2.0-person-org.json), [real-data-1.2.0-person-org-mixed.json](real-data-1.2.0-person-org-mixed.json) (model also for organizations), [real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json) (model on all text, names and organizations).
 - Model training and selection on development data: [ner-selection-1.2.0.json](ner-selection-1.2.0.json).
+- ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json).
 - Earlier versions (rules only): [real-data.json](real-data.json); load: [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json), [app-large-csv-1.2.0.json](app-large-csv-1.2.0.json).
 
 ## 1. Summary
 
 | Area | Status |
 | --- | --- |
-| `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)). In-domain: KazNERD test shares its source with the training split |
+| `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)). In-domain: KazNERD test shares its source with the training split |
 | `ORGANIZATION` in Kazakh text | Unchanged (rules: F1 13.3 %). The model's organization part reached F1 81.1 % but lowered precision by 5.9 points and was rejected (`QR-07` `FAIL`) |
 | `PERSON`, `ORGANIZATION` in Russian and English text (UNER PUD, UNER EWT, TAB) | Unchanged from 1.1.1 (rules only): recall 0–9.6 %. The model fails `QR-07` there and does not run on such text |
-| Name model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-or-training)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
+| Name model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
 | Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`), `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset. Rule findings are byte-identical to 1.1.1 (section 2) |
 | External profile threshold ([`QR-06`](../QUALITY.md#qr-06-external-profile-qualification)) | `NOT_EVALUATED`; the cloud profile stays `BLOCK` |
 
@@ -83,12 +84,13 @@ Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 9
 | --- | --- | --- |
 | Third-party ru/multilingual spaCy, Natasha/Slovnet, WikiNER-based models | Trained on automatically labeled data | Rejected without measurement (`QR-02`) |
 | `en_core_web_sm` 3.8.0 through Presidio `SpacyNlpEngine` (ROADMAP control experiment) | English F1 rises (TAB `PERSON` 16.9 → 79.5 %), precision falls 10–32 points (UNER EWT `PERSON` 90 → 69 %, `ORGANIZATION` 69 → 39 %); unusable on kk/ru (KazNERD `PERSON` precision 11 %) | Rejected: fails `QR-07`; OntoNotes is not an admitted, leakage-checkable split |
-| Transformer models (XLM-R, BERT) | Not tried | Rejected in advance: PyTorch would add several hundred MB and roughly triple the installed size; no admitted kk/ru training data beyond what the spaCy model uses |
+| Transformer models through PyTorch | Not tried in 1.2.0 | PyTorch would roughly triple the installed size; replaced by the ONNX route below |
 | Own spaCy model v1 (`PERSON`, `ORGANIZATION` only) | Places tagged as names (Russian city and country names) | Replaced by v2 |
 | Own model v2 (adds `LOCATION` as a contrast class and the Broad Twitter Corpus), all text | Large gains, but precision falls more than 5 points on FactRuEval (−13.5 / −20.3), UNER EWT (−25.4 / −19.0) and BTC (−15.9 / −37.8) | Rejected (`QR-07`) |
 | Model v2 with an uppercase filter, or beam probabilities | Filter: no gain; beam parses of a greedily trained model are not calibrated | Rejected |
 | Model v2, Kazakh text only, names and organizations | Development: `PERSON` −3.9, `ORGANIZATION` +11.6 points. Test: `ORGANIZATION` F1 13.3 → 81.1 %, but precision 89.5 → 83.5 % (−5.9 points) | Selected on development data; organization part rejected by the test gate (`QR-07` `FAIL`) |
 | **Model v2, Kazakh text only, names** | Test: `PERSON` −4.3 points, F1 +60.9 points; every other set unchanged | **Shipped** |
+| Multilingual-MiniLM-L12 fine-tuned, ONNX int8 (after 1.2.0, §5.1) | Development: Kazakh names and organizations pass (mean F1 +5.5 points); English and Russian organizations fail the precision gate; analysis 3.5–8.5× slower than 1.2.0 | Rejected on resources (`QR-07` criterion 4) before any test measurement |
 
 **Scope.** Kazakh text is recognised by its specific letters (`ә ғ қ ң ө ұ ү һ і`); Russian and English text do not contain them. English court judgments (TAB) also passed on development data, but they cannot be told apart from other English text, where the model fails. On all text the model would raise TAB `PERSON` F1 to 92.3 % and UNER PUD `PERSON` to 60.5 %, but precision falls by 7.1 (TAB), 17.7 (UNER EWT) and 31.1 points (UNER PUD) ([real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json), measured after the configuration was fixed).
 
@@ -98,6 +100,20 @@ Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 9
 - Remaining KazNERD `PERSON` false positives are mostly places and objects named after people (districts, buildings, events) — ambiguous by nature.
 - A segment without a Kazakh letter (for example a table cell «Нурлан Абенов», or a Russian paragraph in a Kazakh document) gets rules only.
 - Russian: the only admitted human-annotated training corpus found is FactRuEval-2016 (1,735 names); NEREL, Collection3 and BSNLP have no usable licence. English: the admitted training data does not cover web text well enough.
+
+### 5.1 Transformer candidate (ML cycle after 1.2.0)
+
+Run entirely on Kaggle (`QR-13`) with at most 10,000 samples per role, split evenly by language (`QR-03`). Learning corpora: 9,999 training lines (kk 4,450, ru 1,100, en 4,449) and 10,000 development lines after leakage exclusion; the audit found no misaligned or out-of-bounds spans, and 489 KazNERD and 3,713 TAB learning lines equal to test text, which `prepare` excludes.
+
+| Step | Result |
+| --- | --- |
+| Screening, one fixed recipe (development objective: macro F1 over dataset × category) | XLM-R base 0.810 (int8 alone exceeds the 250 MB budget), **MiniLM-L12 0.776**, DistilBERT 0.751 |
+| Optuna (TPE, median pruning, 16 trials) | 0.789 (default recipe 0.776); three seeds 0.780–0.789 |
+| Export | fp32 ONNX 487 MB, parity 100 %; dynamic int8 135 MB, parity 94.0–95.6 % (fails criterion 5); int8 embeddings with one scale per row, 200 MB, parity 99.8 % on all 10,000 development lines; the same with a Latin/Cyrillic vocabulary (147,272 of 250,002 pieces; Kazakh, Russian and English segment unchanged), 149 MB, same parity and development results ([export-lc](ml/export-lc/)) |
+| Development system, rule fixed beforehand ([plan](ml/qualification-plan.json)) | Passes only for Kazakh text (names and organizations: KazNERD `ORGANIZATION` F1 12.3 → 77.7 %) and for Cyrillic names; English web text and Russian organizations lose more than 5 points of precision against rules |
+| Resources ([load](ml/load-candidate.json)) | Analysis of the load fixture 148.2 s vs 42.8 s (Kazakh scope, 3.5×), 134.5 s vs 31.5 s (Cyrillic, 4.3×), 267.6 s (all text, 8.5×); limit 2×. Inference is ONNX Runtime compute (Python 0.12 of 8.9 s per 4,000 cells). Installed size +274 MB, or +222 MB with the reduced vocabulary (limit 250 MB); the vocabulary does not change analysis time |
+
+**Decision:** rejected before any test measurement; 1.2.0 stays and the test parts remain unseen by this candidate. The model would close most of the measured gap for Kazakh organizations and Cyrillic names, but a compact multilingual transformer costs 3.5–8.5× the analysis time on large tables. Next options are in [ROADMAP](../ROADMAP.md) item 2.
 
 ## 6. Not evaluated
 
