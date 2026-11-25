@@ -4,16 +4,16 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 
 | Field | Value |
 | --- | --- |
-| Version | 1.2.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
+| Version | 1.2.1 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-25 — ROADMAP 2a: inference optimization of the MiniLM candidate without retraining; `QR-07` criterion 4 `PASS` in the Kazakh scope (1.88×), next 2c (§2, §6; no product change). Previous: ML architecture: capability map and decision D-14, statistical-recognizer contract `SR-17`, task T1, data strategy, proportional lifecycle, ROADMAP item 2 steps and hypotheses (§6; no product change). Previous: agent instructions and specifications aligned with the current architecture; ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (§6); local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
-| Policy version | detection `detection.v6` (adds the name model; rule findings byte-identical to `detection.v5`) |
+| Last recorded cycle | 2026-11-26 — 1.2.1 and ROADMAP item 2 closed: the MiniLM candidate fails mixed-length prose (7.2×, 2c); encoders cut to 3 and 2 layers (2b): the 2-layer organization recognizer beside the spaCy name model passed development and resources but failed the test precision criterion on KazNERD (−14.3 points), so detection stays as in 1.2.0; no admissible Russian, English web-text or Kazakh business data (2d, 2e); AppContainer worker starts serialized (two jobs at once no longer fail), shortcut launch and the Edge window verified (§1–§6). Previous: ROADMAP 2a (inference optimization, 1.88× on the CSV fixture); ML architecture: capability map and decision D-14, statistical-recognizer contract `SR-17`, task T1, data strategy, proportional lifecycle, ROADMAP item 2 steps and hypotheses (§6; no product change). Previous: agent instructions and specifications aligned with the current architecture; ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (§6); local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
+| Policy version | detection `detection.v6` (unchanged in 1.2.1; adds the name model; rule findings byte-identical to `detection.v5`) |
 | Name model | `privacyguard/models/ner`, 9.3 MB, SHA-256 `1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07` (D-12); `PERSON` only, Kazakh text only |
-| Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.4 MB installed |
+| Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.5 MiB installed (unchanged since 1.2.0) |
 
 ## 1. Functions and verification status
 
-"Installed program" means version 1.2.0 installed by `installer/install.ps1` with shortcuts into a test folder (fresh install 41 s, then three upgrade installs over it, 48–58 s), exercised in the application window (Chromium via Playwright, loopback) on 2026-11-24, then removed by `uninstall.ps1`. "Installed runtime" means `tests/test_product.py` with `PRIVACYGUARD_RUNTIME` pointing to that installation (40/40 passed). Functions not touched by 1.2.0 keep the 1.1.1 evidence named in the table.
+"Installed program" means version 1.2.1 installed by `installer/install.ps1` with shortcuts into a test folder as an upgrade over a fresh 1.2.0 install (44.8 s, then 44.6 s), started by its desktop shortcut and exercised in the application window in Microsoft Edge 158 (Playwright `msedge`, loopback) on 2026-11-25, then removed by `uninstall.ps1`; 1.2.0 was checked the same way the same day. "Installed runtime" means `tests/test_product.py` with `PRIVACYGUARD_RUNTIME` pointing to a fresh 1.2.1 installation (41/41 passed in the full suite). Functions not touched since keep the 1.2.0 (2026-11-24) or 1.1.1 evidence named in the table.
 
 | Function | Status | Evidence |
 | --- | --- | --- |
@@ -21,8 +21,9 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | Missing, altered or extra model file stops analysis with a plain message; reinstall repairs it | `VERIFIED` | Installed program: extra file in the model folder → self-check «ПРОБЛЕМА … NER_MODEL_UNAVAILABLE», window «Не работает поиск имён … Запустите установщик PrivacyGuard ещё раз»; installer run again → self-check passes; `test_altered_model_is_refused_and_blocks_analysis`, `test_missing_model_never_downloads` |
 | Model inference failure or missing artifacts block the segment (`SR-12`) | `VERIFIED` (E2) | `test_inference_failure_blocks_the_segment`, `test_missing_artifacts_are_not_a_clean_scan` |
 | Column suggestion covers a whole cell also when the model found only part of it; confirmed suggestion replaces the partial finding; result counts only values the person kept | `VERIFIED` | Installed program (CSV «ФИО»: «Клиент7 Сейітова» marked «по столбцу», written as «[ИМЯ-1]», no «оставлено открытым» line); `test_column_suggestion_covers_a_cell_the_detector_found_only_in_part`, `test_result_counts_only_what_the_person_kept` |
-| Install without admin rights, upgrade, self-check | `VERIFIED` | Fresh install 41 s, 314.4 MB; upgrade installs 48–58 s; self-check 5/5 ready, including the name model |
-| Shortcuts (desktop, Start menu), «Apps & features» entry, uninstall | `VERIFIED` | Both `.lnk` files point to `runtime\pythonw.exe -I -m privacyguard.app`; HKCU uninstall entry `DisplayVersion 1.2.0`; `uninstall.ps1 -KeepData` removed shortcuts, entry and program folder |
+| Install without admin rights, upgrade, self-check | `VERIFIED` | 1.2.1: fresh install 44.6 s, 314.5 MiB; upgrade over 1.2.0 44.6 s, «Apps & features» entry `DisplayVersion 1.2.1`; `privacyguard-doctor` and the window self-check 5/5 ready, including the name model |
+| Two jobs at once (the window runs two job threads) | `VERIFIED` | Installed program: six analyses started together through the window API in Edge all completed; `test_appcontainer_workers_started_at_once_all_succeed` (fails 3 of 3 on 1.2.0, where 26 of 40 simultaneous worker starts failed `SANDBOX_UNAVAILABLE`); [receipt](quality/app-1.2.1.json) |
+| Shortcuts (desktop, Start menu), «Apps & features» entry, uninstall | `VERIFIED` | Both `.lnk` files point to `runtime\pythonw.exe -I -m privacyguard.app`; HKCU uninstall entry `DisplayVersion 1.2.1`; `uninstall.ps1 -KeepData` removed shortcuts, entry and program folder (1.2.0 and 1.2.1) |
 | Intake: file choice, pasted text | `VERIFIED` | Installed program (CSV file, pasted text); drag-and-drop and DOCX/XLSX/PDF intake unchanged since 1.1.0 and covered by the installed runtime |
 | Images and scans (PNG, JPG, TIFF…) refused with a plain explanation | `VERIFIED` | 1.1.1 installed program (PNG); `test_rejected_inputs_have_plain_codes` |
 | Review: highlights, keyboard navigation, keep by click or list, locked categories | `VERIFIED` | Installed program (highlights, keep by list); 1.1.1 installed program; `test_preview_pages_cover_every_element_once`, `test_review_keep_add_and_locked` |
@@ -44,8 +45,8 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | Docker document worker (`--network none`) | `VERIFIED` | Image `sha256:f1b2e844…` from `containers/parser.Dockerfile`; Docker-backed document and Vault tests passed in the full suite |
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
 | Persistent storage for maintainer tools (datasets, reports, source backups) | `VERIFIED` (development tool) | `tests/test_storage.py`; not used by the application (`SR-15`) |
-| Shortcut launch of the window | `NOT_VERIFIED` | The window was opened with `--no-window` and Playwright; shortcut targets and arguments were checked, not double-clicked |
-| Window in Microsoft Edge for 1.2.0 | `NOT_VERIFIED` | Checked in Playwright Chromium; Edge (Chromium) was used for 1.1.1 |
+| Shortcut launch of the window | `VERIFIED` | 1.2.0 and 1.2.1: the desktop shortcut opened by the Windows shell (`Invoke-Item`, the action of a double click) started `pythonw.exe` and an Edge app window titled «PrivacyGuard» (`msedge --app=http://127.0.0.1:<port>/#…`, own profile `%LOCALAPPDATA%\PrivacyGuard\window`). The window content was not seen on screen (screen access to Edge was declined); it was exercised through Playwright Edge below |
+| Window in Microsoft Edge | `VERIFIED` | 1.2.0 and 1.2.1 in Microsoft Edge 158 (Playwright `msedge`): pasted Kazakh text analysed (names «вероятно», phone «точно»), protected and verified, labeled text restored after the confirmation (2 values, unknown label left as is), self-check 5/5, console 0 errors and 0 warnings |
 
 ## 2. Measurements
 
@@ -57,12 +58,19 @@ Details and raw JSON: [quality/README.md](quality/README.md).
 - Rule findings byte-identical to 1.1.1 (`detection_snapshot.py --rules-only`, 19,932 scans).
 - ML cycle 2026-11-25 (development parts only, 10,000 samples per role; [quality §5.1](quality/README.md#51-transformer-candidate-ml-cycle-after-120)): fine-tuned multilingual MiniLM, ONNX with int8 embeddings (149 MB with a Latin/Cyrillic vocabulary, parity 99.8 %, installed size +222 MB), passed the development gates for Kazakh names and organizations (KazNERD `ORGANIZATION` F1 12.3 → 77.7 %) and for Cyrillic names, failed precision on English web text and Russian organizations, and analysed the load fixture 3.5–8.5× slower than 1.2.0 (limit 2×): `QR-07` `FAIL` (criterion 4), rejected before any test measurement.
 - ROADMAP 2a, 2026-11-25 ([quality §5.2](quality/README.md#52-inference-optimization-of-the-same-candidate-roadmap-2a)): the same MiniLM candidate (Latin/Cyrillic artifact `154545b4`, file unchanged) with background inference beside the rule scan, 4 threads, no spinning — Kazakh load fixture 86.9 s vs 46.3 s for 1.2.0 (1.88×, limit 2×; median of three, AppContainer, same session; the unchanged adapter took 114.7 s), fixture without Kazakh letters 33.4 vs 33.9 s, model load 0.82 s, RSS +251 MB, installed size +222 MB: criterion 4 `PASS`; process CPU time 3.9× of 1.2.0. Identical mentions and confidence on all 10,000 development lines for every thread count and for the background route (Kaggle `parity-2a`). Operator fusion rejected (attention not fused, confidence changed, no gain). Model compute is 75 % dense matrix multiplication at the host's fp32 ceiling; no exact change reduces it further.
+- ROADMAP 2c, 2026-11-25 ([quality §5.3](quality/README.md#53-the-same-candidate-in-the-product-on-prose-roadmap-2c)): the MiniLM candidate inside the application analysed a mixed-length prose fixture (1,000 paragraphs, 686,000 characters) in 70.5 s vs 9.86 s for 1.2.0 (7.2×, limit 2×; RSS +449 MB): criterion 4 `FAIL`, rejected before any test measurement. Padding-bounded batches (kept in `evaluation/onnx_ner.py`) removed a measured 1.8× padding cost; the remaining cost is compute (about 2,600 tokens/s on the host).
+- ROADMAP 2b, 2026-11-26 ([quality §5.4](quality/README.md#54-shallower-encoder-roadmap-2b)): the same encoder cut to 3 and 2 layers, each with Optuna, three seeds, export (parity 99.4 / 99.3 %) and route parity (identical on all 10,000 development lines). 3 layers: Kazakh names below 1.2.0 on development; its organizations beside the spaCy name model 2.18× on prose. 2 layers, organizations beside spaCy, threshold 0.7: development and criterion 4 `PASS` (prose 1.70×, two documents at once 1.81×, RSS ≤ +390 MB, load 0.75 s, about +140 MB installed); single test run (commit `9c7b738`): KazNERD test `ORGANIZATION` F1 11.9 → 63.5 % (paired bootstrap +43.0 to +59.7 points), fully hidden 7.1 → 42.6 %, but precision 75.7 % vs 90.0 % for rules (−14.3 points; limit −5): `QR-07` criterion 2 `FAIL`, rejected; every other part and `PERSON` unchanged.
+- ROADMAP 2d and 2e, 2026-11-25 ([quality §5.5](quality/README.md#55-data-search-for-russian-english-web-text-and-kazakh-documents-roadmap-2d-2e)): no Russian, English web-text or Kazakh business corpus could be admitted; each exclusion is in the register.
+- Version 1.2.1 against 1.2.0 on one host ([receipt](quality/app-1.2.1.json)): CSV analysis 33.61 → 33.74 s, protection and restoration unchanged; four workers started at the same moment failed 26 of 40 times before the start lock and 0 of 40 after.
 - Application load (CSV, 112,004 cells, AppContainer, 1.2.0 vs. 1.1.1 on one host): surnames without Kazakh letters — analysis 33.0–33.4 → 34.0–34.5 s; Kazakh surnames (model on 28,000 cells) — analysis 32.8–32.9 → 46.0–46.1 s, RSS 983 → 1,044 MB; protection and restoration unchanged; restored files byte-equal ([receipt](quality/app-large-csv-1.2.0.json)). Batched inference removed a measured hotspot (105.7–131.3 s before). Model load 0.12 s, +12 MB.
 
 ## 3. Test status
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:d6607f2a…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.1 installed into a scratch folder) | 2026-11-26 (1.2.1, ROADMAP item 2; final tree) | **333 passed, 0 failed, 0 skipped** (4 new tests: concurrent worker starts, inference batches, fail-closed loading of a transformer candidate, paired bootstrap); the same suite passed 332/332 before the evaluation tooling was finished |
+| Source tree, no worker (preflight of this cycle, on a clean worktree of `089df64`) | 2026-11-25 | 316 passed, 13 skipped (need `PRIVACYGUARD_TEST_IMAGE` or `PRIVACYGUARD_RUNTIME`) |
+| C4 model `docs/workspace.dsl` | 2026-11-25 (1.2.1) | Not re-validated: the file is unchanged (no component added; the worker start lock is internal to the document worker) and the Structurizr MCP server did not start (`ECONNREFUSED`) |
 | Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:4943b6d7…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ROADMAP 2a) | **329 passed, 0 failed, 0 skipped** (3 new tests of the background prefetch) |
 | Source tree, no worker (preflight of ROADMAP 2a; run after the edits, preflight run skipped before them) | 2026-11-25 | 316 passed, 13 skipped (need `PRIVACYGUARD_TEST_IMAGE` or `PRIVACYGUARD_RUNTIME`) |
 | Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:36180788…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ML architecture) | **326 passed, 0 failed, 0 skipped** (first run: 1 failure, `test_skills_follow_the_agent_skills_format` — the edited `ml-modeling` skill exceeded 400 words; shortened) |
@@ -79,7 +87,7 @@ Details and raw JSON: [quality/README.md](quality/README.md).
 ## 4. Known limitations and open problems
 
 Disclosed in [README](../README.md#limitations), [user guide](user/guide.md) and the window help:
-- Names in Russian and English text and organization names in all languages are mostly missed (rules only; → ROADMAP #2). The name model works only on text with Kazakh letters; a name alone in Russian letters (for example a table cell) gets rules only.
+- Names in Russian and English text and organization names in all languages are mostly missed (rules only; no candidate met `QR-07`, reopening conditions in ROADMAP hypothesis H7). The name model works only on text with Kazakh letters; a name alone in Russian letters (for example a table cell) gets rules only.
 - Kazakh name quality is measured on television news from the same collection as the training data; on contracts, letters and forms it is not measured.
 - Formal identifiers, phones, e-mail, addresses, commercial terms are `NOT_EVALUATED` on real data (→ ROADMAP #3; external/cloud profile remains `BLOCK` under `SR-09` and `QR-06`).
 - Image files are refused; images, scans, Excel formulas, embedded objects, and special PDF elements inside documents are not read (verified TXT export only; formulas, PDF elements, PPTX → ROADMAP #4; OCR is hypothesis H4, not scheduled).
@@ -89,11 +97,17 @@ Disclosed in [README](../README.md#limitations), [user guide](user/guide.md) and
 Engineering limitations (not user-visible):
 - Kazakh text is analysed about 10× slower than other text (about 23 thousand characters per second per thread); a 250,000-character Kazakh paragraph takes about 10 s.
 - The shipped model was trained on 306 short KazNERD sentences that also occur in the KazNERD test split; they are excluded from scoring. `train_ner.py prepare` now drops normalized duplicates of test text, so a new model cannot repeat this.
-- A compact transformer would close most of the measured name and organization gap in Kazakh text; after ROADMAP 2a its Kazakh scope costs 1.88× the analysis time and 3.9× the CPU time of 1.2.0 on the large-table fixture, within the 2× limit by a narrow margin; its time on mixed-length prose is `NOT_EVALUATED` (→ ROADMAP 2c).
+- Transformer recognizers close most of the organization gap in Kazakh text (test F1 63.5 % for a 2-layer encoder against 11.9 % today) but no candidate met `QR-07`: a 12-layer encoder costs 7.2× on prose, a 3-layer one 2.18× beside the name model, and the 2-layer one lowered organization precision by 14.3 points against rules whose precision rests on about ten findings. Reopening needs new admissible data or a maintainer decision on the criteria (ROADMAP hypothesis H7).
 - Presidio Analyzer imports spaCy at module load; the runtime carries spaCy, thinc and numpy, which the name model now uses.
 - `IbanRecognizer`'s country-format check keeps Presidio's internal 60 s timeout on one candidate of at most 34 characters; the scan of the text itself is bounded by the 2 s fail-closed pass.
 
-## 5. Changes in 1.2.0
+## 5. Changes in 1.2.1 and 1.2.0
+
+| Version | Area | Change | Evidence |
+| --- | --- | --- | --- |
+| 1.2.1 | Document worker (`SR-02`) | AppContainer workers start one at a time (profile and suspended-process creation under one lock); two jobs started together no longer fail with «Защищённая среда обработки недоступна». Detection, UI and dependencies unchanged | `test_appcontainer_workers_started_at_once_all_succeed`; installed program; [receipt](quality/app-1.2.1.json) |
+
+Changes in 1.2.0:
 
 | Area | Change | Evidence |
 | --- | --- | --- |
@@ -103,7 +117,7 @@ Engineering limitations (not user-visible):
 | UI and docs | Help, README and guides state where the model works and what is still missed; plain message for an unusable model | Installed program |
 | C4 model | Detection components added; dead external theme removed | §3 |
 
-## 6. Cycles after 1.2.0 (no product change)
+## 6. Cycles after 1.2.0
 
 | Area | Change | Evidence |
 | --- | --- | --- |
@@ -114,7 +128,9 @@ Engineering limitations (not user-visible):
 | Candidate | Multilingual MiniLM rejected on resources; artifacts and receipts kept in persistent storage (`models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367`, `…-latin-cyrillic-154545b4`, `experiments/ml-cycle-20261125`) | [selection.json](quality/ml/selection.json), [load-candidate.json](quality/ml/load-candidate.json) |
 | Candidate inference (ROADMAP 2a) | `evaluation/onnx_ner.py`: background prefetch (16 texts per step, fallback to a single prediction that still raises), 4 threads, no spinning; `load_app.py --candidate/--sync/--threads` and process CPU time; `train_transformer.py parity [--fuse]` | [load-candidate-2a.json](quality/ml/load-candidate-2a.json), [parity-2a/](quality/ml/parity-2a/), `tests/test_ml_pipeline.py` (23 tests); receipts also in persistent storage `experiments/ml-2a-20261125` |
 
-Installed-program verification (`QR-09`) does not apply to these cycles: no product code, model, dependency or UI text changed; version stays 1.2.0.
+| ROADMAP item 2 closed (2c, 2b, 2d, 2e; [quality §5.3–5.5](quality/README.md#53-the-same-candidate-in-the-product-on-prose-roadmap-2c)) | Candidates rejected on resources (12 layers, prose 7.2×; 3 layers beside spaCy, prose 2.18×) and on test precision (2 layers beside spaCy); plan fixed before measurement with one disclosed amendment before testing ([plan-2b.json](quality/ml/plan-2b.json)); register exclusions for Russian, English web text and Kazakh business data. Tooling: `train_transformer.py` `model@K` layer cut, padding-bounded batches in `evaluation/onnx_ner.py` with fail-closed loading, `load_app.py --prose/--jobs/--threshold`, `real_data.py --per-sample`, `evaluation/paired_bootstrap.py` | Receipts in [quality/ml/2b/](quality/ml/2b/), [load-2c.json](quality/ml/load-2c.json); persistent storage `experiments/ml-2b-20261126`, `models/checkpoints/…-4666cada`, `…-7696db1d`; `tests/test_ml_pipeline.py` (26 tests) |
+
+Installed-program verification (`QR-09`) does not apply to the cycles without a product change (the ML architecture, 2a and the ML part of item 2: no product code, model, dependency or UI text changed); version 1.2.1 was verified as an installed program (§1).
 
 ## 7. Backup
 

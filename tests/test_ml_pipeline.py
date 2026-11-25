@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kaggle_run  # noqa: E402
-from privacyguard import detection_ner as onnx_ner  # noqa: E402
+import onnx_ner  # noqa: E402
 import real_data  # noqa: E402
 import train_ner  # noqa: E402
 
@@ -280,7 +280,7 @@ def test_inference_batches_bound_padding_and_size():
 
 def test_transformer_model_fails_closed_before_reading_an_unverified_directory(tmp_path):
     from privacyguard.detection_ner import NerModelError, model_digest
-    from privacyguard.detection_ner import OnnxNerModel
+    from onnx_ner import OnnxNerModel
 
     labels = {"PERSON": "PERSON"}
     with pytest.raises(NerModelError, match="NER_MODEL_MISSING"):

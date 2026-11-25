@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "c566c215b507cf6c688aba77e998b8881b634d50c0d407afc08061869e3377fc",
+  "command": [
+    "bash",
+    "-c",
+    "set -e; for N in none packaged; do python evaluation/real_data.py --language-mode mixed --ner $N --per-sample --cache /kaggle/temp/cache --output @OUT/test/test-$N.json; done; python evaluation/real_data.py --language-mode mixed --ner packaged --ner-add @IN/train-2b-k2/export/int8-embeddings-per-row-latin-cyrillic --ner-add-labels '{\"ORGANIZATION\": \"ORGANIZATION\"}' --ner-add-scope kazakh --ner-add-threshold 0.7 --per-sample --cache /kaggle/temp/cache --output @OUT/test/test-candidate.json; python evaluation/paired_bootstrap.py @OUT/test/test-packaged.json @OUT/test/test-candidate.json --output @OUT/test/bootstrap-candidate-vs-shipped.json; python evaluation/paired_bootstrap.py @OUT/test/test-none.json @OUT/test/test-candidate.json --output @OUT/test/bootstrap-candidate-vs-rules.json"
+  ],
+  "seconds": 222.2,
+  "exit_code": 0
+}

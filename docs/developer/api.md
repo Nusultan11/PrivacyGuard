@@ -83,14 +83,14 @@ Every ML step runs on Kaggle ([`QR-13`](../QUALITY.md#qr-13-ml-computation-and-e
 | Corpora (dedup, leakage exclusion, 70/15/15 splits, 10,000-sample budget per role) | `python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache` |
 | Baselines on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner none\|packaged --cache /kaggle/temp/cache --output @OUT/dev.json` |
 | spaCy candidate (CPU) | `python evaluation/train_ner.py train --work @OUT --data @IN/<job>/corpus` |
-| Transformer screen, Optuna, seeds, export (`--gpu`) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; `export --quantization fp32 int8 ...` measures each variant (size, parity, development metrics) |
+| Transformer screen, Optuna, seeds, export (`--gpu`; export needs `--pip onnx==1.23.2 onnxruntime==1.32.0` on the GPU image) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; a model id `org/name@K` keeps only the first K pretrained layers; `export --quantization fp32 int8 ...` measures each variant (size, parity, development metrics) |
 | Candidate on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner <model dir> [--ner-scope all\|cyrillic\|kazakh] [--ner-labels JSON] [--ner-threshold T]` |
 | Inference-route parity of exported artifacts (thread counts, background prefetch; `--fuse` adds operator-fused copies) | `python evaluation/train_transformer.py parity --data @IN/<job>/corpus --out @OUT/parity --checkpoint-dirs <onnx dir> ...` |
-| Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --output @OUT/test.json` |
+| Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --per-sample --output @OUT/test.json` for each system, then `python evaluation/paired_bootstrap.py <base>.json <candidate>.json --output @OUT/bootstrap.json` (per-sample counts only, no text; commit the reports without `per_sample`) |
 
 `train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle).
 
-Load of a candidate on the workstation (`QR-07` criterion 4, `QR-10`): `evaluation/load_app.py --kazakh --candidate <onnx dir> [--threads N] [--sync]` replaces the packaged model in the measuring process only; median of three runs interleaved with the same command without `--candidate`.
+Load of a candidate on the workstation (`QR-07` criterion 4, `QR-10`): `evaluation/load_app.py [--kazakh | --prose] [--jobs 2] --candidate <onnx dir> [--threshold T] [--threads N] [--sync]` replaces the packaged model in the measuring process only; median of three runs interleaved with the same command without `--candidate`. Criterion 4 applies to every fixture: the CSV with and without Kazakh surnames, mixed-length prose (`--prose --rows 1000`) and two documents at once (`--jobs 2`).
 
 `Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests; the application always uses the packaged model. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
 
@@ -109,7 +109,7 @@ Installed window check (`QR-09`): start `<test>\PrivacyGuard\runtime\python.exe 
 
 Regression and load tools (synthetic inputs, never quality evidence):
 - `evaluation/detection_snapshot.py [--rules-only] <out.json>` — detector output snapshot; a refactor must give a byte-identical file against the previous commit (instructions in the script). `--rules-only` proves unchanged rules when the model changes.
-- `evaluation/load_app.py [--rows N] [--kazakh]` — analyze, preview, protect, restore timings and RSS on a generated CSV in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
+- `evaluation/load_app.py [--rows N] [--kazakh | --prose] [--jobs N]` — analyze, preview, protect, restore timings and RSS on a generated CSV (or mixed-length multilingual TXT; N documents at once) in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
 
 ## 7. Persistent storage and source backup
 

@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-test-2b",
+  "status": "privacyguard-test-2b has status \"kernelworkerstatus.complete\"",
+  "job": "test-2b",
+  "source": {
+    "commit": "9c7b738bf57bba84d2b54972a2fd00d2b20e6aa5",
+    "src_modified": false,
+    "source_tree_sha256": "43d4b169455a9cb8faea50ada77dfad9e35c88cad427589e0aca0264276c4b3a"
+  },
+  "source_archive_sha256": "c566c215b507cf6c688aba77e998b8881b634d50c0d407afc08061869e3377fc",
+  "gpu": false,
+  "sources": [
+    "train-2b-k2"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 318
+}

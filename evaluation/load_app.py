@@ -11,7 +11,7 @@ letter, so the name model reads every name cell. `--prose` writes a TXT of mixed
 (1-20 sentences, Kazakh, Russian, English and mixed, every tenth paragraph repeated), so the model
 reads long and short segments together. `--jobs N` analyzes N copies at once, as the window's two
 job threads do. `--candidate DIR` replaces the packaged name model by an ONNX model directory
-(`detection_ner.OnnxNerModel`) for this process only (QR-07 criterion 4); `--sync` turns its
+(`evaluation/onnx_ner.py`) for this process only (QR-07 criterion 4); `--sync` turns its
 background prefetch off.
 """
 
@@ -112,23 +112,21 @@ def main() -> int:
     parser.add_argument("--threads", type=int, default=None, help="candidate intra-op threads")
     parser.add_argument("--sync", action="store_true", help="candidate without background prefetch")
     parser.add_argument("--threshold", type=float, default=None, help="candidate confidence threshold")
-    parser.add_argument("--beside", action="store_true", help="keep the packaged model and add the candidate beside it")
     args = parser.parse_args()
 
     from privacyguard import detection, detection_ner
     from privacyguard.app.launch import find_sandbox
     from privacyguard.protection import Workspace
 
-    # A baseline from an earlier commit may have no transformer class.
-    OnnxNerModel = getattr(detection_ner, "OnnxNerModel", type(None))
+    import onnx_ner  # evaluation/, beside this script
+    from onnx_ner import OnnxNerModel
 
     started = time.perf_counter()
     if args.candidate is not None:
         options = {} if args.threads is None else {"threads": args.threads}
         model = OnnxNerModel(args.candidate, detection_ner.model_digest(args.candidate), labels=json.loads(args.labels),
                              scope=args.scope, threshold=args.threshold, **options)
-        models = (model, detection_ner.packaged_model()) if args.beside else model
-        detection.packaged_model = lambda: models
+        detection.packaged_model = lambda: model
     else:
         model = detection_ner.packaged_model()
     load_seconds = round(time.perf_counter() - started, 2)
@@ -141,9 +139,9 @@ def main() -> int:
                 model._local.steps = {text: (_Done(results), i) for i, text in enumerate(pending)}
         model.prefetch = prefetch
     ner = {"sha256": model.sha256, "scope": model.scope, "candidate": args.candidate is not None,
-           "beside_packaged": args.beside, "threshold": args.threshold, "model_load_seconds": load_seconds}
+           "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
-        ner.update(sync=args.sync, threads=args.threads or detection_ner.THREADS)
+        ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)
 
     name, blob, shape = _prose(args.rows) if args.prose else _csv(args.rows, args.kazakh)
     sandbox, label = find_sandbox()

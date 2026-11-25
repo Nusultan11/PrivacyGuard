@@ -24,7 +24,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from privacyguard.detection_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
+from onnx_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
 
 TARGETS = ("PERSON", "ORGANIZATION")
 # Dynamic quantization variants (onnxruntime.quantization.quantize_dynamic keyword arguments).
@@ -419,7 +419,7 @@ def export(args) -> None:
     from onnxruntime.quantization import QuantType, quantize_dynamic
     from transformers import AutoModelForTokenClassification, AutoTokenizer
 
-    from privacyguard.detection_ner import OnnxNerModel
+    from onnx_ner import OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
     tokenizer = AutoTokenizer.from_pretrained(args.checkpoint)
@@ -520,8 +520,8 @@ def parity(args) -> None:
     and the background `prefetch`/`artifacts` route the detector uses, fed in document parts of
     256 texts like `ingestion.analyze_document`. Every mention (all labels, offsets and
     confidence) must be identical on every line; only counts are written."""
-    from privacyguard import detection_ner as onnx_ner
-    from privacyguard.detection_ner import LABELS as ALL, OnnxNerModel
+    import onnx_ner
+    from onnx_ner import LABELS as ALL, OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
     _, dev_rows = _data(args.data)

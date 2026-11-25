@@ -1,12 +1,12 @@
 # PrivacyGuard Quality Report
 
-Type: evidence. Records the recognition quality and load measurements of the current version (1.2.0) against version 1.1.1. The rules that govern it are in [QUALITY.md](../QUALITY.md). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
+Type: evidence. Records the recognition quality and load measurements of the current version (1.2.1; recognition unchanged since 1.2.0) against version 1.1.1. The rules that govern it are in [QUALITY.md](../QUALITY.md). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
 
 Raw results (machine-readable, aggregate counts only):
 - 1.2.0 test sets: [real-data-1.2.0.json](real-data-1.2.0.json) (each set in its own language mode), [real-data-1.2.0-mixed.json](real-data-1.2.0-mixed.json) (mixed mode, as the application runs); 1.1.1 rules on the same samples: [real-data-1.2.0-baseline-rules.json](real-data-1.2.0-baseline-rules.json), [real-data-1.2.0-baseline-rules-mixed.json](real-data-1.2.0-baseline-rules-mixed.json); paired bootstrap: [real-data-1.2.0-bootstrap.json](real-data-1.2.0-bootstrap.json).
 - Rejected configurations on test sets: [real-data-1.2.0-person-org.json](real-data-1.2.0-person-org.json), [real-data-1.2.0-person-org-mixed.json](real-data-1.2.0-person-org-mixed.json) (model also for organizations), [real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json) (model on all text, names and organizations).
 - Model training and selection on development data: [ner-selection-1.2.0.json](ner-selection-1.2.0.json).
-- ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json). Inference optimization (ROADMAP 2a): [load-candidate-2a.json](ml/load-candidate-2a.json), [parity-2a/](ml/parity-2a/).
+- ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json). Inference optimization (ROADMAP 2a): [load-candidate-2a.json](ml/load-candidate-2a.json), [parity-2a/](ml/parity-2a/). Integrated product and prose (2c): [load-2c.json](ml/load-2c.json). Shallower encoder (2b): plan [plan-2b.json](ml/plan-2b.json), receipts [ml/2b/](ml/2b/).
 - Earlier versions (rules only): [real-data.json](real-data.json); load: [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json), [app-large-csv-1.2.0.json](app-large-csv-1.2.0.json).
 
 ## 1. Summary
@@ -14,7 +14,7 @@ Raw results (machine-readable, aggregate counts only):
 | Area | Status |
 | --- | --- |
 | `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)). In-domain: KazNERD test shares its source with the training split |
-| `ORGANIZATION` in Kazakh text | Unchanged (rules: F1 13.3 %). The model's organization part reached F1 81.1 % but lowered precision by 5.9 points and was rejected (`QR-07` `FAIL`) |
+| `ORGANIZATION` in Kazakh text | Unchanged (rules: F1 13.3 %). Two candidates reached F1 63.5–81.1 % on KazNERD test but lowered precision by 5.9 and 14.3 points against the rules and were rejected (`QR-07` `FAIL`; §5, §5.4) |
 | `PERSON`, `ORGANIZATION` in Russian and English text (UNER PUD, UNER EWT, TAB) | Unchanged from 1.1.1 (rules only): recall 0–9.6 %. The model fails `QR-07` there and does not run on such text |
 | Name model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
 | Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`), `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset. Rule findings are byte-identical to 1.1.1 (section 2) |
@@ -90,7 +90,8 @@ Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 9
 | Model v2 with an uppercase filter, or beam probabilities | Filter: no gain; beam parses of a greedily trained model are not calibrated | Rejected |
 | Model v2, Kazakh text only, names and organizations | Development: `PERSON` −3.9, `ORGANIZATION` +11.6 points. Test: `ORGANIZATION` F1 13.3 → 81.1 %, but precision 89.5 → 83.5 % (−5.9 points) | Selected on development data; organization part rejected by the test gate (`QR-07` `FAIL`) |
 | **Model v2, Kazakh text only, names** | Test: `PERSON` −4.3 points, F1 +60.9 points; every other set unchanged | **Shipped** |
-| Multilingual-MiniLM-L12 fine-tuned, ONNX int8 (after 1.2.0, §5.1) | Development: Kazakh names and organizations pass (mean F1 +5.5 points); English and Russian organizations fail the precision gate; analysis 3.5–8.5× slower than 1.2.0; after inference optimization 1.88× in the Kazakh scope (§5.2) | Rejected on resources before any test measurement; Kazakh scope passes criterion 4 after 2a and goes to the test run (2c) |
+| Multilingual-MiniLM-L12 fine-tuned, ONNX int8 (after 1.2.0, §5.1) | Development: Kazakh names and organizations pass (mean F1 +5.5 points); English and Russian organizations fail the precision gate; CSV fixture 1.88× after inference optimization (§5.2), mixed-length prose 7.2× in the product (§5.3) | Rejected on resources before any test measurement |
+| The same encoder cut to 3 or 2 layers (§5.4) | 3 layers: Kazakh names below 1.2.0 on development; organizations beside the spaCy name model 2.18× on prose. 2 layers, organizations beside spaCy: passes development and resources; test: KazNERD `ORGANIZATION` F1 11.9 → 63.5 %, precision −14.3 points against rules | Rejected (`QR-07` criteria 4 and 2) |
 
 **Scope.** Kazakh text is recognised by its specific letters (`ә ғ қ ң ө ұ ү һ і`); Russian and English text do not contain them. English court judgments (TAB) also passed on development data, but they cannot be told apart from other English text, where the model fails. On all text the model would raise TAB `PERSON` F1 to 92.3 % and UNER PUD `PERSON` to 60.5 %, but precision falls by 7.1 (TAB), 17.7 (UNER EWT) and 31.1 points (UNER PUD) ([real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json), measured after the configuration was fixed).
 
@@ -130,6 +131,41 @@ No retraining and no change to the model file. Receipts: [load-candidate-2a.json
 
 **Decision:** `QR-07` criterion 4 `PASS` with criterion 5 proven: the candidate proceeds to the single test run of ROADMAP 2c; 2b is not started. The margin is narrow and depends on spare cores; the prefetch route costs more on mixed-length prose (Kaggle: 318–361 s against 146–148 s for one sorted batch), so 2c repeats criterion 4 on the integrated product and measures prose (`NOT_EVALUATED` now).
 
+### 5.3 The same candidate in the product, on prose (ROADMAP 2c)
+
+The adapter of 2a ran inside the application (`Detector` with the candidate as its name model, Kazakh scope, names and organizations, threshold 0.0) on a new load fixture: a TXT of 1,000 paragraphs of 1–20 sentences (Kazakh, Russian, English and mixed; every tenth paragraph repeated; 686,000 characters; `load_app.py --prose`). Receipt: [load-2c.json](ml/load-2c.json).
+
+| Step | Result |
+| --- | --- |
+| First integrated run | Analysis 126.0 s vs 9.9 s for 1.2.0; RSS 1,093 vs 146 MB |
+| Profile | Rules alone 2.6 s, spaCy 1.2.0 5.5 s on the same 860 in-scope paragraphs (159,811 tokens). The candidate needs 60.4 s even as one length-sorted batch (about 2,600 tokens/s at 4 threads; 8 threads no faster): compute-bound. In steps of 16 texts in document order it took 111.5 s, because each batch was padded to its longest window |
+| Change kept for every transformer candidate (`evaluation/onnx_ner.py`) | Batches close before padding would exceed 10 % (`_batches`): steps of 16 now cost 60.8 s, the same as one sorted batch; results identical to single predictions. Peak RSS falls with the smaller batches |
+| Resources, median of three interleaved with 1.2.0 | Prose analysis 70.5 s vs 9.86 s (**7.2×**, limit 2×); RSS +449 MB (limit 600); process CPU time 217 vs 12 s |
+
+**Decision:** `QR-07` criterion 4 `FAIL` on mixed-length prose. The CSV fixture (1.88× in 2a) hid the cost because short cells are cheap and the rules dominate it; in prose the model reads every token. The budget of 2 × 9.9 s leaves the model about 16 s for 160,000 tokens: 4× less compute per token than 12 layers. The candidate is rejected before any test measurement; the test parts stay unseen and ROADMAP 2b opens.
+
+### 5.4 Shallower encoder (ROADMAP 2b)
+
+Plan fixed before the first measurement ([plan-2b.json](ml/plan-2b.json)); receipts in [ml/2b/](ml/2b/). The only way under the prose budget is less compute per token, so the same MIT-licensed MiniLM was cut to its first K layers and fine-tuned directly on the same 10,000-line corpus (no new data was admitted, §5.5).
+
+| Step | Result |
+| --- | --- |
+| Screening, fixed recipe ([screen.json](ml/2b/screen.json)) | Development objective K = 4: 0.716, **K = 3: 0.666**, K = 2: 0.589 (12 layers: 0.776). KazNERD `PERSON` F1 91.7 / 85.3 / 73.8 % (12 layers 95.0 %) |
+| K = 3: Optuna (16 trials), three seeds, export | Objective 0.710 (seeds 0.709–0.711); 85 MB artifact `4666cada`, export parity 99.4 %, 24,200 characters/s on one thread (5.8× the 12-layer model) |
+| K = 3, development system, grid of the plan ([dev-grid.json](ml/2b/dev-grid.json)) | Every configuration fails on KazNERD `PERSON`: overlap F1 92.5 % against 95.7 % for 1.2.0 (limit −1 point), fully hidden 91.7 % against 95.0 % |
+| Plan amendment, fixed before measuring it | The shallow model's organization output alone stayed within 5 points of the rules' precision at thresholds ≥ 0.7, so one more family was added: organizations from the shallow model beside the shipped spaCy name model (D-12 kept, as ROADMAP 2c allowed), same pass and choice rules |
+| K = 3 beside spaCy ([dev-beside.json](ml/2b/dev-beside.json), [load](ml/2b/load-k3-beside.json)) | Development passes at 0.5–0.9 (choice 0.5); route parity identical on all 10,000 lines. Resources: prose **2.18×** (2.08× at 6 threads, 2.17× at 8), CSV 1.19× / 1.01×: criterion 4 `FAIL`. The model alone needs 15 s; the rest is contention for cores with spaCy and the rules |
+| K = 2, the plan's next step: Optuna, seeds, export | Objective 0.667 (seeds 0.662–0.668); 78 MB artifact `7696db1d`, export parity 99.3 %, route parity identical on all 10,000 lines |
+| K = 2 beside spaCy, development ([dev-beside-k2.json](ml/2b/dev-beside-k2.json)) | Thresholds 0.7–0.9 pass, choice **0.7**: KazNERD valid `ORGANIZATION` overlap precision 66.2 % (rules 69.7 %), F1 53.6 % (1.2.0: 12.3 %), fully hidden 39.1 % (6.5 %); `PERSON` unchanged |
+| K = 2 beside spaCy, resources ([load](ml/2b/load-k2-beside.json)) | Prose **1.70×**, two prose documents at once 1.81×, CSV with Kazakh surnames 1.18×, without 1.01×; RSS ≤ +390 MB; model load 0.75 s; packages and model about +140 MB (onnxruntime 54 MB, tokenizers 8 MB): criterion 4 `PASS` |
+| Frozen before testing ([frozen.json](ml/2b/frozen.json)), one test run (commit `9c7b738`, [test/](ml/2b/test/)) | KazNERD test `ORGANIZATION`: overlap F1 11.9 → **63.5 %** (paired bootstrap 95 % interval +43.0 to +59.7 points), fully hidden 7.1 → 42.6 %, exact F1 41.8 %; but overlap precision **75.7 %** against 90.0 % for the rules (−14.3 points, limit −5). `PERSON` and every other part unchanged |
+
+**Decision:** `QR-07` criterion 2 `FAIL`; the candidate is rejected after its single test run and 1.2.0 detection stays. No candidate code remains in `src/`; the artifacts `4666cada` and `7696db1d` and all Kaggle outputs are in persistent storage (`models/checkpoints`, `experiments/ml-2b-20261126`). KazNERD test was already `reported_before`; it has now been used to reject this candidate, and nothing was changed after the run. Two facts for whoever reopens the item: the rules' 90.0 % organization precision rests on about ten rule findings on this part (the bootstrap interval of the precision difference is −29.9 to +5.5 points), and the shallow model often draws organization boundaries too wide (exact F1 41.8 % against overlap 63.5 %), which hides neighbouring words.
+
+### 5.5 Data search for Russian, English web text and Kazakh documents (ROADMAP 2d, 2e)
+
+Searched on 2026-11-25 (Hugging Face, GitHub, ACL Anthology, OpenNER 1.0, Universal NER v2). No corpus could be admitted; each exclusion and its reason is in the [register](../../evaluation/datasets.json): SlavicNER (Russian BSNLP data, research use only, mentions without offsets), NEREL and its mirrors (no licence) and LLM-converted derivatives (`QR-02`), RuREBus (no licence, economic entity classes), Tweebank-NER (CC BY-NC-SA text), TweetNER7 (no terms), OpenNER 1.0 and Universal NER v2 (nothing new for kk, ru or English web text), a gated Kazakh extraction set (provenance not verifiable). No public Kazakh business text with human entity annotation exists; contractual documents would also have no compliant evaluation route, because `QR-13` puts evaluation on Kaggle and `SR-16` forbids uploading them. Russian learning data therefore stays FactRuEval-2016 alone, English web text BTC and WNUT-17, and Kazakh quality outside news stays `NOT_EVALUATED`.
+
 ## 6. Not evaluated
 
 `KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `PHONE_NUMBER`, `EMAIL_ADDRESS`, postal addresses, and commercial terms were not evaluated on real data. No public licensed corpus with human annotation of these values exists, and real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests; these prove correctness, not quality. The real NER sets label locations, not postal addresses, so `ADDRESS` is not comparable.
@@ -143,6 +179,8 @@ No retraining and no change to the model file. Receipts: [load-candidate-2a.json
 | Same document, version 1.1.0 against the previous commit on one host | Analysis 42.4–43.0 s → 34.8–35.4 s (−17 %); protection 21.6–22.0 s and restoration 15.9–16.2 s unchanged; first preview page 469 → 312 KB; findings identical. [Receipt](app-large-csv-1.1.json) |
 | Same document, version 1.1.1 against the previous commit on one host | Analysis 36.4–38.2 s → 32.7–33.1 s; protection 22.0–22.2 s → 21.9–23.1 s and restoration 16.3–16.5 s → 16.5–18.1 s (run-to-run noise); RSS 983 MB; findings byte-identical. Measured to show that the fail-closed Presidio pattern pass adds no cost. [Receipt](app-large-csv-1.1.1.json) |
 | Same document, version 1.2.0 against 1.1.1 (`6ee204e`) on one host, two fixtures | Surnames without Kazakh letters (model not run): analysis 33.0–33.4 s → 34.0–34.5 s, protection 22.1–22.4 s → 22.6–25.1 s, restoration unchanged; RSS 981 → 993 MB. Kazakh surnames (model reads all 28,000 name cells): analysis 32.8–32.9 s → 46.0–46.1 s (+40 %), protection and restoration unchanged, RSS 983 → 1,044 MB; before batched inference the same run took 105.7–131.3 s (measured hotspot). Restored files byte-equal. Model: 9.3 MB, verified and loaded in 0.12 s, +12 MB RSS. Installed size 305 → 314.4 MB; fresh install 41 s, upgrade 48–58 s. [Receipt](app-large-csv-1.2.0.json) |
+| Version 1.2.1 against 1.2.0 (`089df64`) on one host: AppContainer worker start lock | Same CSV: analysis 33.61 → 33.74 s, protection 22.35 → 22.54 s, restoration 16.27 → 16.32 s (median of three, noise). Two prose documents analyzed at once (`--jobs 2 --prose --rows 300`): 1.2.0 failed 1 of 3 runs with `SANDBOX_UNAVAILABLE`, 1.2.1 completed 3 of 3 (4.75 s). Four workers started at the same moment, ten rounds: 26 of 40 failures before, 0 of 40 after. [Receipt](app-1.2.1.json) |
+| Prose fixture (`--prose --rows 1000`: 1,000 mixed-length paragraphs, 686,000 characters), 1.2.0 | Analysis 9.86 s (median of three), RSS 145 MB; the transformer candidate took 70.5 s (§5.3) |
 
 Load inputs are synthetic performance fixtures generated in memory. They measure time and resources only (class E4), not recognition quality.
 
