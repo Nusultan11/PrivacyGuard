@@ -11,6 +11,7 @@ functions are shared with training, so training and inference decode identically
 import json
 import threading
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from privacyguard.detection_ner import NerModel
@@ -20,6 +21,13 @@ CANDIDATE_SCOPES = ("kazakh", "cyrillic", "all")
 MAX_TOKENS = 256  # window length including special tokens (data audit: 99 % of lines fit)
 STRIDE = 32       # tokens shared by consecutive windows of a long line
 BATCH = 32
+# Texts per background inference step of `prefetch`: small, so the first segments of a document
+# part get their results while the rules still scan; batch composition does not change results.
+PREFETCH_TEXTS = 16
+# Intra-op threads: on the 8-core reference workstation 4 threads take 8.1 s per 4,000 fixture
+# cells, 2 threads 10.2 s, 8 threads 7.7-8.0 s (load receipt), so more threads buy almost nothing.
+THREADS = 4
+SPINNING = False
 
 
 def _word_char(char: str) -> bool:
@@ -97,7 +105,7 @@ class OnnxNerModel(NerModel):
     require_upper = False
 
     def __init__(self, directory: Path, sha256: str, *, labels: dict[str, str], scope: str = "all",
-                 threshold: float | None = None, threads: int = 2) -> None:
+                 threshold: float | None = None, threads: int = THREADS) -> None:
         import numpy
         import onnxruntime
         from presidio_analyzer.nlp_engine import NlpArtifacts
@@ -119,12 +127,18 @@ class OnnxNerModel(NerModel):
         self._tokenizer.enable_truncation(MAX_TOKENS, stride=STRIDE)
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads, options.inter_op_num_threads = threads, 1
+        # Idle pool threads sleep instead of spinning: the rules thread keeps its core and the
+        # processor's power budget (results are unchanged; scheduling only).
+        options.add_session_config_entry("session.intra_op.allow_spinning", "1" if SPINNING else "0")
         self._session = onnxruntime.InferenceSession(str(directory / "model.onnx"), options,
                                                      providers=["CPUExecutionProvider"])
         self._inputs = {item.name for item in self._session.get_inputs()}
         self._pad = config["pad_token_id"]
         self._lock = threading.Lock()
         self._local = threading.local()
+        # One background thread runs ONNX Runtime (which releases the GIL) while the calling
+        # thread runs the rules on the same document part (`prefetch`).
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="privacyguard-ner")
 
     def applies_to(self, text: str) -> bool:
         """kazakh: a Kazakh-specific letter; cyrillic: any Cyrillic letter (Kazakh and Russian
@@ -181,19 +195,33 @@ class OnnxNerModel(NerModel):
                                scores=[score for *_, score in kept])
 
     def prefetch(self, texts) -> None:
-        self._local.cache = {}
+        """Start inference for the in-scope texts of the next document part in the background.
+
+        Texts are predicted in document order, `PREFETCH_TEXTS` at a time, by the same `predict`
+        as a single text, so the results are the same as without prefetching; `artifacts` waits
+        for the step that holds its text. A failed step falls back to `predict` on that text,
+        so any error still blocks the segment."""
+        self.release()
         pending = [text for text in dict.fromkeys(texts) if self.applies_to(text)]
-        if pending:
-            try:
-                self._local.cache = {text: self._make(m) for text, m in zip(pending, self.predict(pending))}
-            except Exception:
-                self._local.cache = {}
+        steps = {}
+        for begin in range(0, len(pending), PREFETCH_TEXTS):
+            chunk = pending[begin:begin + PREFETCH_TEXTS]
+            future = self._executor.submit(self.predict, chunk)
+            steps.update((text, (future, position)) for position, text in enumerate(chunk))
+        self._local.steps = steps
 
     def release(self) -> None:
-        self._local.cache = {}
+        steps = getattr(self._local, "steps", None)
+        self._local.steps = {}
+        for future, _ in (steps or {}).values():
+            future.cancel()
 
     def artifacts(self, text: str):
-        cache = getattr(self._local, "cache", None)
-        if cache and text in cache:
-            return cache[text]
+        step = (getattr(self._local, "steps", None) or {}).get(text)
+        if step is not None:
+            future, position = step
+            try:
+                return self._make(future.result()[position])
+            except Exception:
+                pass
         return self._make(self.predict([text])[0])

@@ -4,6 +4,7 @@
     python evaluation/train_transformer.py tune   --data DIR --out DIR --model ID --trials N
     python evaluation/train_transformer.py train  --data DIR --out DIR --model ID --params JSON --seeds 0 1 2
     python evaluation/train_transformer.py export --data DIR --out DIR --checkpoint DIR
+    python evaluation/train_transformer.py parity --data DIR --out DIR --checkpoint-dirs ONNX_DIR ...
 
 Run through evaluation/kaggle_run.py (QR-13). DIR holds training.jsonl and development.jsonl
 from `train_ner.py prepare`; no test part is read. Every command scores the model alone on
@@ -483,9 +484,99 @@ def export(args) -> None:
                                       "variants": variants})
 
 
+def fuse_graph(source: Path, target: Path) -> Path:
+    """ONNX Runtime transformer fusions (attention, layer norm, GELU) of an exported artifact:
+    the weights are unchanged, only operators are merged (`opt_level=0` bakes in no host-specific
+    optimization). The fused file is a different artifact; `parity` decides whether its mentions
+    are identical on every development line (QR-07 criterion 5)."""
+    from onnxruntime.transformers.optimizer import optimize_model
+
+    target.mkdir(parents=True, exist_ok=True)
+    model = optimize_model(str(source / "model.onnx"), model_type="bert", num_heads=12, hidden_size=384,
+                           opt_level=0)
+    print(target.name, "fused operators", json.dumps(model.get_fused_operator_statistics()), flush=True)
+    model.save_model_to_file(str(target / "model.onnx"))
+    for name in ("tokenizer.json", "labels.json"):
+        shutil.copyfile(source / name, target / name)
+    return target
+
+
+def parity(args) -> None:
+    """Inference-route parity of exported ONNX artifacts (QR-07 criterion 5, no retraining).
+
+    Reference: one `predict` call over every development line, as measured by `export`
+    (4 threads) and by the load measurement (2 threads). Compared routes: other thread counts
+    and the background `prefetch`/`artifacts` route the detector uses, fed in document parts of
+    256 texts like `ingestion.analyze_document`. Every mention (all labels, offsets and
+    confidence) must be identical on every line; only counts are written."""
+    import onnx_ner
+    from onnx_ner import LABELS as ALL, OnnxNerModel
+    from privacyguard.detection_ner import model_digest
+
+    _, dev_rows = _data(args.data)
+    texts = [row["text"] for row in dev_rows]
+    labels = {label[2:]: label[2:] for label in ALL if label != "O"}
+    unfused = {}
+    report = {"rows": len(texts), "prefetch_texts": onnx_ner.PREFETCH_TEXTS, "default_threads": onnx_ner.THREADS,
+              "artifacts": {}}
+
+    def route(model):
+        found = []
+        for begin in range(0, len(texts), 256):
+            part = texts[begin:begin + 256]
+            model.prefetch(part)
+            for text in part:
+                artifacts = model.artifacts(text)
+                found.append([(e.label_, e.start_char, e.end_char, score)
+                              for e, score in zip(artifacts.entities, artifacts.scores)])
+            model.release()
+        return found
+
+    def as_artifacts(model, predictions):
+        found = []
+        for mentions in predictions:
+            made = model._make(mentions)
+            found.append([(e.label_, e.start_char, e.end_char, score) for e, score in zip(made.entities, made.scores)])
+        return found
+
+    directories = list(args.checkpoint_dirs)
+    if args.fuse:
+        directories += [fuse_graph(directory, args.out / "fused" / f"{directory.name}-fused") for directory in directories]
+    for directory in directories:
+        digest = model_digest(directory)
+        entry = {"model_sha256": digest}
+        reference = {}
+        for threads in (4, 2):
+            model = OnnxNerModel(directory, digest, labels=labels, scope="all", threads=threads)
+            started = time.perf_counter()
+            reference[threads] = as_artifacts(model, model.predict(texts))
+            entry[f"predict_threads_{threads}_seconds"] = round(time.perf_counter() - started, 1)
+        base = reference[4]
+        entry["mentions"] = sum(len(item) for item in base)
+        entry["identical_rows"] = {"predict_threads_2": sum(a == b for a, b in zip(base, reference[2]))}
+        for threads in (1, 4, 8):
+            model = OnnxNerModel(directory, digest, labels=labels, scope="all", threads=threads)
+            started = time.perf_counter()
+            found = route(model)
+            entry[f"prefetch_threads_{threads}_seconds"] = round(time.perf_counter() - started, 1)
+            entry["identical_rows"][f"prefetch_threads_{threads}"] = sum(a == b for a, b in zip(base, found))
+        if directory.name.endswith("-fused"):  # the same rows of the unfused artifact are the reference
+            source = report["artifacts"][directory.name[:-len("-fused")]]
+            entry["identical_rows_vs_unfused"] = sum(a == b for a, b in zip(base, unfused[directory.name[:-6]]))
+            entry["identical_spans_vs_unfused"] = sum([m[:3] for m in a] == [m[:3] for m in b] for a, b
+                                                      in zip(base, unfused[directory.name[:-6]]))
+            entry["unfused_model_sha256"] = source["model_sha256"]
+        else:
+            unfused[directory.name] = base
+        entry["all_identical"] = all(count == len(texts) for count in entry["identical_rows"].values())
+        report["artifacts"][directory.name] = entry
+        print(directory.name, json.dumps(entry), flush=True)
+    _write(args.out / "parity.json", report)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=("screen", "tune", "train", "export"))
+    parser.add_argument("command", choices=("screen", "tune", "train", "export", "parity"))
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
@@ -497,13 +588,15 @@ def main() -> int:
     parser.add_argument("--params", default="{}")
     parser.add_argument("--seeds", type=int, nargs="*", default=[0, 1, 2])
     parser.add_argument("--checkpoint", type=Path, default=None)
+    parser.add_argument("--checkpoint-dirs", type=Path, nargs="*", default=[], help="parity: ONNX artifact directories")
+    parser.add_argument("--fuse", action="store_true", help="parity: also ONNX Runtime fusions of each artifact")
     parser.add_argument("--base-model", default=None)
     parser.add_argument("--parity", type=int, default=2000, help="development rows timed for CPU speed")
     parser.add_argument("--quantization", nargs="*", default=["int8"], choices=sorted(QUANTIZATION) + ["fp32", "int8-embeddings-per-row", "int8-embeddings-per-row-latin-cyrillic"],
                         help="exported variants; each is a separate candidate (QR-07 criterion 5)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    {"screen": screen, "tune": tune, "train": train, "export": export}[args.command](args)
+    {"screen": screen, "tune": tune, "train": train, "export": export, "parity": parity}[args.command](args)
     return 0
 
 

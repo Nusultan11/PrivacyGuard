@@ -1,0 +1,195 @@
+{
+  "purpose": "ROADMAP 2a: QR-07 criterion 4 (resources) for the rejected MiniLM candidate after inference-only optimization, without retraining; synthetic load fixture (time and resources only, never quality evidence)",
+  "date": "2026-11-25",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 7 5800HS (8 cores, 16 threads), balanced power plan, mains power",
+    "ram_gb": 15.4,
+    "python": "3.12.3",
+    "onnxruntime": "1.32.0",
+    "tokenizers": "0.23.3"
+  },
+  "method": "evaluation/load_app.py --kazakh [--candidate DIR] (CSV 28,000 rows x 4 columns; the candidate reads all 28,000 name cells), AppContainer worker from a scratch install of 1.2.0 (source commit 7cc4ffc plus this change); the candidate replaces privacyguard.detection.packaged_model in the measuring process; runs interleaved per round, median of three",
+  "reproduction_of_previous_result": {
+    "baseline_1_2_0_analyze_seconds": [
+      46.55,
+      46.57
+    ],
+    "candidate_3e5b4367_previous_adapter_sync_2_threads_analyze_seconds": 114.71,
+    "note": "same host as load-candidate.json; this session the baseline measured 46.6 s (42.8 s before) and the unchanged candidate 114.7 s (148.2 s before): 2.46x instead of 3.47x, so ratios are compared only within one session"
+  },
+  "profile": {
+    "onnx_operators_share_4_threads": {
+      "MatMul": 0.753,
+      "Transpose": 0.077,
+      "BiasGelu": 0.076,
+      "Add": 0.03,
+      "Where": 0.015,
+      "LayerNormalization": 0.013,
+      "Softmax": 0.012,
+      "other": 0.024
+    },
+    "fixture_cell": "7-9 tokens including 2 special tokens; 28,000 cells, about 240,000 tokens, 42 MFLOP per token (12 layers, hidden 384, intermediate 1536)",
+    "host_fp32_ceiling": "about 180-190 GFLOP/s at 8 threads for the model's matrix shapes (OpenBLAS 187, ONNX Runtime about 170); one thread 86-100",
+    "model_compute_alone_28000_cells": "ONNX Runtime session time 64 s at 4 threads, 90 s when run beside the rules thread with spinning pool threads",
+    "python_share": "tokenization, decoding and softmax 2 s of 66 s inside predict",
+    "thread_scaling_4000_cells": {
+      "1": 18.0,
+      "2": 10.2,
+      "4": 8.1,
+      "8": 7.7
+    },
+    "batch_size_effect_4000_cells_4_threads": {
+      "32": 8.17,
+      "128": 8.1,
+      "256": 8.23
+    },
+    "conclusion": "the candidate's cost is dense fp32 matrix multiplication at the host's ceiling; batching, padding and Python are not bottlenecks; only overlapping model compute with the rule scan and releasing idle cores can recover wall time"
+  },
+  "optimizations": {
+    "background_prefetch": "OnnxNerModel.prefetch submits the unique in-scope texts of a document part to one background thread, 16 texts per step, in document order; ONNX Runtime releases the GIL, so the rules run meanwhile; artifacts() waits for its step; a failed step falls back to a single predict, which still raises (SR-12)",
+    "no_spinning": "session.intra_op.allow_spinning = 0: idle pool threads sleep, leaving the processor's power budget to the rules thread",
+    "threads": "4 intra-op threads (6 threads: 2.7 % faster for 17 % more CPU time)",
+    "rejected_or_not_needed": {
+      "larger_batches": "no measurable gain (8.1-8.2 s per 4,000 cells for 32-256)",
+      "more_threads": "8 threads 7.7 s vs 4 threads 8.1 s per 4,000 cells",
+      "int8_matrix_quantization": "not repeated: export.json measured 1.24x speed and parity 95.6 % (below 99 %)",
+      "operator_fusion": "rejected (parity-2a/parity.json): ONNX Runtime's transformer optimizer fused only SkipLayerNormalization (24) and BiasGelu (12), not attention; mentions identical on 10,000/10,000 development lines but confidence changed on 3,637, and no speed gain (Kaggle predict 152 vs 148 s)"
+    }
+  },
+  "parity_kaggle": {
+    "receipt": "parity-2a/ (job parity-2a, source commit 7cc4ffc plus this change, 10,000 development lines, all labels, offsets and confidence)",
+    "3e5b4367": "background prefetch at 1, 4, 8 threads and predict at 2 threads identical to predict at 4 threads on 10,000/10,000 lines",
+    "154545b4": "same, 10,000/10,000 lines",
+    "consequence": "QR-07 criterion 5: an inference change with identical mentions on every development line; the development results of selection.json and export-lc/ stand unchanged"
+  },
+  "prefetch_step_cost": "On Kaggle (4 CPUs, no rule scan beside it) the prefetch route took 318-361 s for the 10,000 development lines vs 146-148 s for one predict over all lines: 16-text steps in document order bucket lengths less well than one sorted batch over the whole corpus. The load fixture (uniform cells) does not show this; analysis time of long mixed-length prose with the candidate is NOT_EVALUATED and is measured in 2c",
+  "runs": {
+    "kazakh_fixture_3e5b4367": [
+      {
+        "configuration": "background prefetch, 4 threads, spinning",
+        "analyze_seconds": 102.23,
+        "process_cpu_seconds": 474.8
+      },
+      {
+        "configuration": "background prefetch, 4 threads, no spinning",
+        "analyze_seconds": 90.68,
+        "process_cpu_seconds": 317.4
+      },
+      {
+        "configuration": "background prefetch, 2 threads, no spinning",
+        "analyze_seconds": 104.84,
+        "process_cpu_seconds": 246.1
+      },
+      {
+        "configuration": "background prefetch, 6 threads, no spinning",
+        "analyze_seconds": 84.72,
+        "process_cpu_seconds": 360.6
+      }
+    ],
+    "kazakh_fixture_154545b4_latin_cyrillic": {
+      "baseline_1_2_0": {
+        "analyze_seconds": [
+          47.24,
+          45.73,
+          46.29
+        ],
+        "rss_mb": [
+          1042,
+          1043,
+          1041
+        ],
+        "process_cpu_seconds": [
+          79.8,
+          78.6,
+          78.7
+        ],
+        "protect_seconds": [
+          22.2,
+          21.91,
+          22.06
+        ],
+        "restore_seconds": [
+          15.9,
+          16.11,
+          15.74
+        ]
+      },
+      "candidate_4_threads": {
+        "analyze_seconds": [
+          86.85,
+          86.53,
+          87.38
+        ],
+        "rss_mb": [
+          1291,
+          1293,
+          1292
+        ],
+        "process_cpu_seconds": [
+          305.0,
+          305.4,
+          307.2
+        ],
+        "model_load_seconds": [
+          0.82,
+          0.81,
+          0.82
+        ],
+        "protect_seconds": [
+          22.23,
+          22.02,
+          22.1
+        ],
+        "restore_seconds": [
+          15.82,
+          15.86,
+          15.74
+        ]
+      },
+      "candidate_6_threads": {
+        "analyze_seconds": [
+          84.53,
+          84.36,
+          84.99
+        ],
+        "rss_mb": [
+          1292,
+          1292,
+          1293
+        ],
+        "process_cpu_seconds": [
+          357.6,
+          360.5,
+          351.4
+        ]
+      },
+      "restored_equal": true
+    },
+    "default_fixture_154545b4": {
+      "note": "surnames without Kazakh letters: the kazakh scope reads no cell",
+      "baseline_1_2_0_analyze_seconds": [
+        33.9,
+        33.89,
+        33.56
+      ],
+      "candidate_4_threads_analyze_seconds": [
+        33.29,
+        33.58,
+        33.37
+      ],
+      "rss_mb_baseline_candidate": [
+        992,
+        1272
+      ]
+    }
+  },
+  "criteria_154545b4_4_threads": {
+    "analysis_time_at_most_2x": "PASS: median 86.85 s vs 46.29 s (1.88x); default fixture 33.37 s vs 33.89 s",
+    "model_load_at_most_5s": "PASS: 0.82 s",
+    "rss_growth_at_most_600mb": "PASS: +251 MB (1,292 vs 1,041 MB)",
+    "installed_size_growth_at_most_250mb": "PASS: +222.3 MB (load-candidate.json; no package or artifact change)",
+    "cpu_time": "disclosed, not a QR-07 criterion: 305 s vs 79 s process CPU time for the Kazakh fixture (3.9x)"
+  },
+  "decision": "ROADMAP 2a PASS: QR-07 criterion 4 PASS for 154545b4 (int8 embeddings per row, Latin/Cyrillic vocabulary) with the optimized adapter (background prefetch, 4 threads, no spinning) and criterion 5 proven for the inference change; model file unchanged, no retraining. Next: 2c (one test run, QR-07 criteria 1-5, installed verification). 2b is not started. Margin is narrow (1.88x of 2x) and host-dependent; 2c repeats criterion 4 on the integrated product."
+}

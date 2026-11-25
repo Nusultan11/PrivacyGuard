@@ -1,0 +1,19 @@
+{
+  "kernel": "privacyguard-parity-2a",
+  "status": "privacyguard-parity-2a has status \"kernelworkerstatus.complete\"",
+  "job": "parity-2a",
+  "source": {
+    "commit": "7cc4ffcab1387bd1847a5f1c93962db95a0c06e2",
+    "src_modified": true,
+    "source_tree_sha256": "089671646a2a00044d743cba201ab5c50375865f8cd57c0eb304d25354828479"
+  },
+  "source_archive_sha256": "0305bb3721f0b30e16fc3081deb5e35f8382d356a3dfcc07a72768f30b4c0be0",
+  "gpu": false,
+  "sources": [
+    "screen",
+    "export",
+    "export-lc"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 6635
+}

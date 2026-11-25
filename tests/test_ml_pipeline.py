@@ -188,6 +188,83 @@ def test_detector_accepts_the_onnx_candidate_adapter():
     assert detector.ner_model_sha256 == "0" * 64
 
 
+def _stub_candidate(predict):
+    """An OnnxNerModel without a model file: `predict` is replaced, the prefetch route is real."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from presidio_analyzer.nlp_engine import NlpArtifacts
+
+    from privacyguard.detection_ner import KAZAKH_LETTERS
+
+    model = object.__new__(onnx_ner.OnnxNerModel)
+    model.sha256, model.scope, model.entities = "0" * 64, "all", frozenset({"PERSON"})
+    model._labels, model._threshold, model._kazakh, model._artifacts = {"PERSON": "PERSON"}, 0.0, KAZAKH_LETTERS, NlpArtifacts
+    model._local = threading.local()
+    model._executor = ThreadPoolExecutor(max_workers=1)
+    model.predict = predict
+    return model
+
+
+def _mentions(artifacts):
+    return [(e.label_, e.start_char, e.end_char, score) for e, score in zip(artifacts.entities, artifacts.scores)]
+
+
+def test_background_prefetch_gives_the_results_of_single_predictions():
+    calls = []
+
+    def predict(texts):
+        calls.append(list(texts))
+        return [[(0, len(text.split()[0]), "PERSON", 0.5 + len(text) / 100)] for text in texts]
+
+    model = _stub_candidate(predict)
+    texts = [f"Имя{index} текст" for index in range(40)] + ["123", "Имя0 текст"]
+    model.prefetch(texts)
+    read = [text for text in texts if model.applies_to(text)]  # the detector asks only for these
+    found = [_mentions(model.artifacts(text)) for text in read]
+    model.release()
+    # Unique in-scope texts in document order, PREFETCH_TEXTS at a time; "123" has no letter.
+    assert [len(step) for step in calls] == [16, 16, 8] and calls[0][0] == "Имя0 текст"
+    assert found == [_mentions(model._make(predict([text])[0])) for text in read]
+
+
+def test_failed_background_step_falls_back_and_a_real_failure_still_raises():
+    state = {"fail": True}
+
+    def predict(texts):
+        if state["fail"] and len(texts) > 1:
+            raise RuntimeError("inference failed")
+        if state["fail"] == "always":
+            raise RuntimeError("inference failed")
+        return [[(0, 3, "PERSON", 0.9)] for _ in texts]
+
+    model = _stub_candidate(predict)
+    model.prefetch(["Имя один", "Имя два"])
+    assert _mentions(model.artifacts("Имя один")) == [("PERSON", 0, 3, 0.9)]  # recomputed alone
+    state["fail"] = "always"
+    with pytest.raises(RuntimeError):
+        model.artifacts("Имя два")  # no cached result hides the error (SR-12)
+    model.release()
+
+
+def test_release_cancels_pending_background_steps():
+    import threading
+
+    gate, seen = threading.Event(), []
+
+    def predict(texts):
+        gate.wait(5)
+        seen.append(len(texts))
+        return [[] for _ in texts]
+
+    model = _stub_candidate(predict)
+    model.prefetch([f"Имя{index}" for index in range(64)])
+    model.release()
+    gate.set()
+    model._executor.shutdown(wait=True)
+    assert len(seen) <= 1 and model._local.steps == {}
+
+
 def test_vocabulary_pruning_keeps_latin_cyrillic_and_special_pieces_with_remapped_ids():
     import train_transformer
 

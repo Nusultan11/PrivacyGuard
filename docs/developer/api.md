@@ -85,9 +85,12 @@ Every ML step runs on Kaggle ([`QR-13`](../QUALITY.md#qr-13-ml-computation-and-e
 | spaCy candidate (CPU) | `python evaluation/train_ner.py train --work @OUT --data @IN/<job>/corpus` |
 | Transformer screen, Optuna, seeds, export (`--gpu`) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; `export --quantization fp32 int8 ...` measures each variant (size, parity, development metrics) |
 | Candidate on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner <model dir> [--ner-scope all\|cyrillic\|kazakh] [--ner-labels JSON] [--ner-threshold T]` |
+| Inference-route parity of exported artifacts (thread counts, background prefetch; `--fuse` adds operator-fused copies) | `python evaluation/train_transformer.py parity --data @IN/<job>/corpus --out @OUT/parity --checkpoint-dirs <onnx dir> ...` |
 | Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --output @OUT/test.json` |
 
 `train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle).
+
+Load of a candidate on the workstation (`QR-07` criterion 4, `QR-10`): `evaluation/load_app.py --kazakh --candidate <onnx dir> [--threads N] [--sync]` replaces the packaged model in the measuring process only; median of three runs interleaved with the same command without `--candidate`.
 
 `Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests; the application always uses the packaged model. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
 

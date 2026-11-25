@@ -6,7 +6,7 @@ Raw results (machine-readable, aggregate counts only):
 - 1.2.0 test sets: [real-data-1.2.0.json](real-data-1.2.0.json) (each set in its own language mode), [real-data-1.2.0-mixed.json](real-data-1.2.0-mixed.json) (mixed mode, as the application runs); 1.1.1 rules on the same samples: [real-data-1.2.0-baseline-rules.json](real-data-1.2.0-baseline-rules.json), [real-data-1.2.0-baseline-rules-mixed.json](real-data-1.2.0-baseline-rules-mixed.json); paired bootstrap: [real-data-1.2.0-bootstrap.json](real-data-1.2.0-bootstrap.json).
 - Rejected configurations on test sets: [real-data-1.2.0-person-org.json](real-data-1.2.0-person-org.json), [real-data-1.2.0-person-org-mixed.json](real-data-1.2.0-person-org-mixed.json) (model also for organizations), [real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json) (model on all text, names and organizations).
 - Model training and selection on development data: [ner-selection-1.2.0.json](ner-selection-1.2.0.json).
-- ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json).
+- ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json). Inference optimization (ROADMAP 2a): [load-candidate-2a.json](ml/load-candidate-2a.json), [parity-2a/](ml/parity-2a/).
 - Earlier versions (rules only): [real-data.json](real-data.json); load: [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json), [app-large-csv-1.2.0.json](app-large-csv-1.2.0.json).
 
 ## 1. Summary
@@ -90,7 +90,7 @@ Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 9
 | Model v2 with an uppercase filter, or beam probabilities | Filter: no gain; beam parses of a greedily trained model are not calibrated | Rejected |
 | Model v2, Kazakh text only, names and organizations | Development: `PERSON` −3.9, `ORGANIZATION` +11.6 points. Test: `ORGANIZATION` F1 13.3 → 81.1 %, but precision 89.5 → 83.5 % (−5.9 points) | Selected on development data; organization part rejected by the test gate (`QR-07` `FAIL`) |
 | **Model v2, Kazakh text only, names** | Test: `PERSON` −4.3 points, F1 +60.9 points; every other set unchanged | **Shipped** |
-| Multilingual-MiniLM-L12 fine-tuned, ONNX int8 (after 1.2.0, §5.1) | Development: Kazakh names and organizations pass (mean F1 +5.5 points); English and Russian organizations fail the precision gate; analysis 3.5–8.5× slower than 1.2.0 | Rejected on resources (`QR-07` criterion 4) before any test measurement |
+| Multilingual-MiniLM-L12 fine-tuned, ONNX int8 (after 1.2.0, §5.1) | Development: Kazakh names and organizations pass (mean F1 +5.5 points); English and Russian organizations fail the precision gate; analysis 3.5–8.5× slower than 1.2.0; after inference optimization 1.88× in the Kazakh scope (§5.2) | Rejected on resources before any test measurement; Kazakh scope passes criterion 4 after 2a and goes to the test run (2c) |
 
 **Scope.** Kazakh text is recognised by its specific letters (`ә ғ қ ң ө ұ ү һ і`); Russian and English text do not contain them. English court judgments (TAB) also passed on development data, but they cannot be told apart from other English text, where the model fails. On all text the model would raise TAB `PERSON` F1 to 92.3 % and UNER PUD `PERSON` to 60.5 %, but precision falls by 7.1 (TAB), 17.7 (UNER EWT) and 31.1 points (UNER PUD) ([real-data-1.2.0-scope-all.json](real-data-1.2.0-scope-all.json), measured after the configuration was fixed).
 
@@ -114,6 +114,21 @@ Run entirely on Kaggle (`QR-13`) with at most 10,000 samples per role, split eve
 | Resources ([load](ml/load-candidate.json)) | Analysis of the load fixture 148.2 s vs 42.8 s (Kazakh scope, 3.5×), 134.5 s vs 31.5 s (Cyrillic, 4.3×), 267.6 s (all text, 8.5×); limit 2×. Inference is ONNX Runtime compute (Python 0.12 of 8.9 s per 4,000 cells). Installed size +274 MB, or +222 MB with the reduced vocabulary (limit 250 MB); the vocabulary does not change analysis time |
 
 **Decision:** rejected before any test measurement; 1.2.0 stays and the test parts remain unseen by this candidate. The model would close most of the measured gap for Kazakh organizations and Cyrillic names, but a compact multilingual transformer costs 3.5–8.5× the analysis time on large tables. Next options are in [ROADMAP](../ROADMAP.md) item 2.
+
+### 5.2 Inference optimization of the same candidate (ROADMAP 2a)
+
+No retraining and no change to the model file. Receipts: [load-candidate-2a.json](ml/load-candidate-2a.json), Kaggle parity [parity-2a/](ml/parity-2a/).
+
+| Step | Result |
+| --- | --- |
+| Reproduction (same host, same session) | 1.2.0 46.6 s, unchanged candidate 114.7 s (2.46×; 3.47× in the earlier session — ratios are compared only within one session) |
+| Profile | ONNX Runtime matrix multiplication 75 % of model time; about 240,000 tokens at 42 MFLOP each meet the host's fp32 ceiling (about 180 GFLOP/s): 64 s of model compute alone. Tokenization, decoding and Python 2 of 66 s; batch size 32–256 and 8 instead of 4 threads change nothing measurable |
+| Change (`evaluation/onnx_ner.py`) | Background prefetch: each document part's unique in-scope texts go to one inference thread, 16 at a time in document order, while the rules scan (ONNX Runtime releases the GIL); idle pool threads sleep instead of spinning; 4 threads. A failed step falls back to a single prediction, which still raises (`SR-12`) |
+| Parity (Kaggle, 10,000 development lines) | Background route at 1, 4 and 8 threads and single predictions at 2 threads identical to the reference in every mention and confidence, for both artifacts (`QR-07` criterion 5) |
+| Rejected | Operator fusion (attention not fused; confidence changed on 3,637 lines; no speed gain); larger batches and more threads (no gain); int8 matrices not repeated (1.24× and parity 95.6 % in §5.1) |
+| Resources, Latin/Cyrillic artifact `154545b4`, median of three | Kazakh fixture 86.9 s vs 46.3 s (**1.88×**, limit 2×); fixture without Kazakh letters 33.4 vs 33.9 s; model load 0.82 s; RSS +251 MB; installed size +222 MB; process CPU time 305 vs 79 s (3.9×, not a criterion) |
+
+**Decision:** `QR-07` criterion 4 `PASS` with criterion 5 proven: the candidate proceeds to the single test run of ROADMAP 2c; 2b is not started. The margin is narrow and depends on spare cores; the prefetch route costs more on mixed-length prose (Kaggle: 318–361 s against 146–148 s for one sorted batch), so 2c repeats criterion 4 on the integrated product and measures prose (`NOT_EVALUATED` now).
 
 ## 6. Not evaluated
 
