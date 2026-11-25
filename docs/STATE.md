@@ -122,5 +122,5 @@ Installed-program verification (`QR-09`) does not apply to these cycles: no prod
 | --- | --- |
 | Identifier | `cycle-20261125-roadmap-2a` |
 | Commit | `1ddf69b` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`cycle-20261125-roadmap-2a.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuardbackups\source` (`cycle-20261125-roadmap-2a.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | `backup-source` verified Git tree `e91a88b` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `eb80aa3eb740ba6b...` matched |
