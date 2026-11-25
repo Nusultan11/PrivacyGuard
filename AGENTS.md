@@ -54,7 +54,7 @@ MUST NOT:
 
 | Area | Rule |
 | --- | --- |
-| Models (`evaluation/train_*.py`, `data_audit.py`, `onnx_ner.py`, `src/privacyguard/models/`) | Admission, split, exploration, preparation, tuning, and qualification follow `QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`; criteria are fixed before the first test measurement. A rejected candidate leaves no code in `src/`. |
+| Models (`evaluation/train_*.py`, `data_audit.py`, `onnx_ner.py`, `src/privacyguard/models/`) | ML work only for a task justified in the [ML architecture](docs/ARCHITECTURE.md#9-ml-architecture) (D-14); a hypothesis needs its opening evidence first ([ROADMAP](docs/ROADMAP.md#hypotheses-not-scheduled)). Admission, split, exploration, preparation, tuning, and qualification follow `QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`; criteria are fixed before the first test measurement. A rejected candidate leaves no code in `src/`. |
 | Detection (`detection*.py`, `validation.py`, `policies.py`) | Behaviour change needs tests for normal and adverse input. A refactor must prove byte-identical findings with `evaluation/detection_snapshot.py` against the previous commit. Never change thresholds on evaluation data. |
 | Protection, Vault, worker, formats | Keep fail-closed paths: any error raises `ProtectionError` with a code and no content. Add a test for every new rejection. |
 | Window server (`app/server.py`) | Every route requires the token, Host and Origin checks; validate every query and body field with bounds; return plain-language errors. |

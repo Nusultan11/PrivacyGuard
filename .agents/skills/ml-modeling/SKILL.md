@@ -11,7 +11,7 @@ description: Decide whether PrivacyGuard needs a model, then train, tune, packag
 
 ## Decide
 
-1. State the measured product gap (category, language, document type). None: stop.
+1. State the measured gap and its task in the [ML architecture](../../../docs/ARCHITECTURE.md#9-ml-architecture) (contract: `SR-17`). None: stop.
 2. Route: formal identifier → rule and validator; labeled field → context rule or `PR-11`; names and organizations in free text → model candidate.
 3. Climb one step only when the lower one fails: rule fix → Presidio component → admissible model → fine-tuned compact encoder. Missing data is not a capacity problem.
 4. Estimate size, cold start, CPU time, RAM, and packages against the `QR-07` budget first.

@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.2.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-25 — agent instructions and specifications aligned with the current architecture (AGENTS.md, deployment, developer guide, policy, security model, register wording; no product change). Previous: ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (§6); local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
+| Last recorded cycle | 2026-11-25 — ML architecture: capability map and decision D-14, statistical-recognizer contract `SR-17`, task T1, data strategy, proportional lifecycle, ROADMAP item 2 steps and hypotheses (§6; no product change). Previous: agent instructions and specifications aligned with the current architecture; ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (§6); local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
 | Policy version | detection `detection.v6` (adds the name model; rule findings byte-identical to `detection.v5`) |
 | Name model | `privacyguard/models/ner`, 9.3 MB, SHA-256 `1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07` (D-12); `PERSON` only, Kazakh text only |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.4 MB installed |
@@ -62,6 +62,9 @@ Details and raw JSON: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:36180788…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ML architecture) | **326 passed, 0 failed, 0 skipped** (first run: 1 failure, `test_skills_follow_the_agent_skills_format` — the edited `ml-modeling` skill exceeded 400 words; shortened) |
+| Source tree, no worker (preflight of the ML architecture cycle) | 2026-11-25 | 313 passed, 13 skipped (need `PRIVACYGUARD_TEST_IMAGE` or `PRIVACYGUARD_RUNTIME`) |
+| C4 model `docs/workspace.dsl` (Structurizr MCP container, pinned digest, called over loopback JSON-RPC) | 2026-11-25 (ML architecture) | `validate` OK; `inspect` reports only missing embedded documentation and decisions (kept in ARCHITECTURE.md), after the detection components were split into deterministic and statistical recognizers |
 | Full suite with `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder), no Docker image | 2026-11-25 (documentation alignment) | 315 passed, 0 failed, 11 skipped: Docker document and Vault tests `NOT_VERIFIED` (Docker daemon not running); only documents, a docstring and a test comment changed since the run below |
 | Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:f59ca91d…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ML cycle) | **326 passed, 0 failed, 0 skipped** |
 | Same, 1.2.0 release | 2026-11-24 | 306 passed, 0 failed, 0 skipped |
@@ -76,7 +79,7 @@ Disclosed in [README](../README.md#limitations), [user guide](user/guide.md) and
 - Names in Russian and English text and organization names in all languages are mostly missed (rules only; → ROADMAP #2). The name model works only on text with Kazakh letters; a name alone in Russian letters (for example a table cell) gets rules only.
 - Kazakh name quality is measured on television news from the same collection as the training data; on contracts, letters and forms it is not measured.
 - Formal identifiers, phones, e-mail, addresses, commercial terms are `NOT_EVALUATED` on real data (→ ROADMAP #3; external/cloud profile remains `BLOCK` under `SR-09` and `QR-06`).
-- Image files are refused; images, scans, Excel formulas, embedded objects, and special PDF elements inside documents are not read (verified TXT export only; → ROADMAP #4).
+- Image files are refused; images, scans, Excel formulas, embedded objects, and special PDF elements inside documents are not read (verified TXT export only; formulas, PDF elements, PPTX → ROADMAP #4; OCR is hypothesis H4, not scheduled).
 - PDF protection is irreversible; restoration works only in the same Windows account for 365 days; UI is Russian only.
 - Installer and `.cmd` launcher are unsigned (SmartScreen warning; → ROADMAP #5).
 
@@ -97,15 +100,17 @@ Engineering limitations (not user-visible):
 | UI and docs | Help, README and guides state where the model works and what is still missed; plain message for an unusable model | Installed program |
 | C4 model | Detection components added; dead external theme removed | §3 |
 
-## 6. ML cycle 2026-11-25 (no product change)
+## 6. Cycles after 1.2.0 (no product change)
 
 | Area | Change | Evidence |
 | --- | --- | --- |
-| Rules (`QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`, `SR-16`, D-13) | ML research only on Kaggle; corpora without an official split divided 70/15/15 by near-duplicate groups; `contaminated_for`; at most 10,000 samples per role, split evenly by language; qualification criteria fixed before testing; model lifecycle | [QUALITY.md](QUALITY.md), [security-model.md](security-model.md), [ARCHITECTURE §9](ARCHITECTURE.md#9-ml-development-lifecycle) |
+| Rules (`QR-03`, `QR-04`, `QR-07`, `QR-13`, `QR-14`, `SR-16`, D-13) | ML research only on Kaggle; corpora without an official split divided 70/15/15 by near-duplicate groups; `contaminated_for`; at most 10,000 samples per role, split evenly by language; qualification criteria fixed before testing; model lifecycle | [QUALITY.md](QUALITY.md), [security-model.md](security-model.md), [ARCHITECTURE §9.5](ARCHITECTURE.md#95-development-lifecycle) |
 | Tooling (`evaluation/`) | `kaggle_run.py` (private kernels, reproducible source archive, receipts), `data_audit.py`, leakage-free `train_ner.py prepare`, `train_transformer.py` (screen, Optuna, seeds, ONNX export variants), `onnx_ner.py` candidate adapter; WNUT-17 registered | `tests/test_ml_pipeline.py` (20 tests), receipts in [quality/ml/](quality/ml/) |
+| ML architecture ([ARCHITECTURE §9](ARCHITECTURE.md#9-ml-architecture), D-14, `SR-17`, `QR-07`, `QR-13`) | Every capability classified (deterministic, hybrid, ML-assisted, ML-based, not justified) with evidence; one justified ML task (T1: shared name and organization recognizer); contract binding every statistical component; data strategy per capability; lifecycle stages proportional to the change; ROADMAP item 2 split into steps 2a–2e, OCR and other unjustified capabilities moved to hypotheses H1–H6 with opening evidence; C4 detection components split | Specs and C4 model; Structurizr `validate` (§3) |
+| Register (`QR-01`) | Russian candidates checked on 2026-11-25 and excluded: NEREL and RuNNE (no licence on GitHub), a Russian legal NER mirror (licence "other", rights unconfirmed), MultiCoNER II (no kk/ru); CUAD and OCR gaps recorded under `not_evaluated` | [datasets.json](../evaluation/datasets.json) |
 | Candidate | Multilingual MiniLM rejected on resources; artifacts and receipts kept in persistent storage (`models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367`, `…-latin-cyrillic-154545b4`, `experiments/ml-cycle-20261125`) | [selection.json](quality/ml/selection.json), [load-candidate.json](quality/ml/load-candidate.json) |
 
-Installed-program verification (`QR-09`) does not apply: no product code, model, dependency or UI text changed; version stays 1.2.0.
+Installed-program verification (`QR-09`) does not apply to either cycle: no product code, model, dependency or UI text changed; version stays 1.2.0.
 
 ## 7. Backup
 

@@ -128,6 +128,7 @@ Deployment profiles:
 | D-11 | Presidio predefined recognizers run through a PrivacyGuard pattern pass | Presidio's `PatternRecognizer` catches regex timeouts, logs them and returns partial results after 60 s, which would fail open (`SR-12`). The adapter reuses Presidio's patterns, flags, checksum methods and scores, applies the 2 s timeout and propagates it; findings are byte-identical to Presidio's loop (`evaluation/detection_snapshot.py`, 19,668 texts × 4 language modes). |
 | D-12 | Own spaCy model for personal names, Kazakh text only | Trained only on admitted real, human-annotated training splits (KazNERD, TAB, FactRuEval-2016, Broad Twitter Corpus) with leakage exclusion and `ORGANIZATION`/`LOCATION` as contrast classes; spaCy is already a Presidio dependency, so no package is added. On development sets it met `QR-07` only for Kazakh and for English court judgments, which cannot be told apart from other English text, so it reads only segments with a Kazakh-specific letter. On the KazNERD test its organization output lowered precision by 5.9 points, so only names are used. Russian and English stay rule-only until admitted data supports a model ([quality/README.md](quality/README.md#5-name-model-why-which-and-where)). Attribution of the training data is in the quality report. |
 | D-13 | ML research only on Kaggle, at most 10,000 samples per role; transformer candidates through ONNX Runtime | Development needs GPUs and training packages that never belong on the workstation or in the product (`SR-16`, §9). A per-role budget split evenly by language keeps each experiment to minutes and stops one large corpus from dominating (`QR-03`). A transformer may enter the product only as an ONNX artifact with `onnxruntime` and `tokenizers` (no PyTorch); the first candidate, a fine-tuned multilingual MiniLM, met the development gates for Kazakh text but analysed the load fixture 3.5–8.5× slower than 1.2.0 and was rejected (`QR-07` criterion 4), so D-12 stays ([quality §5.1](quality/README.md#51-transformer-candidate-ml-cycle-after-120)). |
+| D-14 | ML only for names and organizations in free text, through one shared recognizer; every other capability deterministic or not justified | Formal identifiers, labeled fields, amounts, extraction, protection and verification have exact semantics that a score can only weaken; names and organizations are the only measured gap no rule can close (§9.1). One recognizer for both keeps one artifact, one inference cost and one qualification. OCR, clause classification, column-type and language-identification models lack admissible data or a verifiable output and stay hypotheses with stated reopening evidence ([ROADMAP](ROADMAP.md#hypotheses-not-scheduled)). |
 
 ## 8. Persistent storage (maintainer tools)
 
@@ -143,7 +144,89 @@ The application never uses persistent storage (`SR-15`). Maintainer tools (`eval
 
 Writes refuse keys, secrets and every SQLite database, including encrypted Vault and history files.
 
-## 9. ML development lifecycle
+## 9. ML architecture
+
+Machine learning in PrivacyGuard is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically. This section owns the capability map (D-14), the contract of a statistical component, the ML task definitions, the data strategy, and the development lifecycle. Requirements: [`SR-17`](security-model.md#sr-17-statistical-recognizers), [`QR-07`](QUALITY.md#qr-07-nlp-model-qualification); planned steps and exit criteria: [ROADMAP](ROADMAP.md) item 2 and its hypotheses.
+
+### 9.1 Capability map (D-14)
+
+Classes: **Deterministic** — rules, validators, grammars, or code with exact semantics. **Hybrid** — deterministic recognizers and a qualified statistical recognizer under one policy and review. **ML-assisted** — statistical output only informs a deterministic rule or a person. **ML-based** — the capability itself is a model. **Not justified** — no measured gap, no admissible data, or the result cannot be verified; stated with the evidence that would reopen it.
+
+| Capability | Current implementation | Evidence | Class | Reason |
+| --- | --- | --- | --- | --- |
+| Formal identifiers: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`, `IP_ADDRESS` | `detection_rules.py`, `validation.py` (checksums, structure), Presidio checksum recognizers (D-11) | E2 correctness; quality `NOT_EVALUATED` (no real data) | Deterministic | Closed formats with checksum or structure: a model can only add false positives to what a validator proves. Locked categories (`PR-09`) never depend on a score. The gap is evidence, not method (ROADMAP #3). |
+| `PHONE_NUMBER`, `EMAIL_ADDRESS` | Rules with validators (number plans, address syntax) | E2; quality `NOT_EVALUATED` | Deterministic | Formal syntax; no measured miss a model could close. |
+| Labeled fields («ФИО:», «Адрес:», «ИИН:») and table headers | Context rules (`detection_context.py`), column suggestions (`PR-11`) | E2, installed program | Deterministic | The label states the category; header suggestions act only through review. |
+| Personal names in free text | Prose cues (`detection_prose.py`) + spaCy name model on Kazakh text (D-12) | KazNERD `PERSON` F1 33.8 → 94.6 %; Russian and English recall 0.2–9.6 %; 94–99.7 % of development misses touched by no rule ([quality §5](quality/README.md#5-name-model-why-which-and-where)) | Hybrid | Demonstrated: names are an open, inflected vocabulary without a closed form; rule cues cannot reach them. |
+| Organization names in free text | Prose cues (legal forms, quotes, roles), context rules | Recall 0–7.2 % on every test set; Kazakh organizations reach F1 77.7–81.1 % with a model (spaCy precision −5.9 points, rejected; MiniLM passes development gates) | Hybrid (planned) | Demonstrated gap. Served by the same recognizer as names (task T1), not by a second model. |
+| Postal addresses | Context and prose grammars (street markers, house numbers, units) | `NOT_EVALUATED`: NER corpora label places, not addresses | Deterministic | Addresses carry the lexical cues the grammars use; no admitted annotated address data to show a gap (hypothesis H1). |
+| Places (cities, countries) | Not a protected category; `LOCATION` is a training contrast class | — | Not justified as a category | Not a direct identifier; masking places costs readability without a requirement. |
+| Commercial amounts | Labeled amounts with currency (`context.commercial_amount.*`, prose cues) | `NOT_EVALUATED` | Deterministic | An amount is a formal value; which amount is confidential is a business decision left to review. |
+| Contractual and commercial terms | Labeled-field rule only (`context.commercial_terms.*`) | `NOT_EVALUATED` | Not justified (H2) | Needs clause classification; no Kazakh or Russian labeled corpus (CUAD is English clause types, [register](../evaluation/datasets.json)); no measured user miss. |
+| Other contextual or semantic data (health, salary statements, quasi-identifiers such as birth dates or job titles) | Manual mark | — | Not justified (H5) | No category in `PR-*` and no admitted data; the category must be defined first. |
+| Table and column semantics | Header suggestions (`PR-11`) over the cell findings of the detector | E2, installed program | Deterministic, ML-assisted where cells carry model findings | Headers are explicit labels. Column-type models (SOTAB, GitTables) learn from automatically derived labels (`QR-02`) on English web tables. Columns without headers: aggregate existing cell findings, no new model (H3). |
+| Language and script routing, mixed-language text | Every rule language on every segment (mixed mode); model gated by Kazakh-specific letters (`detection_ner.KAZAKH_LETTERS`) | D-12 measurements in mixed mode | Deterministic | The gate needs a property of characters, not a language guess. A model's scope is the set of scripts on which it passes `QR-07`; a language-identification model would add a failure mode without changing that set (H6). |
+| Document extraction and structure (PDF, DOCX, XLSX, CSV, TXT) | Worker extractors, coverage inventory (§4) | E2, E3 | Deterministic | Patching and verification need exact text and positions (`SR-04`). |
+| OCR and visual document understanding | Image files refused; images in documents make coverage partial (verified TXT only) | — | Not justified (H4) | OCR output cannot prove an image holds no residual personal data (`SR-04`, `SR-05`, D-09); no admitted Kazakh or Russian scanned corpus. |
+| Protection, pseudonymization, restoration, output verification | Vault, `AnonymizerEngine` with cross-check, re-extraction in a new worker | E2 (`QR-08`), E3 | Deterministic | Security guarantees; a statistical step would make them probabilistic (`SR-17`). |
+| Protection decisions and review | `policies.py`, `ingestion.apply_review` (`PR-*`) | E2, E3 | Deterministic + human | Scores never set an action (`SR-17`). |
+
+### 9.2 Hybrid boundary and model contract
+
+```
+ segment text ──► deterministic route (script gate, D-12) ──┐
+      │                                                       ▼
+      ├──► deterministic recognizers ──────────► evidence ─► union merge (PR-05) ─► policy (PR-01…PR-07):
+      │    (validators, context, prose, Presidio)              ▲                   model evidence unconfirmed
+      └──► statistical recognizer (SR-17) ──────► evidence ───┘                   → at least MASK (PR-03)
+                                                                                   ─► review (PR-08) ─► AnonymizerEngine
+                                                                                   ─► output verification (SR-04)
+```
+
+Every statistical component, present or future, meets this contract ([`SR-17`](security-model.md#sr-17-statistical-recognizers) and [`QR-07`](QUALITY.md#qr-07-nlp-model-qualification) are normative):
+
+| Aspect | Contract |
+| --- | --- |
+| Input | One segment's original text, batched per document part (§5); no document file, no state from other documents |
+| Output | Spans on the original string (blank characters trimmed), category from the model's mapped set, score; evidence `CONTEXTUAL`, unconfirmed (`MATCH_UNCONFIRMED`) |
+| Scope | Only the categories and scripts on which the artifact passed `QR-07`; never a locked category |
+| Effect | Adds evidence only; cannot remove, shorten, re-type, or confirm a deterministic finding; overlaps merge by union |
+| Failure | Unverifiable or missing artifact → `NER_MODEL_UNAVAILABLE`, analysis stops; inference exception or missing output → segment blocked (`COVERAGE_INCOMPLETE`); never an empty result |
+| Determinism | The same text gives the same spans; batching and caching are proven identical (`QR-07` criterion 5) |
+| Resources and packaging | `QR-07` criterion 4; program folder, per-file SHA-256 combined into `MODEL_SHA256`, nothing downloaded; inference packages only in `installer/requirements.lock` (spaCy now; `onnxruntime` and `tokenizers` when a transformer ships, D-13); threads capped against the job executor |
+| Privacy | No telemetry or logging of input; the artifact holds no training text |
+
+### 9.3 ML task definitions
+
+One ML task is justified: **T1, a shared recognizer for personal and organization names**. Every other capability is deterministic or not justified (§9.1).
+
+| Field | T1 shared name and organization recognizer |
+| --- | --- |
+| Product problem | Names of people and organizations in free text are missed: `PERSON` recall 0.2–9.6 % in Russian and English, `ORGANIZATION` 0–7.2 % in all languages; Kazakh `PERSON` is solved by D-12 |
+| Why not deterministic | 94–99.7 % of development misses are touched by no rule; open, inflected vocabulary; cues («ФИО:», legal forms, initials) are absent from most mentions |
+| Input → output | Segment text (paragraph, cell, header, line) → spans `PERSON`, `ORGANIZATION`; `LOCATION` trained as a contrast class and ignored (`labels_to_ignore`) |
+| Languages and formats | Kazakh, Russian, English and their mixture; every format through DocumentIR segments; scope gated by script (§9.1) |
+| Annotation | Human span annotation of real text; corpus labels mapped to PrivacyGuard categories in the register; differing definitions narrow the claim (`ml-data-evaluation`) |
+| Baselines | Rules only, and the shipped 1.2.0 configuration (rules + spaCy names on Kazakh text), on the same parts and host |
+| Model families | spaCy CNN (shipped: 9.3 MB, fails precision outside Kazakh text); compact multilingual encoder fine-tuned and exported to ONNX (MiniLM-L12: passes development gates for Kazakh text and Cyrillic names, 3.5–8.5× analysis time); smaller encoder fine-tuned directly on admitted data. Excluded: XLM-R base (int8 exceeds 250 MB), zero-shot or PII models trained on generated or LLM annotation (GLiNER family, `QR-02`), local LLMs (size, time), third-party NER models trained on silver data (D-02), distillation from a teacher's predictions (generated labels) |
+| Pretrained or custom | No public model trained only on admitted human-annotated kk/ru/en data with redistributable weights was found (D-02, D-12); fine-tuning a self-supervised pretrained encoder on admitted parts is justified |
+| Dependencies | DocumentIR segmentation, script gate, Presidio registry (§5), review (`PR-03`, `PR-08`), load fixture (`evaluation/load_app.py`) |
+| Integration | A Presidio recognizer per mapped category (`ner.person.*`, `ner.organization.*`) replacing or beside D-12; `POLICY_VERSION` bump (`PR-10`); failure handling per §9.2 |
+| Acceptance | `QR-07` criteria 1–5 on every admitted test part in mixed mode, then installed verification (`QR-09`) and `QR-14` |
+
+### 9.4 Data strategy
+
+Training data is needed only for T1. Deterministic capabilities need verification data (precision and recall of the rules on real documents), never training data. All data follows `QR-01`–`QR-04` and the `sample_budget` of the [register](../evaluation/datasets.json); a gap is recorded there under `not_evaluated` or `excluded`, never filled with synthetic text.
+
+| Capability | Learning parts (training, development) | Test parts (verification only) | Missing; blocks |
+| --- | --- | --- | --- |
+| T1, Kazakh | KazNERD train, valid | KazNERD test (`reported_before`) | Real Kazakh business documents as a fresh `held_out` part (out-of-domain quality) |
+| T1, Russian | FactRuEval-2016 (`split`) | UNER PUD (`held_out`) | A licensed Russian corpus beyond FactRuEval: NEREL and RuNNE publish no licence; the Russian legal NER mirror has unconfirmed rights (register `excluded`) |
+| T1, English | TAB train/dev, Broad Twitter Corpus, WNUT-17 train/dev, UNER EWT dev (development only) | TAB, UNER EWT, WNUT-17 tests | Web-text learning data where precision fails |
+| Formal identifiers, phones, e-mail | None needed (validators) | None admitted | Contractually de-identified real KZ/RU documents (ROADMAP #3) |
+| Addresses, commercial terms, OCR, semantic categories | None | None | Register `not_evaluated`; hypotheses H1, H2, H4, H5 |
+
+### 9.5 Development lifecycle
 
 Models are developed in a separate research environment and enter the product only as a verified, hash-pinned artifact. Rules: [`QR-03`](QUALITY.md#qr-03-dataset-roles-splits-and-test-discipline), [`QR-04`](QUALITY.md#qr-04-leakage-control-and-privacy), [`QR-07`](QUALITY.md#qr-07-nlp-model-qualification), [`QR-13`](QUALITY.md#qr-13-ml-computation-and-experiment-records), [`QR-14`](QUALITY.md#qr-14-model-lifecycle), [`SR-16`](security-model.md#sr-16-ml-research-computation-development-only).
 
@@ -175,3 +258,13 @@ Models are developed in a separate research environment and enter the product on
 - **Separation:** research code lives in `evaluation/` and runs with Kaggle's training packages (PyTorch, Transformers, Optuna) that never enter `installer/requirements.lock`. The product loads only the packaged artifact from the program folder (§5); nothing is downloaded at run time.
 - **Experiment identity:** every receipt names the source commit (`SOURCE.json`), corpus SHA-256, configuration, seeds, Kaggle image and package versions (`environment.json`), and the decision. Git history and the receipts are the experiment log; no tracking server is used.
 - **Replacement and rollback:** a new artifact replaces the previous one only after `QR-07` and `QR-14`; rollback is a Git revert of the model directory, `MODEL_SHA256`, and `POLICY_VERSION`, followed by the release gate.
+
+Stages are proportional to the change; a receipt names the stages that do not apply (`QR-13`):
+
+| Change | Stages |
+| --- | --- |
+| New candidate (architecture, base model, or recipe) | Deterministic baseline on development parts, audit, preparation, screening with one recipe, Optuna on development parts, three seeds, export with parity, development system against the plan fixed beforehand, resources, test parts once, integration, installed verification |
+| Same recipe on newly admitted data | Audit of the new part, preparation, training with three seeds, development system, resources, test parts once; screening and Optuna only if the development objective falls |
+| Inference change with identical mentions (batching, caching, threads) | Parity on all development lines (`QR-07` criterion 5) and load measurement; no quality re-measurement |
+| Inference change that alters mentions (quantization, pruning, routing, threshold) | A new candidate: development system, resources, test parts once |
+| Rule or validator change | E2 tests and `detection_snapshot.py` locally; regression with `real_data.py` on Kaggle; no training |

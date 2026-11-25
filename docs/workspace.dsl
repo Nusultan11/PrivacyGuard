@@ -6,9 +6,10 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         privacyguard = softwareSystem "PrivacyGuard" "Local Windows desktop application and Python library for document privacy protection." {
             window = container "Application Window" "Local web application UI (HTML/CSS/JS) in a Microsoft Edge app window or the default browser: paged review, before/after comparison, restore, history (Russian UI, no external resources)." "HTML/JS"
             core = container "Trusted Core Process" "Loopback window server, Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
-                registry = component "Detection Registry" "Presidio RecognizerRegistry: PrivacyGuard rules, Presidio checksum recognizers, fail-closed 2 s pattern pass." "presidio-analyzer"
-                nerModel = component "Name Model" "SHA-256 pinned spaCy pipeline in the program folder, run by Presidio SpacyNlpEngine and SpacyRecognizer for personal names in Kazakh text only; trained on admitted real data (QR-07)." "spaCy 3.8"
-                policy = component "Policy and Review" "detection.v6 decisions, overlap merging, human review." "Python"
+                registry = component "Detection Registry" "Presidio RecognizerRegistry and Detector: fixed execution plan per language mode, deterministic script route for the statistical recognizer, fail-closed passes, union overlap merge (PR-05)." "presidio-analyzer"
+                rules = component "Deterministic Recognizers" "Checksum and structure validators (IIN, BIN, IBAN, SNILS, documents, phones, e-mail), Presidio checksum recognizers, labeled-field context rules and prose grammars, 2 s timeout per pass (D-14)." "Python regex"
+                nerModel = component "Statistical Recognizer" "The only ML component (D-14, SR-17): SHA-256 pinned spaCy name model in the program folder, run by Presidio SpacyNlpEngine and SpacyRecognizer for personal names in Kazakh text; adds unconfirmed evidence only; any failure blocks. Qualified under QR-07." "spaCy 3.8"
+                policy = component "Policy and Review" "detection.v6 decisions: model evidence unconfirmed until review (PR-03), locked categories (PR-09), human review (PR-08)." "Python"
                 anonymizer = component "Anonymizer" "Presidio AnonymizerEngine renders labels; Vault tokenization and restoration." "presidio-anonymizer"
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer with no network or user-file access." "Windows AppContainer / Linux Docker"
@@ -30,7 +31,8 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         tools -> kaggle "Uploads the source archive, starts jobs, downloads aggregate receipts and candidate artifacts" "Kaggle CLI"
         kaggle -> datasets "Fetches pinned public datasets" "HTTPS + SHA-256"
         tools -> nerModel "Packages and pins a model qualified under QR-07" "SHA-256"
-        registry -> nerModel "Runs the verified model for PERSON in document-part batches" "Presidio NlpArtifacts"
+        registry -> rules "Runs every rule on every segment" "Presidio EntityRecognizer"
+        registry -> nerModel "Runs the verified model on segments the script route admits, in document-part batches" "Presidio NlpArtifacts"
         policy -> registry "Scans each segment; any failure blocks it" "Python"
         anonymizer -> policy "Renders reviewed decisions" "Python"
         tools -> cloudStorage "Atomically stores datasets, reports, ML cycle receipts, candidate model artifacts, and source archives (opt-in)" "Atomic file I/O + SHA-256"
