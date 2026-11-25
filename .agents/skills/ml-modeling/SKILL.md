@@ -7,7 +7,7 @@ description: Decide whether PrivacyGuard needs a model, then train, tune, packag
 
 ## Activate when
 
-- A task proposes, trains, ships, or changes a model. Data: `ml-data-evaluation`. Procedure: [api.md §5](../../../docs/developer/api.md#nameorganization-model-detection_nerpy-d-12). Gates: `QR-07`, `QR-13`, `QR-14`.
+- A task proposes, trains, ships, or changes a model. Data: `ml-data-evaluation`. Procedure: [api.md §5](../../../docs/developer/api.md#name-model-detection_nerpy-d-12-and-ml-candidates-d-13). Gates: `QR-07`, `QR-13`, `QR-14`.
 
 ## Decide
 

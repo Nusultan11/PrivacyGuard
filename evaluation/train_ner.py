@@ -73,7 +73,7 @@ def load(cache: Path) -> list:
 def test_index(loaded) -> tuple[set[int], set[str]]:
     """8-word shingles and normalized texts (whole samples and lines) of every test part, plus
     repository shingles. A short learning line equal to a test text escapes the shingle check;
-    1.2.0 trained on 306 such KazNERD sentences, so both checks apply since 1.3.0."""
+    1.2.0 trained on 306 such KazNERD sentences, so both checks apply since the ML cycle after 1.2.0."""
     shingles = real_data.repository_shingles()
     keys: set[str] = set()
     for item, samples, roles in loaded:

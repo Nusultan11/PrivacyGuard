@@ -37,7 +37,7 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 
 | Method | Summary |
 | --- | --- |
-| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in worker, runs `detection.v5`, returns `Session` (`items`, `complete`, `issues`, `notes`). |
+| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in worker, runs `detection.v6` (rules plus the name model), returns `Session` (`items`, `complete`, `issues`, `notes`). |
 | `preview(session_id, offset=0, limit=2000)` | One page of readable elements with highlighted ranges: `{"elements": [...], "next": offset or None}`. |
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks/removes non-overlapping exact occurrences (≤ 500 chars, category in `categories.CATEGORIES`). |
 | `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`; `summary["changes"]` holds before/after pairs with replaced ranges. Incomplete coverage forces TXT; PDF is always irreversible. |
@@ -73,7 +73,7 @@ Add a `detection_rules.Rule` (with validator) or Presidio recognizer in `detecti
 2. Add unit tests for form/checksum (E2 correctness only, `QR-02`).
 3. Measure on admitted real datasets in `evaluation/datasets.json` via `python evaluation/real_data.py`, update `docs/quality/README.md` and `docs/STATE.md`. Increment `POLICY_VERSION` on decision behavior changes (`PR-10`).
 
-### Name/organization model (`detection_ner.py`, D-12)
+### Name model (`detection_ner.py`, D-12) and ML candidates (D-13)
 
 Every ML step runs on Kaggle ([`QR-13`](../QUALITY.md#qr-13-ml-computation-and-experiment-records)) through `evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--pip name==version ...] -- COMMAND`. It uploads `src/`, `evaluation/` and `pyproject.toml` with a `SOURCE.json` as a private Kaggle dataset, runs COMMAND in a private kernel (`@OUT` = kernel output, `@IN/JOB` = output of an earlier job), waits, and downloads only aggregate files (`--fetch`, default JSON, logs, charts) plus `kaggle-receipt.json` into `%LOCALAPPDATA%\PrivacyGuard\kaggle\JOB`. `kaggle_run.py JOB --collect` waits for and downloads a job already pushed. Only a job that completed can be a `--source` (Kaggle mounts no failed kernel), so a job ends at its last step that must succeed. Requires the Kaggle CLI with a configured account; prepared corpora and checkpoints stay in the private kernel output.
 

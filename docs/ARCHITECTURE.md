@@ -32,13 +32,16 @@ flowchart LR
     Core -->|"Anonymous pipes / stdio"| Worker["Single-Use Document Worker<br/>(AppContainer or Docker --network none)"]
     Core -->|"Active SQLite + DPAPI"| LocalData["Local Active State<br/>(%LOCALAPPDATA%\\PrivacyGuard\\data<br/>authority.db, data.db, history.db, keys/*.dpapi)"]
     Dev["Maintainer tools<br/>(evaluation, source backup)"] -.->|"Opt-in public datasets, reports,<br/>source archives (NO Vault data, NO keys)"| Cloud["Persistent Storage<br/>(e.g. Google Drive)"]
+    Dev -.->|"Source archive only;<br/>aggregate receipts and candidate artifacts back"| Kaggle["Kaggle private kernels<br/>(all ML research, SR-16)"]
+    Kaggle -.->|"Pinned public datasets"| Datasets["Public dataset sources"]
+    Dev -.->|"Qualified model + SHA-256 (QR-14)"| Core
 ```
 
 C4 model source: [workspace.dsl](workspace.dsl).
 
 Deployment profiles:
 - **Desktop application (product profile):** Edge app window (or default browser), loopback window server, `Workspace`, local Vault, Windows AppContainer worker (`%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` with `privacyguard-runtime.json`). Requires no cloud storage.
-- **Python library & development environment:** `Workspace`, `ingestion`, `vault`, `evaluation`, and `storage` using an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or Linux Docker parser image (`PRIVACYGUARD_PARSER_IMAGE`), with optional persistent storage for maintainer tools configured via `PRIVACYGUARD_STORAGE_ROOT` or the repository's `.privacyguard-storage.json`. Without a sandbox, document analysis is refused.
+- **Python library & development environment:** `Workspace`, `ingestion`, `vault`, `evaluation`, and `storage` using an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or Linux Docker parser image (`PRIVACYGUARD_PARSER_IMAGE`), with optional persistent storage for maintainer tools configured via `PRIVACYGUARD_STORAGE_ROOT` or the repository's `.privacyguard-storage.json`. Without a sandbox, document analysis is refused. ML research (training, tuning, evaluation) never runs here; it runs on Kaggle (§9).
 
 ## 2. Modules (`src/privacyguard/`)
 

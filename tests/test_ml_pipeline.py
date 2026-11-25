@@ -36,7 +36,7 @@ def test_register_parts_are_valid_and_split_entries_name_their_roles():
             assert sum(item["split"].values()) == 100
         for digest in item.get("contaminated_for", ()):
             assert re.fullmatch("[0-9a-f]{64}", digest)
-    # Every split corpus trained before 1.3.0 is marked contaminated for the shipped model.
+    # Every split corpus used before the ML cycle after 1.2.0 is marked contaminated for the shipped model.
     assert all(item.get("contaminated_for") for item in registry["datasets"] if item["role"] == "split")
 
 

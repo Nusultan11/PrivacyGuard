@@ -10,12 +10,12 @@ Guide for administrators installing, updating, diagnosing, or removing PrivacyGu
 1. Checks Windows 10/11 x64, 800 MB free space, and that PrivacyGuard is not running.
 2. Downloads pinned `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` and verifies embedded SHA-256 hashes.
 3. Installs the 58 hash-locked wheels in `installer\requirements.lock` (`--require-hashes --only-binary=:all: --no-deps`).
-4. Copies `src\privacyguard` into `runtime\Lib\site-packages`.
+4. Copies `src\privacyguard` (including the SHA-256 pinned name model `models\ner`) into `runtime\Lib\site-packages`. Nothing is downloaded at run time.
 5. Creates AppContainer profile `PrivacyGuard.DocumentWorker` and grants read+execute (`(OI)(CI)RX`) only on the program folder.
-6. Runs `python -m privacyguard.doctor`; aborts without replacing an existing installation on failure.
+6. Runs `python -m privacyguard.doctor` (including the name model digest check); aborts without replacing an existing installation on failure.
 7. Replaces the program folder, creates Desktop/Start Menu shortcuts, and registers `HKCU` Uninstall.
 
-Installed size: ~305 MB (4 min 13 s with downloads on the reference host).
+Installed size: about 315 MB; measured size and install times are in [STATE](../STATE.md).
 
 ## Parameters and offline installation
 
@@ -43,7 +43,7 @@ DPAPI keys work only in the same Windows account. Restore records expire after 3
 
 ## Persistent storage (maintainers only)
 
-The installed application never reads or writes persistent storage, and the installer does not configure it. Restore keys, the Vault and history stay in `%LOCALAPPDATA%\PrivacyGuard\data` and are never copied to a synced folder, even encrypted (`SR-15`). Maintainers configure persistent storage only for public datasets and source backups ([developer guide §7](../developer/api.md#7-persistent-storage-and-source-backup)). Earlier development builds read a per-user pointer `%LOCALAPPDATA%\PrivacyGuard\storage.json`; 1.1.1 ignores it, and it can be deleted.
+The installed application never reads or writes persistent storage, and the installer does not configure it. Restore keys, the Vault and history stay in `%LOCALAPPDATA%\PrivacyGuard\data` and are never copied to a synced folder, even encrypted (`SR-15`). Maintainers configure persistent storage only for public datasets and source backups ([developer guide §7](../developer/api.md#7-persistent-storage-and-source-backup)). Earlier development builds read a per-user pointer `%LOCALAPPDATA%\PrivacyGuard\storage.json`; versions since 1.1.1 ignore it, and it can be deleted.
 
 ## Diagnostics and removal
 
@@ -54,8 +54,8 @@ The installed application never reads or writes persistent storage, and the inst
 ## Docker worker (optional, for library/CI)
 
 ```powershell
-docker build --pull=false --tag privacyguard-parser:1.1.0 --file containers/parser.Dockerfile .
-$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.1.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-parser:1.2.0 --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.2.0 --format '{{.Id}}'
 ```
 
 Used when `PRIVACYGUARD_PARSER_IMAGE` is set and no granted AppContainer runtime is present. Container limits and `--network none` are verified before input (`SR-02`).

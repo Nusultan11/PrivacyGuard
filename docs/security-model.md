@@ -5,7 +5,7 @@ Type: normative. Owns security requirements `SR-*`. On conflict with any documen
 ## 1. Assets, trust, and residual risks
 
 - **Protected assets:** source documents and pasted text; extracted elements; detected values; Vault mappings and projections; history records and label maps; restored output; cryptographic keys; the window launch token. Labeled output remains sensitive.
-- **Trusted:** Windows host and OS; the user's Windows account; the trusted process; pinned dependencies; for Docker, the Docker Engine and locally built parser image pinned by immutable ID.
+- **Trusted:** Windows host and OS; the user's Windows account; the trusted process; pinned dependencies and the SHA-256 pinned name model in the program folder; for Docker, the Docker Engine and locally built parser image pinned by immutable ID.
 - **Untrusted:** document content (including headers and metadata); every byte returned by a document worker; files and text submitted for restoration.
 - **Residual risks (outside boundary):** malware in the same Windows account (can read memory and DPAPI keys); OS administrators, memory dumps, pagefile, VM snapshots, storage remanence; user forwarding of released files; Edge local navigation history for `127.0.0.1` (no response bodies); unsigned installer and `.cmd` launcher.
 

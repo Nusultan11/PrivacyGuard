@@ -17,12 +17,12 @@ Each topic has one authoritative document. Other documents link to it instead of
 | [ARCHITECTURE.md](ARCHITECTURE.md) ([C4 DSL](workspace.dsl)) | Descriptive | Components, data flows, storage architecture, interfaces, limits, design decisions |
 | [STATE.md](STATE.md) | Status | Implementation, verification, open problems, latest backup |
 | [ROADMAP.md](ROADMAP.md) | Plan | Remaining work and exit criteria |
-| [quality/README.md](quality/README.md) | Evidence | Current recognition quality and load measurements |
+| [quality/README.md](quality/README.md) | Evidence | Current recognition quality, load measurements, ML cycle receipts ([quality/ml/](quality/ml/)) |
 | [developer/api.md](developer/api.md) | Reference | `Workspace`, lower-level `ingestion`/`vault`, window API, tests, backup, development MCP servers |
 | [admin/deployment.md](admin/deployment.md) | Operations | Installer, offline install, data folders, diagnostics, removal, Docker |
 | [history/README.md](history/README.md) | Historical | Frozen release history and archived evidence (not normative) |
 
-Normative documents use RFC 2119 keywords (`MUST`, `MUST NOT`, `SHOULD`, `MAY`). Status labels follow [QUALITY.md §2](QUALITY.md#1-status-vocabulary).
+Normative documents use RFC 2119 keywords (`MUST`, `MUST NOT`, `SHOULD`, `MAY`). Status labels follow [QUALITY.md §1](QUALITY.md#1-status-vocabulary).
 
 ## Terminology
 

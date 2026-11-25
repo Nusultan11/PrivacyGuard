@@ -4,7 +4,7 @@ Operating procedure for development agents and contributors. Requirements live i
 
 ## 1. Mission and language
 
-- PrivacyGuard 1.1 is a local Windows web application (loopback server, Edge app window) for non-technical users, built on Microsoft Presidio. It finds personal and confidential data, replaces it with labels such as `[ИМЯ-1]`, releases only a re-verified protected copy, and restores values on the same computer.
+- PrivacyGuard 1.2 is a local Windows web application (loopback server, Edge app window) for non-technical users, built on Microsoft Presidio with a packaged, hash-pinned model for personal names in Kazakh text (D-12). It finds personal and confidential data, replaces it with labels such as `[ИМЯ-1]`, releases only a re-verified protected copy, and restores values on the same computer.
 - Reply to the maintainer in Russian. Code, commands, paths, identifiers stay as written.
 - Repository docs, code comments, commit messages: English. Application UI: Russian. Detection: Kazakh, Russian, English, mixed text.
 
@@ -27,7 +27,7 @@ MUST:
 - Process documents locally; no user data leaves the computer (`SR-01`, `SR-09`). External/cloud profile stays `BLOCK`.
 - Parse and write files only in a single-use worker: Windows AppContainer or Linux Docker `--network none` (`SR-02`).
 - Release a written file only after re-extraction and comparison; incomplete coverage allows only verified TXT (`SR-04`, `SR-05`). Image files are refused (`IMAGE_UNSUPPORTED`).
-- Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering. Do not route detection through `AnalyzerEngine.analyze`; do not add Presidio Structured or Image Redactor (D-09). Add an NLP model only under `QR-07`.
+- Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering. Do not route detection through `AnalyzerEngine.analyze`; do not add Presidio Structured or Image Redactor (D-09). Add or replace an NLP model only under `QR-07` and `QR-14`: it ships in the program folder, SHA-256 pinned, never downloaded at run time (`SR-13`, `SR-16`).
 - Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-04`); otherwise `NOT_EVALUATED`.
 - Run ML research computation (data audit, exploration, preparation, splitting, training, Optuna tuning, candidate evaluation, calibration, error analysis) only on Kaggle through `evaluation/kaggle_run.py` (`QR-13`, `SR-16`). Locally: production inference, integration, installed verification, E2/E4 tests. If Kaggle is unavailable, stop the ML step and record the blocker; never substitute a local run.
 - Mark a visible function `VERIFIED` only after exercising it in a program installed by `installer/install.ps1` (`QR-09`).
@@ -59,7 +59,7 @@ MUST NOT:
 | Protection, Vault, worker, formats | Keep fail-closed paths: any error raises `ProtectionError` with a code and no content. Add a test for every new rejection. |
 | Window server (`app/server.py`) | Every route requires the token, Host and Origin checks; validate every query and body field with bounds; return plain-language errors. |
 | Window UI (`app/static/`) | Every control performs a real operation; confirm irreversible actions; keep keyboard access, visible focus, accessible names, 375 px layout without horizontal scroll, reduced motion. |
-| Architecture | Update `workspace.dsl` and ARCHITECTURE.md together; run Structurizr `validate` and `inspect` (local container). Record a new decision as `D-*`. |
+| Architecture | Update `workspace.dsl` and ARCHITECTURE.md together; run Structurizr `validate` and `inspect` in the pinned `structurizr/mcp` container ([api.md §8](docs/developer/api.md#8-development-mcp-servers); `structurizr/cli:latest` is not evidence). Record a new decision as `D-*`. |
 | Performance | Optimize only on a measured hotspot (profile first). Compare against the previous commit on the same host with `evaluation/load_app.py`; store the receipt in `docs/quality/`. |
 | Version | User-visible change: bump `pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1` together. |
 

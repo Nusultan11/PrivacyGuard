@@ -6,7 +6,7 @@ Type: status. Records facts of the latest version only. Status labels follow [QU
 | --- | --- |
 | Version | 1.2.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
 | Product release commit | `c910edc` — feat(product): PrivacyGuard 1.0 desktop app on Presidio |
-| Last recorded cycle | 2026-11-25 — ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (no product change; §6). Previous: local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
+| Last recorded cycle | 2026-11-25 — agent instructions and specifications aligned with the current architecture (AGENTS.md, deployment, developer guide, policy, security model, register wording; no product change). Previous: ROADMAP #2: ML lifecycle on Kaggle and first transformer candidate, rejected on resources (§6); local model for personal names in Kazakh text (1.2.0); development agent skills; engineering review and stabilization (1.1.1) |
 | Policy version | detection `detection.v6` (adds the name model; rule findings byte-identical to `detection.v5`) |
 | Name model | `privacyguard/models/ner`, 9.3 MB, SHA-256 `1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07` (D-12); `PERSON` only, Kazakh text only |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (`7` direct deps, none added), 314.4 MB installed |
@@ -62,6 +62,7 @@ Details and raw JSON: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Full suite with `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder), no Docker image | 2026-11-25 (documentation alignment) | 315 passed, 0 failed, 11 skipped: Docker document and Vault tests `NOT_VERIFIED` (Docker daemon not running); only documents, a docstring and a test comment changed since the run below |
 | Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:f59ca91d…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, 1.2.0 installed into a scratch folder) | 2026-11-25 (ML cycle) | **326 passed, 0 failed, 0 skipped** |
 | Same, 1.2.0 release | 2026-11-24 | 306 passed, 0 failed, 0 skipped |
 | `tests/test_product.py` on the installed 1.2.0 runtime | 2026-11-24 | 40 passed, 0 skipped |

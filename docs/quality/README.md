@@ -29,7 +29,7 @@ Raw results (machine-readable, aggregate counts only):
 - Baseline: 1.1.1 rules on the same samples. `evaluation/detection_snapshot.py --rules-only` on the current code and on the 1.1.1 code over the same corpus (19,932 scans) gave byte-identical output (SHA-256 `b0ee5803…`): the rules did not change.
 - Reproducibility metadata (`QR-11`) is in each JSON: package 1.2.0, policy `detection.v6`, rule inventory SHA-256, model SHA-256 `1c8d71e5…`, Git commit with `src_modified: true` (the measured source is committed together with this report), Python 3.12.3, Windows 11 build 26300.
 
-Reproduce (training needs about 3.5 hours on one CPU core; see [api.md](../developer/api.md#nameorganization-model-detection_nerpy-d-12)):
+Reproduce (training needs about 3.5 hours on one CPU core; see [api.md](../developer/api.md#name-model-detection_nerpy-d-12-and-ml-candidates-d-13)):
 
 ```powershell
 python evaluation/train_ner.py prepare --work <folder outside the repository>
