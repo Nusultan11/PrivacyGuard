@@ -116,5 +116,5 @@ Engineering:
 | --- | --- |
 | Identifier | `cycle-20261126-provenance` |
 | Commit | `225c10fc4e456c39b759085bce4b4ea056e19d9b` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | `backup-source` verified Git tree `49cb9c309e578b147170e839a153b2cd668f7d25`; `restore-source` extracted the archive with SHA-256 `cb0c960b510461afe1ac89de94c05805290a08ab08955358d2dfd7345b4f576f`. |
