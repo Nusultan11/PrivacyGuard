@@ -86,7 +86,7 @@ def test_index(loaded) -> tuple[set[int], set[str]]:
     return shingles, keys
 
 
-def prepare(work: Path, cache: Path | None = None) -> dict:
+def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None) -> dict:
     """Learning corpora from the training and development parts.
 
     Steps, each counted per dataset in the receipt (decisions: docs/quality/README.md §3):
@@ -97,6 +97,7 @@ def prepare(work: Path, cache: Path | None = None) -> dict:
     lines also present in training; keep at most the register's `sample_budget` lines per role
     (training: a fixed quota per language; development: equal quotas per language; then per
     dataset, chosen by text hash, `real_data.budgeted`); keep the longest of nested or overlapping mentions.
+    `training_budget` (`["kk=30000"]`) is a controlled scaling step (QR-03, `real_data.scaled_budget`).
     Writes spaCy DocBins, JSON lines with the same samples as character spans, and a receipt.
     """
     import spacy
@@ -149,6 +150,7 @@ def prepare(work: Path, cache: Path | None = None) -> dict:
     training_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
     bins = {"training": DocBin(), "development": DocBin()}
     registry = real_data.load_registry()
+    registry["sample_budget"] = receipt["sample_budget"] = real_data.scaled_budget(registry, training_budget)
     for part, rows in lines.items():
         budget = real_data.role_budget(registry, part)
         emitted: set[str] = set()
@@ -300,11 +302,13 @@ def main() -> int:
     parser.add_argument("--override", nargs="*", default=[], help="spaCy config overrides, e.g. --training.max_steps=6000")
     parser.add_argument("--target", type=Path, default=ROOT / "src" / "privacyguard" / "models" / "ner")
     parser.add_argument("--source", type=Path, default=None, help="model directory to package (default: model-best)")
+    parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
+                        help="prepare: controlled scaling step of the training quota, e.g. kk=30000 (QR-03)")
     parser.add_argument("--init", type=Path, default=None,
                         help="train: continue from this spaCy pipeline (evaluation/models.json lineage)")
     args = parser.parse_args()
     if args.command == "prepare":
-        prepare(args.work, args.cache)
+        prepare(args.work, args.cache, args.training_budget)
     elif args.command == "train":
         train(args.work, args.data or args.work, args.seed, args.override, args.init)
     else:

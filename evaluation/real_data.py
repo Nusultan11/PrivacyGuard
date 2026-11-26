@@ -30,7 +30,7 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, NerModel, model_digest,
+    KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, NerModel, model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
@@ -69,6 +69,25 @@ def check_budget(budget) -> None:
     total = sum(training.values()) + 2 * held
     if not isinstance(budget["max_total"], int) or not total <= budget["max_total"] <= 100_000:
         raise SystemExit("sample_budget exceeds max_total or max_total exceeds 100,000")
+
+
+def scaled_budget(registry: dict, quotas: list[str] | None) -> dict:
+    """QR-03 controlled scaling step: the register budget with the training quota of the named
+    languages raised (`["kk=30000"]`); development and test stay 15/70 of training and every
+    role together within 100,000. Without quotas the register budget is returned unchanged."""
+    budget = registry["sample_budget"]
+    if not quotas:
+        return budget
+    training = dict(budget["training"])
+    for quota in quotas:
+        language, _, value = quota.partition("=")
+        if language not in training or not value.isdigit() or int(value) < training[language]:
+            raise SystemExit(f"a scaling step raises a register training quota (kk, ru, en): {quota!r}")
+        training[language] = int(value)
+    held = round(sum(training.values()) * 15 / 70)
+    scaled = {"training": training, "development": held, "test": held, "max_total": 100_000}
+    check_budget(scaled)
+    return scaled
 
 
 def role_budget(registry: dict, role: str):
@@ -428,7 +447,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     counts = {target: Counter() for target in targets}
     errors = {target: Counter() for target in targets}
     false_rules: dict[str, Counter] = defaultdict(Counter)
-    samples = skipped = leaks = duplicates = characters = 0
+    samples = skipped = leaks = duplicates = characters = kazakh = 0
     protection = Counter()
     # Per scored sample and category: gold, predicted, gold found (overlap), predictions correct (overlap),
     # gold fully hidden. Counts only, for paired comparisons of systems on the same samples.
@@ -446,6 +465,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
             continue
         samples += 1
         characters += len(text)
+        kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
         findings = detector.detect(Segment("eval", text), language=item["language"] if mode == "dataset" else "mixed")
         gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
         for target in targets:
@@ -496,7 +516,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
         "excluded_duplicate_of_learning_data": duplicates,
-        "characters": characters, "seconds": round(elapsed, 2),
+        "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
         **({"per_sample": rows} if per_sample else {}),
     }
@@ -558,11 +578,14 @@ def main() -> int:
                         help="transformer candidate: minimum entity confidence (fixed on development data)")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
+    parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
+                        help="scaling step of the candidate (QR-03): its development and test budgets follow")
     args = parser.parse_args()
     storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
     storage = CloudStorage(storage_root) if storage_root is not None else None
     cache_dir = args.cache if args.cache is not None else (None if storage is not None else default_cache)
     registry = load_registry()
+    registry["sample_budget"] = scaled_budget(registry, args.training_budget)
     if args.ner == "packaged":
         detector, ner = Detector(), {"model": "packaged", "sha256": MODEL_SHA256, "scope": MODEL_SCOPE}
     elif args.ner == "none":
@@ -614,7 +637,7 @@ def main() -> int:
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
-        "split": args.split, "ner": ner,
+        "split": args.split, "ner": ner, "sample_budget": registry["sample_budget"],
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",

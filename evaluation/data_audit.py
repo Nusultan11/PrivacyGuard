@@ -152,10 +152,12 @@ def explore(item: dict, samples: list, labels: dict) -> dict:
 
 def corpus_audit(corpus: Path) -> dict:
     """Exploration of a prepared corpus: per role, per dataset and per language, against the budget."""
-    registry = real_data.load_registry()
+    receipt = corpus / "prepare-receipt.json"
+    # The budget the corpus was prepared with: the register's, or a recorded scaling step (QR-03).
+    budget = (json.loads(receipt.read_text(encoding="utf-8")).get("sample_budget") if receipt.is_file() else None)
     labels = {label: label for label in ("PERSON", "ORGANIZATION", "LOCATION")}
     report = {"purpose": "Prepared corpus after preprocessing; aggregate counts only.",
-              "sample_budget": registry["sample_budget"], "roles": {}}
+              "sample_budget": budget or real_data.load_registry()["sample_budget"], "roles": {}}
     training_surfaces: dict[str, Counter] = defaultdict(Counter)
     for role in ("training", "development"):
         with open(corpus / f"{role}.jsonl", encoding="utf-8") as handle:

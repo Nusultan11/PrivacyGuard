@@ -1,0 +1,40 @@
+{
+  "fixed": "2026-11-26, after ROADMAP 6a (data-6a receipts) and the rules-only and shipped development baselines, before any candidate of this item was trained or measured",
+  "question": "Does a recognizer trained on the agreed data (10,000 training lines per language, Kazakh scaled in controlled steps) close the measured PERSON and ORGANIZATION gap (ROADMAP 6) and pass QR-07 on parts it is not exposed to?",
+  "evidence_before_plan": {
+    "corpus": "data-6a prepare-receipt: training 21,100 lines (kk 10,000, ru 1,100 of a 10,000 quota: FactRuEval-2016 is the only admitted Russian learning set, en 10,000), development 6,429",
+    "shipped_training_scale": "spacy-ner-v2 was trained on 89,815 KazNERD training lines (ner-selection-1.2.0.json), 9x the default Kazakh quota; a model at the default quota is expected to lose Kazakh PERSON recall, so Kazakh is scaled (QR-03 controlled scaling)",
+    "development_baselines": "rules-only KazNERD valid ORGANIZATION overlap precision 71.4 % on 14 findings, F1 9.9 %; shipped PERSON F1 94.5 %",
+    "why_a_single_replacement_model": "every composition that keeps spacy-ner-v2 is contaminated for kaznerd-train (it was trained on the whole training split, including the held_out share), so it has no unexposed Kazakh test part: kaznerd-test is reported_before and has already been used to reject two organization candidates. A model trained only on the training share has kaznerd-train/held_out as a fresh Kazakh test part. The shipped model's ORGANIZATION output is ignored, so the shipped detector's ORGANIZATION findings equal the rules-only findings on every part"
+  },
+  "families": {
+    "F1 spaCy CNN": {
+      "recipe": "evaluation/ner/config.cfg unchanged (1.2.0 recipe: tok2vec + ner, lang xx, 20,000 steps, patience 5,000, LOCATION as a contrast class); no hyperparameter search: Optuna is opened only if the selected scale misses the development pass rule on one part by at most 3 points",
+      "candidates": {
+        "spacy-k10": "from blank, data-6a corpus (kk 10,000)",
+        "spacy-k30": "from blank, scaling step kk=30000",
+        "spacy-k50": "from blank, scaling step kk=50000 (the largest step within 100,000 samples)",
+        "spacy-k50-init": "continued from spacy-ner-v2 (train_ner.py train --init), kk=50000 corpus: the QR-14 reuse comparison; it inherits its parent's contamination for kaznerd-train, factrueval-2016 and btc-twitter, so it can be selected only if it is the sole passing family, with qualification limited to the parts it is not exposed to"
+      },
+      "learning_curve": "seed 0 of k10, k30, k50 on the same development samples; the larger step is kept only if mean overlap F1 over the Kazakh development categories rises by at least 1 point",
+      "seeds": "the selected scale is retrained with seeds 1 and 2; seed 0 is the candidate, seeds 1-2 report spread only"
+    },
+    "F2 shallow transformer": "opened only if no F1 configuration passes ORGANIZATION on Kazakh development data; then minilm-l12-k2-ft continued on the new corpus against MiniLM@2 from pretrained weights, same recipe (tune-k2.json trial 10)"
+  },
+  "registered_checkpoints_unchanged": "minilm-l12-ft, -k3-ft and -k2-ft ONNX artifacts as standalone models (PERSON and ORGANIZATION, Kazakh scope, threshold 0.7) on the same development samples: ROADMAP 6b baselines, not candidates (rejected on resources or test precision)",
+  "development_selection": {
+    "budget": "every system on the development samples of the kk=50000 step (15,000 samples, real_data.py --training-budget kk=50000), mixed language mode, whole detector",
+    "grid": {"scope": ["kazakh", "cyrillic", "all"], "labels": [["PERSON", "ORGANIZATION"], ["PERSON"]]},
+    "pass": "on every development part read by the scope: overlap precision of each shipped category >= rules-only - 5 points, and overlap F1 and fully protected rate >= shipped - 1 point; where the shipped model is contaminated (factrueval-2016, btc-twitter) its reference is the rules-only result, which equals it there because the shipped model reads only text with a Kazakh letter (verified per part by samples_with_kazakh_letter = 0 in the rules-only report)",
+    "choice": "the passing configuration with the largest mean overlap F1 gain over development parts against shipped; ties: narrower scope, then fewer categories",
+    "none_passes": "no candidate is tested; 1.2.0 detection stays and the rejection is recorded"
+  },
+  "test": {
+    "when": "one run after the candidate, scope, labels and resources are frozen in frozen.json; no change afterwards",
+    "systems": "rules only, shipped 1.2.0, candidate; per-sample counts for paired bootstrap (2,000 resamples, seed 0)",
+    "parts": "every admitted test part the candidate is not exposed to, budget of its scaling step: kaznerd-train/held_out (fresh Kazakh part), kaznerd-test (reported_before, disclosed, not the deciding Kazakh part), factrueval-2016/held_out, btc-twitter/held_out, tab-echr-test, uner-en-ewt-test, uner-ru-pud-test, wnut17-test",
+    "criteria": "QR-07 1-3 unchanged. Shipped reference: the shipped run where it is scorable; rules-only for ORGANIZATION everywhere and for parts without Kazakh letters, where the two are identical; PERSON on kaznerd-train/held_out has no valid shipped reference (the shipped model trained on it) and the PERSON regression check uses kaznerd-test",
+    "scope_rule": "a category or language that fails is not shipped; the candidate may be routed to what passes (QR-07 criterion 3)"
+  },
+  "resources_and_parity": "QR-07 criteria 4-5 before the test run: load_app.py fixtures (CSV with and without Kazakh names, prose, two documents at once), median of three interleaved runs against 1.2.0; packaged pipeline identical to model-best on every development line (train_ner.py package)"
+}

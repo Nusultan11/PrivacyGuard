@@ -156,6 +156,17 @@ def test_register_budget_is_the_agreed_data_strategy():
     assert real_data.role_budget({"sample_budget": budget}, "test") == 6429
 
 
+def test_scaling_step_raises_training_quota_and_keeps_70_15_15_within_100000():
+    registry = real_data.load_registry()
+    assert real_data.scaled_budget(registry, None) is registry["sample_budget"]
+    scaled = real_data.scaled_budget(registry, ["kk=50000"])
+    assert scaled == {"training": {"kk": 50000, "ru": 10000, "en": 10000}, "development": 15000,
+                      "test": 15000, "max_total": 100000}
+    for broken in (["kk=50001"], ["kk=5000"], ["de=20000"], ["kk=many"]):
+        with pytest.raises(SystemExit):
+            real_data.scaled_budget(registry, broken)
+
+
 def test_training_budget_caps_each_language_without_passing_quota_on():
     sizes = {"kk": 50000, "ru": 2000, "en-a": 9000, "en-b": 9000}
     languages = {"kk": "kk", "ru": "ru", "en-a": "en", "en-b": "en"}
