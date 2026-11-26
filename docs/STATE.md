@@ -114,7 +114,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-data-policy` |
-| Commit | `5286995186a3ef9f462a0f41ef4a3b231a6adf2f` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `42d28418ebbb153f6bd92e798e6b9020702c47c9`; `restore-source` extracted the archive with SHA-256 `0df9816ffcda9be1d6d83b2f123ec1b1e96372553c30a22c6b373eb86779a3e7`. |
+| Identifier | `cycle-20261126-provenance` |
+| Commit | `225c10fc4e456c39b759085bce4b4ea056e19d9b` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `backup-source` verified Git tree `49cb9c309e578b147170e839a153b2cd668f7d25`; `restore-source` extracted the archive with SHA-256 `cb0c960b510461afe1ac89de94c05805290a08ab08955358d2dfd7345b4f576f`. |
