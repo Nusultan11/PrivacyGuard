@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-prepare-intake-20261126",
+  "status": "privacyguard-prepare-intake-20261126 has status \"kernelworkerstatus.complete\"",
+  "job": "prepare-intake-20261126",
+  "source": {
+    "commit": "23f7e5964609e0f83a61005b5caeb60a831028dc",
+    "src_modified": false,
+    "source_tree_sha256": "d1f609f9917a68ccd1905a187996ebeb6b4c2084b8173fe1ed3c00dc537d6c8e"
+  },
+  "source_archive_sha256": "f222dbe2a5ea32b4af1714d2416525de1ddfa2f81da8c7e989aa450e569299f5",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 189
+}

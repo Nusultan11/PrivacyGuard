@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-26",
+  "workflow_commit": "23f7e5964609e0f83a61005b5caeb60a831028dc",
+  "purpose": "Capture source bytes for a human-annotation pilot. Acquisition metadata only, without gold or recognition results.",
+  "captures": [
+    {
+      "source_record": "adilet-u1900000176-kk",
+      "source_group": "adilet-u1900000176",
+      "publisher_locale": "kk",
+      "url": "https://old.adilet.zan.kz/kaz/docs/U1900000176",
+      "bytes": 50984,
+      "sha256": "82fe161e2b4a22a9dec79bad6290017858aa35e36f062261d076c8c7474d7a8a",
+      "status": "UNANNOTATED"
+    },
+    {
+      "source_record": "adilet-u1900000176-ru",
+      "source_group": "adilet-u1900000176",
+      "publisher_locale": "ru",
+      "url": "https://old.adilet.zan.kz/rus/docs/U1900000176",
+      "bytes": 50928,
+      "sha256": "46fd65793949262608157c80ae2562b322c42d3a021e35f3dbd75bad483fc5d8",
+      "status": "UNANNOTATED"
+    },
+    {
+      "source_record": "govinfo-2025-10370-en",
+      "source_group": "govinfo-doc-manufacturing-advisory",
+      "publisher_locale": "en",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2025-06-09/html/2025-10370.htm",
+      "bytes": 2814,
+      "sha256": "fd06dcbe2626d24787ea0b195f3fdbd4d261f10f6342ce0ca62afa4cd8bd4a6e",
+      "status": "UNANNOTATED"
+    }
+  ],
+  "retrieval_failures": [
+    {
+      "host": "adilet.zan.kz",
+      "attempts": 2,
+      "reason": "The language URLs returned identical 1,573-byte landing pages without the act. Replaced with document-bearing responses on old.adilet.zan.kz."
+    }
+  ],
+  "limitations": [
+    "The two Adilet versions are one source group; publisher locale does not establish original authorship.",
+    "Item-level approval of reuse and annotation terms, exhaustive human annotation and independent reserve sampling remain open.",
+    "Captured bytes remain in local research storage and were not uploaded. The captures do not enter the admitted corpus or any Kaggle job."
+  ],
+  "registered_data_audit": {
+    "kernel": "privacyguard-audit-intake-20261126",
+    "version": 1,
+    "status": "COMPLETE",
+    "source_archive_sha256": "f222dbe2a5ea32b4af1714d2416525de1ddfa2f81da8c7e989aa450e569299f5",
+    "outputs_sha256": {
+      "audit/data-audit.json": "dd89abb718b63c67b5ab69846c35ea2c3f343266a1e1e6b02d6081f2fc35bd45",
+      "environment.json": "99492ebffec14e0106e6e513688bd3ab9b981f857dca02686620bf4feae3b36c"
+    },
+    "registered_inputs_hash_verified": 14,
+    "parts": 19,
+    "samples_before_budget": 134332
+  },
+  "registered_data_preparation": {
+    "kernel": "privacyguard-prepare-intake-20261126",
+    "version": 1,
+    "status": "COMPLETE",
+    "source_archive_sha256": "f222dbe2a5ea32b4af1714d2416525de1ddfa2f81da8c7e989aa450e569299f5",
+    "outputs_sha256": {
+      "audit/corpus-audit.json": "21d250592d9f5d5b1064a5fa128da2bd6daed6c0117af9c66731a98f24f0f1f9",
+      "environment.json": "19e3c74037611404cd96cd307785e41f8be4710474a6e71db369e179f929f223"
+    },
+    "prepared_samples": {
+      "training": {"kk": 10000, "ru": 1100, "en": 10000},
+      "development": {"kk": 3057, "ru": 314, "en": 3058}
+    }
+  },
+  "new_admitted_cohorts": 0,
+  "independent_qualification": "NOT_EVALUATED"
+}

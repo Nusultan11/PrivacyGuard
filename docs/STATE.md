@@ -5,7 +5,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | Field | Value |
 | --- | --- |
 | Version | 1.4.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
-| Last cycle | 2026-11-26 — ROADMAP 7 (document-wide name consistency), development screening closed. The latest product release is ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
+| Last cycle | 2026-11-26 — real-data intake and human annotation (ROADMAP item 3 and H7 opening evidence). The latest product release remains ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
 | Detection policy | `detection.v7` |
 | Production models | `spacy-ner-v2` (`PERSON`): `privacyguard/models/ner`, 9.3 MB, digest `1c8d71e5…`; `spacy-k50` (`ORGANIZATION`): `privacyguard/models/ner-org`, 9.6 MB, digest `7cc5b442…` ([models.json](../evaluation/models.json)); both only on text with Kazakh letters (D-12) |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (7 direct, unchanged), 323.8 MiB installed (1.3.0: 323.6 MiB) |
@@ -45,11 +45,13 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | Docker document worker (`--network none`) | `VERIFIED` | Docker-backed document and Vault tests (§3) |
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
 | Maintainer tools: persistent storage, Kaggle runner, budgeted corpus preparation with controlled scaling, corpus audit, continued spaCy training, development error analysis, paired test samples, model register | `IMPLEMENTED` | `tests/test_storage.py`, `tests/test_ml_pipeline.py`; all ran on Kaggle in ROADMAP 6 ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); not part of the application (`SR-15`, `SR-16`) |
+| Human annotation intake and registered document releases | `IMPLEMENTED` | E2 checks for full independent review, adjudication, offsets, hashes, source leakage, existing corpus preparation and document scoring. [Runbook](developer/api.md#human-annotation-and-admission). |
 
 ## 2. Measurements
 
 Records and receipts: [quality/README.md](quality/README.md).
 
+- Real-data intake: three public source captures, two source groups, zero newly admitted gold cohorts. Kaggle audited 14 registered inputs and reproduced 21,100 training and 6,429 development lines after preparation. [Coverage, prerequisites and versioned evidence](quality/README.md#10-real-data-intake-and-qualification-readiness). Recognition quality for the new scopes remains `NOT_EVALUATED`.
 - ROADMAP 7, 1.4.0: none of the four repeat modes qualified for production; development and load results in [quality §9](quality/README.md#9-document-wide-name-consistency-roadmap-7). Independent recognition quality for document-wide repeats is `NOT_EVALUATED`.
 
 - 1.4.0 (ROADMAP 4, [quality §8](quality/README.md#8-format-coverage-roadmap-4), [receipt](quality/format-1.4.0.json)): detection unchanged. Load against 1.3.0, Docker worker, one host, medians of three interleaved runs: CSV 12,000 rows unchanged (analysis 16.73 → 17.18 s, protection 12.33 → 12.34 s, restoration 11.99 → 11.35 s, RSS 520 → 519 MB); XLSX 5,000 shared-string rows 13.49 / 11.60 / 11.90 s (1.3.0 refused protection); with 10,000 formulas 19.94 / 14.01 / 13.99 s, 612 MB; PPTX 100 slides 2.76 / 3.82 / 6.02 s; PDF 30 ruled pages 2.82 s, protection 6.51 s.
@@ -61,6 +63,8 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Real-data intake source-tree preflight | 2026-11-26 | 368 passed, 16 skipped (13 require Docker and 3 require the installed AppContainer runtime). |
+| Real-data intake final suite, Docker `sha256:f2019a70…` and fresh 1.4.0 AppContainer runtime | 2026-11-26 | **394 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` and `inspect` passed on the updated C4 model. |
 | ROADMAP 7 source tree, no worker | 2026-11-26 | Preflight with repeat experiment: 383 passed, 16 skipped. Final production tree: 368 passed, 16 skipped. The 16 real-worker cases need `PRIVACYGUARD_TEST_IMAGE` (13) and `PRIVACYGUARD_RUNTIME` (3). |
 | ROADMAP 7 experimental screening, full suite with Docker and AppContainer | 2026-11-26 | 399 passed, 0 failed, 0 skipped before the surname follow-up. The follow-up's detection and ML pipeline suite passed all 53 tests. |
 | ROADMAP 7 final production tree with Docker `sha256:f2019a70…` and fresh 1.4.0 AppContainer installation | 2026-11-26 | **384 passed, 0 failed, 0 skipped**. Installed self-check 5/5 ready. Installed detector sources and model digests matched the production tree. |
@@ -80,6 +84,7 @@ User-visible (disclosed in [README](../README.md#limitations), the [user guide](
 - Installer and `.cmd` launcher are unsigned (→ ROADMAP 5).
 
 Engineering:
+- ROADMAP 3 remains blocked for non-public contractual data. A data agreement does not meet the joint `QR-13` Kaggle and `SR-16` public-only requirements. No contractual data was transferred and both requirements remain in force.
 - Kazakh text is analysed slower than other text: two spaCy pipelines read every Kazakh segment (prose 1.65× of 1.2.1).
 - Data blockers for T1 (hypothesis H7): Russian learning data is FactRuEval-2016 only (1,100 of 10,000 lines); English web-text precision fails; no public Kazakh business text with human entity annotation; KazNERD test is `reported_before` and the fresh KazNERD part has now qualified `spacy-k50`, so a successor needs new Kazakh test data.
 - Seed spread of the organization model's recipe on development: `ORGANIZATION` F1 75.5–78.0 %, `PERSON` 92.5–95.0 %.
