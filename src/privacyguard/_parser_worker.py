@@ -22,6 +22,10 @@ def extract(blob: bytes, format: DocumentFormat, options: list):
         from ._extract_xlsx import extract_xlsx
 
         extract_xlsx(blob, options[2], inventory)
+    elif format is DocumentFormat.PPTX:
+        from ._extract_pptx import extract_pptx
+
+        extract_pptx(blob, inventory)
     elif format is DocumentFormat.TEXT:
         from ._extract_text import extract_text
 

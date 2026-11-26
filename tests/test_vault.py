@@ -159,7 +159,7 @@ def test_missing_results_incomplete_coverage_and_policy_block_never_commit(store
         analyze_document(document),
         replace(analyze(document), decisions=()),
         analyze(replace(document, elements=document.elements[1:])),
-        analyze(local(scope, xlsx_bytes(cell='<c r="H2"><f>1+2</f><v>3</v></c>'), "xlsx")),
+        analyze(local(scope, xlsx_bytes(cell='<c r="H2"><f>WEBSERVICE("https://example.test")</f></c>'), "xlsx")),
     )
     for attempt in attempts:
         with pytest.raises(VaultError, match="^POLICY_BLOCKED$"):
@@ -430,7 +430,7 @@ def test_document_formats_preserve_coordinates_and_semantics(store, request, for
     scope = make_scope()
     ctx = enroll(control, scope)
     blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
-        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
+        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes", "pptx": "pptx_bytes"}[format])()
     document = local(scope, blob, format)
     # Format semantics are checked on rule findings only: an unreviewed model finding is masked.
     projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(ner_model=None))))
@@ -454,7 +454,7 @@ def test_real_worker_to_vault(store, request, format):
     scope = make_scope()
     ctx = enroll(control, scope)
     blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
-        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes"}[format])()
+        request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes", "pptx": "pptx_bytes"}[format])()
     document = ingest_document(blob, format, sandbox=ParserSandbox(image_id),
                                document_id=UUID(scope.document_id), document_version=scope.document_version)
     # Worker round trip on rule findings; an unreviewed model finding would be masked irreversibly.

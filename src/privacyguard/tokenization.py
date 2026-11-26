@@ -118,8 +118,7 @@ def _plan(analysis: DocumentAnalysis) -> _Plan:
         if (decision.action is Action.BLOCK or decision.channel is not Channel.LOCAL
                 or decision.profile is not profile or decision.policy_version != POLICY_VERSION
                 or report is None or report.segment_id != segment.segment_id
-                or tuple(span.finding for span in decision.spans) != report.findings
-                or element.kind is ValueKind.FORMULA):
+                or tuple(span.finding for span in decision.spans) != report.findings):
             raise ValueError
         rules, categories = _REQUIRED[report.language]
         if not rules <= report.rules_run or not categories <= report.categories_scanned:
@@ -142,7 +141,9 @@ def _plan(analysis: DocumentAnalysis) -> _Plan:
             elif span.action is Action.TOKENIZE:
                 if finding.entity_type not in _CATEGORIES:
                     raise ValueError
-                fragments.append(_Original(finding.entity_type, element.kind, segment.text[start:end]))
+                # A value inside a formula is string-literal text: it shares the label of the same text elsewhere.
+                kind = ValueKind.TEXT if element.kind is ValueKind.FORMULA else element.kind
+                fragments.append(_Original(finding.entity_type, kind, segment.text[start:end]))
             else:
                 fragments.append(Text(segment.text[start:end]))
             cursor = end

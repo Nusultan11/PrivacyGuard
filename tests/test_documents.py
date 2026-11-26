@@ -7,11 +7,14 @@ from uuid import UUID
 
 import pytest
 
+from conftest import R, S
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionContext
 from privacyguard.document_ir import (
     MAX_INPUT, CoverageStatus, DocumentFormat, ElementType, IngestionError, Issue, ValueKind, decode_ir,
 )
+
+P = "http://schemas.openxmlformats.org/package/2006/relationships"
 from privacyguard.ingestion import ParserSandbox, analyze_document, ingest_document
 from privacyguard.policies import Action
 
@@ -132,7 +135,7 @@ def test_office_processing_instructions_make_coverage_incomplete(word_bytes):
     assert any(path[-1] == "auxiliary" for path, _ in ir.coverage.unsupported)
 
 
-@pytest.mark.parametrize("format", ["docx", "xlsx"])
+@pytest.mark.parametrize("format", ["docx", "xlsx", "pptx"])
 def test_office_compound_file_requires_refusal(format):
     with pytest.raises(IngestionError, match="OFFICE_ENCRYPTED_OR_LEGACY"):
         local(bytes.fromhex("d0cf11e0a1b11ae1"), format)
@@ -162,23 +165,141 @@ def test_excel_precision_types_visibility_and_comments(xlsx_bytes):
     assert any(e.segment.text == "&CPrinted title" for e in ir.elements)
 
 
-def test_excel_formula_cache_is_unverified(xlsx_bytes):
-    ir = local(xlsx_bytes(cell='<c r="H2"><f t="shared" si="0">1+2</f><v>999</v></c>'), "xlsx")
-    path = ("workbook", "sheet.1", "row.2", "cell.8")
-    formula = elements_by_path(ir)[path]
+def test_excel_formulas_in_the_closed_grammar_are_covered(xlsx_bytes):
+    cells = ('<c r="H2" t="str"><f>CONCATENATE("Почта: ","x@example.test")</f><v>Почта: x@example.test</v></c>'
+             '<c r="I2"><f t="shared" ref="I2:J2" si="0">A2*2</f><v>4</v></c>'
+             '<c r="J2"><f t="shared" si="0"/><v>6</v></c>'
+             '<c r="K2" t="e"><f>Summary!$A$1/0</f><v>#DIV/0!</v></c>')
+    defined = '<definedName name="Total" localSheetId="0" hidden="1">Summary!$A$2:$B$3</definedName>'
+    ir = local(xlsx_bytes(cell=cells, defined=defined), "xlsx")
+    assert ir.complete, ir.coverage.unsupported
+    by_path = elements_by_path(ir)
+    row = ("workbook", "sheet.1", "row.2")
+    formula = by_path[(*row, "cell.8")]
     assert formula.kind is ValueKind.FORMULA and formula.decimal is None
-    assert formula.segment.text == "1+2" and formula.lexical == "999"
+    assert formula.segment.text == 'CONCATENATE("Почта: ","x@example.test")'
+    assert by_path[(*row, "cell.8", "formula_cache")].segment.text == "Почта: x@example.test"
+    assert by_path[(*row, "cell.10")].segment.text == ""  # A shared formula's dependent cell.
+    assert by_path[(*row, "cell.11", "formula_cache")].segment.text == "#DIV/0!"
+    assert any(e.segment.text == "Summary!$A$2:$B$3" for e in ir.elements)
+
+
+@pytest.mark.parametrize("formula", [
+    '<f>[1]Sheet1!A1</f>', "<f>'C:\\[book.xlsx]Sheet1'!A1</f>", '<f>cmd|"/c calc"!A0</f>',
+    '<f>WEBSERVICE("https://example.test")</f>', '<f>_xlfn.IMAGE("https://example.test/a.png")</f>',
+    '<f>HYPERLINK("https://example.test")</f>', '<f>_xll.ADDIN(1)</f>', '<f>"a_x0041_"</f>', '<f>SUM(A1</f>',
+    '<f t="dataTable" ref="H2" r1="A1">1</f>', '<f t="shared" si="7"/>', '<f unknown="1">1+2</f>',
+    '<f t="shared" si="0">1+2</f>',
+])
+def test_excel_formulas_outside_the_grammar_stay_unverified(xlsx_bytes, formula):
+    ir = local(xlsx_bytes(cell=f'<c r="H2">{formula}<v>1</v></c>'), "xlsx")
+    path = ("workbook", "sheet.1", "row.2", "cell.8")
+    assert elements_by_path(ir)[path].kind is ValueKind.FORMULA
     assert ir.coverage.status(path) is CoverageStatus.UNSUPPORTED
     assert ir.coverage.unsupported == ((path, Issue.FORMULA_UNVERIFIED),)
-    assert not ir.complete
+    assert analyze_document(ir, access_granted=True).reasons == ("COVERAGE_INCOMPLETE",)
 
 
 def test_excel_named_expression_and_default_hidden(xlsx_bytes):
-    ir = local(xlsx_bytes(default_hidden=True, defined='<definedName name="Example">1+2</definedName>'), "xlsx")
+    ir = local(xlsx_bytes(default_hidden=True, defined='<definedName name="Example">[1]Book!A1</definedName>'),
+               "xlsx")
     assert not ir.complete
     assert {code for _, code in ir.coverage.unsupported} == {Issue.FORMULA_UNVERIFIED}
-    assert any(e.segment.text == "1+2" for e in ir.elements)
+    assert any(e.segment.text == "[1]Book!A1" for e in ir.elements)
     assert elements_by_path(ir)[("workbook", "sheet.1", "row.1", "cell.1")].locator.hidden
+
+
+def test_formula_grammar_allows_only_literal_changes():
+    from privacyguard._formula import same_structure, tokens
+
+    assert tokens('IF(\'My sheet\'!$A$1>1,"Да","Нет")&Table1[[#This Row],[Col]]&{1,2;3,4}') is not None
+    assert same_structure('A1&"contact@example.test"', 'A1&"[ПОЧТА-1]"')
+    assert same_structure('"Ива""нов"', '"[ИМЯ-1]"')
+    for changed in ('A2&"x"', 'A1&"x"&B1', 'A1&"x', 'A1&[x]', 'A1&"x"&WEBSERVICE("y")'):
+        assert not same_structure('A1&"x"', changed)
+
+
+def test_excel_office_markup_and_calculation_chain(xlsx_bytes):
+    from conftest import make_package, relationships
+
+    guid = "{00000000-0000-0000-0000-000000000000}"
+    main, sheet, chain = "xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/calcChain.xml"
+    ac = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"
+    xr = "http://schemas.microsoft.com/office/spreadsheetml/2014/revision"
+    mc = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    parts = {
+        main: f'<workbook xmlns="{S}" xmlns:r="{R}" xmlns:mc="{mc}" xmlns:xr="{xr}" mc:Ignorable="xr">'
+              f'<mc:AlternateContent><mc:Choice Requires="x15"><x15ac:absPath xmlns:x15ac="{ac}" '
+              'url="C:\\Users\\Fictional\\"/></mc:Choice></mc:AlternateContent>'
+              f'<xr:revisionPtr revIDLastSave="0" documentId="8_{guid}"/>'
+              '<sheets><sheet name="Sheet" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029"/>'
+              f'<extLst><ext uri="{guid}"><xr:note>Fictional note</xr:note></ext></extLst></workbook>',
+        "xl/_rels/workbook.xml.rels": relationships(("rId1", "worksheet", "worksheets/sheet1.xml", ""),
+                                                     ("rId2", "calcChain", "calcChain.xml", "")),
+        sheet: f'<worksheet xmlns="{S}" xmlns:xr="{xr}" xr:uid="{guid}"><sheetData><row r="1">'
+               '<c r="A1"><f>1+2</f><v>3</v></c></row></sheetData></worksheet>',
+        chain: f'<calcChain xmlns="{S}"><c r="A1" i="1" l="1"/></calcChain>',
+    }
+    blob = make_package(parts, {main: "spreadsheetml.sheet.main+xml", sheet: "spreadsheetml.worksheet+xml",
+                                chain: "spreadsheetml.calcChain+xml"}, main)
+    ir = local(blob, "xlsx")
+    assert ir.complete, ir.coverage.unsupported
+    texts = {e.segment.text: e for e in ir.elements}
+    assert texts["C:\\Users\\Fictional\\"].lexical == f"{{{ac}}}absPath@url"
+    assert "Fictional note" in texts and "8_" + guid in texts
+    assert guid not in texts  # An Office id is checked, not read as text.
+    for bad in ('<c r="A1" i="x"/>', '<c r="A1"><extra/></c>'):
+        broken = make_package({**parts, chain: f'<calcChain xmlns="{S}">{bad}</calcChain>'},
+                              {main: "spreadsheetml.sheet.main+xml", sheet: "spreadsheetml.worksheet+xml",
+                               chain: "spreadsheetml.calcChain+xml"}, main)
+        assert not local(broken, "xlsx").complete
+    linked = parts[main].replace('<xr:note>Fictional note</xr:note>', f'<xr:note xmlns:r="{R}" r:id="rId9"/>')
+    blob = make_package({**parts, main: linked}, {main: "spreadsheetml.sheet.main+xml",
+                        sheet: "spreadsheetml.worksheet+xml", chain: "spreadsheetml.calcChain+xml"}, main)
+    assert Issue.OFFICE_RELATIONSHIP_UNSUPPORTED in {code for _, code in local(blob, "xlsx").coverage.unsupported}
+
+
+def with_office_padding(blob, extra=None):
+    """Re-pack a ZIP the way Microsoft Office writes it: growth-hint padding in each local header."""
+    import struct
+    import zipfile
+    from io import BytesIO
+
+    extra = extra if extra is not None else struct.pack("<HHHH", 0xA220, 8, 0xA028, 4) + b"\0" * 4
+    source = zipfile.ZipFile(BytesIO(blob))
+    local_part, central = BytesIO(), BytesIO()
+    for info in source.infolist():
+        offset = local_part.tell()
+        data = blob[info.header_offset:]
+        name_size, extra_size = struct.unpack_from("<HH", data, 26)
+        body = data[30 + name_size + extra_size:30 + name_size + extra_size + info.compress_size]
+        header = bytearray(data[:30])
+        struct.pack_into("<H", header, 28, len(extra))
+        local_part.write(bytes(header) + info.filename.encode() + extra + body)
+        record = bytearray(blob[source.start_dir:])
+        position = 0
+        while record[position:position + 4] == b"PK\x01\x02":
+            size = 46 + sum(struct.unpack_from("<HHH", record, position + 28))
+            if record[position + 46:position + 46 + len(info.filename)] == info.filename.encode():
+                entry = bytearray(record[position:position + size])
+                struct.pack_into("<I", entry, 42, offset)
+                central.write(bytes(entry))
+            position += size
+    start = local_part.tell()
+    count = len(source.infolist())
+    end = struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, count, count, central.tell(), start, 0)
+    return local_part.getvalue() + central.getvalue() + end
+
+
+def test_office_growth_hint_padding_is_accepted(xlsx_bytes):
+    import struct
+
+    ir = local(with_office_padding(xlsx_bytes(hidden=False)), "xlsx")
+    assert ir.complete, ir.coverage.unsupported
+    for extra in (struct.pack("<HHI", 0x0001, 4, 0), struct.pack("<HHHH", 0xA220, 4, 0xA028, 0) + b"x",
+                  struct.pack("<HHHHI", 0xA220, 8, 0xA028, 4, 1)):
+        with pytest.raises(IngestionError, match="FORMAT_INVALID"):
+            local(with_office_padding(xlsx_bytes(hidden=False), extra), "xlsx")
 
 
 @pytest.mark.parametrize("cell", [
@@ -203,7 +324,7 @@ def test_pdf_clean_with_coordinates(pdf_bytes):
 @pytest.mark.parametrize(("mode", "issue"), [
     ("scan", Issue.PDF_SCAN_ONLY), ("mixed", Issue.PDF_MIXED_CONTENT), ("form", Issue.PDF_FORM),
     ("attachment", Issue.PDF_ATTACHMENT), ("invisible", Issue.PDF_TEXT_UNVERIFIED),
-    ("vector", Issue.PDF_FEATURE_UNSUPPORTED),
+    ("vector", Issue.PDF_FEATURE_UNSUPPORTED), ("diagonal", Issue.PDF_FEATURE_UNSUPPORTED),
 ])
 def test_pdf_features_are_never_silently_covered(pdf_bytes, mode, issue):
     ir = local(pdf_bytes(mode=mode), "pdf")
@@ -335,10 +456,10 @@ def sandbox():
     return ParserSandbox(config)
 
 
-@pytest.mark.parametrize("format", ["pdf", "docx", "xlsx", "csv"])
+@pytest.mark.parametrize("format", ["pdf", "docx", "xlsx", "pptx", "csv"])
 def test_real_sandbox_all_formats(sandbox, request, format):
     blob = b"column,value\nemail,contact@example.test\n" if format == "csv" else request.getfixturevalue(
-        {"pdf": "pdf_bytes", "xlsx": "xlsx_bytes", "docx": "word_bytes"}[format]
+        {"pdf": "pdf_bytes", "xlsx": "xlsx_bytes", "docx": "word_bytes", "pptx": "pptx_bytes"}[format]
     )()
     ident = UUID(int=123)
     ir = ingest_document(blob, format, sandbox=sandbox, document_id=ident, document_version=3)
@@ -371,7 +492,7 @@ def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes
     partial = ingest_document(pdf_bytes(mode="mixed"), "pdf", sandbox=sandbox)
     assert not partial.complete
     assert any(code is Issue.PDF_MIXED_CONTENT for _, code in partial.coverage.unsupported)
-    partial = ingest_document(xlsx_bytes(cell='<c r="H2"><f>1+2</f><v>9</v></c>'), "xlsx", sandbox=sandbox)
+    partial = ingest_document(xlsx_bytes(cell='<c r="H2"><f>[1]Book!A1</f><v>9</v></c>'), "xlsx", sandbox=sandbox)
     assert not partial.complete
     assert any(code is Issue.FORMULA_UNVERIFIED for _, code in partial.coverage.unsupported)
     remaining = _sandbox._control(
@@ -391,3 +512,144 @@ def test_real_worker_refuses_unverified_runtime_without_reading_input(sandbox):
         env=env, input=b"", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10,
     )
     assert result.returncode == 2 and result.stdout == b""
+
+
+# PowerPoint ---------------------------------------------------------------------
+
+def test_presentation_slides_notes_comments_masters_and_hidden(pptx_bytes):
+    ir = local(pptx_bytes(), "pptx")
+    assert ir.complete, ir.coverage.unsupported
+    by_text = {e.segment.text: e for e in ir.elements}
+    title = by_text["Contact: contact@example.test"]
+    assert title.locator.path[0] == "slide.1" and title.locator.path[-1] == "paragraph"
+    assert title.locator.fragments == ((1, 0, 17), (2, 17, 29))
+    assert by_text["Line one\nline two"].locator.fragments == ((1, 0, 8), (2, 8, 9), (3, 9, 17))
+    assert by_text["Cell example"].locator.path[0] == "slide.1"
+    assert by_text["Note: note@example.test"].locator.path[:2] == ("slide.1", "notes")
+    assert by_text["Comment comment@example.test"].element_type is ElementType.COMMENT
+    assert by_text["Hidden example"].locator.hidden and not title.locator.hidden
+    assert by_text["Master footer"].locator.path[0] == "slide_master.1"
+    assert by_text["Fictional description"].lexical.endswith("cNvPr@descr")
+    assert by_text["Fictional Reviewer"].lexical.endswith("cmAuthor@name")
+    result = analyze_document(ir, access_granted=True)
+    assert result.action is Action.MASK and result.external_action is Action.BLOCK
+
+
+def test_presentation_hidden_shape_and_unsupported_content(pptx_bytes):
+    from conftest import pptx_shape
+
+    hidden = pptx_shape(7, "<a:r><a:t>Hidden shape</a:t></a:r>", extra=' hidden="1"')
+    ir = local(pptx_bytes(slide=hidden), "pptx")
+    assert ir.complete and elements_by_path(ir)  # noqa: PT018
+    assert next(e for e in ir.elements if e.segment.text == "Hidden shape").locator.hidden
+    picture = ('<p:pic><p:nvPicPr><p:cNvPr id="8" name="Picture"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>'
+               '<p:blipFill><a:blip r:embed="rId7"/></p:blipFill><p:spPr/></p:pic>')
+    chart = ('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="9" name="Chart"/><p:cNvGraphicFramePr/><p:nvPr/>'
+             '</p:nvGraphicFramePr><p:xfrm/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/'
+             'drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+             'r:id="rId8"/></a:graphicData></a:graphic></p:graphicFrame>')
+    link = '<p:sp><p:nvSpPr><p:cNvPr id="10" name="Link"><a:hlinkClick r:id="rId6"/></p:cNvPr></p:nvSpPr></p:sp>'
+    blob = pptx_bytes(
+        slide=picture + chart + link,
+        extra_parts={"ppt/media/image1.png": b"\x89PNG fictional"},
+        extra_types={"ppt/media/image1.png": "image/png"},
+        slide_rels=[("rId7", "image", "../media/image1.png", ""),
+                    ("rId6", "hyperlink", "https://example.test", ' TargetMode="External"')],
+    )
+    ir = local(blob, "pptx")
+    assert not ir.complete
+    assert {code for _, code in ir.coverage.unsupported} >= {
+        Issue.OFFICE_MARKUP_UNSUPPORTED, Issue.OFFICE_RELATIONSHIP_UNSUPPORTED, Issue.OFFICE_EXTERNAL_RELATIONSHIP,
+        Issue.OFFICE_PART_UNSUPPORTED,
+    }
+
+
+def test_presentation_thumbnail_is_covered_and_dropped_on_write(pptx_bytes):
+    from privacyguard._write_document import write_document
+
+    blob = pptx_bytes(extra_parts={"docProps/thumbnail.jpeg": b"\xff\xd8fictional"},
+                      extra_types={"docProps/thumbnail.jpeg": "image/jpeg"},
+                      root=[("rId3", f"{P}/metadata/thumbnail", "docProps/thumbnail.jpeg", "")])
+    ir = local(blob, "pptx")
+    assert ir.complete, ir.coverage.unsupported
+    assert [item.path for item in ir.coverage.inventory if item.kind == "thumbnail"] == [("thumbnail.1",)]
+    path = next(e.locator.path for e in ir.elements if e.segment.text == "Contact: contact@example.test")
+    written = write_document(blob, DocumentFormat.PPTX, [None, None, False], [[list(path), [[9, 29, "[ПОЧТА-1]"]]]])
+    after = local(written, "pptx")
+    assert after.complete and not any(item.kind == "thumbnail" for item in after.coverage.inventory)
+    assert elements_by_path(after)[path].segment.text == "Contact: [ПОЧТА-1]"
+    assert {e.locator.path for e in after.elements} == {e.locator.path for e in ir.elements}
+    assert b"thumbnail" not in written
+
+
+@pytest.mark.parametrize("bad", [
+    lambda blob: blob.replace(b'show="0"', b'show="maybe"'),
+    lambda blob: blob.replace(b"<a:t>Hidden example</a:t>", b"<a:t>Hidden</a:t><a:t>example</a:t>"),
+])
+def test_presentation_malformed_markup_is_refused(pptx_bytes, bad):
+    import zipfile
+    from io import BytesIO
+
+    source, result = zipfile.ZipFile(BytesIO(pptx_bytes())), BytesIO()
+    with zipfile.ZipFile(result, "w") as target:
+        for info in source.infolist():
+            target.writestr(info, bad(source.read(info.filename)))
+    with pytest.raises(IngestionError, match="FORMAT_INVALID"):
+        local(result.getvalue(), "pptx")
+
+
+# PDF graphics -------------------------------------------------------------------
+
+def test_pdf_rectangles_lines_and_states_are_covered(pdf_bytes):
+    ir = local(pdf_bytes(mode="graphics"), "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    assert not any(e.locator.hidden for e in ir.elements)
+
+
+def test_pdf_text_under_a_filled_shape_is_shown_as_hidden(pdf_bytes):
+    ir = local(pdf_bytes(mode="concealed"), "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    block, = (e for e in ir.elements if e.locator.bbox is not None)
+    assert block.segment.text == "Contact: contact@example.test" and block.locator.hidden
+
+
+@pytest.mark.parametrize("operators", [
+    b"/Span <</ActualText (Fictional)>> BDC EMC", b"/P <</MCID 0>> BDC", b"/Pattern cs", b"10 10 m 20 20 30 10 40 40 c S",
+])
+def test_pdf_content_outside_the_profile_is_partial(operators):
+    import pymupdf
+
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_text((72, 80), "Synthetic")
+        xref, = page.get_contents()
+        pdf.update_stream(xref, pdf.xref_stream(xref) + b"\n" + operators + b"\n")
+        ir = local(pdf.tobytes(), "pdf")
+    assert any(path[-1] == "content_grammar" for path, _ in ir.coverage.unsupported)
+
+
+def test_pdf_structure_tree_is_covered_and_removed_on_write():
+    import pymupdf
+
+    from privacyguard._write_document import write_document
+
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_text((72, 80), "Contact: contact@example.test")
+        element = pdf.get_new_xref()
+        pdf.update_object(element, f"<</Type/StructElem/S/P/Pg {page.xref} 0 R/ActualText(contact@example.test)>>")
+        root = pdf.get_new_xref()
+        pdf.update_object(root, f"<</Type/StructTreeRoot/K[{element} 0 R]>>")
+        pdf.xref_set_key(pdf.pdf_catalog(), "StructTreeRoot", f"{root} 0 R")
+        pdf.xref_set_key(pdf.pdf_catalog(), "MarkInfo", "<</Marked true>>")
+        blob = pdf.tobytes()
+    ir = local(blob, "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    assert sum(item.kind == "structure" for item in ir.coverage.inventory) == 2
+    block = next(e for e in ir.elements if e.locator.bbox is not None)
+    written = write_document(blob, DocumentFormat.PDF, [None, None, False],
+                             [[list(block.locator.path), [[9, 29, "[ПОЧТА-1]"]]]])
+    after = local(written, "pdf")
+    assert after.complete and not any(item.kind == "structure" for item in after.coverage.inventory)
+    assert b"ActualText" not in written and b"contact@example.test" not in written
+    assert len(pymupdf.open(stream=written)[0].get_drawings()) == 1  # The redaction box.

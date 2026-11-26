@@ -175,7 +175,7 @@ def write_document(
     The result is untrusted until the caller extracts it again and compares every value.
     """
     if (type(blob) is not bytes or not blob or len(blob) > MAX_INPUT or format not in DocumentFormat
-            or not isinstance(edits, Mapping) or not edits):
+            or not isinstance(edits, Mapping) or (not edits and format != DocumentFormat.PDF)):
         raise IngestionError(Issue.INPUT_INVALID)
     format = DocumentFormat(format)
     wire = [[list(path), [[start, end, text] for start, end, text in spans]] for path, spans in edits.items()]

@@ -17,12 +17,15 @@ from .document_ir import IngestionError, Issue, Path
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+PML = "http://schemas.openxmlformats.org/presentationml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 P = "http://schemas.openxmlformats.org/package/2006/relationships"
 T = "http://schemas.openxmlformats.org/package/2006/content-types"
 MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 XML = "http://www.w3.org/XML/1998/namespace"
 DRAWING = "http://schemas.openxmlformats.org/drawingml/2006/main"
+# Microsoft Office extension namespaces (x14ac, xr, a16, p14, p188 and others) share this prefix.
+OFFICE_EXTENSION = "http://schemas.microsoft.com/office/"
 _NAME = re.compile(r"[A-Za-z0-9_\[\]. -]+(?:/[A-Za-z0-9_\[\]. -]+)*")
 _MAX_PARTS = 2048
 _MAX_UNCOMPRESSED = 64 * 1024 * 1024
@@ -31,20 +34,49 @@ _CORE = "application/vnd.openxmlformats-package.core-properties+xml"
 _APP = "application/vnd.openxmlformats-officedocument.extended-properties+xml"
 _REL_CONTENT = "application/vnd.openxmlformats-package.relationships+xml"
 _MEDIA = "application/vnd.openxmlformats-officedocument."
-_REL_ROLES = {
-    "header": ("word", "wordprocessingml.header+xml"),
-    "footer": ("word", "wordprocessingml.footer+xml"),
-    "styles": ("office", None),
-    "settings": ("word", "wordprocessingml.settings+xml"),
-    "webSettings": ("word", "wordprocessingml.webSettings+xml"),
-    "fontTable": ("word", "wordprocessingml.fontTable+xml"),
-    "numbering": ("word", "wordprocessingml.numbering+xml"),
-    "theme": ("office", "theme+xml"),
-    "worksheet": ("excel", "spreadsheetml.worksheet+xml"),
-    "sharedStrings": ("excel", "spreadsheetml.sharedStrings+xml"),
-    "comments": ("excel", "spreadsheetml.comments+xml"),
-    "table": ("excel", "spreadsheetml.table+xml"),
-    "extended-properties": ("root", None),
+_MS_RELATIONSHIPS = "http://schemas.microsoft.com/office/2018/10/relationships/"
+_PACKAGE_ROLES = {P + "/metadata/core-properties", P + "/metadata/thumbnail"}
+_THUMBNAILS = {"image/jpeg", "image/png", "image/x-wmf", "image/x-emf", "image/gif", "image/bmp", "image/tiff"}
+_MAIN = {
+    "word": "wordprocessingml.document.main+xml",
+    "excel": "spreadsheetml.sheet.main+xml",
+    "presentation": "presentationml.presentation.main+xml",
+}
+_WORD, _BOOK, _SHEET, _DECK = (_MEDIA + _MAIN["word"], _MEDIA + _MAIN["excel"],
+                               _MEDIA + "spreadsheetml.worksheet+xml", _MEDIA + _MAIN["presentation"])
+_SLIDE, _LAYOUT_PART, _MASTER = (_MEDIA + "presentationml." + name + "+xml"
+                                 for name in ("slide", "slideLayout", "slideMaster"))
+_NOTES, _NOTES_MASTER, _HANDOUT = (_MEDIA + "presentationml." + name + "+xml"
+                                   for name in ("notesSlide", "notesMaster", "handoutMaster"))
+# (family, relationship role) -> (allowed source part types, target part type).
+_ROLES = {
+    **{("word", role): ({_WORD}, _MEDIA + "wordprocessingml." + suffix) for role, suffix in (
+        ("header", "header+xml"), ("footer", "footer+xml"), ("styles", "styles+xml"),
+        ("settings", "settings+xml"), ("webSettings", "webSettings+xml"),
+        ("fontTable", "fontTable+xml"), ("numbering", "numbering+xml"),
+    )},
+    ("word", "theme"): ({_WORD}, _MEDIA + "theme+xml"),
+    **{("excel", role): ({_BOOK}, _MEDIA + "spreadsheetml." + suffix) for role, suffix in (
+        ("worksheet", "worksheet+xml"), ("sharedStrings", "sharedStrings+xml"),
+        ("styles", "styles+xml"), ("calcChain", "calcChain+xml"),
+    )},
+    ("excel", "theme"): ({_BOOK}, _MEDIA + "theme+xml"),
+    ("excel", "comments"): ({_SHEET}, _MEDIA + "spreadsheetml.comments+xml"),
+    ("excel", "table"): ({_SHEET}, _MEDIA + "spreadsheetml.table+xml"),
+    **{("presentation", role): ({_DECK}, _MEDIA + "presentationml." + suffix) for role, suffix in (
+        ("presProps", "presProps+xml"), ("viewProps", "viewProps+xml"),
+        ("tableStyles", "tableStyles+xml"), ("commentAuthors", "commentAuthors+xml"),
+        ("handoutMaster", "handoutMaster+xml"),
+    )},
+    ("presentation", "slideMaster"): ({_DECK, _LAYOUT_PART}, _MASTER),
+    ("presentation", "slide"): ({_DECK, _NOTES}, _SLIDE),
+    ("presentation", "notesMaster"): ({_DECK, _NOTES}, _NOTES_MASTER),
+    ("presentation", "slideLayout"): ({_SLIDE, _MASTER}, _LAYOUT_PART),
+    ("presentation", "notesSlide"): ({_SLIDE}, _NOTES),
+    ("presentation", "theme"): ({_DECK, _MASTER, _NOTES_MASTER, _HANDOUT}, _MEDIA + "theme+xml"),
+    ("presentation", "comments"): ({_SLIDE}, _MEDIA + "presentationml.comments+xml"),
+    ("presentation", "ms-comments"): ({_SLIDE}, "application/vnd.ms-powerpoint.comments+xml"),
+    ("presentation", "ms-authors"): ({_DECK}, "application/vnd.ms-powerpoint.authors+xml"),
 }
 
 
@@ -64,9 +96,69 @@ def unsupported(inventory: Inventory, path: Path) -> None:
     inventory.add(path, "markup", Issue.OFFICE_MARKUP_UNSUPPORTED)
 
 
-def attributes(node: Element, allowed: set[str], inventory: Inventory, path: Path) -> None:
-    if set(node.attrib) - allowed - {q(MC, "Ignorable")}:
+def office_extension(name: str) -> bool:
+    return name.startswith("{" + OFFICE_EXTENSION)
+
+
+# Identifiers, numbers and flags that Office writes into markup (GUIDs, revision ids, sizes):
+# a closed-type value carries no text, so it is checked instead of being scanned.
+_CLOSED = re.compile(
+    r"\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}"
+    r"|[+-]?[0-9]{1,20}(?:\.[0-9]{1,20})?|true|false"
+)
+
+
+def markup_value(inventory: Inventory, path: Path, value: str, *, lexical: str | None = None,
+                 hidden: bool = False) -> None:
+    """Record a markup attribute or text that is not written: closed values structurally, the rest as text."""
+    if _CLOSED.fullmatch(value):
+        inventory.add(path, "layout")
+    else:
+        inventory.value(path, value, lexical=lexical, hidden=hidden)
+
+
+def attributes(node: Element, allowed: set[str], inventory: Inventory, path: Path, *, hidden: bool = False) -> None:
+    """Office extension attributes (revision ids, layout hints) are read as text values, never interpreted."""
+    extra = set(node.attrib) - allowed - {q(MC, "Ignorable")}
+    if any(not office_extension(name) for name in extra):
         unsupported(inventory, (*path, "attributes"))
+        return
+    for index, name in enumerate(sorted(extra), 1):
+        markup_value(inventory, (*path, f"attribute.{index}"), node.get(name), lexical=name, hidden=hidden)
+
+
+ABSOLUTE_PATH = "{http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac}absPath"
+
+
+def extension(node: Element, path: Path, inventory: Inventory, main: str, *, hidden: bool = False,
+              depth: int = 0) -> None:
+    """Inventory extension markup (extLst, mc:AlternateContent) without interpreting it.
+
+    Every attribute and text becomes a scanned value that is not writable; a reference to
+    another part, a foreign namespace, or deep nesting makes coverage partial.
+    """
+    tag = local(node.tag)
+    if depth > 12 or len(path) > 22 or not (
+            office_extension(node.tag) or node.tag.startswith("{" + MC + "}")
+            or node.tag in (q(main, "extLst"), q(main, "ext"))):
+        unsupported(inventory, path)
+        return
+    inventory.add(path, "layout")
+    for index, (name, value) in enumerate(sorted(node.attrib.items()), 1):
+        at = (*path, f"attribute.{index}")
+        if name.startswith("{" + R + "}"):
+            inventory.add(at, "markup", Issue.OFFICE_RELATIONSHIP_UNSUPPORTED)
+        elif node.tag == ABSOLUTE_PATH and name == "url":
+            # The folder the file was saved from (it may name the Windows account); cleared on write.
+            inventory.value(at, value, lexical=f"{node.tag}@url", hidden=hidden, node=("attribute", node, name))
+        else:
+            markup_value(inventory, at, value, lexical=name, hidden=hidden)
+    if (node.text or "").strip():
+        markup_value(inventory, (*path, "text"), node.text, lexical=tag, hidden=hidden)
+    for index, child in enumerate(node, 1):
+        extension(child, (*path, f"item.{index}"), inventory, main, hidden=hidden, depth=depth + 1)
+        if (child.tail or "").strip():
+            inventory.value((*path, f"tail.{index}"), child.tail, hidden=hidden)
 
 
 def structural_text(node: Element, inventory: Inventory, path: Path) -> None:
@@ -78,6 +170,20 @@ def _valid_name(name: str) -> bool:
     return _NAME.fullmatch(name) is not None and all(
         part not in {".", ".."} and not part.endswith((" ", ".")) for part in name.split("/")
     )
+
+
+def _padding(extra: bytes) -> bool:
+    """Accept only Microsoft Office growth-hint padding (0xA220, signature 0xA028, zeros) in a local header."""
+    position = 0
+    while position < len(extra):
+        if len(extra) - position < 8:
+            return False
+        ident, size = struct.unpack_from("<HH", extra, position)
+        data = extra[position + 4:position + 4 + size]
+        if ident != 0xA220 or len(data) != size or size < 4 or data[:2] != b"\x28\xa0" or data[4:].strip(b"\0"):
+            return False
+        position += 4 + size
+    return True
 
 
 def _contents(blob: bytes) -> dict[str, bytes]:
@@ -120,7 +226,7 @@ def _contents(blob: bytes) -> dict[str, bytes]:
             if not flags & 8 and blob[offset + 14:offset + 26] != expected:
                 raise invalid()
             boundary = offset
-            if info.comment or info.extra or extra_size:
+            if info.comment or info.extra or not _padding(blob[offset + 30 + name_size:offset + 30 + name_size + extra_size]):
                 raise invalid()
             body = blob[end - info.compress_size:end]
             if info.compress_type == zipfile.ZIP_DEFLATED:
@@ -177,18 +283,35 @@ class Package:
         self.files = _contents(blob)
         if inventory.nodes is not None:
             inventory.files = self.files
-        self.paths = {name: (f"part.{i}",) for i, name in enumerate(self.files, 1)}
+        # Preview pictures are numbered apart, so the parts after them keep their paths once they are dropped.
+        previews = self._previews()
+        self.paths = {name: (f"part.{i}",) for i, name in enumerate(
+            (name for name in self.files if name not in previews), 1)}
+        self.paths.update((name, (f"thumbnail.{i}",)) for i, name in enumerate(sorted(previews), 1))
         self.family = family
         self.inventory = inventory
         self.handled: set[str] = set()
         self.auxiliary_markup: set[str] = set()
         self.relationships: dict[str, dict[str, Relationship]] = {}
+        self.relationship_nodes: dict[tuple[str, str], Element] = {}
+        self.overrides: dict[str, Element] = {}
         self.types = self._read_types()
         self._read_relationships()
         roots = self.targets("", "officeDocument")
         if len(roots) != 1:
             raise invalid()
         self.main = roots[0]
+
+    def _previews(self) -> set[str]:
+        """Targets of package-level thumbnail relationships; the full relationship check follows."""
+        data = self.files.get("_rels/.rels")
+        if data is None:
+            return set()
+        root = ElementTree.fromstring(data, forbid_dtd=True)
+        return {
+            posixpath.normpath(child.get("Target", "").removeprefix("/")) for child in root
+            if child.get("Type") == P + "/metadata/thumbnail" and child.get("TargetMode", "Internal") == "Internal"
+        } & self.files.keys()
 
     def xml(self, name: str, expected: str | None = None) -> Element:
         if name not in self.files:
@@ -242,6 +365,7 @@ class Package:
                 if not part.startswith("/") or part[1:] not in self.files or part[1:] in overrides:
                     raise invalid()
                 overrides[part[1:]] = content_type
+                self.overrides[part[1:]] = child
             else:
                 unsupported(self.inventory, (*path, f"item.{index}"))
         types = {
@@ -298,36 +422,26 @@ class Package:
                     raise invalid()
                 role = (
                     type_uri.removeprefix(R + "/") if type_uri.startswith(R + "/") else
-                    "core-properties" if type_uri == P + "/metadata/core-properties" else ""
+                    "ms-" + type_uri.removeprefix(_MS_RELATIONSHIPS) if type_uri.startswith(_MS_RELATIONSHIPS) else
+                    type_uri.removeprefix(P + "/metadata/") if type_uri in _PACKAGE_ROLES else ""
                 )
                 if not self._allowed(role, source, target):
                     self.inventory.add(rel_path, "relationship", Issue.OFFICE_RELATIONSHIP_UNSUPPORTED)
                     continue
                 self.inventory.add(rel_path, "relationship")
                 relationships[ident] = Relationship(role, target)
+                self.relationship_nodes[(source, target)] = child
 
     def _allowed(self, role: str, source: str, target: str) -> bool:
         media = self.types[target]
         if role == "officeDocument":
-            stem = "wordprocessingml.document" if self.family == "word" else "spreadsheetml.sheet"
-            return not source and media == _MEDIA + stem + ".main+xml"
+            return not source and media == _MEDIA + _MAIN[self.family]
         if role in {"core-properties", "extended-properties"}:
             return not source and media == (_CORE if role == "core-properties" else _APP)
-        if role not in _REL_ROLES or not source:
-            return False
-        family, suffix = _REL_ROLES[role]
-        if family not in (self.family, "office"):
-            return False
-        source_type = self.types[source]
-        expected_source = (
-            "wordprocessingml.document.main+xml" if self.family == "word" else
-            "spreadsheetml.worksheet+xml" if role in {"comments", "table"} else "spreadsheetml.sheet.main+xml"
-        )
-        if source_type != _MEDIA + expected_source:
-            return False
-        if role == "styles":
-            suffix = ("wordprocessingml" if self.family == "word" else "spreadsheetml") + ".styles+xml"
-        return media == _MEDIA + suffix
+        if role == "thumbnail":
+            return not source and media in _THUMBNAILS
+        sources, expected = _ROLES.get((self.family, role), ((), None))
+        return bool(source) and self.types[source] in sources and media == expected
 
     def targets(self, source: str, role: str) -> list[str]:
         targets = [rel.target for rel in self.relationships.get(source, {}).values() if rel.role == role]
@@ -357,11 +471,21 @@ class Package:
                     if node.tail is not None and node.tail.strip():
                         self.inventory.value((*at, "tail"), node.tail)
 
+    def thumbnails(self) -> None:
+        """A preview picture is never verified: the protected copy is written without it (verified by Core)."""
+        for name in self.targets("", "thumbnail"):
+            self.inventory.add(self.paths[name], "thumbnail")
+            self.handled.add(name)
+            if self.inventory.nodes is not None:
+                self.inventory.drop.append((name, self.relationship_nodes[("", name)], self.overrides.get(name)))
+
     def finish(self) -> None:
         self.metadata()
+        self.thumbnails()
         for name, path in self.paths.items():
             if name not in self.handled:
                 self.inventory.add(path, "part", Issue.OFFICE_PART_UNSUPPORTED)
             if name in self.auxiliary_markup:
                 unsupported(self.inventory, (*path, "auxiliary"))
-            self.inventory.value((*path, "part_name"), name)
+            if path[0].startswith("part."):
+                self.inventory.value((*path, "part_name"), name)

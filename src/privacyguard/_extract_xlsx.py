@@ -6,7 +6,11 @@ from xml.etree.ElementTree import Element
 
 from ._document_extract import Inventory
 from ._extract_docx import _THEME_LAYOUT, layout
-from ._ooxml import DRAWING, R, S, XML, Package, attributes, invalid, local, q, structural_text, unsupported
+from . import _formula
+from ._ooxml import (
+    DRAWING, MC, R, S, XML, Package, attributes, extension, invalid, local, office_extension, q, structural_text,
+    unsupported,
+)
 from .document_ir import IngestionError, Issue, Path, ValueKind, valid_number
 
 
@@ -27,8 +31,19 @@ _SHEET_LAYOUT = frozenset("""
     rowBreaks colBreaks brk sheetCalcPr
 """.split())
 _BOOK_LAYOUT = frozenset("""
-    bookViews workbookView workbookPr calcPr fileVersion workbookProtection
+    bookViews workbookView workbookPr fileVersion workbookProtection
 """.split())
+_BOOLEAN = re.compile(r"[01]|true|false")
+_DIGITS = re.compile(r"[0-9]{1,10}")
+# Calculation settings hold only closed-type values; they are checked, not read as text.
+_CALCULATION = {
+    "calcId": _DIGITS, "calcMode": re.compile(r"manual|auto|autoNoTable"), "fullCalcOnLoad": _BOOLEAN,
+    "refMode": re.compile(r"A1|R1C1"), "iterate": _BOOLEAN, "iterateCount": _DIGITS,
+    "iterateDelta": re.compile(r"[0-9]{1,6}(?:\.[0-9]{1,17})?(?:[Ee][+-]?[0-9]{1,3})?"),
+    "fullPrecision": _BOOLEAN, "calcCompleted": _BOOLEAN, "calcOnSave": _BOOLEAN,
+    "concurrentCalc": _BOOLEAN, "concurrentManualCount": _DIGITS, "forceFullCalc": _BOOLEAN,
+}
+_RANGE = re.compile(r"[A-Z]{1,3}[1-9][0-9]{0,6}(?::[A-Z]{1,3}[1-9][0-9]{0,6})?")
 _ERROR_VALUES = frozenset({
     "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA",
     "#SPILL!", "#CALC!", "#FIELD!", "#BLOCKED!", "#UNKNOWN!", "#CONNECT!", "#BUSY!",
@@ -154,9 +169,31 @@ def _typed(raw: str, cell_type: str) -> tuple[str, ValueKind]:
     raise invalid()
 
 
+def _formula_cell(formula: Element, shared: set[str]) -> bool:
+    """A formula is verified when its attributes are known and its text is in the closed grammar."""
+    if list(formula) or set(formula.attrib) - {"t", "ref", "si", "ca", "aca", "bx"}:
+        return False
+    kind, ref, index = formula.get("t", "normal"), formula.get("ref"), formula.get("si")
+    if (any(not _BOOLEAN.fullmatch(formula.get(flag, "0")) for flag in ("ca", "aca", "bx"))
+            or (ref is not None and not _RANGE.fullmatch(ref))
+            or (index is not None and not _DIGITS.fullmatch(index))):
+        return False
+    text = formula.text or ""
+    if kind == "shared":
+        if index is None:
+            return False
+        if ref is None:
+            # A dependent cell repeats the master's expression with shifted references only.
+            return not text and index in shared
+        shared.add(index)
+    elif kind not in ("normal", "array") or index is not None or (kind == "array") != (ref is not None):
+        return False
+    return bool(text) and _formula.tokens(text) is not None
+
+
 def _cell(
     node: Element, path: Path, inventory: Inventory, strings: list[tuple],
-    hidden: bool, style_count: int,
+    hidden: bool, style_count: int, shared: set[str],
 ) -> None:
     attributes(node, {"r", "s", "t", "ph"}, inventory, path)
     structural_text(node, inventory, path)
@@ -186,15 +223,22 @@ def _cell(
     raw = None if v is None else v.text or ""
     if "f" in values:
         formula = values["f"]
-        for index, value in enumerate(formula.attrib.values(), 1):
-            inventory.value((*path, f"formula_attribute.{index}"), value, hidden=hidden)
-        # A cached result is retained as a raw lexeme, never a typed cell value.
-        inventory.value(path, formula.text or "", ValueKind.FORMULA, lexical=raw, hidden=hidden,
-                        issue=Issue.FORMULA_UNVERIFIED)
+        verified = _formula_cell(formula, shared)
+        cache = None
         if raw is not None:
-            inventory.value((*path, "formula_cache"), raw, hidden=hidden)
-        if "is" in values:
-            unsupported(inventory, (*path, "inline_cache"))
+            try:
+                cache = _typed(raw, cell_type)[0]
+            except IngestionError:
+                verified = False
+        if "is" in values or cell_type not in {"n", "str", "b", "e"}:
+            verified = False
+        # The expression is read and protected; a stored result is never released (Core clears it).
+        inventory.value(path, formula.text or "", ValueKind.FORMULA, lexical=raw, hidden=hidden,
+                        issue=None if verified else Issue.FORMULA_UNVERIFIED,
+                        node=("formula", formula) if verified else None)
+        if raw is not None:
+            inventory.value((*path, "formula_cache"), raw if cache is None else cache, hidden=hidden,
+                            node=("cache", node) if verified else None)
     elif "is" in values:
         if raw is not None or cell_type != "inlineStr":
             raise invalid()
@@ -210,7 +254,7 @@ def _cell(
         if index >= len(strings):
             raise invalid()
         text, offsets = strings[index]
-        inventory.value(path, text, lexical=raw, fragments=offsets, hidden=hidden, node=("shared", index))
+        inventory.value(path, text, lexical=raw, fragments=offsets, hidden=hidden, node=("shared", index, node))
     elif cell_type in {"n", "str", "b", "d", "e"}:
         value, kind = _typed(raw, cell_type)
         inventory.value(path, value, kind, lexical=raw, hidden=hidden,
@@ -227,7 +271,7 @@ def _sheet(
 ) -> None:
     inventory = package.inventory
     root = package.xml(name, q(S, "worksheet"))
-    attributes(root, set(), inventory, path)
+    attributes(root, set(), inventory, path, hidden=sheet_hidden)
     structural_text(root, inventory, path)
     columns = bytearray(_MAX_COL + 1)
     defaults = root.findall(q(S, "sheetFormatPr"))
@@ -249,6 +293,7 @@ def _sheet(
         raise invalid()
     row_number = 0
     row_visibility = {}
+    shared: set[str] = set()
     for index, node in enumerate(root, 1):
         tag = local(node.tag)
         at = (*path, f"item.{index}")
@@ -272,7 +317,7 @@ def _sheet(
                                 hidden=row_hidden)
                 attributes(row, {"r", "spans", "s", "customFormat", "ht", "hidden", "customHeight",
                                  "outlineLevel", "collapsed", "thickTop", "thickBot", "ph"},
-                           inventory, row_path)
+                           inventory, row_path, hidden=row_hidden)
                 structural_text(row, inventory, row_path)
                 column = 0
                 for offset, cell in enumerate(row, 1):
@@ -285,7 +330,7 @@ def _sheet(
                         raise invalid()
                     column = ref_column
                     _cell(cell, (*row_path, f"cell.{column}"), inventory, strings,
-                          row_hidden or bool(columns[column]), style_count)
+                          row_hidden or bool(columns[column]), style_count, shared)
         elif node.tag == q(S, "headerFooter"):
             inventory.add(at, "header_footer")
             attributes(node, {"differentOddEven", "differentFirst", "scaleWithDoc", "alignWithMargins"},
@@ -321,6 +366,8 @@ def _sheet(
                     inventory.add(item, "table_reference")
         elif node.tag == q(S, tag) and tag in _SHEET_LAYOUT | {"cols"}:
             layout(node, at, inventory, S, _SHEET_LAYOUT | {"cols", "col"})
+        elif node.tag == q(S, "extLst") or office_extension(node.tag) or node.tag.startswith("{" + MC + "}"):
+            extension(node, at, inventory, S, hidden=sheet_hidden)
         else:
             unsupported(inventory, at)
     for target in package.targets(name, "comments"):
@@ -398,12 +445,45 @@ def _defined_names(node: Element, path: Path, inventory: Inventory) -> None:
         if child.tag != q(S, "definedName") or list(child):
             unsupported(inventory, at)
             continue
-        inventory.add(at, "defined_name", Issue.FORMULA_UNVERIFIED)
+        expression = child.text or ""
+        verified = (
+            not set(child.attrib) - {"name", "localSheetId", "hidden", "comment"}
+            and _DIGITS.fullmatch(child.get("localSheetId", "0")) is not None
+            and _BOOLEAN.fullmatch(child.get("hidden", "0")) is not None
+            and bool(expression) and _formula.tokens(expression) is not None
+        )
+        inventory.add(at, "defined_name", None if verified else Issue.FORMULA_UNVERIFIED)
         inventory.value((*at, "name"), _unescape(child.get("name", "")))
-        inventory.value((*at, "expression"), child.text or "")
+        inventory.value((*at, "expression"), expression, node=("formula", child) if verified else None)
         for ordinal, (name, value) in enumerate(sorted(child.attrib.items()), 1):
-            if name != "name":
+            if name not in ("name", "localSheetId", "hidden"):
                 inventory.value((*at, f"attribute.{ordinal}"), value, lexical=name)
+
+
+def _calculation(node: Element, path: Path, inventory: Inventory) -> None:
+    inventory.add(path, "layout")
+    if (list(node) or (node.text or "").strip() or any(
+            name not in _CALCULATION or not _CALCULATION[name].fullmatch(value) for name, value in node.attrib.items())):
+        unsupported(inventory, (*path, "attributes"))
+
+
+def _calc_chain(package: Package, name: str) -> None:
+    """The calculation order lists formula cells only: addresses and flags, no text."""
+    path = package.handled_part(name)
+    root = package.xml(name, q(S, "calcChain"))
+    inventory = package.inventory
+    structural_text(root, inventory, path)
+    attributes(root, set(), inventory, path)
+    for index, child in enumerate(root, 1):
+        at = (*path, f"item.{index}")
+        if (child.tag != q(S, "c") or list(child) or (child.text or "").strip()
+                or set(child.attrib) - {"r", "i", "s", "l", "t", "a"} or "r" not in child.attrib
+                or not _CELL.fullmatch(child.get("r"))
+                or not _DIGITS.fullmatch(child.get("i", "0"))
+                or any(not _BOOLEAN.fullmatch(child.get(flag, "0")) for flag in "slta")):
+            unsupported(inventory, at)
+        else:
+            inventory.add(at, "layout")
 
 
 def extract_xlsx(blob: bytes, header: bool, inventory: Inventory) -> None:
@@ -446,10 +526,23 @@ def extract_xlsx(blob: bytes, header: bool, inventory: Inventory) -> None:
             structural_text(child, inventory, at)
         elif child.tag == q(S, "definedNames"):
             _defined_names(child, at, inventory)
+        elif child.tag == q(S, "calcPr"):
+            _calculation(child, at, inventory)
         elif child.tag == q(S, tag) and tag in _BOOK_LAYOUT:
             layout(child, at, inventory, S, _BOOK_LAYOUT)
+        elif child.tag == q(S, "extLst") or office_extension(child.tag) or child.tag.startswith("{" + MC + "}"):
+            extension(child, at, inventory, S)
         else:
             unsupported(inventory, at)
+    calculation, extensions = root.findall(q(S, "calcPr")), root.findall(q(S, "extLst"))
+    if len(calculation) > 1 or len(extensions) > 1:
+        raise invalid()
+    if inventory.nodes is not None:
+        # The writer asks Excel to recalculate formulas whose stored results it removed.
+        inventory.calculation = (root, calculation[0] if calculation else None,
+                                 extensions[0] if extensions else None)
+    for target in package.targets(name, "calcChain"):
+        _calc_chain(package, target)
     targets, ids, names = set(), set(), set()
     for index, sheet in enumerate(sheets[0], 1):
         at = ("workbook", f"sheet.{index}")

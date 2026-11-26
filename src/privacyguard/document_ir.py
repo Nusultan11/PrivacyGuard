@@ -24,13 +24,15 @@ _PATH_COMPONENTS = frozenset("""
     parser_warning part part_name attributes unmapped_text item layout attribute text
     paragraph heading children nested_content body header footer relationship auxiliary
     tail string style cell_type formula_attribute formula_cache inline_cache
-    visibility authors comments author comment extra workbook sheet name expression
+    visibility authors comments author comment extra workbook sheet name expression thumbnail
+    slide notes slide_layout slide_master notes_master handout_master structure
 """.split())
 _INVENTORY_KINDS = frozenset("""
     document value row header_row page image appearance text_appearance images resources
     fonts block text_check metadata pdf_object content markup layout text_run
     text_control table cell body header footer part relationship sheet_data header_footer
-    tables table_reference comment_group sheet defined_names defined_name
+    tables table_reference comment_group sheet defined_names defined_name thumbnail slide notes
+    structure
 """.split())
 
 
@@ -38,6 +40,7 @@ class DocumentFormat(StrEnum):
     PDF = "pdf"
     DOCX = "docx"
     XLSX = "xlsx"
+    PPTX = "pptx"
     CSV = "csv"
     TEXT = "txt"
 
@@ -234,7 +237,7 @@ def decode_ir(
         raise ValueError
     anchors = {
         DocumentFormat.PDF: {"page"}, DocumentFormat.DOCX: {"body"},
-        DocumentFormat.XLSX: {"sheet"}, DocumentFormat.CSV: {"row", "header_row"},
+        DocumentFormat.XLSX: {"sheet"}, DocumentFormat.PPTX: {"slide"}, DocumentFormat.CSV: {"row", "header_row"},
         DocumentFormat.TEXT: {"body"},
     }
     if not anchors[format].intersection(catalog.values()):
@@ -248,8 +251,9 @@ def decode_ir(
         kind = ValueKind(raw_kind)
         if (
             path not in required or path in seen
-            or (path in failed) != (kind is ValueKind.FORMULA)
-            or (kind is ValueKind.FORMULA and issue_by_path.get(path) is not Issue.FORMULA_UNVERIFIED)
+            # Only a formula outside the verified grammar may be an unprocessed value.
+            or (path in failed and (kind is not ValueKind.FORMULA
+                                    or issue_by_path[path] is not Issue.FORMULA_UNVERIFIED))
             or (kind not in {ValueKind.TEXT, ValueKind.EMPTY} and format is not DocumentFormat.XLSX)
             or type(value) is not str or len(value) > MAX_VALUE
             or (lexeme is not None and (type(lexeme) is not str or len(lexeme) > MAX_VALUE))

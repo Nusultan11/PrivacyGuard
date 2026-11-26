@@ -47,14 +47,16 @@ _COMPARE_LIMIT = 400
 _COMPARE_CHARS = 4000
 _EXTENSIONS = {
     ".pdf": DocumentFormat.PDF, ".docx": DocumentFormat.DOCX, ".xlsx": DocumentFormat.XLSX,
-    ".csv": DocumentFormat.CSV, ".txt": DocumentFormat.TEXT,
+    ".pptx": DocumentFormat.PPTX, ".csv": DocumentFormat.CSV, ".txt": DocumentFormat.TEXT,
 }
+_OFFICE = frozenset({DocumentFormat.DOCX, DocumentFormat.XLSX, DocumentFormat.PPTX})
 _IMAGES = frozenset({".png", ".jpg", ".jpeg", ".jfif", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic",
                      ".heif"})
 _MEDIA = {
     DocumentFormat.PDF: "application/pdf",
     DocumentFormat.DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     DocumentFormat.XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    DocumentFormat.PPTX: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     DocumentFormat.CSV: "text/csv; charset=utf-8",
     DocumentFormat.TEXT: "text/plain; charset=utf-8",
 }
@@ -62,13 +64,21 @@ _CONTENT = frozenset({
     ElementType.PDF_BLOCK, ElementType.WORD_PARAGRAPH, ElementType.WORD_HEADING,
     ElementType.CELL, ElementType.COMMENT,
 })
-# Author fields are cleared from Office properties even when nothing was detected in them.
+# Author fields, comment authors and the folder a workbook was saved from are cleared from
+# Office files even when nothing was detected in them.
+_PML = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+_MODERN = "{http://schemas.microsoft.com/office/powerpoint/2018/8/main}"
 _AUTHOR_FIELDS = frozenset({
     "{http://purl.org/dc/elements/1.1/}creator",
     "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}lastModifiedBy",
     "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Company",
     "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Manager",
+    "{http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac}absPath@url",
+    f"{_PML}cmAuthor@name", f"{_PML}cmAuthor@initials",
+    *(f"{_MODERN}author@{name}" for name in ("name", "initials", "userId", "providerId")),
 })
+# A stored formula result may repeat values protected elsewhere; it is removed and recalculated.
+_CACHE = "formula_cache"
 _TAGS = "|".join(sorted({re.escape(item.tag) for item in CATEGORIES.values()}, key=len, reverse=True))
 LABEL = re.compile(rf"\[({_TAGS})-([1-9][0-9]{{0,5}})(?:#([0-9a-f]{{4}}))?\]")
 # Values never contain NUL: decoders reject control characters and XML forbids it.
@@ -147,7 +157,7 @@ def detect_format(name: str, blob: bytes) -> DocumentFormat:
         raise ProtectionError("INPUT_INVALID")
     if len(blob) > MAX_INPUT:
         raise ProtectionError("RESOURCE_LIMIT")
-    signature = {DocumentFormat.PDF: b"%PDF-", DocumentFormat.DOCX: b"PK\x03\x04", DocumentFormat.XLSX: b"PK\x03\x04"}
+    signature = {DocumentFormat.PDF: b"%PDF-", **dict.fromkeys(_OFFICE, b"PK\x03\x04")}
     if format in signature and not blob.startswith(signature[format]):
         if blob.startswith(b"\xd0\xcf\x11\xe0"):
             raise ProtectionError("OFFICE_ENCRYPTED_OR_LEGACY")
@@ -319,6 +329,8 @@ class Workspace:
     def _items(document: DocumentIR, analysis: DocumentAnalysis) -> dict[str, Item]:
         items: dict[tuple[str, str], Item] = {}
         for element, (path, decision) in zip(document.elements, analysis.decisions, strict=True):
+            if path[-1] == _CACHE:
+                continue  # A stored formula result is removed as a whole; it is not reviewed.
             for span in decision.spans:
                 finding = span.finding
                 value = element.segment.text[finding.start:finding.end]
@@ -414,6 +426,8 @@ class Workspace:
             entry = {"text": element.segment.text,
                      "marks": sorted(marks.get(path, ()), key=lambda mark: (mark[0], -mark[1], mark[2])),
                      "hidden": element.locator.hidden, "where": _where(path, session.format, element)}
+            if element.kind is ValueKind.FORMULA:
+                entry["formula"] = True
             if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
                 entry["table"] = "/".join(path[:-2])
                 entry["row"] = int(path[-2].split(".", 1)[1])
@@ -470,13 +484,14 @@ class Workspace:
         summary = self._summary(session, items, kept, reviewed, record is not None, text_only)
         # Labels are never empty, so an empty replacement is a cleared author or metadata field.
         summary["metadata_cleared"] = not text_only and any(
-            not label for spans in edits.values() for _, _, label in spans)
+            not label for path, spans in edits.items() if path[-1] != _CACHE for _, _, label in spans)
+        summary["formulas_recalculated"] = not text_only and any(path[-1] == _CACHE for path in edits)
         summary["changes"] = _comparison(session, edits, expected)
         if text_only:
             content = self._text_export(session, expected).encode("utf-8")
             name = _output_name(session.name, ".txt")
             output = Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
-        elif not edits:
+        elif not edits and session.format is not DocumentFormat.PDF:
             output = Output(_output_name(session.name, None), _MEDIA[session.format], session.blob, summary)
         else:
             progress("Записываем защищённый документ", 0.45)
@@ -570,8 +585,8 @@ class Workspace:
             text = element.segment.text
             spans = tuple((span.finding.start, span.finding.end, labels[(path, span.finding.start, span.finding.end)])
                           for span in decision.spans if span.action is not Action.ALLOW)
-            if (session.format in (DocumentFormat.DOCX, DocumentFormat.XLSX)
-                    and element.lexical in _AUTHOR_FIELDS and text):
+            if session.format in _OFFICE and text and (
+                    element.lexical in _AUTHOR_FIELDS or path[-1] == _CACHE):
                 spans = ((0, len(text), ""),)
             elif session.format is DocumentFormat.PDF and element.locator.bbox is None and text and (
                     any(part.startswith("metadata.") for part in path) or path[-1] == "producer"):
@@ -594,17 +609,19 @@ class Workspace:
     def _verify(self, session: Session, content: bytes, expected: dict) -> None:
         options = {key: value for key, value in session.options.items()}
         written = ingest_document(content, session.format, sandbox=self._sandbox, **options)
-        if not written.complete:
+        if not written.complete or any(item.kind in ("thumbnail", "structure") for item in written.coverage.inventory):
+            # A preview picture or PDF structure tree of the original is never released.
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
         if session.format is DocumentFormat.PDF:
             self._verify_pdf(session, written, expected)
             return
         actual = {element.locator.path: element for element in written.elements}
-        # A cleared author field becomes an empty XML element, which carries no value.
+        # A cleared author field becomes an empty XML element, which carries no value; a stored
+        # formula result is removed with its element.
         cleared = {path for path, text in expected.items() if text == "" and path not in actual}
         if actual.keys() != expected.keys() - cleared or any(
-                element.lexical not in _AUTHOR_FIELDS for element in session.document.elements
-                if element.locator.path in cleared):
+                element.lexical not in _AUTHOR_FIELDS and element.locator.path[-1] != _CACHE
+                for element in session.document.elements if element.locator.path in cleared):
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
         for element in session.document.elements:
             path = element.locator.path
@@ -651,8 +668,8 @@ class Workspace:
     def _summary(session: Session, items: dict[str, Item], kept_ids: frozenset[str], reviewed: DocumentAnalysis,
                  reversible: bool, text_only: bool) -> dict:
         counts: dict[str, int] = {}
-        for _, decision in reviewed.decisions:
-            for span in decision.spans:
+        for path, decision in reviewed.decisions:
+            for span in decision.spans if path[-1] != _CACHE else ():
                 label = describe(span.finding.entity_type).label
                 counts[label] = counts.get(label, 0) + 1
         # Only what the person chose to keep; findings covered by a confirmed column suggestion are hidden.
@@ -672,7 +689,7 @@ class Workspace:
                 if value.strip():
                     lines.append(value)
         header = ("PrivacyGuard: проверенная текстовая версия документа. Форматирование и непроверенные части"
-                  " (картинки, вложения, формулы) в неё не входят.")
+                  " (картинки, вложения, внедрённые объекты) в неё не входят.")
         return header + "\n\n" + "\n".join(lines) + "\n"
 
     # Restoration --------------------------------------------------------------
@@ -748,20 +765,28 @@ class Workspace:
             raise ProtectionError(error.code.value) from None
         if not document.complete:
             raise ProtectionError("COVERAGE_INCOMPLETE")
-        found = {match[0] for element in document.elements for match in LABEL.finditer(element.segment.text)}
+        found = {match[0] for element in document.elements for match in LABEL.finditer(element.segment.text)
+                 if element.locator.path[-1] != _CACHE}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
         progress("Восстанавливаем значения", 0.3)
         values = self._values(record, found)
         edits, expected = {}, {}
         for element in document.elements:
-            text = element.segment.text
+            text, path = element.segment.text, element.locator.path
+            if path[-1] == _CACHE:
+                # A result Excel stored after the protected copy was opened is recalculated as well.
+                if text:
+                    edits[path] = ((0, len(text), ""),)
+                else:
+                    expected[path] = text
+                continue
             spans = tuple((match.start(), match.end(), values[match[0]])
                           for match in LABEL.finditer(text) if match[0] in values)
-            expected[element.locator.path] = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
+            expected[path] = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
             if spans:
-                edits[element.locator.path] = spans
-        if not edits:
+                edits[path] = spans
+        if not any(path[-1] != _CACHE for path in edits):
             raise ProtectionError("RESTORE_NO_LABELS")
         progress("Записываем документ", 0.5)
         try:
@@ -771,10 +796,12 @@ class Workspace:
         except IngestionError as error:
             raise ProtectionError(error.code.value) from None
         actual = {element.locator.path: element.segment.text for element in written.elements}
-        if not written.complete or actual != expected:
+        if not written.complete or actual != expected or any(
+                item.kind == "thumbnail" for item in written.coverage.inventory):
             raise ProtectionError("OUTPUT_UNVERIFIED")
         progress("Готово", 1.0)
-        summary = {"restored": sum(len(spans) for spans in edits.values()), "missing": len(found - values.keys())}
+        summary = {"restored": sum(len(spans) for path, spans in edits.items() if path[-1] != _CACHE),
+                   "missing": len(found - values.keys())}
         return Output(_restored_name(name), _MEDIA[format], content, summary, record_id)
 
 
@@ -848,6 +875,22 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
             item = grouped[key] = Item(f"c{len(items) + len(grouped) + 1}", entity, value[start:end], "medium",
                                        False, source="column")
         item.occurrences.append((element.locator.path, start, end))
+    # Excel keeps cell text once in a shared-string table: a suggestion covers that entry and every
+    # cell showing the same text, so the original never stays in the file.
+    shared = {element.segment.text for element in document.elements
+              if len(element.locator.path) == 2 and element.locator.path[-1].startswith("string.")}
+    if shared and grouped:
+        same: dict[str, list[tuple]] = {}
+        for element in document.elements:
+            path = element.locator.path
+            if element.kind is ValueKind.TEXT and element.segment.text in shared and (
+                    path[-1].startswith("string.") or path[0] == "workbook" and path[-1].startswith("cell.")):
+                same.setdefault(element.segment.text, []).append(path)
+        texts = {element.locator.path: element.segment.text for element in document.elements}
+        for item in grouped.values():
+            for path, start, end in list(item.occurrences):
+                item.occurrences.extend((other, start, end) for other in same.get(texts[path], ())
+                                        if (other, start, end) not in item.occurrences)
     items.update((item.item_id, item) for item in grouped.values())
 
 
@@ -921,6 +964,14 @@ def _where(path: tuple[str, ...], format: DocumentFormat, element) -> str:
     numbers = {part.split(".", 1)[0]: part.split(".", 1)[1] for part in path if "." in part}
     if format is DocumentFormat.PDF and "page" in numbers:
         return f"Страница {numbers['page']}"
+    if format is DocumentFormat.PPTX:
+        if "slide" in numbers:
+            slide = numbers["slide"]
+            return (f"Заметки к слайду {slide}" if "notes" in path else
+                    f"Примечание к слайду {slide}" if "comments" in numbers else f"Слайд {slide}")
+        if any(part.split(".", 1)[0] in ("slide_master", "slide_layout", "notes_master", "handout_master")
+               for part in path):
+            return "Образец слайдов"
     if "row" in numbers and "cell" in numbers:
         return f"Строка {numbers['row']}, столбец {numbers['cell']}"
     if format is DocumentFormat.TEXT and "paragraph" in numbers:

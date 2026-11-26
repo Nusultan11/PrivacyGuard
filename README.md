@@ -14,7 +14,7 @@ Before you send a contract to a contractor, a customer table to a colleague, or 
 
 | Item | Details |
 | --- | --- |
-| Files | Word (DOCX), Excel (XLSX), PDF with a text layer, CSV, TXT, and pasted text. Up to 16 MB |
+| Files | Word (DOCX), Excel (XLSX, including formulas), PowerPoint (PPTX: slides, tables, notes, comments, hidden slides), PDF with a text layer and simple graphics (tables, lines, fills), CSV, TXT, and pasted text. Up to 16 MB |
 | Languages of documents | Kazakh, Russian, English, and a mix of them |
 | Data | Names, phone numbers, e-mail, addresses, organizations, IIN, BIN, document numbers, SNILS, IBAN, card numbers, crypto wallets, IP addresses, amounts and contract terms |
 | Computer | Windows 10 or 11 (64-bit), 800 MB of free disk space. No administrator rights needed |
@@ -58,7 +58,9 @@ Automatic search does not find everything. This is the most important thing to k
 - **In Kazakh text names and organization names are found by two trained models.** On Kazakh television news marked up by people the program found 93 % of names (rules alone: 24 %), and 97 % of what it marked was right. It found 70–74 % of organization names (before: 7 %), and 82–85 % of what it marked as an organization was right; about 7 of 10 organization names were hidden completely, the others only partly or not at all. These news come from the same collection the models learned from: organizations that appear often in the news are found much more reliably than rare ones, so on other Kazakh documents (contracts, letters, forms) the result may be clearly lower; this has not been measured. The models work only on text that contains Kazakh letters (ә, ғ, қ, ң, ө, ұ, ү, һ, і): a name written alone in Russian letters, for example in a table cell, is found only by the ordinary rules.
 - That is why PrivacyGuard always shows you the document before protecting it, and a manual mark hides a fragment in the whole file. In tables, columns with headers such as «ФИО», «Телефон», «ИИН» are offered for hiding as a whole.
 - How well the program finds IIN, BIN, document numbers, phone numbers, and accounts in real documents has not been measured, because no open, marked-up collections of such data exist. Checksums of IIN, BIN, IBAN, and card numbers are checked.
-- The program does not read pictures, scans, Excel formulas, embedded objects, or special PDF elements. Documents that contain them can be saved only as checked text (TXT) without formatting; image files (PNG, JPG, TIFF) are not accepted.
+- The program does not read pictures, scans, charts, diagrams, video, embedded objects, Excel formulas that refer to other files, websites, or add-ins, or special PDF elements (curves, annotations, layers). Documents that contain them can be saved only as checked text (TXT) without formatting; image files (PNG, JPG, TIFF) are not accepted.
+- In Excel formulas only text in quotation marks can be replaced. If something found is a number or a reference inside a formula, or a sheet name, the file is not given in its original format; save the checked text instead. Stored formula results are removed from the protected copy, and Excel recalculates them when the file is opened.
+- Text drawn as shapes in a PDF (for example digits built from rectangles) is not text and is not found.
 - Sending documents to online AI services from the program is switched off.
 
 Detailed measurements are in the [quality report](docs/quality/README.md).
@@ -68,7 +70,7 @@ Detailed measurements are in the [quality report](docs/quality/README.md).
 | Situation | What to do |
 | --- | --- |
 | The program did not recognize a name or number | Select the text in the document and click «Скрыть везде» (Hide everywhere), or use «Скрыть то, что не нашлось» (Hide what was not found) in the right panel |
-| «Документ проверен не полностью» (Document not fully checked) | The file has pictures, formulas, or other parts the program cannot read. Save the checked text, or remove those parts in the original program |
+| «Документ проверен не полностью» (Document not fully checked) | The file has pictures, charts, formulas with links to other files, or other parts the program cannot read. Save the checked text, or remove those parts in the original program |
 | «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | Open «Справка» (Help) → «Проверить» (Check). If the problem stays, run the installer again |
 | Restoring does not work | Restoring works only in the Windows account where the document was protected, and only while its record is in «История» (History) |
 

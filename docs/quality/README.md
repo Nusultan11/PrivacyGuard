@@ -215,3 +215,25 @@ Load inputs are synthetic performance fixtures generated in memory. They measure
 The first restoration implementation read the Vault projection for every label and did not finish within 12 minutes. All labels are now resolved in one transaction.
 
 A direct comparison with stage 13 (467 s on Docker) is not valid: the isolation profile and host load differ. The runs used a shared workstation with 16 logical CPUs and 16 GB RAM.
+
+## 8. Format coverage (ROADMAP 4)
+
+Version 1.4.0 adds Excel formulas, PDF graphics, and PowerPoint (`D-15`–`D-17` in [ARCHITECTURE §13](../ARCHITECTURE.md#13-decisions)). Format support is functional evidence (E2/E3 and installed use), not recognition quality; detection is unchanged (`detection.v7`).
+
+| Check | Result |
+| --- | --- |
+| Files saved by Microsoft Excel, PowerPoint 2021 (fictional values; not committed): a workbook with shared strings, `CONCATENATE`, `&`, `IF`, `SUM`, a shared formula, a defined name, a hidden sheet referring to the first; a three-slide deck with a table, speaker notes, a hidden slide, a thumbnail; the deck exported to a tagged PDF with a ruled table | 1.3.0 refused both Office files (`FORMAT_INVALID`: Office's ZIP padding) and marked the PDF partial. 1.4.0: all three complete; protected, re-verified, restored (Office); no protected value, author, saved-from folder, thumbnail, `ActualText`, or earlier revision left in the copies. Excel and PowerPoint opened the protected and restored files without repair; Excel recalculated `A2&" ("&B2&")"` from the labels |
+| Synthetic tests (`tests/test_documents.py`, `tests/test_product.py`) | Formula grammar (13 refused constructs: other workbooks, DDE, network, add-in and execution functions, escapes, data tables, unknown attributes), stored results removed and `fullCalcOnLoad`, literal-only writes, value outside a literal → `OUTPUT_UNSUPPORTED` then TXT; slides, notes, comments, masters, hidden slides and shapes, pictures, charts, links, thumbnails, malformed markup; rectangles, lines, graphics states, curves and diagonal lines, `ActualText` in content, text under a filled shape (hidden), structure tree removal, redaction boxes; Office ZIP padding accepted, other extra fields refused |
+| Release gate | 384 passed, 0 failed, 0 skipped (Docker worker and AppContainer runtime) |
+
+Load, medians of three interleaved runs, Docker worker, one host ([receipt](format-1.4.0.json)):
+
+| Fixture | 1.3.0 | 1.4.0 |
+| --- | --- | --- |
+| CSV, 12,000 rows | Analysis 16.73 s, protection 12.33 s, restoration 11.99 s, RSS 520 MB | 17.18 s, 12.34 s, 11.35 s, 519 MB (no regression) |
+| XLSX, 5,000 rows of shared strings | Protection refused (`OUTPUT_UNSUPPORTED`: column suggestion on shared strings) | 13.49 s, 11.60 s, 11.90 s, 467 MB; restored values equal |
+| XLSX, 5,000 rows + 10,000 formulas with stored results | Not protectable (formulas) | 19.94 s, 14.01 s, 13.99 s, 612 MB |
+| PPTX, 100 slides (text, table, notes) | Not accepted | 2.76 s, 3.82 s, 6.02 s, 187 MB |
+| PDF, 30 pages with ruled tables | Partial (vector graphics) | 2.82 s, protection 6.51 s, 160 MB |
+
+Installed size 323.8 MiB (1.3.0: 323.6 MiB); no new runtime dependency.

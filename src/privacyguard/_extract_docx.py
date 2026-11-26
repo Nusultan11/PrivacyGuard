@@ -3,7 +3,10 @@
 from xml.etree.ElementTree import Element
 
 from ._document_extract import Inventory
-from ._ooxml import DRAWING, R, W, XML, Package, attributes, invalid, local, q, structural_text, unsupported
+from ._ooxml import (
+    DRAWING, MC, R, W, XML, Package, attributes, extension, invalid, local, office_extension, q, structural_text,
+    unsupported,
+)
 from .document_ir import Issue, Path
 
 
@@ -59,6 +62,9 @@ def layout(
         unsupported(inventory, path)
         return
     tag = local(node.tag)
+    if node.tag == q(ns, "extLst") or node.tag.startswith("{" + MC + "}") or office_extension(node.tag):
+        extension(node, path, inventory, ns)
+        return
     if ns == W and tag in {"headerReference", "footerReference"} and node.tag == q(W, tag):
         role = "header" if tag == "headerReference" else "footer"
         if package is None or not package.target(source, node.get(q(R, "id")), role):
@@ -73,7 +79,7 @@ def layout(
         if name in _REVISION_ATTRIBUTES:
             continue
         # Names, literal formats, numbering labels and similar strings can be sensitive.
-        if not name.startswith("{") or name.startswith("{" + ns + "}"):
+        if not name.startswith("{") or name.startswith("{" + ns + "}") or office_extension(name):
             inventory.value((*path, f"attribute.{index}"), value, lexical=name)
         elif name == q(R, "id") and tag in {"headerReference", "footerReference"}:
             inventory.value((*path, f"attribute.{index}"), value, lexical=name)

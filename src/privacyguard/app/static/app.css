@@ -264,6 +264,7 @@ dialog p { color: var(--ink-2); }
 .paper .where { display: block; margin: 1.6em 0 .5em; font: 600 12.5px/1.4 var(--ui); color: var(--ink-3); }
 .paper .where:first-child { margin-top: 0; }
 .paper .meta { font-family: var(--ui); font-size: 13.5px; color: var(--ink-2); }
+.formula-sign { color: var(--ink-3); }
 .paper .empty { font-family: var(--ui); color: var(--ink-3); }
 .paper .more { display: flex; justify-content: center; margin-top: 18px; }
 

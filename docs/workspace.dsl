@@ -12,7 +12,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
                 policy = component "Policy and Review" "Protection decisions (PR-01 to PR-07): model evidence unconfirmed until review (PR-03), locked categories (PR-09), human review (PR-08)." "Python"
                 anonymizer = component "Anonymizer" "Presidio AnonymizerEngine renders labels; Vault tokenization and restoration." "presidio-anonymizer"
             }
-            worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer with no network or user-file access." "Windows AppContainer / Linux Docker"
+            worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer for PDF, DOCX, XLSX, PPTX, CSV, TXT with closed inventories (Excel formula grammar D-15, PDF graphics profile D-16, PresentationML walk D-17); no network or user-file access." "Windows AppContainer / Linux Docker"
             localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
             tools = container "Maintainer Tools" "Test suite, Kaggle job runner (evaluation/kaggle_run.py), packaging of qualified models, load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
         }

@@ -20,7 +20,7 @@ To update, download the new version and run the installer again. Your history an
 
 ### 1. Choose a document or paste text
 
-On the «Защитить» (Protect) tab, drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PDF with a text layer, CSV, and TXT, up to 16 MB. To check text, open «Текст» (Text), paste it, and click «Проверить текст» (Check text).
+On the «Защитить» (Protect) tab, drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, open «Текст» (Text), paste it, and click «Проверить текст» (Check text).
 
 Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program does not read text in images, so it cannot promise that nothing personal is left on them.
 
@@ -51,19 +51,19 @@ Under «Как скрыть» (How to hide):
 - **«Заменить метками»** (Replace with labels). Data is replaced with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-1]`. Equal values get equal labels, so the text stays understandable. The original values are stored encrypted on this computer and can be brought back.
 - **«Удалить без возврата»** (Delete without a way back). The labels are the same, but the original values are not stored anywhere. The program asks you to confirm.
 
-For PDF only deletion without a way back is available: the hidden text is cut out of the file and an empty space remains. If you leave some found values readable, the program asks you to confirm that too.
+For PDF only deletion without a way back is available: the hidden text is cut out of the file and a black bar marks its place. Text that was covered by a shape in the original PDF is still in the file; the program shows it in grey, so check it too. If you leave some found values readable, the program asks you to confirm that too.
 
 ### 5. Compare and download
 
-Click «Защитить документ» (Protect document). The result screen shows every changed fragment side by side: «Было» (Before) with the hidden values highlighted and «Стало» (After) with the labels. Click «Скачать защищённый файл» (Download protected file); a copy with «защищено» (protected) in its name goes to your downloads folder. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change. The author and company are removed from Word and Excel file properties. Your original file does not change.
+Click «Защитить документ» (Protect document). The result screen shows every changed fragment side by side: «Было» (Before) with the hidden values highlighted and «Стало» (After) with the labels. Click «Скачать защищённый файл» (Download protected file); a copy with «защищено» (protected) in its name goes to your downloads folder. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change. The author and company are removed from Word, Excel, and PowerPoint file properties, together with comment authors and the folder an Excel file was saved from. In Excel, text found inside a formula is replaced only within its quotation marks; stored formula results are removed, and Excel recalculates them when you open the file. The small preview picture of the first slide is not kept. Your original file does not change.
 
-If the document was not checked completely, for example because it contains pictures or formulas, the program warns you and offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
+If the document was not checked completely, for example because it contains pictures, charts, or formulas with links to other files, the program warns you and offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
 
 ## Restore
 
 On the «Восстановить» (Restore) tab:
 
-- **File.** Choose a protected DOCX, XLSX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, paste its text into the text field and choose the document from the list.
+- **File.** Choose a protected DOCX, XLSX, PPTX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, paste its text into the text field and choose the document from the list.
 - **Text.** Choose the document under «Из какого документа метки» (Which document the labels come from), paste text with labels, for example an answer from a colleague, and click «Показать исходный текст» (Show original text). «Копировать» (Copy) copies the result.
 
 The program asks «Показать исходные данные?» (Show original data?) before it shows the original values. Restoring works only in the Windows account where the document was protected.
@@ -80,7 +80,7 @@ Open «Справка» (Help) and click «Проверить» (Check) under «
 
 | Message | What it means | What to do |
 | --- | --- | --- |
-| «Этот тип файла не поддерживается» (This file type is not supported) | The file is not DOCX, XLSX, PDF, CSV, or TXT | Save the document in one of these formats |
+| «Этот тип файла не поддерживается» (This file type is not supported) | The file is not DOCX, XLSX, PPTX, PDF, CSV, or TXT | Save the document in one of these formats |
 | «Картинки и сканы не проверяются» (Pictures and scans are not checked) | The file is an image (PNG, JPG, TIFF…) | Use the original Word or Excel file, a PDF with selectable text, or paste the text |
 | «Файл пустой или повреждён» (The file is empty or damaged) | The content could not be read | Check that the file opens in its usual program, then choose it again |
 | «Файл не соответствует своему типу» (The file does not match its type) | The extension does not match the content, or the file is damaged | Open the file in its usual program and save it again |
@@ -88,9 +88,10 @@ Open «Справка» (Help) and click «Проверить» (Check) under «
 | «Не удалось определить кодировку текста» (Text encoding not recognized) | The text is neither UTF-8 nor Windows-1251 | Save the file in UTF-8 |
 | «Не удалось определить разделитель столбцов» (Column separator not recognized) | It is unclear what separates CSV columns | Save from Excel as «CSV UTF-8» |
 | «Таблица CSV повреждена» (The CSV table is damaged) | Rows have different numbers of columns, or quotes are not closed | Check the table in Excel and save it again |
-| «Файл защищён паролем или сохранён в старом формате» (Password-protected or old format) | An encrypted file or .doc/.xls | Remove the password and save as .docx or .xlsx |
+| «Файл защищён паролем или сохранён в старом формате» (Password-protected or old format) | An encrypted file or .doc/.xls/.ppt | Remove the password and save as .docx, .xlsx, or .pptx |
 | «PDF защищён паролем» (The PDF is password-protected) | Encrypted PDF files are not processed | Save a copy of the PDF without a password and choose it again |
-| «Документ проверен не полностью» (Document not fully checked) | The file has pictures, formulas, attachments, or special PDF elements | Save the checked text, or remove those parts |
+| «Документ проверен не полностью» (Document not fully checked) | The file has pictures, charts, video, formulas with links to other files or websites, attachments, or special PDF elements (curves, annotations, layers) | Save the checked text, or remove those parts |
+| «Этот документ нельзя сохранить в исходном формате» (Cannot be saved in the original format) | Something found is a number or reference inside an Excel formula, a sheet name, or another place that cannot be changed without breaking the file | Save the checked text (TXT), or keep that value readable if it is not sensitive |
 | «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | The isolated Windows environment did not start | «Справка» → «Проверить»; reinstall if needed |
 | «Обработка заняла слишком много времени» (Processing took too long) | The document was too complex for the time limit | Split the document into smaller parts |
 | «Не удалось разобрать документ» (The document could not be read) | The isolated environment stopped with an error; your data is not affected | Save the file again in its usual program and try again |

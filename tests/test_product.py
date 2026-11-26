@@ -17,7 +17,7 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from conftest import R, S, W, make_package, relationships
+from conftest import P, R, S, W, make_package, make_pptx, relationships
 from privacyguard import ingestion
 from privacyguard._write_document import write_document as worker_write
 from privacyguard.categories import CATEGORIES
@@ -108,6 +108,35 @@ def xlsx_bytes():
     }
     return make_package(parts, {main: "spreadsheetml.sheet.main+xml", sheet: "spreadsheetml.worksheet+xml",
                                 shared: "spreadsheetml.sharedStrings+xml"}, main)
+
+
+def formula_xlsx(*, calculation='<calcPr calcId="191029"/>', formula='CONCATENATE("Почта: ","aigerim.saparova@example.kz")'):
+    """A workbook shaped like Excel's own: shared strings, cached results, calculation chain, saved-from folder."""
+    main, sheet, shared, chain = ("xl/workbook.xml", "xl/worksheets/sheet1.xml", "xl/sharedStrings.xml",
+                                  "xl/calcChain.xml")
+    ac = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"
+    mc = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    parts = {
+        main: f'<workbook xmlns="{S}" xmlns:r="{R}" xmlns:mc="{mc}"><mc:AlternateContent><mc:Choice Requires="x15">'
+              f'<x15ac:absPath xmlns:x15ac="{ac}" url="C:\\Users\\Айгерим\\Documents\\"/></mc:Choice>'
+              '</mc:AlternateContent><sheets><sheet name="Клиенты" sheetId="1" r:id="rId1"/></sheets>'
+              f'<definedNames><definedName name="Итого">Клиенты!$C$2</definedName></definedNames>{calculation}'
+              '</workbook>',
+        "xl/_rels/workbook.xml.rels": relationships(("rId1", "worksheet", "worksheets/sheet1.xml", ""),
+                                                     ("rId2", "sharedStrings", "sharedStrings.xml", ""),
+                                                     ("rId3", "calcChain", "calcChain.xml", "")),
+        shared: f'<sst xmlns="{S}"><si><t>ФИО</t></si><si><t>Сапарова Айгерим</t></si><si><t>Итог</t></si></sst>',
+        sheet: f'<worksheet xmlns="{S}"><sheetData>'
+               '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>2</v></c></row>'
+               '<row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>1500.25</v></c>'
+               f'<c r="C2"><f>B2*2</f><v>3000.5</v></c><c r="D2" t="str"><f>{formula}</f>'
+               '<v>Почта: aigerim.saparova@example.kz</v></c>'
+               '<c r="E2" t="str"><f>A2&amp;" (клиент)"</f><v>Сапарова Айгерим (клиент)</v></c></row>'
+               '</sheetData></worksheet>',
+        chain: f'<calcChain xmlns="{S}"><c r="C2" i="1"/><c r="D2"/><c r="E2"/></calcChain>',
+    }
+    return make_package(parts, {main: "spreadsheetml.sheet.main+xml", sheet: "spreadsheetml.worksheet+xml",
+                                shared: "spreadsheetml.sharedStrings+xml", chain: "spreadsheetml.calcChain+xml"}, main)
 
 
 def pdf_bytes(*lines):
@@ -284,7 +313,7 @@ def test_incomplete_document_gives_only_checked_text(workspace):
     with pymupdf.open() as document:
         page = document.new_page()
         page.insert_text((72, 80), "Contact: contact@example.test")
-        page.draw_rect(pymupdf.Rect(60, 100, 160, 140))
+        page.draw_circle((110, 120), 20)
         blob = document.tobytes()
     session = workspace.analyze("drawing.pdf", blob)
     assert not session.complete and session.issues
@@ -299,7 +328,7 @@ def test_detection_failure_in_incomplete_document_is_not_hidden(workspace, monke
     with pymupdf.open() as document:
         page = document.new_page()
         page.insert_text((72, 80), "Contact: contact@example.test")
-        page.draw_rect(pymupdf.Rect(60, 100, 160, 140))
+        page.draw_circle((110, 120), 20)
         blob = document.tobytes()
     scan = Detector.scan
 
@@ -375,6 +404,8 @@ def test_forget_makes_restore_impossible(workspace):
     ("photo.PNG", b"\x89PNG", "IMAGE_UNSUPPORTED"),
     ("notes.odt", b"PK\x03\x04", "FILE_TYPE_UNSUPPORTED"),
     ("old.doc", b"\xd0\xcf\x11\xe0", "FILE_TYPE_UNSUPPORTED"),
+    ("old.ppt", b"\xd0\xcf\x11\xe0", "FILE_TYPE_UNSUPPORTED"),
+    ("renamed.pptx", b"\xd0\xcf\x11\xe0legacy", "OFFICE_ENCRYPTED_OR_LEGACY"),
     ("renamed.docx", b"\xd0\xcf\x11\xe0legacy", "OFFICE_ENCRYPTED_OR_LEGACY"),
     ("fake.pdf", b"not a pdf", "FORMAT_INVALID"),
     ("empty.txt", b"", "INPUT_INVALID"),
@@ -618,7 +649,8 @@ def test_appcontainer_full_protection(runtime, tmp_path):
 
     workspace = Workspace(tmp_path, WindowsSandbox(runtime), key_store=MemoryKeys(), sealer=SEALER)
     cases = [("note.txt", TEXT.encode()), ("letter.docx", docx_bytes([run("Телефон: +7 701 555 01 19")])),
-             ("book.xlsx", xlsx_bytes()), ("scan.pdf", pdf_bytes("Contact: contact@example.test"))]
+             ("book.xlsx", xlsx_bytes()), ("scan.pdf", pdf_bytes("Contact: contact@example.test")),
+             ("formulas.xlsx", formula_xlsx()), ("deck.pptx", make_pptx())]
     for name, blob in cases:
         session = workspace.analyze(name, blob)
         output = workspace.protect(session.session_id)
@@ -693,3 +725,85 @@ def test_result_counts_only_what_the_person_kept(workspace):
     session = workspace.analyze("people.csv", blob)
     column, = [item for item in session.items.values() if item.source == "column"]
     assert workspace.protect(session.session_id, kept=frozenset({column.item_id})).summary["kept"] == 1
+
+
+# Excel formulas, PowerPoint and PDF graphics -----------------------------------------
+
+@pytest.mark.parametrize("calculation", ['<calcPr calcId="191029"/>', ""])
+def test_xlsx_formula_literals_protected_results_recalculated_and_restored(workspace, calculation):
+    blob = formula_xlsx(calculation=calculation)
+    session = workspace.analyze("book.xlsx", blob)
+    assert session.complete, session.issues
+    column = next(item for item in session.items.values() if item.source == "column")
+    assert column.value == "Сапарова Айгерим"  # A shared-string cell under «ФИО».
+    entries = workspace.preview(session.session_id)["elements"]
+    assert [entry["formula"] for entry in entries if entry.get("col") == 4] == [True]
+    assert not any(entry["text"].startswith("Почта: ") for entry in entries)  # Stored results are not reviewed.
+    output = workspace.protect(session.session_id)
+    assert output.summary["formulas_recalculated"] and output.summary["metadata_cleared"]
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        book = archive.read("xl/workbook.xml").decode()
+        sheet = archive.read("xl/worksheets/sheet1.xml").decode()
+        joined = "".join(archive.read(name).decode() for name in archive.namelist())
+    for secret in ("aigerim.saparova", "Айгерим", "3000.5"):
+        assert secret not in joined  # Also the saved-from folder and every stored result.
+    assert 'fullCalcOnLoad="1"' in book and "<v>" not in sheet.split("<c r=\"C2\"", 1)[1]
+    assert 'CONCATENATE("Почта: ","[ПОЧТА-1]")' in sheet and "<f>B2*2</f>" in sheet
+    assert 'A2&amp;" (клиент)"' in sheet  # References are kept; Excel recalculates from the label.
+    assert values(workspace, output.content, "book.xlsx")[("workbook", "sheet.1", "row.2", "cell.1")] == "[ИМЯ-1]"
+    restored = values(workspace, workspace.restore(output.name, output.content).content, "book.xlsx")
+    assert restored[("workbook", "sheet.1", "row.2", "cell.4")] == 'CONCATENATE("Почта: ","aigerim.saparova@example.kz")'
+    assert restored[("workbook", "sheet.1", "row.2", "cell.1")] == "Сапарова Айгерим"
+    # The shared string itself and the header keep their text.
+    assert "ФИО" in restored.values() and "Итог" in restored.values()
+
+
+def test_xlsx_value_outside_a_formula_literal_is_not_written(workspace):
+    session = workspace.analyze("book.xlsx", formula_xlsx(formula="SUM(4111111111111111,1)"))
+    assert session.complete
+    with pytest.raises(ProtectionError) as error:
+        workspace.protect(session.session_id)
+    assert error.value.code == "OUTPUT_UNSUPPORTED" and workspace.history() == []
+    text = workspace.protect(session.session_id, text_only=True)
+    assert text.name.endswith(".txt") and "4111111111111111" not in text.content.decode()
+
+
+def test_pptx_slides_notes_comments_protected_and_restored(workspace):
+    blob = make_pptx()
+    session = workspace.analyze("deck.pptx", blob)
+    assert session.complete and not session.issues
+    places = {entry["where"] for entry in workspace.preview(session.session_id)["elements"]}
+    assert {"Слайд 1", "Заметки к слайду 1", "Примечание к слайду 1", "Слайд 2"} <= places
+    output = workspace.protect(session.session_id)
+    assert output.name == "deck (защищено).pptx" and output.record_id
+    protected = values(workspace, output.content, "deck.pptx")
+    texts = set(protected.values())
+    assert {"Contact: [ПОЧТА-1]", "Note: [ПОЧТА-2]", "Comment [ПОЧТА-3]"} <= texts
+    assert "Fictional Reviewer" not in texts and "Fictional author" not in texts
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        slide = archive.read("ppt/slides/slide1.xml").decode()
+    assert "<a:t>Contact: [ПОЧТА-1]</a:t>" in slide and '<a:rPr lang="ru-RU"/>' in slide
+    restored = values(workspace, workspace.restore(output.name, output.content).content, "deck.pptx")
+    assert {"Contact: contact@example.test", "Note: note@example.test", "Hidden example"} <= set(restored.values())
+
+
+def test_pdf_with_table_graphics_is_redacted_under_boxes_and_rewritten(workspace):
+    with pymupdf.open() as document:
+        page = document.new_page()
+        page.draw_rect(pymupdf.Rect(60, 60, 400, 120), color=(0, 0, 0), fill=(0.9, 0.9, 1))
+        page.draw_line((60, 90), (400, 90))
+        page.insert_text((72, 80), "Contact: contact@example.test")
+        page.insert_text((72, 110), "Card 4111 1111 1111 1111")
+        document.set_metadata({"author": "Fictional Author"})
+        blob = document.tobytes()
+    session = workspace.analyze("table.pdf", blob)
+    assert session.complete, session.issues
+    output = workspace.protect(session.session_id)
+    result = pymupdf.open(stream=output.content)
+    text = "".join(result[0].get_text().split())
+    assert "contact@example.test" not in text and "4111" not in text and "Contact:" in text
+    assert len(result[0].get_drawings()) == 4  # Two shapes kept, two redaction boxes added.
+    assert not result.metadata["author"] and b"Fictional Author" not in output.content
+    # Nothing to replace: the copy is still written anew, without earlier revisions or leftovers.
+    clean = workspace.analyze("plain.pdf", pdf_bytes("Plain text"))
+    assert workspace.protect(clean.session_id).content != pdf_bytes("Plain text")

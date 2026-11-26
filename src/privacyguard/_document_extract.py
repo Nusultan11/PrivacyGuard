@@ -12,6 +12,9 @@ class Inventory:
         self.nodes: dict[Path, object] | None = None
         self.owners: dict[int, tuple] = {}
         self.files: dict[str, bytes] = {}
+        # Worker-side writer only: parts written without (thumbnails) and workbook calculation settings.
+        self.drop: list[tuple] = []
+        self.calculation: tuple | None = None
         self.add(("document",), "document")
 
     def add(self, path: Path, kind: str, issue: Issue | None = None) -> None:

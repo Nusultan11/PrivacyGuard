@@ -1,11 +1,10 @@
 # PrivacyGuard Roadmap
 
-Type: plan. Remaining work only; completed items are in Git history and [STATE.md](STATE.md); item 6 (T1 at the agreed data scale) closed in 1.3.0 with the Kazakh organization model ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)). Item numbers are stable identifiers. Each item, or each lettered step, is one work cycle ([AGENTS.md §4](../AGENTS.md#4-task-procedure)).
+Type: plan. Remaining work only; completed items are in Git history and [STATE.md](STATE.md); item 6 (T1 at the agreed data scale) closed in 1.3.0 with the Kazakh organization model ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); item 4 (format coverage) closed in 1.4.0 ([quality §8](quality/README.md#8-format-coverage-roadmap-4)). Item numbers are stable identifiers. Each item, or each lettered step, is one work cycle ([AGENTS.md §4](../AGENTS.md#4-task-procedure)).
 
 | # | Item | Depends on | Exit criteria |
 | --- | --- | --- | --- |
 | 3 | Real documents and formal identifiers: contractually de-identified KZ/RU documents with human annotation of IIN, BIN, document numbers, phones, accounts (stored outside the repository). Verification data only; validators stay deterministic (D-14) | A data agreement | Precision and recall with Wilson 95 % intervals (`QR-05`); [`QR-06`](QUALITY.md#qr-06-external-profile-qualification) recorded `PASS` or `FAIL` |
-| 4 | Format coverage: Excel formulas, PDF redaction graphics, PPTX; deterministic extraction and writing | — | Each format passes `SR-04`; unverifiable parts still block original-format output (`SR-05`) |
 | 5 | Signed release: signed installer (MSIX or signed PowerShell) and signature-verified updates | A code-signing certificate | Install without a SmartScreen warning; reproducible build; updater rejects unsigned or altered packages |
 
 Opening external communication is not planned; it requires item 3 with `QR-06` `PASS`, every condition of [`SR-09`](security-model.md#sr-09-external-communication), and a maintainer decision.

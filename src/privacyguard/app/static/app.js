@@ -66,9 +66,11 @@
     resultHidden: (total, parts) => `Скрыто ${total} ${T.fragments(total)}: ${parts}.`,
     resultNothing: "Скрывать было нечего: файл не изменён.",
     resultKept: (n) => `Оставлено открытым по вашему выбору: ${n}.`,
-    resultMeta: "Удалены сведения об авторе из свойств файла.",
+    resultMeta: "Удалены сведения об авторе: свойства файла, авторы примечаний, папка, где файл был сохранён.",
     resultVerified: "Готовый файл открыт заново и проверен: скрытых значений в нём нет.",
-    resultPdf: "В PDF скрытый текст удалён из файла, на его месте пустое место.",
+    resultPdf: "В PDF скрытый текст удалён из файла, на его месте чёрная полоса.",
+    saveTextInstead: "Сохранить проверенный текст (TXT)",
+    resultFormulas: "Сохранённые результаты формул удалены: Excel пересчитает их при открытии.",
     resultReversible: "Метки можно заменить обратно на исходные данные в разделе «Восстановить».",
     resultFinal: "Вернуть скрытые данные нельзя.",
     resultTextOnly: "Сохраняется только текст без форматирования. Непроверенные части в него не вошли.",
@@ -125,7 +127,7 @@
   };
   const date = (seconds, withTime = false) => new Date(seconds * 1000)
     .toLocaleString("ru-RU", withTime ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
-  const FORMAT = { pdf: "PDF", docx: "DOCX", xlsx: "XLSX", csv: "CSV", text: "TXT" };
+  const FORMAT = { pdf: "PDF", docx: "DOCX", xlsx: "XLSX", pptx: "PPTX", csv: "CSV", text: "TXT" };
   const LABEL = /\[[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ_]+-[0-9]+(?:#[0-9a-f]{4})?\]/g;
 
   // Plumbing ------------------------------------------------------------------
@@ -457,6 +459,7 @@
 
   function marked(tag, item, props = {}) {
     const node = el(tag, props);
+    if (item.formula) node.append(el("span", { class: "formula-sign", text: "=" }));
     let cursor = 0;
     for (const [start, end, id] of item.marks) {
       if (start < cursor) continue;
@@ -664,13 +667,22 @@
     if (kept && !(await confirmDialog(T.confirmKeptTitle, T.confirmKept(kept), T.confirmKeptOk))) return;
     if (view.complete && mode === "final" && view.reversible_available
         && !(await confirmDialog(T.confirmFinalTitle, T.confirmFinal, T.confirmFinalOk, true))) return;
+    await runProtect(view, mode === "reversible", !view.complete);
+  }
+
+  async function runProtect(view, reversible, textOnly) {
     try {
       const result = await job(api("POST", `/api/sessions/${view.session}/protect`, {
-        kept: [...state.kept], reversible: mode === "reversible", text_only: !view.complete,
+        kept: [...state.kept], reversible, text_only: textOnly,
       }), T.protecting(view.name));
       openResult(result);
     } catch (error) {
       showError(error, "review");
+      if (!textOnly && error && (error.code === "OUTPUT_UNSUPPORTED" || error.code === "OUTPUT_UNVERIFIED")) {
+        // The original format cannot be released; the checked text can.
+        $("error").append(el("button", { type: "button", class: "button", text: T.saveTextInstead,
+          onclick: () => { hideError(); runProtect(view, false, true); } }));
+      }
     }
   }
 
@@ -713,6 +725,7 @@
     facts.push(el("li", { text: summary.total ? T.resultHidden(summary.total, parts) : T.resultNothing }));
     if (summary.kept) facts.push(el("li", { class: "is-warning", text: T.resultKept(summary.kept) }));
     if (summary.metadata_cleared) facts.push(el("li", { text: T.resultMeta }));
+    if (summary.formulas_recalculated) facts.push(el("li", { text: T.resultFormulas }));
     if (!summary.text_only && summary.total) facts.push(el("li", { text: T.resultVerified }));
     if (pdf && !summary.text_only && summary.total) facts.push(el("li", { text: T.resultPdf }));
     if (summary.total) facts.push(el("li", summary.reversible ? { text: T.resultReversible } : { class: "is-warning", text: T.resultFinal }));

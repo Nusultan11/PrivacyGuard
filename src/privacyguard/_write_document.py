@@ -22,14 +22,15 @@ _XLSX_ESCAPE = re.compile(r"_(x[0-9A-Fa-f]{4}_)")
 _TYPE_ATTRIBUTE = re.compile(rb"""\s+t\s*=\s*(?:"[^"]*"|'[^']*')""")
 _EMPTY_ANNOTS = re.compile(r"/Annots\s*(?:\[\s*\]|null)")
 _XML_ENCODING = re.compile(rb"""^<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9._-]+)["']""")
+_ATTRIBUTE = re.compile(rb"""(\s)([A-Za-z_][\w.:-]*)(\s*=\s*)("[^"]*"|'[^']*')""")
 
 
 def _unsupported() -> IngestionError:
     return IngestionError(Issue.OUTPUT_UNSUPPORTED)
 
 
-def parse_edits(raw: object) -> dict[tuple[str, ...], tuple[tuple[int, int, str], ...]]:
-    if type(raw) is not list or not raw or len(raw) > MAX_ITEMS:
+def parse_edits(raw: object, *, empty: bool = False) -> dict[tuple[str, ...], tuple[tuple[int, int, str], ...]]:
+    if type(raw) is not list or (not raw and not empty) or len(raw) > MAX_ITEMS:
         raise IngestionError(Issue.INPUT_INVALID)
     edits = {}
     for item in raw:
@@ -74,6 +75,10 @@ def _tracked(blob: bytes, format: DocumentFormat, options: list) -> Inventory:
         from ._extract_xlsx import extract_xlsx
 
         extract_xlsx(blob, options[2], inventory)
+    elif format is DocumentFormat.PPTX:
+        from ._extract_pptx import extract_pptx
+
+        extract_pptx(blob, inventory)
     elif format is DocumentFormat.PDF:
         from ._extract_pdf import extract_pdf
 
@@ -93,7 +98,8 @@ def _tracked(blob: bytes, format: DocumentFormat, options: list) -> Inventory:
 
 
 def write_document(blob: bytes, format: DocumentFormat, options: list, raw_edits: object) -> bytes:
-    edits = parse_edits(raw_edits)
+    # A PDF is always written anew (no earlier revisions or leftovers), also with nothing to replace.
+    edits = parse_edits(raw_edits, empty=format is DocumentFormat.PDF)
     inventory = _tracked(blob, format, options)
     records = {record[0]: record for record in inventory.records}
     if not edits.keys() <= records.keys():
@@ -210,10 +216,70 @@ class _OoxmlPatcher:
     def text(self, value: str) -> bytes:
         return escape(_xlsx_text(value) if self.xlsx else value).encode("utf-8")
 
-    def replace_text_element(self, element, value: str) -> None:
+    def replace_text_element(self, element, value: str, *, preserve: bool = True) -> None:
         part, (start, _, _, end, name) = self.locate(element)
-        body = b'<%s xml:space="preserve">%s</%s>' % (name.encode(), self.text(value), name.encode())
+        space = b' xml:space="preserve"' if preserve else b""
+        body = b"<%s%s>%s</%s>" % (name.encode(), space, self.text(value), name.encode())
         self.patches.setdefault(part, []).append((start, end, body))
+
+    def start_tag(self, element) -> tuple[str, int, int, list]:
+        """The element's start tag and its unprefixed attributes as (name, value start, value end)."""
+        part, (start, tag_end, _, _, _) = self.locate(element)
+        data = self.layouts[part].data
+        found = [(match[2].decode(), match.start(4) + 1, match.end(4) - 1)
+                 for match in _ATTRIBUTE.finditer(data, start, tag_end)]
+        return part, start, tag_end, found
+
+    def replace_attribute(self, element, name: str, value: str) -> None:
+        part, _, _, found = self.start_tag(element)
+        spans = [(start, end) for attribute, start, end in found if attribute == name]
+        if len(spans) != 1:
+            raise _unsupported()
+        quoted = escape(value, {'"': "&quot;", "'": "&apos;", "\t": "&#9;", "\n": "&#10;", "\r": "&#13;"})
+        self.patches.setdefault(part, []).append((*spans[0], quoted.encode("utf-8")))
+
+    def set_flag(self, element, name: str) -> None:
+        """Set an unprefixed attribute to "1", adding it when absent."""
+        part, start, tag_end, found = self.start_tag(element)
+        spans = [(value_start, value_end) for attribute, value_start, value_end in found if attribute == name]
+        if len(spans) > 1:
+            raise _unsupported()
+        if spans:
+            self.patches.setdefault(part, []).append((*spans[0], b"1"))
+            return
+        data = self.layouts[part].data
+        position = tag_end - (2 if data[tag_end - 2:tag_end] == b"/>" else 1)
+        self.patches.setdefault(part, []).append((position, position, b' %s="1"' % name.encode()))
+
+    def insert_before(self, element, body: bytes, *, inside: bool = False) -> None:
+        """Insert markup before an element, or before the end tag of its content."""
+        part, (start, _, content_end, _, _) = self.locate(element)
+        position = content_end if inside else start
+        if position is None:
+            raise _unsupported()
+        self.patches.setdefault(part, []).append((position, position, body))
+
+    def qualified(self, element, local_name: str) -> bytes:
+        """A sibling name with the same namespace prefix as `element` in its source part."""
+        _, (_, _, _, _, name) = self.locate(element)
+        return (name.rsplit(":", 1)[0] + ":" if ":" in name else "").encode() + local_name.encode()
+
+    def drop_cache(self, cell, value_tag: str) -> None:
+        """Remove a formula's stored result and result type; the formula stays."""
+        values = [child for child in cell if child.tag == value_tag]
+        part, (start, tag_end, content_end, _, _) = self.locate(cell)
+        if len(values) != 1 or content_end is None:
+            raise _unsupported()
+        data = self.layouts[part].data
+        opening = _TYPE_ATTRIBUTE.sub(b"", data[start:tag_end - 1]).rstrip()
+        self.patches.setdefault(part, []).append((start, tag_end, opening + b">"))
+        self.remove_element(values[0])
+
+    def replace_formula(self, element, value: str) -> None:
+        part, (_, tag_end, content_end, _, _) = self.locate(element)
+        if content_end is None:
+            raise _unsupported()
+        self.patches.setdefault(part, []).append((tag_end, content_end, escape(value).encode("utf-8")))
 
     def remove_element(self, element) -> None:
         part, (start, _, _, end, _) = self.locate(element)
@@ -237,7 +303,7 @@ class _OoxmlPatcher:
         self.patches.setdefault(part, []).append((start, end, body))
 
     def pieces(self, pieces: list[tuple[int, int, object, bool]], value: str,
-               spans: tuple[tuple[int, int, str], ...]) -> None:
+               spans: tuple[tuple[int, int, str], ...], *, preserve: bool = True) -> None:
         """Place each replacement into the first text piece the span touches."""
         placed: set[int] = set()
         for start, end, element, is_text in pieces:
@@ -256,7 +322,7 @@ class _OoxmlPatcher:
                     placed.add(index)
                 cursor = max(cursor, min(span_end, end))
             out.append(value[cursor:end])
-            self.replace_text_element(element, "".join(out))
+            self.replace_text_element(element, "".join(out), preserve=preserve)
         if len(placed) != len(spans):
             raise _unsupported()
 
@@ -277,17 +343,19 @@ class _OoxmlPatcher:
 
 def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
     from ._extract_docx import _RUN_SPECIAL, _TEXT
-    from ._ooxml import S, q
+    from ._formula import same_structure
+    from ._ooxml import DRAWING, S, q
 
     xlsx = any(name.startswith("xl/") for name in inventory.files)
     patcher = _OoxmlPatcher(inventory, xlsx)
     shared_paths = {path[-1]: path for path, node in inventory.nodes.items()
                     if node[0] == "rich" and len(path) == 2 and path[-1].startswith("string.")}
+    caches = False
     for path, spans in edits.items():
         record, node = records[path], inventory.nodes.get(path)
         if node is None:
             raise _unsupported()
-        kind, element = node
+        kind, element = node[0], node[1]
         value = record[2]
         if kind == "paragraph":
             children = list(element)
@@ -305,6 +373,22 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
                 if position != end:
                     raise _unsupported()
             patcher.pieces(pieces, value, spans)
+        elif kind == "drawing":
+            # DrawingML: runs and fields hold one a:t each; a line break is one character.
+            children = list(element)
+            pieces = []
+            for child_index, start, end in record[6]:
+                child = children[child_index - 1]
+                if child.tag == q(DRAWING, "br"):
+                    if end != start + 1:
+                        raise _unsupported()
+                    pieces.append((start, end, child, False))
+                    continue
+                text_node = child.find(q(DRAWING, "t"))
+                if text_node is None or len(text_node.text or "") != end - start:
+                    raise _unsupported()
+                pieces.append((start, end, text_node, True))
+            patcher.pieces(pieces, value, spans, preserve=False)
         elif kind == "rich":
             children = list(element)
             pieces = []
@@ -316,21 +400,59 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
                 pieces.append((start, end, text_node, True))
             patcher.pieces(pieces, value, spans)
         elif kind == "shared":
-            # The referenced shared string carries the same edits; it is patched once.
+            # The referenced shared string carries the same edits and is patched once; a cell with
+            # its own edits (a confirmed column suggestion) becomes an inline string.
             target = shared_paths.get(f"string.{element + 1}")
-            if target is None or edits.get(target) != spans:
+            if target is None:
                 raise _unsupported()
+            if edits.get(target) != spans:
+                patcher.inline_number(node[2], apply_spans(value, spans))
         elif kind == "cell":
             patcher.inline_number(element, apply_spans(value, spans))
         elif kind == "text":
             patcher.replace_content(element, apply_spans(value, spans))
+        elif kind == "attribute":
+            patcher.replace_attribute(element, node[2], apply_spans(value, spans))
+        elif kind == "formula":
+            # Only string-literal contents may change; references, names and functions stay.
+            changed = apply_spans(value, spans)
+            if not same_structure(value, changed):
+                raise _unsupported()
+            patcher.replace_formula(element, changed)
+        elif kind == "cache":
+            # A stored formula result is removed entirely; Excel recalculates it on opening.
+            if spans != ((0, len(value), ""),):
+                raise _unsupported()
+            patcher.drop_cache(element, q(S, "v"))
+            caches = True
         else:
             raise _unsupported()
+    if caches:
+        if inventory.calculation is None:
+            raise _unsupported()
+        workbook, calculation, extensions = inventory.calculation
+        if calculation is not None:
+            patcher.set_flag(calculation, "fullCalcOnLoad")
+        else:
+            body = b"<%s fullCalcOnLoad=\"1\"/>" % patcher.qualified(workbook, "calcPr")
+            if extensions is not None:
+                patcher.insert_before(extensions, body)
+            else:
+                patcher.insert_before(workbook, body, inside=True)
+    dropped = set()
+    for name, relationship, override in inventory.drop:
+        # A preview picture of the original is never released.
+        dropped.add(name)
+        patcher.remove_element(relationship)
+        if override is not None:
+            patcher.remove_element(override)
     changed = patcher.apply()
     source = zipfile.ZipFile(io.BytesIO(blob))
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as target:
         for info in source.infolist():
+            if info.filename in dropped:
+                continue
             entry = zipfile.ZipInfo(info.filename, info.date_time)
             entry.compress_type = info.compress_type
             entry.external_attr = info.external_attr
@@ -365,8 +487,8 @@ def _write_pdf(blob: bytes, edits, records) -> bytes:
                             raise _unsupported()
                         hits.extend(found)
                 for rect in hits:
-                    # No fill: a drawn box would add vector content outside the verified PDF profile.
-                    page.add_redact_annot(rect, fill=False)
+                    # The text under the box is removed, not covered; the box only marks the place.
+                    page.add_redact_annot(rect, fill=(0, 0, 0))
             touched.add(page_number - 1)
         for index in sorted(touched):
             page = document[index]
@@ -376,6 +498,14 @@ def _write_pdf(blob: bytes, edits, records) -> bytes:
             cleaned = _EMPTY_ANNOTS.sub("", source)
             if cleaned != source:
                 document.update_object(page.xref, cleaned)
+        # Tags hold alternative and replacement texts of the original: the copy is written without them.
+        catalog = document.pdf_catalog()
+        for key in ("StructTreeRoot", "MarkInfo"):
+            if document.xref_get_key(catalog, key)[0] != "null":
+                document.xref_set_key(catalog, key, "null")
+        for page in document:
+            if document.xref_get_key(page.xref, "StructParents")[0] != "null":
+                document.xref_set_key(page.xref, "StructParents", "null")
         document.set_metadata({})
         document.del_xml_metadata()
         return document.tobytes(garbage=4, deflate=True, clean=True)
