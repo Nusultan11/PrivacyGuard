@@ -11,8 +11,8 @@ letter, so the name model reads every name cell. `--prose` writes a TXT of mixed
 (1-20 sentences, Kazakh, Russian, English and mixed, every tenth paragraph repeated), so the model
 reads long and short segments together. `--jobs N` analyzes N copies at once, as the window's two
 job threads do. `--candidate DIR` replaces the packaged name model by an ONNX model directory
-(`evaluation/onnx_ner.py`) for this process only (QR-07 criterion 4); `--sync` turns its
-background prefetch off.
+(`evaluation/onnx_ner.py`) or a spaCy pipeline directory for this process only (QR-07
+criterion 4); `--sync` turns the ONNX background prefetch off.
 """
 
 import argparse
@@ -106,7 +106,7 @@ def main() -> int:
     fixture.add_argument("--kazakh", action="store_true", help="Kazakh surnames: the name model reads every name cell")
     fixture.add_argument("--prose", action="store_true", help="mixed-length multilingual paragraphs (TXT)")
     parser.add_argument("--jobs", type=int, default=1, help="documents analyzed at the same time")
-    parser.add_argument("--candidate", type=Path, default=None, help="ONNX model directory")
+    parser.add_argument("--candidate", type=Path, default=None, help="ONNX model or spaCy pipeline directory")
     parser.add_argument("--scope", default="kazakh", help="candidate scope")
     parser.add_argument("--labels", default='{"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}')
     parser.add_argument("--threads", type=int, default=None, help="candidate intra-op threads")
@@ -122,7 +122,11 @@ def main() -> int:
     from onnx_ner import OnnxNerModel
 
     started = time.perf_counter()
-    if args.candidate is not None:
+    if args.candidate is not None and not (args.candidate / "model.onnx").is_file():
+        model = detection_ner.NerModel(args.candidate, detection_ner.model_digest(args.candidate),
+                                       labels=json.loads(args.labels), scope=args.scope)
+        detection.packaged_model = lambda: model
+    elif args.candidate is not None:
         options = {} if args.threads is None else {"threads": args.threads}
         model = OnnxNerModel(args.candidate, detection_ner.model_digest(args.candidate), labels=json.loads(args.labels),
                              scope=args.scope, threshold=args.threshold, **options)
