@@ -423,6 +423,18 @@
       "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02."
     },
     {
+      "id": "whoisjones/fiNERweb; Babelscape/wikineural; Babelscape/multinerd",
+      "reason": "Their original releases use automatically generated named-entity supervision (https://arxiv.org/abs/2512.13884, https://huggingface.co/datasets/Babelscape/wikineural, https://huggingface.co/datasets/Babelscape/multinerd). This is not original human gold under QR-02."
+    },
+    {
+      "id": "medlinx/RuClinNER",
+      "reason": "The original release (https://huggingface.co/datasets/medlinx/RuClinNER) is CC BY-NC-SA 4.0 and targets clinical entities, not exhaustive names and organizations. It cannot supply deployable PERSON/ORGANIZATION training under QR-01."
+    },
+    {
+      "id": "yandex/geo-reviews-dataset-2023",
+      "reason": "The publisher release (https://github.com/yandex/geo-reviews-dataset-2023) supplies organization-review texts and review metadata, not exhaustive entity spans. Any manual-annotation release would require a separate review of rights and privacy for the underlying user posts."
+    },
+    {
       "id": "razmecheno/main (Prozhito)",
       "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26."
     },
@@ -544,7 +556,7 @@
     },
     {
       "id": "Named_Entities_5 (Collection5), Persons-1000",
-      "reason": "Russian news with name annotation. The Collection5 publisher documents its derivation from Persons-1000 and offers downloads, but does not state reuse terms for the source texts or annotation (https://www.labinform.ru/pub/named_entities/descr_ne.htm, checked 2026-11-26)."
+      "reason": "Russian news with name annotation. The original publishers offer downloads but do not state reuse terms for the source texts or annotation (https://www.labinform.ru/pub/named_entities/descr_ne.htm). A new review of the alternative https://huggingface.co/datasets/RCC-MSU/collection3 (IOB2 conversion by DeepPavlov; authors' paper DOI 10.1109/FRUCT.2016.7584769) found publisher-reported splits of 9,301 training / 2,153 validation / 1,922 test rows. The card marks licence as other and grants no reuse terms. The rows are publisher counts before project deduplication and leakage checks. No split was admitted or moved. Checked 2026-11-26."
     },
     {
       "id": "InstituteForIndustrialEconomics/rured (RURED)",

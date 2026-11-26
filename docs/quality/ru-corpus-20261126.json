@@ -1,0 +1,111 @@
+{
+  "date": "2026-11-26",
+  "question": "How many admissible Russian training rows survive with the original competition test reserved?",
+  "baseline_receipt": "docs/quality/data-intake-20261126.json",
+  "changed_variable": "FactRuEval-2016 official test, its duplicate groups and previously reported demo test groups reserved",
+  "source_commit": "ca8eda3ed94510d1705bad6326eba50a43d9be87",
+  "kaggle": {
+    "kernel": "privacyguard-ru-corpus-splits-20261126",
+    "version": 1,
+    "status": "COMPLETE",
+    "private": true,
+    "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+    "source_archive_sha256": "2e82777a6de3f9cde161bd0b5b0ed95aa35a82cdc52ae6e60de994e428fe09ef",
+    "wall_seconds": 318,
+    "outputs_sha256": {
+      "environment.json": "657b406680d496c28d9c7ec730492da58e07166317a82f947cb0da06407735a2",
+      "partition-audit.json": "c3f2c32f01f882994aaa18c907f418b8df3d98c95d969990d30922d507f2b1c1",
+      "reproducibility.json": "ecc44c38510d27783c69ed540fdcf193e42f6dfdf52baa06e9e18c3d3c21ca86",
+      "data-audit.json": "d4690527a52e2d252e99ab9a327aabdb27f1d3ff9219321d668083feccc9699d",
+      "corpus-audit.json": "51df851417258bec9586a33a54668a8a7ec7564b71ff11446dd12dbb093eb367",
+      "prepare-receipt.json": "5ff3d416ffc4a6a82e76eeeab793f6f4f4cc0b3836de4ff02a058853a184a582"
+    }
+  },
+  "source_artifacts_captured": [
+    {
+      "id": "ru-commission-2766-r",
+      "source_group": "ru-government-language-commission",
+      "domain": "public-administration",
+      "url": "https://rusexpert.ru/public/biblioteka-pdf/1.48RspPrvRFSostKomis2020.pdf",
+      "bytes": 165648,
+      "sha256": "0de0ce8c18e6af3031c0ee7a4ed3a0ebff8a4970c5eabd535a3dcbbed87cb3d2",
+      "status": "UNANNOTATED_RIGHTS_REVIEW_PENDING"
+    },
+    {
+      "id": "ru-language-ministry-letter-2012",
+      "source_group": "ru-ministry-official-correspondence",
+      "domain": "official-correspondence",
+      "url": "https://rusexpert.ru/public/biblioteka-pdf/1.38PismMinObrBukvyE2012.pdf",
+      "bytes": 201311,
+      "sha256": "074d19d79d2fdeb426b8de447e9a8e4f08ac01e957c359837e48a7188d7cace4",
+      "status": "UNANNOTATED_RIGHTS_REVIEW_PENDING"
+    },
+    {
+      "id": "ru-chekhov-letters-1875-1886",
+      "source_group": "ru-chekhov-letters",
+      "domain": "historical-correspondence",
+      "url": "https://ru.wikisource.org/wiki/%D0%9F%D0%B8%D1%81%D1%8C%D0%BC%D0%B0_(1875-1886)_(%D0%A7%D0%B5%D1%85%D0%BE%D0%B2)",
+      "bytes": 3398102,
+      "sha256": "f38594ca69804bd9ecd99ac778fd8220678ea00a4268a877cc4471523fa4017f",
+      "status": "UNANNOTATED_RIGHTS_REVIEW_PENDING"
+    }
+  ],
+  "new_admitted_datasets": 0,
+  "new_admitted_training_rows": 0,
+  "candidate_rows": {
+    "collection3_publisher_training_rows": 9301,
+    "admitted": 0,
+    "reason": "Unverified underlying text and annotation reuse rights"
+  },
+  "factrueval_raw_documents": 254,
+  "factrueval_raw_learning_lines": {
+    "training": 485,
+    "development": 105
+  },
+  "factrueval_training_lines_rejected_after_partition": 3,
+  "russian_test_documents": {
+    "factrueval_reported_before": 150,
+    "uner_russian_pud_test": 1000,
+    "new_native_held_out": 0
+  },
+  "prepared_before": {
+    "training": {
+      "kk": 10000,
+      "ru": 1100,
+      "en": 10000
+    },
+    "development": {
+      "kk": 3057,
+      "ru": 314,
+      "en": 3058
+    }
+  },
+  "prepared_after": {
+    "training": {
+      "ru": 482,
+      "kk": 10000,
+      "en": 10000
+    },
+    "development": {
+      "ru": 105,
+      "kk": 3162,
+      "en": 3162
+    }
+  },
+  "ru_training_target": 10000,
+  "ru_training_delta": -618,
+  "ru_training_deficit": 9518,
+  "reproducible_corpus_sha256": {
+    "training_spacy_sha256": "46ad00956fd4051ea7b9ef04649a06c98e119436072bb1d607e1dedf51e19683",
+    "training_jsonl_sha256": "84cbb6bb54ec8715649bd704e323f86acfcab8da7ca355178840c39a7963c08d",
+    "development_spacy_sha256": "0634142f82b2a28b53e443ea1095be17b2f9d3dbaa4fbf2aa9f06eb754288928",
+    "development_jsonl_sha256": "acb4b65bf516fd03fbf16c1900f81f3014418994a211cbeef227aa83bb63c14e"
+  },
+  "decision": "No newly admissible gold source. The prepared corpus is retained in the private versioned Kaggle output.",
+  "not_applicable": [
+    "model training",
+    "checkpoint selection",
+    "hyperparameter optimization",
+    "recognition qualification"
+  ]
+}

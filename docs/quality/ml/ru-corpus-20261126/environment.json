@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": null,
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "2e82777a6de3f9cde161bd0b5b0ed95aa35a82cdc52ae6e60de994e428fe09ef",
+  "command": [
+    "python",
+    "-c",
+    "exec('import json, subprocess, sys\\nfrom collections import Counter\\nfrom pathlib import Path\\nimport real_data\\n\\nout = Path(\\'@OUT\\')\\ncache = Path(\\'/kaggle/temp/cache\\')\\ndef run(*args):\\n    subprocess.run([sys.executable, *map(str, args)], check=True)\\n\\nrun(\\'evaluation/data_audit.py\\', \\'--output\\', out / \\'audit\\', \\'--cache\\', cache)\\nentry = next(item for item in real_data.load_registry()[\\'datasets\\'] if item[\\'id\\'] == \\'factrueval-2016\\')\\nrows = real_data.registered_samples(entry, real_data.fetch(entry, cache))\\nlegacy = {**entry, \\'split\\': {\\'training\\': 70, \\'development\\': 15, \\'held_out\\': 15}}\\nbefore = real_data.partition(legacy, [tuple(sample) for sample in rows])\\nafter = real_data.partition(entry, rows)\\nassert not any(old == \\'held_out\\' and new in real_data.LEARNING_ROLES for old, new in zip(before, after))\\nassert all(new == \\'reported_before\\' for row, new in zip(rows, after) if row.source_part == \\'testset\\')\\ndef tally(roles):\\n    return {part: dict(Counter(role for row, role in zip(rows, roles) if row.source_part == part))\\n            for part in (\\'devset\\', \\'testset\\')}\\n\\n(out / \\'partition-audit.json\\').write_text(json.dumps({\\'dataset_sha256\\': entry[\\'sha256\\'], \\'before\\': tally(before),\\n                                                     \\'after\\': tally(after), \\'source_documents\\': len(rows)}, indent=2))\\ncorpus = out / \\'corpus\\'\\nrepeat = Path(\\'/kaggle/temp/corpus-confirmation\\')\\nfor work in (corpus, repeat):\\n    run(\\'evaluation/train_ner.py\\', \\'prepare\\', \\'--work\\', work, \\'--cache\\', cache)\\na, b = [json.loads((work / \\'prepare-receipt.json\\').read_bytes()) for work in (corpus, repeat)]\\nassert a == b\\n(out / \\'reproducibility.json\\').write_text(json.dumps({\\'identical_receipts\\': True, \\'dataset_sha256\\': entry[\\'sha256\\'],\\n    \\'corpus_sha256\\': {key: value for key, value in a.items() if key.endswith(\\'_sha256\\')}}, indent=2))\\nrun(\\'evaluation/data_audit.py\\', \\'--output\\', out / \\'audit\\', \\'--corpus\\', corpus)\\n')"
+  ],
+  "seconds": 223.0,
+  "exit_code": 0
+}

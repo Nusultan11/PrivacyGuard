@@ -13,6 +13,8 @@ Opening external communication is not planned; it requires item 3 with `QR-06` `
 
 Public data acquisition and human annotation now have an [intake procedure](developer/api.md#human-annotation-and-admission). The [coverage matrix](quality/README.md#10-real-data-intake-and-qualification-readiness) tracks the evidence still required for item 3, repeated names and H7.
 
+Russian training expansion under H7 depends on a public release with commercially usable source and annotation rights, and a fresh native-Russian reserve. See [Russian corpus expansion](quality/README.md#11-russian-corpus-expansion) for the corrected FactRuEval partition and the outstanding domains.
+
 ## Hypotheses, not scheduled
 
 Each becomes an item only when its opening evidence exists ([ARCHITECTURE §7.1](ARCHITECTURE.md#71-capability-map)).

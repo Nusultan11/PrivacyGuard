@@ -279,3 +279,37 @@ The [prepared corpus audit](ml/data-intake-20261126/corpus-audit.json) confirmed
 | Formal identifiers and contacts | Validator correctness is covered by E2 tests. A legal-entity registry is a candidate for corporate BIN in structured data only. | `NOT_EVALUATED` for QR-06. Needs representative real formal identifiers and lawful processing under [ROADMAP item 3](../ROADMAP.md). A corporate BIN or contact pilot cannot establish quality for private identifiers or free text. |
 
 The [acquisition receipt](data-intake-20261126.json) pins three locally captured official source artifacts, including two language versions of the same act. No new gold cohort was admitted. Public source candidates still require content and privacy clearance for selected records, two independent human reviews and adjudication where needed. Contractual data remains ineligible for Kaggle under SR-16. The external profile remains `BLOCK`.
+
+## 11. Russian corpus expansion
+
+The [versioned receipt](ru-corpus-20261126.json) records **482 usable Russian training lines out of 10,000**. No new source met all admission conditions. The change from the earlier 1,100-line baseline is −618, and the remaining deficit is **9,518**.
+
+| Stage | Earlier run | Corrected run |
+| --- | ---: | ---: |
+| Parsed FactRuEval documents in the pinned archive | 254 | 254 |
+| FactRuEval official test documents assigned to training / development | 86 / 24 | 0 / 0 |
+| FactRuEval Russian training lines before filtering | 1,105 | 485 |
+| Russian training lines rejected or deduplicated after partitioning | 5 | 3 |
+| Russian training / development lines after filtering | 1,100 / 314 | 482 / 105 |
+| Kazakh / English training lines | 10,000 / 10,000 | 10,000 / 10,000 |
+| Kazakh / English development lines | 3,057 / 3,058 | 3,162 / 3,162 |
+
+The unchanged development budget redistributes unused Russian capacity under QR-03. The versioned audit shows 150 historical FactRuEval documents (132 original test and 18 former demo held-out), 1,000 Russian PUD test sentences, and zero new native Russian test documents. The Russian training subset has 547 PERSON and 568 ORGANIZATION labels after preprocessing. [Partition audit](ml/ru-corpus-20261126/partition-audit.json), [integrity and EDA](ml/ru-corpus-20261126/data-audit.json), [preparation receipt](ml/ru-corpus-20261126/prepare-receipt.json), and [prepared corpus audit](ml/ru-corpus-20261126/corpus-audit.json).
+
+The two preparation runs produced identical SHA-256 values for all four corpus files. Training and development JSONL/DocBin files remain in the private Kaggle output of `privacyguard-ru-corpus-splits-20261126` version 1 under `corpus/`. The registered raw Russian artifacts and verified aggregate reports are in persistent storage (`datasets/raw/` and `experiments/ru-corpus-20261126/`); SR-16 limits downloads from Kaggle to aggregate receipts and packaged candidate artifacts. [Reproduction hashes](ml/ru-corpus-20261126/reproducibility.json), [Kaggle receipt](ml/ru-corpus-20261126/kaggle-receipt.json), and [environment and command](ml/ru-corpus-20261126/environment.json).
+
+The [release paper (§4.2)](https://dialogue-conf.org/media/3430/starostinaetal.pdf) identifies an official FactRuEval-2016 demo/test division. Earlier PrivacyGuard preparations incorrectly split both directories together. The current loader preserves the old hash assignment for the eligible demo groups. Every group touching the official `testset`, and every formerly held-out demo group, has role `reported_before`. This retains a record for historical comparison and prevents those groups from entering learning. The two packaged model digests are marked contaminated for this corpus. Existing [model exposure records](../../evaluation/models.json) describe the historical preparation used to train or measure each model.
+
+The [dataset register](../../evaluation/datasets.json) records the reviewed original releases and their disposition. The LORELEI language pack and Gareev corpus are closed or author-mediated. Official RuSentNE sentiment CSVs are not exhaustive name annotations. The Pushkin encyclopedia release uses automated annotation before human correction. Modern reviews and public legal acts can supply real contexts only after item-level clearance and fresh, exhaustive human annotation.
+
+The MSU [Collection3 release](https://huggingface.co/datasets/RCC-MSU/collection3) reports 9,301 training rows, 2,153 validation rows and 1,922 test rows. Its licensing section gives no terms for source texts or annotation. These publisher counts are unverified for project use, and zero rows were admitted. Three public artifacts were captured locally for rights review and human annotation. They have zero gold labels and did not enter Kaggle or persistent dataset storage.
+
+| Scope | Coverage gap |
+| --- | --- |
+| Native Russian news and analytical prose | The FactRuEval demo is the only admitted Russian learning source. It supports PERSON and ORGANIZATION with a narrow news-domain distribution. |
+| Administrative, legal and official correspondence | Select complete official acts and correspondence with dates, initials, institutions, and ordinary negatives. Keep related acts and amendments in one source group. Clear original text and annotation rights before publication. |
+| Historical letters | Original Russian letters offer inflected names, initials and repeated mentions. Use verified editions without protected editorial matter, and group by correspondence. The genre does not represent present-day business language. |
+| Mixed language and modern reviews | Existing language and sentiment annotation does not cover name spans. Underlying rights and privacy remain open. Reserve naturally mixed documents under separate cohorts. |
+| Independent native Russian evidence | UNER Russian PUD is a 1,000-sentence, professionally translated parallel benchmark, with human NER labels. It remains in its existing test role. The FactRuEval competition test is historical. Neither supplies fresh native Russian evidence for a new claim. [Original PUD provenance](https://universaldependencies.org/treebanks/ru_pud/) |
+
+The [human annotation workflow](../developer/api.md#human-annotation-and-admission) requires complete documents, two independent reviews, and adjudication where needed. Select native texts, agreed rights and document/source groups before review. Keep a fresh reserve outside the learning parts. Output may enter the public register only after those checks.

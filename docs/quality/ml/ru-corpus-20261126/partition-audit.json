@@ -1,0 +1,26 @@
+{
+  "dataset_sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "before": {
+    "devset": {
+      "training": 86,
+      "development": 18,
+      "held_out": 18
+    },
+    "testset": {
+      "training": 86,
+      "development": 24,
+      "held_out": 22
+    }
+  },
+  "after": {
+    "devset": {
+      "training": 86,
+      "development": 18,
+      "reported_before": 18
+    },
+    "testset": {
+      "reported_before": 132
+    }
+  },
+  "source_documents": 254
+}

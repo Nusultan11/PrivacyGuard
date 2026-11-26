@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-ru-corpus-splits-20261126",
+  "status": "privacyguard-ru-corpus-splits-20261126 has status \"kernelworkerstatus.complete\"",
+  "job": "ru-corpus-splits-20261126",
+  "source": {
+    "commit": "ca8eda3ed94510d1705bad6326eba50a43d9be87",
+    "src_modified": false,
+    "source_tree_sha256": "eac4f5ffd7fc912ec9b5b12bc3ac3e6ecab98f27e0083951f3f39fcd7ff73655"
+  },
+  "source_archive_sha256": "2e82777a6de3f9cde161bd0b5b0ed95aa35a82cdc52ae6e60de994e428fe09ef",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 318
+}
