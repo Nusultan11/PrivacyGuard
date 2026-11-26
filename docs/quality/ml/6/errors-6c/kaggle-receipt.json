@@ -1,0 +1,20 @@
+{
+  "kernel": "privacyguard-errors-6c",
+  "status": "privacyguard-errors-6c has status \"kernelworkerstatus.complete\"",
+  "job": "errors-6c",
+  "source": {
+    "commit": "bfa1854637751d53a9aea11e283dd05dac0c6fbb",
+    "src_modified": false,
+    "source_tree_sha256": "1351faa1fec671375ba4cef269afb902b857d6dd5774fe9635734836cb6ccb41"
+  },
+  "source_archive_sha256": "ddff675866cbd6cd14ad1ea28ad3a26a6fad37aa9501068cf80a8a7df59e074a",
+  "gpu": false,
+  "sources": [
+    "prepare-6c",
+    "spacy-k10",
+    "spacy-k50",
+    "spacy-k50-init"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 668
+}

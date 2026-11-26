@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": null,
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "232b2de4be963721e9a8e343806a34a7b69c593129c78ddbc95f324c0b97f48e",
+  "command": [
+    "bash",
+    "-c",
+    "set -e; python evaluation/train_ner.py train --work @OUT --data @IN/prepare-6c/corpus-k50000 --seed 0 ; M=@OUT/output/model-best; for S in kazakh all; do python evaluation/real_data.py --training-budget kk=50000 --cache /kaggle/temp/cache --split development --language-mode mixed --ner $M --ner-scope $S --ner-labels '{\"PERSON\": \"PERSON\", \"ORGANIZATION\": \"ORGANIZATION\"}' --output @OUT/dev/dev-$S-po.json; python evaluation/real_data.py --training-budget kk=50000 --cache /kaggle/temp/cache --split development --language-mode mixed --ner $M --ner-scope $S --ner-labels '{\"PERSON\": \"PERSON\"}' --output @OUT/dev/dev-$S-p.json; done; rm -rf @OUT/output/model-last"
+  ],
+  "seconds": 2667.3,
+  "exit_code": 0
+}

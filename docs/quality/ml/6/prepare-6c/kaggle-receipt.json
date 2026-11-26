@@ -1,0 +1,19 @@
+{
+  "kernel": "privacyguard-prepare-6c",
+  "status": "privacyguard-prepare-6c has status \"kernelworkerstatus.complete\"",
+  "job": "prepare-6c",
+  "source": {
+    "commit": "01c8cccb2646f355f633e46ba8ab44ea42c28208",
+    "src_modified": false,
+    "source_tree_sha256": "6170c802fc9ea7a5cb5013f1f2b467fc95d119c05d3b551a0ad6685354870055"
+  },
+  "source_archive_sha256": "873f2f3dc193b1c3d93cff8f846e9400379f3c38ffbee4ff88b6dc6ff2afd066",
+  "gpu": false,
+  "sources": [
+    "export-lc",
+    "train-2b",
+    "train-2b-k2"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1063
+}

@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-data-6a",
+  "status": "privacyguard-data-6a has status \"kernelworkerstatus.complete\"",
+  "job": "data-6a",
+  "source": {
+    "commit": "8dd19ffa21546025c7cd7cf01cf118db2c7b5200",
+    "src_modified": false,
+    "source_tree_sha256": "65f4460db7457f634dff67294f71627f57681c6babc78fa7eee0f006640680dc"
+  },
+  "source_archive_sha256": "6e7fbc7eb8cf554143617f6d47d00f749de5d20723afe5a2aa253404c5918fc0",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 320
+}

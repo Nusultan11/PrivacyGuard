@@ -432,3 +432,14 @@ def test_kaggle_status_ignores_status_words_in_the_kernel_name():
     assert kaggle_run.finished('user/privacyguard-errors-6c has status "KernelWorkerStatus.ERROR"'.lower())
     assert kaggle_run.finished('user/privacyguard-train has status "kernelworkerstatus.complete"')
     assert not kaggle_run.finished("")
+
+
+def test_kaggle_default_fetch_keeps_aggregates_and_never_trained_pipelines():
+    fetch = re.compile(kaggle_run.FETCH)
+    for kept in ("dev/dev-none.json", "environment.json", "audit/data-audit-lengths.png", "x.log",
+                 "corpus/prepare-receipt.json"):
+        assert fetch.search(kept), kept
+    for dropped in ("output/model-best/vocab/strings.json", "output/model-best/meta.json",
+                    "output/model-last/config.json", "corpus-k50000/training.jsonl",
+                    "package/ner/vocab/strings.json"):
+        assert not fetch.search(dropped), dropped

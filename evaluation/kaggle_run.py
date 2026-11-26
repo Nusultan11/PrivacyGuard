@@ -39,6 +39,10 @@ PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenu
 TERMINAL = ("complete", "error", "cancel")
 
 
+# Aggregate results only: a spaCy pipeline's vocab/strings.json lists training tokens (dataset text).
+FETCH = r"^(?!.*(?:^|/)(?:model-best|model-last|vocab)/).*\.(json|log|png|txt)$"
+
+
 def finished(status: str) -> bool:
     """Whether a `kernels status` answer is terminal; only the status after "has status" counts,
     because a kernel name can contain a status word (privacyguard-errors-6c)."""
@@ -255,8 +259,8 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
     parser.add_argument("--replace", action="store_true", help="push over an existing job and replace its output")
-    parser.add_argument("--fetch", default=r"\.(json|log|png|txt)$",
-                        help="regex of output files to download (never prepared corpora)")
+    parser.add_argument("--fetch", default=FETCH,
+                        help="regex of output files to download (never prepared corpora or trained pipelines)")
     parser.add_argument("--work", type=Path,
                         default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "kaggle")
     parser.add_argument("--collect", action="store_true",

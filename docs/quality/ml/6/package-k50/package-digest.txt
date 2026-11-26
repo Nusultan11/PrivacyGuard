@@ -1,0 +1,2 @@
+string store pruned; 15000 development texts give identical entities
+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14

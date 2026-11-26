@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": null,
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "6e7fbc7eb8cf554143617f6d47d00f749de5d20723afe5a2aa253404c5918fc0",
+  "command": [
+    "sh",
+    "-c",
+    "python evaluation/data_audit.py --output @OUT/audit && python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache && python evaluation/data_audit.py --output @OUT/corpus-audit --corpus @OUT/corpus && python evaluation/real_data.py --split development --language-mode mixed --ner none --cache /kaggle/temp/cache --output @OUT/dev/dev-none.json && python evaluation/real_data.py --split development --language-mode mixed --ner packaged --cache /kaggle/temp/cache --output @OUT/dev/dev-packaged.json"
+  ],
+  "seconds": 240.9,
+  "exit_code": 0
+}
