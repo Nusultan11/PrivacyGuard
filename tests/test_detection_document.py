@@ -51,6 +51,15 @@ def test_modes_widen_in_order():
     assert _values(texts, found, "inflect")[1] == [("PERSON", "Петрову"), ("PERSON", "Петров Н.")]
 
 
+def test_surname_propagates_only_last_word_of_cyrillic_person_anchors():
+    values = ["Анна Петрова", "Нұрлан Әбенов", "Will Turner", "А. Смирнов", "Борис Cмит", "АО Родник"]
+    text = "Анна, Петрова, Петровой, Абенов, Нурлан, Turner, Смирнов, Cмит, Родник, @Петрова"
+    found = [[("PERSON", 0, len(value))] for value in values[:-1]] + [[("ORGANIZATION", 0, len(values[-1]))]]
+    assert _values([*values, text], [*found, []], "surname")[-1] == [
+        ("PERSON", "Петрова"), ("PERSON", "Абенов"),
+    ]
+
+
 def test_kazakh_letters_and_kazakh_case_endings_match_the_same_name():
     texts = ["Нұрлан Әбенов келді.", "Нурлан Абенов", "Әбеновтың өтініші", "Абеновке хат"]
     found = [[("PERSON", 0, 13)], [], [], []]

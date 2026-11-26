@@ -28,7 +28,7 @@ from .validation import Validation
 
 REPEAT_RULE_ID = "document.repeat.v1"
 REPEAT_SCORE = 0.5
-MODES = ("off", "surface", "parts", "inflect")
+MODES = ("off", "surface", "parts", "inflect", "surname")
 # The mode the application runs; "off" until a mode qualifies (docs/quality/ml/7/plan.json).
 REPEAT_MODE = "off"
 CATEGORIES = ("PERSON", "ORGANIZATION")
@@ -92,7 +92,7 @@ class Anchors:
             if not alternatives:
                 continue
             body = "|".join(alternatives)
-            if entity == "PERSON" and mode != "surface":
+            if entity == "PERSON" and mode in {"parts", "inflect"}:
                 body = rf"(?:{_INITIALS})?(?:{body})(?:[ \t]{_INITIALS})?"
             pattern = regex.compile(rf"(?<![\w@'’-])(?:{body})(?![\w@'’-])", regex.VERSION0, **lists)
             self._patterns.append((entity, pattern))
@@ -152,6 +152,14 @@ def anchors(found: Iterable[tuple[str, Iterable[tuple[str, int, int]]]], mode: s
             count += 1
             if count > MAX_ANCHORS:
                 break
+            if mode == "surname":
+                words = key.split()
+                if (entity == "PERSON" and 2 <= len(words) <= 3 and len(words[-1]) >= MIN_PART
+                        and all(_NAME_PART.fullmatch(word) and all(
+                            _CYRILLIC.fullmatch(char) for char in word if char.isalpha()
+                        ) for word in words)):
+                    parts[entity].add(words[-1])
+                continue
             surfaces[entity].add(key)
             if mode == "surface":
                 continue

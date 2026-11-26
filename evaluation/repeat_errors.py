@@ -1,6 +1,6 @@
 """Development error analysis of the document consistency pass (PR-12, QR-13): counts only, no text.
 
-    python evaluation/repeat_errors.py --ner none|packaged --mode parts|inflect --output FILE
+    python evaluation/repeat_errors.py --ner none|packaged --mode parts|inflect|surname --output FILE
         [--training-budget kk=50000] [--cache DIR]        # runs on Kaggle (kaggle_run.py)
 
 On every development part the detector can be scored on, each finding the pass adds
@@ -39,7 +39,7 @@ def _length(word: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--ner", choices=("none", "packaged"), default="none")
-    parser.add_argument("--mode", choices=("parts", "inflect"), default="parts")
+    parser.add_argument("--mode", choices=("parts", "inflect", "surname"), default="parts")
     parser.add_argument("--cache", type=Path, default=None)
     parser.add_argument("--training-budget", nargs="*", default=None)
     parser.add_argument("--output", type=Path, required=True)
@@ -52,8 +52,6 @@ def main() -> int:
     selected = []
     for item in registry["datasets"]:
         for part in [role for role in real_data.parts(item) if role == "development"]:
-            if real_data._contaminated(item, digests):
-                continue
             data = real_data.fetch(item, args.cache)
             selected.append((item, part, data, len(real_data.dataset_samples(
                 item, data, part if item.get("split") else None))))
@@ -62,6 +60,8 @@ def main() -> int:
                                 real_data.role_budget(registry, "development"))
     groups: dict = defaultdict(lambda: defaultdict(Counter))
     for item, part, data, _ in selected:
+        if real_data._contaminated(item, digests):
+            continue
         name = f"{item['id']}/{part}"
         mapping = item["labels"]
         for text, spans in real_data.dataset_samples(item, data, part if item.get("split") else None,

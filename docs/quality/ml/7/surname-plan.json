@@ -1,0 +1,8 @@
+{
+  "fixed_before_measurement": "Development follow-up to plan.json; existing thresholds, data roles and test isolation are unchanged.",
+  "question": "Can a Cyrillic surname reference be recovered from the last word of a multiword PERSON finding without propagating ambiguous first names, organization labels or case-form guesses?",
+  "evidence": "errors-7: on the FactRuEval development part, parts added 24 correct PERSON findings, 22 on the last word, and 7 incorrect findings, all on the first word. In English EWT, two errors were already last-word matches. KazNERD organization-only repeats could propagate positions. No test texts or outcomes were consulted for this change.",
+  "changed_variable": "Only exact matches of the last word of two or three title-case Cyrillic words from a PERSON finding, using existing Kazakh-letter folding, same-document lowercase suppression, and source boundaries. No expansion to initials, case endings, or ORGANIZATION matches.",
+  "development": "Compare surname with off on the exact dev-7 development parts and quotas, under packaged and rules-only detectors. Run the same aggregate error analysis for surname. Apply plan.json development thresholds and require a positive fully protected gain on at least one packaged development part. FactRuEval and BTC are diagnostics with rules alone because the packaged model's exposure excludes them.",
+  "qualification": "Only if selected: freeze the source and use the test and AppContainer resource criteria in plan.json once. A positive result on the rules-only diagnostic alone does not qualify the packaged configuration. If no candidate qualifies, retain production 1.4.0."
+}
