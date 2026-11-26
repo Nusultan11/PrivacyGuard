@@ -104,7 +104,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-data-intake` |
-| Commit | `22bf89032639c9f129b113313023e4fff5c8e9ac` |
+| Identifier | `mcp-20261126-8751f4b` |
+| Commit | `8751f4ba3b571b0351ee3d790b824f1241107493` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` and a second extraction using `restore-source` both reproduced Git tree `f301155b09240443403150721b4d072bda510bb8`. Archive SHA-256 `4165f5528540a6e8ed60397135a06d3fdee3e231af19e01cf1326bf88b2df1cd`. |
+| Restoration check | `backup-source` reproduced Git tree `f3a3d3b6ebd2e477b912281d3000eda48ede4bbe` from the archive. Archive SHA-256 `3945640e65953884da4ad45f675eeb31c785d38dc14a4aec4fabde7571da146b`. |
