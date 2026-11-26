@@ -8,6 +8,7 @@ import json
 import re
 import sys
 import tarfile
+import zipfile
 from pathlib import Path
 
 import numpy
@@ -59,6 +60,23 @@ def test_near_duplicates_never_cross_parts():
 
 def test_official_split_keeps_its_role():
     assert real_data.partition({"role": "held_out"}, _texts(5)) == ["held_out"] * 5
+
+
+def test_factrueval_keeps_original_test_and_near_duplicates_out_of_learning():
+    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "factrueval-2016")
+    demo_text = next(text for text, _ in _texts(50) if real_data.partition(SPLIT, [(text, [])]) == ["training"])
+    shared = "one two three four five six seven eight nine ten"
+    payload = io.BytesIO()
+    with zipfile.ZipFile(payload, "w") as archive:
+        for part, name, data in (("devset", "eligible", demo_text), ("devset", "related", shared + " before"),
+                                 ("testset", "reserved", shared + " after")):
+            for extension, body in (("txt", data), ("spans", ""), ("objects", "")):
+                archive.writestr(f"release/{part}/{name}.{extension}", body)
+    samples = real_data.registered_samples(item, payload.getvalue())
+    assert [sample.source_part for sample in samples] == ["devset", "devset", "testset"]
+    assert real_data.partition(item, samples) == ["training", "reported_before", "reported_before"]
+    assert list(real_data.test_parts(item)) == ["reported_before"]
+    assert real_data._contaminated(item, [real_data.ORG_MODEL_SHA256])
 
 
 def test_short_learning_line_equal_to_a_test_text_is_excluded():

@@ -233,6 +233,8 @@ def main() -> int:
                 checks["samples_sharing_shingle_with_repository"] += real_data.leaked(text, repository)
             part = {"samples": len(chosen), "integrity": dict(checks),
                     "excluded_document_leakage": excluded[item["id"], role]}
+            if item["format"] == "factrueval":
+                part["source_parts"] = dict(Counter(doc.source_part for doc in chosen))
             if item["format"] == real_data.annotation.FORMAT:
                 part.update({"domains": dict(Counter(doc.domain for doc in chosen)),
                              "source_groups": len({doc.source_group for doc in chosen}),

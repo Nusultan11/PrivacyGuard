@@ -21,7 +21,7 @@ import unicodedata
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from math import sqrt
 from pathlib import Path
 
@@ -60,6 +60,8 @@ def load_registry() -> dict:
             raise SystemExit(f"dataset {item.get('id')} is not admissible evidence")
         if item.get("format") == annotation.FORMAT:
             check_document_entry(item)
+        if item["format"] == "factrueval" and (not split or "reported_before" not in split or "held_out" in split):
+            raise SystemExit("FactRuEval requires a reported_before reserve")
     check_budget(registry.get("sample_budget"))
     return registry
 
@@ -227,6 +229,17 @@ def parse_tab(data: bytes):
         yield document["text"], [(m["start_offset"], m["end_offset"], m["entity_type"]) for m in mentions]
 
 
+@dataclass(frozen=True)
+class FactRuEvalSample:
+    text: str = field(repr=False)
+    spans: list | None = field(repr=False)
+    source_part: str
+
+    def __iter__(self):
+        yield self.text
+        yield self.spans
+
+
 def parse_factrueval(data: bytes):
     """FactRuEval-2016 archive: one sample per document, mentions from the object layer.
 
@@ -269,7 +282,7 @@ def parse_factrueval(data: bytes):
                         mentions.append((current[0], current[1], fields[1]))
                         current = [start, end]
                 mentions.append((current[0], current[1], fields[1]))
-            yield (text, mentions) if valid else (text, None)
+            yield FactRuEvalSample(text, mentions if valid else None, name.split("/")[1])
 
 
 def parse_conll_archive(data: bytes):
@@ -318,7 +331,8 @@ def parts(item: dict) -> tuple[str, ...]:
 def partition(item: dict, samples: list) -> list[str]:
     """Part of every sample. A `split` (role shares in percent) assigns whole near-duplicate
     groups by the SHA-256 of the group's first normalized text, so related samples never
-    fall into different parts. Near duplicates: equal normalized text, or at least half of
+    fall into different parts. Every FactRuEval group touching the original competition
+    test set is reserved for historical reporting. Near duplicates: equal normalized text, or at least half of
     the shorter sample's 8-word shingles shared. The result does not depend on sample order."""
     split = item.get("split")
     if not split:
@@ -368,8 +382,14 @@ def partition(item: dict, samples: list) -> list[str]:
         total += share
         bounds.append((total, role))
     result = []
+    historical = {find(i) for i, sample in enumerate(samples)
+                  if isinstance(sample, FactRuEvalSample) and sample.source_part == "testset"}
     for index in range(len(samples)):
-        bucket = int(hashlib.sha256(first[find(index)].encode("utf-8")).hexdigest()[:8], 16) % 100
+        root = find(index)
+        if root in historical:
+            result.append("reported_before")
+            continue
+        bucket = int(hashlib.sha256(first[root].encode("utf-8")).hexdigest()[:8], 16) % 100
         result.append(next(role for bound, role in bounds if bucket < bound))
     return result
 

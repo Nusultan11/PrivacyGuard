@@ -173,7 +173,7 @@
       "name": "FactRuEval-2016, devset and testset (all published documents)",
       "language": "ru",
       "real": true,
-      "provenance": "Russian news and analytical articles, manually annotated with spans, objects and coreference by the Dialogue Evaluation organizers (Starostin et al., 2016). No official split: near-duplicate groups are split 70/15/15 by SHA-256 (since the ML cycle after 1.2.0; 1.2.0 used an 85/15 text-hash split).",
+      "provenance": "Russian Wikinews and Private Correspondent articles, with expert-adjudicated human annotation (Starostin et al., 2016, https://dialogue-conf.org/media/3430/starostinaetal.pdf, section 4.2). The publisher's demo set was available for learning, and its official test set was released after the contest. Keep the historical hash assignment within demo; retain its formerly held_out groups as reported_before, and reserve every group touching official testset as reported_before. Published model records using the old mixed assignment are legacy evidence. The repository licence applies to the release; underlying articles carry their publishers' attribution terms.",
       "licence": "MIT",
       "licence_url": "https://github.com/dialogue-evaluation/factRuEval-2016/blob/dfe96237fce79fde13b2021d1938587e4ea3042e/LICENSE",
       "url": "https://codeload.github.com/dialogue-evaluation/factRuEval-2016/zip/dfe96237fce79fde13b2021d1938587e4ea3042e",
@@ -191,10 +191,11 @@
       "split": {
         "training": 70,
         "development": 15,
-        "held_out": 15
+        "reported_before": 15
       },
       "contaminated_for": [
-        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+        "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
       ]
     },
     {
@@ -308,6 +309,32 @@
   ],
   "acquisition_candidates": [
     {
+      "id": "ruslawod-official-acts",
+      "languages": ["ru"],
+      "domain": "public-administration",
+      "source": "https://huggingface.co/datasets/irlspbru/RusLawOD",
+      "content_terms": "https://github.com/irlcode/RusLawOD/blob/master/README.md#license",
+      "status": "pending_item_review_and_human_annotation",
+      "decision": "Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating."
+    },
+    {
+      "id": "wikisource-chekhov-original-letters",
+      "languages": ["ru"],
+      "domain": "historical-correspondence",
+      "source": "https://ru.wikisource.org/wiki/Письма_(1875-1886)_(Чехов)",
+      "status": "pending_edition_review_and_human_annotation",
+      "decision": "Original published letters provide vocatives, inflection, abbreviated names, repeated names and contextual negatives. Verify rights by jurisdiction and source edition for each original text, excluding recent editorial material and translated text. Group by correspondent and work, preserve whole letters, and avoid using this genre as evidence of modern business correspondence."
+    },
+    {
+      "id": "kino-kz-russian-code-switching",
+      "languages": ["ru", "kk", "mixed"],
+      "domain": "public-user-reviews",
+      "source": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz",
+      "content_terms": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz/blob/main/README.md",
+      "status": "pending_underlying_rights_and_human_annotation",
+      "decision": "The dataset card declares CC BY 4.0 and language/sentiment labels, not NER. The compilation licence does not establish rights to individual authors' posts or permit collecting reviewer identifiers. Confirm underlying rights and privacy before selecting native reviews; any mixed-language cohort must remain separate from the Russian monolingual training quota."
+    },
+    {
       "id": "adilet-commission-acts",
       "languages": ["kk", "ru"],
       "domain": "public-administration",
@@ -355,6 +382,46 @@
     }
   ],
   "excluded": [
+    {
+      "id": "Gareev et al. (2013), rus-ner-news-corpus",
+      "reason": "97 business-news texts with manually annotated PERSON and ORGANIZATION. The authors' paper (https://doi.org/10.1007/978-3-642-37247-6_27) and Corus (https://github.com/natasha/corus#datasets) point to author-mediated access. No authenticated public release with text reuse and deployable training terms was verified."
+    },
+    {
+      "id": "LDC2026T01, LORELEI Russian Representative Language Pack",
+      "reason": "The original release (https://catalog.ldc.upenn.edu/LDC2026T01) reports roughly 83,000 words with simple NE annotation across multiple genres, but requires LDC licensing and account-mediated access. It does not provide a pinned public, redistributable corpus suitable for Kaggle under SR-16."
+    },
+    {
+      "id": "OpenLit 2024.7 A001, Pushkin Encyclopedia NER",
+      "reason": "For 228 texts the authors used DeepPavlov to supply PERSON/ORGANIZATION/DATE, automated span correction, then specialist review. No separate from-scratch gold layer is documented (https://doi.org/10.3390/app15042072, section 3.2); QR-02 applies."
+    },
+    {
+      "id": "dialogue-evaluation/RuSentNE-evaluation",
+      "reason": "The official alternate release is labelled MIT (https://github.com/dialogue-evaluation/RuSentNE-evaluation). The task CSVs carry selected target entities for sentence-level sentiment, not exhaustive PERSON/ORGANIZATION tagging. The paper (https://dialogue-conf.org/media/5896/golubevaplusetal118.pdf) documents NEREL ancestry for part of the source corpus. The MIT notice alone does not clear underlying rights or historical overlap."
+    },
+    {
+      "id": "RuCoCo and CobaldAnnotation/CobaldRus",
+      "reason": "The original RuCoCo paper (https://arxiv.org/abs/2206.04925) describes mixed from-scratch and machine-initialized coreference annotation. CobaldRus (https://github.com/CobaldAnnotation/CobaldRus) adds discourse/coreference information on overlapping news sources. Neither offers exhaustive PERSON/ORGANIZATION span labels, so unlabelled spans cannot be treated as negatives."
+    },
+    {
+      "id": "nicolay-r/RuSentRel",
+      "reason": "The original repository (https://github.com/nicolay-r/RuSentRel) states that the underlying InoSMI articles are translations and the entity layer was produced with a CRF recognizer. Both fail QR-02 for this corpus."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_train",
+      "reason": "The official training companion (https://huggingface.co/datasets/redmadrobot-rnd/pii_train) uses synthetic substitutions in production-log examples and also contains generated document-style examples. Its stated licence does not change QR-02; no separable, original gold corpus was verified."
+    },
+    {
+      "id": "mary-lev/NER, SPbLitGuide cultural newsletters",
+      "reason": "The project (https://github.com/mary-lev/NER) reports benchmarking on Russian cultural newsletters. No explicit grant covering the source newsletters and annotation for redistributable commercial training was verified."
+    },
+    {
+      "id": "Russian National Corpus offline releases",
+      "reason": "The publisher restricts the collections to non-commercial research and education, and offline releases require an agreement (https://ruscorpora.ru/en/page/corpora-datasets/). Morphological, syntactic and semantic annotation does not establish exhaustive named-entity spans."
+    },
+    {
+      "id": "Russian WiNER / WikiNER and WikiANN",
+      "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02."
+    },
     {
       "id": "razmecheno/main (Prozhito)",
       "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26."
