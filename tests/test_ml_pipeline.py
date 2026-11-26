@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kaggle_run  # noqa: E402
 import annotation  # noqa: E402
+import colab_run  # noqa: E402
 import onnx_ner  # noqa: E402
 import real_data  # noqa: E402
 import train_ner  # noqa: E402
@@ -42,6 +43,86 @@ def test_register_parts_are_valid_and_split_entries_name_their_roles():
             assert re.fullmatch("[0-9a-f]{64}", digest)
     # Every split corpus used before the ML cycle after 1.2.0 is marked contaminated for the shipped model.
     assert all(item.get("contaminated_for") for item in registry["datasets"] if item["role"] == "split")
+
+
+def test_colab_ablation_changes_only_partial_russian_sources(tmp_path):
+    commands = colab_run.commands("prepare", tmp_path)
+    seen = {}
+    for command in commands[::2]:
+        name = Path(command[command.index("--work") + 1]).name
+        sources = {command[index + 1] for index, token in enumerate(command) if token == "--training-dataset"}
+        seen[name] = sources - colab_run.RU_SOURCES
+        assert sources & colab_run.RU_SOURCES == colab_run.CORPORA[name]
+        assert command[command.index("--training-budget") + 1:][:2] == ["kk=8000", "en=8000"]
+    assert len({frozenset(sources) for sources in seen.values()}) == 1
+    for stage in ("baselines", "spacy"):
+        for command in colab_run.commands(stage, tmp_path):
+            if command[0] == "real_data.py":
+                assert command[command.index("--split") + 1] == "development"
+    for stage in colab_run.SCREEN:
+        command, = colab_run.commands(stage, tmp_path)
+        assert re.fullmatch("[0-9a-f]{40}", command[command.index("--revision") + 1])
+
+
+def test_colab_snapshot_binds_contents_to_receipt_and_rejects_wrong_payload(tmp_path, monkeypatch):
+    stage = "audit"
+    report = b'{"samples":12}'
+    stored = tmp_path / "audit-data"
+    stored.write_bytes(report)
+    source = {"commit": "1" * 40, "src_modified": False}
+    receipt = {"identity": {"stage": stage, "source": source}, "status": "complete",
+               "files": {"audit/data-audit.json": colab_run.digest(stored)}}
+
+    def archive(filename, payload):
+        output = tmp_path / "stage.tar.gz"
+        with tarfile.open(output, "w:gz") as tar:
+            for name, value in (("audit/stage.json", json.dumps(receipt).encode()), (filename, payload)):
+                entry = tarfile.TarInfo(name)
+                entry.size = len(value)
+                tar.addfile(entry, io.BytesIO(value))
+        return output
+
+    valid = archive("audit/data-audit.json", report)
+    sha = colab_run.digest(valid)
+    assert colab_run.check_snapshot(valid, stage, sha) == receipt
+    root = tmp_path / "storage"
+    root.mkdir()
+    monkeypatch.setenv("PRIVACYGUARD_STORAGE_ROOT", str(root))
+    colab_run.persist(valid, stage, sha)
+    persisted = root / "experiments" / "colab-ru-ner" / source["commit"] / f"audit-{sha}.tar.gz"
+    assert colab_run.digest(persisted) == sha
+    colab_run.persist(valid, stage, sha)
+    with pytest.raises(SystemExit, match="Snapshot SHA-256 mismatch"):
+        colab_run.check_snapshot(valid, stage, "0" * 64)
+    changed = archive("audit/data-audit.json", b"{}")
+    with pytest.raises(SystemExit, match="does not match receipt"):
+        colab_run.check_snapshot(changed, stage, colab_run.digest(changed))
+    forbidden = archive("audit/raw.jsonl", report)
+    with pytest.raises(SystemExit, match="Unexpected snapshot member"):
+        colab_run.check_snapshot(forbidden, stage, colab_run.digest(forbidden))
+
+
+def test_colab_selection_rejects_precision_loss_and_holds_independent_qualification(tmp_path, monkeypatch):
+    def report(protected, precision):
+        metrics = {"PERSON": {"gold": 10, "predicted": 10, "overlap": {"f1": .7, "precision": precision},
+                              "protected_fully": protected}}
+        return {"lineage": {"deployable": True},
+                "results": [{"dataset": colab_run.FACT, "samples": 10, "metrics": metrics}]}
+
+    payloads = {
+        ("baselines", "none.json"): report(.5, .9),
+        ("baselines", "packaged.json"): {"results": []},
+        ("spacy", "development.json"): report(.9, .8),
+        ("export", "development.json"): report(.8, .88),
+        ("export", "export.json"): {"variants": {"int8": {"parity_share": .995}}},
+        **{(f"seed{i}", "train.json"): {"runs": {str(i): {"objective": .8}}} for i in range(3)},
+    }
+    monkeypatch.setattr(colab_run, "read", lambda path: payloads[tuple(path.relative_to(tmp_path).parts)])
+    decision = colab_run.development_selection(tmp_path)
+    assert decision["selected_for_qualification"] == "export/int8"
+    assert decision["candidates"]["spacy"]["failures"] == [f"{colab_run.FACT}/PERSON/precision"]
+    assert decision["shipped_development_excluded"] == [colab_run.FACT]
+    assert decision["independent_qualification"] == "NOT_EVALUATED"
 
 
 def test_partition_is_deterministic_order_free_and_close_to_the_shares():

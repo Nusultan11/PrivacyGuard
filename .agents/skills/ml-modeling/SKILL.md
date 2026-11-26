@@ -26,7 +26,7 @@ The smallest qualified set of recognizers closes the measured T1 gap, reusing ea
 - Integration: a Presidio recognizer fed by `NlpArtifacts`; digest verified before loading; no `SpacyNlpEngine.load()` or hub ID; ONNX Runtime and `tokenizers` or spaCy only; threads capped.
 - Offsets on the original string; blanks trimmed; windows merged; decoding shared with training.
 - Quantization or pruning only for a measured need; the result is a new candidate with parity proof.
-- Every model in `models.json` with parent, exposure, artifacts, SHA-256, result; checkpoints in persistent storage and the Kaggle job output; Optuna studies stay on Kaggle.
+- Register parent, exposure, artifacts, SHA-256 and result. Archive eligible checkpoints. Kaggle keeps SQLite studies. Colab archives single-worker journals and aggregate receipts.
 
 ## Prohibited
 - A model replacing a checksum validator or deciding an action (`SR-17`).

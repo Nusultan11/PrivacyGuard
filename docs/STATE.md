@@ -5,7 +5,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | Field | Value |
 | --- | --- |
 | Version | 1.4.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
-| Last cycle | 2026-11-26 — deployable Russian learning data and end-to-end model provenance (H7, [quality §13](quality/README.md#13-deployable-russian-data-and-model-provenance)). The latest product release remains ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
+| Last cycle | 2026-11-26 — Colab research workflow and Russian NER development plan (H7, [quality §14](quality/README.md#14-colab-russian-ner-development)). The latest product release remains ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
 | Detection policy | `detection.v7` |
 | Production models | `spacy-ner-v2` (`PERSON`): `privacyguard/models/ner`, 9.3 MB, digest `1c8d71e5…`; `spacy-k50` (`ORGANIZATION`): `privacyguard/models/ner-org`, 9.6 MB, digest `7cc5b442…` ([models.json](../evaluation/models.json)); both only on text with Kazakh letters (D-12) |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (7 direct, unchanged), 323.8 MiB installed (1.3.0: 323.6 MiB) |
@@ -46,6 +46,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
 | Model provenance and deployment eligibility (D-19): records inside every corpus, checkpoint, export, quantized, fused and packaged artifact; eligibility recomputed from the registers; product packaging and `models.json` promotion refuse missing, modified, unknown or research-only lineage; test parts exposed in a lineage are skipped | `IMPLEMENTED` | `tests/test_provenance.py`; Kaggle `ru-provenance-20261126` (spaCy) and `ru-transformer-lineage-20261126` (transformer); maintainer tooling, not part of the application |
 | Maintainer tools: persistent storage, Kaggle runner, budgeted corpus preparation with controlled scaling, corpus audit, continued spaCy training, development error analysis, paired test samples, model register | `IMPLEMENTED` | `tests/test_storage.py`, `tests/test_ml_pipeline.py`; all ran on Kaggle in ROADMAP 6 ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); not part of the application (`SR-15`, `SR-16`) |
+| Colab maintainer workflow: pinned hosted environment, stage snapshots and restoration, development plan | `IMPLEMENTED` | E2 stage-plan and snapshot contract tests. Hosted Tesla T4, CUDA tensor operation, locked package versions and Optuna journal reload verified. End-to-end Colab run `NOT_VERIFIED`; private source upload blocked by automatic approval review. |
 | Human annotation intake and registered document releases | `IMPLEMENTED` | E2 checks for full independent review, adjudication, offsets, hashes, source leakage, existing corpus preparation and document scoring. [Runbook](developer/api.md#human-annotation-and-admission). |
 
 ## 2. Measurements
@@ -67,6 +68,8 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Colab source-tree preflight | 2026-11-26 | 409 passed, 16 skipped (13 need Docker and 3 need installed AppContainer). |
+| Colab integration, Docker `sha256:b6fbc3bc…` and fresh 1.4.0 AppContainer runtime | 2026-11-26 | 428 passed, 0 failed, 0 skipped. Three targeted Colab tests passed again after the snapshot inventory check. Pinned Structurizr `validate`, production provenance, notebook cell compilation and new links passed. |
 | Provenance cycle source-tree preflight | 2026-11-26 | 380 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
 | Provenance cycle final suite, Docker `sha256:b6fbc3bc…` and fresh 1.4.0 AppContainer runtime (scratch install, `src/` unchanged) | 2026-11-26 | **425 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` passed on the updated C4 model. `provenance.py check` PASS. Kaggle: `ru-provenance-20261126` (audit, two identical preparations, spaCy lineage checks), `ru-transformer-lineage-20261126` (CPU; GPU quota exhausted), `ru-lineage-strip-20261126`. |
 | Data policy source-tree preflight | 2026-11-26 | 380 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
@@ -95,7 +98,8 @@ User-visible (disclosed in [README](../README.md#limitations), the [user guide](
 - Installer and `.cmd` launcher are unsigned (→ ROADMAP 5).
 
 Engineering:
-- ROADMAP 3 remains blocked for non-public contractual data. A data agreement does not meet the joint `QR-13` Kaggle and `SR-16` public-only requirements. No contractual data was transferred and both requirements remain in force.
+- ROADMAP 3 remains blocked for non-public contractual data under `SR-16`. This applies to both authorized research providers (`QR-13`).
+- Colab H7 research: the T4 runtime was provisioned. Automatic approval review blocked the private code bundle upload pending explicit approval for the payload. No H7 audit, development scoring, training, quantization, or candidate selection ran in that session. Russian qualification remains `NOT_EVALUATED`.
 - Kazakh text is analysed slower than other text: two spaCy pipelines read every Kazakh segment (prose 1.65× of 1.2.1).
 - Data blockers for T1 (hypothesis H7): deployable Russian learning data has 482 supervised lines plus 96,839 partially labeled lines (WikiNER, RusLawOD; label precision without human estimate); development has 105 Russian lines; there is no fresh native Russian test cohort. Unresolved dependency: genuine human annotation (two independent reviews, adjudication) of native Russian documents, for example RusLawOD shards 01–10 outside shard 11's act families, to open a development and held_out cohort. A production model with WikiNER in its lineage must ship under CC BY-SA 4.0 with the attributions in `datasets.json`. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
 - Seed spread of the organization model's recipe on development: `ORGANIZATION` F1 75.5–78.0 %, `PERSON` 92.5–95.0 %.

@@ -352,3 +352,11 @@ Category support in the [prepared corpus audit](ml/ru-provenance-20261126/corpus
 **FactRuEval exposure.** The nine models trained or selected on the historical mixed split now list `historical_exposure: factrueval-2016/reported_before`. Descendants inherit it through their parents, and `real_data.py` skips exposed test parts with `lineage.skipped_exposed_parts`. Without a known lineage, `real_data.py` reports `independent_qualification: false`.
 
 **Limits.** Supervised Russian data is still 482 lines from one news source. No native-Russian development or test cohort with fresh human annotation exists, so Russian recognition quality stays `NOT_EVALUATED`. RusLawOD adds legal style and state-body names, not personal names or business text. Distant-label precision has no human estimate. No candidate was trained or measured.
+
+## 14. Colab Russian NER development
+
+Question: how do partial WikiNER and RusLawOD labels change Russian PERSON and ORGANIZATION recognition on the frozen FactRuEval development cohort? Use the four corpus arms and candidate settings in the [Colab plan](../../evaluation/colab_run.py). Compare the rules-only and shipped systems on the development parts eligible for each. The earlier MiniLM checkpoints used the historical FactRuEval partition and the lineage smoke used the corrected development part. Neither can provide an exposure-disjoint Russian checkpoint baseline on the available cohort. Evaluate transfer to other domains only when an eligible human-annotated development part exists.
+
+The hosted Tesla T4 runtime was available with Python 3.13.16 and CUDA PyTorch 2.14.1+cu130. The research package imports, CUDA tensor operation and Optuna's journal reload passed runtime probes. Automatic approval review rejected the private source bundle upload and the account-wide Drive mount. The runbook instead preserves individual verified files in the existing PrivacyGuard storage subtree. [Colab runbook](../developer/api.md#ml-jobs-google-colab-qr-13).
+
+Experiment outcome `NOT_EVALUATED`. The registered corpus counts and smoke runs in §13 are prior Kaggle evidence. This cycle produced no Colab data audit, candidate, ablation, tuning, error analysis or quality numbers. No model was promoted. Independent Russian qualification still requires a new representative human-annotated held-out cohort.

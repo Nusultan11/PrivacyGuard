@@ -141,6 +141,8 @@ def score(rows, predictions, threshold=0.0) -> dict:
             counts[key]["predicted"] += len(predicted)
             counts[key]["exact"] += len(set(truth) & {(s, e) for s, e, _ in predicted})
             counts[key]["found"] += sum(any(ps < e and s < pe for ps, pe, _ in predicted) for s, e in truth)
+            counts[key]["covered"] += sum(any(ps <= s and e <= pe for ps, pe, _, c in mentions if c >= threshold)
+                                          for s, e in truth)
             for ps, pe, c in predicted:
                 correct = any(ps < e and s < pe for s, e in truth)
                 counts[key]["correct"] += correct
@@ -152,6 +154,8 @@ def score(rows, predictions, threshold=0.0) -> dict:
         f = 2 * p * r / (p + r) if p is not None and r is not None and p + r else (0.0 if p is not None and r is not None else None)
         result.setdefault(dataset, {})[target] = {"gold": c["gold"], "predicted": c["predicted"],
                                                   "precision": _r(p), "recall": _r(r), "f1": _r(f),
+                                                  "exact_precision": _r(c["exact"] / c["predicted"]) if c["predicted"] else None,
+                                                  "protected_fully": _r(c["covered"] / c["gold"]) if c["gold"] else None,
                                                   "exact_recall": _r(c["exact"] / c["gold"]) if c["gold"] else None}
     result["_calibration"] = {target: _ece(values) for target, values in confidence.items()}
     return result
@@ -180,7 +184,8 @@ def objective(metrics: dict) -> float:
     return sum(values) / len(values)
 
 
-def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print):
+def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
+        revision=None):
     import optuna
     import torch
     from transformers import AutoModelForTokenClassification, AutoTokenizer, get_linear_schedule_with_warmup
@@ -188,10 +193,11 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     _seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     base, layers = _base(model_id)
-    tokenizer = AutoTokenizer.from_pretrained(base)
+    tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
     model = AutoModelForTokenClassification.from_pretrained(
         base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
-        label2id={label: i for i, label in enumerate(LABELS)}, **_dropout(base, params["dropout"]),
+        label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
+        **_dropout(base, params["dropout"], revision),
         **({"num_hidden_layers": layers} if layers else {})).to(device)
     train_features, dev_features = encode(tokenizer, train_rows), encode(tokenizer, dev_rows)
     steps = math.ceil(len(train_features) / params["batch_size"]) * params["epochs"]
@@ -201,6 +207,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     weights[0] = params["o_weight"]
     loss_function = torch.nn.CrossEntropyLoss(weight=weights, ignore_index=-100)
     scaler = torch.amp.GradScaler(enabled=device == "cuda")
+    if device == "cuda":
+        torch.cuda.reset_peak_memory_stats()
     generator = random.Random(seed)
     history, best = [], (-1.0, None)
     started = time.time()
@@ -220,7 +228,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             schedule.step()
             total, batches = total + loss.item(), batches + 1
         metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device))
-        value = objective(metrics)
+        selected_dataset = params.get("objective_dataset")
+        value = objective({selected_dataset: metrics[selected_dataset]} if selected_dataset else metrics)
         history.append({"epoch": epoch + 1, "train_loss": round(total / batches, 4), "objective": round(value, 4),
                         "seconds": round(time.time() - started)})
         log(json.dumps(history[-1]))
@@ -230,13 +239,17 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
                 model.save_pretrained(out)
                 tokenizer.save_pretrained(out)
         if trial is not None:
+            trial.set_user_attr("history", history)
+            trial.set_user_attr("cuda_peak_allocated_bytes",
+                                torch.cuda.max_memory_allocated() if device == "cuda" else None)
             trial.report(value, epoch)
             if trial.should_prune():
                 raise optuna.TrialPruned()
     return {"objective": round(best[0], 4), "metrics": best[1], "history": history,
             "parameters": sum(p.numel() for p in model.parameters()), "train_windows": len(train_features),
             "seconds": round(time.time() - started),
-            "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu"}
+            "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
+            "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None}
 
 
 def _base(model_id: str) -> tuple[str, int | None]:
@@ -248,10 +261,10 @@ def _base(model_id: str) -> tuple[str, int | None]:
     return base, int(layers) if layers else None
 
 
-def _dropout(model_id: str, value: float) -> dict:
+def _dropout(model_id: str, value: float, revision=None) -> dict:
     from transformers import AutoConfig
 
-    config = AutoConfig.from_pretrained(model_id)
+    config = AutoConfig.from_pretrained(model_id, revision=revision)
     keys = [k for k in ("hidden_dropout_prob", "attention_probs_dropout_prob", "dropout", "attention_dropout")
             if hasattr(config, k)]
     return {key: value for key in keys}
@@ -279,7 +292,7 @@ def screen(args) -> None:
     results = {}
     for model_id in args.models:
         print(f"screening {model_id}", flush=True)
-        results[model_id] = fit(model_id, train_rows, dev_rows, params, 0)
+        results[model_id] = fit(model_id, train_rows, dev_rows, params, 0, revision=args.revision)
         _write(args.out / "screen.json", {"parameters": params, "include_partial": args.include_partial,
                                           "results": results})
 
@@ -301,24 +314,52 @@ def tune(args) -> None:
             "dropout": trial.suggest_float("dropout", 0.0, 0.2),
             "o_weight": trial.suggest_float("o_weight", 0.3, 1.0),
         }
-        result = fit(args.model, train_rows, dev_rows, params, 0, trial=trial,
+        if args.objective_dataset:
+            params["objective_dataset"] = args.objective_dataset
+        result = fit(args.model, train_rows, dev_rows, params, 0, trial=trial, revision=args.revision,
                      log=lambda line: (log.write(f"trial {trial.number} {line}\n"), log.flush()))
         trial.set_user_attr("metrics", result["metrics"])
         trial.set_user_attr("history", result["history"])
         return result["objective"]
 
+    storage = f"sqlite:///{args.out / 'optuna.db'}"
+    if args.journal:
+        from optuna.storages import JournalStorage
+        from optuna.storages.journal import JournalFileBackend
+
+        storage = JournalStorage(JournalFileBackend(str(args.out / "optuna.jsonl")))
     study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=0),
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=4, n_warmup_steps=1),
                                 study_name=f"privacyguard-{args.model.split('/')[-1]}",
-                                storage=f"sqlite:///{args.out / 'optuna.db'}", load_if_exists=True)
-    study.enqueue_trial({k: v for k, v in DEFAULTS.items()} | {"epochs": min(3, args.max_epochs)})
-    study.optimize(run, n_trials=args.trials, timeout=args.timeout, gc_after_trial=True)
+                                storage=storage, load_if_exists=True)
+    if args.journal:
+        # A single worker owns a restored journal. An interrupted trial consumes budget
+        # and remains in the record. Seed each sampling attempt by its ordinal on resume.
+        for trial in study.get_trials(states=(optuna.trial.TrialState.RUNNING,)):
+            study.tell(trial.number, state=optuna.trial.TrialState.FAIL)
+    if not args.journal or not study.trials:
+        study.enqueue_trial(DEFAULTS | {"epochs": min(3, args.max_epochs)})
+    if args.journal:
+        started = time.monotonic()
+        completed = sum(t.state.is_finished() for t in study.trials)
+        stop = args.trials if args.trial_chunk is None else min(args.trials, completed + args.trial_chunk)
+        for number in range(completed, stop):
+            remaining = None if args.timeout is None else args.timeout - (time.monotonic() - started)
+            if remaining is not None and remaining <= 0:
+                break
+            study.sampler = optuna.samplers.TPESampler(seed=number)
+            study.optimize(run, n_trials=1, timeout=remaining, gc_after_trial=True)
+    else:
+        study.optimize(run, n_trials=args.trials, timeout=args.timeout, gc_after_trial=True)
     trials = [{"number": t.number, "state": t.state.name, "value": t.value, "params": t.params,
-               "history": t.user_attrs.get("history"), "metrics": t.user_attrs.get("metrics")}
+               "history": t.user_attrs.get("history"), "metrics": t.user_attrs.get("metrics"),
+               "cuda_peak_allocated_bytes": t.user_attrs.get("cuda_peak_allocated_bytes"),
+               "seconds": t.duration.total_seconds() if t.duration else None}
               for t in study.trials]
     complete = [t for t in study.trials if t.state.name == "COMPLETE"]
     _write(args.out / "tune.json", {"model": args.model, "include_partial": args.include_partial,
-                                    "sampler": "TPE seed 0", "pruner": "median, 4 startup, 1 warmup",
+                                    "sampler": "TPE seed by trial ordinal" if args.journal else "TPE seed 0",
+                                    "revision": args.revision, "pruner": "median, 4 startup, 1 warmup",
                                     "objective": objective.__doc__, "best": {"number": study.best_trial.number,
                                     "value": study.best_value, "params": study.best_params} if complete else None,
                                     "trials": trials})
@@ -328,17 +369,19 @@ def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
     train_rows, dev_rows = _data(args.data, args.include_partial)
     params = {**DEFAULTS, **json.loads(args.params)}
+    revision = getattr(args, "revision", None)
     runs = {}
     corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
-        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out)
+        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision)
         if out is not None:
             provenance.stamp(out, provenance.derive(
                 "train", source=None, corpus=corpus, include_partial=args.include_partial,
                 base_model=_base(args.model)[0], unverified=unverified,
-                settings={"model": args.model, "params": params, "seed": seed}))
-        _write(args.out / "train.json", {"model": args.model, "params": params, "include_partial": args.include_partial,
+                settings={"model": args.model, "revision": revision, "params": params, "seed": seed}))
+        _write(args.out / "train.json", {"model": args.model, "revision": revision,
+                                         "params": params, "include_partial": args.include_partial,
                                          "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
 
@@ -628,6 +671,10 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)
+    parser.add_argument("--revision", help="immutable upstream model revision")
+    parser.add_argument("--journal", action="store_true", help="resume a single-worker Optuna trial budget")
+    parser.add_argument("--trial-chunk", type=int, help="maximum new trials per journal invocation")
+    parser.add_argument("--objective-dataset", help="development dataset optimized by tune")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--max-epochs", type=int, default=5)
     parser.add_argument("--trials", type=int, default=12)
@@ -642,6 +689,8 @@ def main() -> int:
     parser.add_argument("--quantization", nargs="*", default=["int8"], choices=sorted(QUANTIZATION) + ["fp32", "int8-embeddings-per-row", "int8-embeddings-per-row-latin-cyrillic"],
                         help="exported variants; each is a separate candidate (QR-07 criterion 5)")
     args = parser.parse_args()
+    if args.trial_chunk is not None and (not args.journal or args.trial_chunk < 1):
+        parser.error("--trial-chunk requires --journal and a positive limit")
     args.out.mkdir(parents=True, exist_ok=True)
     {"screen": screen, "tune": tune, "train": train, "export": export, "parity": parity}[args.command](args)
     return 0

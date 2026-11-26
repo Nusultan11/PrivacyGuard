@@ -8,7 +8,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 
 - **Product:** a local Python 3.12 application for Windows 10/11 under the user's account: a loopback window server, an Edge app window, a trusted core process, single-use document workers, and a local encrypted Vault. No server component, no outbound network path (`SR-01`, `SR-09`).
 - **Library and development profile:** the same `Workspace`, `ingestion`, and `vault` modules with an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or a Linux Docker worker image (`PRIVACYGUARD_PARSER_IMAGE`). Without an isolated worker, document analysis is refused.
-- **Outside the product:** maintainer tools (`evaluation/`, `privacyguard.storage`), the Kaggle research environment, and optional persistent storage. The product never depends on them (`SR-15`, `SR-16`).
+- **Outside the product:** maintainer tools (`evaluation/`, `privacyguard.storage`), Kaggle and Google Colab research runtimes, and optional persistent storage. The product never depends on them (`SR-15`, `SR-16`).
 
 ## 2. Principles and invariants
 
@@ -95,7 +95,7 @@ Every element keeps a locator and its exact text; spans address that text. Unkno
 
 ## 7. Statistical recognition (hybrid architecture)
 
-Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation runs on Kaggle; the product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
+Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle or Colab (D-20). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
 
 ### 7.1 Capability map
 
@@ -143,7 +143,7 @@ Routing is deterministic and documented (`SR-17`). A recognizer reads a segment 
 
 ### 7.5 Model lifecycle
 
-Research and production are separate: research code lives in `evaluation/` and runs on Kaggle with training packages (PyTorch, Transformers, Optuna) that never enter the product lock. The workstation packages source and reads aggregate results only.
+Research code lives in `evaluation/` and runs in authorized cloud runtimes with training packages (PyTorch, Transformers, Optuna). The product lock contains production dependencies. The workstation prepares source bundles and verifies allowed artifacts before writing them to persistent storage.
 
 | # | Stage | Tool | Output |
 | --- | --- | --- | --- |
@@ -152,11 +152,11 @@ Research and production are separate: research code lives in `evaluation/` and r
 | 3–4 | Data understanding and quality assessment | `data_audit.py` (integrity on all parts) | `data-audit.json`, charts |
 | 5 | Leakage-safe partitioning | `real_data.partition` (70/15/15 by near-duplicate group) | Deterministic parts |
 | 6 | Exploratory data analysis | `data_audit.py` (learning parts only) | Findings that justify preprocessing |
-| 7 | Evidence-driven preprocessing | `train_ner.py prepare` | Corpora (Kaggle output only), receipt with a count per step |
+| 7 | Evidence-driven preprocessing | `train_ner.py prepare` | Cloud runtime corpora, hashed receipts with a count per step |
 | 8 | Post-preprocessing validation | `data_audit.py` on the prepared corpus; receipt counts | Counts after each step, actual language and dataset mix |
 | 9 | Controlled data scaling | Run configuration (`QR-03`) | Compare scaling on fixed development cohorts and record resources |
 | 10 | Baselines | `real_data.py --split development` (rules only, shipped configuration) | Development receipts |
-| 11 | Shared and specialized experiments | `train_ner.py train`, `train_transformer.py screen`/`train` (from pretrained or from a registered checkpoint) | Checkpoints (Kaggle, persistent storage), receipts |
+| 11 | Shared and specialized experiments | `train_ner.py train`, `train_transformer.py screen`/`train` (from pretrained or from a registered checkpoint) | Cloud checkpoints, approved persistent artifacts and receipts |
 | 12 | Hyperparameter optimization | `train_transformer.py tune` (Optuna on development parts) | Study, every trial in `tune.json` |
 | 13 | Error analysis | Development receipts by error type | Next change to data, training, calibration, routing, or architecture |
 | 14 | Iterative improvement | Stages 7–13 | One changed variable per experiment |
@@ -173,7 +173,7 @@ Stages are proportional to the change (`QR-13`):
 | Continued training of a registered checkpoint, or the same recipe on newly admitted data | 2–8 for new data, 10–11, 13, 15–18; Optuna (12) only if the development objective falls |
 | Inference change with identical mentions (batching, caching, threads) | Parity on all development lines and load measurement |
 | Inference change that alters mentions (quantization, pruning, routing, threshold) | A new candidate from stage 15 |
-| Rule or validator change | E2 tests and `detection_snapshot.py` locally; regression with `real_data.py` on Kaggle |
+| Rule or validator change | E2 tests and `detection_snapshot.py` locally, regression with `real_data.py` in an authorized research runtime |
 
 ### 7.6 Model register and artifacts
 
@@ -183,7 +183,7 @@ Stages are proportional to the change (`QR-13`):
 | --- | --- |
 | Production model | Repository `src/privacyguard/models/<model>/` and the program folder |
 | Candidate checkpoints (PyTorch, ONNX) | Persistent storage `models/checkpoints/<family>-<variant>-<digest prefix>/` and the private Kaggle job output |
-| Optuna studies (SQLite) | Kaggle job output only (`SR-15` refuses SQLite); every trial is recorded in the committed `tune.json` |
+| Optuna studies | Kaggle retains SQLite in the job output. Colab exports a single-worker Optuna journal and aggregate study report after each trial. Persistent storage refuses SQLite (`SR-15`). |
 | Receipts | `docs/quality/` (Git) and persistent storage `experiments/` |
 
 Provenance (D-19): `prepare` writes the corpus record; `train`, `export`, quantization, operator fusion and `package` embed their input's record in `provenance.json` inside the artifact, bound by the SHA-256 of its other files, so the lineage moves with the directory and breaks when a file changes. `train_ner.py package` into `src/privacyguard/models/` and promotion in `models.json` (`provenance.py check`, run by the test suite) accept only a lineage whose datasets, teachers and base model are deployable in the current registers. Shipped models packaged before embedded records carry a registered record bound to their digest. `real_data.py` skips test parts in a model's lineage exposure and marks a result without known lineage as not independent.
@@ -259,13 +259,14 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-10 | Framework-free window UI (one HTML, CSS, and JS file) | No build chain or third-party code in the trusted window; CSP `'self'` |
 | D-11 | Presidio predefined recognizers run through a PrivacyGuard pattern pass | Presidio's `PatternRecognizer` logs a regex timeout and returns partial results, which would fail open; the pass reuses Presidio's patterns, checksums, and scores with the 2 s timeout |
 | D-12 | Own spaCy recognizers, gated by script, one per category where the shared one fails: a name model (`models/ner`) and an organization model (`models/ner-org`), each mapping only the category it qualified for | spaCy is already a Presidio dependency; a script gate expresses the scope on which a model qualifies; each model's other category failed `QR-07` (the organization model's names lost 1 point on KazNERD test, the name model's organizations lost precision), so the routed pair is the smallest passing set (§7.2) |
-| D-13 | ML research only on Kaggle; transformers ship only as ONNX with `onnxruntime` and `tokenizers` | Training packages and GPUs never belong on the workstation or in the product; PyTorch would multiply the installed size |
+| D-13 | Transformers ship only as ONNX with `onnxruntime` and `tokenizers` | Training packages and GPUs stay in research runtimes. PyTorch would multiply the installed size. |
 | D-14 | ML only for names and organizations in free text (T1); shared recognizer first, specialized ones only by evidence | Every other capability has exact semantics a score can only weaken; one recognizer keeps one artifact, one inference cost, and one qualification |
 | D-15 | Excel formulas through a closed token grammar; only string-literal contents are written; stored results are removed and Excel recalculates on opening | A label inside a literal keeps the formula valid and is re-verified token by token; a stored result may repeat values protected elsewhere and cannot be recomputed without evaluation, which PrivacyGuard never performs |
 | D-16 | PDF graphics limited to straight-line shapes and simple states; redaction boxes are drawn; the copy is always written anew without tags, XMP, earlier revisions, or unreferenced objects | Rectangles and rules cannot carry readable text the trace check misses, while curves can (outlined text, logos); tags and old revisions hold text a viewer does not show |
 | D-17 | PresentationML and DrawingML walked as a whole: text only in `a:t` paragraphs, every other value scanned; preview pictures numbered apart and dropped | PowerPoint files mix many extension elements without text; a whole walk leaves nothing unaccounted, and a separate path keeps every other part's path stable after the picture is dropped |
 | D-18 | Annotation intake uses immutable public document releases with role-specific annotation and rights metadata | Original segments and source groups support leakage checks and document evaluation. Incomplete labels go to auxiliary objectives; the product boundary stays in `SR-16` |
 | D-19 | Model provenance travels inside each artifact and eligibility is recomputed from the registers | A record next to a work folder or in a receipt is lost or bypassed by moving, renaming or re-exporting a checkpoint; a file-bound record cannot follow foreign weights, and recomputation means a register correction (rights, exposure) reaches every descendant |
+| D-20 | Kaggle and Colab execute the same evaluation scripts. Colab exports hash-verified stage snapshots through the workstation. | Preserve completed stages and studies across Colab runtime lifetimes while limiting transfer to individual approved files. Dataset pins, provenance and qualification rules are shared. |
 
 ## 14. Glossary
 

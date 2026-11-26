@@ -1,7 +1,7 @@
 """Development error analysis of the whole detector (QR-13): aggregate counts only, no text.
 
     python evaluation/error_analysis.py --corpus DIR --output FILE [--ner none|packaged|MODEL_DIR]
-        [--ner-scope kazakh|all] [--ner-labels JSON]          # runs on Kaggle (kaggle_run.py)
+        [--ner-scope kazakh|cyrillic|all] [--ner-labels JSON]  # QR-13 cloud runtime
 
 Reads the prepared development corpus of `train_ner.py prepare` (development.jsonl, with the
 auxiliary LOCATION mentions) and its training corpus (training.jsonl, for seen versus unseen
@@ -33,6 +33,9 @@ from privacyguard.segments import Segment  # noqa: E402
 
 TARGETS = ("PERSON", "ORGANIZATION")
 LENGTHS = ((0, 50), (50, 150), (150, 400), (400, 10**9))
+RU_SURNAME_ENDINGS = ("ского", "скому", "ской", "ским", "овых", "евых", "иных", "овому", "евому",
+                      "ову", "еву", "ину", "овым", "евым", "иным", "ова", "ева", "ина", "ский",
+                      "ская", "ов", "ев", "ин")
 
 
 def _detector(ner: str, scope: str | None, labels: dict) -> tuple[Detector, dict]:
@@ -42,7 +45,12 @@ def _detector(ner: str, scope: str | None, labels: dict) -> tuple[Detector, dict
         return Detector(), {"model": "packaged"}
     path = Path(ner)
     digest = model_digest(path)
-    model = NerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
+    if (path / "model.onnx").is_file():
+        from onnx_ner import OnnxNerModel
+
+        model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
+    else:
+        model = NerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
     return Detector(ner_model=model), {"model": path.name, "sha256": digest, "scope": scope, "labels": labels}
 
 
@@ -56,12 +64,16 @@ def _boundary(gold: tuple[int, int], predicted: list[tuple[int, int]]) -> str:
     return "prediction_shifted"
 
 
-def analyze(corpus: Path, detector: Detector) -> dict:
+def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
     seen = set()
-    with open(corpus / "training.jsonl", encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            seen.update((real_data.normalized(row["text"][s:e]), label) for s, e, label in row["spans"])
+    parts = ["training", "auxiliary"] if include_partial else ["training"]
+    for part in parts:
+        with open(corpus / f"{part}.jsonl", encoding="utf-8") as handle:
+            for line in handle:
+                row = json.loads(line)
+                if part == "auxiliary" and row["annotation"]["coverage"] != "partial":
+                    continue
+                seen.update((real_data.normalized(row["text"][s:e]), label) for s, e, label in row["spans"])
     groups: dict[str, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
     with open(corpus / "development.jsonl", encoding="utf-8") as handle:
         rows = [json.loads(line) for line in handle]
@@ -75,7 +87,8 @@ def analyze(corpus: Path, detector: Detector) -> dict:
                 truth = [(s, e) for s, e, label in spans if label == target]
                 predicted = [(f.start, f.end) for f in findings if f.entity_type == target]
                 for s, e in truth:
-                    surface = "seen" if (real_data.normalized(text[s:e]), target) in seen else "unseen"
+                    normalized = real_data.normalized(text[s:e])
+                    surface = "seen" if (normalized, target) in seen else "unseen"
                     counts[f"gold_{surface}"] += 1
                     touching = [(ps, pe) for ps, pe in predicted if ps < e and s < pe]
                     if (s, e) in predicted:
@@ -89,6 +102,13 @@ def analyze(corpus: Path, detector: Detector) -> dict:
                         counts[f"missed_{surface}"] += 1
                         counts[f"missed_shape_{_shape(text[s:e])}"] += 1
                         counts[f"missed_line_{length}"] += 1
+                    if row["language"] == "ru" and target == "PERSON":
+                        final_token = normalized.rsplit(maxsplit=1)[-1] if normalized else ""
+                        ending = next((end for end in RU_SURNAME_ENDINGS
+                                       if len(final_token) > len(end) + 1 and final_token.endswith(end)), "other")
+                        counts[f"gold_final_token_ending_{ending}"] += 1
+                        if not touching:
+                            counts[f"missed_final_token_ending_{ending}"] += 1
                 for f in findings:
                     if f.entity_type != target or any(f.start < e and s < f.end for s, e in truth):
                         continue
@@ -106,7 +126,8 @@ def main() -> int:
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ner", default="packaged")
-    parser.add_argument("--ner-scope", choices=("kazakh", "all"), default=None)
+    parser.add_argument("--ner-scope", choices=("kazakh", "cyrillic", "all"), default=None)
+    parser.add_argument("--include-partial", action="store_true")
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS))
     args = parser.parse_args()
     detector, ner = _detector(args.ner, args.ner_scope, json.loads(args.ner_labels))
@@ -114,7 +135,8 @@ def main() -> int:
     report = {"purpose": "Development error analysis (QR-13); aggregate counts only, no text.", "ner": ner,
               "corpus": {"training_jsonl_sha256": receipt.get("training_jsonl_sha256"),
                          "development_jsonl_sha256": receipt.get("development_jsonl_sha256")},
-              "git": real_data.git_state(), "groups": analyze(args.corpus, detector)}
+              "git": real_data.git_state(),
+              "groups": analyze(args.corpus, detector, include_partial=args.include_partial)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"written {args.output}")

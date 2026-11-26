@@ -306,7 +306,7 @@ def continued_config(config: Path, init: Path, target: Path) -> Path:
     return target
 
 
-def package(work: Path, target: Path, source: Path | None = None) -> str:
+def package(work: Path, target: Path, source: Path | None = None, *, data: Path | None = None) -> str:
     """Packaged pipeline with its provenance record inside (covered by the directory digest).
 
     The record comes from the source pipeline itself, never from the work folder, so a moved,
@@ -337,7 +337,7 @@ def package(work: Path, target: Path, source: Path | None = None) -> str:
     config = [f"{line.split(' = ', 1)[0]} = null" if line.startswith(("train = ", "dev = ")) else line
               for line in config]
     (target / "config.cfg").write_text("\n".join(config) + "\n", encoding="utf-8", newline="\n")
-    _prune_strings(target, work)
+    _prune_strings(target, data or work)
     meta = json.loads((target / "meta.json").read_text(encoding="utf-8"))
     # Training metadata keeps machine paths and timings; only what spaCy needs stays.
     keep = {key: meta[key] for key in ("lang", "name", "version", "spacy_version", "pipeline", "components",
@@ -398,7 +398,7 @@ def main() -> int:
     elif args.command == "train":
         train(args.work, args.data or args.work, args.seed, args.override, args.init, args.include_partial)
     else:
-        print(package(args.work, args.target, args.source))
+        print(package(args.work, args.target, args.source, data=args.data))
     return 0
 
 

@@ -23,7 +23,7 @@ Detection and rendering stay on Presidio's registry and anonymizer, deterministi
 ## Requirements
 - `regex` module, 2 s timeout per pass (`SR-12`); bounded quantifiers; letter-aware boundaries for Cyrillic; prefilters skip only provably empty scans.
 - Unconfirmed matches receive at least `MASK` (`PR-03`); unknown categories block (`PR-04`).
-- Decision change: `POLICY_VERSION` bump (`PR-10`) and regression with `real_data.py` on Kaggle (`ml-data-evaluation`).
+- Decision change: `POLICY_VERSION` bump (`PR-10`) and regression with `real_data.py` in an authorized cloud runtime (`ml-data-evaluation`).
 
 ## Prohibited
 - Routing detection through `AnalyzerEngine.analyze` (D-09).

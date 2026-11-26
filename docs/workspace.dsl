@@ -14,10 +14,11 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer for PDF, DOCX, XLSX, PPTX, CSV, TXT with closed inventories (Excel formula grammar D-15, PDF graphics profile D-16, PresentationML walk D-17); no network or user-file access." "Windows AppContainer / Linux Docker"
             localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
-            tools = container "Maintainer Tools" "Test suite, offline annotation intake (D-18), Kaggle job runner (evaluation/kaggle_run.py), model packaging with provenance and deployment-eligibility checks (evaluation/provenance.py, D-19), load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
+            tools = container "Maintainer Tools" "Tests, offline annotation intake (D-18), Kaggle and Colab research entry points (D-20), model packaging with provenance and eligibility checks (D-19), load tools and persistent storage CLI." "Python 3.12"
         }
 
-        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels that run every ML computation: data audit and exploration, preparation and splits, training and continued training, Optuna tuning, development and test evaluation (evaluation/*.py). Holds job outputs with checkpoints and studies. Receives only project source and pinned public datasets (SR-16)." "External"
+        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels for data audit, preparation, training, tuning, and evaluation. Retains checkpoints and studies. Research payloads follow SR-16." "External"
+        colab = softwareSystem "Google Colab ML Research Environment" "Private hosted runtimes use the shared evaluation tools, the pinned source bundle, and provider-independent dataset and model pins. Stage snapshots support recovery after interruption (D-20, SR-16)." "External"
         datasets = softwareSystem "Public Dataset Sources" "Pinned public releases of original human-written text, verified by SHA-256. The dataset register records rights, label provenance and eligible roles (QR-01 to QR-04, D-18)." "External"
 
         cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, candidate model artifacts, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
@@ -30,6 +31,8 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         tools -> core "Exercises Workspace, detection, and Vault" "Python API"
         tools -> kaggle "Uploads the source archive, starts jobs, downloads aggregate receipts and candidate artifacts" "Kaggle CLI"
         kaggle -> datasets "Fetches pinned public datasets" "HTTPS + SHA-256"
+        tools -> colab "Transfers approved source bundles and selected experiment snapshots" "Notebook or Colab CLI + SHA-256"
+        colab -> datasets "Fetches pinned public datasets" "HTTPS + SHA-256"
         tools -> nerModel "Packages and pins a model qualified under QR-07" "SHA-256"
         registry -> rules "Runs every rule on every segment" "Presidio EntityRecognizer"
         registry -> nerModel "Runs each verified model (names, organizations) on segments the script route admits, in document-part batches" "Presidio NlpArtifacts"

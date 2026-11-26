@@ -128,6 +128,7 @@ def _source_files() -> list[str]:
     listed = subprocess.run(["git", "ls-files", "--cached", "src", "evaluation",
                              "pyproject.toml"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     evaluation_metadata = {"evaluation/datasets.json", "evaluation/models.json", "evaluation/ner/config.cfg"}
+    evaluation_metadata.add("evaluation/colab-requirements.txt")
     return sorted(name for name in listed.splitlines()
                   if (name.startswith("src/") or name in evaluation_metadata or name == "pyproject.toml"
                       or name.startswith("evaluation/") and name.endswith(".py"))
