@@ -43,6 +43,7 @@ from privacyguard.policies import POLICY_VERSION  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
 from privacyguard.storage import CloudStorage, LocalCacheManager, resolve_storage_root  # noqa: E402
 import annotation  # noqa: E402
+import provenance  # noqa: E402
 
 
 def load_registry() -> dict:
@@ -77,6 +78,11 @@ def check_admission(item):
             or not isinstance(item.get("sha256"), str) or not annotation.SHA256.fullmatch(item["sha256"])
             or ("training" in roles and type(item.get("deployable_training")) is not bool)):
         raise SystemExit(f"dataset {item['id']} has incomplete source or rights admission")
+    obligations = item.get("obligations", [])
+    if (not isinstance(obligations, list) or not all(
+            isinstance(entry, str) and re.fullmatch(r"(attribution|licence):\S.{2,300}", entry) for entry in obligations)
+            or not isinstance(item.get("teacher_models", []), list)):
+        raise SystemExit(f"dataset {item['id']} has malformed obligations")
     labels = item.get("annotation")
     if (not isinstance(labels, dict) or not isinstance(labels.get("method"), str) or not labels["method"].strip()
             or labels.get("coverage") not in {"complete", "partial", "unlabeled"}
@@ -318,8 +324,83 @@ def parse_wikiner(data: bytes):
                 yield _align(" ".join(word for word, _ in tokens), tokens)
 
 
+# Acts whose subject is typically a private person (awards, pardons, citizenship, honours):
+# excluded from the legislative corpus before any labeling (privacy review of RusLawOD).
+PRIVATE_SUBJECT_ACT = re.compile(
+    r"награжд|наград|помилов|гражданств|поощрен|благодарност|почетн|почётн|звани|медал|орден", re.IGNORECASE)
+_TAG = re.compile(r"<[^>]{1,200}>")
+_INITIALS = r"[А-ЯЁ]\.\s?(?:[А-ЯЁ]\.\s?)?"
+_SURNAME = r"[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?"
+# Counts of parser decisions per format, read into audit and preparation receipts (no text).
+PARSE_COUNTS: dict[str, Counter] = defaultdict(Counter)
+
+
+def _signer_forms(signer: str) -> list[str]:
+    """Written forms of a signer's name in a Russian act: 'Фамилия И.О.' metadata becomes
+    'И.О. Фамилия', 'И.О.Фамилия', 'И.Фамилия' and the metadata form itself."""
+    match = re.search(rf"({_SURNAME})\s+({_INITIALS})$|({_INITIALS})\s*({_SURNAME})$", signer.strip())
+    if not match:
+        return []
+    surname = match.group(1) or match.group(4)
+    letters = re.findall(r"[А-ЯЁ]", match.group(2) or match.group(3))
+    forms = {match.group(0), f"{'.'.join(letters)}. {surname}", f"{'.'.join(letters)}.{surname}",
+             f"{'. '.join(letters)}. {surname}", f"{surname} {'.'.join(letters)}.", f"{letters[0]}.{surname}",
+             f"{letters[0]}. {surname}"}
+    return sorted(forms, key=len, reverse=True)
+
+
+def ruslawod_samples(rows, counts: Counter | None = None):
+    """Distant supervision from publisher metadata, projected onto the act text.
+
+    PERSON: the signer (`signedIPS`) where one of its written forms occurs as whole words.
+    ORGANIZATION: the issuing state body (`doc_author_normal_formIPS`, a collegial body, not the
+    President's office) where it occurs verbatim. Every other token is unknown (partial labels,
+    QR-02). Acts whose heading names awards, pardons, citizenship or honours are excluded
+    before labeling; hyperlink markup is removed; acts without any projected mention are skipped."""
+    counts = counts if counts is not None else Counter()
+    for row in rows:
+        text = row.get("textIPS")
+        counts["acts"] += 1
+        if not isinstance(text, str) or not text.strip():
+            counts["acts_without_text"] += 1
+            continue
+        if PRIVATE_SUBJECT_ACT.search(row.get("headingIPS") or ""):
+            counts["acts_excluded_private_subject"] += 1
+            continue
+        text = _TAG.sub("", text)
+        targets = [(form, "PER") for form in _signer_forms(row.get("signedIPS") or "")]
+        body = (row.get("doc_author_normal_formIPS") or "").strip()
+        if len(body.split()) >= 2 and not body.lower().startswith("президент"):
+            targets.append((body, "ORG"))
+        spans, taken = [], set()
+        for form, label in targets:
+            for match in re.finditer(rf"(?<![\w.]){re.escape(form)}(?!\w)", text):
+                positions = set(range(*match.span()))
+                if not positions & taken:
+                    taken |= positions
+                    spans.append((match.start(), match.end(), label))
+        if not spans:
+            counts["acts_without_projected_mentions"] += 1
+            continue
+        counts["acts_labeled"] += 1
+        counts["mentions_PER"] += sum(label == "PER" for *_, label in spans)
+        counts["mentions_ORG"] += sum(label == "ORG" for *_, label in spans)
+        yield text, sorted(spans)
+
+
+def parse_ruslawod(data: bytes):
+    """One pinned RusLawOD Parquet shard (pyarrow is a research dependency, imported here only)."""
+    import pyarrow.parquet
+
+    columns = ["textIPS", "headingIPS", "signedIPS", "doc_author_normal_formIPS"]
+    table = pyarrow.parquet.read_table(io.BytesIO(data), columns=columns)
+    counts = PARSE_COUNTS["ruslawod"] = Counter()
+    yield from ruslawod_samples(table.to_pylist(), counts)
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
+           "ruslawod": parse_ruslawod,
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT)}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
@@ -609,6 +690,38 @@ def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str
     return texts
 
 
+def lineage(ner: str, path: Path | None = None) -> dict:
+    """Provenance of the evaluated models and the dataset parts their lineage is exposed to.
+
+    The shipped models use their registered records; a candidate directory its embedded record
+    (or a registered one by digest). An unknown lineage can still be measured, but its results
+    are never an independent qualification (QR-14)."""
+    models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
+    if ner == "none":
+        return {"known": True, "models": [], "exposure": [], "deployable": None, "reasons": []}
+    if ner == "packaged":
+        ids = [model["id"] for model in models["models"] if model["status"] == "production"]
+        records = [{**next(m for m in models["models"] if m["id"] == i).get("provenance", {}), "model": i} for i in ids]
+    else:
+        try:
+            record = provenance.of_directory(path)
+        except provenance.ProvenanceError as exc:
+            return {"known": False, "models": [], "exposure": [], "deployable": False, "reasons": [str(exc)]}
+        records = [record] if record is not None else []
+        ids = [record["model"]] if record and record.get("model") else []
+    exposure: set[str] = set()
+    for model_id in ids:
+        exposure |= provenance.lineage_exposure(model_id, models)
+    reasons = []
+    for record in records:
+        result = provenance.assess(record, models=models)
+        exposure |= set(result["exposure"]["training"]) | set(result["exposure"]["development"])
+        reasons += result["reasons"]
+    known = bool(records)
+    return {"known": known, "models": ids, "exposure": sorted(exposure),
+            "deployable": known and not reasons, "reasons": sorted(set(reasons)) if known else ["provenance missing"]}
+
+
 def test_parts(item: dict) -> list[str]:
     """Test parts of a register entry: its role, or the test roles of its split."""
     return [role for role in parts(item) if role in EVALUATION_ROLES]
@@ -865,6 +978,8 @@ def main() -> int:
         ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": args.ner_threshold}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
+    origin = lineage(args.ner, Path(args.ner) if args.ner not in ("packaged", "none") else None)
+    exposure = set(origin["exposure"])
     shingles = repository_shingles()
     learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split == "test"
                else frozenset())
@@ -872,13 +987,16 @@ def main() -> int:
                   if args.split == "test" and args.exclude_seen_by else {})
     blocked = (document_leakage(registered_parts(registry, cache_dir, storage)) if
                any(item["format"] in annotation.DOCUMENT_FORMATS for item in registry["datasets"]) else set())
-    selected, skipped_contaminated = [], []
+    selected, skipped_contaminated, skipped_exposed = [], [], []
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
             continue
         # Training and development parts never produce quality evidence; test parts never select.
         wanted = test_parts(item) if args.split == "test" else [r for r in parts(item) if r == "development"]
         for part in wanted:
+            if args.split == "test" and provenance.exposed(part, item["id"], exposure):
+                skipped_exposed.append(f"{item['id']}/{part}")  # never an independent result for this lineage
+                continue
             data = fetch(item, cache_dir, storage=storage)
             selected.append((item, part, data, len(dataset_samples(item, data, part if item.get("split") else None))))
     # Optional sampling depends on the frozen cohort only, never on a model's results.
@@ -915,6 +1033,8 @@ def main() -> int:
                          "(evaluation/train_ner.py); rules and model were not changed while test numbers were produced"),
         },
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
+        "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
+                    "independent_qualification": args.split == "test" and origin["known"]},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"

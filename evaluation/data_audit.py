@@ -20,6 +20,7 @@ dataset and language, with the register budget, so the effect of preprocessing i
 
 import argparse
 import json
+import re
 import statistics
 import unicodedata
 from collections import Counter, defaultdict
@@ -184,8 +185,48 @@ def corpus_audit(corpus: Path) -> dict:
                 stats["mentions_seen_in_training"] = {label: round(seen[label, "seen"] / seen[label, "total"], 3)
                                                       for label in {label for label, _ in seen}}
             entry["groups"][name] = {"samples": len(samples), "exploration": stats}
+            if role == "auxiliary":  # rows usable by a PERSON/ORGANIZATION objective, and label-gap evidence
+                entry["groups"][name]["rows_with_person_or_organization"] = sum(
+                    any(label in ("PERSON", "ORGANIZATION") for *_, label in spans) for _, spans in samples)
+                entry["groups"][name]["partial_label_audit"] = partial_label_audit(samples)
         report["roles"][role] = entry
     return report
+
+
+# Name-shaped strings: initials with a surname, or two or more capitalized words (Cyrillic or Latin).
+NAME_SHAPED = re.compile(r"\b[А-ЯЁA-Z]\.\s?(?:[А-ЯЁA-Z]\.\s?)?[А-ЯЁA-Z][а-яёa-z]+|"
+                         r"\b[А-ЯЁA-Z][а-яёa-z]+(?:\s+[А-ЯЁA-Z][а-яёa-z]+)+")
+
+
+def partial_label_audit(samples) -> dict:
+    """Annotation-quality evidence for partial labels, without text: how often a labeled line
+    still contains name-shaped strings outside its mentions (not sentence-initial). A high share
+    shows that unlabeled tokens are unknown rather than negative (QR-02), so they stay masked."""
+    counts = Counter()
+    for text, spans in samples:
+        if spans is None:
+            continue
+        for line_start, line in _lines_with_offsets(text):
+            inside = [(s - line_start, e - line_start) for s, e, _ in spans
+                      if line_start <= s and e <= line_start + len(line)]
+            if not inside:
+                continue
+            counts["labeled_lines"] += 1
+            counts["mentions"] += len(inside)
+            outside = [m for m in NAME_SHAPED.finditer(line) if m.start() > 0
+                       and not any(s < m.end() and m.start() < e for s, e in inside)]
+            counts["name_shaped_outside_mentions"] += len(outside)
+            counts["labeled_lines_with_name_shaped_outside"] += bool(outside)
+    lines = counts["labeled_lines"] or 1
+    return {**dict(counts), "share_of_labeled_lines_with_unlabeled_name_shapes":
+            round(counts["labeled_lines_with_name_shaped_outside"] / lines, 3)}
+
+
+def _lines_with_offsets(text: str):
+    start = 0
+    for line in text.split("\n"):
+        yield start, line
+        start += len(line) + 1
 
 
 def main() -> int:
@@ -240,6 +281,8 @@ def main() -> int:
                 part.update({"domains": dict(Counter(doc.domain for doc in chosen)),
                              "source_groups": len({doc.source_group for doc in chosen}),
                              "segments": sum(len(doc.segments) for doc in chosen)})
+            if role == "training" and item["annotation"]["coverage"] == "partial":
+                part["partial_label_audit"] = partial_label_audit(chosen)
             if role in real_data.LEARNING_ROLES:
                 stats = explore(item, chosen, labels)
                 surfaces = stats.pop("_surfaces")
@@ -262,6 +305,7 @@ def main() -> int:
         part["exploration"]["development_mentions_seen_in_training"] = {
             label: round(seen[label, "seen_in_training"] / seen[label, "total"], 3)
             for label in {label for label, _ in seen}}
+    report["parse_counts"] = {name: dict(sorted(value.items())) for name, value in real_data.PARSE_COUNTS.items()}
     (args.output / "data-audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                                                 encoding="utf-8")
     charts(report, args.output)

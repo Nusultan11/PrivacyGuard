@@ -1,5 +1,5 @@
 {
-  "policy": "Admission, annotation, roles and leakage: docs/QUALITY.md (QR-01–QR-04). A registered role records approved use of the pinned public release. deployable_training records eligibility of derived weights; use the actual terms and record obligations. Historical allocations and exposure remain in the experiment receipts and models.json.",
+  "policy": "Admission, annotation, roles and leakage: docs/QUALITY.md (QR-01–QR-04). A registered role records approved use of the pinned public release. deployable_training records eligibility of derived weights; use the actual text and annotation terms and record obligations as machine-checked strings: 'attribution:WHO' (a notice every derived production model lists) and 'licence:NAME' (the licence derived production weights must carry). teacher_models names registered models whose output labeled the data; their lineage must itself be deployable (evaluation/provenance.py). Historical allocations and exposure remain in the experiment receipts and models.json.",
   "datasets": [
     {
       "id": "tab-echr-test",
@@ -393,7 +393,7 @@
       "language": "ru",
       "real": true,
       "provenance": "Russian Wikipedia sentences and link-inferred tags from Nothman et al. (2013), original Figshare release file 9446362. The distant supervision misses unlinked mentions; O is unknown. Token spacing follows the publisher tokens. Use the data to study an auxiliary Russian NER objective.",
-      "licence": "CC BY 4.0 (publisher release); retain Wikipedia attribution and any applicable source-text share-alike terms",
+      "licence": "CC BY 4.0 (annotation, Nothman et al. Figshare release); underlying Wikipedia text CC BY-SA 3.0 (Wikimedia Terms of Use)",
       "licence_url": "https://figshare.com/articles/dataset/Learning_multilingual_named_entity_recognition_from_Wikipedia/5462500",
       "content_licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
       "url": "https://ndownloader.figshare.com/files/9446362",
@@ -408,10 +408,46 @@
         "LOC": "LOCATION"
       },
       "public_redistribution": true,
-      "deployable_training": false,
-      "rights_note": "Figshare authors permit reuse of the public research release under CC BY 4.0. This admission is for private Kaggle research. Resolve model-distribution obligations of the underlying text before any shipment.",
+      "deployable_training": true,
       "annotation": {
         "method": "distant supervision from Wikipedia links and link inference",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "obligations": [
+        "attribution:WikiNER, Nothman, Ringland, Radford, Murphy and Curran (2013), CC BY 4.0, doi:10.6084/m9.figshare.5462500.v1",
+        "attribution:Russian Wikipedia contributors, CC BY-SA 3.0, https://ru.wikipedia.org",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+      "rights_review": "Reviewed 2026-11-26 from the actual terms, not the release licence alone. Annotation: the Figshare record 5462500 (file 9446362, aij-wikiner-ru-wp3.bz2) is CC BY 4.0, attribution only. Text: Russian Wikipedia sentences under the Wikimedia Terms of Use (CC BY-SA, attribution by link to the source project). Whether trained weights adapt the text is unsettled; PrivacyGuard meets the stricter reading: a production model with this dataset in its lineage is distributed under CC BY-SA 4.0 (permitted for adaptations of 3.0 material by section 4(b) of the 3.0 legal code), carries both attributions, and contains no training text (string store and vocabulary reduced, QR-14). The licence applies to the model files only; the application is a separate work. Privacy: public encyclopedic text about public subjects; no text leaves Kaggle or enters a shipped artifact. Labels stay partial (O unknown) and never enter development or test parts. Previous status: research-only (2026-11-26, data policy)."
+    },
+    {
+      "id": "ruslawod-11",
+      "name": "RusLawOD (The Russian Legislative Corpus), Parquet shard 11",
+      "language": "ru",
+      "real": true,
+      "domain": "public-administration",
+      "provenance": "Original Russian federal acts (laws, presidential decrees, government and ministerial regulations) from the official legal information system IPS Zakonodatelstvo (pravo.gov.ru), collected with publisher metadata by Saveliev and Kuchakov (arXiv:2406.04855), dataset commit 2e7fab2ae7f637f79a98b1a86503a44116e9d129. Shard 11 is one of eleven; the shard is the source group. Texts are authored by state bodies, not translated or generated.",
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies, which are not objects of copyright (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "licence_url": "https://huggingface.co/datasets/irlspbru/RusLawOD/blob/2e7fab2ae7f637f79a98b1a86503a44116e9d129/README.md",
+      "content_licence_url": "https://www.consultant.ru/document/cons_doc_LAW_64629/be05678dc42ddc67aae5be9ba9beebd367fb9a3f/",
+      "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_11.parquet",
+      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+      "format": "ruslawod",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"
+      ],
+      "rights_review": "Reviewed 2026-11-26. The publisher's README applies CC BY 4.0 to the whole corpus without per-part exceptions; the act texts themselves are excluded from copyright as official documents (art. 1259(6)). Only textIPS, headingIPS, signedIPS and doc_author_normal_formIPS are read; the CoNLL-U layer is not used. Privacy: officially published acts of public bodies; the signer is a public official acting in office. Acts whose heading concerns awards, pardons, citizenship or honours (private subjects) are excluded before labeling (real_data.PRIVATE_SUBJECT_ACT) and counted. Other private names inside acts may remain unlabeled; no text leaves Kaggle or enters a shipped artifact.",
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body verbatim as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
         "coverage": "partial",
         "human_verified": false
       }
@@ -420,16 +456,20 @@
   "acquisition_candidates": [
     {
       "id": "ruslawod-official-acts",
-      "languages": ["ru"],
+      "languages": [
+        "ru"
+      ],
       "domain": "public-administration",
       "source": "https://huggingface.co/datasets/irlspbru/RusLawOD",
       "content_terms": "https://github.com/irlcode/RusLawOD/blob/master/README.md#license",
-      "status": "pending_item_review_and_role_annotation",
-      "decision": "Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating."
+      "status": "partly_admitted_training_reserve_for_human_annotation",
+      "decision": "Shard 11 of commit 2e7fab2a is admitted as partial distant-supervision training data (ruslawod-11). Shards 01-10 remain the reserve for a human-annotated development or held_out cohort: select complete appointment, commission and institutional acts from series absent from shard 11, group amendments with the original act, exclude acts sharing an act family or an 8-word shingle with shard 11, and annotate exhaustively with two independent reviews before any evaluation role. Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating."
     },
     {
       "id": "wikisource-chekhov-original-letters",
-      "languages": ["ru"],
+      "languages": [
+        "ru"
+      ],
       "domain": "historical-correspondence",
       "source": "https://ru.wikisource.org/wiki/Письма_(1875-1886)_(Чехов)",
       "status": "pending_edition_review_and_role_annotation",
@@ -437,7 +477,11 @@
     },
     {
       "id": "kino-kz-russian-code-switching",
-      "languages": ["ru", "kk", "mixed"],
+      "languages": [
+        "ru",
+        "kk",
+        "mixed"
+      ],
       "domain": "public-user-reviews",
       "source": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz",
       "content_terms": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz/blob/main/README.md",
@@ -446,7 +490,10 @@
     },
     {
       "id": "adilet-commission-acts",
-      "languages": ["kk", "ru"],
+      "languages": [
+        "kk",
+        "ru"
+      ],
       "domain": "public-administration",
       "source": "https://adilet.zan.kz/kaz/docs/U1900000176",
       "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
@@ -456,7 +503,12 @@
     },
     {
       "id": "adilet-authentic-protocols",
-      "languages": ["kk", "ru", "en", "mixed"],
+      "languages": [
+        "kk",
+        "ru",
+        "en",
+        "mixed"
+      ],
       "domain": "diplomatic",
       "source": "https://adilet.zan.kz/kaz/docs/Z2500000189",
       "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
@@ -465,7 +517,10 @@
     },
     {
       "id": "kz-egov-legal-entity-registration",
-      "languages": ["kk", "ru"],
+      "languages": [
+        "kk",
+        "ru"
+      ],
       "domain": "structured-licensing-and-registration",
       "source": "https://data.egov.kz/datasets/view?index=gbd_ul",
       "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
@@ -474,7 +529,9 @@
     },
     {
       "id": "govinfo-federal-register",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "domain": "public-administration",
       "source": "https://www.govinfo.gov/help/fr",
       "content_terms": "https://www.govinfo.gov/about/policies",
@@ -483,7 +540,9 @@
     },
     {
       "id": "uk-open-government-records",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "domain": "public-administration",
       "source": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/",
       "content_terms": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/exceptions-to-ogl/",

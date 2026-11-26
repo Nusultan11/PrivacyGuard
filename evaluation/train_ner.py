@@ -1,7 +1,7 @@
 """Prepare learning corpora and train the local spaCy name recognizer from admitted real data (QR-07).
 
     python evaluation/train_ner.py prepare --work DIR                  # corpora + receipt (Kaggle)
-    python evaluation/train_ner.py train --work OUT --data DIR [--init MODEL]  # spaCy training (Kaggle CPU)
+    python evaluation/train_ner.py train --work OUT --data DIR [--init MODEL] [--include-partial]  # Kaggle CPU
     python evaluation/train_ner.py package --work DIR --source MODEL --target src/privacyguard/models/ner
 
 Run `prepare` and `train` through evaluation/kaggle_run.py: every ML computation runs on
@@ -9,6 +9,8 @@ Kaggle (QR-13). Only training and development parts of evaluation/datasets.json 
 from; test parts are read only to remove leaked learning samples. Work folders hold dataset
 text and stay outside the repository; receipts hold aggregate counts only.
 `prepare` also writes JSON lines with character spans, the input of train_transformer.py.
+Every corpus and trained pipeline carries a provenance record (evaluation/provenance.py);
+`package` into the product's model folder requires a deployable lineage.
 """
 
 import argparse
@@ -26,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 sys.path.insert(0, str(ROOT / "src"))
 
+import provenance  # noqa: E402
 import real_data  # noqa: E402
 from privacyguard.detection_ner import model_digest  # noqa: E402
 
@@ -167,7 +170,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     dev_shingles = {shingle for _, chunk, _ in lines["development"]
                     for shingle in real_data._shingles(real_data._words(chunk))}
     supervised_keys = dev_keys | {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
-    bins = {"training": DocBin(), "development": DocBin()}
+    bins = {"training": DocBin(), "development": DocBin(), "auxiliary": DocBin()}
     for part, rows in lines.items():
         emitted: set[str] = set()
         clean: dict[str, list] = defaultdict(list)
@@ -198,9 +201,6 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 row = {"dataset": item["id"], "language": item["language"], "text": chunk,
                        "annotation": item["annotation"]}
                 counts[f"{part}_samples"] += 1
-                if part == "auxiliary":
-                    handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
-                    continue
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
@@ -211,6 +211,14 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                         ents.append((span, (s, e, label)))
                 kept = filter_spans([span for span, _ in ents])
                 counts["mentions_nested_dropped"] += len(ents) - len(kept)
+                if part == "auxiliary":
+                    # Partial labels: tokens outside the known mentions are missing, never negative (QR-02).
+                    handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
+                    if kept:
+                        doc.set_ents(kept, default="missing")
+                        bins[part].add(doc)
+                        counts["auxiliary_spacy_docs"] += 1
+                    continue
                 doc.ents = kept
                 bins[part].add(doc)
                 entities = {(span.start, span.end, span.label_) for span in kept}
@@ -225,7 +233,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         docbin.to_disk(work / f"{part}.spacy")
         for suffix in ("spacy", "jsonl"):
             receipt[f"{part}_{suffix}_sha256"] = hashlib.sha256((work / f"{part}.{suffix}").read_bytes()).hexdigest()
-    receipt["auxiliary_jsonl_sha256"] = hashlib.sha256((work / "auxiliary.jsonl").read_bytes()).hexdigest()
+    receipt["parse_counts"] = {name: dict(sorted(value.items())) for name, value in real_data.PARSE_COUNTS.items()}
     for item, _, _ in loaded:
         if item["id"] in counters:
             receipt["datasets"][item["id"]] = {"sha256": item["sha256"], "licence": item["licence"],
@@ -233,21 +241,52 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                                                "deployable_training": item.get("deployable_training"),
                                                **dict(sorted(counters[item["id"]].items()))}
             print(item["id"], receipt["datasets"][item["id"]], flush=True)
+    files = {f"{part}.{suffix}": receipt[f"{part}_{suffix}_sha256"] for part in bins for suffix in ("spacy", "jsonl")}
+    record = provenance.corpus_record(receipt, files, purpose=purpose)
+    (work / provenance.FILE).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+                                        newline="\n")
+    receipt["provenance_sha256"] = provenance.file_sha256(work / provenance.FILE)
     (work / "prepare-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
 
 
-def train(work: Path, data: Path, seed: int, overrides: list[str], init: Path | None = None) -> None:
+def train(work: Path, data: Path, seed: int, overrides: list[str], init: Path | None = None,
+          include_partial: bool = False) -> dict:
+    """spaCy training; both output pipelines get a provenance record of corpus, parent and settings.
+
+    `include_partial` adds the auxiliary corpus, whose unannotated tokens are missing values."""
     config = ROOT / "evaluation" / "ner" / "config.cfg"
+    work.mkdir(parents=True, exist_ok=True)
+    corpus, unverified = provenance.corpus_of(data)
+    parent = None
     if init is not None:
-        work.mkdir(parents=True, exist_ok=True)
+        try:
+            parent = provenance.of_directory(init)
+        except provenance.ProvenanceError as exc:
+            unverified.append(f"parent {exc}")
+        if parent is None:
+            unverified.append("parent provenance missing")
         config = continued_config(config, init, work / "config-continued.cfg")
+    train_path = data / "training.spacy"
+    if include_partial:
+        train_path = work / "training-with-partial"
+        train_path.mkdir(exist_ok=True)
+        for name in ("training.spacy", "auxiliary.spacy"):
+            shutil.copyfile(data / name, train_path / name)
     command = [
         sys.executable, "-m", "spacy", "train", str(config),
-        "--output", str(work / "output"), "--paths.train", str(data / "training.spacy"),
+        "--output", str(work / "output"), "--paths.train", str(train_path),
         "--paths.dev", str(data / "development.spacy"), "--system.seed", str(seed), *overrides,
     ]
     subprocess.run(command, check=True)
+    record = provenance.derive("continue" if init is not None else "train", source=parent, corpus=corpus,
+                               include_partial=include_partial, unverified=unverified,
+                               settings={"config_sha256": provenance.file_sha256(config), "seed": seed,
+                                         "overrides": overrides})
+    for name in ("model-best", "model-last"):
+        if (work / "output" / name).is_dir():
+            provenance.stamp(work / "output" / name, record)
+    return record
 
 
 def continued_config(config: Path, init: Path, target: Path) -> Path:
@@ -268,11 +307,22 @@ def continued_config(config: Path, init: Path, target: Path) -> Path:
 
 
 def package(work: Path, target: Path, source: Path | None = None) -> str:
-    receipt = work / "prepare-receipt.json"
-    if (target.resolve().is_relative_to(ROOT / "src" / "privacyguard" / "models") and receipt.is_file()
-            and json.loads(receipt.read_text(encoding="utf-8")).get("purpose") == "research"):
-        raise SystemExit("research-only corpus cannot supply a packaged production model")
+    """Packaged pipeline with its provenance record inside (covered by the directory digest).
+
+    The record comes from the source pipeline itself, never from the work folder, so a moved,
+    renamed or copied checkpoint keeps its lineage and a modified one loses it. Packaging into
+    the product's model folder requires a deployable lineage; other targets (research) do not.
+    Promotion itself is decided by `provenance.py check` on the register (QR-14)."""
     source = source or work / "output" / "model-best"
+    try:
+        origin = provenance.load(source)
+    except provenance.ProvenanceError as exc:
+        origin, unverified = None, [str(exc)]
+    else:
+        unverified = [] if origin is not None else ["source provenance missing"]
+    record = provenance.derive("package", source=origin, unverified=unverified)
+    if target.resolve().is_relative_to((ROOT / "src" / "privacyguard" / "models").resolve()):
+        provenance.require_deployable(record)
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
@@ -295,6 +345,7 @@ def package(work: Path, target: Path, source: Path | None = None) -> str:
     keep["name"], keep["version"] = "privacyguard_ner", "1.0.0"
     (target / "meta.json").write_text(json.dumps(keep, indent=2, sort_keys=True) + "\n", encoding="utf-8",
                                       newline="\n")
+    provenance.stamp(target, record)
     return model_digest(target)
 
 
@@ -335,6 +386,8 @@ def main() -> int:
     parser.add_argument("--training-dataset", action="append", help="prepare: restrict training to listed dataset IDs")
     parser.add_argument("--purpose", choices=("deployment", "research"), default="deployment",
                         help="prepare: use research-only sources only for research")
+    parser.add_argument("--include-partial", action="store_true",
+                        help="train: also learn from auxiliary partial labels (unannotated tokens missing)")
     parser.add_argument("--init", type=Path, default=None,
                         help="train: continue from this spaCy pipeline (evaluation/models.json lineage)")
     args = parser.parse_args()
@@ -342,7 +395,7 @@ def main() -> int:
         prepare(args.work, args.cache, args.training_budget,
                 purpose=args.purpose, training_datasets=args.training_dataset)
     elif args.command == "train":
-        train(args.work, args.data or args.work, args.seed, args.override, args.init)
+        train(args.work, args.data or args.work, args.seed, args.override, args.init, args.include_partial)
     else:
         print(package(args.work, args.target, args.source))
     return 0

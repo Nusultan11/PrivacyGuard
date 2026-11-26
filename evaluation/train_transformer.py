@@ -11,6 +11,8 @@ from `train_ner.py prepare`; no test part is read. Every command scores the mode
 each development dataset (overlap and exact match, per category) and writes an aggregate
 JSON receipt; checkpoints and corpora stay in the Kaggle output. Model-level scores select
 candidates; the QR-07 gate is applied to the whole detector by real_data.py.
+Saved checkpoints and every exported or fused ONNX artifact carry a provenance record bound to
+their files (evaluation/provenance.py): corpus, base model, source checkpoint, settings.
 """
 
 import argparse
@@ -24,6 +26,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import provenance
 from onnx_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
 
 TARGETS = ("PERSON", "ORGANIZATION")
@@ -326,9 +329,15 @@ def train(args) -> None:
     train_rows, dev_rows = _data(args.data, args.include_partial)
     params = {**DEFAULTS, **json.loads(args.params)}
     runs = {}
+    corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
         runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out)
+        if out is not None:
+            provenance.stamp(out, provenance.derive(
+                "train", source=None, corpus=corpus, include_partial=args.include_partial,
+                base_model=_base(args.model)[0], unverified=unverified,
+                settings={"model": args.model, "params": params, "seed": seed}))
         _write(args.out / "train.json", {"model": args.model, "params": params, "include_partial": args.include_partial,
                                          "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
@@ -433,6 +442,12 @@ def export(args) -> None:
     from onnx_ner import OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
+    try:
+        origin, unverified = provenance.load(args.checkpoint), []
+    except provenance.ProvenanceError as exc:
+        origin, unverified = None, [str(exc)]
+    if origin is None and not unverified:
+        unverified = ["source provenance missing"]
     tokenizer = AutoTokenizer.from_pretrained(args.checkpoint)
     model = AutoModelForTokenClassification.from_pretrained(args.checkpoint).eval()
     work = args.out / "fp32-export"
@@ -479,6 +494,8 @@ def export(args) -> None:
         (target / "labels.json").write_text(json.dumps({"labels": list(LABELS), "pad_token_id": tokenizer.pad_token_id,
                                                         "base_model": args.base_model}, indent=2) + "\n",
                                             encoding="utf-8")
+        provenance.stamp(target, provenance.derive("export" if name == "fp32" else "quantize", source=origin,
+                                                   unverified=unverified, settings={"variant": name}))
         digest = model_digest(target)
         runtime = OnnxNerModel(target, digest, labels={c: c for c in TARGETS}, scope="all", threads=1)
         started = time.perf_counter()
@@ -520,6 +537,12 @@ def fuse_graph(source: Path, target: Path) -> Path:
     model.save_model_to_file(str(target / "model.onnx"))
     for name in ("tokenizer.json", "labels.json"):
         shutil.copyfile(source / name, target / name)
+    try:
+        origin, unverified = provenance.load(source), []
+    except provenance.ProvenanceError as exc:
+        origin, unverified = None, [str(exc)]
+    provenance.stamp(target, provenance.derive("fuse", source=origin, unverified=unverified or (
+        [] if origin else ["source provenance missing"]), settings={"opt_level": 0}))
     return target
 
 

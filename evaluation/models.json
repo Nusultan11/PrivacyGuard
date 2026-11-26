@@ -1,5 +1,5 @@
 {
-  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product.",
+  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable.",
   "models": [
     {
       "id": "spacy-ner-v2",
@@ -47,7 +47,104 @@
       "limitations": [
         "306 short KazNERD training sentences equal KazNERD test sentences; excluded from scoring",
         "the unreduced model-best was not preserved; the packaged pipeline gives identical entities"
-      ]
+      ],
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
+      "provenance": {
+        "schema": "privacyguard.provenance.v1",
+        "stage": "package",
+        "legacy": true,
+        "source": null,
+        "include_partial": false,
+        "base_model": null,
+        "settings": {},
+        "unverified": [],
+        "artifact": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+        },
+        "corpus": {
+          "schema": "privacyguard.provenance.v1",
+          "stage": "corpus",
+          "purpose": "deployment",
+          "files": {},
+          "datasets": [
+            {
+              "id": "btc-twitter",
+              "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+              "deployable_training": true,
+              "parts": {
+                "training": 7925,
+                "development": 1414,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "factrueval-2016",
+              "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+              "deployable_training": true,
+              "parts": {
+                "training": 1424,
+                "development": 248,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "kaznerd-train",
+              "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+              "deployable_training": true,
+              "parts": {
+                "training": 89815,
+                "development": 0,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "kaznerd-valid",
+              "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 11127,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "tab-echr-dev",
+              "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 1468,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "tab-echr-train",
+              "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+              "deployable_training": true,
+              "parts": {
+                "training": 19134,
+                "development": 0,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "uner-en-ewt-dev",
+              "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 1995,
+                "auxiliary": 0
+              }
+            }
+          ],
+          "receipt": "docs/quality/ner-selection-1.2.0.json#training.data_receipt"
+        },
+        "note": "Registered record of an artifact packaged before embedded provenance; corpus and dataset versions from the committed preparation receipt. Bound to the shipped directory digest."
+      }
     },
     {
       "id": "spacy-k10",
@@ -85,7 +182,11 @@
         "docs/quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations"
       ],
       "result": "development (Kazakh scope): ORGANIZATION F1 66.1 % (precision 75.5 %, rules 69.7 %), PERSON F1 90.1 % against 95.4 % shipped (-5.3, pass rule FAIL); learning-curve point",
-      "reuse": "none beyond the learning curve"
+      "reuse": "none beyond the learning curve",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "spacy-k30",
@@ -123,7 +224,11 @@
         "docs/quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations"
       ],
       "result": "development (Kazakh scope): ORGANIZATION F1 76.0 %, PERSON F1 90.7 % (pass rule FAIL); learning-curve point",
-      "reuse": "none beyond the learning curve"
+      "reuse": "none beyond the learning curve",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "spacy-k50",
@@ -190,7 +295,129 @@
       "limitations": [
         "development error analysis: Kazakh organizations whose surface occurs in training 90.7 % found, unseen ones 28.8 %; out-of-domain Kazakh text not measured",
         "seed spread on development: PERSON F1 92.5-95.0 %, ORGANIZATION F1 75.5-78.0 %"
-      ]
+      ],
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
+      "provenance": {
+        "schema": "privacyguard.provenance.v1",
+        "stage": "package",
+        "legacy": true,
+        "source": null,
+        "include_partial": false,
+        "base_model": null,
+        "settings": {},
+        "unverified": [],
+        "artifact": {
+          "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+        },
+        "corpus": {
+          "schema": "privacyguard.provenance.v1",
+          "stage": "corpus",
+          "purpose": "deployment",
+          "files": {
+            "training.spacy": "7af521051e73a776f0c772878a1d518f6c8b8b4fcf24e2fdda758c11e24aa85b",
+            "training.jsonl": "2f45a4fab8aab35f5943136e4fb82e3b63f69f635a6741d96fe2243ba1df06a2",
+            "development.spacy": "488ee6462a168c136e695d1d2b0240eafd49e9e8f895b7a3ad478e11ef2f2afa",
+            "development.jsonl": "3c28b439bef5d37b908fa80b86c80ba77b3ac06e3115c55ad6239ac20e8ebc7f"
+          },
+          "datasets": [
+            {
+              "id": "btc-twitter",
+              "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+              "deployable_training": true,
+              "parts": {
+                "training": 3366,
+                "development": 1373,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "factrueval-2016",
+              "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+              "deployable_training": true,
+              "parts": {
+                "training": 1100,
+                "development": 314,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "kaznerd-train",
+              "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+              "deployable_training": true,
+              "parts": {
+                "training": 50000,
+                "development": 0,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "kaznerd-valid",
+              "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 9405,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "tab-echr-dev",
+              "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 1065,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "tab-echr-train",
+              "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+              "deployable_training": true,
+              "parts": {
+                "training": 3365,
+                "development": 0,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "uner-en-ewt-dev",
+              "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 1841,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "wnut17-dev",
+              "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+              "deployable_training": true,
+              "parts": {
+                "training": 0,
+                "development": 1002,
+                "auxiliary": 0
+              }
+            },
+            {
+              "id": "wnut17-train",
+              "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+              "deployable_training": true,
+              "parts": {
+                "training": 3269,
+                "development": 0,
+                "auxiliary": 0
+              }
+            }
+          ],
+          "receipt": "docs/quality/ml/6/prepare-6c/corpus-k50000/prepare-receipt.json"
+        },
+        "note": "Registered record of an artifact packaged before embedded provenance; corpus and dataset versions from the committed preparation receipt. Bound to the shipped directory digest."
+      }
     },
     {
       "id": "spacy-k50-init",
@@ -229,7 +456,11 @@
         "docs/quality/ml/6/errors-6c/"
       ],
       "result": "development (Kazakh scope): ORGANIZATION F1 80.9 % (precision 85.1 %), PERSON F1 95.2 % (parent 95.4 %, no regression); not selectable: it inherits training on all of kaznerd-train, factrueval-2016 and btc-twitter (its FactRuEval and BTC development numbers are contaminated) and has no unexposed Kazakh test part",
-      "reuse": "strongest Kazakh development result; usable only with a fresh Kazakh held_out part that neither it nor its parent has seen"
+      "reuse": "strongest Kazakh development result; usable only with a fresh Kazakh held_out part that neither it nor its parent has seen",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "minilm-l12-ft",
@@ -282,7 +513,11 @@
         "docs/quality/ml/load-2c.json"
       ],
       "result": "development: passes for Kazakh names and organizations and Cyrillic names, fails precision on English web text and Russian organizations; resources: CSV 1.88x, prose 7.2x (QR-07 criterion 4 FAIL); never measured on test parts",
-      "reuse": "starting checkpoint for continued fine-tuning on expanded data or for a layer cut (train_transformer.py --model DIR or DIR@K)"
+      "reuse": "starting checkpoint for continued fine-tuning on expanded data or for a layer cut (train_transformer.py --model DIR or DIR@K)",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "minilm-l12-k3-ft",
@@ -328,7 +563,11 @@
         "docs/quality/ml/2b/load-k3-beside.json"
       ],
       "result": "alone: Kazakh PERSON below spaCy-ner-v2 on development (92.5 vs 95.7 %); organizations beside spaCy-ner-v2: prose 2.18x (criterion 4 FAIL); never measured on test parts",
-      "reuse": "baseline for shallow encoders; starting checkpoint for organization-only training"
+      "reuse": "baseline for shallow encoders; starting checkpoint for organization-only training",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "minilm-l12-k2-ft",
@@ -380,7 +619,11 @@
         "docs/quality/ml/2b/test/"
       ],
       "result": "ORGANIZATION beside spaCy-ner-v2, threshold 0.7: development and resources PASS (prose 1.70x); KazNERD test ORGANIZATION F1 11.9 -> 63.5 % but precision -14.3 points against rules (criterion 2 FAIL); organization boundaries too wide (exact F1 41.8 %)",
-      "reuse": "closest candidate: starting checkpoint for boundary and precision work on organizations; its test parts were used once to reject it, so a descendant needs a fresh held_out part for new claims"
+      "reuse": "closest candidate: starting checkpoint for boundary and precision work on organizations; its test parts were used once to reject it, so a descendant needs a fresh held_out part for new claims",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "screened-only",
@@ -402,7 +645,11 @@
         "docs/quality/ml/2b/screen.json"
       ],
       "result": "screening with one fixed recipe only; no checkpoint kept (screen jobs save none)",
-      "reuse": "re-screen from the pretrained model if a hypothesis needs it"
+      "reuse": "re-screen from the pretrained model if a hypothesis needs it",
+      "historical_exposure": [
+        "factrueval-2016/reported_before"
+      ],
+      "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed."
     },
     {
       "id": "en-core-web-sm-3.8.0",
@@ -425,6 +672,36 @@
       ],
       "result": "precision -10 to -32 points on development; training data not an admitted, leakage-checkable split (D-02)",
       "reuse": "none"
+    }
+  ],
+  "base_models": [
+    {
+      "id": "microsoft/Multilingual-MiniLM-L12-H384",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/microsoft/Multilingual-MiniLM-L12-H384",
+      "deployable": true,
+      "obligations": [
+        "attribution:Multilingual-MiniLM, Microsoft, MIT licence"
+      ],
+      "note": "Pretrained weights; MIT permits redistribution of derived weights with the notice."
+    },
+    {
+      "id": "FacebookAI/xlm-roberta-base",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/FacebookAI/xlm-roberta-base",
+      "deployable": true,
+      "obligations": [
+        "attribution:XLM-RoBERTa base, Meta AI, MIT licence"
+      ]
+    },
+    {
+      "id": "distilbert/distilbert-base-multilingual-cased",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/distilbert/distilbert-base-multilingual-cased",
+      "deployable": true,
+      "obligations": [
+        "attribution:DistilBERT base multilingual cased, Hugging Face, Apache-2.0"
+      ]
     }
   ]
 }
