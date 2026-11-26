@@ -1,0 +1,28 @@
+{
+  "dev-7": {
+    "version": 1,
+    "source_archive_sha256": "fca87afdec97dd5b8128b63bf53c1dbbda771e783045ec2ee4473c03f19680e8",
+    "output_sha256": {
+      "dev/dev-none-inflect.json": "da909dec270a96a857b0a10ae6fdb0eb1b285daa44b33f22d42e5ae82816845c",
+      "dev/dev-none-off.json": "6f0bcbcd09cb6e59f56a87341a78fd015d7ad4b3ff3280ddd1937672074b086c",
+      "dev/dev-none-parts.json": "538be9f3706868237dfbc6ad80832907b24cc7faab5b824caa5e0ad2fb21aebe",
+      "dev/dev-none-surface.json": "7d172d2eaf53a1ed883ef9b582b68c1565d12268f7cad7655976565fa8ac25ff",
+      "dev/dev-packaged-inflect.json": "7f2b7660589686bbabc98de8f0fe9cb49879c10dd9636821817bd291725c1cf0",
+      "dev/dev-packaged-off.json": "2da18607d4286af315dca803d9af8e3915c2e6288096fe7e1e70ead4401c79db",
+      "dev/dev-packaged-parts.json": "274e7f5de4800fced0dbf188302b0b255b078fd1c5a84d21da75092846e1ced7",
+      "dev/dev-packaged-surface.json": "812ebf14d73d49a0f8e07d4357e26c5f07e96fca6ec53ed48ad35449258784d4",
+      "environment.json": "58773c64209cf17ea8324db03e9ee9c1eb435654f8285b9f0d49d916ddfde5bd"
+    }
+  },
+  "errors-7": {
+    "version": 1,
+    "source_archive_sha256": "1d907ad50e6bd670cc8a6e7839af3320caf1dbc441df9b2246249c738e30ce52",
+    "output_sha256": {
+      "environment.json": "0bc0ed117ce8785efc10658a2c57f51c8b301a50e9311f4d5d58f3ac8fd6e03f",
+      "errors/repeat-none-inflect.json": "b95958f863ba980af8ed35936e4368bc2fc205ece211864ae8d5ef050808f9f6",
+      "errors/repeat-none-parts.json": "031ca7591788a69ac787d337e905dd8ccb442fc8fe82f78a2d3c467c90cd4034",
+      "errors/repeat-packaged-inflect.json": "2fedf2e7d67ed72db9c9e61073deb505ace891beafbf8f23e7c8c6a02c7352d5",
+      "errors/repeat-packaged-parts.json": "7282906de3332eaae27dd30c5b93b9951208a709cf7133074baa1e029eb3812a"
+    }
+  }
+}

@@ -237,3 +237,23 @@ Load, medians of three interleaved runs, Docker worker, one host ([receipt](form
 | PDF, 30 pages with ruled tables | Partial (vector graphics) | 2.82 s, protection 6.51 s, 160 MB |
 
 Installed size 323.8 MiB (1.3.0: 323.6 MiB); no new runtime dependency.
+
+## 9. Document-wide name consistency (ROADMAP 7)
+
+The [frozen development plan](ml/7/plan.json) compared `surface`, `parts`, and `inflect` with 1.4.0 (`off`) using both packaged models and rules alone. The [development reports](ml/7/dev-7/kaggle-receipt.json) contain six corpus parts for rules alone and four for the packaged system. Model exposure excludes FactRuEval and BTC from the packaged comparison. TAB and FactRuEval supply documents, scored as whole text samples. The other corpora supply sentences or posts. None of these evaluations exercises the segmentation of installed file workflows, such as tables, slides, and notes. Development results are selection evidence under `QR-03`. [Pinned Kaggle output hashes](ml/7/verified-kaggle-outputs.json) accompany the receipts.
+
+| Development part and detector | Mode | Overlap precision | Overlap recall | Overlap F1 | Exact F1 | Fully protected |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| FactRuEval, rules alone, `PERSON` (359 gold) | `off` | 98.85% | 24.79% | 39.64% | 35.87% | 24.79% |
+| Same | `parts` | 93.22% | 31.48% | 47.06% | 43.19% | 31.20% |
+| Same | `inflect` | 89.23% | 32.87% | 48.04% | 43.35% | 32.03% |
+| English EWT, packaged, `PERSON` (343 gold) | `off` | 90.00% | 5.25% | 9.92% | 8.26% | 4.66% |
+| Same | `parts` or `inflect` | 75.00% | 5.25% | 9.81% | 8.72% | 4.96% |
+| TAB, packaged, `PERSON` (1,212 gold) | `off` | 91.13% | 9.32% | 16.92% | 5.84% | 3.96% |
+| Same | `parts` or `inflect` | 92.68% | 12.29% | 21.71% | 5.67% | 4.04% |
+
+`parts` and `inflect` exceed the predeclared 2-point precision-loss limit. `surface` offers no fully protected gain on any part, and adds two false `ORGANIZATION` findings on KazNERD. The [development error analysis](ml/7/errors-7/kaggle-receipt.json) finds 24 same-category overlaps and 7 other-category overlaps among the added FactRuEval `PERSON` findings for `parts`. The original anchor's last word accounts for 22 of the 24 correct overlaps. The first word accounts for all 7 errors. On English EWT, just one of five additions overlaps a `PERSON`, and two of the errors already use the last word. These counts classify findings whose primary evidence is a repeat, separately from precision and exact-boundary accounting in the full report.
+
+The [AppContainer load receipt](ml/7/load-off-inflect.json) records three interleaved rounds with four synthetic fixtures. `inflect` takes 0.976× the baseline analysis time on ordinary CSV, 1.023× on one prose document, 1.029× on two concurrent prose documents, and **1.107×** on CSV with Kazakh names, above the 1.10× limit. The largest increase in sampled RSS is 9 MB. All 24 runs completed with byte-equal restoration. The original runner did not record HEAD or dirty status per invocation, so these are screening measurements.
+
+The additional [corpus search](../../evaluation/datasets.json) found no admission meeting the intended scope. E-NER has manual filing annotations under a noncommercial licence. BUSTER Gold has permissively licensed filing text with transaction-role labels rather than exhaustive names. FIRE and RURED have unresolved rights for parts of their original news text. MASC's NER layer originated with automated tags. The UK Government subset of re3d labels titles and indirect references alongside names. The formal identifiers in SPIA come from generated documents. No new corpus or model entered the experiment.

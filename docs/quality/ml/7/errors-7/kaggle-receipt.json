@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-errors-7",
+  "status": "privacyguard-errors-7 has status \"kernelworkerstatus.complete\"",
+  "job": "errors-7",
+  "source": {
+    "commit": "508768c057853eecbf96194bee7b9dce8d2e4bb2",
+    "src_modified": false,
+    "source_tree_sha256": "df85cea0f39f636edc6422c9cbf30a3d6e82158aecc3f6a7988c58ea6bcd3f77"
+  },
+  "source_archive_sha256": "1d907ad50e6bd670cc8a6e7839af3320caf1dbc441df9b2246249c738e30ce52",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 410
+}

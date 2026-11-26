@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-dev-7",
+  "status": "privacyguard-dev-7 has status \"kernelworkerstatus.complete\"",
+  "job": "dev-7",
+  "source": {
+    "commit": "ff8e0bcd83bdce4e6ed1aa0b9632f2544a4dd091",
+    "src_modified": false,
+    "source_tree_sha256": "1bf0c191945ae6eb7521f19b554a12f4579ce2bbe39ed4f55117b591e023ffaa"
+  },
+  "source_archive_sha256": "fca87afdec97dd5b8128b63bf53c1dbbda771e783045ec2ee4473c03f19680e8",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 638
+}

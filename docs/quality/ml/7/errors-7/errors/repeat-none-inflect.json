@@ -1,0 +1,120 @@
+{
+ "purpose": "Development error analysis of the document consistency pass (QR-13); aggregate counts only.",
+ "ner": "none",
+ "sha256": null,
+ "mode": "inflect",
+ "git": {
+  "commit": "508768c057853eecbf96194bee7b9dce8d2e4bb2",
+  "src_modified": false,
+  "source_tree_sha256": "df85cea0f39f636edc6422c9cbf30a3d6e82158aecc3f6a7988c58ea6bcd3f77"
+ },
+ "groups": {
+  "dataset:kaznerd-valid/development": {
+   "PERSON": {
+    "correct": 1,
+    "correct|anchor_from:prose": 1,
+    "correct|anchor_words:2": 1,
+    "correct|length:5-6": 1,
+    "correct|matched:part": 1,
+    "correct|position:first": 1,
+    "correct|sentence_start:False": 1
+   }
+  },
+  "dataset:tab-echr-dev/development": {
+   "PERSON": {
+    "correct": 40,
+    "correct|anchor_from:prose": 41,
+    "correct|anchor_words:1": 1,
+    "correct|anchor_words:2": 33,
+    "correct|anchor_words:3": 7,
+    "correct|length:3-4": 7,
+    "correct|length:5-6": 15,
+    "correct|length:7+": 19,
+    "correct|matched:part": 40,
+    "correct|position:first": 7,
+    "correct|position:last": 33,
+    "correct|position:only": 1,
+    "correct|sentence_start:False": 29,
+    "correct|sentence_start:True": 11,
+    "other_MISC": 1,
+    "other_MISC|anchor_from:prose": 1,
+    "other_MISC|anchor_words:2": 1,
+    "other_MISC|length:7+": 1,
+    "other_MISC|matched:part": 1,
+    "other_MISC|position:last": 1,
+    "other_MISC|sentence_start:True": 1
+   }
+  },
+  "dataset:factrueval-2016/development": {
+   "PERSON": {
+    "correct": 30,
+    "correct|anchor_from:prose": 24,
+    "correct|anchor_words:2": 15,
+    "correct|anchor_words:3": 9,
+    "correct|length:5-6": 4,
+    "correct|length:7+": 20,
+    "correct|matched:part": 24,
+    "correct|matched:stem": 6,
+    "correct|position:first": 2,
+    "correct|position:last": 22,
+    "correct|sentence_start:False": 28,
+    "correct|sentence_start:True": 2,
+    "other_LocOrg": 11,
+    "other_LocOrg|anchor_from:prose": 6,
+    "other_LocOrg|anchor_words:3": 6,
+    "other_LocOrg|length:5-6": 2,
+    "other_LocOrg|length:7+": 4,
+    "other_LocOrg|matched:part": 6,
+    "other_LocOrg|matched:stem": 5,
+    "other_LocOrg|position:first": 6,
+    "other_LocOrg|sentence_start:False": 9,
+    "other_LocOrg|sentence_start:True": 2,
+    "other_Location": 2,
+    "other_Location|anchor_from:prose": 1,
+    "other_Location|anchor_words:3": 1,
+    "other_Location|length:5-6": 1,
+    "other_Location|matched:part": 1,
+    "other_Location|matched:stem": 1,
+    "other_Location|position:first": 1,
+    "other_Location|sentence_start:False": 2
+   },
+   "ORGANIZATION": {
+    "correct": 2,
+    "correct|anchor_from:prose": 1,
+    "correct|anchor_words:1": 1,
+    "correct|length:7+": 1,
+    "correct|matched:part": 1,
+    "correct|matched:stem": 1,
+    "correct|position:only": 1,
+    "correct|sentence_start:False": 2
+   }
+  },
+  "dataset:uner-en-ewt-dev/development": {
+   "PERSON": {
+    "correct": 1,
+    "correct|anchor_from:prose": 1,
+    "correct|anchor_words:1": 1,
+    "correct|length:7+": 1,
+    "correct|matched:part": 1,
+    "correct|position:only": 1,
+    "correct|sentence_start:False": 1,
+    "other_LOC": 1,
+    "other_LOC|anchor_from:prose": 1,
+    "other_LOC|anchor_words:2": 1,
+    "other_LOC|length:5-6": 1,
+    "other_LOC|matched:part": 1,
+    "other_LOC|position:first": 1,
+    "other_LOC|sentence_start:True": 1,
+    "other_ORG": 3,
+    "other_ORG|anchor_from:prose": 3,
+    "other_ORG|anchor_words:1": 1,
+    "other_ORG|anchor_words:2": 2,
+    "other_ORG|length:7+": 3,
+    "other_ORG|matched:part": 3,
+    "other_ORG|position:last": 2,
+    "other_ORG|position:only": 1,
+    "other_ORG|sentence_start:False": 3
+   }
+  }
+ }
+}
