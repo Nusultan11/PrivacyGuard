@@ -244,9 +244,15 @@ def main() -> int:
     parser.add_argument("--threads", type=int, default=None, help="candidate intra-op threads")
     parser.add_argument("--sync", action="store_true", help="candidate without background prefetch")
     parser.add_argument("--threshold", type=float, default=None, help="candidate confidence threshold")
+    parser.add_argument("--repeat", default=None, help="document consistency mode (PR-12); default: the shipped mode")
     args = parser.parse_args()
 
-    from privacyguard import detection, detection_ner
+    from privacyguard import detection, detection_document, detection_ner
+
+    if args.repeat is not None:
+        if args.repeat not in detection_document.MODES:
+            parser.error("unknown --repeat mode")
+        detection_document.REPEAT_MODE = args.repeat
     from privacyguard.app.launch import find_sandbox
     from privacyguard.protection import Workspace
 
@@ -277,7 +283,8 @@ def main() -> int:
         model.prefetch = prefetch
     ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
            "candidate": args.candidate is not None,
-           "threshold": args.threshold, "model_load_seconds": load_seconds}
+           "threshold": args.threshold, "model_load_seconds": load_seconds,
+           "repeat": detection_document.REPEAT_MODE}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)
 
