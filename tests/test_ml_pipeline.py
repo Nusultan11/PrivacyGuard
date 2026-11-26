@@ -606,3 +606,18 @@ def test_document_admission_requires_pinned_public_rights_and_training_scope():
         real_data.check_document_entry({**item, "url": "file:///local"})
     with pytest.raises(SystemExit, match="incomplete document admission"):
         real_data.check_document_entry({**item, "role": "training", "deployable_training": True})
+
+
+def test_paired_document_cohort_commitment_covers_original_positions():
+    class EmptyDetector:
+        def detect(self, segment, *, language):
+            return ()
+
+    item = _document_item()
+    records = (_document_release(_document()) +
+               _document_release(_document(document_id="fixture-2", segments=["Other example"])))
+    reports = [real_data.evaluate(item, records, EmptyDetector(), set(), per_sample=True,
+                                  blocked={(item["id"], "held_out", excluded)})
+               for excluded in ("fixture-1", "fixture-2")]
+    assert reports[0]["per_sample"] == reports[1]["per_sample"]
+    assert reports[0]["scored_positions_sha256"] != reports[1]["scored_positions_sha256"]

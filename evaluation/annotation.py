@@ -64,7 +64,9 @@ def decode(data):
 
     try:
         return json.loads(data.decode("utf-8"), object_pairs_hook=unique)
-    except (UnicodeError, json.JSONDecodeError, RecursionError):
+    except AnnotationError:
+        raise
+    except (ValueError, RecursionError):
         raise AnnotationError("INVALID_JSON") from None
 
 

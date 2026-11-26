@@ -374,12 +374,16 @@ def partition(item: dict, samples: list) -> list[str]:
     return result
 
 
-def dataset_samples(item: dict, data: bytes, part: str | None = None, limit: int | None = None) -> list:
+def dataset_samples(item: dict, data: bytes, part: str | None = None, limit: int | None = None,
+                    *, with_positions: bool = False) -> list:
     """Parsed (text, spans) of one registered dataset, optionally only one part of it and at
     most `limit` samples chosen by `budgeted`."""
     samples = registered_samples(item, data)
-    chosen = [sample for sample, role in zip(samples, partition(item, samples)) if part is None or role == part]
-    return chosen if limit is None else budgeted(chosen, limit, key=lambda sample: next(iter(sample)))
+    chosen = [(position, sample) for position, (sample, role) in enumerate(zip(samples, partition(item, samples)))
+              if part is None or role == part]
+    if limit is not None:
+        chosen = budgeted(chosen, limit, key=lambda entry: next(iter(entry[1])))
+    return chosen if with_positions else [sample for _, sample in chosen]
 
 
 def registered_samples(item, data):
@@ -600,12 +604,13 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     # gold fully hidden. Counts only, for paired comparisons of systems on the same samples.
     rows: dict[str, list] = {target: [] for target in targets}
     started = time.perf_counter()
-    chosen = dataset_samples(item, data, part)
-    eligible = [sample for sample in chosen if not isinstance(sample, annotation.Document) or
+    chosen = dataset_samples(item, data, part, with_positions=True)
+    eligible = [(position, sample) for position, sample in chosen if not isinstance(sample, annotation.Document) or
                 (item["id"], part or item["role"], sample.document_id) not in blocked]
+    excluded_documents = len(chosen) - len(eligible)
     if limit is not None:
-        eligible = budgeted(eligible, limit, key=lambda sample: next(iter(sample)))
-    for index, sample in enumerate(eligible):
+        eligible = budgeted(eligible, limit, key=lambda entry: next(iter(entry[1])))
+    for index, sample in eligible:
         text, spans = sample
         if spans is None:
             skipped += 1
@@ -687,9 +692,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
         "excluded_duplicate_of_learning_data": duplicates,
-        "excluded_document_leakage": len(chosen) - sum(
-            not isinstance(sample, annotation.Document) or
-            (item["id"], part or item["role"], sample.document_id) not in blocked for sample in chosen),
+        "excluded_document_leakage": excluded_documents,
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
         **({"per_sample": rows, "scored_positions_sha256": scored.hexdigest(),
