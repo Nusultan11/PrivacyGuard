@@ -1,7 +1,8 @@
-"""Local statistical recognizer for personal names in Kazakh text (QR-07, D-12).
+"""Local statistical recognizers for personal and organization names in Kazakh text (QR-07, D-12).
 
-The model is a small spaCy pipeline trained only on admitted real, human-annotated
-training splits (evaluation/train_ner.py). Presidio runs it: `SpacyNlpEngine` turns the
+Two small spaCy pipelines, each trained only on admitted real, human-annotated training
+splits (evaluation/train_ner.py), serve disjoint categories: the name model PERSON and the
+organization model ORGANIZATION (docs/quality/ml/6). Presidio runs it: `SpacyNlpEngine` turns the
 text into `NlpArtifacts` and `SpacyRecognizer` maps the model entities to Presidio
 results. The model is part of the package, is verified by SHA-256 before it is loaded,
 and is never downloaded: a missing or altered model stops detection (SR-12).
@@ -27,6 +28,11 @@ MODEL_SHA256 = "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07
 # The model also predicts ORGANIZATION and LOCATION (contrast classes). Only PERSON met QR-07 on
 # every admitted test set; the organization part lowered KazNERD precision by 5.9 points and is ignored.
 MODEL_LABELS = {"PERSON": "PERSON"}
+# Organization model (spacy-k50, evaluation/models.json): its ORGANIZATION output met QR-07 on every
+# admitted test part; its PERSON output lost 1.01 points of F1 on KazNERD test and is ignored.
+ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
+ORG_MODEL_SHA256 = "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.
@@ -153,16 +159,17 @@ class NerModel:
             return artifacts
 
 
-_PACKAGED: NerModel | None = None
+_PACKAGED: tuple["NerModel", ...] | None = None
 _PACKAGED_LOCK = threading.Lock()
 
 
-def packaged_model() -> NerModel:
-    """The model shipped with PrivacyGuard, verified and loaded once per process."""
+def packaged_model() -> tuple["NerModel", ...]:
+    """The models shipped with PrivacyGuard (names, organizations), verified and loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
-            _PACKAGED = NerModel(MODEL_DIR, MODEL_SHA256)
+            _PACKAGED = (NerModel(MODEL_DIR, MODEL_SHA256),
+                         NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS))
         return _PACKAGED
 
 

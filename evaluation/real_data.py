@@ -30,7 +30,8 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, NerModel, model_digest,
+    KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, ORG_MODEL_LABELS, ORG_MODEL_SHA256, NerModel,
+    model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
@@ -414,17 +415,21 @@ def normalized(text: str) -> str:
     return " ".join(_words(unicodedata.normalize("NFKC", text)))
 
 
-def learning_texts(registry: dict, cache, storage=None, model_sha256: str | None = None) -> set[str]:
+def _contaminated(item: dict, digests) -> bool:
+    return any(digest in item.get("contaminated_for", ()) for digest in digests)
+
+
+def learning_texts(registry: dict, cache, storage=None, digests=()) -> set[str]:
     """Normalized samples the evaluated model may have seen (lines of long texts, as trained).
 
     These are all training and development parts, and the test parts whose register entry
-    lists the model digest in `contaminated_for` (the model was trained before the split).
+    lists one of the detector's model digests in `contaminated_for` (trained before the split).
     Short sentences escape the 8-word shingle check; a test sample equal to one of these is
     excluded and counted, so a model is never scored on text it was trained or selected on.
     """
     texts = set()
     for item in registry["datasets"]:
-        contaminated = model_sha256 is not None and model_sha256 in item.get("contaminated_for", ())
+        contaminated = _contaminated(item, digests)
         learning = [part for part in parts(item) if part in LEARNING_ROLES]
         if not contaminated and not learning:
             continue
@@ -436,6 +441,20 @@ def learning_texts(registry: dict, cache, storage=None, model_sha256: str | None
         for part in wanted:
             for text, _ in dataset_samples(item, data, part):
                 texts.update(normalized(line) for line in text.split("\n") if line.strip())
+    return texts
+
+
+def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str, set[str]]:
+    """Normalized test-part texts that reference models were trained on (register entries that list
+    them in `contaminated_for`), per entry. Excluded from every other part, so that a candidate and
+    a reference are scored on the same samples (paired comparison, QR-05)."""
+    texts: dict[str, set[str]] = {}
+    for item in registry["datasets"]:
+        if _contaminated(item, digests):
+            data = fetch(item, cache, storage=storage)
+            texts[item["id"]] = {normalized(line) for part in test_parts(item)
+                                 for text, _ in dataset_samples(item, data, part if item.get("split") else None)
+                                 for line in text.split("\n") if line.strip()}
     return texts
 
 
@@ -585,6 +604,8 @@ def main() -> int:
                         help="transformer candidate: minimum entity confidence (fixed on development data)")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
+    parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
+                        help="test: also exclude texts these reference models were trained on (paired systems)")
     parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
                         help="scaling step of the candidate (QR-03): its development and test budgets follow")
     args = parser.parse_args()
@@ -594,7 +615,9 @@ def main() -> int:
     registry = load_registry()
     registry["sample_budget"] = scaled_budget(registry, args.training_budget)
     if args.ner == "packaged":
-        detector, ner = Detector(), {"model": "packaged", "sha256": MODEL_SHA256, "scope": MODEL_SCOPE}
+        detector = Detector()
+        ner = {"model": "packaged", "sha256": detector.ner_model_sha256, "scope": MODEL_SCOPE,
+               "models": {MODEL_SHA256: MODEL_LABELS, ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
     elif args.ner == "none":
         detector, ner = Detector(ner_model=None), {"model": "none"}
     else:
@@ -611,10 +634,12 @@ def main() -> int:
         detector = Detector(ner_model=model)
         ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": args.ner_threshold}
-    model_sha256 = ner.get("sha256")
+    digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
     shingles = repository_shingles()
-    learned = (frozenset(learning_texts(registry, cache_dir, storage, model_sha256)) if args.split == "test"
+    learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split == "test"
                else frozenset())
+    references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
+                  if args.split == "test" and args.exclude_seen_by else {})
     selected, skipped_contaminated = [], []
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
@@ -630,13 +655,14 @@ def main() -> int:
                       role_budget(registry, args.split))
     results = []
     for item, part, data, size in selected:
-        if model_sha256 is not None and model_sha256 in item.get("contaminated_for", ()):
+        if _contaminated(item, digests):
             skipped_contaminated.append(f"{item['id']}/{part}")
             continue
+        paired = learned.union(*(texts for name, texts in references.items() if name != item["id"]))
         limit = limits[f"{item['id']}/{part}"]
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
-                          learned, limit, per_sample=args.per_sample)
+                          frozenset(paired), limit, per_sample=args.per_sample)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
@@ -645,6 +671,7 @@ def main() -> int:
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
         "split": args.split, "ner": ner, "sample_budget": registry["sample_budget"],
+        "excluded_seen_by": list(args.exclude_seen_by or ()),
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",

@@ -353,15 +353,23 @@ def _extends_compact_email(item: Evidence, compact: list[tuple[int, int]]) -> bo
 class Detector:
     """Run an immutable set of local rules; a failed scan returns no partial result."""
 
-    def __init__(self, *, extra_rules: tuple[Rule, ...] = (), ner_model: NerModel | None | object = PACKAGED) -> None:
-        """`ner_model=None` runs the rules alone; it exists for measurements and rule tests."""
+    def __init__(self, *, extra_rules: tuple[Rule, ...] = (),
+                 ner_model: NerModel | tuple[NerModel, ...] | None | object = PACKAGED) -> None:
+        """`ner_model` is one model or a tuple of models with disjoint categories, each serving the
+        recognizers of its categories; `None` runs the rules alone (measurements and rule tests)."""
         try:
             if type(extra_rules) is not tuple:
                 raise ValueError
-            model = packaged_model() if ner_model is PACKAGED else ner_model
-            if model is not None and not isinstance(model, NerModel):
+            chosen = packaged_model() if ner_model is PACKAGED else ner_model
+            models = () if chosen is None else chosen if type(chosen) is tuple else (chosen,)
+            if not all(isinstance(model, NerModel) for model in models):
                 raise ValueError
-            ner_rules = tuple(rule for rule in NER_RULES if model is not None and rule.entity_type in model.entities)
+            owner = {}
+            for model in models:
+                if not model.entities or owner.keys() & model.entities:
+                    raise ValueError
+                owner.update(dict.fromkeys(model.entities, model))
+            ner_rules = tuple(rule for rule in NER_RULES if rule.entity_type in owner)
             languages = list(LANGUAGES)
             self._nlp = NoOpNlpEngine(
                 models=[{"lang_code": lang, "model_name": ""} for lang in languages]
@@ -373,8 +381,8 @@ class Detector:
             rules = builtins + PRESIDIO_RULES + ner_rules + extra_rules
             self._builtin_ids = frozenset(rule.rule_id for rule in builtins + PRESIDIO_RULES)
             self._ner_ids = frozenset(rule.rule_id for rule in ner_rules)
-            self.ner_model_sha256 = model.sha256 if model is not None else None
-            self._model = model
+            self.ner_model_sha256 = "+".join(model.sha256 for model in models) or None
+            self._models = models
             for rule in rules:
                 if rule.rule_id in rule_ids:
                     raise ValueError
@@ -385,7 +393,7 @@ class Detector:
                     continue
                 if rule in ner_rules:
                     for language in rule.languages:
-                        registry.add_recognizer(NerRecognizer(rule, language, model))
+                        registry.add_recognizer(NerRecognizer(rule, language, owner[rule.entity_type]))
                     continue
                 pattern = _compile_rule(rule)
                 for language in rule.languages:
@@ -445,12 +453,13 @@ class Detector:
 
     def prefetch(self, segments) -> None:
         """Prepare model artifacts for the next segments of a document in one batch (optional)."""
-        if self._model is not None:
-            self._model.prefetch([segment.text for segment in segments if isinstance(segment, Segment)])
+        texts = [segment.text for segment in segments if isinstance(segment, Segment)]
+        for model in self._models:
+            model.prefetch(texts)
 
     def release(self) -> None:
-        if self._model is not None:
-            self._model.release()
+        for model in self._models:
+            model.release()
 
     def detect(
         self, segment: Segment, *, language: str = "mixed",

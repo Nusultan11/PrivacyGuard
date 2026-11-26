@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-test-6b",
+  "status": "privacyguard-test-6b has status \"kernelworkerstatus.error\"",
+  "job": "test-6b",
+  "source": {
+    "commit": "774e51e9342797523bce5c84e02933e28cb2f5e8",
+    "src_modified": false,
+    "source_tree_sha256": "dea2dffcb8dd7daa25d8e2b20c8b5d064eb4d6eee0e036e8db001d9f18d88d49"
+  },
+  "source_archive_sha256": "23050a55cf94f6285c2d198f51c2d125d84686602d6c1320d92196b220904ab0",
+  "gpu": false,
+  "sources": [
+    "package-k50"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 325
+}

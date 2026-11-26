@@ -1,0 +1,456 @@
+{
+  "generated": "2026-11-26T06:28:45Z",
+  "privacyguard": "1.2.1",
+  "policy": "detection.v6",
+  "rule_inventory_sha256": "13f389f6790cc61415a7072c9e6570d5a3ef7cca4225d87959622857fd7c9c84",
+  "git": {
+    "commit": "774e51e9342797523bce5c84e02933e28cb2f5e8",
+    "src_modified": false,
+    "source_tree_sha256": "dea2dffcb8dd7daa25d8e2b20c8b5d064eb4d6eee0e036e8db001d9f18d88d49"
+  },
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "split": "test",
+  "ner": {
+    "model": "packaged",
+    "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+    "scope": "kazakh"
+  },
+  "sample_budget": {
+    "training": {
+      "kk": 50000,
+      "ru": 10000,
+      "en": 10000
+    },
+    "development": 15000,
+    "test": 15000,
+    "max_total": 100000
+  },
+  "method": {
+    "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
+    "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
+    "sample_budget": "at most 15000 samples per run, equal quotas per language, then per part, chosen by SHA-256 of the normalized text",
+    "leakage_control": "samples sharing any 8-word shingle with repository text are excluded; test samples whose normalized text equals a training or development sample are excluded",
+    "training": "statistical recognizer trained only on registered training splits (evaluation/train_ner.py); rules and model were not changed while test numbers were produced"
+  },
+  "results": [
+    {
+      "dataset": "tab-echr-test",
+      "language": "en",
+      "role": "held_out",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "language_mode": "mixed",
+      "part": "held_out",
+      "samples": 127,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 647638,
+      "seconds": 3.56,
+      "characters_per_second": 181891,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 1995,
+          "predicted": 19,
+          "exact": {
+            "precision": 0.5789,
+            "recall": 0.0055,
+            "f1": 0.0109
+          },
+          "overlap": {
+            "precision": 0.8947,
+            "recall": 0.0085,
+            "f1": 0.0169
+          },
+          "protected_fully": 0.006,
+          "misses": {
+            "missed": 1976,
+            "partial": 7
+          },
+          "false_positives_by_rule_family": {
+            "prose": 2
+          }
+        },
+        "PERSON": {
+          "gold": 1018,
+          "predicted": 102,
+          "exact": {
+            "precision": 0.4118,
+            "recall": 0.0413,
+            "f1": 0.075
+          },
+          "overlap": {
+            "precision": 0.9608,
+            "recall": 0.0963,
+            "f1": 0.175
+          },
+          "protected_fully": 0.0472,
+          "misses": {
+            "missed": 918,
+            "partial": 52,
+            "other_category": 2
+          },
+          "false_positives_by_rule_family": {
+            "prose": 4
+          }
+        }
+      },
+      "part_samples": 127,
+      "budget_samples": 127
+    },
+    {
+      "dataset": "uner-en-ewt-test",
+      "language": "en",
+      "role": "held_out",
+      "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
+      "language_mode": "mixed",
+      "part": "held_out",
+      "samples": 1943,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 134,
+      "samples_with_kazakh_letter": 0,
+      "characters": 121847,
+      "seconds": 0.8,
+      "characters_per_second": 151493,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 321,
+          "predicted": 18,
+          "exact": {
+            "precision": 0.5556,
+            "recall": 0.0312,
+            "f1": 0.059
+          },
+          "overlap": {
+            "precision": 0.9444,
+            "recall": 0.053,
+            "f1": 0.1003
+          },
+          "protected_fully": 0.0436,
+          "misses": {
+            "missed": 303,
+            "partial": 4
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          }
+        },
+        "PERSON": {
+          "gold": 423,
+          "predicted": 30,
+          "exact": {
+            "precision": 0.7667,
+            "recall": 0.0544,
+            "f1": 0.1015
+          },
+          "overlap": {
+            "precision": 0.8667,
+            "recall": 0.0615,
+            "f1": 0.1148
+          },
+          "protected_fully": 0.0567,
+          "misses": {
+            "missed": 395,
+            "other_category": 1,
+            "partial": 4
+          },
+          "false_positives_by_rule_family": {
+            "prose": 4
+          }
+        }
+      },
+      "part_samples": 2077,
+      "budget_samples": 2077
+    },
+    {
+      "dataset": "uner-ru-pud-test",
+      "language": "ru",
+      "role": "held_out",
+      "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
+      "language_mode": "mixed",
+      "part": "held_out",
+      "samples": 1000,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 116519,
+      "seconds": 0.68,
+      "characters_per_second": 170725,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 276,
+          "predicted": 2,
+          "exact": {
+            "precision": 0.5,
+            "recall": 0.0036,
+            "f1": 0.0072
+          },
+          "overlap": {
+            "precision": 0.5,
+            "recall": 0.0036,
+            "f1": 0.0072
+          },
+          "protected_fully": 0.0036,
+          "misses": {
+            "missed": 275
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          }
+        },
+        "PERSON": {
+          "gold": 414,
+          "predicted": 1,
+          "exact": {
+            "precision": 1.0,
+            "recall": 0.0024,
+            "f1": 0.0048
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0024,
+            "f1": 0.0048
+          },
+          "protected_fully": 0.0024,
+          "misses": {
+            "missed": 413
+          },
+          "false_positives_by_rule_family": {}
+        }
+      },
+      "part_samples": 1000,
+      "budget_samples": 1000
+    },
+    {
+      "dataset": "kaznerd-test",
+      "language": "kk",
+      "role": "reported_before",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "language_mode": "mixed",
+      "part": "reported_before",
+      "samples": 4398,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 141,
+      "samples_with_kazakh_letter": 4380,
+      "characters": 323159,
+      "seconds": 16.73,
+      "characters_per_second": 19317,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 289,
+          "predicted": 23,
+          "exact": {
+            "precision": 0.5217,
+            "recall": 0.0415,
+            "f1": 0.0769
+          },
+          "overlap": {
+            "precision": 0.8696,
+            "recall": 0.0692,
+            "f1": 0.1282
+          },
+          "protected_fully": 0.0727,
+          "misses": {
+            "missed": 268,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {
+            "prose": 3
+          }
+        },
+        "PERSON": {
+          "gold": 443,
+          "predicted": 425,
+          "exact": {
+            "precision": 0.9435,
+            "recall": 0.9052,
+            "f1": 0.924
+          },
+          "overlap": {
+            "precision": 0.9671,
+            "recall": 0.9278,
+            "f1": 0.947
+          },
+          "protected_fully": 0.921,
+          "misses": {
+            "missed": 32,
+            "partial": 3
+          },
+          "false_positives_by_rule_family": {
+            "ner": 14
+          }
+        }
+      },
+      "part_samples": 11307,
+      "budget_samples": 4539
+    },
+    {
+      "dataset": "wnut17-test",
+      "language": "en",
+      "role": "held_out",
+      "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
+      "language_mode": "mixed",
+      "part": "held_out",
+      "samples": 1283,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 4,
+      "samples_with_kazakh_letter": 0,
+      "characters": 126928,
+      "seconds": 0.88,
+      "characters_per_second": 143552,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 231,
+          "predicted": 5,
+          "exact": {
+            "precision": 0.4,
+            "recall": 0.0087,
+            "f1": 0.0169
+          },
+          "overlap": {
+            "precision": 0.4,
+            "recall": 0.0087,
+            "f1": 0.0169
+          },
+          "protected_fully": 0.013,
+          "misses": {
+            "missed": 228,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {
+            "prose": 3
+          }
+        },
+        "PERSON": {
+          "gold": 429,
+          "predicted": 10,
+          "exact": {
+            "precision": 1.0,
+            "recall": 0.0233,
+            "f1": 0.0456
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0233,
+            "f1": 0.0456
+          },
+          "protected_fully": 0.0233,
+          "misses": {
+            "missed": 419
+          },
+          "false_positives_by_rule_family": {}
+        }
+      },
+      "part_samples": 1287,
+      "budget_samples": 1287
+    }
+  ],
+  "skipped_contaminated_for_this_model": [
+    "kaznerd-train/held_out",
+    "factrueval-2016/held_out",
+    "btc-twitter/held_out"
+  ],
+  "not_evaluated": [
+    "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",
+    "PHONE_NUMBER, EMAIL_ADDRESS in real documents: no licensed real annotated corpus with enough mentions was found.",
+    "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
+    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The only candidate found, CUAD (theatticusproject/cuad, English contracts, CC BY 4.0 per its card), labels clause types, not the amounts and terms a person marks confidential; not admitted while no clause-classification task is justified (docs/ARCHITECTURE.md section 9).",
+    "Images and scans (OCR): no admitted real Kazakh or Russian scanned documents with annotation of personal data; recognition after OCR is not measurable.",
+    "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but annotation must be made by people (QR-02). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs a public licensed text annotated by people, provided by the maintainer."
+  ],
+  "excluded": [
+    {
+      "id": "hivetrace/pii-bench",
+      "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."
+    },
+    {
+      "id": "alrosait/pii-synthetic-ru",
+      "reason": "Synthetic by construction."
+    },
+    {
+      "id": "A10Networks/RedactionBench",
+      "reason": "The part used in stage 13 is synthetic."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_benchmark",
+      "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."
+    },
+    {
+      "id": "TonicAI/Privacy-Bench",
+      "reason": "Persona documents are generated; excluded from evidence."
+    },
+    {
+      "id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv",
+      "reason": "Written by the project authors (template text); kept as regression fixtures only."
+    },
+    {
+      "id": "nerel-ds/NEREL",
+      "reason": "Real Russian news, but the repository publishes no licence (GitHub licence field empty, checked 2026-11-25); not used until the licence is confirmed. Rechecked 2026-11-26: the repository still has no licence, and the paper (arXiv 2108.13112) says only that the collection is freely available; the Wikinews texts are CC BY 2.5, but no terms are given for the annotation."
+    },
+    {
+      "id": "dialogue-evaluation/RuNNE",
+      "reason": "Russian nested NER shared task built on NEREL; the repository publishes no licence (checked 2026-11-25)."
+    },
+    {
+      "id": "TryDotAtwo/russian-legal-ner",
+      "reason": "Russian court decisions with span annotation, but a third-party mirror with licence 'other' that names neither the original authors nor their terms (checked 2026-11-25); provenance and redistribution rights unconfirmed."
+    },
+    {
+      "id": "MultiCoNER/multiconer_v2",
+      "reason": "CC BY 4.0, but covers neither Kazakh nor Russian and targets fine-grained complex entities; adds nothing to the PERSON and ORGANIZATION gaps measured in kk and ru."
+    },
+    {
+      "id": "SlavicNLP/SlavicNER",
+      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets."
+    },
+    {
+      "id": "iluvvatar/NEREL",
+      "reason": "Hugging Face mirror of NEREL; no licence in the card (checked 2026-11-25), like the original repository."
+    },
+    {
+      "id": "bond005/NEREL_instruct, bond005/NEREL_bench",
+      "reason": "Declared MIT by a third party, not by the NEREL authors, and converted to instructions with Qwen2.5-32B-Instruct (semi-synthetic per its card; QR-02); checked 2026-11-25."
+    },
+    {
+      "id": "dialogue-evaluation/RuREBus",
+      "reason": "Russian regional reports with manual annotation, but no licence in the repository (checked 2026-11-25) and its eight entity classes are economic concepts, not persons or organizations."
+    },
+    {
+      "id": "social-machines/TweebankNLP (Tweebank-NER v1.0)",
+      "reason": "English tweets with manual PER/ORG/LOC/MISC annotation; the code is Apache-2.0 but the text comes from Tweebank v2, licensed CC BY-NC-SA 4.0 (non-commercial: excludes training; checked 2026-11-25)."
+    },
+    {
+      "id": "tner/tweetner7",
+      "reason": "English tweets 2019-2021 with crowd annotation; licence 'other' with no terms in the card (checked 2026-11-25)."
+    },
+    {
+      "id": "bltlab/open-ner-core-types (OpenNER 1.0)",
+      "reason": "Repackages existing corpora; its Kazakh, Russian and English parts are KazNERD, UNER EWT, Tweebank-NER and WNUT-17, already registered or excluded under their original licences; no Russian corpus (checked 2026-11-25)."
+    },
+    {
+      "id": "Universal NER v2 (LREC 2026, arXiv 2604.12744)",
+      "reason": "Adds eleven datasets in other languages; no new Russian, Kazakh or English web-text part (checked 2026-11-25)."
+    },
+    {
+      "id": "farabi-lab/KZ-PSF-2-5-3-Dataset-final-gold",
+      "reason": "Kazakh information-extraction set; gated, card and data not readable without an access request (checked 2026-11-25); provenance and annotation method cannot be verified."
+    },
+    {
+      "id": "nerel-ds/NEREL-BIO",
+      "reason": "Russian biomedical abstracts with nested entities; the repository has no licence (checked 2026-11-26)."
+    },
+    {
+      "id": "MultiCoNER v1 (registry.opendata.aws/multiconer, arXiv 2208.14536)",
+      "reason": "Has a Russian part (CC BY 4.0), but its authors built it with heuristic sentence sampling, template slotting, machine translation and automatic labeling from Wikipedia links (QR-02); checked 2026-11-26."
+    },
+    {
+      "id": "amir-zeldes/gum (GUM)",
+      "reason": "English multi-genre corpus with human entity annotation (annotations CC BY 4.0), but it marks every referring expression (pronouns and common nouns, nested), not named PERSON and ORGANIZATION mentions; most genres are CC BY-NC-SA or CC BY-SA text (letters, essays, fiction, wikiHow, podcasts, reddit), so only the academic, court and Wikinews parts could train, and the English training quota is already filled from admitted sets (checked 2026-11-26)."
+    }
+  ]
+}

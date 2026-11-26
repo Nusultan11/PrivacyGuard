@@ -16,7 +16,9 @@ import spacy.cli
 from privacyguard import detection_ner
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionError, Detector
-from privacyguard.detection_ner import MODEL_DIR, MODEL_SHA256, NerModel, NerModelError, model_digest
+from privacyguard.detection_ner import (
+    MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_SHA256, NerModel, NerModelError, model_digest,
+)
 from privacyguard.document_ir import DocumentFormat, decode_ir
 from privacyguard.ingestion import analyze_document, apply_review
 from privacyguard.messages import explain
@@ -50,25 +52,30 @@ def _forbid_network(monkeypatch, calls):
     monkeypatch.setattr(socket, "getaddrinfo", forbidden)
 
 
-def test_packaged_model_is_pinned_and_registered(detector):
-    assert model_digest(MODEL_DIR) == MODEL_SHA256
-    assert detector.ner_model_sha256 == MODEL_SHA256
+def test_packaged_models_are_pinned_and_registered(detector):
+    assert model_digest(MODEL_DIR) == MODEL_SHA256 and model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
+    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{ORG_MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
-    assert "ner.person.v1" in report.rules_run and "PERSON" in report.categories_scanned
-    # The organization part failed QR-07 on KazNERD test: it is not registered.
-    assert "ner.organization.v1" not in report.rules_run
+    assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
+    assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
     for language in ("kk", "ru", "en", "mixed"):
         names = [step.recognizer.name for step in detector._plans[language]]
-        assert names.count("ner.person.v1") == 1 and "ner.organization.v1" not in names
+        assert names.count("ner.person.v1") == 1 and names.count("ner.organization.v1") == 1
 
 
-def test_model_organizations_are_ignored_but_a_candidate_can_map_them(detector):
+def test_each_category_comes_from_its_own_model(detector):
+    # The name model's organization output failed QR-07 (KazNERD test) and is ignored; the
+    # organization model's name output failed criterion 1 (KazNERD test) and is ignored.
     text = "«ҚазМұнайГаз» ұлттық компаниясы есеп берді. ҚМГ басшылары кездесті."
+    names_only = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256))
+    assert not any(item.rule_id == "ner.organization.v1" for finding in names_only.detect(Segment("opaque-ner", text))
+                   for item in finding.evidence)
     evidence = [item.rule_id for finding in detector.detect(Segment("opaque-ner", text)) for item in finding.evidence]
-    assert "ner.organization.v1" not in evidence
-    candidate = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256,
-                                            labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}))
-    assert "ner.organization.v1" in candidate.scan(Segment("opaque-ner", text)).rules_run
+    assert "ner.organization.v1" in evidence
+    person, organization = detection_ner.packaged_model()
+    assert person.entities == {"PERSON"} and organization.entities == {"ORGANIZATION"}
+    with pytest.raises(DetectionError):  # two models may never serve the same category
+        Detector(ner_model=(person, NerModel(MODEL_DIR, MODEL_SHA256)))
 
 
 def _copy_model(tmp_path):

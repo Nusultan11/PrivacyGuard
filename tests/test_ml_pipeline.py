@@ -458,4 +458,6 @@ def test_held_out_share_of_a_split_is_not_counted_as_seen_text(monkeypatch):
     seen = real_data.learning_texts({"datasets": [item]}, None)
     assert not held & seen
     assert held <= real_data.learning_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None,
-                                            model_sha256="m")
+                                            digests=["m"])
+    references = real_data.reference_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None, digests=["m"])
+    assert references == {"fixture": held}
