@@ -1,0 +1,44 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "audit",
+    "commands": [
+      [
+        "data_audit.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--output",
+        "/content/privacyguard-run/audit"
+      ]
+    ]
+  },
+  "attempt": 1795711940586245486,
+  "status": "complete",
+  "gpu": "",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "data_audit.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--output",
+        "/content/privacyguard-run/audit"
+      ],
+      "status": "complete",
+      "seconds": 340.883,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "audit/data-audit.json": "a078b55e44ee075eba13fff6386c44f1b3d6c57ee0f4ae7c42bb233b26169b97"
+  },
+  "seconds": 341.642,
+  "peak_child_rss_kib": 2401340
+}
