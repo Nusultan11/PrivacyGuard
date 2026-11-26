@@ -1,0 +1,37 @@
+{
+ "fixed": "2026-11-26, after the data search of this cycle and before any measurement of a repeat mode",
+ "question": "Does a document consistency pass (PR-12 candidate: a PERSON or ORGANIZATION found anywhere in a document is protected wherever the document repeats it) raise recall and the fully protected rate of names and organizations without losing precision, on every admitted language?",
+ "evidence_before_plan": {
+  "gap": "1.4.0 test parts (docs/quality/ml/6/test-6c test-routed.json): FactRuEval PERSON fully protected 29.8 %, ORGANIZATION 2.2 %; TAB PERSON 4.7 %; Kazakh PERSON 92.1 %, ORGANIZATION 68.2 %",
+  "why_not_a_new_model": "no admissible new Russian or English learning data (register excluded, this cycle: LitBank, WikiGold, Few-NERD, RuNNE mirror); every spaCy and transformer configuration on Russian and English text failed the precision gate or resources (quality §5); repeating them is forbidden without new evidence (QR-13)",
+  "mechanism": "recognizers read one segment at a time; a name found in one paragraph, cell, slide or note stays readable in others, and surname-only, inflected and Kazakh-letter-free repetitions are not found; the pass copies the document's own findings, so its precision follows theirs"
+ },
+ "changed_variable": "repeat mode of the shipped 1.4.0 detector (models, rules and thresholds unchanged)",
+ "grid": {
+  "repeat": [
+   "off (shipped)",
+   "surface",
+   "parts",
+   "inflect"
+  ],
+  "detectors": [
+   "packaged (shipped models, Kazakh scope)",
+   "none (rules only, reference for criterion 2)"
+  ]
+ },
+ "unit": "a dataset sample is one document (TAB, FactRuEval) or one sentence or tweet (KazNERD, UNER, BTC, WNUT); the pass runs over the sample, as analyze_document runs over the segments of a document",
+ "development_selection": {
+  "budget": "development parts at the kk=50000 scaling step of 1.3.0 (--training-budget kk=50000), mixed language mode, whole detector",
+  "pass": "on every development part and category: overlap precision >= the same detector with repeat off - 2 points (stricter than QR-07's 5, the pass is deterministic) and >= rules-only - 5 points; overlap F1, exact F1 and fully protected rate >= repeat off - 1 point",
+  "choice": "the passing mode with the largest mean fully protected gain over development parts and categories; ties: the narrower mode (surface < parts < inflect)",
+  "none_passes": "REPEAT_MODE stays off and the result is recorded"
+ },
+ "test": {
+  "when": "one run after the mode is frozen in frozen.json; no change afterwards",
+  "systems": "1.4.0 shipped (repeat off) and the chosen mode, rules only with and without it; --per-sample --exclude-seen-by the shipped name model digest; paired bootstrap 2,000 resamples, seed 0",
+  "parts": "every admitted test part at the kk=50000 budget, as in test-6c: kaznerd-train/held_out (ORGANIZATION only: the shipped name model trained on it), kaznerd-test (reported_before), factrueval-2016/held_out, btc-twitter/held_out, tab-echr-test, uner-en-ewt-test, uner-ru-pud-test, wnut17-test",
+  "criteria": "QR-07 criteria 1-2 applied to the integrated detector against 1.4.0: overlap F1 of a category improves on at least one part; no part loses more than 1 point of F1 or fully protected rate; overlap precision of each category at most 5 points below rules only. A category that fails is not propagated (scope rule)",
+  "resources": "load_app.py fixtures (CSV with and without Kazakh names, prose, two documents at once), median of three interleaved runs against 1.4.0 on one host: analysis time <= 1.1x (a deterministic pass must stay cheap), RSS growth <= 100 MB"
+ },
+ "not_applicable": "data preparation, training, Optuna and parity (no learned parameter changes; Optuna has nothing to tune that is not a discrete choice of the grid, and the grid is enumerated in full)"
+}

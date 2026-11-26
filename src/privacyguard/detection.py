@@ -3,6 +3,7 @@
 import logging
 import re
 from bisect import bisect_left
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 import regex
@@ -13,6 +14,8 @@ from presidio_analyzer.predefined_recognizers import (
 )
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
+from . import detection_document
+from .detection_document import ANCHOR_VALIDATIONS, REPEAT_RULE_ID, REPEAT_SCORE, repeats
 from .detection_ner import NER_RULES, NerModel, NerModelError, NerRecognizer, packaged_model
 from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
@@ -460,6 +463,41 @@ class Detector:
     def release(self) -> None:
         for model in self._models:
             model.release()
+
+    def repeat(
+        self, items: Sequence[tuple[Segment, tuple[Finding, ...]]], *, mode: str | None = None,
+    ) -> list[tuple[Finding, ...]]:
+        """Document consistency (PR-12): the findings of every segment of one document, extended
+        where a PERSON or ORGANIZATION found anywhere in it recurs. Adds evidence only."""
+        try:
+            mode = detection_document.REPEAT_MODE if mode is None else mode
+            segments = [segment for segment, _ in items]
+            current = [findings for _, findings in items]
+            if (not all(isinstance(segment, Segment) for segment in segments)
+                    or not all(type(findings) is tuple for findings in current)):
+                raise ValueError
+            found = [[(f.entity_type, f.start, f.end) for f in findings
+                      if f.validation in ANCHOR_VALIDATIONS] for findings in current]
+            extended = []
+            for segment, findings, recurrences in zip(
+                    segments, current, repeats([s.text for s in segments], found, mode), strict=True):
+                added = [
+                    Evidence(item.entity_type, item.start, item.end, REPEAT_RULE_ID, REPEAT_SCORE,
+                             Validation.CONTEXTUAL, 0)
+                    for item in recurrences
+                    if not any(f.start <= item.start and item.end <= f.end for f in findings)
+                ]
+                if not added:
+                    extended.append(findings)
+                    continue
+                extended.append(_resolve(segment.segment_id,
+                                         [evidence for f in findings for evidence in f.evidence] + added))
+            return extended
+        except TimeoutError:
+            code = "DETECTION_TIMEOUT"
+        except Exception:
+            code = "COVERAGE_INCOMPLETE"
+        raise DetectionError(code)
 
     def detect(
         self, segment: Segment, *, language: str = "mixed",

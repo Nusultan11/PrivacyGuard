@@ -1,6 +1,15 @@
 {
   "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. Roles (QR-03): held_out and reported_before are test parts and the only quality evidence; training and development parts train and select local recognizers and are never reported as quality. A corpus without an official split has role split: its near-duplicate groups are assigned to the listed roles by SHA-256 (evaluation/real_data.py partition). contaminated_for lists model digests trained before a split existed; those models are never scored on its test or development parts. Training and development samples sharing an 8-word shingle or a normalized text with any test part or repository text are excluded and counted. Auxiliary labels (LOCATION) are used only during training so that a model learns to tell places from names and organizations; the shipped recognizer ignores them. sample_budget (QR-03): training takes at most 10,000 samples per language (kk, ru, en), a language short of data is reported, never filled from another; development and test each take 15/70 of the training budget (70/15/15), equal quotas per language with unused quota passed on; then per dataset part, samples chosen by the SHA-256 of their normalized text after cleaning (evaluation/real_data.py allocate, budgeted). All roles of one experiment stay within max_total; a larger training budget is a controlled scaling step recorded in an experiment receipt.",
-  "sample_budget": {"training": {"kk": 10000, "ru": 10000, "en": 10000}, "development": 6429, "test": 6429, "max_total": 100000},
+  "sample_budget": {
+    "training": {
+      "kk": 10000,
+      "ru": 10000,
+      "en": 10000
+    },
+    "development": 6429,
+    "test": 6429,
+    "max_total": 100000
+  },
   "datasets": [
     {
       "id": "tab-echr-test",
@@ -385,6 +394,22 @@
     {
       "id": "amir-zeldes/gum (GUM)",
       "reason": "English multi-genre corpus with human entity annotation (annotations CC BY 4.0), but it marks every referring expression (pronouns and common nouns, nested), not named PERSON and ORGANIZATION mentions; most genres are CC BY-NC-SA or CC BY-SA text (letters, essays, fiction, wikiHow, podcasts, reddit), so only the academic, court and Wikinews parts could train, and the English training quota is already filled from admitted sets (checked 2026-11-26)."
+    },
+    {
+      "id": "dbamman/litbank (LitBank)",
+      "reason": "English fiction (Project Gutenberg, public domain) with human annotation licensed CC BY 4.0, but its entity layer tags proper and common noun phrases alike (\"the boy\") without a documented proper-name marker, so it cannot score or train named PERSON and ORGANIZATION mentions; mirrors on Hugging Face (lattice-nlp/litbank-en, garutyunov/litbank-entities) repackage the same layer (checked 2026-11-26)."
+    },
+    {
+      "id": "WikiGold (Balasuriya et al. 2009; mirrors chenyuxuan/wikigold and others)",
+      "reason": "English Wikipedia with manual CoNLL annotation, but the Hugging Face mirrors carry no licence and the original figshare page could not be read to confirm one (checked 2026-11-26)."
+    },
+    {
+      "id": "DFKI-SLT/few-nerd (Few-NERD)",
+      "reason": "English Wikipedia sentences with expert annotation, CC BY-SA 4.0: never training (QR-01); single sentences without their documents add nothing to the document-level question of ROADMAP 7 and English test sentences are already held out (UNER EWT, WNUT-17, BTC); not admitted in this cycle (checked 2026-11-26)."
+    },
+    {
+      "id": "graviada/russian-ner-runne",
+      "reason": "Mirror of RuNNE, which is built on NEREL; no licence (checked 2026-11-26)."
     }
   ],
   "not_evaluated": [

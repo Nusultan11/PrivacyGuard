@@ -147,7 +147,14 @@ def analyze_document(
                 planned.append((path, decision))
     finally:
         policy.release()
-    decisions = tuple(planned)
+    try:
+        # PR-12: a name or organization found anywhere is protected wherever the document repeats it.
+        repeated = policy.repeat(tuple((element.segment, decision)
+                                       for element, (_, decision) in zip(document.elements, planned, strict=True)),
+                                 context=context)
+    except DetectionError as error:
+        return DocumentAnalysis(document, (), Action.BLOCK, (error.code,))
+    decisions = tuple((path, decision) for (path, _), decision in zip(planned, repeated, strict=True))
     if not complete:
         # An element-level block (detection timeout, failed recognizer) must stay visible:
         # only a pure coverage gap may continue to a reviewed text export (PR-07, PR-08).

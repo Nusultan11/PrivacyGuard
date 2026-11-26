@@ -1,12 +1,13 @@
 """Plan protection over one segment."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from .categories import CATEGORIES
 from .detection import PRESIDIO_RULES, DetectionContext, DetectionError, DetectionReport, Detector, Finding
 from .detection_context import CONTEXT_RULES
+from .detection_document import REPEAT_RULE_ID
 from .detection_rules import BASE_RULES
 from .segments import Segment
 from .validation import Validation
@@ -167,7 +168,35 @@ class PolicyEngine:
             report = self._detector.scan(segment, language=language, context=detection_context)
         except DetectionError as error:
             return PolicyDecision(Action.BLOCK, (error.code,), profile, context.channel)
+        return self._decide(segment, report, profile, context)
 
+    def repeat(
+        self, items: tuple[tuple[Segment, PolicyDecision], ...], *, context: PolicyContext = PolicyContext(),
+    ) -> tuple[PolicyDecision, ...]:
+        """Document consistency (PR-12): decide again every segment whose findings a recurrence of a
+        name or organization found elsewhere in the same document extends. Blocked decisions stay."""
+        if not isinstance(self._detector, Detector) or not _valid_context(context):
+            raise DetectionError("POLICY_CONFIG_INVALID")
+        scanned = [(segment, decision) for segment, decision in items
+                   if decision.report is not None and decision.profile is not None]
+        extended = iter(self._detector.repeat(tuple((segment, decision.report.findings)
+                                                    for segment, decision in scanned)))
+        result = []
+        for segment, decision in items:
+            if decision.report is None or decision.profile is None:
+                result.append(decision)
+                continue
+            findings = next(extended)
+            if findings == decision.report.findings:
+                result.append(decision)
+                continue
+            report = replace(decision.report, findings=findings,
+                             rules_run=decision.report.rules_run | {REPEAT_RULE_ID})
+            result.append(self._decide(segment, report, decision.profile, context))
+        return tuple(result)
+
+    def _decide(self, segment: Segment, report: DetectionReport, profile: Profile,
+                context: PolicyContext) -> PolicyDecision:
         spans = tuple(_decide_span(finding, profile, context) for finding in report.findings)
         reasons = set()
         required = context.required_categories
