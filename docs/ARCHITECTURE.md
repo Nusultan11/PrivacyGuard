@@ -148,13 +148,13 @@ Research and production are separate: research code lives in `evaluation/` and r
 | # | Stage | Tool | Output |
 | --- | --- | --- | --- |
 | 1 | Problem definition | T1 above, measured gap | Experiment plan with question, baseline, changed variable, criteria |
-| 2 | Dataset discovery and admission | [datasets.json](../evaluation/datasets.json) and [human annotation intake](developer/api.md#human-annotation-and-admission) (`QR-01`, `QR-02`, D-18) | Register entry: licence, hashes, roles or `split`, label mapping, `contaminated_for` |
+| 2 | Dataset discovery and admission | [datasets.json](../evaluation/datasets.json) and [annotation intake](developer/api.md#human-annotation-and-admission) (`QR-01`, `QR-02`, D-18) | Register entry and annotated role eligibility under `QR-01`–`QR-04` |
 | 3–4 | Data understanding and quality assessment | `data_audit.py` (integrity on all parts) | `data-audit.json`, charts |
 | 5 | Leakage-safe partitioning | `real_data.partition` (70/15/15 by near-duplicate group) | Deterministic parts |
 | 6 | Exploratory data analysis | `data_audit.py` (learning parts only) | Findings that justify preprocessing |
 | 7 | Evidence-driven preprocessing | `train_ner.py prepare` | Corpora (Kaggle output only), receipt with a count per step |
-| 8 | Post-preprocessing validation | `data_audit.py` on the prepared corpus; receipt counts | Shown effect of every step; budget and language quotas met |
-| 9 | Controlled data scaling | Register `sample_budget` (`QR-03`) | Learning curve before a larger step |
+| 8 | Post-preprocessing validation | `data_audit.py` on the prepared corpus; receipt counts | Counts after each step, actual language and dataset mix |
+| 9 | Controlled data scaling | Run configuration (`QR-03`) | Compare scaling on fixed development cohorts and record resources |
 | 10 | Baselines | `real_data.py --split development` (rules only, shipped configuration) | Development receipts |
 | 11 | Shared and specialized experiments | `train_ner.py train`, `train_transformer.py screen`/`train` (from pretrained or from a registered checkpoint) | Checkpoints (Kaggle, persistent storage), receipts |
 | 12 | Hyperparameter optimization | `train_transformer.py tune` (Optuna on development parts) | Study, every trial in `tune.json` |
@@ -246,7 +246,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | ID | Decision | Rationale |
 | --- | --- | --- |
 | D-01 | Microsoft Presidio as the detection and anonymization foundation | Registry, anonymizer, checksum recognizers, one extension point for models |
-| D-02 | No third-party NLP model trained on unadmitted or automatically labeled data | Such models cannot satisfy `QR-02` and lowered precision when measured |
+| D-02 | Evaluate third-party checkpoints on documented rights, exposure, fitness and qualification | Annotation provenance informs experiment design; `QR-07` and `QR-14` govern deployment |
 | D-03 | AppContainer worker (Windows) and Docker worker (library, CI) | OS isolation without Docker or admin rights for users |
 | D-04 | Loopback web UI in an Edge app window | One Python codebase without Electron or .NET |
 | D-05 | Byte-level XML text patching plus independent re-extraction | Keeps Office markup while treating the writer as untrusted (`SR-04`) |
@@ -262,7 +262,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-15 | Excel formulas through a closed token grammar; only string-literal contents are written; stored results are removed and Excel recalculates on opening | A label inside a literal keeps the formula valid and is re-verified token by token; a stored result may repeat values protected elsewhere and cannot be recomputed without evaluation, which PrivacyGuard never performs |
 | D-16 | PDF graphics limited to straight-line shapes and simple states; redaction boxes are drawn; the copy is always written anew without tags, XMP, earlier revisions, or unreferenced objects | Rectangles and rules cannot carry readable text the trace check misses, while curves can (outlined text, logos); tags and old revisions hold text a viewer does not show |
 | D-17 | PresentationML and DrawingML walked as a whole: text only in `a:t` paragraphs, every other value scanned; preview pictures numbered apart and dropped | PowerPoint files mix many extension elements without text; a whole walk leaves nothing unaccounted, and a separate path keeps every other part's path stable after the picture is dropped |
-| D-18 | Human annotation intake uses offline reviews and immutable public document releases in the existing register and Kaggle pipeline | Preserving original segments, source groups and repeat links allows document-level verification without giving the development tools an outbound route for raw or contractual data |
+| D-18 | Annotation intake uses immutable public document releases with role-specific annotation and rights metadata | Original segments and source groups support leakage checks and document evaluation. Incomplete labels go to auxiliary objectives; the product boundary stays in `SR-16` |
 
 ## 14. Glossary
 
@@ -280,5 +280,5 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Vault | Local encrypted SQLite store of original values and projections |
 | Output verification | Re-extraction of a written file in a new worker and element-by-element comparison |
 | Verified text export | TXT built from verified elements; the only output for incomplete coverage |
-| Real / synthetic data | Natural human-written, human-annotated, licensed text / generated or author-written fixtures |
+| Real / synthetic data | Original human-written source text / generated texts or fixtures |
 | Checkpoint | Trained model weights kept for further training or export; a candidate until qualified |

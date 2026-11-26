@@ -151,15 +151,16 @@ def explore(item: dict, samples: list, labels: dict) -> dict:
 
 
 def corpus_audit(corpus: Path) -> dict:
-    """Exploration of a prepared corpus: per role, per dataset and per language, against the budget."""
+    """Exploration of a prepared corpus by role, dataset and language."""
     receipt = corpus / "prepare-receipt.json"
-    # The budget the corpus was prepared with: the register's, or a recorded scaling step (QR-03).
-    budget = (json.loads(receipt.read_text(encoding="utf-8")).get("sample_budget") if receipt.is_file() else None)
+    preparation = json.loads(receipt.read_text(encoding="utf-8")) if receipt.is_file() else {}
     labels = {label: label for label in ("PERSON", "ORGANIZATION", "LOCATION")}
     report = {"purpose": "Prepared corpus after preprocessing; aggregate counts only.",
-              "sample_budget": budget or real_data.load_registry()["sample_budget"], "roles": {}}
+              "training_budget": preparation.get("training_budget", preparation.get("sample_budget")), "roles": {}}
     training_surfaces: dict[str, Counter] = defaultdict(Counter)
-    for role in ("training", "development"):
+    for role in ("training", "development", "auxiliary"):
+        if role == "auxiliary" and not (corpus / "auxiliary.jsonl").is_file():
+            continue
         with open(corpus / f"{role}.jsonl", encoding="utf-8") as handle:
             rows = [json.loads(line) for line in handle]
         groups: dict[str, list] = defaultdict(list)
@@ -235,7 +236,7 @@ def main() -> int:
                     "excluded_document_leakage": excluded[item["id"], role]}
             if item["format"] == "factrueval":
                 part["source_parts"] = dict(Counter(doc.source_part for doc in chosen))
-            if item["format"] == real_data.annotation.FORMAT:
+            if item["format"] in real_data.annotation.DOCUMENT_FORMATS:
                 part.update({"domains": dict(Counter(doc.domain for doc in chosen)),
                              "source_groups": len({doc.source_group for doc in chosen}),
                              "segments": sum(len(doc.segments) for doc in chosen)})

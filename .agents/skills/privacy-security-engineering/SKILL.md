@@ -23,7 +23,7 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 ## Requirements
 - Worker output validated (`SR-03`); defences against decompression bombs, entity expansion, path traversal.
 - Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, no debug route (`SR-06`).
-- Persistent storage holds public data only (`SR-15`); Kaggle receives source and public datasets only (`SR-16`).
+- Persistent storage holds public data only (`SR-15`); Kaggle receives project source and pinned public releases approved for the job's intended use (`SR-16`).
 
 ## Prohibited
 - Document content in UI errors, logs, codes, or exceptions (`SR-11`).

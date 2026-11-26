@@ -3,6 +3,7 @@
 Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
 
+import bz2
 import io
 import json
 import re
@@ -22,6 +23,7 @@ import annotation  # noqa: E402
 import onnx_ner  # noqa: E402
 import real_data  # noqa: E402
 import train_ner  # noqa: E402
+import train_transformer  # noqa: E402
 
 SPLIT = {"role": "split", "split": {"training": 70, "development": 15, "held_out": 15}}
 
@@ -164,26 +166,16 @@ def test_budget_quotas_are_equal_capped_and_pass_unused_quota_on():
     assert real_data.quotas({"a": 10, "b": 20}, 10000) == {"a": 10, "b": 20}
 
 
-def test_register_budget_is_the_agreed_data_strategy():
-    budget = real_data.load_registry()["sample_budget"]
-    assert budget["training"] == {"kk": 10000, "ru": 10000, "en": 10000}
-    assert budget["development"] == budget["test"] == 6429 and budget["max_total"] == 100000
-    for broken in ({**budget, "test": 10000}, {**budget, "max_total": 200000},
-                   {**budget, "training": {"kk": 10000, "en": 10000}}, 10000):
+def test_training_limits_scale_independently_across_any_language():
+    sizes = {"kazakh": 120000, "russian": 380000, "mixed": 20, "french": 1500}
+    languages = {"kazakh": "kk", "russian": "ru", "mixed": "mixed", "french": "fr"}
+    assert real_data.allocate(sizes, languages, real_data.training_budget(None)) == sizes
+    limits = real_data.training_budget(["ru=220000", "fr=200", "mixed=3"])
+    assert real_data.allocate(sizes, languages, limits) == {
+        "kazakh": 120000, "russian": 220000, "mixed": 3, "french": 200}
+    for broken in (["kk=0"], ["kk=-1"], ["kk=many"], ["ru=3", "ru=4"]):
         with pytest.raises(SystemExit):
-            real_data.check_budget(broken)
-    assert real_data.role_budget({"sample_budget": budget}, "test") == 6429
-
-
-def test_scaling_step_raises_training_quota_and_keeps_70_15_15_within_100000():
-    registry = real_data.load_registry()
-    assert real_data.scaled_budget(registry, None) is registry["sample_budget"]
-    scaled = real_data.scaled_budget(registry, ["kk=50000"])
-    assert scaled == {"training": {"kk": 50000, "ru": 10000, "en": 10000}, "development": 15000,
-                      "test": 15000, "max_total": 100000}
-    for broken in (["kk=50001"], ["kk=5000"], ["de=20000"], ["kk=many"]):
-        with pytest.raises(SystemExit):
-            real_data.scaled_budget(registry, broken)
+            real_data.training_budget(broken)
 
 
 def test_training_budget_caps_each_language_without_passing_quota_on():
@@ -494,12 +486,13 @@ def _document(**overrides):
 
 def _document_item(**overrides):
     return {"id": "fixture-docs", "format": annotation.FORMAT, "labels": {"PERSON": "PERSON"},
-            "role": "held_out", "language": "mixed", "domain": "fixture", "sha256": "fixture-hash",
-            "licence": "fixture", **overrides}
+            "role": "held_out", "language": "mixed", "domain": "fixture", "sha256": "0" * 64, "real": True,
+            "licence": "fixture", "deployable_training": True,
+            "annotation": {"method": "manual review", "coverage": "complete", "human_verified": True}, **overrides}
 
 
-def _document_release(doc, mentions=()):
-    return annotation.encode({"format": annotation.FORMAT, "categories": ["PERSON"],
+def _document_release(doc, mentions=(), release_format=annotation.FORMAT):
+    return annotation.encode({"format": release_format, "categories": ["PERSON"],
                               "document": doc, "mentions": mentions})
 
 
@@ -571,8 +564,12 @@ def test_document_group_partitions_and_cross_registry_leakage():
     assert roles[0] == roles[1]
     assert real_data.partition(item, docs[::-1]) == roles[::-1]
     historical = {"id": "past-test", "format": "conll"}
-    loaded = [(item, docs, roles), (historical, [("Qora left", [])], ["reported_before"])]
-    assert real_data.document_leakage(loaded) == {(item["id"], roles[0], "fixture-1")}
+    past = (historical, [("Qora left", [])], ["reported_before"])
+    # Evaluation and development documents matching past text are excluded whole; training documents
+    # lose only the matching lines during preparation.
+    for role in ("development", "held_out"):
+        assert real_data.document_leakage([(item, docs, [role] * 2), past]) == {(item["id"], role, "fixture-1")}
+    assert real_data.document_leakage([(item, docs, ["training"] * 2), past]) == set()
     second = {**item, "id": "second"}
     assert len(real_data.document_leakage([(item, docs[:1], ["training"]), (second, docs[1:], ["held_out"])])) == 2
 
@@ -614,16 +611,67 @@ def test_document_release_enters_existing_corpus_preparation(monkeypatch, tmp_pa
     assert result["excluded_document_leakage"] == 0
 
 
-def test_document_admission_requires_pinned_public_rights_and_training_scope():
+def test_document_admission_requires_pinned_public_rights_and_role_appropriate_labels():
     item = _document_item(
         provenance="fixture", url="https://example.org/archive.jsonl", licence_url="https://example.org/annotations",
         content_licence_url="https://example.org/text", rights_review_url="https://example.org/review",
         public_redistribution=True)
-    real_data.check_document_entry(item)
-    with pytest.raises(SystemExit, match="incomplete document admission"):
-        real_data.check_document_entry({**item, "url": "file:///local"})
-    with pytest.raises(SystemExit, match="incomplete document admission"):
-        real_data.check_document_entry({**item, "role": "training", "deployable_training": True})
+    real_data.check_admission(item)
+    for change in ({"url": "file:///local"}, {"licence": ""}, {"real": False}, {"public_redistribution": False}):
+        with pytest.raises(SystemExit, match="incomplete source or rights admission"):
+            real_data.check_admission({**item, **change})
+    weak = {**item, "format": annotation.RESEARCH_FORMAT, "deployable_training": False,
+            "annotation": {"method": "teacher model", "coverage": "complete", "human_verified": False}}
+    real_data.check_admission({**weak, "role": "training"})
+    for role in ("development", "held_out", "reported_before"):
+        with pytest.raises(SystemExit, match="unsuitable"):
+            real_data.check_admission({**weak, "role": role})
+
+
+def test_automatic_and_partial_document_release_reaches_the_correct_training_objective(monkeypatch, tmp_path):
+    complete = _document_item(id="complete", role="training", format=annotation.RESEARCH_FORMAT,
+                              annotation={"method": "automatic", "coverage": "complete", "human_verified": False})
+    partial = _document_item(id="partial", role="training", format=annotation.RESEARCH_FORMAT,
+                             language="fr", deployable_training=False,
+                             annotation={"method": "distant", "coverage": "partial", "human_verified": False})
+    training = _document_release(_document(segments=["Qora called"]), [[0, 0, 4, "PERSON", None]],
+                                 annotation.RESEARCH_FORMAT)
+    auxiliary = _document_release(
+        _document(language="fr", source_group="second", source_record="second", source_sha256="1" * 64,
+                  segments=["Mona arrive", "Mona part"]),
+        [[0, 0, 4, "PERSON", None], [1, 0, 4, "PERSON", None]], annotation.RESEARCH_FORMAT)
+    held_out = _document_item(id="held-out", format="conll", language="fr")
+    monkeypatch.setattr(train_ner, "load", lambda cache: [
+        (hold, samples, [hold["role"]] * len(samples)) for hold, samples in (
+            (complete, real_data.registered_samples(complete, training)),
+            (partial, real_data.registered_samples(partial, auxiliary)),
+            (held_out, [("Mona part", [(0, 4, "PERSON")])]))])
+    deploy = train_ner.prepare(tmp_path / "deploy")
+    assert deploy["datasets"]["partial"]["training_excluded_by_scope"] == 1
+    research = tmp_path / "research"
+    result = train_ner.prepare(research, purpose="research", training_budget=["mixed=1"])
+    supervised, _ = train_transformer._data(research)
+    opted_in, _ = train_transformer._data(research, include_partial=True)
+    assert [row["text"] for row in supervised] == ["Qora called"]
+    assert [row["text"] for row in opted_in] == ["Qora called", "Mona arrive"]
+    assert result["datasets"]["partial"]["auxiliary_samples"] == 1
+
+    def tokenizer(*args, **kwargs):
+        return {"input_ids": [[1, 2, 3]], "offset_mapping": [[(0, 4), (5, 11), (0, 0)]],
+                "special_tokens_mask": [[0, 0, 1]]}
+
+    features = train_transformer.encode(tokenizer, opted_in[1:])
+    assert features[0]["labels"] == [onnx_ner.LABELS.index("B-PERSON"), -100, -100]
+    invalid = _document_release(_document(), [[0, 2, 200, "PERSON", None]], annotation.RESEARCH_FORMAT)
+    with pytest.raises(SystemExit, match="INVALID_OFFSET"):
+        real_data.registered_samples(complete, invalid)
+
+
+def test_wikiner_adapter_retains_original_words_and_validates_tags():
+    data = bz2.compress("Qora|S|I-PER came|V|O .|PUNCT|O\n".encode("utf-8"))
+    assert list(real_data.parse_wikiner(data)) == [("Qora came .", [(0, 4, "PER")])]
+    with pytest.raises(SystemExit, match="invalid WikiNER"):
+        list(real_data.parse_wikiner(bz2.compress(b"Qora|S|BAD\n")))
 
 
 def test_paired_document_cohort_commitment_covers_original_positions():

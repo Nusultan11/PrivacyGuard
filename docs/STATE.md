@@ -51,6 +51,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 
 Records and receipts: [quality/README.md](quality/README.md).
 
+- Evidence-driven data policy ([quality §12](quality/README.md#12-evidence-driven-data-policy)): without the retired quotas the deployable prepared corpus has 98,978 training lines (kk 73,819, en 24,677, ru 482; previously 21,100) and 16,425 development lines; WikiNER Russian adds 199,433 research-only partial lines, 79,844 of them usable by transformer training. No model was trained; quality unchanged.
 - Russian corpus expansion (H7): no newly admitted gold source. Restoring the official FactRuEval test boundary removed previously exposed documents from training and development. The reproducible prepared corpus has 482 Russian training lines (target 10,000) and 105 development lines. Three candidate source artifacts await rights review and human annotation. [Corpus audit and allocations](quality/README.md#11-russian-corpus-expansion).
 - Real-data intake: three public source captures, two source groups, zero newly admitted gold cohorts. Kaggle audited 14 registered inputs and reproduced 21,100 training and 6,429 development lines after preparation. [Coverage, prerequisites and versioned evidence](quality/README.md#10-real-data-intake-and-qualification-readiness). Recognition quality for the new scopes remains `NOT_EVALUATED`.
 - ROADMAP 7, 1.4.0: none of the four repeat modes qualified for production; development and load results in [quality §9](quality/README.md#9-document-wide-name-consistency-roadmap-7). Independent recognition quality for document-wide repeats is `NOT_EVALUATED`.
@@ -64,6 +65,8 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Data policy source-tree preflight | 2026-11-26 | 380 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
+| Data policy final suite, Docker `sha256:768a0454…` and 1.4.0 AppContainer runtime (scratch install, `src/` unchanged) | 2026-11-26 | **396 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` passed. |
 | Russian corpus source-tree preflight | 2026-11-26 | 378 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
 | Russian corpus final suite, Docker `sha256:f2019a70…` and fresh 1.4.0 AppContainer runtime | 2026-11-26 | **395 passed, 0 failed, 0 skipped**. |
 | Shared development MCP configuration | 2026-11-26 | Source tree: 379 passed, 16 skipped (`NOT_VERIFIED`: 13 need Docker, 3 need installed AppContainer runtime). Codex loaded both default servers from the generated configuration. Native Windows MCP initialization and tool discovery passed for Serena, Context7, Playwright, and Task Master. The Claude Code client and the on-demand HTTP endpoints were not exercised. |
@@ -90,7 +93,7 @@ User-visible (disclosed in [README](../README.md#limitations), the [user guide](
 Engineering:
 - ROADMAP 3 remains blocked for non-public contractual data. A data agreement does not meet the joint `QR-13` Kaggle and `SR-16` public-only requirements. No contractual data was transferred and both requirements remain in force.
 - Kazakh text is analysed slower than other text: two spaCy pipelines read every Kazakh segment (prose 1.65× of 1.2.1).
-- Data blockers for T1 (hypothesis H7): Russian learning data has 482 of 10,000 lines (deficit 9,518), with no fresh native Russian test cohort. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
+- Data blockers for T1 (hypothesis H7): deployable Russian learning data has 482 supervised lines (the former 10,000-line quota is retired, `QR-03`); WikiNER Russian adds research-only partial labels; there is no fresh native Russian test cohort. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
 - Seed spread of the organization model's recipe on development: `ORGANIZATION` F1 75.5–78.0 %, `PERSON` 92.5–95.0 %.
 - `IbanRecognizer` keeps Presidio's internal 60 s timeout on one candidate of at most 34 characters; the scan itself is bounded by the 2 s fail-closed pass.
 

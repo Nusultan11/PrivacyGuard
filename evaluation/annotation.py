@@ -1,4 +1,4 @@
-"""Offline human annotation intake for already extracted research text."""
+"""Offline annotation intake for already extracted research text."""
 
 import argparse
 import hashlib
@@ -18,10 +18,12 @@ from privacyguard.categories import CATEGORIES, REVIEW_ONLY  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
 
 FORMAT = "human_documents_v1"
+RESEARCH_FORMAT = "research_documents_v1"
+DOCUMENT_FORMATS = {FORMAT, RESEARCH_FORMAT}
 MAX_BYTES = 32 * 1024 * 1024
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,95}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
-LANGUAGES = {"kk", "ru", "en", "mixed"}
+LANGUAGE = re.compile(r"[a-z]{2,8}(?:-[a-z0-9]{1,8})*\Z")
 TARGETS = CATEGORIES.keys() - REVIEW_ONLY
 
 
@@ -36,6 +38,10 @@ def require(condition, code):
 
 def slug(value):
     return isinstance(value, str) and SLUG.fullmatch(value) is not None
+
+
+def language(value):
+    return isinstance(value, str) and LANGUAGE.fullmatch(value) is not None
 
 
 def https(value):
@@ -109,7 +115,7 @@ def document(row, targets):
     require(all(slug(row[key]) for key in ("document_id", "source_group", "source_record", "domain")),
             "INVALID_PROVENANCE")
     require(isinstance(row["source_sha256"], str) and SHA256.fullmatch(row["source_sha256"]), "INVALID_PROVENANCE")
-    require(isinstance(row["language"], str) and row["language"] in LANGUAGES, "INVALID_LANGUAGE")
+    require(language(row["language"]), "INVALID_LANGUAGE")
     require(isinstance(row["segments"], list) and 0 < len(row["segments"]) <= 5000, "INVALID_SEGMENTS")
     segments = []
     for i, value in enumerate(row["segments"]):
@@ -127,7 +133,7 @@ def blank(char):
     return char.isspace() or unicodedata.category(char) in {"Cf", "Cc"}
 
 
-def mentions(doc, values, *, with_surface):
+def mentions(doc, values, *, with_surface, require_links=True):
     require(isinstance(values, list) and len(values) <= 20_000, "INVALID_MENTIONS")
     found, keys, aliases = [], set(), {}
     for value in values:
@@ -142,7 +148,8 @@ def mentions(doc, values, *, with_surface):
                 "INVALID_BOUNDARY")
         require(not with_surface or surface == value[5], "SURFACE_MISMATCH")
         require(isinstance(label, str) and label in doc.targets, "UNDECLARED_CATEGORY")
-        require((type(entity) is int and 0 < entity <= 20_000) if label == "PERSON" else entity is None,
+        require((type(entity) is int and 0 < entity <= 20_000) or (entity is None and not require_links)
+                if label == "PERSON" else entity is None,
                 "INVALID_ENTITY_LINK")
         key = i, start, end, label
         require(key not in keys, "DUPLICATE_MENTION")
@@ -162,7 +169,7 @@ def inventory(data):
     require(value["format"] == FORMAT, "INVALID_FORMAT")
     targets = categories(value["categories"])
     rows = value["documents"]
-    require(isinstance(rows, list) and 0 < len(rows) <= 10_000, "INVALID_DOCUMENT_COUNT")
+    require(isinstance(rows, list) and bool(rows), "INVALID_DOCUMENT_COUNT")
     records = {}
     for row in rows:
         doc = document(row, targets)
@@ -184,19 +191,33 @@ def review(records, source_hash, data, expected):
     return value["reviewer"], reviewed
 
 
-def release_rows(data):
+def release_rows(data, release_format=FORMAT):
     require(0 < len(data) <= MAX_BYTES and data.endswith(b"\n"), "INVALID_RELEASE")
     seen = set()
-    for i, line in enumerate(data[:-1].split(b"\n")):
-        require(i < 10_000, "INVALID_DOCUMENT_COUNT")
+    for line in data[:-1].split(b"\n"):
         value = decode(line)
         fields(value, "format categories document mentions", "INVALID_RELEASE")
-        require(value["format"] == FORMAT, "INVALID_FORMAT")
+        require(value["format"] == release_format, "INVALID_FORMAT")
         doc = document(value["document"], categories(value["categories"]))
         require(doc.document_id not in seen, "DUPLICATE_DOCUMENT")
         seen.add(doc.document_id)
         yield Document(doc.document_id, doc.source_group, doc.source_record, doc.source_sha256, doc.domain,
-                       doc.language, doc.segments, doc.targets, mentions(doc, value["mentions"], with_surface=False))
+                       doc.language, doc.segments, doc.targets,
+                       mentions(doc, value["mentions"], with_surface=False, require_links=release_format == FORMAT))
+
+
+def verify_sources(records, source_hash, rights_path, raw_path):
+    rights = decode(read(rights_path))
+    fields(rights, "inventory_sha256 status content_terms annotation_terms review_record", "RIGHTS_REQUIRED")
+    require(rights["inventory_sha256"] == source_hash and rights["status"] == "approved_public_redistribution"
+            and all(https(rights[key]) for key in ("content_terms", "annotation_terms", "review_record")),
+            "RIGHTS_REQUIRED")
+    raw = local(raw_path)
+    verified_sources = {}
+    for doc, _ in records.values():
+        if doc.source_record not in verified_sources:
+            verified_sources[doc.source_record] = digest(read(raw / doc.source_record))
+        require(verified_sources[doc.source_record] == doc.source_sha256, "SOURCE_CHECKSUM_MISMATCH")
 
 
 def local(path):
@@ -235,6 +256,11 @@ def main():
     locate = sub.add_parser("locate", help="read one exact surface from stdin and print its offsets")
     locate.add_argument("document")
     locate.add_argument("segment", type=int)
+    learning = sub.add_parser("assemble-learning")
+    learning.add_argument("annotations", type=Path)
+    learning.add_argument("output", type=Path)
+    learning.add_argument("--rights", required=True, type=Path)
+    learning.add_argument("--raw", required=True, type=Path)
     for action in ("compare", "assemble"):
         command = sub.add_parser(action)
         command.add_argument("primary", type=Path)
@@ -267,6 +293,19 @@ def main():
                 key: {"complete": False, "mentions": []} for key in records}}
             publish_local(args.output, encode(result))
             return 0
+        if args.action == "assemble-learning":
+            value = decode(read(args.annotations))
+            fields(value, "inventory_sha256 documents", "INVALID_ANNOTATIONS")
+            require(value["inventory_sha256"] == source_hash and isinstance(value["documents"], dict)
+                    and value["documents"].keys() == records.keys(), "INVALID_ANNOTATIONS")
+            verify_sources(records, source_hash, args.rights, args.raw)
+            release = b"".join(encode({"format": RESEARCH_FORMAT, "categories": sorted(doc.targets),
+                                      "document": row, "mentions": mentions(
+                                          doc, value["documents"][key], with_surface=True, require_links=False)})
+                               for key, (doc, row) in sorted(records.items()))
+            publish_local(args.output, release)
+            print(f"documents={len(records)} sha256={digest(release)}")
+            return 0
         first, primary = review(records, source_hash, read(args.primary), records.keys())
         second, secondary = review(records, source_hash, read(args.secondary), records.keys())
         require(first != second, "REVIEWERS_MUST_DIFFER")
@@ -281,17 +320,7 @@ def main():
             third, resolved = review(records, source_hash, read(args.adjudication), disputed)
             require(third not in {first, second}, "REVIEWERS_MUST_DIFFER")
             primary.update(resolved)
-        rights = decode(read(args.rights))
-        fields(rights, "inventory_sha256 status content_terms annotation_terms review_record", "RIGHTS_REQUIRED")
-        require(rights["inventory_sha256"] == source_hash and rights["status"] == "approved_public_redistribution"
-                and all(https(rights[key]) for key in ("content_terms", "annotation_terms", "review_record")),
-                "RIGHTS_REQUIRED")
-        raw = local(args.raw)
-        verified_sources = {}
-        for doc, _ in records.values():
-            if doc.source_record not in verified_sources:
-                verified_sources[doc.source_record] = digest(read(raw / doc.source_record))
-            require(verified_sources[doc.source_record] == doc.source_sha256, "SOURCE_CHECKSUM_MISMATCH")
+        verify_sources(records, source_hash, args.rights, args.raw)
         release = b"".join(encode({"format": FORMAT, "categories": sorted(records[key][0].targets),
                                   "document": records[key][1], "mentions": primary[key]}) for key in sorted(records))
         publish_local(args.output, release)

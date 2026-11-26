@@ -82,7 +82,8 @@ def test_index(loaded) -> tuple[set[int], set[str]]:
     return shingles, keys
 
 
-def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None) -> dict:
+def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None,
+            *, purpose: str = "deployment", training_datasets: list[str] | None = None) -> dict:
     """Learning corpora from the training and development parts.
 
     Steps, each counted per dataset in the receipt (decisions: docs/quality/README.md §3):
@@ -90,11 +91,9 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     crossing a line break are counted and dropped); exclude lines sharing an 8-word shingle or
     a normalized text with any test part or repository text; keep one copy of a line repeated
     with the same mentions and drop a line repeated with conflicting mentions; drop development
-    lines also present in training; keep at most the register's `sample_budget` lines per role
-    (training: a fixed quota per language; development: equal quotas per language; then per
-    dataset, chosen by text hash, `real_data.budgeted`); keep the longest of nested or overlapping mentions.
-    `training_budget` (`["kk=30000"]`) is a controlled scaling step (QR-03, `real_data.scaled_budget`).
-    Writes spaCy DocBins, JSON lines with the same samples as character spans, and a receipt.
+    training lines overlapping development; keep the longest of overlapping mentions.
+    Optional language limits sample training rows by text hash. Incomplete annotations are
+    exported for auxiliary objectives, outside the supervised trainer inputs.
     """
     import spacy
     from spacy.tokens import DocBin
@@ -102,13 +101,19 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
 
     if work.resolve().is_relative_to(ROOT):
         raise SystemExit("the work directory must be outside the repository")
+    if purpose not in {"deployment", "research"}:
+        raise SystemExit("unknown preparation purpose")
+    budget = real_data.training_budget(training_budget)
     work.mkdir(parents=True, exist_ok=True)
     nlp = spacy.blank("xx")
     loaded = load(cache or _cache())
     shingles, test_keys = test_index(loaded)
-    lines: dict[str, list] = {"training": [], "development": []}
+    lines: dict[str, list] = {"training": [], "development": [], "auxiliary": []}
     blocked = real_data.document_leakage(loaded)
-    receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked)}
+    receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked),
+                     "purpose": purpose, "training_budget": budget, "training_datasets": training_datasets}
+    if set(training_datasets or ()) - {item["id"] for item, _, _ in loaded if "training" in real_data.parts(item)}:
+        raise SystemExit("training dataset selection contains no such training entry")
     counters: dict[str, Counter] = {}
     for item, samples, roles in real_data.without_document_leakage(loaded, blocked):
         if not set(real_data.parts(item)) & real_data.LEARNING_ROLES:
@@ -116,23 +121,33 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         counts = counters[item["id"]] = Counter()
         # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
-        if item["format"] == real_data.annotation.FORMAT:
-            labels = {label: mapped for label, mapped in labels.items() if mapped in {"PERSON", "ORGANIZATION"}}
-            if not labels:
-                continue
+        coverage = item["annotation"]["coverage"]
         for (text, spans), part in zip(samples, roles):
             if part not in real_data.LEARNING_ROLES:
                 continue
+            if part == "training":
+                if (training_datasets is not None and item["id"] not in training_datasets
+                        or purpose == "deployment" and item.get("deployable_training") is not True):
+                    counts["training_excluded_by_scope"] += 1
+                    continue
+                if coverage != "complete":
+                    part = "auxiliary"
+            mapped_labels = labels
+            if item["format"] in real_data.annotation.DOCUMENT_FORMATS and part != "auxiliary":
+                mapped_labels = {label: mapped for label, mapped in labels.items() if mapped in LABELS}
+                if not mapped_labels:
+                    counts[f"{part}_excluded_no_ner_labels"] += 1
+                    continue
             if spans is None:
                 counts[f"{part}_skipped_misaligned"] += 1
                 continue
             gold = []
             for s, e, label in spans:
-                if label in labels:
+                if label in mapped_labels:
                     start, end = _trim(text, s, e)
                     counts["mentions_trimmed"] += (start, end) != (s, e)
                     if start < end:
-                        gold.append((start, end, labels[label]))
+                        gold.append((start, end, mapped_labels[label]))
             chunks = list(_chunks(text, gold))
             counts["mentions_crossing_lines_dropped"] += len(gold) - sum(len(inner) for _, inner in chunks)
             for chunk, inner in chunks:
@@ -143,42 +158,49 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 else:
                     lines[part].append((item, chunk, inner))
     variants: dict[str, set] = defaultdict(set)
-    for rows in lines.values():
+    for part, rows in lines.items():
         for _, chunk, inner in rows:
             # Mentions compared by normalized surface, so case and spacing differences do not conflict.
-            variants[real_data.normalized(chunk)].add(
+            variants[part, real_data.normalized(chunk)].add(
                 tuple(sorted((real_data.normalized(chunk[s:e]), label) for s, e, label in inner)))
-    training_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
+    dev_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["development"]}
+    dev_shingles = {shingle for _, chunk, _ in lines["development"]
+                    for shingle in real_data._shingles(real_data._words(chunk))}
+    supervised_keys = dev_keys | {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
     bins = {"training": DocBin(), "development": DocBin()}
-    registry = real_data.load_registry()
-    registry["sample_budget"] = receipt["sample_budget"] = real_data.scaled_budget(registry, training_budget)
     for part, rows in lines.items():
-        budget = real_data.role_budget(registry, part)
         emitted: set[str] = set()
         clean: dict[str, list] = defaultdict(list)
         for item, chunk, inner in rows:
             counts = counters[item["id"]]
             key = real_data.normalized(chunk)
-            if len(variants[key]) > 1:
+            if part != "development" and (key in dev_keys or real_data.leaked(chunk, dev_shingles)):
+                counts[f"{part}_excluded_overlap_with_development"] += 1
+            elif part == "auxiliary" and key in supervised_keys:
+                counts["auxiliary_excluded_also_in_supervised"] += 1
+            elif len(variants[part, key]) > 1:
                 counts[f"{part}_dropped_repeated_with_conflicting_mentions"] += 1
             elif key in emitted:
                 counts[f"{part}_dropped_repeated_copy"] += 1
-            elif part == "development" and key in training_keys:
-                counts["development_dropped_also_in_training"] += 1
             else:
                 emitted.add(key)
                 clean[item["id"]].append((item, chunk, inner))
-        # Sample budget after cleaning: equal quotas per language, then dataset, chosen by text hash (blind to labels).
         limits = real_data.allocate({name: len(kept) for name, kept in clean.items()},
-                                    {name: kept[0][0]["language"] for name, kept in clean.items()}, budget)
+                                    {name: kept[0][0]["language"] for name, kept in clean.items()},
+                                    budget if part == "training" else None)
         chosen = []
         for name, kept in clean.items():
             chosen += real_data.budgeted(kept, limits[name], key=lambda row: row[1])
             counters[name][f"{part}_not_selected_over_budget"] += len(kept) - limits[name]
-        receipt[f"{part}_budget"] = budget
         with open(work / f"{part}.jsonl", "w", encoding="utf-8", newline="\n") as handle:
             for item, chunk, inner in chosen:
                 counts = counters[item["id"]]
+                row = {"dataset": item["id"], "language": item["language"], "text": chunk,
+                       "annotation": item["annotation"]}
+                counts[f"{part}_samples"] += 1
+                if part == "auxiliary":
+                    handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
+                    continue
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
@@ -191,13 +213,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 counts["mentions_nested_dropped"] += len(ents) - len(kept)
                 doc.ents = kept
                 bins[part].add(doc)
-                chosen = {(span.start, span.end, span.label_) for span in kept}
+                entities = {(span.start, span.end, span.label_) for span in kept}
                 # Character spans of the kept mentions on the original line (training-serving consistency).
                 char_spans = sorted(original for span, original in ents
-                                    if (span.start, span.end, span.label_) in chosen)
-                handle.write(json.dumps({"dataset": item["id"], "language": item["language"], "text": chunk,
-                                         "spans": char_spans}, ensure_ascii=False) + "\n")
-                counts[f"{part}_samples"] += 1
+                                    if (span.start, span.end, span.label_) in entities)
+                handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
                 counts[f"{part}_tokens"] += len(doc)
                 for span in kept:
                     counts[f"{part}_{span.label_}"] += 1
@@ -205,9 +225,12 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         docbin.to_disk(work / f"{part}.spacy")
         for suffix in ("spacy", "jsonl"):
             receipt[f"{part}_{suffix}_sha256"] = hashlib.sha256((work / f"{part}.{suffix}").read_bytes()).hexdigest()
+    receipt["auxiliary_jsonl_sha256"] = hashlib.sha256((work / "auxiliary.jsonl").read_bytes()).hexdigest()
     for item, _, _ in loaded:
         if item["id"] in counters:
             receipt["datasets"][item["id"]] = {"sha256": item["sha256"], "licence": item["licence"],
+                                               "annotation": item["annotation"],
+                                               "deployable_training": item.get("deployable_training"),
                                                **dict(sorted(counters[item["id"]].items()))}
             print(item["id"], receipt["datasets"][item["id"]], flush=True)
     (work / "prepare-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
@@ -245,6 +268,10 @@ def continued_config(config: Path, init: Path, target: Path) -> Path:
 
 
 def package(work: Path, target: Path, source: Path | None = None) -> str:
+    receipt = work / "prepare-receipt.json"
+    if (target.resolve().is_relative_to(ROOT / "src" / "privacyguard" / "models") and receipt.is_file()
+            and json.loads(receipt.read_text(encoding="utf-8")).get("purpose") == "research"):
+        raise SystemExit("research-only corpus cannot supply a packaged production model")
     source = source or work / "output" / "model-best"
     if target.exists():
         shutil.rmtree(target)
@@ -304,12 +331,16 @@ def main() -> int:
     parser.add_argument("--target", type=Path, default=ROOT / "src" / "privacyguard" / "models" / "ner")
     parser.add_argument("--source", type=Path, default=None, help="model directory to package (default: model-best)")
     parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
-                        help="prepare: controlled scaling step of the training quota, e.g. kk=30000 (QR-03)")
+                        help="prepare: optional independent training limits, e.g. kk=30000")
+    parser.add_argument("--training-dataset", action="append", help="prepare: restrict training to listed dataset IDs")
+    parser.add_argument("--purpose", choices=("deployment", "research"), default="deployment",
+                        help="prepare: use research-only sources only for research")
     parser.add_argument("--init", type=Path, default=None,
                         help="train: continue from this spaCy pipeline (evaluation/models.json lineage)")
     args = parser.parse_args()
     if args.command == "prepare":
-        prepare(args.work, args.cache, args.training_budget)
+        prepare(args.work, args.cache, args.training_budget,
+                purpose=args.purpose, training_datasets=args.training_dataset)
     elif args.command == "train":
         train(args.work, args.data or args.work, args.seed, args.override, args.init)
     else:

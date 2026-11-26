@@ -45,7 +45,7 @@ MUST:
 
 MUST NOT:
 - Send documents, extracted values, Vault contents, keys, or results to any external service, model, or tool. Kaggle and MCP servers receive only project source and public names.
-- Use synthetic or generated data for training, tuning, selection, or quality evidence (`QR-02`).
+- Use synthetic or generated source text for learning or recognition-quality evidence (`QR-02`). Training annotation methods follow `QR-02`.
 - Tune on a test part, or report a measurement after changing rules on the same part (`QR-03`).
 - Weaken a security control, or report `FAIL`, `NOT_EVALUATED`, `NOT_VERIFIED`, or a skipped test as a pass.
 - Delete a dataset, checkpoint, Optuna study, receipt, or backup listed in a register or STATE without a verified copy recorded in that register.
@@ -143,5 +143,5 @@ MCP servers are optional development aids, never runtime dependencies; the produ
 - Use `.venv\Scripts\python.exe`; the system Python lacks project dependencies. `PYTHONPATH` entries are separated by `;`.
 - Line endings: LF everywhere, CRLF for `*.ps1` and `*.cmd` (`.gitattributes`). Write files with an explicit `newline`.
 - The window server reloads static files per request but Python code only at start: restart it after backend edits.
-- In Git Bash, prefix `docker run` with `MSYS_NO_PATHCONV=1`.
+- In Git Bash, prefix `docker run` and `kaggle_run.py` with `MSYS_NO_PATHCONV=1` (otherwise `/kaggle/...` arguments become Windows paths).
 - Baselines for comparisons come from `git worktree add --detach <scratch> HEAD` outside the repository; remove the worktree afterwards.

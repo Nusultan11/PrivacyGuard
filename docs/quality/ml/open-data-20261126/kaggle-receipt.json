@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-prepare-open-data-20261126",
+  "status": "privacyguard-prepare-open-data-20261126 has status \"kernelworkerstatus.complete\"",
+  "job": "prepare-open-data-20261126",
+  "source": {
+    "commit": "94534192da619e6c8b2e9dd3f7d960791e28f5d8",
+    "src_modified": true,
+    "source_tree_sha256": "c04d400aa8d695bd850e31fe9aef0be3015032949a270061d1eee7bdf05cbc11"
+  },
+  "source_archive_sha256": "5f2f22ee0c82ef7af228baab273ce0c8af640f8e5044b4ff5804638682b2f47c",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 507
+}

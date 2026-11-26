@@ -1,15 +1,5 @@
 {
-  "policy": "Only real, human-annotated text with a verified licence may be used to measure quality. Synthetic, template or machine-generated text is excluded from evidence. Roles (QR-03): held_out and reported_before are test parts and the only quality evidence; training and development parts train and select local recognizers and are never reported as quality. A corpus without an official split has role split: its near-duplicate groups are assigned to the listed roles by SHA-256 (evaluation/real_data.py partition). contaminated_for lists model digests trained before a split existed; those models are never scored on its test or development parts. Training and development samples sharing an 8-word shingle or a normalized text with any test part or repository text are excluded and counted. Auxiliary labels (LOCATION) are used only during training so that a model learns to tell places from names and organizations; the shipped recognizer ignores them. sample_budget (QR-03): training takes at most 10,000 samples per language (kk, ru, en), a language short of data is reported, never filled from another; development and test each take 15/70 of the training budget (70/15/15), equal quotas per language with unused quota passed on; then per dataset part, samples chosen by the SHA-256 of their normalized text after cleaning (evaluation/real_data.py allocate, budgeted). All roles of one experiment stay within max_total; a larger training budget is a controlled scaling step recorded in an experiment receipt.",
-  "sample_budget": {
-    "training": {
-      "kk": 10000,
-      "ru": 10000,
-      "en": 10000
-    },
-    "development": 6429,
-    "test": 6429,
-    "max_total": 100000
-  },
+  "policy": "Admission, annotation, roles and leakage: docs/QUALITY.md (QR-01–QR-04). A registered role records approved use of the pinned public release. deployable_training records eligibility of derived weights; use the actual terms and record obligations. Historical allocations and exposure remain in the experiment receipts and models.json.",
   "datasets": [
     {
       "id": "tab-echr-test",
@@ -26,6 +16,12 @@
       "labels": {
         "PERSON": "PERSON",
         "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -43,6 +39,12 @@
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -60,6 +62,12 @@
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -77,6 +85,12 @@
       "labels": {
         "PERSON": "PERSON",
         "ORGANISATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -105,7 +119,15 @@
       },
       "contaminated_for": [
         "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
-      ]
+      ],
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "split_exception": "Preserve the historical 85/15 split of the official training file and its separate official development file."
     },
     {
       "id": "kaznerd-valid",
@@ -126,6 +148,12 @@
       "auxiliary_labels": {
         "GPE": "LOCATION",
         "LOCATION": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -146,7 +174,14 @@
       },
       "auxiliary_labels": {
         "LOC": "LOCATION"
-      }
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true
     },
     {
       "id": "tab-echr-dev",
@@ -166,6 +201,12 @@
       },
       "auxiliary_labels": {
         "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -196,7 +237,15 @@
       "contaminated_for": [
         "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
         "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
-      ]
+      ],
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "split_exception": "Preserve the established 70/15/15 assignments and reserve the official testset as reported_before."
     },
     {
       "id": "uner-en-ewt-dev",
@@ -216,6 +265,12 @@
       },
       "auxiliary_labels": {
         "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -244,7 +299,14 @@
       },
       "contaminated_for": [
         "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
-      ]
+      ],
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true
     },
     {
       "id": "wnut17-test",
@@ -262,6 +324,12 @@
         "person": "PERSON",
         "corporation": "ORGANIZATION",
         "group": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     },
     {
@@ -283,7 +351,14 @@
       },
       "auxiliary_labels": {
         "location": "LOCATION"
-      }
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true
     },
     {
       "id": "wnut17-dev",
@@ -304,6 +379,41 @@
       },
       "auxiliary_labels": {
         "location": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "wikiner-ru-wp3",
+      "name": "WikiNER Russian WP3",
+      "language": "ru",
+      "real": true,
+      "provenance": "Russian Wikipedia sentences and link-inferred tags from Nothman et al. (2013), original Figshare release file 9446362. The distant supervision misses unlinked mentions; O is unknown. Token spacing follows the publisher tokens. Use the data to study an auxiliary Russian NER objective.",
+      "licence": "CC BY 4.0 (publisher release); retain Wikipedia attribution and any applicable source-text share-alike terms",
+      "licence_url": "https://figshare.com/articles/dataset/Learning_multilingual_named_entity_recognition_from_Wikipedia/5462500",
+      "content_licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://ndownloader.figshare.com/files/9446362",
+      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+      "format": "wikiner",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "rights_note": "Figshare authors permit reuse of the public research release under CC BY 4.0. This admission is for private Kaggle research. Resolve model-distribution obligations of the underlying text before any shipment.",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and link inference",
+        "coverage": "partial",
+        "human_verified": false
       }
     }
   ],
@@ -314,7 +424,7 @@
       "domain": "public-administration",
       "source": "https://huggingface.co/datasets/irlspbru/RusLawOD",
       "content_terms": "https://github.com/irlcode/RusLawOD/blob/master/README.md#license",
-      "status": "pending_item_review_and_human_annotation",
+      "status": "pending_item_review_and_role_annotation",
       "decision": "Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating."
     },
     {
@@ -322,7 +432,7 @@
       "languages": ["ru"],
       "domain": "historical-correspondence",
       "source": "https://ru.wikisource.org/wiki/Письма_(1875-1886)_(Чехов)",
-      "status": "pending_edition_review_and_human_annotation",
+      "status": "pending_edition_review_and_role_annotation",
       "decision": "Original published letters provide vocatives, inflection, abbreviated names, repeated names and contextual negatives. Verify rights by jurisdiction and source edition for each original text, excluding recent editorial material and translated text. Group by correspondent and work, preserve whole letters, and avoid using this genre as evidence of modern business correspondence."
     },
     {
@@ -331,8 +441,8 @@
       "domain": "public-user-reviews",
       "source": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz",
       "content_terms": "https://huggingface.co/datasets/yeshpanovrustem/100k_movie_reviews_from_kz/blob/main/README.md",
-      "status": "pending_underlying_rights_and_human_annotation",
-      "decision": "The dataset card declares CC BY 4.0 and language/sentiment labels, not NER. The compilation licence does not establish rights to individual authors' posts or permit collecting reviewer identifiers. Confirm underlying rights and privacy before selecting native reviews; any mixed-language cohort must remain separate from the Russian monolingual training quota."
+      "status": "pending_underlying_rights_and_role_annotation",
+      "decision": "The dataset card declares CC BY 4.0 and language/sentiment labels, not NER. The compilation licence does not establish rights to individual authors' posts or permit collecting reviewer identifiers. Confirm underlying rights and privacy before selecting native reviews; any mixed-language cohort should retain its own language tag."
     },
     {
       "id": "adilet-commission-acts",
@@ -341,7 +451,7 @@
       "source": "https://adilet.zan.kz/kaz/docs/U1900000176",
       "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
       "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
-      "status": "pending_rights_review_and_human_annotation",
+      "status": "pending_rights_review_and_role_annotation",
       "decision": "Collect independently sourced original administrative acts, including appointments and committee rosters. Article 8 excludes official acts from copyright. Confirm the actual original language and revision, check annexes and personal-data rights separately, exclude sensitive identifiers and private subjects, and group by act family across amendments and parallel language versions. No annotation licence or approved release exists yet."
     },
     {
@@ -350,7 +460,7 @@
       "domain": "diplomatic",
       "source": "https://adilet.zan.kz/kaz/docs/Z2500000189",
       "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
-      "status": "pending_authorship_rights_review_and_human_annotation",
+      "status": "pending_authorship_rights_review_and_role_annotation",
       "decision": "Official diplomatic protocols are a candidate for organization names and inflected repeats. Legal authenticity alone does not establish native authorship. Exclude translated text and keep alternative renditions in one source group. Count a document as mixed only if its natural source contains language switches, never by concatenating versions. Authenticated monolingual versions do not open mixed-language qualification."
     },
     {
@@ -359,7 +469,7 @@
       "domain": "structured-licensing-and-registration",
       "source": "https://data.egov.kz/datasets/view?index=gbd_ul",
       "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
-      "status": "pending_redistribution_review_and_human_annotation",
+      "status": "pending_redistribution_review_and_role_annotation",
       "decision": "A limited KZ_BIN candidate: the publisher identifies legal-entity BIN separately. Select only source artifacts restricted to legal entities and cleared fields. The registration feed also lists natural-person leaders and potentially personal addresses. Exclude those fields and all mixed BIN/IIN feeds unless a separate lawful, technically enforceable intake is approved. Field keys are not human gold. Coverage in clearly headed registry cells cannot qualify identifiers in free text."
     },
     {
@@ -368,7 +478,7 @@
       "domain": "public-administration",
       "source": "https://www.govinfo.gov/help/fr",
       "content_terms": "https://www.govinfo.gov/about/policies",
-      "status": "pending_rights_review_and_human_annotation",
+      "status": "pending_rights_review_and_role_annotation",
       "decision": "Select agency-authored notices and orders under 17 USC 101 and 105. Exclude third-party submissions, incorporated standards and personal contact details. Prefer publisher XML or plain text for stable boundaries. Group by agency series and docket; reserve independent series for baseline and qualification. Public-sector text does not cover real commercial correspondence."
     },
     {
@@ -377,7 +487,7 @@
       "domain": "public-administration",
       "source": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/",
       "content_terms": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/exceptions-to-ogl/",
-      "status": "pending_rights_review_and_human_annotation",
+      "status": "pending_rights_review_and_role_annotation",
       "decision": "OGL may support organization-only administrative material where the publisher actually applies it and all text is cleared. OGL excludes personal data and unlicensed third-party rights. A PERSON corpus would need a separate valid basis for the names in text, as well as annotation terms."
     }
   ],
@@ -392,7 +502,8 @@
     },
     {
       "id": "OpenLit 2024.7 A001, Pushkin Encyclopedia NER",
-      "reason": "For 228 texts the authors used DeepPavlov to supply PERSON/ORGANIZATION/DATE, automated span correction, then specialist review. No separate from-scratch gold layer is documented (https://doi.org/10.3390/app15042072, section 3.2); QR-02 applies."
+      "reason": "For 228 texts the authors used DeepPavlov to supply PERSON/ORGANIZATION/DATE, automated span correction, then specialist review. No separate from-scratch gold layer is documented (https://doi.org/10.3390/app15042072, section 3.2); QR-02 applies.",
+      "current_review": "Reassessment: machine-initialized labels with specialist review can support training; confirm text and annotation terms and pin a public release. Without a complete human-verified layer it cannot supply development or test data."
     },
     {
       "id": "dialogue-evaluation/RuSentNE-evaluation",
@@ -404,7 +515,8 @@
     },
     {
       "id": "nicolay-r/RuSentRel",
-      "reason": "The original repository (https://github.com/nicolay-r/RuSentRel) states that the underlying InoSMI articles are translations and the entity layer was produced with a CRF recognizer. Both fail QR-02 for this corpus."
+      "reason": "The original repository (https://github.com/nicolay-r/RuSentRel) states that the underlying InoSMI articles are translations and the entity layer was produced with a CRF recognizer. Both fail QR-02 for this corpus.",
+      "current_review": "Reassessment: still excluded because the source text is translated (QR-02); the CRF labels alone would no longer exclude it from training."
     },
     {
       "id": "redmadrobot-rnd/pii_train",
@@ -416,15 +528,18 @@
     },
     {
       "id": "Russian National Corpus offline releases",
-      "reason": "The publisher restricts the collections to non-commercial research and education, and offline releases require an agreement (https://ruscorpora.ru/en/page/corpora-datasets/). Morphological, syntactic and semantic annotation does not establish exhaustive named-entity spans."
+      "reason": "The publisher restricts the collections to non-commercial research and education, and offline releases require an agreement (https://ruscorpora.ru/en/page/corpora-datasets/). Morphological, syntactic and semantic annotation does not establish exhaustive named-entity spans.",
+      "current_review": "Reassessment: still excluded; agreement-mediated access is not a pinned public release (SR-16)."
     },
     {
       "id": "Russian WiNER / WikiNER and WikiANN",
-      "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02."
+      "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02.",
+      "current_review": "Reassessment: automatic Wikipedia supervision is training-eligible as partial labels. WikiNER Russian WP3 is admitted as research-only partial training (wikiner-ru-wp3). WikiANN needs its own rights and pinning review; neither can supply development or test data."
     },
     {
       "id": "whoisjones/fiNERweb; Babelscape/wikineural; Babelscape/multinerd",
-      "reason": "Their original releases use automatically generated named-entity supervision (https://arxiv.org/abs/2512.13884, https://huggingface.co/datasets/Babelscape/wikineural, https://huggingface.co/datasets/Babelscape/multinerd). This is not original human gold under QR-02."
+      "reason": "Their original releases use automatically generated named-entity supervision (https://arxiv.org/abs/2512.13884, https://huggingface.co/datasets/Babelscape/wikineural, https://huggingface.co/datasets/Babelscape/multinerd). This is not original human gold under QR-02.",
+      "current_review": "Reassessment: automatic supervision is training-eligible; review each release's actual text and annotation terms for research and deployment before admission. Never development or test data."
     },
     {
       "id": "medlinx/RuClinNER",
@@ -436,11 +551,13 @@
     },
     {
       "id": "razmecheno/main (Prozhito)",
-      "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26."
+      "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26.",
+      "current_review": "Reassessment: share-alike terms require a use-specific decision, while the missing rights for the underlying diaries still prevent admission."
     },
     {
       "id": "Legal-NLP-EkStep/legal_NER (OpenNyAI)",
-      "reason": "Original English Indian court material, but the authors initialized annotations with spaCy and rules and used sentence-level annotation. QR-02 excludes automatically prelabelled material even after correction (https://github.com/Legal-NLP-EkStep/legal_NER). Checked 2026-11-26."
+      "reason": "Original English Indian court material, but the authors initialized annotations with spaCy and rules and used sentence-level annotation. QR-02 excludes automatically prelabelled material even after correction (https://github.com/Legal-NLP-EkStep/legal_NER). Checked 2026-11-26.",
+      "current_review": "Reassessment: machine-initialized, human-corrected labels are training-eligible; confirm the licence and label mapping before admission. Development or test use needs complete human verification of whole documents."
     },
     {
       "id": "callixdev/pdf-pii-bench",
@@ -448,7 +565,8 @@
     },
     {
       "id": "UniversalDependencies/UD_Kazakh-KTB",
-      "reason": "CC BY-SA 4.0 treebank with morphology and syntax, not exhaustive named-entity annotation. Mixes selected snippets and translated material. Only individually verified original texts could be repurposed for new evaluation-only human annotation (https://universaldependencies.org/treebanks/kk_ktb/). Checked 2026-11-26."
+      "reason": "CC BY-SA 4.0 treebank with morphology and syntax, not exhaustive named-entity annotation. Mixes selected snippets and translated material. Only individually verified original texts could be repurposed for new evaluation-only human annotation (https://universaldependencies.org/treebanks/kk_ktb/). Checked 2026-11-26.",
+      "current_review": "Reassessment: once original text and terms are verified, non-NER labels or unlabeled text can serve auxiliary training; independent NER evidence requires human verification."
     },
     {
       "id": "hivetrace/pii-bench",
@@ -492,7 +610,8 @@
     },
     {
       "id": "SlavicNLP/SlavicNER",
-      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets."
+      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets.",
+      "current_review": "Reassessment: research-only training could be eligible, but no licence file was found; missing documentation is not permission."
     },
     {
       "id": "iluvvatar/NEREL",
@@ -508,7 +627,8 @@
     },
     {
       "id": "social-machines/TweebankNLP (Tweebank-NER v1.0)",
-      "reason": "English tweets with manual PER/ORG/LOC/MISC annotation; the code is Apache-2.0 but the text comes from Tweebank v2, licensed CC BY-NC-SA 4.0 (non-commercial: excludes training; checked 2026-11-25)."
+      "reason": "English tweets with manual PER/ORG/LOC/MISC annotation; the code is Apache-2.0 but the text comes from Tweebank v2, licensed CC BY-NC-SA 4.0 (non-commercial: excludes training; checked 2026-11-25).",
+      "current_review": "Reassessment: noncommercial research training may be eligible if the text and annotation terms and public processing are verified; deployment remains unresolved."
     },
     {
       "id": "tner/tweetner7",
@@ -532,15 +652,18 @@
     },
     {
       "id": "MultiCoNER v1 (registry.opendata.aws/multiconer, arXiv 2208.14536)",
-      "reason": "Has a Russian part (CC BY 4.0), but its authors built it with heuristic sentence sampling, template slotting, machine translation and automatic labeling from Wikipedia links (QR-02); checked 2026-11-26."
+      "reason": "Has a Russian part (CC BY 4.0), but its authors built it with heuristic sentence sampling, template slotting, machine translation and automatic labeling from Wikipedia links (QR-02); checked 2026-11-26.",
+      "current_review": "Reassessment: still excluded for template slotting and machine translation (QR-02); automatic labels alone would no longer exclude it."
     },
     {
       "id": "amir-zeldes/gum (GUM)",
-      "reason": "English multi-genre corpus with human entity annotation (annotations CC BY 4.0), but it marks every referring expression (pronouns and common nouns, nested), not named PERSON and ORGANIZATION mentions; most genres are CC BY-NC-SA or CC BY-SA text (letters, essays, fiction, wikiHow, podcasts, reddit), so only the academic, court and Wikinews parts could train, and the English training quota is already filled from admitted sets (checked 2026-11-26)."
+      "reason": "English multi-genre corpus with human entity annotation (annotations CC BY 4.0), but it marks every referring expression (pronouns and common nouns, nested), not named PERSON and ORGANIZATION mentions; most genres are CC BY-NC-SA or CC BY-SA text (letters, essays, fiction, wikiHow, podcasts, reddit), so only the academic, court and Wikinews parts could train, and the English training quota is already filled from admitted sets (checked 2026-11-26).",
+      "current_review": "Reassessment: the old quota has been retired. Consider licensed genre slices or an auxiliary objective after validating rights and mapping."
     },
     {
       "id": "dbamman/litbank (LitBank)",
-      "reason": "English fiction (Project Gutenberg, public domain) with human annotation licensed CC BY 4.0, but its entity layer tags proper and common noun phrases alike (\"the boy\") without a documented proper-name marker, so it cannot score or train named PERSON and ORGANIZATION mentions; mirrors on Hugging Face (lattice-nlp/litbank-en, garutyunov/litbank-entities) repackage the same layer (checked 2026-11-26)."
+      "reason": "English fiction (Project Gutenberg, public domain) with human annotation licensed CC BY 4.0, but its entity layer tags proper and common noun phrases alike (\"the boy\") without a documented proper-name marker, so it cannot score or train named PERSON and ORGANIZATION mentions; mirrors on Hugging Face (lattice-nlp/litbank-en, garutyunov/litbank-entities) repackage the same layer (checked 2026-11-26).",
+      "current_review": "Reassessment: evaluate a reproducible mapping or a targeted auxiliary objective before assigning a role."
     },
     {
       "id": "WikiGold (Balasuriya et al. 2009; mirrors chenyuxuan/wikigold and others)",
@@ -548,7 +671,8 @@
     },
     {
       "id": "DFKI-SLT/few-nerd (Few-NERD)",
-      "reason": "English Wikipedia sentences with expert annotation, CC BY-SA 4.0: never training (QR-01); single sentences without their documents add nothing to the document-level question of ROADMAP 7 and English test sentences are already held out (UNER EWT, WNUT-17, BTC); not admitted in this cycle (checked 2026-11-26)."
+      "reason": "English Wikipedia sentences with expert annotation, CC BY-SA 4.0: never training (QR-01); single sentences without their documents add nothing to the document-level question of ROADMAP 7 and English test sentences are already held out (UNER EWT, WNUT-17, BTC); not admitted in this cycle (checked 2026-11-26).",
+      "current_review": "Reassessment: share-alike terms no longer exclude training categorically; decide research use and the distribution obligations of derived weights from the actual terms before admission."
     },
     {
       "id": "graviada/russian-ner-runne",
@@ -564,11 +688,13 @@
     },
     {
       "id": "Open American National Corpus MASC 3.0.0",
-      "reason": "English multigenre text distributed without restrictions. The NER layer was generated by GATE ANNIE, underwent manual correction, and included automated post-processing seeded by gazetteers (https://www.cs.vassar.edu/~ide/papers/handbook-masc.pdf, section 4.2). The released set does not identify a separately annotated-from-scratch NER layer (QR-02)."
+      "reason": "English multigenre text distributed without restrictions. The NER layer was generated by GATE ANNIE, underwent manual correction, and included automated post-processing seeded by gazetteers (https://www.cs.vassar.edu/~ide/papers/handbook-masc.pdf, section 4.2). The released set does not identify a separately annotated-from-scratch NER layer (QR-02).",
+      "current_review": "Reassessment: corrected automatic labels are training-eligible and the text is unrestricted; a candidate for English training after pinning, mapping and an annotation error audit."
     },
     {
       "id": "terenceau1/E-NER-Dataset",
-      "reason": "52 US SEC filings hand-annotated for persons and organizations, CC BY-NC-SA 4.0 (https://github.com/terenceau1/E-NER-Dataset). Outside this cycle's permissive-licence search. The licence excludes training weights for shipping (QR-01)."
+      "reason": "52 US SEC filings hand-annotated for persons and organizations, CC BY-NC-SA 4.0 (https://github.com/terenceau1/E-NER-Dataset). Outside this cycle's permissive-licence search. The licence excludes training weights for shipping (QR-01).",
+      "current_review": "Reassessment: review noncommercial research use, public processing and share-alike obligations per role before admission."
     },
     {
       "id": "hmhamad/FIRE",
@@ -580,15 +706,18 @@
     },
     {
       "id": "tvbat/sci-text-miner-scimdix (SciMDIX)",
-      "reason": "Real Russian and Kazakh scientific abstracts, with annotation of scientific terms and numerical values. The initial entity labels came from GPT-4o mini (https://doi.org/10.3390/app15169086, section 3.1; QR-02)."
+      "reason": "Real Russian and Kazakh scientific abstracts, with annotation of scientific terms and numerical values. The initial entity labels came from GPT-4o mini (https://doi.org/10.3390/app15169086, section 3.1; QR-02).",
+      "current_review": "Reassessment: LLM-initialized labels no longer exclude training, but the label scope (scientific terms and values) does not map to PERSON or ORGANIZATION; unlabeled text use needs a rights review."
     },
     {
       "id": "expertai/BUSTER",
-      "reason": "Apache-2.0 English SEC filing excerpts. Human-annotated Gold marks business transaction roles, not all organizations or persons (https://aclanthology.org/2023.emnlp-industry.57/). It cannot train or score general named-entity recognition without an exhaustive names layer. Silver is automatically annotated (QR-02)."
+      "reason": "Apache-2.0 English SEC filing excerpts. Human-annotated Gold marks business transaction roles, not all organizations or persons (https://aclanthology.org/2023.emnlp-industry.57/). It cannot train or score general named-entity recognition without an exhaustive names layer. Silver is automatically annotated (QR-02).",
+      "current_review": "Reassessment: Gold and Silver may support a transaction-role auxiliary objective on cleared text; the label scope does not support general NER evidence."
     },
     {
       "id": "Minkov et al. Enron-Meetings and Enron-Random",
-      "reason": "Annotated person names in real English e-mail. The author describes the source as made available for research and provides no permissive terms for the annotated release (https://www.cs.cmu.edu/~einat/datasets.html)."
+      "reason": "Annotated person names in real English e-mail. The author describes the source as made available for research and provides no permissive terms for the annotated release (https://www.cs.cmu.edu/~einat/datasets.html).",
+      "current_review": "Reassessment: research-only use could be eligible if explicit terms and a pinned public release exist; neither was found."
     },
     {
       "id": "SPIA benchmark (PANORAMA and TAB)",
@@ -601,6 +730,6 @@
     "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
     "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The only candidate found, CUAD (theatticusproject/cuad, English contracts, CC BY 4.0 per its card), labels clause types, not the amounts and terms a person marks confidential; not admitted while no clause-classification task is justified (docs/ARCHITECTURE.md section 9).",
     "Images and scans (OCR): no admitted real Kazakh or Russian scanned documents with annotation of personal data; recognition after OCR is not measurable.",
-    "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but annotation must be made by people (QR-02). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs a public licensed text annotated by people, provided by the maintainer."
+    "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but independent evaluation needs complete human-verified labels (QR-03). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs a public licensed text annotated by people, provided by the maintainer."
   ]
 }

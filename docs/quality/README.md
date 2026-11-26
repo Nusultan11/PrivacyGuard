@@ -83,7 +83,7 @@ Each set in its own language mode; 1.1.1 → 1.2.0 on the same samples. Wilson 9
 
 | Candidate | Result | Decision |
 | --- | --- | --- |
-| Third-party ru/multilingual spaCy, Natasha/Slovnet, WikiNER-based models | Trained on automatically labeled data | Rejected without measurement (`QR-02`) |
+| Third-party ru/multilingual spaCy, Natasha/Slovnet, WikiNER-based models | Trained on automatically labeled data | Rejected without measurement under the former `QR-02`; since §12 a candidate under D-02 (rights, exposure, measured fitness) |
 | `en_core_web_sm` 3.8.0 through Presidio `SpacyNlpEngine` (ROADMAP control experiment) | English F1 rises (TAB `PERSON` 16.9 → 79.5 %), precision falls 10–32 points (UNER EWT `PERSON` 90 → 69 %, `ORGANIZATION` 69 → 39 %); unusable on kk/ru (KazNERD `PERSON` precision 11 %) | Rejected: fails `QR-07`; OntoNotes is not an admitted, leakage-checkable split |
 | Transformer models through PyTorch | Not tried in 1.2.0 | PyTorch would roughly triple the installed size; replaced by the ONNX route below |
 | Own spaCy model v1 (`PERSON`, `ORGANIZATION` only) | Places tagged as names (Russian city and country names) | Replaced by v2 |
@@ -313,3 +313,16 @@ The MSU [Collection3 release](https://huggingface.co/datasets/RCC-MSU/collection
 | Independent native Russian evidence | UNER Russian PUD is a 1,000-sentence, professionally translated parallel benchmark, with human NER labels. It remains in its existing test role. The FactRuEval competition test is historical. Neither supplies fresh native Russian evidence for a new claim. [Original PUD provenance](https://universaldependencies.org/treebanks/ru_pud/) |
 
 The [human annotation workflow](../developer/api.md#human-annotation-and-admission) requires complete documents, two independent reviews, and adjudication where needed. Select native texts, agreed rights and document/source groups before review. Keep a fresh reserve outside the learning parts. Output may enter the public register only after those checks.
+
+## 12. Evidence-driven data policy
+
+`QR-01`–`QR-04` now admit each release for its intended use: automatic, weak and distant labels and partial or unlabeled real text may train; development and test need complete human-verified labels; the fixed language quotas and the 100,000-row ceiling are retired in favour of optional per-run limits. Previously excluded releases carry a `current_review` in the [register](../../evaluation/datasets.json). WikiNER Russian WP3 is admitted as research-only partial training (`deployable_training: false`).
+
+One Kaggle job prepared the register twice on the same source ([receipt](ml/open-data-20261126/kaggle-receipt.json), [environment](ml/open-data-20261126/environment.json)):
+
+| Corpus | Training (kk / en / ru) | Development (kk / en / ru) | Auxiliary ru |
+| --- | ---: | ---: | ---: |
+| Deployment purpose ([receipt](ml/open-data-20261126/deployment-prepare-receipt.json)) | 73,819 / 24,677 / 482 | 11,026 / 5,294 / 105 | 0 (WikiNER excluded by scope: 203,287 sentences) |
+| Research purpose ([receipt](ml/open-data-20261126/research-prepare-receipt.json), [audit](ml/open-data-20261126/corpus-audit.json)) | identical files | identical files | 199,433 |
+
+Leakage control removed 11 WikiNER lines matching test, repository, development or supervised text; 3,843 repeated lines were dropped. With `--include-partial`, 79,844 auxiliary lines carry PERSON or ORGANIZATION spans and enter transformer training with unlabeled tokens masked ([pipeline entry](ml/open-data-20261126/pipeline-entry.json)). No model was trained or measured; recognition quality is unchanged and the new research corpus has no E1 evidence.

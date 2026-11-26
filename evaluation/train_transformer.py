@@ -67,13 +67,15 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
                 if is_special or start == end:
                     tags.append(-100)
                     continue
-                tag = 0
+                tag = -100 if row.get("annotation", {}).get("coverage") == "partial" else 0
                 for index, (s, e, label) in enumerate(row["spans"]):
                     if start < e and s < end:
                         tag = LABELS.index(("I-" if index in opened else "B-") + label)
                         opened.add(index)
                         break
                 tags.append(tag)
+            if all(tag == -100 for tag in tags):
+                continue
             features.append({"input_ids": ids, "labels": tags, "row": number,
                              "offsets": [(a, b) if not sp else (0, 0) for (a, b), sp in zip(offsets, special)]})
     return features
@@ -252,8 +254,14 @@ def _dropout(model_id: str, value: float) -> dict:
     return {key: value for key in keys}
 
 
-def _data(directory: Path):
-    return read(directory / "training.jsonl"), read(directory / "development.jsonl")
+def _data(directory: Path, include_partial=False):
+    training = read(directory / "training.jsonl")
+    if include_partial:
+        training.extend({**row, "spans": [span for span in row["spans"] if span[2] in TARGETS]}
+                        for row in read(directory / "auxiliary.jsonl")
+                        if row["annotation"]["coverage"] == "partial"
+                        and any(span[2] in TARGETS for span in row["spans"]))
+    return training, read(directory / "development.jsonl")
 
 
 def _write(path: Path, value) -> None:
@@ -263,20 +271,21 @@ def _write(path: Path, value) -> None:
 
 def screen(args) -> None:
     """Each candidate encoder with the same default fine-tuning (controlled comparison)."""
-    train_rows, dev_rows = _data(args.data)
+    train_rows, dev_rows = _data(args.data, args.include_partial)
     params = {**DEFAULTS, "epochs": args.epochs}
     results = {}
     for model_id in args.models:
         print(f"screening {model_id}", flush=True)
         results[model_id] = fit(model_id, train_rows, dev_rows, params, 0)
-        _write(args.out / "screen.json", {"parameters": params, "results": results})
+        _write(args.out / "screen.json", {"parameters": params, "include_partial": args.include_partial,
+                                          "results": results})
 
 
 def tune(args) -> None:
     """Optuna TPE search on development data with median pruning per epoch."""
     import optuna
 
-    train_rows, dev_rows = _data(args.data)
+    train_rows, dev_rows = _data(args.data, args.include_partial)
     log = open(args.out / "tune.log", "a", encoding="utf-8")
 
     def run(trial):
@@ -305,7 +314,8 @@ def tune(args) -> None:
                "history": t.user_attrs.get("history"), "metrics": t.user_attrs.get("metrics")}
               for t in study.trials]
     complete = [t for t in study.trials if t.state.name == "COMPLETE"]
-    _write(args.out / "tune.json", {"model": args.model, "sampler": "TPE seed 0", "pruner": "median, 4 startup, 1 warmup",
+    _write(args.out / "tune.json", {"model": args.model, "include_partial": args.include_partial,
+                                    "sampler": "TPE seed 0", "pruner": "median, 4 startup, 1 warmup",
                                     "objective": objective.__doc__, "best": {"number": study.best_trial.number,
                                     "value": study.best_value, "params": study.best_params} if complete else None,
                                     "trials": trials})
@@ -313,13 +323,14 @@ def tune(args) -> None:
 
 def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
-    train_rows, dev_rows = _data(args.data)
+    train_rows, dev_rows = _data(args.data, args.include_partial)
     params = {**DEFAULTS, **json.loads(args.params)}
     runs = {}
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
         runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out)
-        _write(args.out / "train.json", {"model": args.model, "params": params, "runs": runs,
+        _write(args.out / "train.json", {"model": args.model, "params": params, "include_partial": args.include_partial,
+                                         "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
 
 
@@ -589,6 +600,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("command", choices=("screen", "tune", "train", "export", "parity"))
     parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--include-partial", action="store_true",
+                        help="screen/tune/train: learn from positive auxiliary spans with all other tokens masked")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)

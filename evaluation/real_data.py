@@ -8,6 +8,7 @@ aggregate counts only: no dataset text is written.
 """
 
 import argparse
+import bz2
 import hashlib
 import io
 import json
@@ -22,6 +23,7 @@ import urllib.request
 import zipfile
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
+from functools import partial
 from math import sqrt
 from pathlib import Path
 
@@ -52,75 +54,62 @@ def load_registry() -> dict:
         ids.add(item["id"])
         if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES | {"split"}:
             raise SystemExit(f"dataset {item.get('id')} has no known role")
-        split = item.get("split")
-        if (item["role"] == "split") != (split is not None) or (split is not None and (
-                not set(split) <= EVALUATION_ROLES | LEARNING_ROLES or sum(split.values()) != 100)):
-            raise SystemExit(f"dataset {item.get('id')} has an invalid split")
-        if item.get("real") is not True or not item.get("licence") or not re.fullmatch("[0-9a-f]{64}", item["sha256"]):
-            raise SystemExit(f"dataset {item.get('id')} is not admissible evidence")
-        if item.get("format") == annotation.FORMAT:
-            check_document_entry(item)
-        if item["format"] == "factrueval" and (not split or "reported_before" not in split or "held_out" in split):
-            raise SystemExit("FactRuEval requires a reported_before reserve")
-    check_budget(registry.get("sample_budget"))
+        check_admission(item)
     return registry
 
 
+def check_admission(item):
+    split = item.get("split")
+    standard = {"training": 70, "development": 15, "held_out": 15}
+    if (item["role"] == "split") != (split is not None) or (split is not None and (
+            not isinstance(split, dict) or not set(split) <= EVALUATION_ROLES | LEARNING_ROLES
+            or not all(type(value) is int and value > 0 for value in split.values())
+            or sum(split.values()) != 100
+            or (split != standard and not item.get("split_exception")))):
+        raise SystemExit(f"dataset {item['id']} has an invalid split")
+    if item["format"] == "factrueval" and (not split or "reported_before" not in split or "held_out" in split):
+        raise SystemExit("FactRuEval requires a reported_before reserve")
+    roles = set(parts(item))
+    if (item.get("real") is not True or not item.get("licence") or not item.get("provenance")
+            or not annotation.language(item.get("language"))
+            or item.get("public_redistribution") is not True
+            or not all(annotation.https(item.get(key)) for key in ("url", "licence_url"))
+            or not isinstance(item.get("sha256"), str) or not annotation.SHA256.fullmatch(item["sha256"])
+            or ("training" in roles and type(item.get("deployable_training")) is not bool)):
+        raise SystemExit(f"dataset {item['id']} has incomplete source or rights admission")
+    labels = item.get("annotation")
+    if (not isinstance(labels, dict) or not isinstance(labels.get("method"), str) or not labels["method"].strip()
+            or labels.get("coverage") not in {"complete", "partial", "unlabeled"}
+            or type(labels.get("human_verified")) is not bool
+            or (roles - {"training"} and (labels["coverage"] != "complete" or not labels["human_verified"]))
+            or (item["format"] == annotation.RESEARCH_FORMAT and roles != {"training"})):
+        raise SystemExit(f"dataset {item['id']} has annotations unsuitable for its roles")
+    if item["format"] in annotation.DOCUMENT_FORMATS:
+        check_document_entry(item)
+
+
 def check_document_entry(item):
-    if (not item.get("provenance") or item.get("language") not in annotation.LANGUAGES
+    if (not item.get("provenance") or not annotation.language(item.get("language"))
             or not annotation.slug(item.get("domain"))
             or not all(annotation.https(item.get(key)) for key in
                        ("url", "licence_url", "content_licence_url", "rights_review_url"))
             or item.get("public_redistribution") is not True
             or item.get("auxiliary_labels")
             or not isinstance(item.get("labels"), dict) or not item["labels"]
-            or any(key != label or label not in annotation.TARGETS for key, label in item["labels"].items())
-            or ("training" in parts(item) and (item.get("deployable_training") is not True or
-                                                set(item["labels"]) - {"PERSON", "ORGANIZATION"}))
-            or (item["language"] == "mixed" and "training" in parts(item))):
+            or any(key != label or label not in annotation.TARGETS for key, label in item["labels"].items())):
         raise SystemExit(f"dataset {item['id']} has incomplete document admission")
 
 
-def check_budget(budget) -> None:
-    """QUALITY.md QR-03: training quota per language; development and test each 15/70 of
-    training (70/15/15); all roles together within `max_total` (at most 100,000)."""
-    if not isinstance(budget, dict) or set(budget) != {"training", "development", "test", "max_total"}:
-        raise SystemExit("the register sample_budget needs training, development, test and max_total")
-    training = budget["training"]
-    if not isinstance(training, dict) or set(training) != {"kk", "ru", "en"} or not all(
-            isinstance(value, int) and value > 0 for value in training.values()):
-        raise SystemExit("sample_budget.training needs a positive quota for kk, ru and en")
-    held = round(sum(training.values()) * 15 / 70)
-    if budget["development"] != held or budget["test"] != held:
-        raise SystemExit(f"sample_budget development and test must be {held} (70/15/15 of training)")
-    total = sum(training.values()) + 2 * held
-    if not isinstance(budget["max_total"], int) or not total <= budget["max_total"] <= 100_000:
-        raise SystemExit("sample_budget exceeds max_total or max_total exceeds 100,000")
-
-
-def scaled_budget(registry: dict, quotas: list[str] | None) -> dict:
-    """QR-03 controlled scaling step: the register budget with the training quota of the named
-    languages raised (`["kk=30000"]`); development and test stay 15/70 of training and every
-    role together within 100,000. Without quotas the register budget is returned unchanged."""
-    budget = registry["sample_budget"]
-    if not quotas:
-        return budget
-    training = dict(budget["training"])
-    for quota in quotas:
-        language, _, value = quota.partition("=")
-        if language not in training or not value.isdigit() or int(value) < training[language]:
-            raise SystemExit(f"a scaling step raises a register training quota (kk, ru, en): {quota!r}")
-        training[language] = int(value)
-    held = round(sum(training.values()) * 15 / 70)
-    scaled = {"training": training, "development": held, "test": held, "max_total": 100_000}
-    check_budget(scaled)
-    return scaled
-
-
-def role_budget(registry: dict, role: str):
-    """Budget of one role for `allocate`: per-language quotas for training, one number otherwise."""
-    return registry["sample_budget"]["training" if role == "training" else
-                                     "development" if role == "development" else "test"]
+def training_budget(limits: list[str] | None) -> dict[str, int]:
+    """Optional, independent per-language training limits for one experiment."""
+    budget = {}
+    for limit in limits or ():
+        language, _, value = limit.partition("=")
+        if (not annotation.language(language) or language in budget
+                or not re.fullmatch(r"[0-9]+", value) or int(value) <= 0):
+            raise SystemExit("training limits require unique LANG=positive-integer entries")
+        budget[language] = int(value)
+    return budget
 
 
 def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -> bytes:
@@ -147,7 +136,7 @@ def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -
             return cached
     request = urllib.request.Request(item["url"], headers={"User-Agent": "privacyguard-evaluation"})
     with urllib.request.urlopen(request, timeout=120) as response:
-        if item.get("format") == annotation.FORMAT:
+        if item.get("format") in annotation.DOCUMENT_FORMATS:
             if not annotation.https(response.geturl()):
                 raise SystemExit("document release requires HTTPS")
             data = response.read(annotation.MAX_BYTES + 1)
@@ -314,8 +303,25 @@ def parse_conll(data: bytes):
         tokens.append((token, label.strip()))
 
 
+def parse_wikiner(data: bytes):
+    """Publisher WP3 sentences: whitespace-separated word|POS|IOB tokens."""
+    with bz2.open(io.BytesIO(data), "rt", encoding="utf-8") as source:
+        for line in source:
+            tokens = []
+            for cell in line.split():
+                fields = cell.rsplit("|", 2)
+                if (len(fields) != 3 or not fields[0]
+                        or not re.fullmatch(r"O|[BI]-(?:PER|ORG|LOC|MISC)", fields[2])):
+                    raise SystemExit("invalid WikiNER token or tag")
+                tokens.append((fields[0], fields[2]))
+            if tokens:
+                yield _align(" ".join(word for word, _ in tokens), tokens)
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
-           "conll_archive": parse_conll_archive, "conll": parse_conll, annotation.FORMAT: annotation.release_rows}
+           "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
+           annotation.FORMAT: annotation.release_rows,
+           annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT)}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
 LEARNING_ROLES = frozenset({"training", "development"})
 # Shingles shared by more samples than this are boilerplate (greetings, court formulas); they
@@ -354,7 +360,7 @@ def partition(item: dict, samples: list) -> list[str]:
     seen: dict[str, int] = {}
     for index, key in enumerate(keys):
         union(index, seen.setdefault(key, index))
-    documents = item.get("format") == annotation.FORMAT
+    documents = item.get("format") in annotation.DOCUMENT_FORMATS
     if documents:
         for attribute in ("source_group", "source_record", "source_sha256"):
             seen = {}
@@ -409,11 +415,13 @@ def dataset_samples(item: dict, data: bytes, part: str | None = None, limit: int
 def registered_samples(item, data):
     try:
         samples = list(PARSERS[item["format"]](data))
-        if item["format"] == annotation.FORMAT:
+        if item["format"] in annotation.DOCUMENT_FORMATS:
             for doc in samples:
                 annotation.require(doc.targets == item["labels"].keys(), "UNDECLARED_CATEGORY")
                 annotation.require(doc.language == item["language"], "UNDECLARED_LANGUAGE")
                 annotation.require(doc.domain == item["domain"], "UNDECLARED_DOMAIN")
+                if item["annotation"]["coverage"] == "unlabeled":
+                    annotation.require(not doc.mentions, "UNEXPECTED_ANNOTATION")
         return samples
     except annotation.AnnotationError as exc:
         raise SystemExit(f"invalid document release: {exc}") from None
@@ -433,7 +441,7 @@ def document_leakage(loaded):
     Match past corpora conservatively, regardless of the recorded model exposure. Group identifiers
     link source families and revisions in the new format. Legacy samples only provide text.
     """
-    if not any(item["format"] == annotation.FORMAT for item, _, _ in loaded):
+    if not any(item["format"] in annotation.DOCUMENT_FORMATS for item, _, _ in loaded):
         return set()
     document_keys = defaultdict(set)
     document_shingles = defaultdict(set)
@@ -441,7 +449,7 @@ def document_leakage(loaded):
     identical_documents = defaultdict(list)
     blocked = set()
     for item, samples, roles in loaded:
-        if item["format"] != annotation.FORMAT:
+        if item["format"] not in annotation.DOCUMENT_FORMATS:
             continue
         for doc, role in zip(samples, roles):
             owner = (item["id"], role, doc.document_id)
@@ -462,20 +470,22 @@ def document_leakage(loaded):
         for owners in index.values():
             if len({(item, role) for item, role, _ in owners}) > 1:
                 blocked.update(owners)
+    # Training documents matching legacy text lose only the matching lines (`train_ner.prepare`);
+    # development and test documents are excluded whole.
     for item, samples, _ in loaded:
-        if item["format"] == annotation.FORMAT:
+        if item["format"] in annotation.DOCUMENT_FORMATS:
             continue
         for text, _ in samples:
             for key in {normalized(text), *map(normalized, text.splitlines())}:
-                blocked.update(document_keys.get(key, ()))
+                blocked.update(owner for owner in document_keys.get(key, ()) if owner[1] != "training")
             for key in set(_shingles(_words(text))):
-                blocked.update(document_shingles.get(key, ()))
+                blocked.update(owner for owner in document_shingles.get(key, ()) if owner[1] != "training")
     return blocked
 
 
 def without_document_leakage(loaded, blocked):
     for item, samples, roles in loaded:
-        if item["format"] != annotation.FORMAT:
+        if item["format"] not in annotation.DOCUMENT_FORMATS:
             yield item, samples, roles
             continue
         kept = [(sample, role) for sample, role in zip(samples, roles) if
@@ -483,7 +493,7 @@ def without_document_leakage(loaded, blocked):
         yield item, [sample for sample, _ in kept], [role for _, role in kept]
 
 
-# Sample budget (register `sample_budget`) -------------------------------------------
+# Optional sampling limits ----------------------------------------------------------
 
 def quotas(sizes: dict, budget: int) -> dict:
     """Samples per dataset part within a role budget: equal shares, each capped by the part's
@@ -503,15 +513,14 @@ def quotas(sizes: dict, budget: int) -> dict:
 
 
 def allocate(sizes: dict, languages: dict, budget) -> dict:
-    """Quotas per dataset part. An integer budget is shared equally by language first (Kazakh,
-    Russian and English weigh the same however many corpora each has), unused quota passed on,
-    then by part. A per-language budget (training) caps each language at its own quota and
-    passes nothing to other languages, so a language short of data is reported, not hidden."""
+    """Optional sampling by language, then corpus. Unspecified languages keep all rows."""
+    if budget is None:
+        return dict(sizes)
     totals = Counter()
     for name, size in sizes.items():
         totals[languages[name]] += size
     if isinstance(budget, dict):
-        shares = {language: min(size, budget[language]) for language, size in totals.items()}
+        shares = {language: min(size, budget.get(language, size)) for language, size in totals.items()}
     else:
         shares = quotas(dict(totals), budget)
     result = {}
@@ -610,6 +619,10 @@ def test_parts(item: dict) -> list[str]:
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset()) -> dict:
+    if (part or item["role"]) not in EVALUATION_ROLES | {"development"}:
+        raise SystemExit("scoring requires a registered development or test part")
+    if item["annotation"]["coverage"] != "complete" or item["annotation"]["human_verified"] is not True:
+        raise SystemExit("scoring requires complete human-verified annotations")
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -647,7 +660,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         row_index = clusters.setdefault(key, len(clusters))
         characters += len(text)
         kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
-        language = item["language"] if mode == "dataset" else "mixed"
+        language = item["language"] if mode == "dataset" and item["language"] in {"kk", "ru", "en"} else "mixed"
         if isinstance(sample, annotation.Document):
             findings = document_findings(sample, detector, language, repeated)
         else:
@@ -821,16 +834,16 @@ def main() -> int:
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
                         help="test: also exclude texts these reference models were trained on (paired systems)")
-    parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
-                        help="scaling step of the candidate (QR-03): its development and test budgets follow")
+    parser.add_argument("--sample-limit", type=int, help="optional aggregate limit for this evaluation cohort")
     args = parser.parse_args()
+    if args.sample_limit is not None and args.sample_limit <= 0:
+        parser.error("--sample-limit must be positive")
     storage_root = resolve_storage_root(args.storage_root, repo_root=ROOT)
     storage = CloudStorage(storage_root) if storage_root is not None else None
     cache_dir = args.cache if args.cache is not None else (None if storage is not None else default_cache)
     registry = load_registry()
     if args.only and set(args.only) - {item["id"] for item in registry["datasets"]}:
         parser.error("--only contains unregistered datasets")
-    registry["sample_budget"] = scaled_budget(registry, args.training_budget)
     if args.ner == "packaged":
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256, "scope": MODEL_SCOPE,
@@ -858,8 +871,7 @@ def main() -> int:
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
                   if args.split == "test" and args.exclude_seen_by else {})
     blocked = (document_leakage(registered_parts(registry, cache_dir, storage)) if
-               any(item["format"] == annotation.FORMAT and (not args.only or item["id"] in args.only)
-                   for item in registry["datasets"]) else set())
+               any(item["format"] in annotation.DOCUMENT_FORMATS for item in registry["datasets"]) else set())
     selected, skipped_contaminated = [], []
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
@@ -869,10 +881,10 @@ def main() -> int:
         for part in wanted:
             data = fetch(item, cache_dir, storage=storage)
             selected.append((item, part, data, len(dataset_samples(item, data, part if item.get("split") else None))))
-    # Quotas depend on the data only, never on the evaluated model, so every system is scored on the same samples.
+    # Optional sampling depends on the frozen cohort only, never on a model's results.
     limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},
                       {f"{item['id']}/{part}": item["language"] for item, part, _, _ in selected},
-                      role_budget(registry, args.split))
+                      args.sample_limit)
     results = []
     for item, part, data, size in selected:
         if _contaminated(item, digests):
@@ -890,13 +902,13 @@ def main() -> int:
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
-        "split": args.split, "ner": ner, "sample_budget": registry["sample_budget"],
+        "split": args.split, "ner": ner, "sample_limit": args.sample_limit,
         "excluded_seen_by": list(args.exclude_seen_by or ()),
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
-            "sample_budget": (f"at most {role_budget(registry, args.split)} samples per run, equal quotas per language, then per part, "
-                              "chosen by SHA-256 of the normalized text"),
+            "sampling": ("all eligible samples" if args.sample_limit is None else
+                         "optional limit shared by language and dataset part; selected by normalized text hash"),
             "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
                                 "whose normalized text equals a training or development sample are excluded"),
             "training": ("statistical recognizer trained only on registered training splits "

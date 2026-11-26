@@ -12,12 +12,12 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 - A task touches datasets or produces, compares, or interprets recognition quality. Rules: `QR-01`–`QR-05`, `QR-11`, `QR-13`. Every computation runs on Kaggle through `evaluation/kaggle_run.py`; commands: [api.md §5](../../../docs/developer/api.md#5-extending-detection-and-ml).
 
 ## Decision rules
-1. Admission: search public catalogues by public names; pin URL and SHA-256; record licence, provenance, roles or `split`, label mapping, and `contaminated_for` in the register. A definition that differs from a PrivacyGuard category narrows the claim.
+1. Admission: search public catalogues by public names; pin URL and SHA-256; record applicable rights, provenance, annotation method and coverage, roles, label mapping and known exposure. A definition that differs from a PrivacyGuard category narrows the claim.
 2. Assign roles before any result; keep official splits; otherwise `split` 70/15/15 by near-duplicate group.
 3. Audit before preprocessing: integrity and leakage on every part; exploration on learning parts only (`data_audit.py`). Check offsets against gold; padded, empty, nested, line-crossing spans; NFC, homoglyphs (Kazakh `і`/Latin `i`), invisible and no-break characters; duplicates and conflicting labels; seen versus unseen mentions; lengths that need windows.
 4. Each preprocessing step cites an audit count. Correct gold only through a versioned patch fixed before measurement.
-5. Validate after preprocessing: `data_audit.py --corpus` on the prepared corpus; the receipt shows each step's effect and the language quotas (`sample_budget`: 10,000 training samples per language, 70/15/15, ≤ 100,000).
-6. Scale data in controlled steps with a development learning curve; a language short of data is reported, never filled from another.
+5. Validate after preprocessing: `data_audit.py --corpus` on the prepared corpus; the receipt shows each step's effect and the realized dataset and language mix.
+6. Use fixed development cohorts, learning curves and resource measurements to decide scale and mix.
 7. Measurement: freeze commit, rules, model digest, threshold, and policy; fix `QR-07` criteria first; run the test parts once; baselines are rules-only and the shipped configuration on the same parts and host.
 8. Error analysis on development parts after every experiment: miss, boundary, type, annotation, offset, integration, domain, seen versus unseen; misses before false masks; per language and category.
 
@@ -26,7 +26,7 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 - Exposure of every measured model is recorded in `evaluation/models.json` (`QR-14`).
 
 ## Prohibited
-- Synthetic, translated, auto-labeled, or model-corrected data as evidence or learning data (`QR-02`).
+- Generated or machine-translated source text for learning or evidence. Automatic labels can support training under `QR-02`. Development and test require complete human verification.
 - Reading test texts, labels, or errors to design anything; tuning or selecting on a test part.
 - Random sentence splits; best-of-N runs; a macro average hiding a failing language.
 - Dataset text or mention surfaces in any committed file (`QR-04`).

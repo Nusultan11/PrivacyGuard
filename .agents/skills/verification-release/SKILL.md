@@ -23,7 +23,7 @@ Every claim has evidence of the right class; every release is reproducible, pinn
 ## Requirements
 - Release gate `QR-12`, plus an upgrade over the previous version and an uninstall.
 - Installer and image follow `SR-13`; version bumped in three files together.
-- Status uses the [QUALITY §1](../../../docs/QUALITY.md#1-status-vocabulary) vocabulary with its evidence.
+- Research-pipeline E2 fixtures verify admission, role separation and leakage. E1 requires independent cohorts. Status uses the [QUALITY §1](../../../docs/QUALITY.md#1-status-vocabulary) vocabulary with its evidence.
 
 ## Prohibited
 - A flaky test, an assertion on incidental text, or a weakened assertion to pass.
