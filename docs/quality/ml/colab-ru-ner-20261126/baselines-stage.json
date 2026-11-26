@@ -1,0 +1,116 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "baselines",
+    "commands": [
+      [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--ner",
+        "none",
+        "--output",
+        "/content/privacyguard-run/baselines/none.json"
+      ],
+      [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--ner",
+        "packaged",
+        "--output",
+        "/content/privacyguard-run/baselines/packaged.json"
+      ]
+    ]
+  },
+  "attempt": 1795714182669001605,
+  "status": "complete",
+  "gpu": "",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--ner",
+        "none",
+        "--output",
+        "/content/privacyguard-run/baselines/none.json"
+      ],
+      "status": "complete",
+      "seconds": 25.562,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--ner",
+        "packaged",
+        "--output",
+        "/content/privacyguard-run/baselines/packaged.json"
+      ],
+      "status": "complete",
+      "seconds": 83.611,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "baselines/none.json": "5dc889ebd7cd53f0d65b975ebcf685c77ecbd87b9fc474a1dff55b9f6c4e82d3",
+    "baselines/packaged.json": "651327df60bdd95d432400e51b0ce778a352ba3f2c239e8f7b2c251b84cd8884"
+  },
+  "seconds": 110.205,
+  "peak_child_rss_kib": 1382628
+}
