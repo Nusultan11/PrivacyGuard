@@ -408,3 +408,20 @@ def test_prepared_corpus_audit_reports_groups_without_text(tmp_path):
     assert report["roles"]["training"]["samples"] == 2 and groups["language:kk"]["exploration"]["mentions"] == {"PERSON": 1}
     assert report["roles"]["development"]["groups"]["dataset:a"]["exploration"]["mentions_seen_in_training"] == {"PERSON": 1.0}
     assert "Айгүл" not in json.dumps(report, ensure_ascii=False)
+
+
+def test_error_analysis_counts_without_text(tmp_path):
+    import error_analysis
+
+    rows = [{"dataset": "fixture", "language": "ru", "text": "ФИО: Иванов Иван Иванович работает в ТОО «Ромашка».",
+             "spans": [[5, 25, "PERSON"], [37, 50, "ORGANIZATION"]]},
+            {"dataset": "fixture", "language": "en", "text": "Nothing to see here.", "spans": []}]
+    for name in ("training", "development"):
+        with open(tmp_path / f"{name}.jsonl", "w", encoding="utf-8") as handle:
+            handle.write("\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n")
+    groups = error_analysis.analyze(tmp_path, error_analysis._detector("none", None, {})[0])
+    person = groups["dataset:fixture"]["PERSON"]
+    assert person["gold_seen"] == 1 and sum(v for k, v in person.items() if k.startswith(("exact_", "overlap_",
+                                                                                             "missed_seen", "other_"))) == 1
+    rendered = json.dumps(groups, ensure_ascii=False)
+    assert "Иванов" not in rendered and "Ромашка" not in rendered
