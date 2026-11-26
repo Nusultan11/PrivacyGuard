@@ -1,0 +1,66 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "minilm3",
+    "commands": [
+      [
+        "train_transformer.py",
+        "screen",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/minilm3",
+        "--models",
+        "microsoft/Multilingual-MiniLM-L12-H384@3",
+        "--revision",
+        "6e8c1ec6b4ec4e3fc6eb7d2cd834fcd582b61daf",
+        "--epochs",
+        "1",
+        "--include-partial"
+      ]
+    ],
+    "corpora": {
+      "full": "ea48ce52076f7b7d0005ca2129c9edda4be0047fa8061fae76b505f5da3a0615",
+      "fact": "004af1cfd885ff5bbb9a783d7870890e510d58bb0e7fd3fda6a724a0bceb74a3",
+      "wiki": "f74218ef3bf08d26d520ed33e144aea52a1824dbc8feddf9f63665e6df7b3a4b",
+      "law": "dc621af87eb791537501497586fc379eec619657d0099b29ab84fea3085f8fc3"
+    }
+  },
+  "attempt": 1795716287704059452,
+  "status": "complete",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "train_transformer.py",
+        "screen",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/minilm3",
+        "--models",
+        "microsoft/Multilingual-MiniLM-L12-H384@3",
+        "--revision",
+        "6e8c1ec6b4ec4e3fc6eb7d2cd834fcd582b61daf",
+        "--epochs",
+        "1",
+        "--include-partial"
+      ],
+      "status": "complete",
+      "seconds": 412.252,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "minilm3/screen.json": "dfc5e646b32873f9cb9a8118cd8094a87a0a22ded9af0fc77524fbd054ce18f8"
+  },
+  "seconds": 413.734,
+  "peak_child_rss_kib": 3229500
+}

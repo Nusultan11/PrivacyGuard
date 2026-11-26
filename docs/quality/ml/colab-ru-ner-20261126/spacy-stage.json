@@ -1,0 +1,169 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "spacy",
+    "commands": [
+      [
+        "train_ner.py",
+        "train",
+        "--work",
+        "/content/privacyguard-run/spacy",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--include-partial",
+        "--seed",
+        "0",
+        "--override=--training.max_steps=10000",
+        "--override=--training.eval_frequency=500"
+      ],
+      [
+        "train_ner.py",
+        "package",
+        "--work",
+        "/content/privacyguard-run/spacy",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--target",
+        "/content/privacyguard-run/spacy/package"
+      ],
+      [
+        "provenance.py",
+        "show",
+        "/content/privacyguard-run/spacy/package"
+      ],
+      [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--output",
+        "/content/privacyguard-run/spacy/development.json",
+        "--ner",
+        "/content/privacyguard-run/spacy/package",
+        "--ner-scope",
+        "all",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}"
+      ]
+    ],
+    "corpora": {
+      "full": "ea48ce52076f7b7d0005ca2129c9edda4be0047fa8061fae76b505f5da3a0615",
+      "fact": "004af1cfd885ff5bbb9a783d7870890e510d58bb0e7fd3fda6a724a0bceb74a3",
+      "wiki": "f74218ef3bf08d26d520ed33e144aea52a1824dbc8feddf9f63665e6df7b3a4b",
+      "law": "dc621af87eb791537501497586fc379eec619657d0099b29ab84fea3085f8fc3"
+    }
+  },
+  "attempt": 1795714331326086122,
+  "status": "complete",
+  "gpu": "",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "train_ner.py",
+        "train",
+        "--work",
+        "/content/privacyguard-run/spacy",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--include-partial",
+        "--seed",
+        "0",
+        "--override=--training.max_steps=10000",
+        "--override=--training.eval_frequency=500"
+      ],
+      "status": "complete",
+      "seconds": 3047.616,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "train_ner.py",
+        "package",
+        "--work",
+        "/content/privacyguard-run/spacy",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--target",
+        "/content/privacyguard-run/spacy/package"
+      ],
+      "status": "complete",
+      "seconds": 59.106,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "provenance.py",
+        "show",
+        "/content/privacyguard-run/spacy/package"
+      ],
+      "status": "complete",
+      "seconds": 17.492,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--output",
+        "/content/privacyguard-run/spacy/development.json",
+        "--ner",
+        "/content/privacyguard-run/spacy/package",
+        "--ner-scope",
+        "all",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}"
+      ],
+      "status": "complete",
+      "seconds": 95.43,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "spacy/development.json": "a6d525b24e9663804532de7e02a9f8a07b115d9221b7a71ceed904749b84e65c",
+    "spacy/package/config.cfg": "ec58f723cc69feac743858727ab735c2b4a20c1bbd4a70b051a077d6509324f8",
+    "spacy/package/meta.json": "04ed3c93d1771918bd7caff9440131eb9ba1f7d0e2e059323b6f45913754f8f3",
+    "spacy/package/ner/cfg": "a7172edadafba9f472e9ac0f2660eec04b6405e471be9e20267b79c67288d22d",
+    "spacy/package/ner/model": "13f32d8eb3855ba5b9349b16d45d5e13f8a1cbd7daf2422e0a9237cce06af9e1",
+    "spacy/package/ner/moves": "4312105d9e256c86a1383247b5092fdf210041ef4589aaabfb0b2a0b06e491b9",
+    "spacy/package/provenance.json": "a9623da1ecf593457c3b1511eb88709fec28b5a5110b151f6b4a505dafb2f463",
+    "spacy/package/tok2vec/cfg": "f8a5a26e3056eb6fb06deeb3dbccfd88ae74900200c98c70b5966bbb7ec9d4de",
+    "spacy/package/tok2vec/model": "b68006a0bbb7ecf36453ef3628769ef0e6d70bcc21be03077005ba2099dfbd1f",
+    "spacy/package/tokenizer": "0b22cd2a783cd6b384c4f370d068c47df6e13f28b9dd84ed1e4ca886bc960d51",
+    "spacy/package/vocab/key2row": "76be8b528d0075f7aae98d6fa57a6d3c83ae480a8469e668d7b0af968995ac71",
+    "spacy/package/vocab/lookups.bin": "76be8b528d0075f7aae98d6fa57a6d3c83ae480a8469e668d7b0af968995ac71",
+    "spacy/package/vocab/strings.json": "5fd2a023d44e86181d5aee6901aa9bd02059eb31d3dc1aeb4f75232191fe5f43",
+    "spacy/package/vocab/vectors": "14772b683e726436d5948ad3fff2b43d036ef2ebbe3458aafed6004e05a40706",
+    "spacy/package/vocab/vectors.cfg": "ff4359091952c8cd16f1f0482f5770fb82d1707368d5cca3c46aa501f552e3c5"
+  },
+  "seconds": 3220.424,
+  "peak_child_rss_kib": 5920100
+}

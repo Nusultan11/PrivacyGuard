@@ -1,5 +1,5 @@
 {
-  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable.",
+  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed a development screen or QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable.",
   "models": [
     {
       "id": "spacy-ner-v2",
@@ -757,6 +757,251 @@
       ],
       "result": "lineage checks only, never selected or scored on test parts: the int8 and fused artifacts of the renamed checkpoint assess deployable; the artifact trained on a changed corpus and the artifact without its record do not",
       "reuse": "none; not a candidate"
+    },
+    {
+      "id": "colab-ru-screen-fact",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@3",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "tab-echr-train/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/screen-fact.json",
+        "docs/quality/ml/colab-ru-ner-20261126/screen-fact-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.7325, ORGANIZATION 0.5081.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "colab-ru-screen-wiki",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@3",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/screen-wiki.json",
+        "docs/quality/ml/colab-ru-ner-20261126/screen-wiki-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.7176, ORGANIZATION 0.5690.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "colab-ru-screen-law",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@3",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/screen-law.json",
+        "docs/quality/ml/colab-ru-ner-20261126/screen-law-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.7504, ORGANIZATION 0.5422.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "colab-ru-screen-minilm2",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@2",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/screen-minilm2.json",
+        "docs/quality/ml/colab-ru-ner-20261126/screen-minilm2-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.6226, ORGANIZATION 0.4784.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "colab-ru-screen-minilm3",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@3",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/screen-minilm3.json",
+        "docs/quality/ml/colab-ru-ner-20261126/screen-minilm3-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.7134, ORGANIZATION 0.5385.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "colab-ru-screen-distilbert",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, one epoch, seed 0, pinned public base revision in stage receipt.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-screen.json",
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-stage.json"
+      ],
+      "result": "FactRuEval development overlap F1: PERSON 0.8610, ORGANIZATION 0.7268.",
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+    },
+    {
+      "id": "spacy-colab-ru-full",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx",
+      "parent": null,
+      "status": "rejected",
+      "training": "Colab CPU, full corpus with WikiNER and RusLawOD partial labels, seed 0, 10,000 steps.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "Pruned spaCy package with embedded provenance",
+          "location": "persistent storage",
+          "path": "models/checkpoints/spacy-colab-ru-fe7bb94b",
+          "sha256": "fe7bb94bbefbdecc7a631abd3441624c40bedf12546fb8b0c5c2ab36d742dd22"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/spacy-stage.json",
+        "docs/quality/ml/colab-ru-ner-20261126/spacy-development.json",
+        "docs/quality/ml/colab-ru-ner-20261126/spacy-provenance.json",
+        "docs/quality/ml/colab-ru-ner-20261126/errors-spacy.json",
+        "docs/quality/ml/colab-ru-ner-20261126/spacy-organization.json",
+        "docs/quality/ml/colab-ru-ner-20261126/spacy-organization-uppercase.json"
+      ],
+      "result": "Developable lineage. FactRuEval development precision loss exceeds the predeclared screen for both categories. Independent qualification NOT_EVALUATED.",
+      "reuse": "Research baseline. See the source and annotation notices in its lineage. WikiNER requires CC BY-SA 4.0 and the registered attributions for production distribution."
     }
   ],
   "base_models": [

@@ -365,4 +365,21 @@ Colab prepared and post-audited all four arms. The complete-label training JSONL
 
 On the 18 FactRuEval development documents, rules alone had 100% overlap precision for both categories. PERSON overlap F1 was 46.15%, with 30 of 100 mentions fully protected. ORGANIZATION overlap F1 was 7.77%, with 4 of 99 mentions fully protected. The shipped configuration's exposure excludes FactRuEval and BTC development. Its remaining development cohorts can support the planned comparison with new candidates. [Rules report](ml/colab-ru-ner-20261126/baselines-none.json), [shipped report](ml/colab-ru-ner-20261126/baselines-packaged.json).
 
+The following MiniLM-L12@3 runs used seed 0, one epoch and the same complete-label training rows. These are model-level development results on the prepared lines (98 PERSON and 88 ORGANIZATION mentions). The integrated rules baseline uses whole documents with different gold support.
+
+| Russian data | PERSON P / R / overlap F1 / fully protected (%) | ORGANIZATION P / R / overlap F1 / fully protected (%) |
+| --- | --- | --- |
+| FactRuEval | 59.64 / 94.90 / 73.25 / 86.73 | 40.49 / 68.18 / 50.81 / 38.64 |
+| FactRuEval and WikiNER | 56.97 / 96.94 / 71.76 / 97.96 | 45.03 / 77.27 / 56.90 / 56.82 |
+| FactRuEval and RusLawOD | 62.50 / 93.88 / 75.04 / 86.73 | 41.76 / 77.27 / 54.22 / 48.86 |
+| All three | 56.79 / 95.92 / 71.34 / 100.00 | 41.33 / 77.27 / 53.85 / 56.82 |
+
+Fully protected measures complete span containment by a prediction of any category. The three partial-label arms improved organization recall and full protection. The joint arm did not lead F1 in either category. CPU spaCy training overlapped the transformer screens. Treat their measured durations as experiment costs under that load. [FactRuEval](ml/colab-ru-ner-20261126/screen-fact.json), [WikiNER](ml/colab-ru-ner-20261126/screen-wiki.json), [RusLawOD](ml/colab-ru-ner-20261126/screen-law.json), [all three](ml/colab-ru-ner-20261126/screen-minilm3.json).
+
+DistilBERT led the full-corpus transformer screen. On the same FactRuEval rows, PERSON overlap F1 was 86.10% and ORGANIZATION 72.68%. It took 619 s for the measured training epoch and peak allocated CUDA memory was 3,984,267,776 bytes. [DistilBERT screen](ml/colab-ru-ner-20261126/distilbert-screen.json).
+
+The integrated spaCy model fully protected 88 of 100 PERSON mentions and 49 of 99 ORGANIZATION mentions. Overlap precision was 53.94% and 71.15%, respectively. On the prepared lines, 31 of 58 false PERSON findings overlapped an annotated organization or location. For ORGANIZATION, misses were 6 of 40 seen mentions and 36 of 48 unseen mentions, with another 10 category confusions. For PERSON, the surname-ending bins are surface heuristics. They describe misses by spelling rather than estimating grammatical-case accuracy. No legal-domain gold evaluation was available. [Integrated report](ml/colab-ru-ner-20261126/spacy-development.json), [error report](ml/colab-ru-ner-20261126/errors-spacy.json).
+
+A development follow-up disabled the spaCy PERSON output and tested an uppercase filter on the remaining ORGANIZATION output. With that filter, organization precision rose from 71.15% to 73.47% and recall fell from 41.41% to 40.40%. Both variants had 100% PERSON precision on 28 predictions. The organization precision loss remained beyond the development screen threshold. [Organization only](ml/colab-ru-ner-20261126/spacy-organization.json), [uppercase filter](ml/colab-ru-ner-20261126/spacy-organization-uppercase.json).
+
 Independent Russian qualification remains `NOT_EVALUATED` and requires a new representative human-annotated held-out cohort.
