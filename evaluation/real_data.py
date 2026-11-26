@@ -349,14 +349,28 @@ def _signer_forms(signer: str) -> list[str]:
     return sorted(forms, key=len, reverse=True)
 
 
+def _inflected(name: str) -> str:
+    """Pattern of a state body's name in any grammatical case: words longer than four letters
+    keep their stem and accept up to three final letters ('Правительство Российской Федерации'
+    also matches 'Правительству Российской Федерации'); short words match exactly."""
+    words = []
+    for word in name.split():
+        if len(word) > 4 and re.fullmatch(r"[А-ЯЁа-яё]+", word):
+            words.append(re.escape(word[:-2]) + r"[а-яё]{0,3}")
+        else:
+            words.append(re.escape(word))
+    return r"[ \t\u00a0]+".join(words)  # never across a line break
+
+
 def ruslawod_samples(rows, counts: Counter | None = None):
     """Distant supervision from publisher metadata, projected onto the act text.
 
     PERSON: the signer (`signedIPS`) where one of its written forms occurs as whole words.
     ORGANIZATION: the issuing state body (`doc_author_normal_formIPS`, a collegial body, not the
-    President's office) where it occurs verbatim. Every other token is unknown (partial labels,
-    QR-02). Acts whose heading names awards, pardons, citizenship or honours are excluded
-    before labeling; hyperlink markup is removed; acts without any projected mention are skipped."""
+    President's office) where it occurs in any grammatical case (`_inflected`). Every other token
+    is unknown (partial labels, QR-02). Acts whose heading names awards, pardons, citizenship or
+    honours are excluded before labeling; hyperlink markup is removed; acts without any projected
+    mention are skipped."""
     counts = counts if counts is not None else Counter()
     for row in rows:
         text = row.get("textIPS")
@@ -368,13 +382,13 @@ def ruslawod_samples(rows, counts: Counter | None = None):
             counts["acts_excluded_private_subject"] += 1
             continue
         text = _TAG.sub("", text)
-        targets = [(form, "PER") for form in _signer_forms(row.get("signedIPS") or "")]
+        targets = [(re.escape(form), "PER") for form in _signer_forms(row.get("signedIPS") or "")]
         body = (row.get("doc_author_normal_formIPS") or "").strip()
         if len(body.split()) >= 2 and not body.lower().startswith("президент"):
-            targets.append((body, "ORG"))
+            targets.append((_inflected(body), "ORG"))
         spans, taken = [], set()
-        for form, label in targets:
-            for match in re.finditer(rf"(?<![\w.]){re.escape(form)}(?!\w)", text):
+        for pattern, label in targets:
+            for match in re.finditer(rf"(?<![\w.]){pattern}(?!\w)", text):
                 positions = set(range(*match.span()))
                 if not positions & taken:
                     taken |= positions

@@ -378,7 +378,8 @@ def main() -> int:
     parser.add_argument("--data", type=Path, default=None, help="prepared corpora (default: --work)")
     parser.add_argument("--cache", type=Path, default=None, help="dataset cache (default: LOCALAPPDATA)")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--override", nargs="*", default=[], help="spaCy config overrides, e.g. --training.max_steps=6000")
+    parser.add_argument("--override", action="append", default=[],
+                        help="spaCy config override, repeatable, e.g. --override=--training.max_steps=6000")
     parser.add_argument("--target", type=Path, default=ROOT / "src" / "privacyguard" / "models" / "ner")
     parser.add_argument("--source", type=Path, default=None, help="model directory to package (default: model-best)")
     parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",

@@ -309,6 +309,7 @@ def test_partial_training_labels_become_missing_spacy_tokens_and_the_corpus_reco
 def test_ruslawod_distant_labels_follow_metadata_and_exclude_private_subjects():
     rows = [
         {"textIPS": "Правительство Российской Федерации постановляет: утвердить <ref>правила</ref>.\n"
+                    "Поручить Правительству Российской Федерации доклад. Правительственный совет.\n"
                     "Председатель Правительства\nРоссийской Федерации М.Мишустин",
          "headingIPS": "О порядке", "signedIPS": "Мишустин М.В.",
          "doc_author_normal_formIPS": "Правительство Российской Федерации"},
@@ -323,12 +324,13 @@ def test_ruslawod_distant_labels_follow_metadata_and_exclude_private_subjects():
     counts = Counter()
     samples = list(real_data.ruslawod_samples(rows, counts))
     assert [[(text[s:e], label) for s, e, label in spans] for text, spans in samples] == [
-        [("Правительство Российской Федерации", "ORG"), ("М.Мишустин", "PER")],
+        [("Правительство Российской Федерации", "ORG"), ("Правительству Российской Федерации", "ORG"),
+         ("М.Мишустин", "PER")],
         [("В.Путин", "PER")]]  # the President's office is a post, not an organization
     assert "<ref>" not in samples[0][0]
     assert counts == Counter({"acts": 5, "acts_labeled": 2, "acts_excluded_private_subject": 1,
                               "acts_without_text": 1, "acts_without_projected_mentions": 1,
-                              "mentions_PER": 2, "mentions_ORG": 1})
+                              "mentions_PER": 2, "mentions_ORG": 2})
 
 
 def test_signer_forms_match_whole_names_only():

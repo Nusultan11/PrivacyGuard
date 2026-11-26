@@ -447,7 +447,7 @@
       ],
       "rights_review": "Reviewed 2026-11-26. The publisher's README applies CC BY 4.0 to the whole corpus without per-part exceptions; the act texts themselves are excluded from copyright as official documents (art. 1259(6)). Only textIPS, headingIPS, signedIPS and doc_author_normal_formIPS are read; the CoNLL-U layer is not used. Privacy: officially published acts of public bodies; the signer is a public official acting in office. Acts whose heading concerns awards, pardons, citizenship or honours (private subjects) are excluded before labeling (real_data.PRIVATE_SUBJECT_ACT) and counted. Other private names inside acts may remain unlabeled; no text leaves Kaggle or enters a shipped artifact.",
       "annotation": {
-        "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body verbatim as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
+        "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body in any grammatical case as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
         "coverage": "partial",
         "human_verified": false
       }
