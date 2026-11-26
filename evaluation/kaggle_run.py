@@ -38,6 +38,12 @@ PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenu
 # Matched against the lower-cased CLI answer, e.g. "... has status "KernelWorkerStatus.COMPLETE"".
 TERMINAL = ("complete", "error", "cancel")
 
+
+def finished(status: str) -> bool:
+    """Whether a `kernels status` answer is terminal; only the status after "has status" counts,
+    because a kernel name can contain a status word (privacyguard-errors-6c)."""
+    return any(word in status.rpartition("has status")[2] for word in TERMINAL)
+
 RUNNER = r'''
 import glob, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, time
 EXPECTED, COMMAND, PIP = {expected!r}, {command!r}, {pip!r}
@@ -220,10 +226,10 @@ def collect(job: str, fetch: str, work_root: Path) -> Path:
     kernel = pushed.pop("kernel")
     started = pushed.pop("started")
     status = ""
-    while not any(word in status for word in TERMINAL):
+    while not finished(status):
         status = _kaggle("kernels", "status", kernel, check=False).strip().lower()
         print(f"{int(time.time() - started)} s: {status[-80:]}", flush=True)
-        if not any(word in status for word in TERMINAL):
+        if not finished(status):
             time.sleep(60)
     output = work / "output"
     output.mkdir(parents=True, exist_ok=True)
@@ -236,7 +242,7 @@ def collect(job: str, fetch: str, work_root: Path) -> Path:
                if pulled.is_file() else None, "wall_seconds": round(time.time() - started)}
     (output / "kaggle-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2))
-    if "complete" not in status:
+    if "complete" not in status.rpartition("has status")[2]:
         raise SystemExit(f"job {job} ended with status {status}")
     return output
 

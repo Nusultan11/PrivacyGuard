@@ -425,3 +425,10 @@ def test_error_analysis_counts_without_text(tmp_path):
                                                                                              "missed_seen", "other_"))) == 1
     rendered = json.dumps(groups, ensure_ascii=False)
     assert "Иванов" not in rendered and "Ромашка" not in rendered
+
+
+def test_kaggle_status_ignores_status_words_in_the_kernel_name():
+    assert not kaggle_run.finished('user/privacyguard-errors-6c has status "KernelWorkerStatus.RUNNING"'.lower())
+    assert kaggle_run.finished('user/privacyguard-errors-6c has status "KernelWorkerStatus.ERROR"'.lower())
+    assert kaggle_run.finished('user/privacyguard-train has status "kernelworkerstatus.complete"')
+    assert not kaggle_run.finished("")
