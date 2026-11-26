@@ -672,6 +672,91 @@
       ],
       "result": "precision -10 to -32 points on development; training data not an admitted, leakage-checkable split (D-02)",
       "reuse": "none"
+    },
+    {
+      "id": "spacy-provenance-smoke",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg, 300 steps",
+      "parent": null,
+      "status": "rejected",
+      "training": "pipeline verification of job ru-provenance-20261126: deployment corpus with --include-partial (WikiNER and RusLawOD partial labels as missing tokens), and the research-purpose copy; seed 0, --training.max_steps=300",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train",
+          "wikiner-ru-wp3",
+          "ruslawod-11"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "packaged pipeline with embedded provenance (deployment corpus)",
+          "location": "kaggle",
+          "kaggle": "ru-provenance-20261126/smoke-package"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/ru-provenance-20261126/steps.json",
+        "docs/quality/ml/ru-provenance-20261126/spacy-smoke-package-provenance.json"
+      ],
+      "result": "lineage checks only, never scored: the deployment package assesses deployable with the WikiNER share-alike and attribution obligations; the moved research checkpoint and its repackaged copy are refused for the product folder",
+      "reuse": "none; not a candidate (300 steps)"
+    },
+    {
+      "id": "minilm-k3-lineage-smoke",
+      "family": "microsoft/Multilingual-MiniLM-L12-H384@3, token classification, one epoch",
+      "parent": null,
+      "status": "rejected",
+      "training": "pipeline verification of job ru-transformer-lineage-20261126 on Kaggle CPU (weekly GPU quota exhausted): small deployment corpus (--training-budget kk=400 en=400 ru=200), seed 0; a second run on a corpus changed after preparation",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "PyTorch checkpoint (renamed after training) with embedded provenance",
+          "location": "kaggle",
+          "kaggle": "ru-transformer-lineage-20261126/renamed-checkpoint"
+        },
+        {
+          "kind": "ONNX fp32 and fused int8 with embedded provenance; int8 record removed by the check",
+          "location": "kaggle",
+          "kaggle": "ru-transformer-lineage-20261126/export"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/ru-transformer-lineage-20261126/steps.json",
+        "docs/quality/ml/ru-transformer-lineage-20261126/int8-show.json",
+        "docs/quality/ml/ru-transformer-lineage-20261126/fused-int8-provenance.json",
+        "docs/quality/ml/ru-transformer-lineage-20261126/changed-int8-show.json"
+      ],
+      "result": "lineage checks only, never selected or scored on test parts: the int8 and fused artifacts of the renamed checkpoint assess deployable; the artifact trained on a changed corpus and the artifact without its record do not",
+      "reuse": "none; not a candidate"
     }
   ],
   "base_models": [

@@ -1,0 +1,14 @@
+{
+  "record": null,
+  "assessment": {
+    "deployable": false,
+    "reasons": [
+      "provenance missing"
+    ],
+    "obligations": [],
+    "exposure": {
+      "training": [],
+      "development": []
+    }
+  }
+}

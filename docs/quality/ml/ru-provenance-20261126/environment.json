@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": null,
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "6eba308cc40bafb920ecbafa225433843fcaac53394a7319c291f52d58f9ad74",
+  "command": [
+    "python",
+    "-c",
+    "import hashlib, json, os, shutil, subprocess, sys\nOUT = '/kaggle/working'\nT = '/kaggle/temp'\nCACHE = T + '/cache'\nPY = sys.executable\nlog = {}\n\n\ndef run(name, args, expect=0):\n    result = subprocess.run([PY, *args], capture_output=True, text=True)\n    open(f'{OUT}/{name}.log', 'w').write(result.stdout[-20000:] + '\\n--- stderr ---\\n' + result.stderr[-20000:])\n    log[name] = result.returncode\n    print(name, result.returncode, flush=True)\n    if (result.returncode == 0) != (expect == 0):\n        json.dump(log, open(f'{OUT}/steps.json', 'w'), indent=2)\n        raise SystemExit(f'step {name} gave {result.returncode}')\n    return result\n\n\ndef sha(path):\n    return hashlib.sha256(open(path, 'rb').read()).hexdigest()\n\n\nrun('audit', ['evaluation/data_audit.py', '--output', OUT + '/audit', '--cache', CACHE])\nrun('prepare', ['evaluation/train_ner.py', 'prepare', '--work', OUT + '/corpus', '--cache', CACHE])\nrun('prepare-repeat', ['evaluation/train_ner.py', 'prepare', '--work', T + '/repeat', '--cache', CACHE])\nfiles = sorted(name for name in os.listdir(OUT + '/corpus') if name.endswith(('.spacy', '.jsonl')) or name == 'provenance.json')\nreproduced = {name: {'first': sha(f'{OUT}/corpus/{name}'), 'second': sha(f'{T}/repeat/{name}')} for name in files}\njson.dump({'files': reproduced, 'identical': all(v['first'] == v['second'] for v in reproduced.values())},\n          open(OUT + '/reproducibility.json', 'w'), indent=2)\nrun('corpus-audit', ['evaluation/data_audit.py', '--output', OUT + '/corpus-audit', '--corpus', OUT + '/corpus'])\nrun('prepare-research', ['evaluation/train_ner.py', 'prepare', '--work', T + '/research', '--cache', CACHE,\n                         '--purpose', 'research'])\n# spaCy lineage smoke: short runs only (pipeline verification, not candidates).\nsmoke = ['--override=--training.max_steps=300', '--override=--training.eval_frequency=100']\nrun('spacy-deploy-train', ['evaluation/train_ner.py', 'train', '--work', T + '/smoke-deploy', '--data', OUT + '/corpus',\n                           '--include-partial', *smoke])\nrun('spacy-research-train', ['evaluation/train_ner.py', 'train', '--work', T + '/smoke-research', '--data', T + '/research',\n                             *smoke])\nshutil.move(T + '/smoke-research/output/model-best', T + '/moved-research-checkpoint')\nrun('package-deploy', ['evaluation/train_ner.py', 'package', '--work', OUT + '/corpus',\n                       '--source', T + '/smoke-deploy/output/model-best', '--target', OUT + '/smoke-package'])\nrun('show-deploy-package', ['evaluation/provenance.py', 'show', OUT + '/smoke-package'])\nrun('package-research-into-product', ['evaluation/train_ner.py', 'package', '--work', OUT + '/corpus',\n                                      '--source', T + '/moved-research-checkpoint',\n                                      '--target', 'src/privacyguard/models/ner-smoke'], expect=1)\nrun('package-research-elsewhere', ['evaluation/train_ner.py', 'package', '--work', OUT + '/corpus',\n                                   '--source', T + '/moved-research-checkpoint', '--target', T + '/research-package'])\nrun('show-research-package', ['evaluation/provenance.py', 'show', T + '/research-package'], expect=1)\nrun('repackage-research-into-product', ['evaluation/train_ner.py', 'package', '--work', OUT + '/corpus',\n                                        '--source', T + '/research-package',\n                                        '--target', 'src/privacyguard/models/ner-smoke'], expect=1)\nrun('check-production', ['evaluation/provenance.py', 'check'])\nlog['product_folder_untouched'] = not os.path.exists('src/privacyguard/models/ner-smoke')\njson.dump(log, open(f'{OUT}/steps.json', 'w'), indent=2)\nprint(json.dumps(log))\n"
+  ],
+  "seconds": 3196.6,
+  "exit_code": 0
+}

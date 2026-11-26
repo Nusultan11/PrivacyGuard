@@ -186,6 +186,8 @@ Stages are proportional to the change (`QR-13`):
 | Optuna studies (SQLite) | Kaggle job output only (`SR-15` refuses SQLite); every trial is recorded in the committed `tune.json` |
 | Receipts | `docs/quality/` (Git) and persistent storage `experiments/` |
 
+Provenance (D-19): `prepare` writes the corpus record; `train`, `export`, quantization, operator fusion and `package` embed their input's record in `provenance.json` inside the artifact, bound by the SHA-256 of its other files, so the lineage moves with the directory and breaks when a file changes. `train_ner.py package` into `src/privacyguard/models/` and promotion in `models.json` (`provenance.py check`, run by the test suite) accept only a lineage whose datasets, teachers and base model are deployable in the current registers. Shipped models packaged before embedded records carry a registered record bound to their digest. `real_data.py` skips test parts in a model's lineage exposure and marks a result without known lineage as not independent.
+
 Replacement and rollback follow `QR-14`: a new artifact replaces the previous one only after `QR-07`; rollback is a Git revert of the model directory, its digest, and `POLICY_VERSION`, followed by the release gate.
 
 ## 8. Protection and Vault
@@ -263,6 +265,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-16 | PDF graphics limited to straight-line shapes and simple states; redaction boxes are drawn; the copy is always written anew without tags, XMP, earlier revisions, or unreferenced objects | Rectangles and rules cannot carry readable text the trace check misses, while curves can (outlined text, logos); tags and old revisions hold text a viewer does not show |
 | D-17 | PresentationML and DrawingML walked as a whole: text only in `a:t` paragraphs, every other value scanned; preview pictures numbered apart and dropped | PowerPoint files mix many extension elements without text; a whole walk leaves nothing unaccounted, and a separate path keeps every other part's path stable after the picture is dropped |
 | D-18 | Annotation intake uses immutable public document releases with role-specific annotation and rights metadata | Original segments and source groups support leakage checks and document evaluation. Incomplete labels go to auxiliary objectives; the product boundary stays in `SR-16` |
+| D-19 | Model provenance travels inside each artifact and eligibility is recomputed from the registers | A record next to a work folder or in a receipt is lost or bypassed by moving, renaming or re-exporting a checkpoint; a file-bound record cannot follow foreign weights, and recomputation means a register correction (rights, exposure) reaches every descendant |
 
 ## 14. Glossary
 

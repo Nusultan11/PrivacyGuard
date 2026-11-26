@@ -1,0 +1,189 @@
+{
+  "record": {
+    "artifact": {
+      "sha256": "6678d02764cd925760c7a64880d9d4003da8f8aa9a1e6115e99a6beb71c9215c"
+    },
+    "base_model": null,
+    "corpus": null,
+    "include_partial": false,
+    "schema": "privacyguard.provenance.v1",
+    "settings": {
+      "variant": "int8"
+    },
+    "source": {
+      "artifact": {
+        "sha256": "66dbb07c9c8137fa3a5ff3fa12db4b9251bb646597fce03d9eba05b8b784d485"
+      },
+      "base_model": "microsoft/Multilingual-MiniLM-L12-H384",
+      "corpus": {
+        "datasets": [
+          {
+            "deployable_training": true,
+            "id": "btc-twitter",
+            "parts": {
+              "auxiliary": 0,
+              "development": 1373,
+              "training": 133
+            },
+            "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+          },
+          {
+            "deployable_training": true,
+            "id": "factrueval-2016",
+            "parts": {
+              "auxiliary": 0,
+              "development": 105,
+              "training": 200
+            },
+            "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+          },
+          {
+            "deployable_training": true,
+            "id": "kaznerd-train",
+            "parts": {
+              "auxiliary": 0,
+              "development": 0,
+              "training": 400
+            },
+            "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+          },
+          {
+            "deployable_training": null,
+            "id": "kaznerd-valid",
+            "parts": {
+              "auxiliary": 0,
+              "development": 11026,
+              "training": 0
+            },
+            "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+          },
+          {
+            "deployable_training": true,
+            "id": "ruslawod-11",
+            "parts": {
+              "auxiliary": 506292,
+              "development": 0,
+              "training": 0
+            },
+            "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+          },
+          {
+            "deployable_training": null,
+            "id": "tab-echr-dev",
+            "parts": {
+              "auxiliary": 0,
+              "development": 1077,
+              "training": 0
+            },
+            "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+          },
+          {
+            "deployable_training": true,
+            "id": "tab-echr-train",
+            "parts": {
+              "auxiliary": 0,
+              "development": 0,
+              "training": 133
+            },
+            "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+          },
+          {
+            "deployable_training": null,
+            "id": "uner-en-ewt-dev",
+            "parts": {
+              "auxiliary": 0,
+              "development": 1842,
+              "training": 0
+            },
+            "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+          },
+          {
+            "deployable_training": true,
+            "id": "wikiner-ru-wp3",
+            "parts": {
+              "auxiliary": 199397,
+              "development": 0,
+              "training": 0
+            },
+            "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+          },
+          {
+            "deployable_training": null,
+            "id": "wnut17-dev",
+            "parts": {
+              "auxiliary": 0,
+              "development": 1002,
+              "training": 0
+            },
+            "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+          },
+          {
+            "deployable_training": true,
+            "id": "wnut17-train",
+            "parts": {
+              "auxiliary": 0,
+              "development": 0,
+              "training": 134
+            },
+            "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+          }
+        ],
+        "files": {
+          "auxiliary.jsonl": "0a3566b521b8f42d570e9c4ad209876d6bce6a27749d88600a731c8c3604b1de",
+          "auxiliary.spacy": "358760a71280250f177a573be4c26aef867d337ac4ae56bfdf81c8c6ada6403c",
+          "development.jsonl": "81586b79ebda35112f9f7fcf67a6607d5b25ad285c288460bf254f3390aafd15",
+          "development.spacy": "746af669f1382c51e0e06c9e31b30e6bc3e87e2a704e66387e03bea52c00a3a1",
+          "training.jsonl": "df78c86b9e2438b73216898bd313c5d01cf035a4883d5f6dfee17dc7dd1071fb",
+          "training.spacy": "80df5f4a5bf600bc7950d1dd73087b15523de3bd3555c7588946af3dca411a3a"
+        },
+        "purpose": "deployment",
+        "schema": "privacyguard.provenance.v1",
+        "stage": "corpus"
+      },
+      "include_partial": false,
+      "schema": "privacyguard.provenance.v1",
+      "settings": {
+        "model": "microsoft/Multilingual-MiniLM-L12-H384@3",
+        "params": {
+          "batch_size": 32,
+          "dropout": 0.1,
+          "epochs": 1,
+          "learning_rate": 5e-05,
+          "o_weight": 1.0,
+          "warmup": 0.1,
+          "weight_decay": 0.01
+        },
+        "seed": 0
+      },
+      "source": null,
+      "stage": "train",
+      "unverified": []
+    },
+    "stage": "quantize",
+    "unverified": []
+  },
+  "assessment": {
+    "deployable": true,
+    "reasons": [],
+    "obligations": [
+      "attribution:Multilingual-MiniLM, Microsoft, MIT licence"
+    ],
+    "exposure": {
+      "training": [
+        "btc-twitter/training",
+        "factrueval-2016/training",
+        "kaznerd-train/training",
+        "tab-echr-train/training",
+        "wnut17-train/training"
+      ],
+      "development": [
+        "btc-twitter/development",
+        "factrueval-2016/development",
+        "kaznerd-valid/development",
+        "tab-echr-dev/development",
+        "uner-en-ewt-dev/development",
+        "wnut17-dev/development"
+      ]
+    }
+  }
+}

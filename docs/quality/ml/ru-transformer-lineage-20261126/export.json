@@ -1,0 +1,289 @@
+{
+  "checkpoint": "renamed-checkpoint",
+  "base_model": "microsoft/Multilingual-MiniLM-L12-H384@3",
+  "fp32_onnx_bytes": 406232095,
+  "onnxruntime": "1.32.0",
+  "numpy": "2.1.3",
+  "variants": {
+    "fp32": {
+      "quantization": null,
+      "model_sha256": "71c49dd10ed4a579429894367173755ada6b590d69cf80541c3e9a57029230b9",
+      "directory_bytes": 423335495,
+      "files": {
+        "labels.json": {
+          "bytes": 223,
+          "sha256": "070a28614df4c85dbbed78f43e806eaa63d324b617696308e1feb34f25e6f618"
+        },
+        "model.onnx": {
+          "bytes": 406232095,
+          "sha256": "7ed2f6599f02f7dd19e0675a08f0e30cb2f36fa28e9ec4358708b45c72648859"
+        },
+        "provenance.json": {
+          "bytes": 4992,
+          "sha256": "f441901aabb51f843651ef0c95274fe72f5306a4135901c186bec9098df533a2"
+        },
+        "tokenizer.json": {
+          "bytes": 17098185,
+          "sha256": "6a6f2c02b4616015a30796de35f617d6a0edfb7d7ab666732f31492c2ebcaebd"
+        }
+      },
+      "parity_rows": 16425,
+      "parity_identical_rows_vs_pytorch_fp32": 16425,
+      "parity_share": 1.0,
+      "cpu_one_thread_characters_per_second": 15349,
+      "development_metrics": {
+        "btc-twitter": {
+          "ORGANIZATION": {
+            "gold": 614,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 1171,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "factrueval-2016": {
+          "ORGANIZATION": {
+            "gold": 88,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 98,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "kaznerd-valid": {
+          "ORGANIZATION": {
+            "gold": 744,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 1229,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "tab-echr-dev": {
+          "ORGANIZATION": {
+            "gold": 1112,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 418,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "uner-en-ewt-dev": {
+          "ORGANIZATION": {
+            "gold": 223,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 294,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "wnut17-dev": {
+          "ORGANIZATION": {
+            "gold": 73,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 467,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "_calibration": {}
+      },
+      "objective": 0.0
+    },
+    "int8": {
+      "quantization": {
+        "weight_type": "QInt8"
+      },
+      "model_sha256": "d80606a9b85cc58697fddcb3f3a5eb9b5056290932efac8de3a7433d492565e4",
+      "directory_bytes": 118822962,
+      "files": {
+        "labels.json": {
+          "bytes": 223,
+          "sha256": "070a28614df4c85dbbed78f43e806eaa63d324b617696308e1feb34f25e6f618"
+        },
+        "model.onnx": {
+          "bytes": 101719560,
+          "sha256": "2ced423a81934583c382485be13ed4ed47043f1cbb6f801645473673cb2720e2"
+        },
+        "provenance.json": {
+          "bytes": 4994,
+          "sha256": "fb3260f4c777d05c00e58c84cb8ddeaa54cc83852bce7c22f024673d8e939262"
+        },
+        "tokenizer.json": {
+          "bytes": 17098185,
+          "sha256": "6a6f2c02b4616015a30796de35f617d6a0edfb7d7ab666732f31492c2ebcaebd"
+        }
+      },
+      "parity_rows": 16425,
+      "parity_identical_rows_vs_pytorch_fp32": 16425,
+      "parity_share": 1.0,
+      "cpu_one_thread_characters_per_second": 17477,
+      "development_metrics": {
+        "btc-twitter": {
+          "ORGANIZATION": {
+            "gold": 614,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 1171,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "factrueval-2016": {
+          "ORGANIZATION": {
+            "gold": 88,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 98,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "kaznerd-valid": {
+          "ORGANIZATION": {
+            "gold": 744,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 1229,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "tab-echr-dev": {
+          "ORGANIZATION": {
+            "gold": 1112,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 418,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "uner-en-ewt-dev": {
+          "ORGANIZATION": {
+            "gold": 223,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 294,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "wnut17-dev": {
+          "ORGANIZATION": {
+            "gold": 73,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          },
+          "PERSON": {
+            "gold": 467,
+            "predicted": 0,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null,
+            "exact_recall": 0.0
+          }
+        },
+        "_calibration": {}
+      },
+      "objective": 0.0
+    }
+  }
+}

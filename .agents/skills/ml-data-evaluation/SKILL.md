@@ -23,7 +23,8 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 
 ## Requirements
 - Fully protected rate is the privacy metric; report exact and overlap per dataset, language, category, with Wilson intervals; paired bootstrap for system differences.
-- Exposure of every measured model is recorded in `evaluation/models.json` (`QR-14`).
+- Exposure of every measured model is in `evaluation/models.json` (`QR-14`), corrected splits as `historical_exposure`.
+- Rights: `obligations` and `rights_review` from actual text and annotation terms.
 
 ## Prohibited
 - Generated or machine-translated source text for learning or evidence. Automatic labels can support training under `QR-02`. Development and test require complete human verification.

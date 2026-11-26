@@ -22,7 +22,7 @@ The smallest qualified set of recognizers closes the measured T1 gap, reusing ea
 8. Never repeat a rejected experiment without new data, method, or deployment condition.
 
 ## Requirements
-- Base and teacher models: record licence, supervision and exposure; deploy only eligible lineage (`QR-07`, `QR-14`).
+- Base and teacher models: listed licence and exposure (`base_models`, `teacher_models`); deploy only a lineage passing `evaluation/provenance.py` (D-19).
 - Integration: a Presidio recognizer fed by `NlpArtifacts`; digest verified before loading; no `SpacyNlpEngine.load()` or hub ID; ONNX Runtime and `tokenizers` or spaCy only; threads capped.
 - Offsets on the original string; blanks trimmed; windows merged; decoding shared with training.
 - Quantization or pruning only for a measured need; the result is a new candidate with parity proof.

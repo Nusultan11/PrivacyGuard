@@ -593,7 +593,7 @@
     {
       "id": "Russian WiNER / WikiNER and WikiANN",
       "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02.",
-      "current_review": "Reassessment: automatic Wikipedia supervision is training-eligible as partial labels. WikiNER Russian WP3 is admitted as research-only partial training (wikiner-ru-wp3). WikiANN needs its own rights and pinning review; neither can supply development or test data."
+      "current_review": "Reassessment: automatic Wikipedia supervision is training-eligible as partial labels. WikiNER Russian WP3 is admitted as deployable partial training under CC BY-SA obligations (wikiner-ru-wp3, rights_review of 2026-11-26). WikiANN needs its own rights and pinning review; neither can supply development or test data."
     },
     {
       "id": "whoisjones/fiNERweb; Babelscape/wikineural; Babelscape/multinerd",

@@ -14,7 +14,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer for PDF, DOCX, XLSX, PPTX, CSV, TXT with closed inventories (Excel formula grammar D-15, PDF graphics profile D-16, PresentationML walk D-17); no network or user-file access." "Windows AppContainer / Linux Docker"
             localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
-            tools = container "Maintainer Tools" "Test suite, offline annotation intake (D-18), Kaggle job runner (evaluation/kaggle_run.py), model packaging, load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
+            tools = container "Maintainer Tools" "Test suite, offline annotation intake (D-18), Kaggle job runner (evaluation/kaggle_run.py), model packaging with provenance and deployment-eligibility checks (evaluation/provenance.py, D-19), load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
         }
 
         kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels that run every ML computation: data audit and exploration, preparation and splits, training and continued training, Optuna tuning, development and test evaluation (evaluation/*.py). Holds job outputs with checkpoints and studies. Receives only project source and pinned public datasets (SR-16)." "External"

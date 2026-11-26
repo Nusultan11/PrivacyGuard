@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-ru-provenance-20261126",
+  "status": "privacyguard-ru-provenance-20261126 has status \"kernelworkerstatus.complete\"",
+  "job": "ru-provenance-20261126",
+  "source": {
+    "commit": "c24edaaf6bb606bae1652d92135ec43de32df15f",
+    "src_modified": false,
+    "source_tree_sha256": "20f0cee6530b63b23081d95c31605a70322f7e944277dd2b6581ea522b594f62"
+  },
+  "source_archive_sha256": "6eba308cc40bafb920ecbafa225433843fcaac53394a7319c291f52d58f9ad74",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 3315
+}

@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-ru-transformer-lineage-20261126",
+  "status": "privacyguard-ru-transformer-lineage-20261126 has status \"kernelworkerstatus.complete\"",
+  "job": "ru-transformer-lineage-20261126",
+  "source": {
+    "commit": "c24edaaf6bb606bae1652d92135ec43de32df15f",
+    "src_modified": true,
+    "source_tree_sha256": "0c22b6e6e1738009ca13bf040ecd85588fe3bae6c5cfc2878125e2df59ec1c73"
+  },
+  "source_archive_sha256": "8a816a6ca7758f13a0157bb834e5140a22397e047e7726c9b7248090421a5884",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1340
+}

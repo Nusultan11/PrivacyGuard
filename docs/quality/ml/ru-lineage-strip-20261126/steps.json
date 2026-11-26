@@ -1,0 +1,12 @@
+{
+  "show-int8-with-record": {
+    "exit": 0,
+    "stderr_empty": true,
+    "deployable": true
+  },
+  "show-int8-stripped": {
+    "exit": 1,
+    "stderr_empty": true,
+    "deployable": false
+  }
+}

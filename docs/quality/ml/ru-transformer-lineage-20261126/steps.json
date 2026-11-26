@@ -1,0 +1,11 @@
+{
+  "prepare-small": 0,
+  "train": 0,
+  "export": 0,
+  "show-int8": 0,
+  "show-fused": 0,
+  "train-changed": 0,
+  "export-changed": 0,
+  "show-changed-int8": 1,
+  "show-stripped-int8": 1
+}

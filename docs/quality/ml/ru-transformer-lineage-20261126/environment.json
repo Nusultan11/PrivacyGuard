@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "8a816a6ca7758f13a0157bb834e5140a22397e047e7726c9b7248090421a5884",
+  "command": [
+    "python",
+    "-c",
+    "import glob, json, os, shutil, subprocess, sys\nOUT = '/kaggle/working'\nT = '/kaggle/temp'\nPY = sys.executable\nCORPUS = OUT + '/small-corpus'\nBASE = 'microsoft/Multilingual-MiniLM-L12-H384@3'\nlog = {}\n\n\ndef run(name, args, expect=0):\n    result = subprocess.run([PY, *args], capture_output=True, text=True)\n    open(f'{OUT}/{name}.log', 'w').write(result.stdout[-20000:] + '\\n--- stderr ---\\n' + result.stderr[-20000:])\n    log[name] = result.returncode\n    print(name, result.returncode, flush=True)\n    if (result.returncode == 0) != (expect == 0):\n        json.dump(log, open(f'{OUT}/steps.json', 'w'), indent=2)\n        raise SystemExit(f'step {name} gave {result.returncode}')\n\n\n# Lineage smoke on Kaggle CPU (weekly GPU quota exhausted): a small deployment corpus, one epoch, seed 0.\nrun('prepare-small', ['evaluation/train_ner.py', 'prepare', '--work', CORPUS, '--cache', T + '/cache',\n                      '--training-budget', 'kk=400', 'en=400', 'ru=200'])\nrun('train', ['evaluation/train_transformer.py', 'train', '--data', CORPUS, '--out', OUT + '/train',\n              '--model', BASE, '--params', json.dumps({'epochs': 1}), '--seeds', '0'])\nshutil.move(OUT + '/train/checkpoint-seed0', OUT + '/renamed-checkpoint')\nrun('export', ['evaluation/train_transformer.py', 'export', '--data', CORPUS, '--out', OUT + '/export',\n               '--checkpoint', OUT + '/renamed-checkpoint', '--base-model', BASE, '--parity', '200',\n               '--quantization', 'fp32', 'int8'])\nrun('show-int8', ['evaluation/provenance.py', 'show', OUT + '/export/int8'])\nsys.path.insert(0, 'evaluation')\nimport train_transformer  # noqa: E402\nfrom pathlib import Path  # noqa: E402\ntrain_transformer.fuse_graph(Path(OUT + '/export/int8'), Path(OUT + '/fused-int8'))\nrun('show-fused', ['evaluation/provenance.py', 'show', OUT + '/fused-int8'])\n# A corpus changed after preparation: the checkpoint trains, but nothing derived from it is deployable.\nshutil.copytree(CORPUS, T + '/changed', ignore=shutil.ignore_patterns('*.spacy'))\nlines = open(T + '/changed/training.jsonl', encoding='utf-8').readlines()[1:]\nopen(T + '/changed/training.jsonl', 'w', encoding='utf-8').writelines(lines)\nrun('train-changed', ['evaluation/train_transformer.py', 'train', '--data', T + '/changed', '--out', T + '/changed-train',\n                      '--model', BASE, '--params', json.dumps({'epochs': 1}), '--seeds', '0'])\nrun('export-changed', ['evaluation/train_transformer.py', 'export', '--data', CORPUS, '--out', T + '/changed-export',\n                       '--checkpoint', T + '/changed-train/checkpoint-seed0', '--base-model', BASE, '--parity', '50',\n                       '--quantization', 'int8'])\nrun('show-changed-int8', ['evaluation/provenance.py', 'show', T + '/changed-export/int8'], expect=1)\nos.remove(OUT + '/export/int8/provenance.json')\nrun('show-stripped-int8', ['evaluation/provenance.py', 'show', OUT + '/export/int8'], expect=1)\njson.dump(log, open(f'{OUT}/steps.json', 'w'), indent=2)\nprint(json.dumps(log))\n"
+  ],
+  "seconds": 1198.3,
+  "exit_code": 0
+}

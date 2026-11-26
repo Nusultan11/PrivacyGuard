@@ -5,7 +5,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | Field | Value |
 | --- | --- |
 | Version | 1.4.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
-| Last cycle | 2026-11-26 — Russian corpus sourcing and correction of the FactRuEval official split (H7). The latest product release remains ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
+| Last cycle | 2026-11-26 — deployable Russian learning data and end-to-end model provenance (H7, [quality §13](quality/README.md#13-deployable-russian-data-and-model-provenance)). The latest product release remains ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
 | Detection policy | `detection.v7` |
 | Production models | `spacy-ner-v2` (`PERSON`): `privacyguard/models/ner`, 9.3 MB, digest `1c8d71e5…`; `spacy-k50` (`ORGANIZATION`): `privacyguard/models/ner-org`, 9.6 MB, digest `7cc5b442…` ([models.json](../evaluation/models.json)); both only on text with Kazakh letters (D-12) |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (7 direct, unchanged), 323.8 MiB installed (1.3.0: 323.6 MiB) |
@@ -44,6 +44,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | AppContainer isolation; window server token, Host, Origin, CSP, bounded inputs | `VERIFIED` | Installed runtime (`test_appcontainer_denies_network_files_and_processes`); `test_window_api_requires_token_host_and_origin`, `test_window_api_full_flow` |
 | Docker document worker (`--network none`) | `VERIFIED` | Docker-backed document and Vault tests (§3) |
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
+| Model provenance and deployment eligibility (D-19): records inside every corpus, checkpoint, export, quantized, fused and packaged artifact; eligibility recomputed from the registers; product packaging and `models.json` promotion refuse missing, modified, unknown or research-only lineage; test parts exposed in a lineage are skipped | `IMPLEMENTED` | `tests/test_provenance.py`; Kaggle `ru-provenance-20261126` (spaCy) and `ru-transformer-lineage-20261126` (transformer); maintainer tooling, not part of the application |
 | Maintainer tools: persistent storage, Kaggle runner, budgeted corpus preparation with controlled scaling, corpus audit, continued spaCy training, development error analysis, paired test samples, model register | `IMPLEMENTED` | `tests/test_storage.py`, `tests/test_ml_pipeline.py`; all ran on Kaggle in ROADMAP 6 ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); not part of the application (`SR-15`, `SR-16`) |
 | Human annotation intake and registered document releases | `IMPLEMENTED` | E2 checks for full independent review, adjudication, offsets, hashes, source leakage, existing corpus preparation and document scoring. [Runbook](developer/api.md#human-annotation-and-admission). |
 
@@ -51,6 +52,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 
 Records and receipts: [quality/README.md](quality/README.md).
 
+- Deployable Russian data ([quality §13](quality/README.md#13-deployable-russian-data-and-model-provenance)): deployable Russian learning lines 482 → 97,321 (482 complete human labels, 79,840 WikiNER and 16,999 RusLawOD lines with partial `PERSON`/`ORGANIZATION` labels); WikiNER now deployable under CC BY-SA obligations, RusLawOD shard 11 admitted. Supervised Russian data and the 105 development lines are unchanged; no fresh native-Russian test cohort. No candidate was trained or measured; quality unchanged.
 - Evidence-driven data policy ([quality §12](quality/README.md#12-evidence-driven-data-policy)): without the retired quotas the deployable prepared corpus has 98,978 training lines (kk 73,819, en 24,677, ru 482; previously 21,100) and 16,425 development lines; WikiNER Russian adds 199,433 research-only partial lines, 79,844 of them usable by transformer training. No model was trained; quality unchanged.
 - Russian corpus expansion (H7): no newly admitted gold source. Restoring the official FactRuEval test boundary removed previously exposed documents from training and development. The reproducible prepared corpus has 482 Russian training lines (target 10,000) and 105 development lines. Three candidate source artifacts await rights review and human annotation. [Corpus audit and allocations](quality/README.md#11-russian-corpus-expansion).
 - Real-data intake: three public source captures, two source groups, zero newly admitted gold cohorts. Kaggle audited 14 registered inputs and reproduced 21,100 training and 6,429 development lines after preparation. [Coverage, prerequisites and versioned evidence](quality/README.md#10-real-data-intake-and-qualification-readiness). Recognition quality for the new scopes remains `NOT_EVALUATED`.
@@ -65,6 +67,8 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Provenance cycle source-tree preflight | 2026-11-26 | 380 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
+| Provenance cycle final suite, Docker `sha256:b6fbc3bc…` and fresh 1.4.0 AppContainer runtime (scratch install, `src/` unchanged) | 2026-11-26 | **425 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` passed on the updated C4 model. `provenance.py check` PASS. Kaggle: `ru-provenance-20261126` (audit, two identical preparations, spaCy lineage checks), `ru-transformer-lineage-20261126` (CPU; GPU quota exhausted), `ru-lineage-strip-20261126`. |
 | Data policy source-tree preflight | 2026-11-26 | 380 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
 | Data policy final suite, Docker `sha256:768a0454…` and 1.4.0 AppContainer runtime (scratch install, `src/` unchanged) | 2026-11-26 | **396 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` passed. |
 | Russian corpus source-tree preflight | 2026-11-26 | 378 passed, 16 skipped (13 require Docker and 3 require an installed AppContainer runtime). |
@@ -93,7 +97,7 @@ User-visible (disclosed in [README](../README.md#limitations), the [user guide](
 Engineering:
 - ROADMAP 3 remains blocked for non-public contractual data. A data agreement does not meet the joint `QR-13` Kaggle and `SR-16` public-only requirements. No contractual data was transferred and both requirements remain in force.
 - Kazakh text is analysed slower than other text: two spaCy pipelines read every Kazakh segment (prose 1.65× of 1.2.1).
-- Data blockers for T1 (hypothesis H7): deployable Russian learning data has 482 supervised lines (the former 10,000-line quota is retired, `QR-03`); WikiNER Russian adds research-only partial labels; there is no fresh native Russian test cohort. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
+- Data blockers for T1 (hypothesis H7): deployable Russian learning data has 482 supervised lines plus 96,839 partially labeled lines (WikiNER, RusLawOD; label precision without human estimate); development has 105 Russian lines; there is no fresh native Russian test cohort. Unresolved dependency: genuine human annotation (two independent reviews, adjudication) of native Russian documents, for example RusLawOD shards 01–10 outside shard 11's act families, to open a development and held_out cohort. A production model with WikiNER in its lineage must ship under CC BY-SA 4.0 with the attributions in `datasets.json`. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
 - Seed spread of the organization model's recipe on development: `ORGANIZATION` F1 75.5–78.0 %, `PERSON` 92.5–95.0 %.
 - `IbanRecognizer` keeps Presidio's internal 60 s timeout on one candidate of at most 34 characters; the scan itself is bounded by the 2 s fail-closed pass.
 
