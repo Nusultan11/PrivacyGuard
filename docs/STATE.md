@@ -90,7 +90,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | RESULT_BACKUP |
-| Commit | RESULT_COMMIT |
+| Identifier | `cycle-20261126-consolidation` |
+| Commit | `c974cff` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | RESULT_CHECK |
+| Restoration check | `backup-source` verified Git tree `edfb15c` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `84e9a4c71b4912a8...` matched |
