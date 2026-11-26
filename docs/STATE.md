@@ -46,7 +46,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | `Workspace` developer example | `VERIFIED` | `test_developer_example_runs` |
 | Model provenance and deployment eligibility (D-19): records inside every corpus, checkpoint, export, quantized, fused and packaged artifact; eligibility recomputed from the registers; product packaging and `models.json` promotion refuse missing, modified, unknown or research-only lineage; test parts exposed in a lineage are skipped | `IMPLEMENTED` | `tests/test_provenance.py`; Kaggle `ru-provenance-20261126` (spaCy) and `ru-transformer-lineage-20261126` (transformer); maintainer tooling, not part of the application |
 | Maintainer tools: persistent storage, Kaggle runner, budgeted corpus preparation with controlled scaling, corpus audit, continued spaCy training, development error analysis, paired test samples, model register | `IMPLEMENTED` | `tests/test_storage.py`, `tests/test_ml_pipeline.py`; all ran on Kaggle in ROADMAP 6 ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); not part of the application (`SR-15`, `SR-16`) |
-| Colab maintainer workflow: pinned hosted environment, stage snapshots and restoration, development plan | `IMPLEMENTED` | E2 stage-plan and snapshot contract tests. Hosted Tesla T4, CUDA tensor operation, locked package versions and Optuna journal reload verified. End-to-end Colab run `NOT_VERIFIED`; private source upload blocked by automatic approval review. |
+| Colab maintainer workflow: pinned hosted environment, stage snapshots and restoration, development plan | `IMPLEMENTED` | E2 stage-plan and snapshot contract tests. Hosted Tesla T4, CUDA, pinned public model revisions, Optuna journal reload and basic ONNX export/int8 inference verified. Full Colab run pending. |
 | Human annotation intake and registered document releases | `IMPLEMENTED` | E2 checks for full independent review, adjudication, offsets, hashes, source leakage, existing corpus preparation and document scoring. [Runbook](developer/api.md#human-annotation-and-admission). |
 
 ## 2. Measurements
@@ -99,7 +99,7 @@ User-visible (disclosed in [README](../README.md#limitations), the [user guide](
 
 Engineering:
 - ROADMAP 3 remains blocked for non-public contractual data under `SR-16`. This applies to both authorized research providers (`QR-13`).
-- Colab H7 research: the T4 runtime was provisioned. Automatic approval review blocked the private code bundle upload pending explicit approval for the payload. No H7 audit, development scoring, training, quantization, or candidate selection ran in that session. Russian qualification remains `NOT_EVALUATED`.
+- Colab H7 research: a hosted T4 runtime verified and accepted the approved source bundle and started the register audit. Russian independent qualification remains `NOT_EVALUATED`.
 - Kazakh text is analysed slower than other text: two spaCy pipelines read every Kazakh segment (prose 1.65× of 1.2.1).
 - Data blockers for T1 (hypothesis H7): deployable Russian learning data has 482 supervised lines plus 96,839 partially labeled lines (WikiNER, RusLawOD; label precision without human estimate); development has 105 Russian lines; there is no fresh native Russian test cohort. Unresolved dependency: genuine human annotation (two independent reviews, adjudication) of native Russian documents, for example RusLawOD shards 01–10 outside shard 11's act families, to open a development and held_out cohort. A production model with WikiNER in its lineage must ship under CC BY-SA 4.0 with the attributions in `datasets.json`. English web-text precision fails. There is no public Kazakh business text with human entity annotation. KazNERD test is `reported_before` and the fresh KazNERD part has qualified `spacy-k50`, so a successor needs new Kazakh test data.
 - Seed spread of the organization model's recipe on development: `ORGANIZATION` F1 75.5–78.0 %, `PERSON` 92.5–95.0 %.
@@ -118,7 +118,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-provenance` |
-| Commit | `225c10fc4e456c39b759085bce4b4ea056e19d9b` |
+| Identifier | `cycle-20261126-colab` |
+| Commit | `f4d3530db284862ccedee4d866340c20ec6dcb59` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `49cb9c309e578b147170e839a153b2cd668f7d25`; `restore-source` extracted the archive with SHA-256 `cb0c960b510461afe1ac89de94c05805290a08ab08955358d2dfd7345b4f576f`. |
+| Restoration check | `backup-source` verified Git tree `67189860de42da7f63810aa038983cc6bc93abe0`. `restore-source` extracted the archive with SHA-256 `8e45b1e1bf1655c1d621bcfac0d66accb3dd697fb1c2571ae83aa2c7c15cf09e`. |
