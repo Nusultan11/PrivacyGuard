@@ -148,7 +148,7 @@ Research and production are separate: research code lives in `evaluation/` and r
 | # | Stage | Tool | Output |
 | --- | --- | --- | --- |
 | 1 | Problem definition | T1 above, measured gap | Experiment plan with question, baseline, changed variable, criteria |
-| 2 | Dataset discovery and admission | [datasets.json](../evaluation/datasets.json) (`QR-01`, `QR-02`) | Register entry: licence, hashes, roles or `split`, label mapping, `contaminated_for` |
+| 2 | Dataset discovery and admission | [datasets.json](../evaluation/datasets.json) and [human annotation intake](developer/api.md#human-annotation-and-admission) (`QR-01`, `QR-02`, D-18) | Register entry: licence, hashes, roles or `split`, label mapping, `contaminated_for` |
 | 3–4 | Data understanding and quality assessment | `data_audit.py` (integrity on all parts) | `data-audit.json`, charts |
 | 5 | Leakage-safe partitioning | `real_data.partition` (70/15/15 by near-duplicate group) | Deterministic parts |
 | 6 | Exploratory data analysis | `data_audit.py` (learning parts only) | Findings that justify preprocessing |
@@ -262,6 +262,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-15 | Excel formulas through a closed token grammar; only string-literal contents are written; stored results are removed and Excel recalculates on opening | A label inside a literal keeps the formula valid and is re-verified token by token; a stored result may repeat values protected elsewhere and cannot be recomputed without evaluation, which PrivacyGuard never performs |
 | D-16 | PDF graphics limited to straight-line shapes and simple states; redaction boxes are drawn; the copy is always written anew without tags, XMP, earlier revisions, or unreferenced objects | Rectangles and rules cannot carry readable text the trace check misses, while curves can (outlined text, logos); tags and old revisions hold text a viewer does not show |
 | D-17 | PresentationML and DrawingML walked as a whole: text only in `a:t` paragraphs, every other value scanned; preview pictures numbered apart and dropped | PowerPoint files mix many extension elements without text; a whole walk leaves nothing unaccounted, and a separate path keeps every other part's path stable after the picture is dropped |
+| D-18 | Human annotation intake uses offline reviews and immutable public document releases in the existing register and Kaggle pipeline | Preserving original segments, source groups and repeat links allows document-level verification without giving the development tools an outbound route for raw or contractual data |
 
 ## 14. Glossary
 

@@ -64,11 +64,7 @@ def _trim(text: str, start: int, end: int) -> tuple[int, int]:
 
 def load(cache: Path) -> list:
     """Every registered dataset with its parsed samples and the part of each sample."""
-    loaded = []
-    for item in real_data.load_registry()["datasets"]:
-        samples = list(real_data.PARSERS[item["format"]](real_data.fetch(item, cache)))
-        loaded.append((item, samples, real_data.partition(item, samples)))
-    return loaded
+    return real_data.registered_parts(real_data.load_registry(), cache)
 
 
 def test_index(loaded) -> tuple[set[int], set[str]]:
@@ -111,14 +107,19 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     loaded = load(cache or _cache())
     shingles, test_keys = test_index(loaded)
     lines: dict[str, list] = {"training": [], "development": []}
-    receipt: dict = {"datasets": {}}
+    blocked = real_data.document_leakage(loaded)
+    receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked)}
     counters: dict[str, Counter] = {}
-    for item, samples, roles in loaded:
+    for item, samples, roles in real_data.without_document_leakage(loaded, blocked):
         if not set(real_data.parts(item)) & real_data.LEARNING_ROLES:
             continue
         counts = counters[item["id"]] = Counter()
         # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
+        if item["format"] == real_data.annotation.FORMAT:
+            labels = {label: mapped for label, mapped in labels.items() if mapped in {"PERSON", "ORGANIZATION"}}
+            if not labels:
+                continue
         for (text, spans), part in zip(samples, roles):
             if part not in real_data.LEARNING_ROLES:
                 continue

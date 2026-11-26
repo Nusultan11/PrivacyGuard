@@ -61,6 +61,10 @@ def main() -> int:
         other = parts.get((result["dataset"], result["part"]))
         if other is None:
             continue
+        if ("scored_positions_sha256" in other or "scored_positions_sha256" in result) and any(
+                other.get(key) != result.get(key) for key in
+                ("sha256", "budget_samples", "scored_positions_sha256", "bootstrap_unit")):
+            raise SystemExit("the two systems were not scored on the same frozen cohort")
         report["parts"][f"{result['dataset']}/{result['part']}"] = {
             category: compare(other["per_sample"][category], result["per_sample"][category], args.resamples, args.seed)
             for category in result["per_sample"] if any(r[0] or r[1] for r in result["per_sample"][category])}

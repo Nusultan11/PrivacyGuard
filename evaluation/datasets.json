@@ -306,7 +306,71 @@
       }
     }
   ],
+  "acquisition_candidates": [
+    {
+      "id": "adilet-commission-acts",
+      "languages": ["kk", "ru"],
+      "domain": "public-administration",
+      "source": "https://adilet.zan.kz/kaz/docs/U1900000176",
+      "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
+      "status": "pending_rights_review_and_human_annotation",
+      "decision": "Collect independently sourced original administrative acts, including appointments and committee rosters. Article 8 excludes official acts from copyright. Confirm the actual original language and revision, check annexes and personal-data rights separately, exclude sensitive identifiers and private subjects, and group by act family across amendments and parallel language versions. No annotation licence or approved release exists yet."
+    },
+    {
+      "id": "adilet-authentic-protocols",
+      "languages": ["kk", "ru", "en", "mixed"],
+      "domain": "diplomatic",
+      "source": "https://adilet.zan.kz/kaz/docs/Z2500000189",
+      "content_terms": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "status": "pending_authorship_rights_review_and_human_annotation",
+      "decision": "Official diplomatic protocols are a candidate for organization names and inflected repeats. Legal authenticity alone does not establish native authorship. Exclude translated text and keep alternative renditions in one source group. Count a document as mixed only if its natural source contains language switches, never by concatenating versions. Authenticated monolingual versions do not open mixed-language qualification."
+    },
+    {
+      "id": "kz-egov-legal-entity-registration",
+      "languages": ["kk", "ru"],
+      "domain": "structured-licensing-and-registration",
+      "source": "https://data.egov.kz/datasets/view?index=gbd_ul",
+      "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
+      "status": "pending_redistribution_review_and_human_annotation",
+      "decision": "A limited KZ_BIN candidate: the publisher identifies legal-entity BIN separately. Select only source artifacts restricted to legal entities and cleared fields. The registration feed also lists natural-person leaders and potentially personal addresses. Exclude those fields and all mixed BIN/IIN feeds unless a separate lawful, technically enforceable intake is approved. Field keys are not human gold. Coverage in clearly headed registry cells cannot qualify identifiers in free text."
+    },
+    {
+      "id": "govinfo-federal-register",
+      "languages": ["en"],
+      "domain": "public-administration",
+      "source": "https://www.govinfo.gov/help/fr",
+      "content_terms": "https://www.govinfo.gov/about/policies",
+      "status": "pending_rights_review_and_human_annotation",
+      "decision": "Select agency-authored notices and orders under 17 USC 101 and 105. Exclude third-party submissions, incorporated standards and personal contact details. Prefer publisher XML or plain text for stable boundaries. Group by agency series and docket; reserve independent series for baseline and qualification. Public-sector text does not cover real commercial correspondence."
+    },
+    {
+      "id": "uk-open-government-records",
+      "languages": ["en"],
+      "domain": "public-administration",
+      "source": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/",
+      "content_terms": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/exceptions-to-ogl/",
+      "status": "pending_rights_review_and_human_annotation",
+      "decision": "OGL may support organization-only administrative material where the publisher actually applies it and all text is cleared. OGL excludes personal data and unlicensed third-party rights. A PERSON corpus would need a separate valid basis for the names in text, as well as annotation terms."
+    }
+  ],
   "excluded": [
+    {
+      "id": "razmecheno/main (Prozhito)",
+      "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26."
+    },
+    {
+      "id": "Legal-NLP-EkStep/legal_NER (OpenNyAI)",
+      "reason": "Original English Indian court material, but the authors initialized annotations with spaCy and rules and used sentence-level annotation. QR-02 excludes automatically prelabelled material even after correction (https://github.com/Legal-NLP-EkStep/legal_NER). Checked 2026-11-26."
+    },
+    {
+      "id": "callixdev/pdf-pii-bench",
+      "reason": "LLM-generated documents and gold spans with manual verification; ineligible under QR-02 regardless of licence (https://github.com/callixdev/pdf-pii-bench). Checked 2026-11-26."
+    },
+    {
+      "id": "UniversalDependencies/UD_Kazakh-KTB",
+      "reason": "CC BY-SA 4.0 treebank with morphology and syntax, not exhaustive named-entity annotation. Mixes selected snippets and translated material. Only individually verified original texts could be repurposed for new evaluation-only human annotation (https://universaldependencies.org/treebanks/kk_ktb/). Checked 2026-11-26."
+    },
     {
       "id": "hivetrace/pii-bench",
       "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."

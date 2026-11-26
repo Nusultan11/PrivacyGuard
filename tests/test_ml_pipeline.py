@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kaggle_run  # noqa: E402
+import annotation  # noqa: E402
 import onnx_ner  # noqa: E402
 import real_data  # noqa: E402
 import train_ner  # noqa: E402
@@ -463,3 +464,145 @@ def test_held_out_share_of_a_split_is_not_counted_as_seen_text(monkeypatch):
                                             digests=["m"])
     references = real_data.reference_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None, digests=["m"])
     assert references == {"fixture": held}
+
+
+def _document(**overrides):
+    return {
+        "document_id": "fixture-1", "source_group": "series-1", "source_record": "original-1",
+        "source_sha256": annotation.digest(b"fixture source"), "domain": "fixture", "language": "mixed",
+        "segments": ["🙂 Qora called", "Qora left"], **overrides,
+    }
+
+
+def _document_item(**overrides):
+    return {"id": "fixture-docs", "format": annotation.FORMAT, "labels": {"PERSON": "PERSON"},
+            "role": "held_out", "language": "mixed", "domain": "fixture", "sha256": "fixture-hash",
+            "licence": "fixture", **overrides}
+
+
+def _document_release(doc, mentions=()):
+    return annotation.encode({"format": annotation.FORMAT, "categories": ["PERSON"],
+                              "document": doc, "mentions": mentions})
+
+
+def test_annotation_review_assembles_only_complete_adjudicated_hash_pinned_sources(monkeypatch, tmp_path, capsys):
+    original = tmp_path / "original-1"
+    original.write_bytes(b"fixture source")
+    inventory = tmp_path / "inventory.json"
+    inventory.write_bytes(annotation.encode({
+        "format": annotation.FORMAT, "categories": ["PERSON"], "documents": [_document()]}))
+    source_hash = annotation.digest(inventory.read_bytes())
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["annotation.py", str(inventory), *(str(arg) for arg in args)])
+        return annotation.main()
+
+    first, second, third, rights, output = (tmp_path / name for name in ("first", "second", "third", "rights", "out"))
+    assert run("review-template", "reviewer-a", first) == 0
+    assert run("review-template", "reviewer-b", second) == 0
+    args = ("assemble", first, second, output, "--rights", rights, "--raw", tmp_path)
+    assert run(*args) == 2
+    assert "INCOMPLETE_REVIEW" in capsys.readouterr().err
+    reviewed = [[0, 2, 6, "PERSON", 17, "Qora"], [1, 0, 4, "PERSON", 17, "Qora"]]
+    for path, anns in ((first, reviewed), (second, reviewed[:1])):
+        record = json.loads(path.read_bytes())
+        record["documents"]["fixture-1"] = {"complete": True, "mentions": anns}
+        path.write_bytes(annotation.encode(record))
+    assert run(*args) == 2
+    assert "ADJUDICATION_REQUIRED" in capsys.readouterr().err
+    assert run("compare", first, second, third) == 0
+    assert set(json.loads(third.read_bytes())["documents"]) == {"fixture-1"}
+    record = json.loads(first.read_bytes())
+    record["reviewer"] = "reviewer-c"
+    third.write_bytes(annotation.encode(record))
+    rights.write_bytes(annotation.encode({
+        "inventory_sha256": source_hash, "status": "approved_public_redistribution",
+        "content_terms": "https://example.org/text", "annotation_terms": "https://example.org/annotations",
+        "review_record": "https://example.org/decision"}))
+    resolved = (*args, "--adjudication", third)
+    original.write_bytes(b"changed")
+    assert run(*resolved) == 2 and not output.exists()
+    assert "SOURCE_CHECKSUM_MISMATCH" in capsys.readouterr().err
+    original.write_bytes(b"fixture source")
+    assert run(*resolved) == 0
+    result = output.read_bytes()
+    assert result == _document_release(_document(), [row[:4] + [1] for row in reviewed])
+    assert "Qora" not in capsys.readouterr().out
+    assert run(*resolved) == 2 and output.read_bytes() == result
+
+
+@pytest.mark.parametrize("change, error", [
+    ((0, 1, 6, "PERSON", 1, " Qora"), "INVALID_BOUNDARY"),
+    ((0, 2, 6, "PERSON", 1, "Wrong"), "SURFACE_MISMATCH"),
+    ((0, True, 6, "PERSON", 1, "Qora"), "INVALID_OFFSET"),
+    ((0, 2, 6, "OTHER", 1, "Qora"), "UNDECLARED_CATEGORY"),
+])
+def test_annotation_offsets_and_invalid_metadata_fail_without_text(change, error):
+    doc, = real_data.registered_samples(_document_item(), _document_release(_document()))
+    with pytest.raises(annotation.AnnotationError, match=f"^{error}$"):
+        annotation.mentions(doc, [list(change)], with_surface=True)
+
+
+def test_document_group_partitions_and_cross_registry_leakage():
+    item = _document_item(**SPLIT)
+    data = (_document_release(_document()) +
+            _document_release(_document(document_id="fixture-2", source_record="original-2",
+                                        source_sha256="1" * 64, segments=["different text"])))
+    docs = real_data.registered_samples(item, data)
+    roles = real_data.partition(item, docs)
+    assert roles[0] == roles[1]
+    assert real_data.partition(item, docs[::-1]) == roles[::-1]
+    historical = {"id": "past-test", "format": "conll"}
+    loaded = [(item, docs, roles), (historical, [("Qora left", [])], ["reported_before"])]
+    assert real_data.document_leakage(loaded) == {(item["id"], roles[0], "fixture-1")}
+    second = {**item, "id": "second"}
+    assert len(real_data.document_leakage([(item, docs[:1], ["training"]), (second, docs[1:], ["held_out"])])) == 2
+
+
+def test_document_scoring_preserves_segments_and_reports_repeated_protection():
+    from privacyguard.detection import Finding, Evidence
+
+    class Detector:
+        def detect(self, segment, *, language):
+            assert language == "mixed"
+            if segment.segment_id == "0":
+                evidence = Evidence("PERSON", 2, 6, "fixture.rule", 1.0, None, 1)
+                return (Finding(segment.segment_id, 2, 6, (evidence,), False),)
+            assert segment.text == "Qora left"
+            return ()
+
+    result = real_data.evaluate(_document_item(),
+                                _document_release(_document(), [[0, 2, 6, "PERSON", 1], [1, 0, 4, "PERSON", 1]]),
+                                Detector(), set(), per_sample=True)
+    assert result["repeated_person"] == {"cross_segment_groups": 1, "mentions": 2, "fully_protected_mentions": 1,
+                                         "fully_protected_groups": 0, "groups_all_protected_rate": 0.0}
+    person = result["metrics"]["PERSON"]
+    assert person["exact"] == {"precision": 1.0, "recall": .5, "f1": .6667}
+    assert person["wilson_95ci"]["exact_recall"] == [.0945, .9055]
+    assert result["per_sample"]["PERSON"] == [[2, 1, 1, 1, 1]]
+    assert result["bootstrap_unit"] == "source_group"
+    assert "Qora" not in json.dumps(result)
+
+
+def test_document_release_enters_existing_corpus_preparation(monkeypatch, tmp_path):
+    item = _document_item(role="training", language="en")
+    release = _document_release(_document(language="en"), [[0, 2, 6, "PERSON", 1], [1, 0, 4, "PERSON", 1]])
+    monkeypatch.setattr(train_ner, "load", lambda cache: [
+        (item, real_data.registered_samples(item, release), ["training"])])
+    result = train_ner.prepare(tmp_path)
+    rows = [json.loads(line) for line in (tmp_path / "training.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert {row["text"]: row["spans"] for row in rows} == {
+        "🙂 Qora called": [[2, 6, "PERSON"]], "Qora left": [[0, 4, "PERSON"]]}
+    assert result["excluded_document_leakage"] == 0
+
+
+def test_document_admission_requires_pinned_public_rights_and_training_scope():
+    item = _document_item(
+        provenance="fixture", url="https://example.org/archive.jsonl", licence_url="https://example.org/annotations",
+        content_licence_url="https://example.org/text", rights_review_url="https://example.org/review",
+        public_redistribution=True)
+    real_data.check_document_entry(item)
+    with pytest.raises(SystemExit, match="incomplete document admission"):
+        real_data.check_document_entry({**item, "url": "file:///local"})
+    with pytest.raises(SystemExit, match="incomplete document admission"):
+        real_data.check_document_entry({**item, "role": "training", "deployable_training": True})

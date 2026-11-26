@@ -125,9 +125,14 @@ def _user() -> str:
 
 
 def _source_files() -> list[str]:
-    listed = subprocess.run(["git", "ls-files", "-c", "-o", "--exclude-standard", "src", "evaluation",
+    listed = subprocess.run(["git", "ls-files", "--cached", "src", "evaluation",
                              "pyproject.toml"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return sorted(name for name in listed.splitlines() if "__pycache__" not in name and (ROOT / name).is_file())
+    evaluation_metadata = {"evaluation/datasets.json", "evaluation/models.json", "evaluation/ner/config.cfg"}
+    return sorted(name for name in listed.splitlines()
+                  if (name.startswith("src/") or name in evaluation_metadata or name == "pyproject.toml"
+                      or name.startswith("evaluation/") and name.endswith(".py"))
+                  and "__pycache__" not in name and (ROOT / name).is_file()
+                  and not (ROOT / name).is_symlink() and (ROOT / name).resolve().is_relative_to(ROOT))
 
 
 def build_archive() -> tuple[bytes, dict]:

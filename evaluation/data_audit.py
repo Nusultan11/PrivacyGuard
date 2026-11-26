@@ -200,10 +200,9 @@ def main() -> int:
         return 0
     registry = real_data.load_registry()
     repository = real_data.repository_shingles()
-    loaded = []
-    for item in registry["datasets"]:
-        samples = list(real_data.PARSERS[item["format"]](real_data.fetch(item, args.cache)))
-        loaded.append((item, samples, real_data.partition(item, samples)))
+    loaded = real_data.registered_parts(registry, args.cache)
+    blocked = real_data.document_leakage(loaded)
+    excluded = Counter((dataset, role) for dataset, role, _ in blocked)
     # Leakage index over every test part: normalized texts and lines, and 8-word shingles.
     test_keys, test_shingles = set(), set()
     for item, samples, roles in loaded:
@@ -216,7 +215,7 @@ def main() -> int:
                          "counts; no text and no mention surfaces.", "datasets": []}
     training_surfaces: dict[str, Counter] = defaultdict(Counter)
     development = []
-    for item, samples, roles in loaded:
+    for item, samples, roles in real_data.without_document_leakage(loaded, blocked):
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
         entry = {"id": item["id"], "language": item["language"], "sha256": item["sha256"], "parts": {}}
         for role in real_data.parts(item):
@@ -232,7 +231,12 @@ def main() -> int:
                     checks["learning_lines_sharing_shingle_with_test"] += sum(
                         real_data.leaked(line, test_shingles) for line in lines)
                 checks["samples_sharing_shingle_with_repository"] += real_data.leaked(text, repository)
-            part = {"samples": len(chosen), "integrity": dict(checks)}
+            part = {"samples": len(chosen), "integrity": dict(checks),
+                    "excluded_document_leakage": excluded[item["id"], role]}
+            if item["format"] == real_data.annotation.FORMAT:
+                part.update({"domains": dict(Counter(doc.domain for doc in chosen)),
+                             "source_groups": len({doc.source_group for doc in chosen}),
+                             "segments": sum(len(doc.segments) for doc in chosen)})
             if role in real_data.LEARNING_ROLES:
                 stats = explore(item, chosen, labels)
                 surfaces = stats.pop("_surfaces")

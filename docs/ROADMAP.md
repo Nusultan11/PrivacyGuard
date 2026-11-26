@@ -6,10 +6,12 @@ Item 7 (document-wide name consistency) ended at development screening. A new tr
 
 | # | Item | Depends on | Exit criteria |
 | --- | --- | --- | --- |
-| 3 | Real documents and formal identifiers: contractually de-identified KZ/RU documents with human annotation of IIN, BIN, document numbers, phones, accounts (stored outside the repository). Verification data only; validators stay deterministic (D-14) | A data agreement | Precision and recall with Wilson 95 % intervals (`QR-05`); [`QR-06`](QUALITY.md#qr-06-external-profile-qualification) recorded `PASS` or `FAIL` |
+| 3 | Real documents and formal identifiers: contractually de-identified KZ/RU documents with human annotation of IIN, BIN, document numbers, phones, accounts. Verification data only; validators stay deterministic (D-14) | Data agreement **and** a compliant research route. QR-13 requires Kaggle; SR-16 allows only pinned public evidence. A private kernel or contractual access alone cannot authorize the transfer. Under current rules only a genuinely public and authorized release can use Kaggle. A non-public solution requires a separately approved change to the requirements. | Precision and recall with Wilson 95 % intervals (`QR-05`); [`QR-06`](QUALITY.md#qr-06-external-profile-qualification) recorded `PASS` or `FAIL` |
 | 5 | Signed release: signed installer (MSIX or signed PowerShell) and signature-verified updates | A code-signing certificate | Install without a SmartScreen warning; reproducible build; updater rejects unsigned or altered packages |
 
 Opening external communication is not planned; it requires item 3 with `QR-06` `PASS`, every condition of [`SR-09`](security-model.md#sr-09-external-communication), and a maintainer decision.
+
+Public data acquisition and human annotation now have an [intake procedure](developer/api.md#human-annotation-and-admission). The [coverage matrix](quality/README.md#10-real-data-intake-and-qualification-readiness) tracks the evidence still required for item 3, repeated names and H7.
 
 ## Hypotheses, not scheduled
 
