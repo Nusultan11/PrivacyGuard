@@ -159,10 +159,11 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
     obligations: set[str] = set()
     exposure = {"training": set(), "development": set()}
     if _depth > 32:
-        return {"deployable": False, "reasons": ["lineage too deep"], "obligations": [], "exposure": exposure}
+        return {"deployable": False, "reasons": ["lineage too deep"], "obligations": [],
+                "exposure": {"training": [], "development": []}}
     if not isinstance(record, dict):
         return {"deployable": False, "reasons": ["provenance missing"], "obligations": [],
-                "exposure": {"training": set(), "development": set()}}
+                "exposure": {"training": [], "development": []}}
     if record.get("schema") != SCHEMA or record.get("stage") not in STAGES:
         reasons.append("unknown provenance schema or stage")
     reasons += [f"unverified: {item}" for item in record.get("unverified", ())]

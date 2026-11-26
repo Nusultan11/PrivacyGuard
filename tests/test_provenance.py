@@ -162,9 +162,11 @@ def test_share_alike_lineage_requires_licence_and_notices_on_the_production_mode
 
 def test_historical_factrueval_exposure_reaches_descendants_and_blocks_qualification():
     assert "factrueval-2016/reported_before" in provenance.lineage_exposure("spacy-k50-init")
-    for model in MODELS["models"]:
-        if "factrueval-2016" in json.dumps(model["exposure"]) or "e7bf6dcb" in json.dumps(model["exposure"]):
-            assert "factrueval-2016/reported_before" in model["historical_exposure"], model["id"]
+    # Every model trained or selected on the mixed FactRuEval split before commit ca8eda3.
+    historical = {"spacy-ner-v2", "spacy-k10", "spacy-k30", "spacy-k50", "spacy-k50-init", "minilm-l12-ft",
+                  "minilm-l12-k3-ft", "minilm-l12-k2-ft", "screened-only"}
+    assert {model["id"] for model in MODELS["models"]
+            if "factrueval-2016/reported_before" in model.get("historical_exposure", ())} == historical
     exposure = provenance.lineage_exposure("spacy-ner-v2")
     assert provenance.exposed("reported_before", "factrueval-2016", exposure)
     assert provenance.exposed("held_out", "kaznerd-train", exposure)  # whole-dataset training exposure
@@ -349,3 +351,12 @@ def test_registered_obligations_and_rights_are_machine_checkable():
     assert DATASETS["ruslawod-11"]["role"] == "training"  # distant labels never evaluate (QR-03)
     with pytest.raises(SystemExit, match="unsuitable"):
         real_data.check_admission({**DATASETS["ruslawod-11"], "role": "development"})
+
+
+def test_show_reports_a_stripped_artifact_as_not_deployable_in_valid_json(tmp_path, capsys, monkeypatch):
+    artifact = _artifact(tmp_path / "exported")
+    monkeypatch.setattr(sys, "argv", ["provenance.py", "show", str(artifact)])
+    assert provenance.main() == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["record"] is None and report["assessment"]["reasons"] == ["provenance missing"]
+    assert provenance.assess(None)["exposure"] == {"training": [], "development": []}
