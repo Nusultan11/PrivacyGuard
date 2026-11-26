@@ -1,0 +1,12 @@
+{
+ "purpose": "Development error analysis of the document consistency pass (QR-13); aggregate counts only.",
+ "ner": "packaged",
+ "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+ "mode": "surname",
+ "git": {
+  "commit": "9cb92d68c3f29d2129c85b34da7bf3e04b86f34f",
+  "src_modified": false,
+  "source_tree_sha256": "2f863173b811854cf6522884be7519e9f4a4d3dbcc52ba9d2fc2afd4aa91af88"
+ },
+ "groups": {}
+}

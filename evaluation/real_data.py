@@ -29,7 +29,6 @@ sys.path.insert(0, str(ROOT / "src"))
 from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
-from privacyguard.detection_document import MODES as REPEAT_MODES, REPEAT_MODE  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
     KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, ORG_MODEL_LABELS, ORG_MODEL_SHA256, NerModel,
     model_digest,
@@ -468,7 +467,7 @@ def test_parts(item: dict) -> list[str]:
 
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
-             per_sample: bool = False, repeat: str = REPEAT_MODE) -> dict:
+             per_sample: bool = False) -> dict:
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -493,10 +492,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         samples += 1
         characters += len(text)
         kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
-        segment = Segment("eval", text)
-        findings = detector.detect(segment, language=item["language"] if mode == "dataset" else "mixed")
-        if repeat != "off":  # PR-12 over the sample, which is one document (or one sentence)
-            findings = detector.repeat(((segment, findings),), mode=repeat)[0]
+        findings = detector.detect(Segment("eval", text), language=item["language"] if mode == "dataset" else "mixed")
         gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
         for target in targets:
             truth = {(s, e) for s, e, t in gold if t == target}
@@ -610,8 +606,6 @@ def main() -> int:
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
                         help="test: also exclude texts these reference models were trained on (paired systems)")
-    parser.add_argument("--repeat", choices=REPEAT_MODES, default=REPEAT_MODE,
-                        help="document consistency mode (PR-12); default: the mode the application runs")
     parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
                         help="scaling step of the candidate (QR-03): its development and test budgets follow")
     args = parser.parse_args()
@@ -668,7 +662,7 @@ def main() -> int:
         limit = limits[f"{item['id']}/{part}"]
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
-                          frozenset(paired), limit, per_sample=args.per_sample, repeat=args.repeat)
+                          frozenset(paired), limit, per_sample=args.per_sample)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
@@ -676,7 +670,7 @@ def main() -> int:
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
-        "split": args.split, "ner": ner, "repeat": args.repeat, "sample_budget": registry["sample_budget"],
+        "split": args.split, "ner": ner, "sample_budget": registry["sample_budget"],
         "excluded_seen_by": list(args.exclude_seen_by or ()),
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",

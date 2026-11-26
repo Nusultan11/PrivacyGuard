@@ -24,5 +24,18 @@
       "errors/repeat-packaged-inflect.json": "2fedf2e7d67ed72db9c9e61073deb505ace891beafbf8f23e7c8c6a02c7352d5",
       "errors/repeat-packaged-parts.json": "7282906de3332eaae27dd30c5b93b9951208a709cf7133074baa1e029eb3812a"
     }
+  },
+  "surname-dev-7": {
+    "version": 1,
+    "source_archive_sha256": "4b0c9859ae225a9d9da41deda001078913331f3e7d9acdadfe239de2ca38145f",
+    "output_sha256": {
+      "dev/dev-none-off.json": "aae0735792869fee1eb946f86944f0f824be08d7005044f64a689a50e1b1879a",
+      "dev/dev-none-surname.json": "f40b9fe5b62e36f1e9d1c80ced69f62632272a826ac53fb9954161fc43934ca3",
+      "dev/dev-packaged-off.json": "d94ab1903b98d2d922333b858915600e20f83a73e223a27be65429088dcee197",
+      "dev/dev-packaged-surname.json": "ba1bc510e4a1bd177283e6a6e06d9314adde9bf95278f91c6feda34a14e6ccdf",
+      "errors/repeat-none-surname.json": "1447025c6979aa0c7f931638a034ce52c50974f9bcd28943e708cc45ae18ff90",
+      "errors/repeat-packaged-surname.json": "4e8ff95d14fcafdc239e494ec0086ca14f93b20266942dce3dd89db8adabae62",
+      "environment.json": "37390f031d48ab58df10bbed82d10cc7fffb13bb552eb259286746ebc3cf9922"
+    }
   }
 }

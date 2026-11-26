@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-surname-dev-7",
+  "status": "privacyguard-surname-dev-7 has status \"kernelworkerstatus.complete\"",
+  "job": "surname-dev-7",
+  "source": {
+    "commit": "9cb92d68c3f29d2129c85b34da7bf3e04b86f34f",
+    "src_modified": false,
+    "source_tree_sha256": "2f863173b811854cf6522884be7519e9f4a4d3dbcc52ba9d2fc2afd4aa91af88"
+  },
+  "source_archive_sha256": "4b0c9859ae225a9d9da41deda001078913331f3e7d9acdadfe239de2ca38145f",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 437
+}

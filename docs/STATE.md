@@ -5,7 +5,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 | Field | Value |
 | --- | --- |
 | Version | 1.4.0 (`pyproject.toml`, `src/privacyguard/__init__.py`, `installer/install.ps1`) |
-| Last cycle | 2026-11-26 — ROADMAP 4 (format coverage): Excel formulas, PDF graphics, PowerPoint; files saved by Microsoft Office accepted (they were refused); column suggestions on Excel shared strings writable (they were refused); detection unchanged |
+| Last cycle | 2026-11-26 — ROADMAP 7 (document-wide name consistency), development screening closed. The latest product release is ROADMAP 4 (Excel formulas, PDF graphics and PowerPoint). |
 | Detection policy | `detection.v7` |
 | Production models | `spacy-ner-v2` (`PERSON`): `privacyguard/models/ner`, 9.3 MB, digest `1c8d71e5…`; `spacy-k50` (`ORGANIZATION`): `privacyguard/models/ner-org`, 9.6 MB, digest `7cc5b442…` ([models.json](../evaluation/models.json)); both only on text with Kazakh letters (D-12) |
 | Runtime | Windows 10/11 x64, Python 3.12.10 embeddable, 58 hash-locked packages (7 direct, unchanged), 323.8 MiB installed (1.3.0: 323.6 MiB) |
@@ -50,6 +50,8 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 
 Records and receipts: [quality/README.md](quality/README.md).
 
+- ROADMAP 7, 1.4.0: none of the four repeat modes qualified for production; development and load results in [quality §9](quality/README.md#9-document-wide-name-consistency-roadmap-7). Independent recognition quality for document-wide repeats is `NOT_EVALUATED`.
+
 - 1.4.0 (ROADMAP 4, [quality §8](quality/README.md#8-format-coverage-roadmap-4), [receipt](quality/format-1.4.0.json)): detection unchanged. Load against 1.3.0, Docker worker, one host, medians of three interleaved runs: CSV 12,000 rows unchanged (analysis 16.73 → 17.18 s, protection 12.33 → 12.34 s, restoration 11.99 → 11.35 s, RSS 520 → 519 MB); XLSX 5,000 shared-string rows 13.49 / 11.60 / 11.90 s (1.3.0 refused protection); with 10,000 formulas 19.94 / 14.01 / 13.99 s, 612 MB; PPTX 100 slides 2.76 / 3.82 / 6.02 s; PDF 30 ruled pages 2.82 s, protection 6.51 s.
 - 1.3.0 (ROADMAP 6, [quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)): Kazakh `ORGANIZATION` F1 12.3 → 79.3 % on a fresh KazNERD part (precision 85.4 %, rules 80.0 %; fully hidden 6.0 → 72.3 %) and 12.8 → 75.5 % on KazNERD test (precision 82.0 %, rules 87.0 %, −4.9 points within `QR-07`); `PERSON` and every other part identical to 1.2.1. `QR-07` `PASS` for the routed configuration.
 - 1.2.0 → 1.2.1, unchanged: KazNERD `PERSON` F1 94.6 % (rules 33.8 %); TAB, UNER EWT, UNER PUD, WNUT-17 `PERSON` and `ORGANIZATION` recall 0.2–9.6 % (rules only).
@@ -59,8 +61,11 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
-| Source tree, no worker (preflight of this cycle) | 2026-11-26 | 330 passed, 14 skipped (need `PRIVACYGUARD_TEST_IMAGE` or `PRIVACYGUARD_RUNTIME`) |
-| Full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:d686323a…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, final 1.4.0 tree installed as an upgrade over 1.3.0 into a scratch folder) | 2026-11-26 | **384 passed, 0 failed, 0 skipped** |
+| ROADMAP 7 source tree, no worker | 2026-11-26 | Preflight with repeat experiment: 383 passed, 16 skipped. Final production tree: 368 passed, 16 skipped. The 16 real-worker cases need `PRIVACYGUARD_TEST_IMAGE` (13) and `PRIVACYGUARD_RUNTIME` (3). |
+| ROADMAP 7 experimental screening, full suite with Docker and AppContainer | 2026-11-26 | 399 passed, 0 failed, 0 skipped before the surname follow-up. The follow-up's detection and ML pipeline suite passed all 53 tests. |
+| ROADMAP 7 final production tree with Docker `sha256:f2019a70…` and fresh 1.4.0 AppContainer installation | 2026-11-26 | **384 passed, 0 failed, 0 skipped**. Installed self-check 5/5 ready. Installed detector sources and model digests matched the production tree. |
+| ROADMAP 4 source tree, no worker (preflight) | 2026-11-26 | 330 passed, 14 skipped (need `PRIVACYGUARD_TEST_IMAGE` or `PRIVACYGUARD_RUNTIME`) |
+| ROADMAP 4 full suite with `PRIVACYGUARD_TEST_IMAGE` (Docker image `sha256:d686323a…`) and `PRIVACYGUARD_RUNTIME` (AppContainer, final 1.4.0 tree installed as an upgrade over 1.3.0 into a scratch folder) | 2026-11-26 | **384 passed, 0 failed, 0 skipped** |
 | C4 model `docs/workspace.dsl` (pinned Structurizr container, loopback) | 2026-11-26 | `validate` OK |
 | Relative links and anchors of all Markdown files | 2026-11-26 | 0 broken |
 

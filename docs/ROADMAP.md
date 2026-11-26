@@ -2,6 +2,8 @@
 
 Type: plan. Remaining work only; completed items are in Git history and [STATE.md](STATE.md); item 6 (T1 at the agreed data scale) closed in 1.3.0 with the Kazakh organization model ([quality §5.6](quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); item 4 (format coverage) closed in 1.4.0 ([quality §8](quality/README.md#8-format-coverage-roadmap-4)). Item numbers are stable identifiers. Each item, or each lettered step, is one work cycle ([AGENTS.md §4](../AGENTS.md#4-task-procedure)).
 
+Item 7 (document-wide name consistency) ended at development screening. A new trial requires independent licensed documents with human annotation of repeated names across segments. [Quality §9](quality/README.md#9-document-wide-name-consistency-roadmap-7).
+
 | # | Item | Depends on | Exit criteria |
 | --- | --- | --- | --- |
 | 3 | Real documents and formal identifiers: contractually de-identified KZ/RU documents with human annotation of IIN, BIN, document numbers, phones, accounts (stored outside the repository). Verification data only; validators stay deterministic (D-14) | A data agreement | Precision and recall with Wilson 95 % intervals (`QR-05`); [`QR-06`](QUALITY.md#qr-06-external-profile-qualification) recorded `PASS` or `FAIL` |
