@@ -98,7 +98,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-roadmap4` |
-| Commit | `57d65f5` |
+| Identifier | `cycle-20261126-roadmap7` |
+| Commit | `3ddace148599889de0858f1465da1934e3b73308` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `25a6df7` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `cdd14fe77060c4b0…` matched |
+| Restoration check | `backup-source` and a second extraction using `restore-source` both reproduced Git tree `be09d2500d48cdf3e91908974d4833bc5c8939fd`. Archive SHA-256 `1c4ce78ecf4001f31ee4157eaf26a00c9078ea65e6b2d86c83f5a9d382924bc6`. |
