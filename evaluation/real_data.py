@@ -425,10 +425,17 @@ def learning_texts(registry: dict, cache, storage=None, model_sha256: str | None
     texts = set()
     for item in registry["datasets"]:
         contaminated = model_sha256 is not None and model_sha256 in item.get("contaminated_for", ())
-        if not contaminated and not set(parts(item)) & LEARNING_ROLES:
+        learning = [part for part in parts(item) if part in LEARNING_ROLES]
+        if not contaminated and not learning:
             continue
-        for text, _ in dataset_samples(item, fetch(item, cache, storage=storage)):
-            texts.update(normalized(line) for line in text.split("\n") if line.strip())
+        # Only the learning parts of a split: its held_out share is test data, not seen text
+        # (before 2026-11-26 the whole split was taken, which emptied every held_out share of
+        # one-line samples: KazNERD and BTC).
+        wanted = [None] if contaminated or not item.get("split") else learning
+        data = fetch(item, cache, storage=storage)
+        for part in wanted:
+            for text, _ in dataset_samples(item, data, part):
+                texts.update(normalized(line) for line in text.split("\n") if line.strip())
     return texts
 
 

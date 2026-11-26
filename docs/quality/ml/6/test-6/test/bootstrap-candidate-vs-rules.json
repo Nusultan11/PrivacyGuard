@@ -1,0 +1,423 @@
+{
+  "base": {
+    "ner": {
+      "model": "none"
+    }
+  },
+  "candidate": {
+    "ner": {
+      "model": "ner",
+      "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "scope": "kazakh",
+      "require_upper": false,
+      "threshold": null
+    }
+  },
+  "resamples": 2000,
+  "seed": 0,
+  "method": "paired bootstrap over scored samples; overlap match",
+  "parts": {
+    "tab-echr-test/held_out": {
+      "ORGANIZATION": {
+        "samples": 127,
+        "gold": 1995,
+        "base": {
+          "precision": 0.8947,
+          "recall": 0.0085,
+          "f1": 0.0169,
+          "protected_fully": 0.006
+        },
+        "candidate": {
+          "precision": 0.8947,
+          "recall": 0.0085,
+          "f1": 0.0169,
+          "protected_fully": 0.006
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 127,
+        "gold": 1018,
+        "base": {
+          "precision": 0.9608,
+          "recall": 0.0963,
+          "f1": 0.175,
+          "protected_fully": 0.0472
+        },
+        "candidate": {
+          "precision": 0.9608,
+          "recall": 0.0963,
+          "f1": 0.175,
+          "protected_fully": 0.0472
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "uner-en-ewt-test/held_out": {
+      "ORGANIZATION": {
+        "samples": 1943,
+        "gold": 321,
+        "base": {
+          "precision": 0.9444,
+          "recall": 0.053,
+          "f1": 0.1003,
+          "protected_fully": 0.0436
+        },
+        "candidate": {
+          "precision": 0.9444,
+          "recall": 0.053,
+          "f1": 0.1003,
+          "protected_fully": 0.0436
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1943,
+        "gold": 423,
+        "base": {
+          "precision": 0.8667,
+          "recall": 0.0615,
+          "f1": 0.1148,
+          "protected_fully": 0.0567
+        },
+        "candidate": {
+          "precision": 0.8667,
+          "recall": 0.0615,
+          "f1": 0.1148,
+          "protected_fully": 0.0567
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "uner-ru-pud-test/held_out": {
+      "ORGANIZATION": {
+        "samples": 1000,
+        "gold": 276,
+        "base": {
+          "precision": 0.5,
+          "recall": 0.0036,
+          "f1": 0.0072,
+          "protected_fully": 0.0036
+        },
+        "candidate": {
+          "precision": 0.5,
+          "recall": 0.0036,
+          "f1": 0.0072,
+          "protected_fully": 0.0036
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1000,
+        "gold": 414,
+        "base": {
+          "precision": 1.0,
+          "recall": 0.0024,
+          "f1": 0.0048,
+          "protected_fully": 0.0024
+        },
+        "candidate": {
+          "precision": 1.0,
+          "recall": 0.0024,
+          "f1": 0.0048,
+          "protected_fully": 0.0024
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "kaznerd-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 4398,
+        "gold": 289,
+        "base": {
+          "precision": 0.8696,
+          "recall": 0.0692,
+          "f1": 0.1282,
+          "protected_fully": 0.0692
+        },
+        "candidate": {
+          "precision": 0.8204,
+          "recall": 0.699,
+          "f1": 0.7548,
+          "protected_fully": 0.692
+        },
+        "precision_difference_95ci": [
+          -0.1674,
+          0.1051
+        ],
+        "recall_difference_95ci": [
+          0.5724,
+          0.685
+        ],
+        "f1_difference_95ci": [
+          0.5693,
+          0.687
+        ],
+        "protected_fully_difference_95ci": [
+          0.5668,
+          0.6784
+        ]
+      },
+      "PERSON": {
+        "samples": 4398,
+        "gold": 443,
+        "base": {
+          "precision": 1.0,
+          "recall": 0.237,
+          "f1": 0.3832,
+          "protected_fully": 0.2348
+        },
+        "candidate": {
+          "precision": 0.9369,
+          "recall": 0.9368,
+          "f1": 0.9369,
+          "protected_fully": 0.93
+        },
+        "precision_difference_95ci": [
+          -0.0896,
+          -0.0397
+        ],
+        "recall_difference_95ci": [
+          0.6542,
+          0.7428
+        ],
+        "f1_difference_95ci": [
+          0.4993,
+          0.6098
+        ],
+        "protected_fully_difference_95ci": [
+          0.6496,
+          0.7388
+        ]
+      }
+    },
+    "kaznerd-train/held_out": {},
+    "factrueval-2016/held_out": {
+      "ORGANIZATION": {
+        "samples": 40,
+        "gold": 456,
+        "base": {
+          "precision": 1.0,
+          "recall": 0.0351,
+          "f1": 0.0678,
+          "protected_fully": 0.0219
+        },
+        "candidate": {
+          "precision": 1.0,
+          "recall": 0.0351,
+          "f1": 0.0678,
+          "protected_fully": 0.0219
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 40,
+        "gold": 326,
+        "base": {
+          "precision": 1.0,
+          "recall": 0.2914,
+          "f1": 0.4513,
+          "protected_fully": 0.2975
+        },
+        "candidate": {
+          "precision": 1.0,
+          "recall": 0.2914,
+          "f1": 0.4513,
+          "protected_fully": 0.2975
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "btc-twitter/held_out": {},
+    "wnut17-test/held_out": {
+      "ORGANIZATION": {
+        "samples": 1283,
+        "gold": 231,
+        "base": {
+          "precision": 0.4,
+          "recall": 0.0087,
+          "f1": 0.0169,
+          "protected_fully": 0.013
+        },
+        "candidate": {
+          "precision": 0.4,
+          "recall": 0.0087,
+          "f1": 0.0169,
+          "protected_fully": 0.013
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1283,
+        "gold": 429,
+        "base": {
+          "precision": 1.0,
+          "recall": 0.0233,
+          "f1": 0.0456,
+          "protected_fully": 0.0233
+        },
+        "candidate": {
+          "precision": 1.0,
+          "recall": 0.0233,
+          "f1": 0.0456,
+          "protected_fully": 0.0233
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

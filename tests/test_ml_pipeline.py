@@ -443,3 +443,19 @@ def test_kaggle_default_fetch_keeps_aggregates_and_never_trained_pipelines():
                     "output/model-last/config.json", "corpus-k50000/training.jsonl",
                     "package/ner/vocab/strings.json"):
         assert not fetch.search(dropped), dropped
+
+
+def test_held_out_share_of_a_split_is_not_counted_as_seen_text(monkeypatch):
+    lines = [f"sample number {i} about something else entirely" for i in range(200)]
+    data = "\n\n".join(f"{line.split()[0]}\tO\n" + "\n".join(f"{w}\tO" for w in line.split()[1:]) for line in lines)
+    item = {"id": "fixture", "format": "conll", "role": "split", "split": {"training": 70, "held_out": 30},
+            "language": "en", "labels": {}, "sha256": "x"}
+    monkeypatch.setattr(real_data, "fetch", lambda item, cache, storage=None: data.encode("utf-8"))
+    samples = real_data.dataset_samples(item, data.encode("utf-8"))
+    roles = real_data.partition(item, samples)
+    held = {real_data.normalized(text) for (text, _), role in zip(samples, roles) if role == "held_out"}
+    assert held
+    seen = real_data.learning_texts({"datasets": [item]}, None)
+    assert not held & seen
+    assert held <= real_data.learning_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None,
+                                            model_sha256="m")
