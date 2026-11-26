@@ -93,7 +93,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-roadmap6` |
-| Commit | `94f76b8` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `8957d42` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `be016fba305298873...` matched |
+| Identifier | `cycle-20261126-roadmap4` |
+| Commit | `57d65f5` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `backup-source` verified Git tree `25a6df7` against `HEAD^{tree}`; `restore-source` extracted the archive into a scratch folder with SHA-256 `cdd14fe77060c4b0…` matched |
