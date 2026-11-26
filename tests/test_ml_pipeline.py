@@ -125,6 +125,14 @@ def test_kaggle_runner_refuses_a_work_folder_inside_the_repository():
                        extra_pip=[])
 
 
+def test_kaggle_runner_never_replaces_an_existing_job_unless_asked(monkeypatch, tmp_path):
+    monkeypatch.setattr(kaggle_run, "_user", lambda: "someone")
+    monkeypatch.setattr(kaggle_run, "_exists", lambda kernel: kernel == "someone/privacyguard-train")
+    with pytest.raises(SystemExit, match="already exists"):
+        kaggle_run.run("train", ["python"], gpu=False, sources=[], timeout=None, fetch="x", work_root=tmp_path,
+                       extra_pip=[])
+
+
 def test_kaggle_runner_pins_detection_packages_from_the_product_lock():
     pins = kaggle_run._pins()
     assert all(re.fullmatch(r"[a-z-]+==\S+", pin) for pin in pins) and any(p.startswith("spacy==") for p in pins)
@@ -135,7 +143,24 @@ def test_budget_quotas_are_equal_capped_and_pass_unused_quota_on():
                                                                                     "big": 5900}
     assert sum(real_data.quotas({"a": 9000, "b": 9000, "c": 9000}, 10000).values()) == 10000
     assert real_data.quotas({"a": 10, "b": 20}, 10000) == {"a": 10, "b": 20}
-    assert real_data.load_registry()["sample_budget"] == 10000
+
+
+def test_register_budget_is_the_agreed_data_strategy():
+    budget = real_data.load_registry()["sample_budget"]
+    assert budget["training"] == {"kk": 10000, "ru": 10000, "en": 10000}
+    assert budget["development"] == budget["test"] == 6429 and budget["max_total"] == 100000
+    for broken in ({**budget, "test": 10000}, {**budget, "max_total": 200000},
+                   {**budget, "training": {"kk": 10000, "en": 10000}}, 10000):
+        with pytest.raises(SystemExit):
+            real_data.check_budget(broken)
+    assert real_data.role_budget({"sample_budget": budget}, "test") == 6429
+
+
+def test_training_budget_caps_each_language_without_passing_quota_on():
+    sizes = {"kk": 50000, "ru": 2000, "en-a": 9000, "en-b": 9000}
+    languages = {"kk": "kk", "ru": "ru", "en-a": "en", "en-b": "en"}
+    limits = real_data.allocate(sizes, languages, {"kk": 10000, "ru": 10000, "en": 10000})
+    assert limits == {"kk": 10000, "ru": 2000, "en-a": 5000, "en-b": 5000}
 
 
 def test_budget_selection_is_reproducible_order_free_and_bounded():
@@ -322,3 +347,53 @@ def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
     assert gain["candidate"]["f1"] == 1.0 and gain["f1_difference_95ci"][0] > 0
     with pytest.raises(ValueError):
         paired_bootstrap.compare(base, better[:-1], resamples=10, seed=0)
+
+
+def test_model_register_is_traceable_and_promotes_nothing():
+    from privacyguard.detection_ner import MODEL_SHA256
+
+    register = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
+    ids = {model["id"] for model in register["models"]}
+    datasets = {item["id"] for item in real_data.load_registry()["datasets"]}
+    production = [model for model in register["models"] if model["status"] == "production"]
+    assert [artifact["digest"] for model in production for artifact in model["artifacts"]] == [MODEL_SHA256]
+    for model in register["models"]:
+        assert model["status"] in {"production", "rejected", "not_preserved"}, model["id"]
+        assert model["parent"] is None or model["parent"] in ids
+        assert set(model["exposure"]) == {"training", "development", "test"} and model["result"] and model["reuse"]
+        assert all(part in datasets for part in model["exposure"]["test"]), model["id"]
+        for artifact in model["artifacts"]:
+            if artifact["location"] == "persistent storage":
+                assert re.fullmatch("[0-9a-f]{64}", artifact["sha256"]) and artifact["path"].startswith("models/")
+            if artifact["location"] == "repository":
+                assert (ROOT / artifact["path"]).is_dir()
+
+
+def test_spacy_training_can_continue_from_the_packaged_model(tmp_path):
+    import spacy
+    from spacy.util import load_config, load_model_from_config
+
+    packaged = ROOT / "src" / "privacyguard" / "models" / "ner"
+    config = train_ner.continued_config(ROOT / "evaluation" / "ner" / "config.cfg", packaged, tmp_path / "c.cfg")
+    nlp = load_model_from_config(load_config(config, overrides={"paths.train": "t", "paths.dev": "d"}),
+                                 auto_fill=True)
+    text = "Нұрлан Әбенов Алматыда тұрады, ал Айгүл Серікқызы Астанада."
+    entities = lambda pipeline: [(e.start_char, e.end_char, e.label_) for e in pipeline(text).ents]
+    assert entities(nlp) == entities(spacy.load(packaged)) != []
+
+
+def test_prepared_corpus_audit_reports_groups_without_text(tmp_path):
+    import data_audit
+
+    def write(role, rows):
+        (tmp_path / f"{role}.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                                                encoding="utf-8")
+
+    write("training", [{"dataset": "a", "language": "kk", "text": "Айгүл Серікқызы келді", "spans": [[0, 15, "PERSON"]]},
+                       {"dataset": "b", "language": "en", "text": "Acme Ltd hired Bob", "spans": [[0, 8, "ORGANIZATION"]]}])
+    write("development", [{"dataset": "a", "language": "kk", "text": "Айгүл Серікқызы кетті", "spans": [[0, 15, "PERSON"]]}])
+    report = data_audit.corpus_audit(tmp_path)
+    groups = report["roles"]["training"]["groups"]
+    assert report["roles"]["training"]["samples"] == 2 and groups["language:kk"]["exploration"]["mentions"] == {"PERSON": 1}
+    assert report["roles"]["development"]["groups"]["dataset:a"]["exploration"]["mentions_seen_in_training"] == {"PERSON": 1.0}
+    assert "Айгүл" not in json.dumps(report, ensure_ascii=False)

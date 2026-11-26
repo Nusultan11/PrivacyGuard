@@ -1,8 +1,8 @@
-> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../README.md).
+> **Historical record (frozen).** Original stage report in Russian, moved from `docs/` without changes except repaired links. Not normative; see [the release history](../README.md) and the active [documentation map](../../../AGENTS.md#2-governing-documents).
 
 # Приёмка PrivacyGuard AI 0.10.0
 
-Профиль выпуска — один доверенный оператор Windows, приватные документы и Vault, DPAPI, Linux Docker и автономные parser и mock. Для Claude Code и Codex доступна подготовка публичного плана `summary` или `sum`. Оператор выбирает документ и получает результат в отдельной локальной консоли. [Инструкция](../../agent-integration.md)
+Профиль выпуска — один доверенный оператор Windows, приватные документы и Vault, DPAPI, Linux Docker и автономные parser и mock. Для Claude Code и Codex доступна подготовка публичного плана `summary` или `sum`. Оператор выбирает документ и получает результат в отдельной локальной консоли. Инструкция (`agent-integration.md`, removed; see Git history)
 
 **Прямые облачные и удалённые маршруты закрыты.** Продукт не прошёл квалификацию для передачи защищённых документов, проекций или результатов в Claude Code, Codex и по HTTPS.
 
@@ -15,7 +15,7 @@
 | Vault, ACL и вычисления | Проверены текущий Scope, поколение и TTL, транзакционные запись и отзыв, ротация, повреждения и восстановление снимка с живой authority. Точный результат суммы остаётся в локальном контуре и выдаётся после проверок прав и ссылок. |
 | Gate, задания и провайдер | Полный локальный набор включает связывание точных байтов и назначения, одноразовую резервацию, отказ при повторе, изменение политики и прав, гонку отмены, неопределённую доставку, строгий JSON, проверку ссылок и контракт ограниченного адаптера на локальном TLS. HTTPS в release-реестре закрыт до чтения локального ввода. |
 | План агента | Предложение ограничено версией и перечислением операций. Лишние поля, ссылки, операнды, маршрут и права отклоняются. Подтверждение требует одноразовый код из локальной консоли. У native-агента отсутствуют интерфейсы PrivacyGuard к документу, Vault, shell, MCP, вложенным вызовам и результатам. Системная граница всего процесса Claude Code или Codex не квалифицирована. |
-| Зависимости | Минимум `cryptography` поднят до проверенной 50.0.2. PDF-зависимость переведена на `pymupdf-lite` 2.1 (MuPDF 1.28.6). Полная 2.0 добавляла ONNX Runtime и была исключена. Пакет Lite сохраняет PDF API, а в образ добавляет только себя и defusedxml. Проверены 68 закреплённых пакетов выпуска по OSV, совпадений 0. Отдельный просмотр advisories выявил отчёты для прежнего PyMuPDF 1.28.2. [Набор версий](../../../evaluation/release-requirements.txt) · [Пакет Lite](https://pypi.org/project/pymupdf-lite/2.1/) · [CVE-2026-120752](https://www.cve.org/CVERecord?id=CVE-2026-120752) |
+| Зависимости | Минимум `cryptography` поднят до проверенной 50.0.2. PDF-зависимость переведена на `pymupdf-lite` 2.1 (MuPDF 1.28.6). Полная 2.0 добавляла ONNX Runtime и была исключена. Пакет Lite сохраняет PDF API, а в образ добавляет только себя и defusedxml. Проверены 68 закреплённых пакетов выпуска по OSV, совпадений 0. Отдельный просмотр advisories выявил отчёты для прежнего PyMuPDF 1.28.2. Набор версий (`release-requirements.txt`, removed; see Git history) · [Пакет Lite](https://pypi.org/project/pymupdf-lite/2.1/) · [CVE-2026-120752](https://www.cve.org/CVERecord?id=CVE-2026-120752) |
 
 ## Проверки и результаты
 

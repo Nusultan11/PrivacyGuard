@@ -66,33 +66,35 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 - `POST /api/restore` (`X-File-Name`, optional `X-Record`), `POST /api/restore-text`
 - `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>` (downloads and unfetched job results expire after 15 minutes)
 
-## 5. Extending detection
+## 5. Extending detection and ML
 
-Add a `detection_rules.Rule` (with validator) or Presidio recognizer in `detection.PRESIDIO_RULES`:
+Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detection.PRESIDIO_RULES`:
 1. Register the category in `categories.py` (`test_every_detected_category_has_a_plain_name` enforces this) and decide its `locked` flag (`PR-09`).
-2. Add unit tests for form/checksum (E2 correctness only, `QR-02`).
-3. Measure on admitted real datasets in `evaluation/datasets.json` via `python evaluation/real_data.py`, update `docs/quality/README.md` and `docs/STATE.md`. Increment `POLICY_VERSION` on decision behavior changes (`PR-10`).
+2. Add E2 tests for form and checksum (`QR-02`).
+3. Measure on admitted datasets with `evaluation/real_data.py` on Kaggle; update `docs/quality/README.md` and STATE. Increment `POLICY_VERSION` on decision changes (`PR-10`).
 
-### Name model (`detection_ner.py`, D-12) and ML candidates (D-13)
+### ML jobs (Kaggle only, `QR-13`)
 
-Every ML step runs on Kaggle ([`QR-13`](../QUALITY.md#qr-13-ml-computation-and-experiment-records)) through `evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--pip name==version ...] -- COMMAND`. It uploads `src/`, `evaluation/` and `pyproject.toml` with a `SOURCE.json` as a private Kaggle dataset, runs COMMAND in a private kernel (`@OUT` = kernel output, `@IN/JOB` = output of an earlier job), waits, and downloads only aggregate files (`--fetch`, default JSON, logs, charts) plus `kaggle-receipt.json` into `%LOCALAPPDATA%\PrivacyGuard\kaggle\JOB`. `kaggle_run.py JOB --collect` waits for and downloads a job already pushed. Only a job that completed can be a `--source` (Kaggle mounts no failed kernel), so a job ends at its last step that must succeed. Requires the Kaggle CLI with a configured account; prepared corpora and checkpoints stay in the private kernel output.
+`evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--pip name==version ...] [--replace] -- COMMAND` uploads `src/`, `evaluation/`, and `pyproject.toml` with a `SOURCE.json` as a private Kaggle dataset, runs COMMAND in a private kernel (`@OUT` = this job's output, `@IN/JOB` = output of an earlier job), waits, and downloads only aggregate files (`--fetch`, default JSON, logs, charts) plus `kaggle-receipt.json` into `%LOCALAPPDATA%\PrivacyGuard\kaggle\JOB`. An existing job name is refused unless `--replace` is given, because a new push replaces the job's output (checkpoints, studies). `--collect` waits for and downloads a job already pushed. Only a completed job can be a `--source`. Requires the Kaggle CLI with a configured account.
 
-| Step | Command (after `kaggle_run.py JOB [options] --`) |
+| Stage ([ARCHITECTURE §7.5](../ARCHITECTURE.md#75-model-lifecycle)) | Command after `kaggle_run.py JOB [options] --` |
 | --- | --- |
-| Audit and exploration | `python evaluation/data_audit.py --output @OUT/audit` |
-| Corpora (dedup, leakage exclusion, 70/15/15 splits, 10,000-sample budget per role) | `python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache` |
+| Audit and exploration (integrity of all parts, exploration of learning parts) | `python evaluation/data_audit.py --output @OUT/audit` |
+| Preparation (dedup, leakage exclusion, 70/15/15, register budget) | `python evaluation/train_ner.py prepare --work @OUT/corpus --cache /kaggle/temp/cache` |
+| Post-preprocessing validation | `python evaluation/data_audit.py --output @OUT/corpus-audit --corpus @IN/<job>/corpus` |
 | Baselines on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner none\|packaged --cache /kaggle/temp/cache --output @OUT/dev.json` |
-| spaCy candidate (CPU) | `python evaluation/train_ner.py train --work @OUT --data @IN/<job>/corpus` |
-| Transformer screen, Optuna, seeds, export (`--gpu`; export needs `--pip onnx==1.23.2 onnxruntime==1.32.0` on the GPU image) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; a model id `org/name@K` keeps only the first K pretrained layers; `export --quantization fp32 int8 ...` measures each variant (size, parity, development metrics) |
+| spaCy training (CPU), from scratch or continued | `python evaluation/train_ner.py train --work @OUT --data @IN/<job>/corpus [--init <spaCy pipeline dir>]` |
+| Transformer screen, Optuna, seeds, export (`--gpu`; export needs `--pip onnx==1.23.2 onnxruntime==1.32.0`) | `python evaluation/train_transformer.py screen\|tune\|train\|export --data @IN/<job>/corpus --out @OUT/...`; `--model` takes a hub ID or a checkpoint directory (continued fine-tuning, for example `@IN/train-2b-k2/train/checkpoint-seed0`); `ID@K` keeps the first K layers; `export --quantization fp32 int8 ...` measures each variant |
 | Candidate on development parts | `python evaluation/real_data.py --split development --language-mode mixed --ner <model dir> [--ner-scope all\|cyrillic\|kazakh] [--ner-labels JSON] [--ner-threshold T]` |
-| Inference-route parity of exported artifacts (thread counts, background prefetch; `--fuse` adds operator-fused copies) | `python evaluation/train_transformer.py parity --data @IN/<job>/corpus --out @OUT/parity --checkpoint-dirs <onnx dir> ...` |
-| Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --per-sample --output @OUT/test.json` for each system, then `python evaluation/paired_bootstrap.py <base>.json <candidate>.json --output @OUT/bootstrap.json` (per-sample counts only, no text; commit the reports without `per_sample`) |
+| Inference-route parity of exported artifacts | `python evaluation/train_transformer.py parity --data @IN/<job>/corpus --out @OUT/parity --checkpoint-dirs <onnx dir> ... [--fuse]` |
+| Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --per-sample --output @OUT/test.json` per system, then `python evaluation/paired_bootstrap.py <base>.json <candidate>.json --output @OUT/bootstrap.json`; commit reports without `per_sample` |
 
-`train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle).
+A registered checkpoint ([models.json](../../evaluation/models.json)) is mounted on Kaggle through the job output that produced it (`--source JOB`). If that output is gone, upload the copy from persistent storage as a private Kaggle dataset and mount it the same way.
 
-Load of a candidate on the workstation (`QR-07` criterion 4, `QR-10`): `evaluation/load_app.py [--kazakh | --prose] [--jobs 2] --candidate <onnx dir> [--threshold T] [--threads N] [--sync]` replaces the packaged model in the measuring process only; median of three runs interleaved with the same command without `--candidate`. Criterion 4 applies to every fixture: the CSV with and without Kazakh surnames, mixed-length prose (`--prose --rows 1000`) and two documents at once (`--jobs 2`).
-
-`Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests; the application always uses the packaged model. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
+Packaging and load:
+- `train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle-and-reuse).
+- `evaluation/load_app.py [--kazakh | --prose] [--jobs 2] --candidate <onnx dir> [--threshold T] [--threads N] [--sync]` replaces the packaged model in the measuring process only (`QR-07` criterion 4); median of three runs interleaved with the same command without `--candidate`.
+- `Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
 
 ## 6. Tests and verification
 
@@ -100,7 +102,7 @@ Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not 
 
 | Level | Command | Covers |
 | --- | --- | --- |
-| Source tree | `.\.venv\Scripts\python.exe -m pytest -q -ra` | Everything except real workers (13 skips) |
+| Source tree | `.\.venv\Scripts\python.exe -m pytest -q -ra` | Everything except real workers (those tests skip) |
 | Linux worker | `docker build -f containers/parser.Dockerfile -t privacyguard-parser:test .`, then `$env:PRIVACYGUARD_TEST_IMAGE = docker image inspect privacyguard-parser:test --format '{{.Id}}'` | `tests/test_documents.py`, `tests/test_vault.py` |
 | Windows worker | `powershell -ExecutionPolicy Bypass -File installer\install.ps1 -InstallDir <test>\PrivacyGuard -NoShortcuts -NoLaunch`, then `$env:PRIVACYGUARD_RUNTIME = "<test>\PrivacyGuard\runtime"` | `tests/test_product.py` AppContainer tests |
 | Release gate | Both variables set, full suite | 0 failures, 0 skips |
@@ -121,7 +123,8 @@ python -m privacyguard.storage init
 python -m privacyguard.storage status
 ```
 
-- **Real datasets & experiments:** `evaluation/real_data.py` automatically reads and persists pinned real datasets (`evaluation/datasets.json`) under `<storage_root>/datasets/raw/` with SHA-256 verification and zero duplicate local copies. Pass `--save-experiment` to archive reports under `experiments/`.
+- **Datasets and receipts:** `evaluation/real_data.py` reads and persists pinned datasets under `<storage_root>/datasets/raw/` with SHA-256 verification; `--save-experiment` archives the report under `experiments/`.
+- **Checkpoints:** `python -m privacyguard.storage migrate <file> models/checkpoints --name <family>-<variant>-<digest8>/<file>` copies with SHA-256 verification; record the path and hash in [models.json](../../evaluation/models.json).
 - **Vault and history stay local:** storage refuses keys, secrets and every SQLite database, including encrypted Vault and history files. For a local Vault backup use `VaultAuthority.backup_data(dest)` and `restore_data_offline(snapshot)` on the same volume.
 - **Bounded local cache:** `python -m privacyguard.storage prune-cache` cleans temporary and expired local cache files.
 
@@ -143,22 +146,13 @@ Record the identifier, commit, location, and tree-hash verification in [STATE.md
 
 ## 8. Development MCP servers
 
-Optional agent tooling under the policy in [AGENTS.md §8](../../AGENTS.md#8-development-tooling-mcp); nothing here is installed with the product. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Claude Code reads [.mcp.json](../../.mcp.json) and starts the servers listed in [.claude/settings.json](../../.claude/settings.json) (`enabledMcpjsonServers`); approve Structurizr or Task Master only for the task that needs them. Codex uses an equivalent gitignored `.codex/config.toml` (`enabled = false` for on-demand servers, Serena limited by `enabled_tools`).
+Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). Pins live in the configuration files. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, Docker Desktop for Structurizr. Nothing here is installed with the product.
 
-Measured on 2026-11-24 by MCP `initialize` + `tools/list` against the exact configuration (tool definition size ≈ characters / 4):
+- **Claude Code** reads [.mcp.json](../../.mcp.json) and starts the servers listed in `enabledMcpjsonServers` of [.claude/settings.json](../../.claude/settings.json) (Serena, Context7). Approve an on-demand server only for the session that needs it (the approval prompt, or the gitignored `.claude/settings.local.json`), and withdraw it afterwards.
+- **Codex** uses the gitignored `.codex/config.toml` with the same servers and defaults: on-demand servers have `enabled = false`; Serena is limited by `enabled_tools`.
+- Claude Code defers tool definitions through tool search; Codex loads them upfront.
 
-| Server | Pin | Tools | Definitions | Verified behavior |
-|---|---|---:|---:|---|
-| Serena | `oraios/serena@5e4f5cd` (v2.1.0) | 7 | ~2.9k tokens | `find_symbol CloudStorage` → `storage.py:346`; no edit, shell, or memory tools (project `read_only`) |
-| Context7 | `@upstash/context7-mcp@4.7.3` | 2 | ~1.3k | `resolve-library-id presidio` → `/data-privacy-stack/presidio` |
-| Playwright | `@playwright/mcp@0.0.86`, Edge | 25 (24 allowed) | ~5.6k | Loopback page opened; `https://example.com` blocked; `browser_run_code_unsafe` denied |
-| Hugging Face | `https://huggingface.co/mcp` (anonymous) | 4 | ~5.3k | Read-only `hf_fs`, repo search/details |
-| Structurizr | `structurizr/mcp@sha256:fc4ef98b…` | 3 | ~0.3k | `workspace.dsl` → `validate` OK; `inspect` reports only missing embedded docs/decisions (kept in ARCHITECTURE.md) |
-| Task Master | `task-master-ai@0.43.1` | 12 | ~2.7k | Manual tasks, `validate_dependencies`, `next_task` work; AI tools fail without a provider; telemetry off |
-
-Claude Code defers MCP tool definitions through tool search, so idle servers cost little context; Codex loads definitions upfront, hence the smaller default set there.
-
-Start Structurizr only for architecture checks (DSL tools only, loopback port, read-only container, no capabilities):
+Structurizr (DSL tools only, loopback port, read-only container, no capabilities):
 
 ```powershell
 docker run -d --rm --name pg-structurizr-mcp -p 127.0.0.1:3790:3000 -e PORT=3000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 768m structurizr/mcp@sha256:fc4ef98b7da925d62b08c71a90eb995a527fae30e2c04b39e3041f253c135539 -dsl
@@ -168,4 +162,4 @@ docker run -d --rm --name pg-structurizr-mcp -p 127.0.0.1:3790:3000 -e PORT=3000
 docker stop pg-structurizr-mcp
 ```
 
-Task Master sends AI prompts and outputs to Sentry unless `.taskmaster/config.json` sets `"anonymousTelemetry": false`; keep that file and start the server only from the repository root.
+`structurizr/cli:latest` accepts invalid files and is not evidence. Task Master sends prompts to Sentry unless `.taskmaster/config.json` sets `"anonymousTelemetry": false`; keep that file and start the server only from the repository root.

@@ -5,31 +5,31 @@ description: Protect user data, privacy guarantees, and PrivacyGuard trust bound
 
 # Privacy and Security Engineering
 
+## Purpose
+No change weakens a guarantee of [security-model.md](../../../docs/security-model.md) or leaks content through any channel.
+
 ## Activate when
+- A change moves, stores, parses, logs, transforms, or exposes user data, or alters a control in the security model.
 
-- A change moves, stores, parses, logs, transforms, or exposes user data, or alters a control in [security-model.md](../../../docs/security-model.md).
+## Decision rules
+1. Threat-model in three lines: asset, boundary crossed (security model §2), attacker (hostile document, local web page, other Windows account, altered package).
+2. Name the guarantee correctly: labels with a Vault scope are pseudonymization; labels without a scope are masking. Neither is anonymization; never claim "anonymous".
+3. Check every channel: values, metadata (author, PDF info), hidden parts, comments, file names, labels that reveal type or count.
+4. Same value, same label within a scope; foreign, forged, revoked, or expired labels never restore (`QR-08`, `SR-14`).
+5. Keep content in memory only, with expiry (`SR-07`).
+6. Cryptography: reuse existing modules and DPAPI; no new primitive or mode; unique nonces; constant-time comparison; secrets excluded from `repr` and logs.
+7. A dependency only when reuse is impossible; check maintenance and advisories; nothing downloads at run time (`SR-13`).
 
-## Privacy
+## Requirements
+- Worker output validated (`SR-03`); defences against decompression bombs, entity expansion, path traversal.
+- Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, no debug route (`SR-06`).
+- Persistent storage holds public data only (`SR-15`); Kaggle receives source and public datasets only (`SR-16`).
 
-1. Name the guarantee correctly: labels with a Vault scope are reversible pseudonymization; redaction without a scope is irreversible masking. Neither is anonymization: quasi-identifiers and context remain. Never claim "anonymous".
-2. Consider every channel: values, metadata (author, PDF info), hidden parts, comments, file names, labels that reveal type or count. Clear or report each one.
-3. Same value, same label within a scope (`QR-08`); foreign, forged, revoked, or expired labels never restore (`SR-14`).
-4. Minimize: memory only, expiring (`SR-07`). No copy, cache, temp file, log, or telemetry of content.
-
-## Security
-
-5. Threat-model in three lines: asset, boundary crossed (security model §2), attacker (hostile document, local web page, other Windows account, altered package).
-6. Hostile input: validate worker output (`SR-03`); defend against decompression bombs, XML entity expansion, and path traversal.
-7. Never fall back to an unisolated parser, plaintext, partial detection, or a weaker check.
-8. Cryptography: reuse existing modules and DPAPI; no new primitive or mode; unique nonces; constant-time comparison; secrets excluded from `repr` and logs.
-9. Window server beyond AGENTS.md §5: `Sec-Fetch-Site` check, `no-store`, no debug route.
-10. Dependency: only when reuse is impossible; check maintenance and advisories; nothing downloads at runtime (`SR-13`).
-11. Development storage holds public data only (`SR-15`).
-
-## Critical failure modes
-
+## Prohibited
 - Document content in UI errors, logs, codes, or exceptions (`SR-11`).
-- Broad `except` that continues after a failed check.
+- A broad `except` that continues after a failed check; a fallback to an unisolated parser, plaintext, partial detection, or a weaker check.
 - Any outbound code path, even unused (`SR-01`, `SR-09`).
 
-Sources: NIST SP 800-188 and NISTIR 8053 (de-identification); ISO/IEC 20889; NIST Privacy Framework 1.0; OWASP ASVS 5.0, XXE and File Upload Cheat Sheets; CWE-22, CWE-209, CWE-400, CWE-409, CWE-611; NIST SP 800-218 SSDF; Microsoft SDL threat modeling; RK Law No. 94-V "On Personal Data and Their Protection".
+## Verification
+- Test each control against the real mechanism (`QR-08`); every rejection asserts its code and that no content leaked.
+- Isolation and Vault changes: Docker and AppContainer suites without skips.

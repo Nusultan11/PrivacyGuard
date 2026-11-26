@@ -1,7 +1,7 @@
 """Prepare learning corpora and train the local spaCy name recognizer from admitted real data (QR-07).
 
     python evaluation/train_ner.py prepare --work DIR                  # corpora + receipt (Kaggle)
-    python evaluation/train_ner.py train --work OUT --data DIR         # spaCy training (Kaggle CPU)
+    python evaluation/train_ner.py train --work OUT --data DIR [--init MODEL]  # spaCy training (Kaggle CPU)
     python evaluation/train_ner.py package --work DIR --source MODEL --target src/privacyguard/models/ner
 
 Run `prepare` and `train` through evaluation/kaggle_run.py: every ML computation runs on
@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 sys.path.insert(0, str(ROOT / "src"))
 
 import real_data  # noqa: E402
+from privacyguard.detection_ner import model_digest  # noqa: E402
 
 LABELS = ("PERSON", "ORGANIZATION")  # shipped; LOCATION is trained as a contrast class and ignored
 # Files spaCy needs to load the trained pipeline. Training logs and meta stay behind.
@@ -93,8 +94,9 @@ def prepare(work: Path, cache: Path | None = None) -> dict:
     crossing a line break are counted and dropped); exclude lines sharing an 8-word shingle or
     a normalized text with any test part or repository text; keep one copy of a line repeated
     with the same mentions and drop a line repeated with conflicting mentions; drop development
-    lines also present in training; keep at most `sample_budget` lines per part (equal quotas
-    per language, then dataset, chosen by text hash, `real_data.budgeted`); keep the longest of nested or overlapping mentions.
+    lines also present in training; keep at most the register's `sample_budget` lines per role
+    (training: a fixed quota per language; development: equal quotas per language; then per
+    dataset, chosen by text hash, `real_data.budgeted`); keep the longest of nested or overlapping mentions.
     Writes spaCy DocBins, JSON lines with the same samples as character spans, and a receipt.
     """
     import spacy
@@ -146,8 +148,9 @@ def prepare(work: Path, cache: Path | None = None) -> dict:
                 tuple(sorted((real_data.normalized(chunk[s:e]), label) for s, e, label in inner)))
     training_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
     bins = {"training": DocBin(), "development": DocBin()}
-    budget = real_data.load_registry()["sample_budget"]
+    registry = real_data.load_registry()
     for part, rows in lines.items():
+        budget = real_data.role_budget(registry, part)
         emitted: set[str] = set()
         clean: dict[str, list] = defaultdict(list)
         for item, chunk, inner in rows:
@@ -208,23 +211,34 @@ def prepare(work: Path, cache: Path | None = None) -> dict:
     return receipt
 
 
-def train(work: Path, data: Path, seed: int, overrides: list[str]) -> None:
+def train(work: Path, data: Path, seed: int, overrides: list[str], init: Path | None = None) -> None:
+    config = ROOT / "evaluation" / "ner" / "config.cfg"
+    if init is not None:
+        work.mkdir(parents=True, exist_ok=True)
+        config = continued_config(config, init, work / "config-continued.cfg")
     command = [
-        sys.executable, "-m", "spacy", "train", str(ROOT / "evaluation" / "ner" / "config.cfg"),
+        sys.executable, "-m", "spacy", "train", str(config),
         "--output", str(work / "output"), "--paths.train", str(data / "training.spacy"),
         "--paths.dev", str(data / "development.spacy"), "--system.seed", str(seed), *overrides,
     ]
     subprocess.run(command, check=True)
 
 
-def model_digest(directory: Path) -> str:
-    """One SHA-256 over the relative path and SHA-256 of every file of a model directory."""
-    digest = hashlib.sha256()
-    files = sorted(path for path in directory.rglob("*") if path.is_file())
-    for path in files:
-        relative = path.relative_to(directory).as_posix()
-        digest.update(f"{relative}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
-    return digest.hexdigest()
+def continued_config(config: Path, init: Path, target: Path) -> Path:
+    """Training config that continues from an existing pipeline (packaged or a checkpoint):
+    `tok2vec` and `ner` are sourced from `init` instead of being created, so their weights and
+    labels are the starting point. The training recipe is otherwise unchanged."""
+    lines, skip = [], False
+    for line in config.read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            skip = line.startswith(("[components.tok2vec", "[components.ner"))
+            if line in ("[components.tok2vec]", "[components.ner]"):
+                lines += [line, f"source = {json.dumps(init.as_posix())}", ""]
+                continue
+        if not skip:
+            lines.append(line)
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return target
 
 
 def package(work: Path, target: Path, source: Path | None = None) -> str:
@@ -286,11 +300,13 @@ def main() -> int:
     parser.add_argument("--override", nargs="*", default=[], help="spaCy config overrides, e.g. --training.max_steps=6000")
     parser.add_argument("--target", type=Path, default=ROOT / "src" / "privacyguard" / "models" / "ner")
     parser.add_argument("--source", type=Path, default=None, help="model directory to package (default: model-best)")
+    parser.add_argument("--init", type=Path, default=None,
+                        help="train: continue from this spaCy pipeline (evaluation/models.json lineage)")
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.work, args.cache)
     elif args.command == "train":
-        train(args.work, args.data or args.work, args.seed, args.override)
+        train(args.work, args.data or args.work, args.seed, args.override, args.init)
     else:
         print(package(args.work, args.target, args.source))
     return 0

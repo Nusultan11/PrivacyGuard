@@ -1,44 +1,38 @@
 ---
 name: ml-modeling
-description: Decide whether PrivacyGuard needs a model, then train, tune, package, integrate, and maintain local name and organization recognizers. Use when proposing ML, changing detection_ner.py, evaluation/train_ner.py, train_transformer.py, onnx_ner.py, evaluation/ner, or src/privacyguard/models, choosing a base model, training or tuning with Optuna, running Kaggle jobs, handling Kazakh, Russian, English, or mixed-language NER, optimizing inference, or replacing, recording, or rolling back a model.
+description: Decide whether PrivacyGuard needs a model, then reuse, train, tune, specialize, package, integrate, and maintain local name and organization recognizers. Use when proposing ML, changing detection_ner.py, evaluation/train_ner.py, train_transformer.py, onnx_ner.py, evaluation/ner, evaluation/models.json, or src/privacyguard/models, choosing a base model or checkpoint, training or tuning with Optuna, running Kaggle jobs, handling Kazakh, Russian, English, or mixed-language NER, optimizing inference, or replacing, recording, or rolling back a model.
 ---
 
 # ML Modeling
 
+## Purpose
+The smallest qualified set of recognizers closes the measured T1 gap, reusing earlier work.
+
 ## Activate when
+- A task proposes, trains, ships, or changes a model. Data: `ml-data-evaluation`. Design: [ARCHITECTURE §7](../../../docs/ARCHITECTURE.md#7-statistical-recognition-hybrid-architecture). Gates: `QR-07`, `QR-13`, `QR-14`. Register: [models.json](../../../evaluation/models.json).
 
-- A task proposes, trains, ships, or changes a model. Data: `ml-data-evaluation`. Procedure: [api.md §5](../../../docs/developer/api.md#name-model-detection_nerpy-d-12-and-ml-candidates-d-13). Gates: `QR-07`, `QR-13`, `QR-14`.
+## Decision rules
+1. State the measured gap within T1 (names, organizations in free text). Identifiers and labeled fields stay deterministic. No gap: stop.
+2. Climb one step only when the lower fails: rule fix → Presidio component → existing checkpoint → continued training → new training from pretrained weights.
+3. Read the register first: reuse a checkpoint whose exposure and licence fit; record its rejection reason (quality, domain, resources, routing, deployment) and target that reason.
+4. Compare on the same parts: the checkpoint unchanged, continued training, and training from the pretrained initialization; report regression of capabilities the parent passed.
+5. Shared first: extend the shared recognizer; add a specialized one only when error analysis and a controlled experiment show the shared one cannot pass there.
+6. Estimate size, load time, CPU time, and RAM against `QR-07` criterion 4 before training.
+7. Screen with one fixed recipe; tune with Optuna (TPE, median pruning, bounded budget) on development parts; retrain the best with three seeds.
+8. Never repeat a rejected experiment without new data, method, or deployment condition.
 
-## Decide
+## Requirements
+- Base model: redistributable licence, documented pretraining, no silver-label NER supervision.
+- Integration: a Presidio recognizer fed by `NlpArtifacts`; digest verified before loading; no `SpacyNlpEngine.load()` or hub ID; ONNX Runtime and `tokenizers` or spaCy only; threads capped.
+- Offsets on the original string; blanks trimmed; windows merged; decoding shared with training.
+- Quantization or pruning only for a measured need; the result is a new candidate with parity proof.
+- Every model in `models.json` with parent, exposure, artifacts, SHA-256, result; checkpoints in persistent storage and the Kaggle job output; Optuna studies stay on Kaggle.
 
-1. State the measured gap and its task in the [ML architecture](../../../docs/ARCHITECTURE.md#9-ml-architecture) (contract: `SR-17`). None: stop.
-2. Route: formal identifier → rule and validator; labeled field → context rule or `PR-11`; names and organizations in free text → model candidate.
-3. Climb one step only when the lower one fails: rule fix → Presidio component → admissible model → fine-tuned compact encoder. Missing data is not a capacity problem.
-4. Estimate size, cold start, CPU time, RAM, and packages against the `QR-07` budget first.
+## Prohibited
+- A model replacing a checksum validator or deciding an action (`SR-17`).
+- Distillation, template oversampling, name substitution, or generated labels.
+- Scoring a descendant on its ancestors' learning parts; promoting a model for its cost or promise.
+- Training text in a shipped vocabulary, string store, or metadata; candidate code left in `src/` after rejection.
 
-## Train (Kaggle only)
-
-5. Base model: redistributable licence, documented pretraining, no silver-label NER supervision (`QR-02`); note benchmark contamination.
-6. Screen candidates with one fixed recipe; tune the chosen one with Optuna (TPE, median pruning, bounded budget) on development parts; retrain the best with three seeds.
-7. Rare classes: per-class metrics, contrast classes; no template oversampling, name substitution, or distillation.
-8. Diagnose before tuning: train/development gap, memorized versus unseen names, label noise, then capacity.
-
-## Integrate (D-12)
-
-9. Presidio `RecognizerRegistry` recognizer fed by `NlpArtifacts`. No `SpacyNlpEngine.load()`, hub ID, or download; verify the digest before loading.
-10. Inference without training packages (ONNX Runtime + `tokenizers`, or spaCy); cap threads against the job executor.
-11. Offsets on the original string; whole inflected words; trim blanks; overlapping windows, union merge; decoding shared with training. Disclose any language gate.
-12. Quantize or compress only for a measured size or latency need; the result is a new candidate (parity check, `QR-07`).
-
-## Record and replace
-
-13. Receipt per experiment in `docs/quality/`; studies and artifacts in persistent storage, never in Git except the shipped model.
-14. Before shipping, scan vocabulary, string store, and metadata for training text; ship no optimizer state.
-15. Replacement and rollback follow `QR-14`. A rejected candidate is a valid result: record it and leave no code in `src/`.
-
-## Critical failure modes
-
-- Model chosen for popularity or unrelated benchmarks; one language's gain generalized.
-- Model replacing a checksum validator.
-
-Sources: Zinkevich, Rules of ML; Sculley et al., NeurIPS 2015; Dodge et al., arXiv:2002.06305; Akiba et al., Optuna, KDD 2019; Yeshpanov et al., KazNERD, LREC 2022; Conneau et al., ACL 2020; Carlini et al., USENIX Security 2019; Presidio NLP engine docs; ONNX Runtime quantization docs.
+## Verification
+- `QR-07` criteria on the integrated detector, then `QR-14` replacement and installed verification; the shipped model stays until then.

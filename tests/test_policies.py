@@ -1,3 +1,5 @@
+"""Validators, language rules and protection policy decisions (PR-01 to PR-07)."""
+
 from dataclasses import replace
 
 import pytest

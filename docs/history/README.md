@@ -1,6 +1,6 @@
 # PrivacyGuard Release History
 
-Type: historical. This page records completed stages, their recorded results, and the location of their evidence. Nothing here is a requirement. Current rules are in the [documentation map](../README.md); the current state is in [STATE.md](../STATE.md).
+Type: historical. This page records completed stages, their recorded results, and the location of their evidence. Nothing here is a requirement. Current rules are listed in [AGENTS.md §2](../../AGENTS.md#2-governing-documents); the current state is in [STATE.md](../STATE.md).
 
 ## Archive rules
 
@@ -15,7 +15,7 @@ Type: historical. This page records completed stages, their recorded results, an
 | --- | --- | --- | --- | --- | --- |
 | 1. Architecture and foundation | 0.1.0 | `87f0b39` | Specification, C4 model, Python package, source-text contract | — | — |
 | 2. Presidio and base detection | 0.2.0 | `0038370` | Local Presidio rule engine with `NoOpNlpEngine` | — | — |
-| 3. KK/RU/EN validation and policies | 0.3.0 | `112d535` | Validators, language rules, profiles `strict`, `financial_analysis`, `basic_pii` | [stage3-evaluation.md](reports/stage3-evaluation.md) | [stage3-holdout.jsonl](../../evaluation/stage3-holdout.jsonl) |
+| 3. KK/RU/EN validation and policies | 0.3.0 | `112d535` | Validators, language rules, profiles `strict`, `financial_analysis`, `basic_pii` | [stage3-evaluation.md](reports/stage3-evaluation.md) | `evaluation/stage3-holdout.jsonl` (removed; in Git before `ecb3e20`) |
 | 4. Documents | 0.4.0 | `b9cbb00` | PDF, DOCX, XLSX, CSV extraction in an isolated Docker worker, DocumentIR, coverage | [stage4-documents.md](reports/stage4-documents.md) | — |
 | 5. Pseudonymization and Vault | 0.5.0 | `f1c9e64` | Scoped SQLite Vault, ACL, epochs, DPAPI keys, restoration | [stage5-vault.md](reports/stage5-vault.md) | — |
 | 6. Secure computation | 0.6.0 | `23b2c68` | Decimal operations over registered table cells | [stage6-computation.md](reports/stage6-computation.md) | — |
@@ -87,4 +87,4 @@ Release facts are kept in [STATE.md](../STATE.md) and the [quality report](../qu
 
 ## Backups
 
-Stage backups were stored in `C:\Users\nurs\backups\privacyguard`. The current backup is recorded in [STATE §7](../STATE.md#7-backup).
+Stage backups were stored in `C:\Users\nurs\backups\privacyguard`. The current backup is recorded in [STATE §6](../STATE.md#6-backup).

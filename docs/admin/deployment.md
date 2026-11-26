@@ -9,13 +9,13 @@ Guide for administrators installing, updating, diagnosing, or removing PrivacyGu
 `Установить PrivacyGuard.cmd` runs `installer\install.ps1` for the current user without admin rights:
 1. Checks Windows 10/11 x64, 800 MB free space, and that PrivacyGuard is not running.
 2. Downloads pinned `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` and verifies embedded SHA-256 hashes.
-3. Installs the 58 hash-locked wheels in `installer\requirements.lock` (`--require-hashes --only-binary=:all: --no-deps`).
-4. Copies `src\privacyguard` (including the SHA-256 pinned name model `models\ner`) into `runtime\Lib\site-packages`. Nothing is downloaded at run time.
+3. Installs the hash-locked wheels of `installer\requirements.lock` (`--require-hashes --only-binary=:all: --no-deps`).
+4. Copies `src\privacyguard` (including the SHA-256 pinned models in `models\`) into `runtime\Lib\site-packages`. Nothing is downloaded at run time.
 5. Creates AppContainer profile `PrivacyGuard.DocumentWorker` and grants read+execute (`(OI)(CI)RX`) only on the program folder.
-6. Runs `python -m privacyguard.doctor` (including the name model digest check); aborts without replacing an existing installation on failure.
+6. Runs `python -m privacyguard.doctor` (including the model digest check); aborts without replacing an existing installation on failure.
 7. Replaces the program folder, creates Desktop/Start Menu shortcuts, and registers `HKCU` Uninstall.
 
-Installed size: about 315 MB; measured size and install times are in [STATE](../STATE.md).
+Measured installed size and install times: [STATE](../STATE.md).
 
 ## Parameters and offline installation
 
@@ -54,8 +54,8 @@ The installed application never reads or writes persistent storage, and the inst
 ## Docker worker (optional, for library/CI)
 
 ```powershell
-docker build --pull=false --tag privacyguard-parser:1.2.0 --file containers/parser.Dockerfile .
-$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:1.2.0 --format '{{.Id}}'
+docker build --pull=false --tag privacyguard-parser:local --file containers/parser.Dockerfile .
+$env:PRIVACYGUARD_PARSER_IMAGE = docker image inspect privacyguard-parser:local --format '{{.Id}}'
 ```
 
 Used when `PRIVACYGUARD_PARSER_IMAGE` is set and no granted AppContainer runtime is present. Container limits and `--network none` are verified before input (`SR-02`).

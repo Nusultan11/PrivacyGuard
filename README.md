@@ -78,9 +78,8 @@ All messages and solutions are in the [user guide](docs/user/guide.md).
 
 - [User guide](docs/user/guide.md) ([на русском](docs/user/guide.ru.md)) — installation, everyday use, messages, removal.
 - [For administrators](docs/admin/deployment.md) — offline installation, data folders, updates, removal.
-- [For developers](docs/developer/api.md) — programming interface, examples, errors, security limits.
+- [For developers](docs/developer/api.md) — programming interface, ML jobs, tests, backups.
 - [Quality report](docs/quality/README.md) — real datasets, method, results.
-- [Documentation map](docs/README.md) — architecture, security model, project state, roadmap.
-- [Rules for contributors and AI agents](AGENTS.md).
+- [Rules for contributors and AI agents](AGENTS.md) — the map of all project documents is in its section 2.
 
 PrivacyGuard is built on [Microsoft Presidio](https://github.com/data-privacy-stack/presidio): Presidio Analyzer finds the data and Presidio Anonymizer replaces it with labels.

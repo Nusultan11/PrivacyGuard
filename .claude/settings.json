@@ -1,9 +1,7 @@
 {
   "enabledMcpjsonServers": [
     "serena",
-    "context7",
-    "playwright",
-    "huggingface"
+    "context7"
   ],
   "permissions": {
     "deny": [

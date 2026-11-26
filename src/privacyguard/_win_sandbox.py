@@ -45,10 +45,6 @@ _WORKER_ENV = frozenset({"SYSTEMROOT", "LOCALAPPDATA", "TEMP", "TMP"})
 _STARTING = threading.Lock()
 
 
-class _SidAndAttributes(ctypes.Structure):
-    _fields_ = [("Sid", ctypes.c_void_p), ("Attributes", wintypes.DWORD)]
-
-
 class _SecurityCapabilities(ctypes.Structure):
     _fields_ = [
         ("AppContainerSid", ctypes.c_void_p), ("Capabilities", ctypes.c_void_p),

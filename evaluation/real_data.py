@@ -50,9 +50,31 @@ def load_registry() -> dict:
             raise SystemExit(f"dataset {item.get('id')} has an invalid split")
         if item.get("real") is not True or not item.get("licence") or not re.fullmatch("[0-9a-f]{64}", item["sha256"]):
             raise SystemExit(f"dataset {item.get('id')} is not admissible evidence")
-    if not isinstance(registry.get("sample_budget"), int) or registry["sample_budget"] < 1:
-        raise SystemExit("the register has no sample_budget")
+    check_budget(registry.get("sample_budget"))
     return registry
+
+
+def check_budget(budget) -> None:
+    """QUALITY.md QR-03: training quota per language; development and test each 15/70 of
+    training (70/15/15); all roles together within `max_total` (at most 100,000)."""
+    if not isinstance(budget, dict) or set(budget) != {"training", "development", "test", "max_total"}:
+        raise SystemExit("the register sample_budget needs training, development, test and max_total")
+    training = budget["training"]
+    if not isinstance(training, dict) or set(training) != {"kk", "ru", "en"} or not all(
+            isinstance(value, int) and value > 0 for value in training.values()):
+        raise SystemExit("sample_budget.training needs a positive quota for kk, ru and en")
+    held = round(sum(training.values()) * 15 / 70)
+    if budget["development"] != held or budget["test"] != held:
+        raise SystemExit(f"sample_budget development and test must be {held} (70/15/15 of training)")
+    total = sum(training.values()) + 2 * held
+    if not isinstance(budget["max_total"], int) or not total <= budget["max_total"] <= 100_000:
+        raise SystemExit("sample_budget exceeds max_total or max_total exceeds 100,000")
+
+
+def role_budget(registry: dict, role: str):
+    """Budget of one role for `allocate`: per-language quotas for training, one number otherwise."""
+    return registry["sample_budget"]["training" if role == "training" else
+                                     "development" if role == "development" else "test"]
 
 
 def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -> bytes:
@@ -318,14 +340,20 @@ def quotas(sizes: dict, budget: int) -> dict:
     return quota
 
 
-def allocate(sizes: dict, languages: dict, budget: int) -> dict:
-    """Quotas per dataset part: the budget is shared equally by language first (Kazakh,
-    Russian and English weigh the same however many corpora each has), then by part."""
+def allocate(sizes: dict, languages: dict, budget) -> dict:
+    """Quotas per dataset part. An integer budget is shared equally by language first (Kazakh,
+    Russian and English weigh the same however many corpora each has), unused quota passed on,
+    then by part. A per-language budget (training) caps each language at its own quota and
+    passes nothing to other languages, so a language short of data is reported, not hidden."""
     totals = Counter()
     for name, size in sizes.items():
         totals[languages[name]] += size
+    if isinstance(budget, dict):
+        shares = {language: min(size, budget[language]) for language, size in totals.items()}
+    else:
+        shares = quotas(dict(totals), budget)
     result = {}
-    for language, share in quotas(dict(totals), budget).items():
+    for language, share in shares.items():
         result.update(quotas({name: size for name, size in sizes.items() if languages[name] == language}, share))
     return result
 
@@ -569,7 +597,7 @@ def main() -> int:
     # Quotas depend on the data only, never on the evaluated model, so every system is scored on the same samples.
     limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},
                       {f"{item['id']}/{part}": item["language"] for item, part, _, _ in selected},
-                      registry["sample_budget"])
+                      role_budget(registry, args.split))
     results = []
     for item, part, data, size in selected:
         if model_sha256 is not None and model_sha256 in item.get("contaminated_for", ()):
@@ -590,7 +618,7 @@ def main() -> int:
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
-            "sample_budget": (f"at most {registry['sample_budget']} samples per run, equal quotas per language, then per part, "
+            "sample_budget": (f"at most {role_budget(registry, args.split)} samples per run, equal quotas per language, then per part, "
                               "chosen by SHA-256 of the normalized text"),
             "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
                                 "whose normalized text equals a training or development sample are excluded"),

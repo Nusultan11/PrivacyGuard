@@ -1,6 +1,6 @@
 """Run an ML research step on Kaggle and fetch its aggregate results (AGENTS.md §3, QUALITY.md QR-13).
 
-    python evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--timeout S] -- COMMAND ...
+    python evaluation/kaggle_run.py JOB [--gpu] [--source JOB ...] [--timeout S] [--replace] -- COMMAND ...
 
 Every ML computation (data audit, preparation, training, tuning, candidate evaluation)
 runs in a private Kaggle kernel; the workstation only packages the source and reads
@@ -175,11 +175,19 @@ def upload_source(work: Path, user: str, data: bytes) -> str:
     raise SystemExit("the source dataset did not become ready")
 
 
+def _exists(kernel: str) -> bool:
+    return subprocess.run(["kaggle", "kernels", "status", kernel], capture_output=True).returncode == 0
+
+
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
-        work_root: Path, extra_pip: list[str]) -> Path:
+        work_root: Path, extra_pip: list[str], replace: bool = False) -> Path:
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
+    # A job's output holds its checkpoints and studies (evaluation/models.json); a new push replaces it.
+    if not replace and _exists(f"{user}/privacyguard-{job}"):
+        raise SystemExit(f"job {job} already exists: choose a new job name, or pass --replace after "
+                         "its outputs are preserved (evaluation/models.json)")
     work = work_root / job
     data, source = build_archive()
     expected = hashlib.sha256(data).hexdigest()
@@ -240,6 +248,7 @@ def main() -> int:
     parser.add_argument("--source", nargs="*", default=[], help="earlier jobs whose output this job reads")
     parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
+    parser.add_argument("--replace", action="store_true", help="push over an existing job and replace its output")
     parser.add_argument("--fetch", default=r"\.(json|log|png|txt)$",
                         help="regex of output files to download (never prepared corpora)")
     parser.add_argument("--work", type=Path,
@@ -260,7 +269,7 @@ def main() -> int:
     if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
         parser.error("--pip takes exact pins name==version")
     run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
-        work_root=args.work, extra_pip=args.pip)
+        work_root=args.work, extra_pip=args.pip, replace=args.replace)
     return 0
 
 

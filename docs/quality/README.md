@@ -1,6 +1,6 @@
 # PrivacyGuard Quality Report
 
-Type: evidence. Records the recognition quality and load measurements of the current version (1.2.1; recognition unchanged since 1.2.0) against version 1.1.1. The rules that govern it are in [QUALITY.md](../QUALITY.md). Dataset register: [evaluation/datasets.json](../../evaluation/datasets.json).
+Type: research record. Recognition quality of the shipped detector (unchanged since 1.2.0) against 1.1.1, the ML experiments after it, and load measurements. Rules: [QUALITY.md](../QUALITY.md). Registers: [datasets.json](../../evaluation/datasets.json), [models.json](../../evaluation/models.json) (every model, its artifacts and reuse). Section and step names (for example "ROADMAP 2b") refer to the roadmap of the time; that item is closed and its follow-up is [ROADMAP](../ROADMAP.md) item 6.
 
 Raw results (machine-readable, aggregate counts only):
 - 1.2.0 test sets: [real-data-1.2.0.json](real-data-1.2.0.json) (each set in its own language mode), [real-data-1.2.0-mixed.json](real-data-1.2.0-mixed.json) (mixed mode, as the application runs); 1.1.1 rules on the same samples: [real-data-1.2.0-baseline-rules.json](real-data-1.2.0-baseline-rules.json), [real-data-1.2.0-baseline-rules-mixed.json](real-data-1.2.0-baseline-rules-mixed.json); paired bootstrap: [real-data-1.2.0-bootstrap.json](real-data-1.2.0-bootstrap.json).
@@ -13,10 +13,10 @@ Raw results (machine-readable, aggregate counts only):
 
 | Area | Status |
 | --- | --- |
-| `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)). In-domain: KazNERD test shares its source with the training split |
+| `PERSON` in Kazakh text (KazNERD) | **Improved.** F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %; precision 100 → 95.7 % (−4.3 points, within [`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)). In-domain: KazNERD test shares its source with the training split |
 | `ORGANIZATION` in Kazakh text | Unchanged (rules: F1 13.3 %). Two candidates reached F1 63.5–81.1 % on KazNERD test but lowered precision by 5.9 and 14.3 points against the rules and were rejected (`QR-07` `FAIL`; §5, §5.4) |
 | `PERSON`, `ORGANIZATION` in Russian and English text (UNER PUD, UNER EWT, TAB) | Unchanged from 1.1.1 (rules only): recall 0–9.6 %. The model fails `QR-07` there and does not run on such text |
-| Name model ([`QR-07`](../QUALITY.md#qr-07-nlp-model-qualification)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
+| Name model ([`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)) | `PASS` for the shipped configuration (names, Kazakh text only) on all four test sets |
 | Formal identifiers (`KZ_IIN`, `KZ_BIN`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`), `PHONE_NUMBER`, `EMAIL_ADDRESS`, `ADDRESS`, commercial categories | `NOT_EVALUATED`: no admissible real dataset. Rule findings are byte-identical to 1.1.1 (section 2) |
 | External profile threshold ([`QR-06`](../QUALITY.md#qr-06-external-profile-qualification)) | `NOT_EVALUATED`; the cloud profile stays `BLOCK` |
 
@@ -29,7 +29,7 @@ Raw results (machine-readable, aggregate counts only):
 - Baseline: 1.1.1 rules on the same samples. `evaluation/detection_snapshot.py --rules-only` on the current code and on the 1.1.1 code over the same corpus (19,932 scans) gave byte-identical output (SHA-256 `b0ee5803…`): the rules did not change.
 - Reproducibility metadata (`QR-11`) is in each JSON: package 1.2.0, policy `detection.v6`, rule inventory SHA-256, model SHA-256 `1c8d71e5…`, Git commit with `src_modified: true` (the measured source is committed together with this report), Python 3.12.3, Windows 11 build 26300.
 
-Reproduce (training needs about 3.5 hours on one CPU core; see [api.md](../developer/api.md#name-model-detection_nerpy-d-12-and-ml-candidates-d-13)):
+Reproduced as run for 1.2.0 (before `QR-13`; every ML step now runs on Kaggle through `kaggle_run.py`, [api.md §5](../developer/api.md#ml-jobs-kaggle-only-qr-13)):
 
 ```powershell
 python evaluation/train_ner.py prepare --work <folder outside the repository>
@@ -114,7 +114,7 @@ Run entirely on Kaggle (`QR-13`) with at most 10,000 samples per role, split eve
 | Development system, rule fixed beforehand ([plan](ml/qualification-plan.json)) | Passes only for Kazakh text (names and organizations: KazNERD `ORGANIZATION` F1 12.3 → 77.7 %) and for Cyrillic names; English web text and Russian organizations lose more than 5 points of precision against rules |
 | Resources ([load](ml/load-candidate.json)) | Analysis of the load fixture 148.2 s vs 42.8 s (Kazakh scope, 3.5×), 134.5 s vs 31.5 s (Cyrillic, 4.3×), 267.6 s (all text, 8.5×); limit 2×. Inference is ONNX Runtime compute (Python 0.12 of 8.9 s per 4,000 cells). Installed size +274 MB, or +222 MB with the reduced vocabulary (limit 250 MB); the vocabulary does not change analysis time |
 
-**Decision:** rejected before any test measurement; 1.2.0 stays and the test parts remain unseen by this candidate. The model would close most of the measured gap for Kazakh organizations and Cyrillic names, but a compact multilingual transformer costs 3.5–8.5× the analysis time on large tables. Next options are in [ROADMAP](../ROADMAP.md) item 2.
+**Decision:** rejected before any test measurement; 1.2.0 stays and the test parts remain unseen by this candidate. The model would close most of the measured gap for Kazakh organizations and Cyrillic names, but a compact multilingual transformer costs 3.5–8.5× the analysis time on large tables. The follow-up options were ROADMAP item 2 (closed, §5.2–5.5).
 
 ### 5.2 Inference optimization of the same candidate (ROADMAP 2a)
 
@@ -160,7 +160,7 @@ Plan fixed before the first measurement ([plan-2b.json](ml/plan-2b.json)); recei
 | K = 2 beside spaCy, resources ([load](ml/2b/load-k2-beside.json)) | Prose **1.70×**, two prose documents at once 1.81×, CSV with Kazakh surnames 1.18×, without 1.01×; RSS ≤ +390 MB; model load 0.75 s; packages and model about +140 MB (onnxruntime 54 MB, tokenizers 8 MB): criterion 4 `PASS` |
 | Frozen before testing ([frozen.json](ml/2b/frozen.json)), one test run (commit `9c7b738`, [test/](ml/2b/test/)) | KazNERD test `ORGANIZATION`: overlap F1 11.9 → **63.5 %** (paired bootstrap 95 % interval +43.0 to +59.7 points), fully hidden 7.1 → 42.6 %, exact F1 41.8 %; but overlap precision **75.7 %** against 90.0 % for the rules (−14.3 points, limit −5). `PERSON` and every other part unchanged |
 
-**Decision:** `QR-07` criterion 2 `FAIL`; the candidate is rejected after its single test run and 1.2.0 detection stays. No candidate code remains in `src/`; the artifacts `4666cada` and `7696db1d` and all Kaggle outputs are in persistent storage (`models/checkpoints`, `experiments/ml-2b-20261126`). KazNERD test was already `reported_before`; it has now been used to reject this candidate, and nothing was changed after the run. Two facts for whoever reopens the item: the rules' 90.0 % organization precision rests on about ten rule findings on this part (the bootstrap interval of the precision difference is −29.9 to +5.5 points), and the shallow model often draws organization boundaries too wide (exact F1 41.8 % against overlap 63.5 %), which hides neighbouring words.
+**Decision:** `QR-07` criterion 2 `FAIL`; the candidate is rejected after its single test run and 1.2.0 detection stays. No candidate code remains in `src/`; the artifacts `4666cada` and `7696db1d`, the PyTorch checkpoints, and all Kaggle outputs are listed in [models.json](../../evaluation/models.json). KazNERD test was already `reported_before`; it has now been used to reject this candidate, and nothing was changed after the run. Two facts for whoever reopens the item: the rules' 90.0 % organization precision rests on about ten rule findings on this part (the bootstrap interval of the precision difference is −29.9 to +5.5 points), and the shallow model often draws organization boundaries too wide (exact F1 41.8 % against overlap 63.5 %), which hides neighbouring words.
 
 ### 5.5 Data search for Russian, English web text and Kazakh documents (ROADMAP 2d, 2e)
 

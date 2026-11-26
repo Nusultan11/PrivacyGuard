@@ -8,6 +8,7 @@ SKILLS = ROOT / ".agents" / "skills"
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 LINK = re.compile(r"\]\(([^)#]+)(?:#[^)]*)?\)")
 INDEX = re.compile(r"^\| `([a-z0-9-]+)` \|", re.MULTILINE)
+SECTIONS = ["Purpose", "Activate when", "Decision rules", "Requirements", "Prohibited", "Verification"]
 
 
 def _split(path: Path) -> tuple[dict[str, str], str]:
@@ -30,7 +31,7 @@ def test_skills_follow_the_agent_skills_format():
         assert fields["name"] == skill.name and len(skill.name) <= 64 and NAME.match(skill.name)
         assert 0 < len(fields["description"]) <= 1024 and ". Use " in fields["description"]
         assert len(body.split()) <= 400, f"{skill.name}: keep the procedure short"
-        assert "Sources:" in body, f"{skill.name}: cite sources"
+        assert re.findall(r"^## (.+)$", body, re.MULTILINE) == SECTIONS, f"{skill.name}: sections"
 
 
 def test_skills_exist_only_in_agents_skills():

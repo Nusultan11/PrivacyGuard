@@ -292,32 +292,12 @@ class StorageLayout:
         return self.root / "datasets" / "raw"
 
     @property
-    def datasets_processed(self) -> Path:
-        return self.root / "datasets" / "processed"
-
-    @property
     def datasets_registry(self) -> Path:
         return self.root / "datasets" / "registry.json"
 
     @property
-    def models_checkpoints(self) -> Path:
-        return self.root / "models" / "checkpoints"
-
-    @property
-    def models_artifacts(self) -> Path:
-        return self.root / "models" / "artifacts"
-
-    @property
-    def experiments(self) -> Path:
-        return self.root / "experiments"
-
-    @property
     def backups_source(self) -> Path:
         return self.root / "backups" / "source"
-
-    @property
-    def backups_releases(self) -> Path:
-        return self.root / "backups" / "releases"
 
     @property
     def metadata(self) -> Path:

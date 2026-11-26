@@ -5,25 +5,29 @@ description: Extract, map, write, and re-verify PDF, DOCX, XLSX, CSV, and TXT do
 
 # Document Engineering
 
+## Purpose
+Every part of a document is extracted with exact coordinates, reported as uncovered, or rejected; every written file is re-verified.
+
 ## Activate when
+- A change touches `ingestion.py`, `document_ir.py`, `segments.py`, `_document_extract.py`, `_extract_*.py`, `_ooxml.py`, `_write_document.py`, or the [format table](../../../docs/ARCHITECTURE.md#5-document-processing).
 
-- A change touches `ingestion.py`, `document_ir.py`, `segments.py`, `_document_extract.py`, `_write_document.py`, or the [format table](../../../docs/ARCHITECTURE.md#4-formats-and-coverage).
+## Decision rules
+1. Identify format by extension and signature, then apply [limits](../../../docs/ARCHITECTURE.md#12-resource-limits).
+2. Inventory every part, object, and feature. Anything not extracted and writable marks coverage partial with a specific issue. Unknown is partial, never ignored.
+3. Every element keeps a locator and exact text; spans address that text. `DetectionText` alone normalizes.
+4. Decode strictly (registered encodings only). An ambiguous CSV dialect is rejected or reported.
+5. Write by minimal patching (D-05): OOXML `w:t` and cell bytes, CSV/TXT span replacement in the original encoding; clear author and PDF metadata.
+6. PDF: irreversible redaction only; no OCR route (D-09).
+7. A new format or feature needs a real user need, then extractor, inventory, writer, verifier, limits, and rejection tests together.
 
-## Rules
+## Requirements
+- The trusted side decodes worker responses only through `decode_ir` bounds (`SR-03`).
+- Verification re-extracts in a new worker and compares every element (`SR-04`); incomplete coverage yields verified TXT only (`SR-05`).
 
-1. The trusted side decodes worker responses only through `decode_ir` bounds (`SR-03`).
-2. Identify format by extension and signature, then apply [limits](../../../docs/ARCHITECTURE.md#6-resource-limits): ZIP parts, ratio, XML depth and nodes, pages, sheets. No DTD or external entity resolution.
-3. Inventory every part, object, and feature. Anything not extracted and writable (images, scans, fields, tracked changes, comments, formulas, attachments, unknown parts) marks coverage partial with a specific `Issue`. Unknown is partial, never ignored.
-4. Every element keeps a `Locator` and exact text; spans address that text. Never normalize before mapping; `DetectionText` owns normalization.
-5. Decode strictly (UTF-8, UTF-16 BOM, CP1251, CP1252 as registered); no `errors="replace"`. Ambiguous CSV dialect: reject or report.
-6. Write by minimal patching (D-05): OOXML `w:t` and cell text bytes, CSV/TXT span replacement in the original encoding. Keep markup, styles, and structure. Clear author and PDF metadata.
-7. Verification uses a new worker that re-extracts the written file and compares every element with the expected protected text. Mismatch: withhold, `OUTPUT_UNVERIFIED`, delete the new Vault scope.
-8. PDF: irreversible redaction only. No OCR route (D-09).
-9. New format or feature: real need first, then extractor, inventory, writer, verifier, limits, and rejection tests together.
-
-## Critical failure modes
-
+## Prohibited
+- DTD or external entity resolution; `errors="replace"` decoding.
 - Text in a skipped part released in an original-format copy.
-- Offsets computed on normalized text instead of element text.
+- Offsets computed on normalized text.
 
-Sources: ISO 32000-2 (PDF 2.0); ECMA-376 (Office Open XML); RFC 4180 (CSV); Unicode UAX #15; PyMuPDF redaction docs; OWASP XXE and File Upload Cheat Sheets.
+## Verification
+- Real-worker tests (Docker and AppContainer) for every changed format, including hostile files (bombs, broken XML, encrypted PDF) with their codes.

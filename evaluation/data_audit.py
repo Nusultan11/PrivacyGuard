@@ -1,6 +1,7 @@
 """Data audit and exploratory analysis of the registered real datasets (QR-01, QR-03, QR-13).
 
     python evaluation/data_audit.py --output DIR [--cache DIR]     # runs on Kaggle (kaggle_run.py)
+    python evaluation/data_audit.py --output DIR --corpus DIR      # prepared corpus (after train_ner.py prepare)
 
 Two levels, kept apart so that test data never shapes preprocessing or modelling:
 - integrity (every part, test parts included): sample counts, misaligned samples, invalid,
@@ -12,6 +13,9 @@ Two levels, kept apart so that test data never shapes preprocessing or modelling
   seen versus unseen mentions, and sequence lengths that need windowing.
 
 Writes data-audit.json (aggregate counts only, no text, no mention surfaces) and two charts.
+With --corpus, the same exploration runs on the prepared training and development corpus per
+dataset and language, with the register budget, so the effect of preprocessing is measured
+(post-preprocessing validation); it writes corpus-audit.json.
 """
 
 import argparse
@@ -146,12 +150,52 @@ def explore(item: dict, samples: list, labels: dict) -> dict:
     }
 
 
+def corpus_audit(corpus: Path) -> dict:
+    """Exploration of a prepared corpus: per role, per dataset and per language, against the budget."""
+    registry = real_data.load_registry()
+    labels = {label: label for label in ("PERSON", "ORGANIZATION", "LOCATION")}
+    report = {"purpose": "Prepared corpus after preprocessing; aggregate counts only.",
+              "sample_budget": registry["sample_budget"], "roles": {}}
+    training_surfaces: dict[str, Counter] = defaultdict(Counter)
+    for role in ("training", "development"):
+        with open(corpus / f"{role}.jsonl", encoding="utf-8") as handle:
+            rows = [json.loads(line) for line in handle]
+        groups: dict[str, list] = defaultdict(list)
+        for row in rows:
+            sample = (row["text"], [tuple(span) for span in row["spans"]])
+            groups[f"dataset:{row['dataset']}"].append(sample)
+            groups[f"language:{row['language']}"].append(sample)
+        entry = {"samples": len(rows), "groups": {}}
+        for name, samples in sorted(groups.items()):
+            stats = explore({}, samples, labels)
+            surfaces = stats.pop("_surfaces")
+            if role == "training":
+                for key, value in surfaces.items():
+                    training_surfaces[key].update(value)
+            else:
+                seen = Counter()
+                for key, value in surfaces.items():
+                    for label, count in value.items():
+                        seen[label, "total"] += count
+                        seen[label, "seen"] += count if training_surfaces[key][label] else 0
+                stats["mentions_seen_in_training"] = {label: round(seen[label, "seen"] / seen[label, "total"], 3)
+                                                      for label in {label for label, _ in seen}}
+            entry["groups"][name] = {"samples": len(samples), "exploration": stats}
+        report["roles"][role] = entry
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/temp/cache"))
+    parser.add_argument("--corpus", type=Path, default=None, help="prepared corpus to audit instead of the register")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.corpus is not None:
+        (args.output / "corpus-audit.json").write_text(
+            json.dumps(corpus_audit(args.corpus), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return 0
     registry = real_data.load_registry()
     repository = real_data.repository_shingles()
     loaded = []

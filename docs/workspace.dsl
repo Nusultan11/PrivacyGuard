@@ -8,8 +8,8 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             core = container "Trusted Core Process" "Loopback window server, Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
                 registry = component "Detection Registry" "Presidio RecognizerRegistry and Detector: fixed execution plan per language mode, deterministic script route for the statistical recognizer, fail-closed passes, union overlap merge (PR-05)." "presidio-analyzer"
                 rules = component "Deterministic Recognizers" "Checksum and structure validators (IIN, BIN, IBAN, SNILS, documents, phones, e-mail), Presidio checksum recognizers, labeled-field context rules and prose grammars, 2 s timeout per pass (D-14)." "Python regex"
-                nerModel = component "Statistical Recognizer" "The only ML component (D-14, SR-17): SHA-256 pinned spaCy name model in the program folder, run by Presidio SpacyNlpEngine and SpacyRecognizer for personal names in Kazakh text; adds unconfirmed evidence only; any failure blocks. Qualified under QR-07." "spaCy 3.8"
-                policy = component "Policy and Review" "detection.v6 decisions: model evidence unconfirmed until review (PR-03), locked categories (PR-09), human review (PR-08)." "Python"
+                nerModel = component "Statistical Recognizers" "Task T1 (D-14, SR-17): qualified, SHA-256 pinned name and organization models in the program folder (shared first, specialized by evidence), run through Presidio NlpArtifacts on the segments their script route admits; add unconfirmed evidence only; any failure blocks (QR-07, QR-14)." "spaCy / ONNX Runtime"
+                policy = component "Policy and Review" "Protection decisions (PR-01 to PR-07): model evidence unconfirmed until review (PR-03), locked categories (PR-09), human review (PR-08)." "Python"
                 anonymizer = component "Anonymizer" "Presidio AnonymizerEngine renders labels; Vault tokenization and restoration." "presidio-anonymizer"
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer with no network or user-file access." "Windows AppContainer / Linux Docker"
@@ -17,7 +17,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             tools = container "Maintainer Tools" "Test suite, Kaggle job runner (evaluation/kaggle_run.py), packaging of qualified models, load and snapshot tools, persistent storage CLI (privacyguard.storage). Not part of the installed application's data path." "Python 3.12"
         }
 
-        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels that run every ML computation: data audit and exploration, preparation and splits, spaCy and transformer training, Optuna tuning, development and test evaluation (evaluation/*.py). Receives only project source and pinned public datasets (SR-16)." "External"
+        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels that run every ML computation: data audit and exploration, preparation and splits, training and continued training, Optuna tuning, development and test evaluation (evaluation/*.py). Holds job outputs with checkpoints and studies. Receives only project source and pinned public datasets (SR-16)." "External"
         datasets = softwareSystem "Public Dataset Sources" "Pinned, licensed, human-annotated corpora of evaluation/datasets.json (GitHub repositories), verified by SHA-256." "External"
 
         cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, candidate model artifacts, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
@@ -40,10 +40,6 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
 
     views {
         systemLandscape "Landscape" {
-            include *
-            autoLayout
-        }
-        systemContext privacyguard "SystemContext" {
             include *
             autoLayout
         }

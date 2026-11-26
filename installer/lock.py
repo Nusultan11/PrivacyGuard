@@ -1,7 +1,12 @@
 """Developer tool: regenerate requirements.lock with SHA-256 hashes for the Windows runtime.
 
-    python -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.12 \
-        --implementation cp --abi cp312 -c evaluation/release-requirements.txt \
+Edit installer/runtime-requirements.in, then run (PowerShell) the commands below. The current
+lock, without hashes, constrains every other package so that unrelated versions do not move;
+delete the lines of the packages being updated from the constraints file first.
+
+    (Get-Content installer/requirements.lock) -replace ' --hash=.*', '' | Set-Content $env:TEMP/pg-constraints.txt
+    python -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.12 `
+        --implementation cp --abi cp312 -c $env:TEMP/pg-constraints.txt `
         -r installer/runtime-requirements.in -d <dir>
     python installer/lock.py <dir>
 """
