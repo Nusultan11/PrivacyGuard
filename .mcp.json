@@ -15,11 +15,11 @@
       "env": { "SERENA_USAGE_REPORTING": "false" }
     },
     "context7": {
-      "command": "cmd",
+      "command": "cmd.exe",
       "args": ["/d", "/c", "npx", "-y", "@upstash/context7-mcp@4.7.3"]
     },
     "playwright": {
-      "command": "cmd",
+      "command": "cmd.exe",
       "args": [
         "/d", "/c", "npx", "-y", "@playwright/mcp@0.0.86",
         "--isolated", "--headless", "--browser", "msedge",
@@ -38,7 +38,7 @@
       "url": "http://127.0.0.1:3790/mcp"
     },
     "taskmaster": {
-      "command": "cmd",
+      "command": "cmd.exe",
       "args": ["/d", "/c", "npx", "-y", "task-master-ai@0.43.1"],
       "env": {
         "TASK_MASTER_TOOLS": "get_tasks,get_task,next_task,set_task_status,add_task,add_subtask,add_dependency,remove_dependency,validate_dependencies,fix_dependencies,move_task,remove_task"

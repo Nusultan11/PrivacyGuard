@@ -166,11 +166,18 @@ Record the identifier, commit, location, and tree-hash verification in [STATE.md
 
 ## 8. Development MCP servers
 
-Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). Pins live in the configuration files. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, Docker Desktop for Structurizr. Nothing here is installed with the product.
+Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.mcp.json) defines commands, endpoints and pinned package versions for both clients. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Nothing here is installed with the product.
 
 - **Claude Code** reads [.mcp.json](../../.mcp.json) and starts the servers listed in `enabledMcpjsonServers` of [.claude/settings.json](../../.claude/settings.json) (Serena, Context7). Approve an on-demand server only for the session that needs it (the approval prompt, or the gitignored `.claude/settings.local.json`), and withdraw it afterwards.
-- **Codex** uses the gitignored `.codex/config.toml` with the same servers and defaults: on-demand servers have `enabled = false`; Serena is limited by `enabled_tools`.
+- **Codex** uses the generated, gitignored `.codex/config.toml`. Run the sync after editing server definitions or project approvals, then reopen the client in the trusted project. The sync preserves unrelated project settings and limits Serena and Playwright tools according to project policy.
 - Claude Code defers tool definitions through tool search; Codex loads them upfront.
+
+```powershell
+.\.venv\Scripts\python.exe tools\sync_mcp.py
+.\.venv\Scripts\python.exe tools\sync_mcp.py --check
+```
+
+For an on-demand Codex server, run the sync with `--enable <server>` before opening the session. Run it without that option afterwards to restore the project defaults. Use `codex mcp list` and Claude Code's `/mcp` to inspect client status.
 
 Structurizr (DSL tools only, loopback port, read-only container, no capabilities):
 

@@ -63,6 +63,7 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| Shared development MCP configuration | 2026-11-26 | Source tree: 379 passed, 16 skipped (`NOT_VERIFIED`: 13 need Docker, 3 need installed AppContainer runtime). Codex loaded both default servers from the generated configuration. Native Windows MCP initialization and tool discovery passed for Serena, Context7, Playwright, and Task Master. The Claude Code client and the on-demand HTTP endpoints were not exercised. |
 | Real-data intake source-tree preflight | 2026-11-26 | 368 passed, 16 skipped (13 require Docker and 3 require the installed AppContainer runtime). |
 | Real-data intake final suite, Docker `sha256:f2019a70…` and fresh 1.4.0 AppContainer runtime | 2026-11-26 | **394 passed, 0 failed, 0 skipped**. Pinned Structurizr `validate` and `inspect` passed on the updated C4 model. |
 | ROADMAP 7 source tree, no worker | 2026-11-26 | Preflight with repeat experiment: 383 passed, 16 skipped. Final production tree: 368 passed, 16 skipped. The 16 real-worker cases need `PRIVACYGUARD_TEST_IMAGE` (13) and `PRIVACYGUARD_RUNTIME` (3). |

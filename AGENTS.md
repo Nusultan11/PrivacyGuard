@@ -121,7 +121,7 @@ Skills live only in [.agents/skills/](.agents/skills/) ([Agent Skills](https://a
 
 ## 6. MCP policy
 
-MCP servers are optional development aids, never runtime dependencies; the product never calls them. Native tools come first (files, search, terminal, local Git, `gh`, tests). Configuration: [.mcp.json](.mcp.json) (Claude Code), [.claude/settings.json](.claude/settings.json) (default-on set), gitignored `.codex/config.toml` (Codex, same servers and defaults), [.serena/project.yml](.serena/project.yml), [.taskmaster/config.json](.taskmaster/config.json). Setup and commands: [api.md §8](docs/developer/api.md#8-development-mcp-servers).
+MCP servers are optional development aids, never runtime dependencies; the product never calls them. Native tools come first (files, search, terminal, local Git, `gh`, tests). Edit server definitions in [.mcp.json](.mcp.json) and project approvals in [.claude/settings.json](.claude/settings.json). Generate the gitignored Codex configuration as described in [api.md §8](docs/developer/api.md#8-development-mcp-servers). Server-specific settings: [.serena/project.yml](.serena/project.yml), [.taskmaster/config.json](.taskmaster/config.json).
 
 | Server | Default | Use only for | Do not use for |
 | --- | --- | --- | --- |
