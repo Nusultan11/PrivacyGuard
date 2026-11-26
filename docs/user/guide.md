@@ -42,7 +42,7 @@ To keep a value readable, click its highlight in the document (or press Enter on
 
 ### 3. Mark what the program missed
 
-Automatic search does not find everything, especially names and addresses in ordinary Russian or English text. In Kazakh text (text with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) people's names are also searched by a trained model, which finds most of them but still not all; organization names are often missed. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
+Automatic search does not find everything, especially names and addresses in ordinary Russian or English text. In Kazakh text (text with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) people's names and organization names are also searched by trained models. They find most names and about seven in ten organization names, but not all; rare organization names are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
 
 ### 4. Choose how to hide
 

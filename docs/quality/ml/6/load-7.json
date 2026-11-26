@@ -1,0 +1,809 @@
+{
+ "question": "QR-07 criterion 4 for the routed configuration (spacy-ner-v2 for PERSON beside spacy-k50 for ORGANIZATION, both Kazakh scope) against 1.2.1 (spacy-ner-v2 alone)",
+ "method": "evaluation/load_app.py, three rounds; each round runs every fixture with 1.2.1 (--candidate src/privacyguard/models/ner --labels PERSON) then the routed packaged models; medians; synthetic fixtures (E4), never quality evidence",
+ "host": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 16,
+  "python": "3.12.3"
+ },
+ "isolation": "appcontainer",
+ "runtime": "scratch install of this tree by installer/install.ps1 (worker); detection in the measuring process",
+ "commit": "cc6188b5e68fbfa13ba94246b17b03aa3a920d63",
+ "installed_size_growth_mb": 9.6,
+ "summary": {
+  "(csv default)": {
+   "shipped_1_2_1_analyze_s": [
+    50.02,
+    44.67,
+    44.99
+   ],
+   "routed_analyze_s": [
+    44.63,
+    45.73,
+    44.39
+   ],
+   "ratio_of_medians": 0.992,
+   "rss_median_mb": [
+    991,
+    1001
+   ],
+   "routed_model_load_max_s": 0.26,
+   "restored_equal": true
+  },
+  "--kazakh": {
+   "shipped_1_2_1_analyze_s": [
+    62.06,
+    59.18,
+    71.66
+   ],
+   "routed_analyze_s": [
+    74.73,
+    72.04,
+    71.95
+   ],
+   "ratio_of_medians": 1.161,
+   "rss_median_mb": [
+    1036,
+    1068
+   ],
+   "routed_model_load_max_s": 0.27,
+   "restored_equal": true
+  },
+  "--prose --rows 1000": {
+   "shipped_1_2_1_analyze_s": [
+    12.39,
+    12.42,
+    9.86
+   ],
+   "routed_analyze_s": [
+    21.25,
+    20.47,
+    16.4
+   ],
+   "ratio_of_medians": 1.652,
+   "rss_median_mb": [
+    145,
+    157
+   ],
+   "routed_model_load_max_s": 0.27,
+   "restored_equal": true
+  },
+  "--prose --rows 1000 --jobs 2": {
+   "shipped_1_2_1_analyze_s": [
+    21.52,
+    20.97,
+    16.57
+   ],
+   "routed_analyze_s": [
+    31.92,
+    32.47,
+    25.89
+   ],
+   "ratio_of_medians": 1.522,
+   "rss_median_mb": [
+    160,
+    173
+   ],
+   "routed_model_load_max_s": 0.28,
+   "restored_equal": true
+  }
+ },
+ "criterion_4": "PASS: every ratio of medians below 2; RSS growth below 40 MB; both models load in under 0.3 s; size +9.6 MB (limit 250 MB)",
+ "profile_note": "the second spaCy pipeline reads every Kazakh segment, so the cost grows with the share of Kazakh text: prose (mostly Kazakh) most, CSV without Kazakh letters not at all",
+ "runs": [
+  {
+   "run": 1,
+   "fixture": "",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.16
+    },
+    "analyze_seconds": 50.02,
+    "items": 57000,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 312,
+    "protect_seconds": 29.6,
+    "restore_seconds": 21.94,
+    "restored_equal": true,
+    "rss_mb": 989,
+    "process_cpu_seconds": 94.6
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.25
+    },
+    "analyze_seconds": 44.63,
+    "items": 57000,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 312,
+    "protect_seconds": 29.06,
+    "restore_seconds": 21.28,
+    "restored_equal": true,
+    "rss_mb": 1001,
+    "process_cpu_seconds": 88.1
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--kazakh",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.17
+    },
+    "analyze_seconds": 62.06,
+    "items": 57001,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 321,
+    "protect_seconds": 29.16,
+    "restore_seconds": 19.65,
+    "restored_equal": true,
+    "rss_mb": 1036,
+    "process_cpu_seconds": 104.2
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--kazakh",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.25
+    },
+    "analyze_seconds": 74.73,
+    "items": 57001,
+    "preview_page_seconds": 0.09,
+    "preview_json_kb": 321,
+    "protect_seconds": 29.09,
+    "restore_seconds": 19.91,
+    "restored_equal": true,
+    "rss_mb": 1068,
+    "process_cpu_seconds": 116.9
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--prose --rows 1000",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.18
+    },
+    "analyze_seconds": 12.39,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.57,
+    "restore_seconds": 1.14,
+    "restored_equal": true,
+    "rss_mb": 145,
+    "process_cpu_seconds": 15.6
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--prose --rows 1000",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.27
+    },
+    "analyze_seconds": 21.25,
+    "items": 297,
+    "preview_page_seconds": 0.07,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.91,
+    "restore_seconds": 1.44,
+    "restored_equal": true,
+    "rss_mb": 158,
+    "process_cpu_seconds": 25.0
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.18
+    },
+    "analyze_seconds": 21.52,
+    "same_items": true,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.66,
+    "restore_seconds": 1.89,
+    "restored_equal": true,
+    "rss_mb": 160,
+    "process_cpu_seconds": 35.3
+   }
+  },
+  {
+   "run": 1,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.28
+    },
+    "analyze_seconds": 31.92,
+    "same_items": true,
+    "items": 297,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.58,
+    "restore_seconds": 1.33,
+    "restored_equal": true,
+    "rss_mb": 172,
+    "process_cpu_seconds": 59.0
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.18
+    },
+    "analyze_seconds": 44.67,
+    "items": 57000,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 312,
+    "protect_seconds": 29.28,
+    "restore_seconds": 21.07,
+    "restored_equal": true,
+    "rss_mb": 991,
+    "process_cpu_seconds": 88.2
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.25
+    },
+    "analyze_seconds": 45.73,
+    "items": 57000,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 312,
+    "protect_seconds": 28.47,
+    "restore_seconds": 20.31,
+    "restored_equal": true,
+    "rss_mb": 1002,
+    "process_cpu_seconds": 88.2
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--kazakh",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.18
+    },
+    "analyze_seconds": 59.18,
+    "items": 57001,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 321,
+    "protect_seconds": 28.75,
+    "restore_seconds": 19.87,
+    "restored_equal": true,
+    "rss_mb": 1037,
+    "process_cpu_seconds": 101.0
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--kazakh",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.27
+    },
+    "analyze_seconds": 72.04,
+    "items": 57001,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 321,
+    "protect_seconds": 28.82,
+    "restore_seconds": 20.67,
+    "restored_equal": true,
+    "rss_mb": 1065,
+    "process_cpu_seconds": 114.9
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--prose --rows 1000",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.19
+    },
+    "analyze_seconds": 12.42,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.62,
+    "restore_seconds": 1.14,
+    "restored_equal": true,
+    "rss_mb": 145,
+    "process_cpu_seconds": 15.6
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--prose --rows 1000",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.26
+    },
+    "analyze_seconds": 20.47,
+    "items": 297,
+    "preview_page_seconds": 0.07,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.62,
+    "restore_seconds": 1.18,
+    "restored_equal": true,
+    "rss_mb": 157,
+    "process_cpu_seconds": 23.8
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.23
+    },
+    "analyze_seconds": 20.97,
+    "same_items": true,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.7,
+    "restore_seconds": 1.21,
+    "restored_equal": true,
+    "rss_mb": 160,
+    "process_cpu_seconds": 34.3
+   }
+  },
+  {
+   "run": 2,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.26
+    },
+    "analyze_seconds": 32.47,
+    "same_items": true,
+    "items": 297,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.71,
+    "restore_seconds": 1.2,
+    "restored_equal": true,
+    "rss_mb": 173,
+    "process_cpu_seconds": 59.6
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.17
+    },
+    "analyze_seconds": 44.99,
+    "items": 57000,
+    "preview_page_seconds": 0.07,
+    "preview_json_kb": 312,
+    "protect_seconds": 29.54,
+    "restore_seconds": 20.67,
+    "restored_equal": true,
+    "rss_mb": 991,
+    "process_cpu_seconds": 88.2
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2180824,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.26
+    },
+    "analyze_seconds": 44.39,
+    "items": 57000,
+    "preview_page_seconds": 0.07,
+    "preview_json_kb": 312,
+    "protect_seconds": 29.12,
+    "restore_seconds": 20.62,
+    "restored_equal": true,
+    "rss_mb": 1001,
+    "process_cpu_seconds": 87.6
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--kazakh",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.2
+    },
+    "analyze_seconds": 71.66,
+    "items": 57001,
+    "preview_page_seconds": 0.08,
+    "preview_json_kb": 321,
+    "protect_seconds": 28.72,
+    "restore_seconds": 20.36,
+    "restored_equal": true,
+    "rss_mb": 1036,
+    "process_cpu_seconds": 114.1
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--kazakh",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "kazakh": true,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.25
+    },
+    "analyze_seconds": 71.95,
+    "items": 57001,
+    "preview_page_seconds": 0.06,
+    "preview_json_kb": 321,
+    "protect_seconds": 22.64,
+    "restore_seconds": 16.09,
+    "restored_equal": true,
+    "rss_mb": 1069,
+    "process_cpu_seconds": 106.0
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--prose --rows 1000",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.14
+    },
+    "analyze_seconds": 9.86,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.29,
+    "restore_seconds": 0.88,
+    "restored_equal": true,
+    "rss_mb": 145,
+    "process_cpu_seconds": 12.3
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--prose --rows 1000",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 1,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.22
+    },
+    "analyze_seconds": 16.4,
+    "items": 297,
+    "preview_page_seconds": 0.05,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.21,
+    "restore_seconds": 0.94,
+    "restored_equal": true,
+    "rss_mb": 157,
+    "process_cpu_seconds": 19.0
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "shipped-1.2.1",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+     "scope": "kazakh",
+     "candidate": true,
+     "threshold": null,
+     "model_load_seconds": 0.14
+    },
+    "analyze_seconds": 16.57,
+    "same_items": true,
+    "items": 298,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1325,
+    "protect_seconds": 1.3,
+    "restore_seconds": 0.93,
+    "restored_equal": true,
+    "rss_mb": 160,
+    "process_cpu_seconds": 26.9
+   }
+  },
+  {
+   "run": 3,
+   "fixture": "--prose --rows 1000 --jobs 2",
+   "system": "routed",
+   "result": {
+    "sandbox": "appcontainer",
+    "fixture": "prose",
+    "paragraphs": 1000,
+    "characters": 685818,
+    "bytes": 1132548,
+    "kazakh": false,
+    "jobs": 2,
+    "ner": {
+     "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+     "scope": "kazakh",
+     "candidate": false,
+     "threshold": null,
+     "model_load_seconds": 0.2
+    },
+    "analyze_seconds": 25.89,
+    "same_items": true,
+    "items": 297,
+    "preview_page_seconds": 0.01,
+    "preview_json_kb": 1327,
+    "protect_seconds": 1.21,
+    "restore_seconds": 0.93,
+    "restored_equal": true,
+    "rss_mb": 173,
+    "process_cpu_seconds": 47.7
+   }
+  }
+ ]
+}

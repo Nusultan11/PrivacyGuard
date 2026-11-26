@@ -361,18 +361,20 @@ def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
 
 
 def test_model_register_is_traceable_and_promotes_nothing():
-    from privacyguard.detection_ner import MODEL_SHA256
+    from privacyguard.detection_ner import MODEL_SHA256, ORG_MODEL_SHA256
 
     register = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     ids = {model["id"] for model in register["models"]}
     datasets = {item["id"] for item in real_data.load_registry()["datasets"]}
     production = [model for model in register["models"] if model["status"] == "production"]
-    assert [artifact["digest"] for model in production for artifact in model["artifacts"]] == [MODEL_SHA256]
+    shipped = [artifact["digest"] for model in production for artifact in model["artifacts"]
+               if artifact["location"] == "repository"]
+    assert shipped == [MODEL_SHA256, ORG_MODEL_SHA256]
     for model in register["models"]:
         assert model["status"] in {"production", "rejected", "not_preserved"}, model["id"]
         assert model["parent"] is None or model["parent"] in ids
         assert set(model["exposure"]) == {"training", "development", "test"} and model["result"] and model["reuse"]
-        assert all(part in datasets for part in model["exposure"]["test"]), model["id"]
+        assert all(part.split("/")[0] in datasets for part in model["exposure"]["test"]), model["id"]
         for artifact in model["artifacts"]:
             if artifact["location"] == "persistent storage":
                 assert re.fullmatch("[0-9a-f]{64}", artifact["sha256"]) and artifact["path"].startswith("models/")

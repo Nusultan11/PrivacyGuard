@@ -32,7 +32,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         kaggle -> datasets "Fetches pinned public datasets" "HTTPS + SHA-256"
         tools -> nerModel "Packages and pins a model qualified under QR-07" "SHA-256"
         registry -> rules "Runs every rule on every segment" "Presidio EntityRecognizer"
-        registry -> nerModel "Runs the verified model on segments the script route admits, in document-part batches" "Presidio NlpArtifacts"
+        registry -> nerModel "Runs each verified model (names, organizations) on segments the script route admits, in document-part batches" "Presidio NlpArtifacts"
         policy -> registry "Scans each segment; any failure blocks it" "Python"
         anonymizer -> policy "Renders reviewed decisions" "Python"
         tools -> cloudStorage "Atomically stores datasets, reports, ML cycle receipts, candidate model artifacts, and source archives (opt-in)" "Atomic file I/O + SHA-256"

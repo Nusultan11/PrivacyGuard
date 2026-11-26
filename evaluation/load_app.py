@@ -132,8 +132,9 @@ def main() -> int:
                              scope=args.scope, threshold=args.threshold, **options)
         detection.packaged_model = lambda: model
     else:
-        model = detection_ner.packaged_model()
+        model = detection_ner.packaged_model()  # the shipped models (names, organizations)
     load_seconds = round(time.perf_counter() - started, 2)
+    models = model if type(model) is tuple else (model,)
     if args.sync and isinstance(model, OnnxNerModel):  # one predict per document part, no background thread
         def prefetch(texts, model=model):
             model.release()
@@ -142,7 +143,8 @@ def main() -> int:
                 results = model.predict(pending)
                 model._local.steps = {text: (_Done(results), i) for i, text in enumerate(pending)}
         model.prefetch = prefetch
-    ner = {"sha256": model.sha256, "scope": model.scope, "candidate": args.candidate is not None,
+    ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
+           "candidate": args.candidate is not None,
            "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)

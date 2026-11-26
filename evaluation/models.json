@@ -6,20 +6,230 @@
       "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg",
       "parent": null,
       "status": "production",
-      "scope": "PERSON on segments with a Kazakh-specific letter (D-12); ORGANIZATION and LOCATION outputs ignored",
+      "scope": "PERSON on segments with a Kazakh-specific letter (D-12); ORGANIZATION and LOCATION outputs ignored (organizations come from spacy-k50)",
       "training": "KazNERD train, TAB train, FactRuEval-2016 and Broad Twitter Corpus training shares; local CPU training before QR-13 (1.2.0)",
       "exposure": {
-        "training": ["kaznerd-train", "tab-echr-train", "factrueval-2016/training", "btc-twitter/training"],
-        "development": ["kaznerd-valid", "tab-echr-dev", "factrueval-2016/development", "btc-twitter/development", "uner-en-ewt-dev"],
-        "test": ["kaznerd-test", "tab-echr-test", "uner-en-ewt-test", "uner-ru-pud-test"]
+        "training": [
+          "kaznerd-train",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "btc-twitter/development",
+          "uner-en-ewt-dev"
+        ],
+        "test": [
+          "kaznerd-test",
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-ru-pud-test"
+        ]
       },
       "artifacts": [
-        {"kind": "packaged spaCy pipeline (string store reduced, identical entities)", "location": "repository", "path": "src/privacyguard/models/ner", "digest": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"}
+        {
+          "kind": "packaged spaCy pipeline (string store reduced, identical entities)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner",
+          "digest": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+        }
       ],
-      "evidence": ["docs/quality/ner-selection-1.2.0.json", "docs/quality/real-data-1.2.0-mixed.json", "docs/quality/README.md#5-name-model-why-which-and-where"],
+      "evidence": [
+        "docs/quality/ner-selection-1.2.0.json",
+        "docs/quality/real-data-1.2.0-mixed.json",
+        "docs/quality/README.md#5-name-model-why-which-and-where"
+      ],
       "result": "QR-07 PASS for PERSON on Kazakh text; precision fails on Russian and English text and for Kazakh ORGANIZATION (-5.9 points)",
       "reuse": "starting pipeline for continued training: train_ner.py train --init src/privacyguard/models/ner",
-      "limitations": ["306 short KazNERD training sentences equal KazNERD test sentences; excluded from scoring", "the unreduced model-best was not preserved; the packaged pipeline gives identical entities"]
+      "limitations": [
+        "306 short KazNERD training sentences equal KazNERD test sentences; excluded from scoring",
+        "the unreduced model-best was not preserved; the packaged pipeline gives identical entities"
+      ]
+    },
+    {
+      "id": "spacy-k10",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": null,
+      "status": "rejected",
+      "training": "corpus of job data-6a (register budget: kk 10,000, ru 1,100, en 10,000); trained from blank on Kaggle CPU (QR-13), seed 0",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "model-best",
+          "location": "kaggle",
+          "kaggle": "spacy-k10/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/6/plan.json",
+        "docs/quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations"
+      ],
+      "result": "development (Kazakh scope): ORGANIZATION F1 66.1 % (precision 75.5 %, rules 69.7 %), PERSON F1 90.1 % against 95.4 % shipped (-5.3, pass rule FAIL); learning-curve point",
+      "reuse": "none beyond the learning curve"
+    },
+    {
+      "id": "spacy-k30",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": null,
+      "status": "rejected",
+      "training": "corpus-k30000 of job prepare-6c (scaling step kk=30000); trained from blank on Kaggle CPU (QR-13), seed 0",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "model-best",
+          "location": "kaggle",
+          "kaggle": "spacy-k30/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/6/plan.json",
+        "docs/quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations"
+      ],
+      "result": "development (Kazakh scope): ORGANIZATION F1 76.0 %, PERSON F1 90.7 % (pass rule FAIL); learning-curve point",
+      "reuse": "none beyond the learning curve"
+    },
+    {
+      "id": "spacy-k50",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": null,
+      "status": "production",
+      "scope": "ORGANIZATION on segments with a Kazakh-specific letter (D-12, QR-07 criterion 3); its PERSON and LOCATION outputs are ignored",
+      "training": "corpus-k50000 of job prepare-6c (scaling step kk=50000: training 61,100 lines, kk 50,000, ru 1,100, en 10,000; development 15,000); from blank, seed 0 (seeds 1-2 in jobs spacy-k50-s1, -s2 report spread only)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kaznerd-test",
+          "kaznerd-train/held_out",
+          "factrueval-2016/held_out",
+          "btc-twitter/held_out",
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-ru-pud-test",
+          "wnut17-test"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "packaged spaCy pipeline (string store reduced, entities identical to model-best on 15,000 development texts)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-org",
+          "digest": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+        },
+        {
+          "kind": "packaged spaCy pipeline (copy); sha256 is the directory digest (detection_ner.model_digest)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/spacy-k50-packaged-7cc5b442",
+          "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+        },
+        {
+          "kind": "unreduced model-best (training vocabulary)",
+          "location": "kaggle",
+          "kaggle": "spacy-k50/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/6/frozen.json",
+        "docs/quality/ml/6/test-6c/",
+        "docs/quality/ml/6/load-6.json",
+        "docs/quality/ml/6/load-7.json",
+        "docs/quality/README.md#56-roadmap-6-agreed-data-scale-and-kazakh-organizations"
+      ],
+      "result": "Test (once, frozen): ORGANIZATION KazNERD train held_out (fresh) F1 12.3 -> 79.3 %, precision 85.4 % (rules 80.0 %); KazNERD test (reported_before) F1 12.8 -> 75.5 %, precision 82.0 % (rules 87.0 %, -4.9 points); every other part unchanged: QR-07 PASS for ORGANIZATION. PERSON on KazNERD test 93.7 % against 94.7 % shipped (-1.01 points): criterion 1 FAIL, so PERSON stays with spacy-ner-v2 (routed)",
+      "reuse": "starting pipeline for continued training (train_ner.py train --init src/privacyguard/models/ner-org); a descendant inherits this exposure, so new Kazakh claims need a fresh held_out part",
+      "limitations": [
+        "development error analysis: Kazakh organizations whose surface occurs in training 90.7 % found, unseen ones 28.8 %; out-of-domain Kazakh text not measured",
+        "seed spread on development: PERSON F1 92.5-95.0 %, ORGANIZATION F1 75.5-78.0 %"
+      ]
+    },
+    {
+      "id": "spacy-k50-init",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": "spacy-ner-v2",
+      "status": "rejected",
+      "training": "corpus-k50000 of job prepare-6c, continued from the packaged spacy-ner-v2 (train_ner.py train --init), seed 0: QR-14 reuse comparison",
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train",
+          "(inherited) all parts of spacy-ner-v2"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "model-best",
+          "location": "kaggle",
+          "kaggle": "spacy-k50-init/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/6/spacy-k50-init/",
+        "docs/quality/ml/6/errors-6c/"
+      ],
+      "result": "development (Kazakh scope): ORGANIZATION F1 80.9 % (precision 85.1 %), PERSON F1 95.2 % (parent 95.4 %, no regression); not selectable: it inherits training on all of kaznerd-train, factrueval-2016 and btc-twitter (its FactRuEval and BTC development numbers are contaminated) and has no unexposed Kazakh test part",
+      "reuse": "strongest Kazakh development result; usable only with a fresh Kazakh held_out part that neither it nor its parent has seen"
     },
     {
       "id": "minilm-l12-ft",
@@ -28,17 +238,49 @@
       "status": "rejected",
       "training": "prepared corpus e7bf6dcb (prepare-receipt.json, 9,999 training lines); Optuna 16 trials (tune.json), selected trial retrained with seeds 0-2 (objective 0.780-0.789)",
       "exposure": {
-        "training": ["corpus e7bf6dcb training"],
-        "development": ["corpus e7bf6dcb development"],
+        "training": [
+          "corpus e7bf6dcb training"
+        ],
+        "development": [
+          "corpus e7bf6dcb development"
+        ],
         "test": []
       },
       "artifacts": [
-        {"kind": "PyTorch checkpoint seed 0", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-pytorch-seed0-1153ab9b", "sha256": "1153ab9b3f65fd60d0cb5e1439e8fd216669f92d32814f587fbd288b7f193a78", "kaggle": "train/train/checkpoint-seed0"},
-        {"kind": "ONNX int8 embeddings per row", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367", "sha256": "ce6edbaf2ad66df178e9412832170697670d836641720a7589c57c9963b04a33"},
-        {"kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-int8-embeddings-per-row-latin-cyrillic-154545b4", "sha256": "5d3f4f80060944ba1f7f72ad18904fd0c58224250bb8703623a28a5d0ed05f0b"},
-        {"kind": "Optuna study (SQLite; not allowed in persistent storage, every trial is in tune.json)", "location": "kaggle", "kaggle": "tune/tune/optuna.db"}
+        {
+          "kind": "PyTorch checkpoint seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-pytorch-seed0-1153ab9b",
+          "sha256": "1153ab9b3f65fd60d0cb5e1439e8fd216669f92d32814f587fbd288b7f193a78",
+          "kaggle": "train/train/checkpoint-seed0"
+        },
+        {
+          "kind": "ONNX int8 embeddings per row",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367",
+          "sha256": "ce6edbaf2ad66df178e9412832170697670d836641720a7589c57c9963b04a33"
+        },
+        {
+          "kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-int8-embeddings-per-row-latin-cyrillic-154545b4",
+          "sha256": "5d3f4f80060944ba1f7f72ad18904fd0c58224250bb8703623a28a5d0ed05f0b"
+        },
+        {
+          "kind": "Optuna study (SQLite; not allowed in persistent storage, every trial is in tune.json)",
+          "location": "kaggle",
+          "kaggle": "tune/tune/optuna.db"
+        }
       ],
-      "evidence": ["docs/quality/ml/screen.json", "docs/quality/ml/tune.json", "docs/quality/ml/train.json", "docs/quality/ml/export.json", "docs/quality/ml/selection.json", "docs/quality/ml/load-candidate-2a.json", "docs/quality/ml/load-2c.json"],
+      "evidence": [
+        "docs/quality/ml/screen.json",
+        "docs/quality/ml/tune.json",
+        "docs/quality/ml/train.json",
+        "docs/quality/ml/export.json",
+        "docs/quality/ml/selection.json",
+        "docs/quality/ml/load-candidate-2a.json",
+        "docs/quality/ml/load-2c.json"
+      ],
       "result": "development: passes for Kazakh names and organizations and Cyrillic names, fails precision on English web text and Russian organizations; resources: CSV 1.88x, prose 7.2x (QR-07 criterion 4 FAIL); never measured on test parts",
       "reuse": "starting checkpoint for continued fine-tuning on expanded data or for a layer cut (train_transformer.py --model DIR or DIR@K)"
     },
@@ -49,16 +291,42 @@
       "status": "rejected",
       "training": "corpus e7bf6dcb; Optuna 16 trials (2b/tune.json), seeds 0-2 (objective 0.709-0.711)",
       "exposure": {
-        "training": ["corpus e7bf6dcb training"],
-        "development": ["corpus e7bf6dcb development"],
+        "training": [
+          "corpus e7bf6dcb training"
+        ],
+        "development": [
+          "corpus e7bf6dcb development"
+        ],
         "test": []
       },
       "artifacts": [
-        {"kind": "PyTorch checkpoint seed 0", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-layers3-pytorch-seed0-2a8d7f99", "sha256": "2a8d7f99036af8def9109fe0aed7fa975338e8503c4ca9894be4c47e6b7293ff", "kaggle": "train-2b/train/checkpoint-seed0"},
-        {"kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-layers3-int8-embeddings-per-row-latin-cyrillic-4666cada", "sha256": "c3dfb9bf8063c488d0e3ca16d85d9a37a9ba72ae5f46b750056d27dd77b9f88c"},
-        {"kind": "Optuna study (every trial is in 2b/tune.json)", "location": "kaggle", "kaggle": "tune-2b/tune/optuna.db"}
+        {
+          "kind": "PyTorch checkpoint seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-layers3-pytorch-seed0-2a8d7f99",
+          "sha256": "2a8d7f99036af8def9109fe0aed7fa975338e8503c4ca9894be4c47e6b7293ff",
+          "kaggle": "train-2b/train/checkpoint-seed0"
+        },
+        {
+          "kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-layers3-int8-embeddings-per-row-latin-cyrillic-4666cada",
+          "sha256": "c3dfb9bf8063c488d0e3ca16d85d9a37a9ba72ae5f46b750056d27dd77b9f88c"
+        },
+        {
+          "kind": "Optuna study (every trial is in 2b/tune.json)",
+          "location": "kaggle",
+          "kaggle": "tune-2b/tune/optuna.db"
+        }
       ],
-      "evidence": ["docs/quality/ml/2b/screen.json", "docs/quality/ml/2b/tune.json", "docs/quality/ml/2b/train.json", "docs/quality/ml/2b/dev-grid.json", "docs/quality/ml/2b/dev-beside.json", "docs/quality/ml/2b/load-k3-beside.json"],
+      "evidence": [
+        "docs/quality/ml/2b/screen.json",
+        "docs/quality/ml/2b/tune.json",
+        "docs/quality/ml/2b/train.json",
+        "docs/quality/ml/2b/dev-grid.json",
+        "docs/quality/ml/2b/dev-beside.json",
+        "docs/quality/ml/2b/load-k3-beside.json"
+      ],
       "result": "alone: Kazakh PERSON below spaCy-ner-v2 on development (92.5 vs 95.7 %); organizations beside spaCy-ner-v2: prose 2.18x (criterion 4 FAIL); never measured on test parts",
       "reuse": "baseline for shallow encoders; starting checkpoint for organization-only training"
     },
@@ -69,16 +337,48 @@
       "status": "rejected",
       "training": "corpus e7bf6dcb; Optuna (2b/tune-k2.json), seeds 0-2 (objective 0.662-0.668)",
       "exposure": {
-        "training": ["corpus e7bf6dcb training"],
-        "development": ["corpus e7bf6dcb development"],
-        "test": ["kaznerd-test", "tab-echr-test", "uner-en-ewt-test", "uner-ru-pud-test", "wnut17-test"]
+        "training": [
+          "corpus e7bf6dcb training"
+        ],
+        "development": [
+          "corpus e7bf6dcb development"
+        ],
+        "test": [
+          "kaznerd-test",
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-ru-pud-test",
+          "wnut17-test"
+        ]
       },
       "artifacts": [
-        {"kind": "PyTorch checkpoint seed 0", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-layers2-pytorch-seed0-91aafef6", "sha256": "91aafef6c2e3643a1e1f1ab384e5d96437279f42a6f655afa8f314e64c76e887", "kaggle": "train-2b-k2/train/checkpoint-seed0"},
-        {"kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary (frozen candidate)", "location": "persistent storage", "path": "models/checkpoints/minilm-l12-layers2-int8-embeddings-per-row-latin-cyrillic-7696db1d", "sha256": "1255e32e88aa69958d1ba71d10581c0cd09bdb5b8ac67a57de5a7362b910932b"},
-        {"kind": "Optuna study (every trial is in 2b/tune-k2.json)", "location": "kaggle", "kaggle": "tune-2b-k2/tune/optuna.db"}
+        {
+          "kind": "PyTorch checkpoint seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-layers2-pytorch-seed0-91aafef6",
+          "sha256": "91aafef6c2e3643a1e1f1ab384e5d96437279f42a6f655afa8f314e64c76e887",
+          "kaggle": "train-2b-k2/train/checkpoint-seed0"
+        },
+        {
+          "kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary (frozen candidate)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/minilm-l12-layers2-int8-embeddings-per-row-latin-cyrillic-7696db1d",
+          "sha256": "1255e32e88aa69958d1ba71d10581c0cd09bdb5b8ac67a57de5a7362b910932b"
+        },
+        {
+          "kind": "Optuna study (every trial is in 2b/tune-k2.json)",
+          "location": "kaggle",
+          "kaggle": "tune-2b-k2/tune/optuna.db"
+        }
       ],
-      "evidence": ["docs/quality/ml/2b/tune-k2.json", "docs/quality/ml/2b/train-k2.json", "docs/quality/ml/2b/dev-beside-k2.json", "docs/quality/ml/2b/load-k2-beside.json", "docs/quality/ml/2b/frozen.json", "docs/quality/ml/2b/test/"],
+      "evidence": [
+        "docs/quality/ml/2b/tune-k2.json",
+        "docs/quality/ml/2b/train-k2.json",
+        "docs/quality/ml/2b/dev-beside-k2.json",
+        "docs/quality/ml/2b/load-k2-beside.json",
+        "docs/quality/ml/2b/frozen.json",
+        "docs/quality/ml/2b/test/"
+      ],
       "result": "ORGANIZATION beside spaCy-ner-v2, threshold 0.7: development and resources PASS (prose 1.70x); KazNERD test ORGANIZATION F1 11.9 -> 63.5 % but precision -14.3 points against rules (criterion 2 FAIL); organization boundaries too wide (exact F1 41.8 %)",
       "reuse": "closest candidate: starting checkpoint for boundary and precision work on organizations; its test parts were used once to reject it, so a descendant needs a fresh held_out part for new claims"
     },
@@ -87,9 +387,20 @@
       "family": "FacebookAI/xlm-roberta-base (objective 0.810, int8 exceeds the size budget), distilbert/distilbert-base-multilingual-cased (0.751), MiniLM@4 (0.716)",
       "parent": null,
       "status": "not_preserved",
-      "exposure": {"training": ["corpus e7bf6dcb training"], "development": ["corpus e7bf6dcb development"], "test": []},
+      "exposure": {
+        "training": [
+          "corpus e7bf6dcb training"
+        ],
+        "development": [
+          "corpus e7bf6dcb development"
+        ],
+        "test": []
+      },
       "artifacts": [],
-      "evidence": ["docs/quality/ml/screen.json", "docs/quality/ml/2b/screen.json"],
+      "evidence": [
+        "docs/quality/ml/screen.json",
+        "docs/quality/ml/2b/screen.json"
+      ],
       "result": "screening with one fixed recipe only; no checkpoint kept (screen jobs save none)",
       "reuse": "re-screen from the pretrained model if a hypothesis needs it"
     },
@@ -98,9 +409,20 @@
       "family": "third-party spaCy English pipeline (OntoNotes)",
       "parent": null,
       "status": "rejected",
-      "exposure": {"training": ["OntoNotes (not admitted)"], "development": ["tab-echr-dev", "uner-en-ewt-dev"], "test": []},
+      "exposure": {
+        "training": [
+          "OntoNotes (not admitted)"
+        ],
+        "development": [
+          "tab-echr-dev",
+          "uner-en-ewt-dev"
+        ],
+        "test": []
+      },
       "artifacts": [],
-      "evidence": ["docs/quality/README.md#5-name-model-why-which-and-where"],
+      "evidence": [
+        "docs/quality/README.md#5-name-model-why-which-and-where"
+      ],
       "result": "precision -10 to -32 points on development; training data not an admitted, leakage-checkable split (D-02)",
       "reuse": "none"
     }
