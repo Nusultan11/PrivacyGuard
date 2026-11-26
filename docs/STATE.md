@@ -103,7 +103,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261126-roadmap7` |
-| Commit | `3ddace148599889de0858f1465da1934e3b73308` |
+| Identifier | `cycle-20261126-data-intake` |
+| Commit | `22bf89032639c9f129b113313023e4fff5c8e9ac` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` and a second extraction using `restore-source` both reproduced Git tree `be09d2500d48cdf3e91908974d4833bc5c8939fd`. Archive SHA-256 `1c4ce78ecf4001f31ee4157eaf26a00c9078ea65e6b2d86c83f5a9d382924bc6`. |
+| Restoration check | `backup-source` and a second extraction using `restore-source` both reproduced Git tree `f301155b09240443403150721b4d072bda510bb8`. Archive SHA-256 `4165f5528540a6e8ed60397135a06d3fdee3e231af19e01cf1326bf88b2df1cd`. |
