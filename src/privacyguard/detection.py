@@ -511,7 +511,6 @@ class Detector:
         has_label_separator = ":" in text or "=" in text
         has_at = "@" in text
         has_mail_padding = has_at and _MAIL_PADDING.search(text) is not None
-        in_model_scope: bool | None = None
         for step in plan:
             # These conditions are necessary for the corresponding built-in
             # patterns. A skipped pattern has a provably empty result.
@@ -519,9 +518,7 @@ class Detector:
                     or (step.needs_padding and not has_mail_padding) or (step.needs_plus and "+" not in text)
                     or (step.needs_separator and not has_label_separator)
                     or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)
-                    or (step.needs_model_scope and not (
-                        in_model_scope if in_model_scope is not None
-                        else (in_model_scope := step.recognizer.applies_to(segment.text))))):
+                    or (step.needs_model_scope and not step.recognizer.applies_to(segment.text))):
                 continue
             recognizer = step.recognizer
             name = recognizer.name

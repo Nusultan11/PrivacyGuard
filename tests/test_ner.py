@@ -323,3 +323,20 @@ def test_pinned_model_hides_kazakh_names_and_organizations(detector, text, value
 def test_pinned_model_leaves_a_place_name_alone(detector):
     findings = detector.detect(Segment("opaque-ner", "Ол Астана қаласында тұрады."))
     assert not [f for f in findings if f.entity_type in {"PERSON", "ORGANIZATION"}]
+
+
+def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
+    person_model = NerModel(MODEL_DIR, MODEL_SHA256, labels={"PERSON": "PERSON"}, scope="all")
+    org_model = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels={"ORGANIZATION": "ORGANIZATION"}, scope="kazakh")
+    org_calls = []
+    original = org_model.artifacts
+
+    def spy(text):
+        org_calls.append(text)
+        return original(text)
+
+    monkeypatch.setattr(org_model, "artifacts", spy)
+    det = Detector(ner_model=(person_model, org_model))
+    det.detect(Segment("opaque-ner", "John Smith works at Acme."))
+    assert org_calls == []
+
