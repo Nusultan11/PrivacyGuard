@@ -1,0 +1,81 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "tune",
+    "commands": [
+      [
+        "train_transformer.py",
+        "tune",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/tune",
+        "--model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--revision",
+        "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+        "--include-partial",
+        "--objective-dataset",
+        "factrueval-2016",
+        "--journal",
+        "--max-epochs",
+        "3",
+        "--trials",
+        "6",
+        "--trial-chunk",
+        "1"
+      ]
+    ],
+    "corpora": {
+      "full": "ea48ce52076f7b7d0005ca2129c9edda4be0047fa8061fae76b505f5da3a0615",
+      "fact": "004af1cfd885ff5bbb9a783d7870890e510d58bb0e7fd3fda6a724a0bceb74a3",
+      "wiki": "f74218ef3bf08d26d520ed33e144aea52a1824dbc8feddf9f63665e6df7b3a4b",
+      "law": "dc621af87eb791537501497586fc379eec619657d0099b29ab84fea3085f8fc3"
+    }
+  },
+  "attempt": 1795719491988446371,
+  "status": "partial",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "train_transformer.py",
+        "tune",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/tune",
+        "--model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--revision",
+        "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+        "--include-partial",
+        "--objective-dataset",
+        "factrueval-2016",
+        "--journal",
+        "--max-epochs",
+        "3",
+        "--trials",
+        "6",
+        "--trial-chunk",
+        "1"
+      ],
+      "status": "complete",
+      "seconds": 1565.781,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "tune/optuna.jsonl": "88cb54113a6c527dac0beb111af26c6f9cb5b868cdf3b0669268a214523da4e8",
+    "tune/tune.json": "5bcadfd59ed47a07f7b463be3a9af1493acf8bf14498c2bde6e5ce066f62e739"
+  },
+  "seconds": 1566.544,
+  "peak_child_rss_kib": 3049396
+}

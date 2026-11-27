@@ -1002,6 +1002,74 @@
       ],
       "result": "Developable lineage. FactRuEval development precision loss exceeds the predeclared screen for both categories. Independent qualification NOT_EVALUATED.",
       "reuse": "Research baseline. See the source and annotation notices in its lineage. WikiNER requires CC BY-SA 4.0 and the registered attributions for production distribution."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-0",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, 3 epochs. Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-interrupted-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-interrupted-stage.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7612. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-1",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, 2 epochs. Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-interrupted-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-interrupted-stage.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7911. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
     }
   ],
   "base_models": [

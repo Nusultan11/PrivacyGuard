@@ -1,0 +1,26 @@
+{
+  "observed_local_date": "2026-11-27",
+  "timezone": "Asia/Qyzylorda",
+  "provider": "Google Colab",
+  "source_commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+  "runtime": {
+    "requested_accelerator": "T4",
+    "active_assignments_reported": 0,
+    "compute_units_reported": 0.0,
+    "replacement_requests": [
+      {"http_status": 503, "reason": "Service Unavailable"},
+      {"http_status": 503, "reason": "Service Unavailable"}
+    ],
+    "termination_reason": "UNKNOWN"
+  },
+  "study": {
+    "planned_trials": 6,
+    "verified_complete_trials": [0, 1],
+    "unrecovered_trial": {"number": 2, "terminal_status": "UNKNOWN"},
+    "best_verified_trial": 1,
+    "best_verified_factrueval_development_macro_overlap_f1": 0.7911,
+    "last_verified_snapshot_sha256": "f2ac919af9e0c5c2b2e602e102a29e1c59087eaf0fc05298d7ca4647c1b83038"
+  },
+  "pending": ["remaining Optuna trials", "three-seed retraining", "DistilBERT export and integrated evaluation"],
+  "independent_russian_qualification": "NOT_EVALUATED"
+}
