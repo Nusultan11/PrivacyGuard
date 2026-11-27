@@ -125,7 +125,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261127-colab-complete` |
-| Commit | `3298743ace9682dc8ffed31282afde426e471f17` |
+| Identifier | `cycle-20261127-rubert-tiny2` |
+| Commit | `93240216de41f14e7464ffce621da98341b50069` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `0b9f0a8bce73d964c5c354dbb1492e8b4d6e864f`. `restore-source` extracted the archive with SHA-256 `42c0b2510f73f419163124897db830bbf670c9411667434fc124b19155ee62e1`. |
+| Restoration check | `backup-source` verified Git tree `53d0b68f325d55c30e362b6bf543de9ccf08c06d`. `restore-source` extracted the archive with SHA-256 `e32a61c90ae9a149f7ee2ed88c3c604b475cb2ff113a54b3dcc6029ce0834195`. |
