@@ -1,0 +1,40 @@
+{
+  "purpose": "Frozen QR-07 qualification plan fixed before the single held-out test run.",
+  "created": "2026-11-27",
+  "commit": "7503a9d0c196a78c73d27a980ddc8427890fa0fc",
+  "candidate": {
+    "id": "rubert-tiny2-v2-int8-per-row-latin-cyrillic",
+    "base_model": "cointegrated/rubert-tiny2",
+    "base_revision": "e8ed3b0c8bbf4fb6984c3de043bf7d2f4e5969ae",
+    "kaggle_source": "pg-export-rubert-tiny2-v2/export/int8-embeddings-per-row-latin-cyrillic",
+    "model_sha256": "f0293d52730afce38f15c0cc07fb2ff2dccba2ddda8459decd85aab70816486c",
+    "directory_bytes": 40240000,
+    "labels": {
+      "PERSON": "PERSON"
+    },
+    "scope": "non_kazakh",
+    "threshold": 0.98,
+    "beside_packaged": true,
+    "parity_vs_pytorch_fp32": 0.994,
+    "route_parity_all_identical": true
+  },
+  "baselines": [
+    "none",
+    "packaged"
+  ],
+  "criteria": {
+    "gain": "Overlap F1 of PERSON improves on at least one admitted held_out test part; no test part loses > 1.0 point of overlap F1 or fully protected rate vs packaged 1.4.0.",
+    "precision": "On every admitted test part, overlap precision of each shipped category is at most 5.0 points below rules-only (none).",
+    "scope": "PERSON on non_kazakh segments beside packaged Kazakh spaCy models (spacy-ner-v2 PERSON, spacy-k50 ORGANIZATION).",
+    "resources": "Installed size growth <= 250 MB; analysis time <= 2.0x shipped on load_app.py fixtures; model load <= 5.0 s; peak RSS growth <= 600 MB.",
+    "runtime_parity": "Export parity >= 99.0% (measured 99.40%) and 100% route parity (measured 16,425/16,425)."
+  },
+  "obligations": [
+    "attribution:rubert-tiny2, David Dale (cointegrated), MIT licence",
+    "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+    "attribution:WikiNER, Nothman, Ringland, Radford, Murphy and Curran (2013), CC BY 4.0, doi:10.6084/m9.figshare.5462500.v1",
+    "attribution:Russian Wikipedia contributors, CC BY-SA 3.0, https://ru.wikipedia.org",
+    "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+    "licence:CC BY-SA 4.0"
+  ]
+}

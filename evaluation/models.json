@@ -1380,6 +1380,184 @@
       ],
       "result": "Deployable lineage (138.1 MB, 4,399 chars/s on 1 CPU thread). Rejected by development screen: runtime parity 90.95% (<99%), FactRuEval precision loss vs rules (PERSON 83.33%, ORGANIZATION 61.96% vs 100%), and KazNERD F1/protection regressions vs shipped spaCy. Independent qualification NOT_EVALUATED.",
       "reuse": "Diagnostic evidence for quantization parity loss and partial-label LOCATION confusion. Production retains shipped spaCy models."
+    },
+    {
+      "id": "colab-ru-distilbert-per-row-latin-cyrillic",
+      "family": "distilbert/distilbert-base-multilingual-cased (ONNX WordPiece pruned Latin+Cyrillic, per-row int8 embeddings, fp32 layers)",
+      "parent": "colab-ru-distilbert-seed0",
+      "status": "rejected",
+      "training": "Re-export of colab-ru-distilbert-seed0 with WordPiece Latin+Cyrillic vocabulary pruning and per-row int8 embeddings on Colab CPU; evaluated with scope non_kazakh, PERSON, threshold 0.98 beside packaged Kazakh spaCy.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/rubert-tiny2-20261127/distilbert-per-row-export.json",
+        "docs/quality/README.md#15-compact-multilingual-ner-and-independent-qualification"
+      ],
+      "result": "Solved DistilBERT parity (90.95% -> 99.77%, 16,388/16,425) and shrank artifact (542.0 -> 237.9 MB), passing PERSON precision on all 5 non-Kazakh dev cohorts at t=0.98 (FactRuEval 96.55%/86.73% R). Rejected on QR-07 criterion 4 resources (~300 MB installed growth with onnxruntime+tokenizers > 250 MB; 1,490 chars/s on 1 CPU thread). Hybrid MatMul int8 quantization dropped parity to 65.65%.",
+      "reuse": "Proof that WordPiece pruning + per-row int8 embeddings preserves >99% parity while dynamic MatMul int8 degrades token-classification logits."
+    },
+    {
+      "id": "rubert-tiny-turbo-v2",
+      "family": "sergeyzh/rubert-tiny-turbo (ONNX WordPiece pruned Latin+Cyrillic, per-row int8 embeddings, fp32 layers)",
+      "parent": null,
+      "status": "rejected",
+      "training": "Kaggle CPU, v2 deployable corpus (including uner-en-ewt-train and partial LOCATION supervision from wikiner-ru-wp3, partial_weight=0.35, complete_ru_repeat=15), seed 0, 2 epochs.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX per-row int8 Latin+Cyrillic export",
+          "location": "kaggle",
+          "kaggle": "pg-export-rubert-turbo-v2/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny-turbo-v2-train.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny-turbo-v2-export.json"
+      ],
+      "result": "40.24 MB, 99.46% parity (16,336/16,425), 30,639 chars/s on 1 CPU thread, dev objective 0.6673. Outperformed on dev by cointegrated/rubert-tiny2 (0.6755); not selected for held-out test.",
+      "reuse": "Compact MIT architecture comparison baseline."
+    },
+    {
+      "id": "rubert-tiny2-ru-en",
+      "family": "cointegrated/rubert-tiny2 (ONNX WordPiece pruned Latin+Cyrillic, per-row int8 embeddings, fp32 layers)",
+      "parent": null,
+      "status": "rejected",
+      "training": "Kaggle CPU, RU+EN deployable corpus (excluding kaznerd-train; partial LOCATION supervision, partial_weight=0.35, complete_ru_repeat=15), seed 0, 2 epochs.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX per-row int8 Latin+Cyrillic export",
+          "location": "kaggle",
+          "kaggle": "pg-export-rubert-tiny2-ru-en/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-ru-en-train.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-ru-en-export.json"
+      ],
+      "result": "40.24 MB, 29,575 chars/s; stronger RU/EN dev F1 than multilingual rubert-tiny2-v2, but global 16,425-row parity dropped to 93.83% (<99%) due to untrained Kazakh dev rows. Not selected.",
+      "reuse": "Ablation showing RU+EN specialization improves RU/EN F1; requires Kazakh regularization or scoped parity."
+    },
+    {
+      "id": "rubert-tiny2-v2-int8-per-row-latin-cyrillic",
+      "family": "cointegrated/rubert-tiny2 (ONNX WordPiece pruned Latin+Cyrillic, per-row int8 embeddings, fp32 layers)",
+      "parent": null,
+      "status": "rejected",
+      "training": "Kaggle CPU, v2 deployable corpus (kk=10,000, full EN including uner-en-ewt-train, RU factrueval + wikiner with LOCATION + ruslawod, partial_weight=0.35, complete_ru_repeat=15), seed 0, 2 epochs; integrated with scope non_kazakh, PERSON, threshold 0.98 beside packaged Kazakh spaCy.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-ru-pud-test",
+          "kaznerd-test",
+          "kaznerd-train/held_out",
+          "factrueval-2016/reported_before",
+          "btc-twitter/held_out",
+          "wnut17-test"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX per-row int8 Latin+Cyrillic export with embedded provenance",
+          "location": "persistent storage",
+          "path": "models/checkpoints/rubert-tiny2-v2-int8-per-row-latin-cyrillic-f0293d52",
+          "sha256": "f0293d52730afce38f15c0cc07fb2ff2dccba2ddda8459decd85aab70816486c"
+        },
+        {
+          "kind": "ONNX export",
+          "location": "kaggle",
+          "kaggle": "pg-export-rubert-tiny2-v2/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/rubert-tiny2-20261127/frozen.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-v2-train.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-v2-export.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-v2-parity.json",
+        "docs/quality/ml/rubert-tiny2-20261127/rubert-tiny2-v2-dev-non-kazakh-t098.json",
+        "docs/quality/ml/rubert-tiny2-20261127/test-none.json",
+        "docs/quality/ml/rubert-tiny2-20261127/test-packaged.json",
+        "docs/quality/ml/rubert-tiny2-20261127/test-candidate.json",
+        "docs/quality/README.md#15-compact-multilingual-ner-and-independent-qualification"
+      ],
+      "result": "Deployable lineage (40.24 MB, 99.40% PyTorch parity, 100% route parity across 16,425 dev rows in 29.5s on 4 CPU threads, 30,410 chars/s on 1 thread). Passed 12/12 dev checks. On single frozen held-out test run: PASS on tab-echr-test (PERSON F1 17.50 -> 85.73%, P 97.14%), uner-en-ewt-test (F1 11.98 -> 52.14%, P 93.59%), btc-twitter/held_out (F1 5.41 -> 24.53%, P 92.86%), factrueval-2016/reported_before (F1 40.76 -> 83.09%, P 97.50%), and kaznerd (0 regression); FAIL on QR-07 criterion 2 precision on uner-ru-pud-test (P 87.58% vs rules 100.00% on 1/1 hit, -12.42 pts; F1 0.48 -> 73.31%) and wnut17-test (P 78.75% vs rules 100.00% on 10/10 hits, -21.25 pts; F1 4.56 -> 25.08%). Rejected under QR-07; production retains spacy-ner-v2 and spacy-k50.",
+      "reuse": "Archived compact deployable checkpoint for future work; descendants inherit this test exposure (new claims need fresh held_out data)."
     }
   ],
   "base_models": [

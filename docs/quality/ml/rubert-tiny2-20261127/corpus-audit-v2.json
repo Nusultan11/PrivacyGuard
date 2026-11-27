@@ -1,0 +1,2141 @@
+{
+  "purpose": "Prepared corpus after preprocessing; aggregate counts only.",
+  "training_budget": {
+    "kk": 10000
+  },
+  "roles": {
+    "training": {
+      "samples": 46601,
+      "groups": {
+        "dataset:btc-twitter": {
+          "samples": 6428,
+          "exploration": {
+            "characters": {
+              "n": 6428,
+              "mean": 90.1,
+              "p50": 92,
+              "p90": 141,
+              "p99": 149,
+              "max": 171
+            },
+            "words": {
+              "n": 6428,
+              "mean": 15.0,
+              "p50": 15,
+              "p90": 24,
+              "p99": 29,
+              "max": 58
+            },
+            "mention_words": {
+              "n": 10006,
+              "mean": 1.3,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 7
+            },
+            "mentions_per_100_words": {
+              "n": 6428,
+              "mean": 12.4,
+              "p50": 8,
+              "p90": 29,
+              "p99": 100,
+              "max": 200
+            },
+            "mentions": {
+              "LOCATION": 1890,
+              "PERSON": 5485,
+              "ORGANIZATION": 2631
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 1497,
+                "lower": 70,
+                "mixed": 72,
+                "upper": 207,
+                "contains_digit": 29,
+                "no_letters": 44
+              },
+              "PERSON": {
+                "title": 2587,
+                "lower": 1014,
+                "mixed": 81,
+                "upper": 90,
+                "no_letters": 1713,
+                "contains_digit": 284
+              },
+              "ORGANIZATION": {
+                "lower": 282,
+                "contains_digit": 88,
+                "title": 1392,
+                "mixed": 110,
+                "upper": 405,
+                "no_letters": 442,
+                "contains_initial": 1
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 2187,
+              "samples_with_person_and_organization": 641
+            },
+            "scripts": {
+              "latin": 6391,
+              "samples_with_kazakh_letter": 0,
+              "no_letters": 3,
+              "cyrillic": 4,
+              "latin+other": 18,
+              "other": 10,
+              "cyrillic+latin": 2
+            },
+            "unicode": {
+              "samples_not_nfc": 4,
+              "samples_with_invisible_char": 1,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 6428,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 1026,
+              "PERSON": 3090,
+              "ORGANIZATION": 1505
+            },
+            "singleton_mentions": {
+              "LOCATION": 806,
+              "PERSON": 2757,
+              "ORGANIZATION": 1261
+            },
+            "surfaces_with_conflicting_labels": 70
+          }
+        },
+        "dataset:factrueval-2016": {
+          "samples": 482,
+          "exploration": {
+            "characters": {
+              "n": 482,
+              "mean": 271.6,
+              "p50": 239,
+              "p90": 526,
+              "p99": 1001,
+              "max": 1089
+            },
+            "words": {
+              "n": 482,
+              "mean": 37.5,
+              "p50": 33,
+              "p90": 72,
+              "p99": 131,
+              "max": 170
+            },
+            "mention_words": {
+              "n": 1747,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 6,
+              "max": 8
+            },
+            "mentions_per_100_words": {
+              "n": 482,
+              "mean": 11.5,
+              "p50": 9,
+              "p90": 22,
+              "p99": 89,
+              "max": 100
+            },
+            "mentions": {
+              "ORGANIZATION": 571,
+              "LOCATION": 629,
+              "PERSON": 547
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "mixed": 212,
+                "title": 193,
+                "upper": 88,
+                "lower": 78,
+                "contains_digit": 10
+              },
+              "LOCATION": {
+                "mixed": 41,
+                "title": 522,
+                "lower": 16,
+                "upper": 50
+              },
+              "PERSON": {
+                "title": 543,
+                "lower": 1,
+                "upper": 1,
+                "contains_initial": 1,
+                "mixed": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 65,
+              "samples_with_person_and_organization": 153
+            },
+            "scripts": {
+              "cyrillic": 380,
+              "samples_with_kazakh_letter": 0,
+              "cyrillic+latin": 101,
+              "latin": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 3
+            },
+            "lines_longer_than_window": 1,
+            "distinct_normalized_samples": 482,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 391,
+              "LOCATION": 322,
+              "PERSON": 396
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 326,
+              "LOCATION": 226,
+              "PERSON": 300
+            },
+            "surfaces_with_conflicting_labels": 5
+          }
+        },
+        "dataset:kaznerd-train": {
+          "samples": 10000,
+          "exploration": {
+            "characters": {
+              "n": 10000,
+              "mean": 73.3,
+              "p50": 70,
+              "p90": 114,
+              "p99": 154,
+              "max": 534
+            },
+            "words": {
+              "n": 10000,
+              "mean": 9.7,
+              "p50": 9,
+              "p90": 15,
+              "p99": 20,
+              "max": 57
+            },
+            "mention_words": {
+              "n": 3457,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 5,
+              "max": 12
+            },
+            "mentions_per_100_words": {
+              "n": 10000,
+              "mean": 3.5,
+              "p50": 0,
+              "p90": 12,
+              "p99": 33,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 1734,
+              "ORGANIZATION": 656,
+              "PERSON": 1067
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 1533,
+                "mixed": 194,
+                "upper": 6,
+                "contains_digit": 3,
+                "lower": 1
+              },
+              "ORGANIZATION": {
+                "mixed": 282,
+                "title": 336,
+                "upper": 31,
+                "contains_digit": 11,
+                "lower": 7
+              },
+              "PERSON": {
+                "title": 1061,
+                "contains_digit": 1,
+                "mixed": 4,
+                "lower": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 7486,
+              "samples_with_person_and_organization": 62
+            },
+            "scripts": {
+              "cyrillic": 9900,
+              "samples_with_kazakh_letter": 9946,
+              "cyrillic+latin": 100
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 21
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 10000,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 747,
+              "ORGANIZATION": 395,
+              "PERSON": 665
+            },
+            "singleton_mentions": {
+              "LOCATION": 495,
+              "ORGANIZATION": 308,
+              "PERSON": 537
+            },
+            "surfaces_with_conflicting_labels": 6
+          }
+        },
+        "dataset:tab-echr-train": {
+          "samples": 14978,
+          "exploration": {
+            "characters": {
+              "n": 14978,
+              "mean": 381.6,
+              "p50": 237,
+              "p90": 795,
+              "p99": 2377,
+              "max": 17540
+            },
+            "words": {
+              "n": 14978,
+              "mean": 64.2,
+              "p50": 40,
+              "p90": 133,
+              "p99": 402,
+              "max": 2949
+            },
+            "mention_words": {
+              "n": 27590,
+              "mean": 2.3,
+              "p50": 2,
+              "p90": 4,
+              "p99": 7,
+              "max": 24
+            },
+            "mentions_per_100_words": {
+              "n": 14978,
+              "mean": 3.4,
+              "p50": 2,
+              "p90": 8,
+              "p99": 17,
+              "max": 50
+            },
+            "mentions": {
+              "ORGANIZATION": 16804,
+              "PERSON": 7184,
+              "LOCATION": 3602
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "mixed": 3567,
+                "title": 11652,
+                "upper": 1175,
+                "contains_digit": 91,
+                "lower": 410,
+                "contains_initial": 12
+              },
+              "PERSON": {
+                "title": 4600,
+                "upper": 2322,
+                "contains_initial": 1370,
+                "mixed": 179,
+                "lower": 82,
+                "contains_digit": 9,
+                "no_letters": 1
+              },
+              "LOCATION": {
+                "title": 3263,
+                "mixed": 249,
+                "upper": 28,
+                "contains_initial": 4,
+                "lower": 61,
+                "contains_digit": 79,
+                "no_letters": 1
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 4650,
+              "samples_with_person_and_organization": 1711
+            },
+            "scripts": {
+              "latin": 14972,
+              "samples_with_kazakh_letter": 0,
+              "latin+other": 5,
+              "cyrillic+latin": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 6,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 1040,
+            "distinct_normalized_samples": 14978,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 4398,
+              "PERSON": 2058,
+              "LOCATION": 1168
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 2585,
+              "PERSON": 1164,
+              "LOCATION": 737
+            },
+            "surfaces_with_conflicting_labels": 99
+          }
+        },
+        "dataset:uner-en-ewt-train": {
+          "samples": 11445,
+          "exploration": {
+            "characters": {
+              "n": 11445,
+              "mean": 84.3,
+              "p50": 71,
+              "p90": 165,
+              "p99": 303,
+              "max": 772
+            },
+            "words": {
+              "n": 11445,
+              "mean": 15.6,
+              "p50": 13,
+              "p90": 30,
+              "p99": 53,
+              "max": 136
+            },
+            "mention_words": {
+              "n": 6516,
+              "mean": 1.4,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 15
+            },
+            "mentions_per_100_words": {
+              "n": 11445,
+              "mean": 5.5,
+              "p50": 0,
+              "p90": 14,
+              "p99": 100,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 2664,
+              "PERSON": 2467,
+              "ORGANIZATION": 1385
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 2214,
+                "mixed": 92,
+                "upper": 296,
+                "lower": 62,
+                "contains_digit": 3
+              },
+              "PERSON": {
+                "title": 2332,
+                "lower": 17,
+                "upper": 83,
+                "mixed": 35,
+                "contains_initial": 38
+              },
+              "ORGANIZATION": {
+                "title": 846,
+                "mixed": 119,
+                "upper": 387,
+                "lower": 33,
+                "contains_digit": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 7630,
+              "samples_with_person_and_organization": 318
+            },
+            "scripts": {
+              "latin": 11432,
+              "samples_with_kazakh_letter": 0,
+              "no_letters": 13
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 1,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 11445,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 857,
+              "PERSON": 1249,
+              "ORGANIZATION": 680
+            },
+            "singleton_mentions": {
+              "LOCATION": 532,
+              "PERSON": 892,
+              "ORGANIZATION": 467
+            },
+            "surfaces_with_conflicting_labels": 26
+          }
+        },
+        "dataset:wnut17-train": {
+          "samples": 3268,
+          "exploration": {
+            "characters": {
+              "n": 3268,
+              "mean": 97.5,
+              "p50": 101,
+              "p90": 142,
+              "p99": 149,
+              "max": 176
+            },
+            "words": {
+              "n": 3268,
+              "mean": 17.3,
+              "p50": 18,
+              "p90": 26,
+              "p99": 31,
+              "max": 36
+            },
+            "mention_words": {
+              "n": 1610,
+              "mean": 1.5,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 7
+            },
+            "mentions_per_100_words": {
+              "n": 3268,
+              "mean": 2.8,
+              "p50": 0,
+              "p90": 10,
+              "p99": 23,
+              "max": 44
+            },
+            "mentions": {
+              "LOCATION": 517,
+              "ORGANIZATION": 452,
+              "PERSON": 641
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 366,
+                "upper": 91,
+                "lower": 37,
+                "mixed": 23,
+                "contains_digit": 2
+              },
+              "ORGANIZATION": {
+                "upper": 91,
+                "lower": 59,
+                "title": 290,
+                "contains_digit": 10,
+                "mixed": 12
+              },
+              "PERSON": {
+                "title": 530,
+                "contains_digit": 4,
+                "lower": 72,
+                "upper": 33,
+                "mixed": 6
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 2237,
+              "samples_with_person_and_organization": 81
+            },
+            "scripts": {
+              "latin": 3268,
+              "samples_with_kazakh_letter": 0
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 3268,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 408,
+              "ORGANIZATION": 345,
+              "PERSON": 524
+            },
+            "singleton_mentions": {
+              "LOCATION": 351,
+              "ORGANIZATION": 300,
+              "PERSON": 471
+            },
+            "surfaces_with_conflicting_labels": 7
+          }
+        },
+        "language:en": {
+          "samples": 36119,
+          "exploration": {
+            "characters": {
+              "n": 36119,
+              "mean": 209.8,
+              "p50": 113,
+              "p90": 461,
+              "p99": 1557,
+              "max": 17540
+            },
+            "words": {
+              "n": 36119,
+              "mean": 35.8,
+              "p50": 19,
+              "p90": 78,
+              "p99": 264,
+              "max": 2949
+            },
+            "mention_words": {
+              "n": 45722,
+              "mean": 1.9,
+              "p50": 2,
+              "p90": 3,
+              "p99": 6,
+              "max": 24
+            },
+            "mentions_per_100_words": {
+              "n": 36119,
+              "mean": 5.6,
+              "p50": 2,
+              "p90": 14,
+              "p99": 57,
+              "max": 200
+            },
+            "mentions": {
+              "ORGANIZATION": 21272,
+              "PERSON": 15777,
+              "LOCATION": 8673
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "mixed": 3808,
+                "title": 14180,
+                "upper": 2058,
+                "contains_digit": 191,
+                "lower": 784,
+                "contains_initial": 13,
+                "no_letters": 442
+              },
+              "PERSON": {
+                "title": 10049,
+                "upper": 2528,
+                "contains_initial": 1408,
+                "mixed": 301,
+                "lower": 1185,
+                "contains_digit": 297,
+                "no_letters": 1714
+              },
+              "LOCATION": {
+                "title": 7340,
+                "mixed": 436,
+                "upper": 622,
+                "contains_initial": 4,
+                "lower": 230,
+                "contains_digit": 113,
+                "no_letters": 45
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 16704,
+              "samples_with_person_and_organization": 2751
+            },
+            "scripts": {
+              "latin": 36063,
+              "samples_with_kazakh_letter": 0,
+              "latin+other": 23,
+              "cyrillic+latin": 3,
+              "no_letters": 16,
+              "cyrillic": 4,
+              "other": 10
+            },
+            "unicode": {
+              "samples_not_nfc": 4,
+              "samples_with_invisible_char": 8,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 1040,
+            "distinct_normalized_samples": 36119,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 6742,
+              "PERSON": 6699,
+              "LOCATION": 3013
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 4445,
+              "PERSON": 5070,
+              "LOCATION": 2097
+            },
+            "surfaces_with_conflicting_labels": 253
+          }
+        },
+        "language:kk": {
+          "samples": 10000,
+          "exploration": {
+            "characters": {
+              "n": 10000,
+              "mean": 73.3,
+              "p50": 70,
+              "p90": 114,
+              "p99": 154,
+              "max": 534
+            },
+            "words": {
+              "n": 10000,
+              "mean": 9.7,
+              "p50": 9,
+              "p90": 15,
+              "p99": 20,
+              "max": 57
+            },
+            "mention_words": {
+              "n": 3457,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 5,
+              "max": 12
+            },
+            "mentions_per_100_words": {
+              "n": 10000,
+              "mean": 3.5,
+              "p50": 0,
+              "p90": 12,
+              "p99": 33,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 1734,
+              "ORGANIZATION": 656,
+              "PERSON": 1067
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 1533,
+                "mixed": 194,
+                "upper": 6,
+                "contains_digit": 3,
+                "lower": 1
+              },
+              "ORGANIZATION": {
+                "mixed": 282,
+                "title": 336,
+                "upper": 31,
+                "contains_digit": 11,
+                "lower": 7
+              },
+              "PERSON": {
+                "title": 1061,
+                "contains_digit": 1,
+                "mixed": 4,
+                "lower": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 7486,
+              "samples_with_person_and_organization": 62
+            },
+            "scripts": {
+              "cyrillic": 9900,
+              "samples_with_kazakh_letter": 9946,
+              "cyrillic+latin": 100
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 21
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 10000,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 747,
+              "ORGANIZATION": 395,
+              "PERSON": 665
+            },
+            "singleton_mentions": {
+              "LOCATION": 495,
+              "ORGANIZATION": 308,
+              "PERSON": 537
+            },
+            "surfaces_with_conflicting_labels": 6
+          }
+        },
+        "language:ru": {
+          "samples": 482,
+          "exploration": {
+            "characters": {
+              "n": 482,
+              "mean": 271.6,
+              "p50": 239,
+              "p90": 526,
+              "p99": 1001,
+              "max": 1089
+            },
+            "words": {
+              "n": 482,
+              "mean": 37.5,
+              "p50": 33,
+              "p90": 72,
+              "p99": 131,
+              "max": 170
+            },
+            "mention_words": {
+              "n": 1747,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 6,
+              "max": 8
+            },
+            "mentions_per_100_words": {
+              "n": 482,
+              "mean": 11.5,
+              "p50": 9,
+              "p90": 22,
+              "p99": 89,
+              "max": 100
+            },
+            "mentions": {
+              "ORGANIZATION": 571,
+              "LOCATION": 629,
+              "PERSON": 547
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "mixed": 212,
+                "title": 193,
+                "upper": 88,
+                "lower": 78,
+                "contains_digit": 10
+              },
+              "LOCATION": {
+                "mixed": 41,
+                "title": 522,
+                "lower": 16,
+                "upper": 50
+              },
+              "PERSON": {
+                "title": 543,
+                "lower": 1,
+                "upper": 1,
+                "contains_initial": 1,
+                "mixed": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 65,
+              "samples_with_person_and_organization": 153
+            },
+            "scripts": {
+              "cyrillic": 380,
+              "samples_with_kazakh_letter": 0,
+              "cyrillic+latin": 101,
+              "latin": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 3
+            },
+            "lines_longer_than_window": 1,
+            "distinct_normalized_samples": 482,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 391,
+              "LOCATION": 322,
+              "PERSON": 396
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 326,
+              "LOCATION": 226,
+              "PERSON": 300
+            },
+            "surfaces_with_conflicting_labels": 5
+          }
+        }
+      }
+    },
+    "development": {
+      "samples": 16425,
+      "groups": {
+        "dataset:btc-twitter": {
+          "samples": 1373,
+          "exploration": {
+            "characters": {
+              "n": 1373,
+              "mean": 90.8,
+              "p50": 94,
+              "p90": 141,
+              "p99": 149,
+              "max": 152
+            },
+            "words": {
+              "n": 1373,
+              "mean": 15.0,
+              "p50": 15,
+              "p90": 24,
+              "p99": 29,
+              "max": 54
+            },
+            "mention_words": {
+              "n": 2207,
+              "mean": 1.3,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 6
+            },
+            "mentions_per_100_words": {
+              "n": 1373,
+              "mean": 13.0,
+              "p50": 8,
+              "p90": 30,
+              "p99": 100,
+              "max": 200
+            },
+            "mentions": {
+              "PERSON": 1171,
+              "ORGANIZATION": 614,
+              "LOCATION": 422
+            },
+            "mention_shapes": {
+              "PERSON": {
+                "title": 543,
+                "lower": 212,
+                "no_letters": 391,
+                "upper": 10,
+                "contains_digit": 67,
+                "mixed": 15
+              },
+              "ORGANIZATION": {
+                "title": 334,
+                "mixed": 20,
+                "lower": 65,
+                "no_letters": 117,
+                "upper": 78,
+                "contains_digit": 18
+              },
+              "LOCATION": {
+                "lower": 12,
+                "title": 341,
+                "upper": 41,
+                "contains_digit": 5,
+                "mixed": 17,
+                "no_letters": 11
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 474,
+              "samples_with_person_and_organization": 141
+            },
+            "scripts": {
+              "latin+other": 1,
+              "samples_with_kazakh_letter": 0,
+              "latin": 1366,
+              "other": 2,
+              "no_letters": 3,
+              "cyrillic+latin": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 1,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 1373,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "PERSON": 720,
+              "ORGANIZATION": 423,
+              "LOCATION": 299
+            },
+            "singleton_mentions": {
+              "PERSON": 685,
+              "ORGANIZATION": 382,
+              "LOCATION": 246
+            },
+            "surfaces_with_conflicting_labels": 8,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.6,
+              "ORGANIZATION": 0.518,
+              "PERSON": 0.497
+            }
+          }
+        },
+        "dataset:factrueval-2016": {
+          "samples": 105,
+          "exploration": {
+            "characters": {
+              "n": 105,
+              "mean": 318.9,
+              "p50": 289,
+              "p90": 536,
+              "p99": 1055,
+              "max": 1494
+            },
+            "words": {
+              "n": 105,
+              "mean": 43.3,
+              "p50": 39,
+              "p90": 77,
+              "p99": 152,
+              "max": 202
+            },
+            "mention_words": {
+              "n": 386,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 7
+            },
+            "mentions_per_100_words": {
+              "n": 105,
+              "mean": 9.0,
+              "p50": 9,
+              "p90": 18,
+              "p99": 25,
+              "max": 29
+            },
+            "mentions": {
+              "PERSON": 98,
+              "LOCATION": 200,
+              "ORGANIZATION": 88
+            },
+            "mention_shapes": {
+              "PERSON": {
+                "title": 95,
+                "mixed": 3,
+                "contains_initial": 1
+              },
+              "LOCATION": {
+                "title": 167,
+                "mixed": 19,
+                "lower": 3,
+                "upper": 11
+              },
+              "ORGANIZATION": {
+                "mixed": 37,
+                "upper": 7,
+                "contains_digit": 1,
+                "title": 37,
+                "lower": 7
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 14,
+              "samples_with_person_and_organization": 26
+            },
+            "scripts": {
+              "cyrillic": 89,
+              "samples_with_kazakh_letter": 0,
+              "cyrillic+latin": 16
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 1
+            },
+            "lines_longer_than_window": 1,
+            "distinct_normalized_samples": 105,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "PERSON": 67,
+              "LOCATION": 121,
+              "ORGANIZATION": 64
+            },
+            "singleton_mentions": {
+              "PERSON": 49,
+              "LOCATION": 86,
+              "ORGANIZATION": 54
+            },
+            "surfaces_with_conflicting_labels": 0,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.41,
+              "ORGANIZATION": 0.239,
+              "PERSON": 0.041
+            }
+          }
+        },
+        "dataset:kaznerd-valid": {
+          "samples": 11026,
+          "exploration": {
+            "characters": {
+              "n": 11026,
+              "mean": 74.0,
+              "p50": 71,
+              "p90": 115,
+              "p99": 153,
+              "max": 269
+            },
+            "words": {
+              "n": 11026,
+              "mean": 9.8,
+              "p50": 10,
+              "p90": 15,
+              "p99": 20,
+              "max": 35
+            },
+            "mention_words": {
+              "n": 3821,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 5,
+              "max": 9
+            },
+            "mentions_per_100_words": {
+              "n": 11026,
+              "mean": 3.6,
+              "p50": 0,
+              "p90": 12,
+              "p99": 33,
+              "max": 80
+            },
+            "mentions": {
+              "ORGANIZATION": 744,
+              "LOCATION": 1848,
+              "PERSON": 1229
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "title": 410,
+                "upper": 33,
+                "mixed": 295,
+                "contains_digit": 9,
+                "lower": 6
+              },
+              "LOCATION": {
+                "title": 1606,
+                "mixed": 226,
+                "contains_digit": 4,
+                "upper": 15,
+                "lower": 1
+              },
+              "PERSON": {
+                "title": 1220,
+                "mixed": 8,
+                "lower": 1
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 8257,
+              "samples_with_person_and_organization": 97
+            },
+            "scripts": {
+              "cyrillic": 10905,
+              "samples_with_kazakh_letter": 10970,
+              "cyrillic+latin": 119,
+              "no_letters": 1,
+              "cyrillic+other": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 23
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 11026,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 365,
+              "LOCATION": 612,
+              "PERSON": 597
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 227,
+              "LOCATION": 292,
+              "PERSON": 359
+            },
+            "surfaces_with_conflicting_labels": 5,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.738,
+              "ORGANIZATION": 0.531,
+              "PERSON": 0.517
+            }
+          }
+        },
+        "dataset:tab-echr-dev": {
+          "samples": 1077,
+          "exploration": {
+            "characters": {
+              "n": 1077,
+              "mean": 346.6,
+              "p50": 251,
+              "p90": 740,
+              "p99": 1705,
+              "max": 4853
+            },
+            "words": {
+              "n": 1077,
+              "mean": 59.0,
+              "p50": 42,
+              "p90": 127,
+              "p99": 312,
+              "max": 818
+            },
+            "mention_words": {
+              "n": 1787,
+              "mean": 2.3,
+              "p50": 2,
+              "p90": 4,
+              "p99": 8,
+              "max": 15
+            },
+            "mentions_per_100_words": {
+              "n": 1077,
+              "mean": 3.6,
+              "p50": 3,
+              "p90": 8,
+              "p99": 17,
+              "max": 33
+            },
+            "mentions": {
+              "ORGANIZATION": 1112,
+              "LOCATION": 257,
+              "PERSON": 418
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "title": 697,
+                "mixed": 289,
+                "contains_digit": 19,
+                "lower": 52,
+                "upper": 74
+              },
+              "LOCATION": {
+                "title": 242,
+                "mixed": 11,
+                "upper": 4,
+                "contains_digit": 2
+              },
+              "PERSON": {
+                "title": 309,
+                "contains_initial": 54,
+                "lower": 8,
+                "upper": 98,
+                "mixed": 3
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 301,
+              "samples_with_person_and_organization": 117
+            },
+            "scripts": {
+              "latin": 1077,
+              "samples_with_kazakh_letter": 0
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 52,
+            "distinct_normalized_samples": 1077,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 450,
+              "LOCATION": 120,
+              "PERSON": 191
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 291,
+              "LOCATION": 80,
+              "PERSON": 131
+            },
+            "surfaces_with_conflicting_labels": 5,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.665,
+              "ORGANIZATION": 0.58,
+              "PERSON": 0.278
+            }
+          }
+        },
+        "dataset:uner-en-ewt-dev": {
+          "samples": 1842,
+          "exploration": {
+            "characters": {
+              "n": 1842,
+              "mean": 65.8,
+              "p50": 52,
+              "p90": 138,
+              "p99": 238,
+              "max": 392
+            },
+            "words": {
+              "n": 1842,
+              "mean": 12.1,
+              "p50": 10,
+              "p90": 26,
+              "p99": 45,
+              "max": 70
+            },
+            "mention_words": {
+              "n": 915,
+              "mean": 1.5,
+              "p50": 1,
+              "p90": 2,
+              "p99": 5,
+              "max": 8
+            },
+            "mentions_per_100_words": {
+              "n": 1842,
+              "mean": 5.8,
+              "p50": 0,
+              "p90": 17,
+              "p99": 100,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 398,
+              "ORGANIZATION": 223,
+              "PERSON": 294
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "lower": 44,
+                "title": 308,
+                "upper": 34,
+                "mixed": 12,
+                "contains_digit": 2
+              },
+              "ORGANIZATION": {
+                "lower": 6,
+                "title": 158,
+                "upper": 39,
+                "mixed": 20
+              },
+              "PERSON": {
+                "title": 275,
+                "lower": 9,
+                "contains_initial": 6,
+                "upper": 2,
+                "mixed": 8
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 1269,
+              "samples_with_person_and_organization": 44
+            },
+            "scripts": {
+              "latin": 1838,
+              "samples_with_kazakh_letter": 0,
+              "no_letters": 4
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 1841,
+            "normalized_duplicate_samples": 1,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 213,
+              "ORGANIZATION": 132,
+              "PERSON": 241
+            },
+            "singleton_mentions": {
+              "LOCATION": 143,
+              "ORGANIZATION": 106,
+              "PERSON": 206
+            },
+            "surfaces_with_conflicting_labels": 2,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.595,
+              "ORGANIZATION": 0.43,
+              "PERSON": 0.286
+            }
+          }
+        },
+        "dataset:wnut17-dev": {
+          "samples": 1002,
+          "exploration": {
+            "characters": {
+              "n": 1002,
+              "mean": 69.5,
+              "p50": 57,
+              "p90": 138,
+              "p99": 212,
+              "max": 226
+            },
+            "words": {
+              "n": 1002,
+              "mean": 13.0,
+              "p50": 11,
+              "p90": 26,
+              "p99": 39,
+              "max": 45
+            },
+            "mention_words": {
+              "n": 613,
+              "mean": 1.3,
+              "p50": 1,
+              "p90": 2,
+              "p99": 3,
+              "max": 6
+            },
+            "mentions_per_100_words": {
+              "n": 1002,
+              "mean": 6.3,
+              "p50": 0,
+              "p90": 20,
+              "p99": 50,
+              "max": 50
+            },
+            "mentions": {
+              "LOCATION": 73,
+              "PERSON": 467,
+              "ORGANIZATION": 73
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 45,
+                "upper": 7,
+                "lower": 19,
+                "mixed": 2
+              },
+              "PERSON": {
+                "lower": 106,
+                "mixed": 22,
+                "title": 324,
+                "upper": 15,
+                "contains_digit": 2
+              },
+              "ORGANIZATION": {
+                "title": 37,
+                "lower": 14,
+                "upper": 16,
+                "mixed": 6,
+                "contains_digit": 3
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 524,
+              "samples_with_person_and_organization": 11
+            },
+            "scripts": {
+              "latin": 1002,
+              "samples_with_kazakh_letter": 0
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 2,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 1002,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 65,
+              "PERSON": 380,
+              "ORGANIZATION": 67
+            },
+            "singleton_mentions": {
+              "LOCATION": 59,
+              "PERSON": 328,
+              "ORGANIZATION": 62
+            },
+            "surfaces_with_conflicting_labels": 0,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.452,
+              "ORGANIZATION": 0.233,
+              "PERSON": 0.203
+            }
+          }
+        },
+        "language:en": {
+          "samples": 5294,
+          "exploration": {
+            "characters": {
+              "n": 5294,
+              "mean": 130.1,
+              "p50": 80,
+              "p90": 263,
+              "p99": 963,
+              "max": 4853
+            },
+            "words": {
+              "n": 5294,
+              "mean": 22.6,
+              "p50": 14,
+              "p90": 45,
+              "p99": 165,
+              "max": 818
+            },
+            "mention_words": {
+              "n": 5522,
+              "mean": 1.7,
+              "p50": 1,
+              "p90": 3,
+              "p99": 6,
+              "max": 15
+            },
+            "mentions_per_100_words": {
+              "n": 5294,
+              "mean": 7.3,
+              "p50": 2,
+              "p90": 20,
+              "p99": 80,
+              "max": 200
+            },
+            "mentions": {
+              "ORGANIZATION": 2022,
+              "LOCATION": 1150,
+              "PERSON": 2350
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "title": 1226,
+                "mixed": 335,
+                "contains_digit": 40,
+                "lower": 137,
+                "upper": 207,
+                "no_letters": 117
+              },
+              "LOCATION": {
+                "title": 936,
+                "mixed": 42,
+                "upper": 86,
+                "contains_digit": 9,
+                "lower": 75,
+                "no_letters": 11
+              },
+              "PERSON": {
+                "title": 1451,
+                "contains_initial": 60,
+                "lower": 335,
+                "upper": 125,
+                "mixed": 48,
+                "no_letters": 391,
+                "contains_digit": 69
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 2568,
+              "samples_with_person_and_organization": 313
+            },
+            "scripts": {
+              "latin": 5283,
+              "samples_with_kazakh_letter": 0,
+              "no_letters": 7,
+              "latin+other": 1,
+              "other": 2,
+              "cyrillic+latin": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 1,
+              "samples_with_invisible_char": 2,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0
+            },
+            "lines_longer_than_window": 52,
+            "distinct_normalized_samples": 5293,
+            "normalized_duplicate_samples": 1,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 1053,
+              "LOCATION": 629,
+              "PERSON": 1506
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 817,
+              "LOCATION": 467,
+              "PERSON": 1309
+            },
+            "surfaces_with_conflicting_labels": 25,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.603,
+              "ORGANIZATION": 0.532,
+              "PERSON": 0.373
+            }
+          }
+        },
+        "language:kk": {
+          "samples": 11026,
+          "exploration": {
+            "characters": {
+              "n": 11026,
+              "mean": 74.0,
+              "p50": 71,
+              "p90": 115,
+              "p99": 153,
+              "max": 269
+            },
+            "words": {
+              "n": 11026,
+              "mean": 9.8,
+              "p50": 10,
+              "p90": 15,
+              "p99": 20,
+              "max": 35
+            },
+            "mention_words": {
+              "n": 3821,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 5,
+              "max": 9
+            },
+            "mentions_per_100_words": {
+              "n": 11026,
+              "mean": 3.6,
+              "p50": 0,
+              "p90": 12,
+              "p99": 33,
+              "max": 80
+            },
+            "mentions": {
+              "ORGANIZATION": 744,
+              "LOCATION": 1848,
+              "PERSON": 1229
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "title": 410,
+                "upper": 33,
+                "mixed": 295,
+                "contains_digit": 9,
+                "lower": 6
+              },
+              "LOCATION": {
+                "title": 1606,
+                "mixed": 226,
+                "contains_digit": 4,
+                "upper": 15,
+                "lower": 1
+              },
+              "PERSON": {
+                "title": 1220,
+                "mixed": 8,
+                "lower": 1
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 8257,
+              "samples_with_person_and_organization": 97
+            },
+            "scripts": {
+              "cyrillic": 10905,
+              "samples_with_kazakh_letter": 10970,
+              "cyrillic+latin": 119,
+              "no_letters": 1,
+              "cyrillic+other": 1
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 23
+            },
+            "lines_longer_than_window": 0,
+            "distinct_normalized_samples": 11026,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 365,
+              "LOCATION": 612,
+              "PERSON": 597
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 227,
+              "LOCATION": 292,
+              "PERSON": 359
+            },
+            "surfaces_with_conflicting_labels": 5,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.738,
+              "ORGANIZATION": 0.531,
+              "PERSON": 0.517
+            }
+          }
+        },
+        "language:ru": {
+          "samples": 105,
+          "exploration": {
+            "characters": {
+              "n": 105,
+              "mean": 318.9,
+              "p50": 289,
+              "p90": 536,
+              "p99": 1055,
+              "max": 1494
+            },
+            "words": {
+              "n": 105,
+              "mean": 43.3,
+              "p50": 39,
+              "p90": 77,
+              "p99": 152,
+              "max": 202
+            },
+            "mention_words": {
+              "n": 386,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 7
+            },
+            "mentions_per_100_words": {
+              "n": 105,
+              "mean": 9.0,
+              "p50": 9,
+              "p90": 18,
+              "p99": 25,
+              "max": 29
+            },
+            "mentions": {
+              "PERSON": 98,
+              "LOCATION": 200,
+              "ORGANIZATION": 88
+            },
+            "mention_shapes": {
+              "PERSON": {
+                "title": 95,
+                "mixed": 3,
+                "contains_initial": 1
+              },
+              "LOCATION": {
+                "title": 167,
+                "mixed": 19,
+                "lower": 3,
+                "upper": 11
+              },
+              "ORGANIZATION": {
+                "mixed": 37,
+                "upper": 7,
+                "contains_digit": 1,
+                "title": 37,
+                "lower": 7
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 14,
+              "samples_with_person_and_organization": 26
+            },
+            "scripts": {
+              "cyrillic": 89,
+              "samples_with_kazakh_letter": 0,
+              "cyrillic+latin": 16
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 0,
+              "words_mixing_cyrillic_and_latin": 1
+            },
+            "lines_longer_than_window": 1,
+            "distinct_normalized_samples": 105,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "PERSON": 67,
+              "LOCATION": 121,
+              "ORGANIZATION": 64
+            },
+            "singleton_mentions": {
+              "PERSON": 49,
+              "LOCATION": 86,
+              "ORGANIZATION": 54
+            },
+            "surfaces_with_conflicting_labels": 0,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.41,
+              "ORGANIZATION": 0.239,
+              "PERSON": 0.041
+            }
+          }
+        }
+      }
+    },
+    "auxiliary": {
+      "samples": 705678,
+      "groups": {
+        "dataset:ruslawod-11": {
+          "samples": 506287,
+          "exploration": {
+            "characters": {
+              "n": 506287,
+              "mean": 151.0,
+              "p50": 77,
+              "p90": 355,
+              "p99": 970,
+              "max": 502477
+            },
+            "words": {
+              "n": 506287,
+              "mean": 18.3,
+              "p50": 9,
+              "p90": 42,
+              "p99": 116,
+              "max": 37965
+            },
+            "mention_words": {
+              "n": 21752,
+              "mean": 3.2,
+              "p50": 3,
+              "p90": 5,
+              "p99": 9,
+              "max": 16
+            },
+            "mentions_per_100_words": {
+              "n": 506287,
+              "mean": 0.1,
+              "p50": 0,
+              "p90": 0,
+              "p99": 5,
+              "max": 50
+            },
+            "mentions": {
+              "ORGANIZATION": 21676,
+              "PERSON": 76
+            },
+            "mention_shapes": {
+              "ORGANIZATION": {
+                "title": 13803,
+                "mixed": 7873
+              },
+              "PERSON": {
+                "title": 76,
+                "contains_initial": 31
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 489288,
+              "samples_with_person_and_organization": 6
+            },
+            "scripts": {
+              "cyrillic": 419835,
+              "samples_with_kazakh_letter": 629,
+              "cyrillic+latin": 29980,
+              "no_letters": 54755,
+              "latin": 1717
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 0,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 2,
+              "words_mixing_cyrillic_and_latin": 6793
+            },
+            "lines_longer_than_window": 2341,
+            "distinct_normalized_samples": 506287,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "ORGANIZATION": 414,
+              "PERSON": 53
+            },
+            "singleton_mentions": {
+              "ORGANIZATION": 84,
+              "PERSON": 38
+            },
+            "surfaces_with_conflicting_labels": 0,
+            "mentions_seen_in_training": {
+              "ORGANIZATION": 0.0,
+              "PERSON": 0.0
+            }
+          },
+          "rows_with_person_or_organization": 16999,
+          "partial_label_audit": {
+            "labeled_lines": 16999,
+            "mentions": 21752,
+            "name_shaped_outside_mentions": 27762,
+            "labeled_lines_with_name_shaped_outside": 11435,
+            "share_of_labeled_lines_with_unlabeled_name_shapes": 0.673
+          }
+        },
+        "dataset:wikiner-ru-wp3": {
+          "samples": 199391,
+          "exploration": {
+            "characters": {
+              "n": 199391,
+              "mean": 106.7,
+              "p50": 94,
+              "p90": 187,
+              "p99": 312,
+              "max": 1253
+            },
+            "words": {
+              "n": 199391,
+              "mean": 14.7,
+              "p50": 13,
+              "p90": 25,
+              "p99": 42,
+              "max": 159
+            },
+            "mention_words": {
+              "n": 249539,
+              "mean": 1.6,
+              "p50": 1,
+              "p90": 2,
+              "p99": 4,
+              "max": 14
+            },
+            "mentions_per_100_words": {
+              "n": 199391,
+              "mean": 11.0,
+              "p50": 8,
+              "p90": 25,
+              "p99": 50,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 142028,
+              "PERSON": 70958,
+              "ORGANIZATION": 36553
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 108615,
+                "mixed": 19895,
+                "upper": 13496,
+                "contains_digit": 9774,
+                "contains_initial": 298,
+                "lower": 18,
+                "no_letters": 4
+              },
+              "PERSON": {
+                "title": 68012,
+                "mixed": 2856,
+                "contains_initial": 8419,
+                "lower": 9,
+                "upper": 80,
+                "contains_digit": 85,
+                "no_letters": 1
+              },
+              "ORGANIZATION": {
+                "mixed": 6344,
+                "title": 22468,
+                "upper": 7712,
+                "contains_digit": 815,
+                "lower": 27,
+                "contains_initial": 107,
+                "no_letters": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 42935,
+              "samples_with_person_and_organization": 2329
+            },
+            "scripts": {
+              "cyrillic+latin": 57467,
+              "samples_with_kazakh_letter": 27,
+              "cyrillic": 141312,
+              "cyrillic+other": 190,
+              "latin": 278,
+              "cyrillic+latin+other": 135,
+              "no_letters": 9
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 70,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 1,
+              "words_mixing_cyrillic_and_latin": 607
+            },
+            "lines_longer_than_window": 6,
+            "distinct_normalized_samples": 199391,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 43057,
+              "PERSON": 42057,
+              "ORGANIZATION": 9566
+            },
+            "singleton_mentions": {
+              "LOCATION": 29626,
+              "PERSON": 31445,
+              "ORGANIZATION": 5448
+            },
+            "surfaces_with_conflicting_labels": 813,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.155,
+              "ORGANIZATION": 0.144,
+              "PERSON": 0.006
+            }
+          },
+          "rows_with_person_or_organization": 79839,
+          "partial_label_audit": {
+            "labeled_lines": 156456,
+            "mentions": 249539,
+            "name_shaped_outside_mentions": 2875,
+            "labeled_lines_with_name_shaped_outside": 2549,
+            "share_of_labeled_lines_with_unlabeled_name_shapes": 0.016
+          }
+        },
+        "language:ru": {
+          "samples": 705678,
+          "exploration": {
+            "characters": {
+              "n": 705678,
+              "mean": 138.4,
+              "p50": 82,
+              "p90": 298,
+              "p99": 854,
+              "max": 502477
+            },
+            "words": {
+              "n": 705678,
+              "mean": 17.3,
+              "p50": 11,
+              "p90": 36,
+              "p99": 102,
+              "max": 37965
+            },
+            "mention_words": {
+              "n": 271291,
+              "mean": 1.7,
+              "p50": 1,
+              "p90": 3,
+              "p99": 5,
+              "max": 16
+            },
+            "mentions_per_100_words": {
+              "n": 705678,
+              "mean": 3.2,
+              "p50": 0,
+              "p90": 12,
+              "p99": 33,
+              "max": 100
+            },
+            "mentions": {
+              "LOCATION": 142028,
+              "PERSON": 71034,
+              "ORGANIZATION": 58229
+            },
+            "mention_shapes": {
+              "LOCATION": {
+                "title": 108615,
+                "mixed": 19895,
+                "upper": 13496,
+                "contains_digit": 9774,
+                "contains_initial": 298,
+                "lower": 18,
+                "no_letters": 4
+              },
+              "PERSON": {
+                "title": 68088,
+                "mixed": 2856,
+                "contains_initial": 8450,
+                "lower": 9,
+                "upper": 80,
+                "contains_digit": 85,
+                "no_letters": 1
+              },
+              "ORGANIZATION": {
+                "mixed": 14217,
+                "title": 36271,
+                "upper": 7712,
+                "contains_digit": 815,
+                "lower": 27,
+                "contains_initial": 107,
+                "no_letters": 2
+              }
+            },
+            "co_occurrence": {
+              "samples_without_target_mentions": 532223,
+              "samples_with_person_and_organization": 2335
+            },
+            "scripts": {
+              "cyrillic+latin": 87447,
+              "samples_with_kazakh_letter": 656,
+              "cyrillic": 561147,
+              "cyrillic+other": 190,
+              "latin": 1995,
+              "cyrillic+latin+other": 135,
+              "no_letters": 54764
+            },
+            "unicode": {
+              "samples_not_nfc": 0,
+              "samples_with_invisible_char": 70,
+              "samples_with_no_break_space": 0,
+              "samples_with_control_char": 3,
+              "words_mixing_cyrillic_and_latin": 7400
+            },
+            "lines_longer_than_window": 2347,
+            "distinct_normalized_samples": 705678,
+            "normalized_duplicate_samples": 0,
+            "duplicate_texts_with_conflicting_labels": 0,
+            "distinct_mentions": {
+              "LOCATION": 43057,
+              "PERSON": 42107,
+              "ORGANIZATION": 9965
+            },
+            "singleton_mentions": {
+              "LOCATION": 29626,
+              "PERSON": 31478,
+              "ORGANIZATION": 5525
+            },
+            "surfaces_with_conflicting_labels": 819,
+            "mentions_seen_in_training": {
+              "LOCATION": 0.155,
+              "ORGANIZATION": 0.09,
+              "PERSON": 0.006
+            }
+          },
+          "rows_with_person_or_organization": 96838,
+          "partial_label_audit": {
+            "labeled_lines": 173455,
+            "mentions": 271291,
+            "name_shaped_outside_mentions": 30637,
+            "labeled_lines_with_name_shaped_outside": 13984,
+            "share_of_labeled_lines_with_unlabeled_name_shapes": 0.081
+          }
+        }
+      }
+    }
+  }
+}
