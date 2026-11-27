@@ -1070,6 +1070,316 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7911. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-2",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, 2 epochs (resumed journal). Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-stage.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7829. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-3",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, 3 epochs (resumed journal). Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-stage.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7515. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-4",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, pruned by MedianPruner (resumed journal). Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-stage.json"
+      ],
+      "result": "Pruned at 0.6213 FactRuEval development macro overlap F1. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-tune-5",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "Colab T4, full prepared corpus, seed 0, 3 epochs (resumed journal). Parameters and upstream revision in evidence.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-study.json",
+        "docs/quality/ml/colab-ru-ner-20261126/tune-complete-stage.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7635. Independent qualification NOT_EVALUATED.",
+      "reuse": "Hyperparameter selection evidence. The trial weights were not retained."
+    },
+    {
+      "id": "colab-ru-distilbert-seed0",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "rejected",
+      "training": "Colab T4, full prepared corpus with WikiNER and RusLawOD partial labels, trial 1 hyperparameters, seed 0, 2 epochs.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "Colab stage snapshot (PyTorch checkpoint-seed0 with embedded provenance)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/distilbert-colab-ru-seed0-70b8e56f/seed0.tar.gz",
+          "sha256": "70b8e56f2687882f28bddd9fc1e710bd704d2c42e4638e717dd2b2e0122ba7cc"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/seed0-train.json",
+        "docs/quality/ml/colab-ru-ner-20261126/seed0-stage.json",
+        "docs/quality/ml/colab-ru-ner-20261126/seed0-provenance.json",
+        "docs/quality/ml/colab-ru-ner-20261126/development-selection.json"
+      ],
+      "result": "Deployable lineage. FactRuEval development macro overlap F1: 0.7935 (PERSON 0.9057, ORGANIZATION 0.6814); seed spread across seeds 0-2 is 0.0430. Exported fp32 (542.0 MB) exceeds QR-07 size budget; exported int8 fails parity and development screen. Independent qualification NOT_EVALUATED.",
+      "reuse": "Research checkpoint for future Russian NER experiments (e.g., per-row embedding quantization, Russian-only routing alongside Kazakh spaCy, or negative LOCATION supervision). WikiNER requires CC BY-SA 4.0 and registered attributions for production distribution."
+    },
+    {
+      "id": "colab-ru-distilbert-seed1",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "rejected",
+      "training": "Colab T4, full prepared corpus with WikiNER and RusLawOD partial labels, trial 1 hyperparameters, seed 1, 2 epochs.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "Colab stage snapshot (PyTorch checkpoint-seed1 with embedded provenance)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/distilbert-colab-ru-seed1-a78aba99/seed1.tar.gz",
+          "sha256": "a78aba9946887d97bd752feba12626462b2d7660bb6354273a4a898e79802acd"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/seed1-train.json",
+        "docs/quality/ml/colab-ru-ner-20261126/seed1-stage.json",
+        "docs/quality/ml/colab-ru-ner-20261126/development-selection.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7631 (PERSON 0.8496, ORGANIZATION 0.6767). Confirmation seed only; independent qualification NOT_EVALUATED.",
+      "reuse": "Seed stability evidence."
+    },
+    {
+      "id": "colab-ru-distilbert-seed2",
+      "family": "distilbert/distilbert-base-multilingual-cased",
+      "parent": null,
+      "status": "rejected",
+      "training": "Colab T4, full prepared corpus with WikiNER and RusLawOD partial labels, trial 1 hyperparameters, seed 2, 2 epochs.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "Colab stage snapshot (PyTorch checkpoint-seed2 with embedded provenance)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/distilbert-colab-ru-seed2-a2c4e5ce/seed2.tar.gz",
+          "sha256": "a2c4e5ce960cb89bbbe098556f1fb1c6f5b7fb03822d408018827bfd186c776d"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/seed2-train.json",
+        "docs/quality/ml/colab-ru-ner-20261126/seed2-stage.json",
+        "docs/quality/ml/colab-ru-ner-20261126/development-selection.json"
+      ],
+      "result": "FactRuEval development macro overlap F1: 0.7505 (PERSON 0.8649, ORGANIZATION 0.6360). Confirmation seed only; independent qualification NOT_EVALUATED.",
+      "reuse": "Seed stability evidence."
+    },
+    {
+      "id": "colab-ru-distilbert-int8",
+      "family": "distilbert/distilbert-base-multilingual-cased (ONNX dynamic QInt8)",
+      "parent": "colab-ru-distilbert-seed0",
+      "status": "rejected",
+      "training": "Dynamic QInt8 ONNX export of colab-ru-distilbert-seed0; integrated with --ner-scope cyrillic.",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "kaznerd-train/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "kaznerd-valid/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "Colab export snapshot (ONNX fp32 and int8 artifacts with embedded provenance)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/distilbert-colab-ru-export-214f33db/export.tar.gz",
+          "sha256": "214f33dbfce282a1f54ed4563ce8623d86752b3d3ef4a81a96e3c75108da59de",
+          "digest": "d11efa72c2867cac78e51b0418f260f00b271280275d079cdf3a5fa93517369c"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-export.json",
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-development.json",
+        "docs/quality/ml/colab-ru-ner-20261126/errors-distilbert.json",
+        "docs/quality/ml/colab-ru-ner-20261126/development-selection.json",
+        "docs/quality/ml/colab-ru-ner-20261126/export-stage.json",
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-int8-provenance.json",
+        "docs/quality/ml/colab-ru-ner-20261126/distilbert-fp32-provenance.json"
+      ],
+      "result": "Deployable lineage (138.1 MB, 4,399 chars/s on 1 CPU thread). Rejected by development screen: runtime parity 90.95% (<99%), FactRuEval precision loss vs rules (PERSON 83.33%, ORGANIZATION 61.96% vs 100%), and KazNERD F1/protection regressions vs shipped spaCy. Independent qualification NOT_EVALUATED.",
+      "reuse": "Diagnostic evidence for quantization parity loss and partial-label LOCATION confusion. Production retains shipped spaCy models."
     }
   ],
   "base_models": [

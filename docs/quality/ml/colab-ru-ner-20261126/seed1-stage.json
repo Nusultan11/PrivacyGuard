@@ -1,0 +1,75 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "seed1",
+    "commands": [
+      [
+        "train_transformer.py",
+        "train",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/seed1",
+        "--model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--revision",
+        "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+        "--include-partial",
+        "--params",
+        "{\"learning_rate\": 3.093541415157944e-05, \"batch_size\": 16, \"epochs\": 2, \"warmup\": 0.02935117816342261, \"weight_decay\": 0.009233859476879781, \"dropout\": 0.037252042275534185, \"o_weight\": 0.5418925089301334, \"objective_dataset\": \"factrueval-2016\"}",
+        "--seeds",
+        "1"
+      ]
+    ],
+    "corpora": {
+      "full": "ea48ce52076f7b7d0005ca2129c9edda4be0047fa8061fae76b505f5da3a0615",
+      "fact": "004af1cfd885ff5bbb9a783d7870890e510d58bb0e7fd3fda6a724a0bceb74a3",
+      "wiki": "f74218ef3bf08d26d520ed33e144aea52a1824dbc8feddf9f63665e6df7b3a4b",
+      "law": "dc621af87eb791537501497586fc379eec619657d0099b29ab84fea3085f8fc3"
+    }
+  },
+  "attempt": 1795770292732000513,
+  "status": "complete",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "train_transformer.py",
+        "train",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/seed1",
+        "--model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--revision",
+        "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+        "--include-partial",
+        "--params",
+        "{\"learning_rate\": 3.093541415157944e-05, \"batch_size\": 16, \"epochs\": 2, \"warmup\": 0.02935117816342261, \"weight_decay\": 0.009233859476879781, \"dropout\": 0.037252042275534185, \"o_weight\": 0.5418925089301334, \"objective_dataset\": \"factrueval-2016\"}",
+        "--seeds",
+        "1"
+      ],
+      "status": "complete",
+      "seconds": 1627.665,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "seed1/checkpoint-seed1/config.json": "17ff127ac05648d876030549f4841bf24431ddf4ff22725f6a5def3fa6b7d33f",
+    "seed1/checkpoint-seed1/model.safetensors": "6b0695649a975ace0c7f5724f25e278b8a03f5ab8d8fe55c6efe90f083c99497",
+    "seed1/checkpoint-seed1/provenance.json": "b0e010eee80b0bc22f60707e2869c593dccde851899faa318123b084149dd785",
+    "seed1/checkpoint-seed1/tokenizer.json": "911606773b5cff2e1e6b272091413c5475838872145c770035d4e01053d9f0a1",
+    "seed1/checkpoint-seed1/tokenizer_config.json": "9cd988573a9588a6085cd353eeefa09b803dba75b03f58d0c1d302aad3078193",
+    "seed1/train.json": "dcc098ef05d8715bc9a7086b38cef9a1850a52c11f5c3e3ae24133452d1e2ea3"
+  },
+  "seconds": 1631.313,
+  "peak_child_rss_kib": 3597132
+}

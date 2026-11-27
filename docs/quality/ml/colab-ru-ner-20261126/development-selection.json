@@ -1,0 +1,54 @@
+{
+  "purpose": "development selection",
+  "independent_qualification": "NOT_EVALUATED",
+  "transformer_seed_objectives": [
+    0.7935,
+    0.7631,
+    0.7505
+  ],
+  "transformer_seed_spread": 0.04300000000000004,
+  "selected_for_qualification": null,
+  "shipped_development_excluded": [
+    "btc-twitter",
+    "factrueval-2016"
+  ],
+  "candidates": {
+    "spacy": {
+      "artifact": "spacy/package",
+      "parity": 1.0,
+      "failures": [
+        "btc-twitter/PERSON/precision",
+        "factrueval-2016/PERSON/precision",
+        "factrueval-2016/ORGANIZATION/precision",
+        "kaznerd-valid/PERSON/precision",
+        "tab-echr-dev/ORGANIZATION/precision",
+        "uner-en-ewt-dev/PERSON/precision",
+        "uner-en-ewt-dev/ORGANIZATION/precision",
+        "wnut17-dev/PERSON/precision",
+        "wnut17-dev/ORGANIZATION/precision",
+        "kaznerd-valid/PERSON/overlap-f1",
+        "kaznerd-valid/PERSON/protected",
+        "kaznerd-valid/ORGANIZATION/overlap-f1",
+        "kaznerd-valid/ORGANIZATION/protected"
+      ],
+      "ru_macro_protected_fully": 0.68745,
+      "artifact_bytes": 9641565
+    },
+    "export": {
+      "artifact": "export/int8",
+      "parity": 0.9095,
+      "failures": [
+        "runtime-parity",
+        "factrueval-2016/PERSON/precision",
+        "factrueval-2016/ORGANIZATION/precision",
+        "kaznerd-valid/PERSON/precision",
+        "kaznerd-valid/PERSON/overlap-f1",
+        "kaznerd-valid/PERSON/protected",
+        "kaznerd-valid/ORGANIZATION/overlap-f1",
+        "kaznerd-valid/ORGANIZATION/protected"
+      ],
+      "ru_macro_protected_fully": 0.6667,
+      "artifact_bytes": 138081041
+    }
+  }
+}

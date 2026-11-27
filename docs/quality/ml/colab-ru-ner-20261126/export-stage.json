@@ -1,0 +1,178 @@
+{
+  "identity": {
+    "source": {
+      "commit": "f4d3530db284862ccedee4d866340c20ec6dcb59",
+      "src_modified": false,
+      "source_tree_sha256": "f70098dae71e3a33bea10f766bd67a790ba5990040d086cb746501185ba96bd7"
+    },
+    "stage": "export",
+    "commands": [
+      [
+        "train_transformer.py",
+        "export",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/export",
+        "--checkpoint",
+        "/content/privacyguard-run/seed0/checkpoint-seed0",
+        "--base-model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--quantization",
+        "fp32",
+        "int8"
+      ],
+      [
+        "provenance.py",
+        "show",
+        "/content/privacyguard-run/export/int8"
+      ],
+      [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--output",
+        "/content/privacyguard-run/export/development.json",
+        "--ner",
+        "/content/privacyguard-run/export/int8",
+        "--ner-scope",
+        "cyrillic",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}"
+      ],
+      [
+        "error_analysis.py",
+        "--corpus",
+        "/content/privacyguard-run/corpora/full",
+        "--ner",
+        "/content/privacyguard-run/export/int8",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}",
+        "--ner-scope",
+        "cyrillic",
+        "--include-partial",
+        "--output",
+        "/content/privacyguard-run/export/errors.json"
+      ]
+    ],
+    "corpora": {
+      "full": "ea48ce52076f7b7d0005ca2129c9edda4be0047fa8061fae76b505f5da3a0615",
+      "fact": "004af1cfd885ff5bbb9a783d7870890e510d58bb0e7fd3fda6a724a0bceb74a3",
+      "wiki": "f74218ef3bf08d26d520ed33e144aea52a1824dbc8feddf9f63665e6df7b3a4b",
+      "law": "dc621af87eb791537501497586fc379eec619657d0099b29ab84fea3085f8fc3"
+    }
+  },
+  "attempt": 1795773692942549814,
+  "status": "complete",
+  "gpu": "",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "steps": [
+    {
+      "command": [
+        "train_transformer.py",
+        "export",
+        "--data",
+        "/content/privacyguard-run/corpora/full",
+        "--out",
+        "/content/privacyguard-run/export",
+        "--checkpoint",
+        "/content/privacyguard-run/seed0/checkpoint-seed0",
+        "--base-model",
+        "distilbert/distilbert-base-multilingual-cased",
+        "--quantization",
+        "fp32",
+        "int8"
+      ],
+      "status": "complete",
+      "seconds": 1564.877,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "provenance.py",
+        "show",
+        "/content/privacyguard-run/export/int8"
+      ],
+      "status": "complete",
+      "seconds": 12.716,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "real_data.py",
+        "--cache",
+        "/content/privacyguard-run/cache",
+        "--split",
+        "development",
+        "--language-mode",
+        "mixed",
+        "--only",
+        "factrueval-2016",
+        "kaznerd-valid",
+        "tab-echr-dev",
+        "uner-en-ewt-dev",
+        "btc-twitter",
+        "wnut17-dev",
+        "--output",
+        "/content/privacyguard-run/export/development.json",
+        "--ner",
+        "/content/privacyguard-run/export/int8",
+        "--ner-scope",
+        "cyrillic",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}"
+      ],
+      "status": "complete",
+      "seconds": 538.619,
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "error_analysis.py",
+        "--corpus",
+        "/content/privacyguard-run/corpora/full",
+        "--ner",
+        "/content/privacyguard-run/export/int8",
+        "--ner-labels",
+        "{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}",
+        "--ner-scope",
+        "cyrillic",
+        "--include-partial",
+        "--output",
+        "/content/privacyguard-run/export/errors.json"
+      ],
+      "status": "complete",
+      "seconds": 502.331,
+      "exit_code": 0
+    }
+  ],
+  "files": {
+    "export/development-selection.json": "b5e3c196ebd0d7dade75b21d3fe909832828964c65faa0ca601caa41dabd1670",
+    "export/development.json": "b2e4123038cb820b98257266d3f739b2f0dfc41d3aeb117e4d0aad474c29641e",
+    "export/errors.json": "d864ca5a73e51a1a41a1e731b43ad212569abafdafa5b6c1e942bd50986b8f1a",
+    "export/export.json": "e3f8397bade06cb32d3d49ff3e142cd92c298aedc5609216068e040674c00111",
+    "export/fp32/labels.json": "146a71bb1ecb21b99f7ac18e512d6debe4e8b839369a894facde062485ef9cb5",
+    "export/fp32/model.onnx": "efa06ac299e8ad34d9540090b6660e1249c6ecdd1010dfb64f65d70e70f69216",
+    "export/fp32/provenance.json": "233601d2be08b8ea483c2d955873af638aafd2bd33b91e11df688efaf2262286",
+    "export/fp32/tokenizer.json": "911606773b5cff2e1e6b272091413c5475838872145c770035d4e01053d9f0a1",
+    "export/int8/labels.json": "146a71bb1ecb21b99f7ac18e512d6debe4e8b839369a894facde062485ef9cb5",
+    "export/int8/model.onnx": "7c8ffe06248c5b5ed24014cd1319dbcb822e59ac022ba4264b86f1d6dff88a95",
+    "export/int8/provenance.json": "c258fda9363f727882cb373dcd135f5f8bfed4a0ca94a680f7f272632de5c2ae",
+    "export/int8/tokenizer.json": "911606773b5cff2e1e6b272091413c5475838872145c770035d4e01053d9f0a1"
+  },
+  "seconds": 2621.132,
+  "peak_child_rss_kib": 5218856
+}
