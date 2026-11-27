@@ -1410,6 +1410,26 @@
       "obligations": [
         "attribution:DistilBERT base multilingual cased, Hugging Face, Apache-2.0"
       ]
+    },
+    {
+      "id": "cointegrated/rubert-tiny2",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/cointegrated/rubert-tiny2",
+      "deployable": true,
+      "obligations": [
+        "attribution:rubert-tiny2, David Dale (cointegrated), MIT licence"
+      ],
+      "note": "Compact 29.4M-parameter BERT encoder (3 layers, hidden 312, 83,828 WordPiece vocab) trained on Russian and English; MIT licence."
+    },
+    {
+      "id": "sergeyzh/rubert-tiny-turbo",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/sergeyzh/rubert-tiny-turbo",
+      "deployable": true,
+      "obligations": [
+        "attribution:rubert-tiny-turbo, Sergey Zhuravlev (sergeyzh), MIT licence"
+      ],
+      "note": "Modernized 29.4M-parameter Russian and English BERT encoder (3 layers, hidden 312); MIT licence."
     }
   ]
 }

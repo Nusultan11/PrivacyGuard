@@ -768,3 +768,56 @@ def test_paired_document_cohort_commitment_covers_original_positions():
                for excluded in ("fixture-1", "fixture-2")]
     assert reports[0]["per_sample"] == reports[1]["per_sample"]
     assert reports[0]["scored_positions_sha256"] != reports[1]["scored_positions_sha256"]
+
+
+def test_partial_data_preserves_location_and_repeats_complete_ru(tmp_path):
+    (tmp_path / "training.jsonl").write_text(
+        json.dumps({"dataset": "factrueval-2016", "language": "ru", "text": "Иван в Москве",
+                    "annotation": {"coverage": "complete"}, "spans": [[0, 4, "PERSON"], [7, 13, "LOCATION"]]}) + "\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "development.jsonl").write_text("", encoding="utf-8")
+    (tmp_path / "auxiliary.jsonl").write_text(
+        json.dumps({"dataset": "wikiner-ru-wp3", "language": "ru", "text": "Москва столица",
+                    "annotation": {"coverage": "partial"}, "spans": [[0, 6, "LOCATION"]]}) + "\n",
+        encoding="utf-8",
+    )
+    rows, _ = train_transformer._data(tmp_path, include_partial=True, complete_ru_repeat=3)
+    assert len(rows) == 4
+    assert rows[-1]["spans"] == [[0, 6, "LOCATION"]]
+
+
+def test_wordpiece_vocabulary_pruning_keeps_latin_and_cyrillic():
+    tok = {
+        "model": {
+            "type": "WordPiece",
+            "unk_token": "[UNK]",
+            "continuing_subword_prefix": "##",
+            "vocab": {"[PAD]": 0, "[UNK]": 1, "[CLS]": 2, "[SEP]": 3, "Москва": 4, "##ов": 5, "London": 6, "東京": 7},
+        },
+        "added_tokens": [{"id": 0, "content": "[PAD]"}, {"id": 1, "content": "[UNK]"},
+                         {"id": 2, "content": "[CLS]"}, {"id": 3, "content": "[SEP]"}],
+        "post_processor": {"special_tokens": {"[CLS]": {"ids": [2]}, "[SEP]": {"ids": [3]}}},
+    }
+    pruned, keep = train_transformer.prune_vocabulary(tok)
+    assert keep == [0, 1, 2, 3, 4, 5, 6]
+    assert "東京" not in pruned["model"]["vocab"]
+    assert pruned["model"]["vocab"]["Москва"] == 4
+    assert pruned["model"]["vocab"]["##ов"] == 5
+
+
+def test_onnx_scopes_and_per_category_thresholds():
+    model = _stub_candidate(lambda texts: [[(0, 4, "PERSON", 0.8), (5, 9, "ORGANIZATION", 0.7)] for _ in texts])
+    model._labels = {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}
+    model._threshold = {"PERSON": 0.75, "ORGANIZATION": 0.85}
+    found = _mentions(model.artifacts("Иван тест"))
+    assert found == [("PERSON", 0, 4, 0.8)]
+    for scope, expected in (
+        ("cyrillic_non_kazakh", {"Привет": True, "Сәлем": False, "Hello": False}),
+        ("latin", {"Hello": True, "Привет": False, "Hello Привет": False}),
+        ("non_kazakh", {"Привет": True, "Hello": True, "Сәлем": False}),
+    ):
+        model.scope = scope
+        for text, want in expected.items():
+            assert model.applies_to(text) is want
+

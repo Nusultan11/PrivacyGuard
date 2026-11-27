@@ -274,6 +274,39 @@
       }
     },
     {
+      "id": "uner-en-ewt-train",
+      "name": "Universal NER, English Web Treebank, training split",
+      "language": "en",
+      "real": true,
+      "provenance": "Web text (emails, reviews, forums, blogs) from UD English-EWT, gold NER annotation by Universal NER (Mayhew et al., 2024). Same release as uner-en-ewt-dev and uner-en-ewt-test.",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/UniversalNER/UNER_English-EWT/blob/8ed072de2fd24022cc62458997fe96a8fe191ea4/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalNER/UNER_English-EWT/8ed072de2fd24022cc62458997fe96a8fe191ea4/en_ewt-ud-train.iob2",
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+      "format": "uner",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "rights_review": "Reviewed 2026-11-27. Both UD English-EWT text and Universal NER annotations are released under CC BY-SA 4.0. Consistent with the WikiNER decision (QR-01), a production model with uner-en-ewt-train in its lineage ships its weights under CC BY-SA 4.0 with the registered attribution and contains no training text.",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
       "id": "btc-twitter",
       "name": "Broad Twitter Corpus, sections A, B, E, F, G, H (CoNLL)",
       "language": "en",

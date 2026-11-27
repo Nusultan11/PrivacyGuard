@@ -952,11 +952,15 @@ def main() -> int:
                         help="JSON mapping of candidate model labels to PERSON / ORGANIZATION")
     parser.add_argument("--language-mode", choices=("dataset", "mixed"), default="dataset",
                         help="dataset: the set's language; mixed: all languages, as the application runs")
-    parser.add_argument("--ner-scope", choices=("kazakh", "cyrillic", "all"), default=None,
+    parser.add_argument("--ner-scope",
+                        choices=("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "all"),
+                        default=None,
                         help="candidate model scope (default: the shipped MODEL_SCOPE)")
     parser.add_argument("--ner-require-upper", action="store_true", help="candidate: drop entities without capitals")
-    parser.add_argument("--ner-threshold", type=float, default=None,
-                        help="transformer candidate: minimum entity confidence (fixed on development data)")
+    parser.add_argument("--ner-threshold", default=None,
+                        help="transformer candidate: minimum entity confidence float or JSON dict per category")
+    parser.add_argument("--ner-beside-packaged", action="store_true",
+                        help="compose a non-Kazakh candidate alongside the shipped Kazakh spaCy models")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
@@ -982,15 +986,36 @@ def main() -> int:
         digest = model_digest(path)
         scope = args.ner_scope or MODEL_SCOPE
         labels = json.loads(args.ner_labels)
+        threshold = None
+        if args.ner_threshold is not None:
+            raw_t = args.ner_threshold.strip()
+            threshold = json.loads(raw_t) if raw_t.startswith("{") else float(raw_t)
         if (path / "model.onnx").is_file():  # transformer candidate (evaluation/train_transformer.py)
-            from onnx_ner import OnnxNerModel
+            from onnx_ner import OnnxNerModel, RoutedNerModel
 
-            model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=args.ner_threshold)
+            model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=threshold)
         else:
+            from onnx_ner import RoutedNerModel
+
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
-        detector = Detector(ner_model=model)
+        if args.ner_beside_packaged:
+            from privacyguard.detection_ner import packaged_model
+
+            packaged = packaged_model()
+            by_cat: dict[str, list[NerModel]] = {}
+            for m in (*packaged, model):
+                for cat in m.entities:
+                    by_cat.setdefault(cat, []).append(m)
+            composed = tuple(
+                RoutedNerModel(cat, tuple(ms)) if len(ms) > 1 else ms[0]
+                for cat, ms in sorted(by_cat.items())
+            )
+            detector = Detector(ner_model=composed)
+        else:
+            detector = Detector(ner_model=model)
         ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
-               "require_upper": args.ner_require_upper, "threshold": args.ner_threshold}
+               "require_upper": args.ner_require_upper, "threshold": threshold,
+               "beside_packaged": args.ner_beside_packaged}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
     origin = lineage(args.ner, Path(args.ner) if args.ner not in ("packaged", "none") else None)
     exposure = set(origin["exposure"])

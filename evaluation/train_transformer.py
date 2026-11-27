@@ -30,6 +30,8 @@ import provenance
 from onnx_ner import LABELS, MAX_TOKENS, STRIDE, decode_window, merge_spans
 
 TARGETS = ("PERSON", "ORGANIZATION")
+SUPERVISED_LABELS = ("PERSON", "ORGANIZATION", "LOCATION")
+THRESHOLD_SWEEP = (0.0, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98)
 # Dynamic quantization variants (onnxruntime.quantization.quantize_dynamic keyword arguments).
 QUANTIZATION = {
     "int8": {"weight_type": "QInt8"},
@@ -80,6 +82,7 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
             if all(tag == -100 for tag in tags):
                 continue
             features.append({"input_ids": ids, "labels": tags, "row": number,
+                             "partial": row.get("annotation", {}).get("coverage") == "partial",
                              "offsets": [(a, b) if not sp else (0, 0) for (a, b), sp in zip(offsets, special)]})
     return features
 
@@ -205,7 +208,10 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     schedule = get_linear_schedule_with_warmup(optimizer, int(params["warmup"] * steps), steps)
     weights = torch.ones(len(LABELS), device=device)
     weights[0] = params["o_weight"]
-    loss_function = torch.nn.CrossEntropyLoss(weight=weights, ignore_index=-100)
+    partial_weight = float(params.get("partial_weight", 1.0))
+    loss_function = torch.nn.CrossEntropyLoss(
+        weight=weights, ignore_index=-100, reduction="none" if partial_weight != 1.0 else "mean"
+    )
     scaler = torch.amp.GradScaler(enabled=device == "cuda")
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
@@ -218,7 +224,17 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             ids, mask, tags = _tensors(batch, tokenizer.pad_token_id, device)
             with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
                 logits = model(input_ids=ids, attention_mask=mask).logits
-            loss = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1))
+            if partial_weight != 1.0:
+                per_token = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1)).view_as(tags)
+                row_scale = torch.tensor(
+                    [partial_weight if f.get("partial") else 1.0 for f in batch],
+                    device=device, dtype=torch.float32,
+                ).unsqueeze(1)
+                valid = (tags != -100).float()
+                denom = (valid * row_scale).sum().clamp_min(1.0)
+                loss = (per_token * valid * row_scale).sum() / denom
+            else:
+                loss = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1))
             optimizer.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
@@ -270,13 +286,17 @@ def _dropout(model_id: str, value: float, revision=None) -> dict:
     return {key: value for key in keys}
 
 
-def _data(directory: Path, include_partial=False):
+def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1):
     training = read(directory / "training.jsonl")
+    if complete_ru_repeat > 1:
+        ru_complete = [row for row in training if row.get("language") == "ru"]
+        for _ in range(complete_ru_repeat - 1):
+            training.extend(ru_complete)
     if include_partial:
-        training.extend({**row, "spans": [span for span in row["spans"] if span[2] in TARGETS]}
+        training.extend({**row, "spans": [span for span in row["spans"] if span[2] in SUPERVISED_LABELS]}
                         for row in read(directory / "auxiliary.jsonl")
                         if row["annotation"]["coverage"] == "partial"
-                        and any(span[2] in TARGETS for span in row["spans"]))
+                        and any(span[2] in SUPERVISED_LABELS for span in row["spans"]))
     return training, read(directory / "development.jsonl")
 
 
@@ -287,13 +307,16 @@ def _write(path: Path, value) -> None:
 
 def screen(args) -> None:
     """Each candidate encoder with the same default fine-tuning (controlled comparison)."""
-    train_rows, dev_rows = _data(args.data, args.include_partial)
-    params = {**DEFAULTS, "epochs": args.epochs}
+    repeat = getattr(args, "complete_ru_repeat", 1)
+    pweight = getattr(args, "partial_weight", 1.0)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat)
+    params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight}
     results = {}
     for model_id in args.models:
         print(f"screening {model_id}", flush=True)
         results[model_id] = fit(model_id, train_rows, dev_rows, params, 0, revision=args.revision)
         _write(args.out / "screen.json", {"parameters": params, "include_partial": args.include_partial,
+                                          "complete_ru_repeat": repeat,
                                           "results": results})
 
 
@@ -301,7 +324,9 @@ def tune(args) -> None:
     """Optuna TPE search on development data with median pruning per epoch."""
     import optuna
 
-    train_rows, dev_rows = _data(args.data, args.include_partial)
+    repeat = getattr(args, "complete_ru_repeat", 1)
+    pweight = getattr(args, "partial_weight", 1.0)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat)
     log = open(args.out / "tune.log", "a", encoding="utf-8")
 
     def run(trial):
@@ -313,6 +338,7 @@ def tune(args) -> None:
             "weight_decay": trial.suggest_float("weight_decay", 0.0, 0.1),
             "dropout": trial.suggest_float("dropout", 0.0, 0.2),
             "o_weight": trial.suggest_float("o_weight", 0.3, 1.0),
+            "partial_weight": pweight,
         }
         if args.objective_dataset:
             params["objective_dataset"] = args.objective_dataset
@@ -367,8 +393,8 @@ def tune(args) -> None:
 
 def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
-    train_rows, dev_rows = _data(args.data, args.include_partial)
-    params = {**DEFAULTS, **json.loads(args.params)}
+    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1))
+    params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **json.loads(args.params)}
     revision = getattr(args, "revision", None)
     runs = {}
     corpus, unverified = provenance.corpus_of(args.data)
@@ -400,19 +426,37 @@ def _script_allowed(piece: str) -> bool:
 
 
 def prune_vocabulary(tokenizer: dict) -> tuple[dict, list[int]]:
-    """A Unigram tokenizer limited to Latin and Cyrillic pieces, and the kept old ids in order.
+    """A Unigram or WordPiece tokenizer limited to Latin and Cyrillic pieces, and the kept old ids in order.
 
-    Kazakh, Russian and English words segment exactly as before (every piece they can use is
-    kept); characters of other scripts become `<unk>`. Special and added tokens keep their role."""
+    Kazakh, Russian and English words segment identically (every piece they can use is kept);
+    characters of other scripts become `<unk>` / `[UNK]`. Special and added tokens keep their role."""
     model = tokenizer["model"]
-    if model["type"] != "Unigram":
-        raise SystemExit("vocabulary pruning supports Unigram tokenizers only")
-    special = {item["id"] for item in tokenizer.get("added_tokens", [])} | {model["unk_id"]}
-    keep = [index for index, (piece, _) in enumerate(model["vocab"]) if index in special or _script_allowed(piece)]
-    new_id = {old: new for new, old in enumerate(keep)}
+    kind = model["type"]
+    if kind not in ("Unigram", "WordPiece"):
+        raise SystemExit(f"vocabulary pruning supports Unigram and WordPiece tokenizers only, got {kind}")
     pruned = json.loads(json.dumps(tokenizer))
-    pruned["model"]["vocab"] = [model["vocab"][index] for index in keep]
-    pruned["model"]["unk_id"] = new_id[model["unk_id"]]
+    if kind == "Unigram":
+        special = {item["id"] for item in tokenizer.get("added_tokens", [])} | {model["unk_id"]}
+        keep = [index for index, (piece, _) in enumerate(model["vocab"]) if index in special or _script_allowed(piece)]
+        new_id = {old: new for new, old in enumerate(keep)}
+        pruned["model"]["vocab"] = [model["vocab"][index] for index in keep]
+        pruned["model"]["unk_id"] = new_id[model["unk_id"]]
+    else:
+        vocab = model["vocab"]
+        unk_token = model.get("unk_token", "[UNK]")
+        special = {item["id"] for item in tokenizer.get("added_tokens", [])}
+        if unk_token in vocab:
+            special.add(vocab[unk_token])
+        prefix = model.get("continuing_subword_prefix", "##")
+        ordered = sorted(vocab.items(), key=lambda pair: pair[1])
+        kept = [
+            (piece, index)
+            for piece, index in ordered
+            if index in special or _script_allowed(piece[len(prefix):] if prefix and piece.startswith(prefix) else piece)
+        ]
+        keep = [index for _, index in kept]
+        new_id = {old: new for new, old in enumerate(keep)}
+        pruned["model"]["vocab"] = {piece: new_id[index] for piece, index in kept}
     for item in pruned.get("added_tokens", []):
         item["id"] = new_id[item["id"]]
 
@@ -532,9 +576,11 @@ def export(args) -> None:
             quantize_dynamic(str(work / "model.onnx"), str(target / "model.onnx"), **options)
         if name.endswith("-latin-cyrillic"):
             (target / "tokenizer.json").write_text(json.dumps(pruned, ensure_ascii=False), encoding="utf-8")
+            pad_id = keep.index(tokenizer.pad_token_id)
         else:
             tokenizer.backend_tokenizer.save(str(target / "tokenizer.json"))
-        (target / "labels.json").write_text(json.dumps({"labels": list(LABELS), "pad_token_id": tokenizer.pad_token_id,
+            pad_id = tokenizer.pad_token_id
+        (target / "labels.json").write_text(json.dumps({"labels": list(LABELS), "pad_token_id": pad_id,
                                                         "base_model": args.base_model}, indent=2) + "\n",
                                             encoding="utf-8")
         provenance.stamp(target, provenance.derive("export" if name == "fp32" else "quantize", source=origin,
@@ -548,6 +594,7 @@ def export(args) -> None:
         same = sum([(s, e, c) for s, e, c, _ in a] == [(s, e, c) for s, e, c, _ in b]
                    for a, b in zip(reference, shipped))
         full = score(dev_rows, shipped)
+        sweep = {f"{t:.2f}": score(dev_rows, shipped, threshold=t) for t in THRESHOLD_SWEEP}
         variants[name] = {
             "quantization": QUANTIZATION.get(name),
             "model_sha256": digest, "directory_bytes": sum(f.stat().st_size for f in target.iterdir()),
@@ -557,8 +604,10 @@ def export(args) -> None:
             "parity_share": round(same / len(dev_rows), 4),
             "cpu_one_thread_characters_per_second": round(characters / seconds),
             "development_metrics": full, "objective": round(objective(full), 4),
+            "threshold_sweep": sweep,
         }
-        print(name, json.dumps({k: v for k, v in variants[name].items() if k not in ("files", "development_metrics")}),
+        print(name, json.dumps({k: v for k, v in variants[name].items()
+                                if k not in ("files", "development_metrics", "threshold_sweep")}),
               flush=True)
     _write(args.out / "export.json", {"checkpoint": str(args.checkpoint.name), "base_model": args.base_model,
                                       "fp32_onnx_bytes": (work / "model.onnx").stat().st_size,
@@ -668,6 +717,10 @@ def main() -> int:
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--include-partial", action="store_true",
                         help="screen/tune/train: learn from positive auxiliary spans with all other tokens masked")
+    parser.add_argument("--partial-weight", type=float, default=1.0,
+                        help="loss weight multiplier for partial-coverage auxiliary rows (default 1.0)")
+    parser.add_argument("--complete-ru-repeat", type=int, default=1,
+                        help="repeat complete-label Russian training rows to balance partial-label batches")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)

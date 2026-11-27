@@ -20,7 +20,7 @@ from presidio_analyzer.nlp_engine import NlpArtifacts
 from privacyguard.detection_ner import KAZAKH_LETTERS, NerModel, NerModelError, model_digest
 
 LABELS = ("O", "B-PERSON", "I-PERSON", "B-ORGANIZATION", "I-ORGANIZATION", "B-LOCATION", "I-LOCATION")
-CANDIDATE_SCOPES = ("kazakh", "cyrillic", "all")
+CANDIDATE_SCOPES = ("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "all")
 MAX_TOKENS = 256  # window length including special tokens (data audit: 99 % of lines fit)
 STRIDE = 32       # tokens shared by consecutive windows of a long line
 BATCH = 32
@@ -131,10 +131,22 @@ class OnnxNerModel(NerModel):
     require_upper = False
 
     def __init__(self, directory: Path, sha256: str, *, labels: dict[str, str], scope: str = "all",
-                 threshold: float | None = None, threads: int = THREADS) -> None:
+                 threshold: float | dict[str, float] | None = None, threads: int = THREADS) -> None:
         directory = Path(directory)
         if (scope not in CANDIDATE_SCOPES or not labels or not set(labels) <= {"PERSON", "ORGANIZATION", "LOCATION"}
                 or type(threads) is not int or not 1 <= threads <= 16):
+            raise NerModelError("NER_MODEL_INVALID")
+        if isinstance(threshold, dict):
+            if not set(threshold) <= set(labels) or not all(
+                isinstance(v, (int, float)) and 0.0 <= float(v) <= 1.0 for v in threshold.values()
+            ):
+                raise NerModelError("NER_MODEL_INVALID")
+            thresholds = {k: float(threshold.get(k, 0.0)) for k in labels}
+        elif threshold is None:
+            thresholds = {k: 0.0 for k in labels}
+        elif isinstance(threshold, (int, float)) and 0.0 <= float(threshold) <= 1.0:
+            thresholds = {k: float(threshold) for k in labels}
+        else:
             raise NerModelError("NER_MODEL_INVALID")
         try:
             actual = model_digest(directory)
@@ -168,7 +180,8 @@ class OnnxNerModel(NerModel):
         if not valid:
             raise NerModelError("NER_MODEL_INVALID")
         self.sha256, self.scope, self.entities = actual, scope, frozenset(labels.values())
-        self._labels, self._threshold = dict(labels), threshold if threshold is not None else 0.0
+        self._labels, self._thresholds = dict(labels), thresholds
+        self._threshold = thresholds
         self._kazakh, self._numpy, self._artifacts = KAZAKH_LETTERS, numpy, NlpArtifacts
         self._tokenizer, self._session, self._inputs, self._pad = tokenizer, session, inputs, pad
         self._lock = threading.Lock()
@@ -178,12 +191,19 @@ class OnnxNerModel(NerModel):
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="privacyguard-ner")
 
     def applies_to(self, text: str) -> bool:
-        """kazakh: a Kazakh-specific letter; cyrillic: any Cyrillic letter (Kazakh and Russian
-        text); all: any letter."""
+        """Deterministic script scope for routing."""
         if self.scope == "kazakh":
             return not self._kazakh.isdisjoint(text)
         if self.scope == "cyrillic":
-            return any(0x400 <= ord(char) <= 0x4FF for char in text)  # Unicode Cyrillic block
+            return any(0x400 <= ord(char) <= 0x4FF for char in text)
+        if self.scope == "cyrillic_non_kazakh":
+            return self._kazakh.isdisjoint(text) and any(0x400 <= ord(char) <= 0x4FF for char in text)
+        if self.scope == "latin":
+            return not any(0x400 <= ord(char) <= 0x4FF for char in text) and any(
+                "A" <= char <= "Z" or "a" <= char <= "z" for char in text
+            )
+        if self.scope == "non_kazakh":
+            return self._kazakh.isdisjoint(text) and any(char.isalpha() for char in text)
         return any(char.isalpha() for char in text)
 
     def predict(self, texts: list[str]) -> list[list[tuple[int, int, str, float]]]:
@@ -224,8 +244,12 @@ class OnnxNerModel(NerModel):
         return [merge_spans(spans) for spans in found]
 
     def _make(self, mentions) -> object:
-        kept = [(s, e, self._labels[c], score) for s, e, c, score in mentions
-                if c in self._labels and score >= self._threshold]
+        kept = [
+            (s, e, self._labels[c], score)
+            for s, e, c, score in mentions
+            if c in self._labels
+            and score >= (self._threshold.get(c, 0.0) if isinstance(self._threshold, dict) else self._threshold)
+        ]
         return self._artifacts(entities=[_Entity(label, s, e) for s, e, label, _ in kept], tokens=None,
                                tokens_indices=[], lemmas=[], nlp_engine=None, language="xx",
                                scores=[score for *_, score in kept])
@@ -261,3 +285,35 @@ class OnnxNerModel(NerModel):
             except Exception:
                 pass
         return self._make(self.predict([text])[0])
+
+
+class RoutedNerModel(NerModel):
+    """Compose disjoint-scope models for one category (e.g. Kazakh spaCy + non-Kazakh ONNX)."""
+
+    require_upper = False
+
+    def __init__(self, category: str, models: tuple[NerModel, ...]) -> None:
+        if not models or not all(isinstance(m, NerModel) and category in m.entities for m in models):
+            raise NerModelError("NER_MODEL_INVALID")
+        self._models = models
+        self.entities = frozenset({category})
+        self.scope = "+".join(m.scope for m in models)
+        self.sha256 = "+".join(m.sha256 for m in models)
+
+    def applies_to(self, text: str) -> bool:
+        return any(m.applies_to(text) for m in self._models)
+
+    def prefetch(self, texts) -> None:
+        items = list(dict.fromkeys(texts))
+        for model in self._models:
+            model.prefetch(items)
+
+    def release(self) -> None:
+        for model in self._models:
+            model.release()
+
+    def artifacts(self, text: str):
+        for model in self._models:
+            if model.applies_to(text):
+                return model.artifacts(text)
+        return NlpArtifacts(entities=[], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
