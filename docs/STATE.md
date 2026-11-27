@@ -120,7 +120,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261127-colab-evidence` |
-| Commit | `9623b359e81d9c7ec0d8a9d92840484b07257f9f` |
+| Identifier | `cycle-20261127-colab-recovery` |
+| Commit | `aefc893962110219787bfefbf43969c86e05a8fe` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `5c908e179fda24eb9f20c686281532fc6d92293d`. `restore-source` extracted the archive with SHA-256 `b0086d3f3cea421a54a602b0bba49aa56309381cee9e02941c8409ef4e5eaf66`. |
+| Restoration check | `backup-source` verified Git tree `3d144051b72962593639d85a7ce33ca85637ba6d`. `restore-source` extracted the archive with SHA-256 `e10e52a60272ad6c7c61375f1c9faa67b6a56618a82a8a0ce525eec79bbf77f9`. |
