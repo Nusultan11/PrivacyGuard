@@ -70,7 +70,9 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
             return_offsets_mapping=True, truncation=True, max_length=MAX_TOKENS,
             stride=STRIDE, return_overflowing_tokens=True, return_special_tokens_mask=True,
         )
-        mapping = encoded["overflow_to_sample_mapping"]
+        mapping = encoded.get("overflow_to_sample_mapping")
+        if mapping is None:
+            mapping = list(range(len(encoded["input_ids"])))
         for sample_idx, ids, offsets, special in zip(
             mapping, encoded["input_ids"], encoded["offset_mapping"], encoded["special_tokens_mask"]
         ):
