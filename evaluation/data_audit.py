@@ -39,6 +39,11 @@ WINDOW_WORDS = 160
 def _script(char: str) -> str | None:
     if not char.isalpha():
         return None
+    code = ord(char)
+    if 0x0400 <= code <= 0x052F:
+        return "cyrillic"
+    if (0x0041 <= code <= 0x007A) or (0x00C0 <= code <= 0x024F):
+        return "latin"
     name = unicodedata.name(char, "")
     if name.startswith("CYRILLIC"):
         return "cyrillic"
@@ -204,11 +209,21 @@ def partial_label_audit(samples) -> dict:
     shows that unlabeled tokens are unknown rather than negative (QR-02), so they stay masked."""
     counts = Counter()
     for text, spans in samples:
-        if spans is None:
+        if spans is None or not spans:
             continue
+        ordered = sorted(spans)
+        idx, total = 0, len(ordered)
         for line_start, line in _lines_with_offsets(text):
-            inside = [(s - line_start, e - line_start) for s, e, _ in spans
-                      if line_start <= s and e <= line_start + len(line)]
+            line_end = line_start + len(line)
+            while idx < total and ordered[idx][1] <= line_start:
+                idx += 1
+            inside = []
+            j = idx
+            while j < total and ordered[j][0] < line_end:
+                s, e, _ = ordered[j]
+                if line_start <= s and e <= line_end:
+                    inside.append((s - line_start, e - line_start))
+                j += 1
             if not inside:
                 continue
             counts["labeled_lines"] += 1

@@ -39,11 +39,21 @@ MODEL_FILES = ("config.cfg", "meta.json", "tokenizer", "vocab", "tok2vec", "ner"
 
 def _chunks(text: str, spans: list[tuple[int, int, str]]):
     """Split long documents at line breaks; mentions crossing a break are dropped."""
+    ordered = sorted(spans)
+    idx, total = 0, len(ordered)
     start = 0
     for line in text.split("\n"):
         end = start + len(line)
+        while idx < total and ordered[idx][1] <= start:
+            idx += 1
         if line.strip():
-            inner = [(s - start, e - start, label) for s, e, label in spans if start <= s and e <= end]
+            inner = []
+            j = idx
+            while j < total and ordered[j][0] < end:
+                s, e, label = ordered[j]
+                if start <= s and e <= end:
+                    inner.append((s - start, e - start, label))
+                j += 1
             yield line, inner
         start = end + 1
 
@@ -201,6 +211,9 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 row = {"dataset": item["id"], "language": item["language"], "text": chunk,
                        "annotation": item["annotation"]}
                 counts[f"{part}_samples"] += 1
+                if part == "auxiliary" and not inner:
+                    handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
+                    continue
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
