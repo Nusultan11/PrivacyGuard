@@ -132,7 +132,7 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `cycle-20261127-rubert-tiny2` |
-| Commit | `93240216de41f14e7464ffce621da98341b50069` |
+| Identifier | `release-1.5.0-20261129` |
+| Commit | `1750e320b1c012dd60716557f6a8b3a5b3fae5a8` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `53d0b68f325d55c30e362b6bf543de9ccf08c06d`. `restore-source` extracted the archive with SHA-256 `e32a61c90ae9a149f7ee2ed88c3c604b475cb2ff113a54b3dcc6029ce0834195`. |
+| Restoration check | `backup-source` verified Git tree `fb22234e3689fc50e7d214fa8959238895c4c66f`. `restore-source` extracted the archive (`115,414,758` bytes) with SHA-256 `42e4a53deb77d7d7173983bbf5ab85cd977b0d2de8122446fb761b6d20c4ee29`. |
