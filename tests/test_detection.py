@@ -502,12 +502,18 @@ def test_standalone_geographical_names_are_not_postal_addresses(detector, text):
     ("en", "Executive annual salary of $120,000.", "COMMERCIAL_AMOUNT", "$120,000"),
     ("en", "Aggregate liability cap of $2.5 million.", "COMMERCIAL_AMOUNT", "$2.5 million"),
     ("en", "Reported EBITDA of EUR 4.2M.", "COMMERCIAL_AMOUNT", "EUR 4.2M"),
+    ("en", "Total liability shall not exceed $1,000,000 under this contract.", "COMMERCIAL_AMOUNT", "$1,000,000"),
+    ("en", "Minimum annual commitment of USD 250,000.", "COMMERCIAL_AMOUNT", "USD 250,000"),
     ("ru", "Установлена неустойка в размере 0.1% за каждый день просрочки.",
      "COMMERCIAL_TERMS", "неустойка в размере 0.1% за каждый день"),
     ("kk", "Келісімде айыппұл мөлшері 0.5% күніне бекітілді.",
      "COMMERCIAL_TERMS", "айыппұл мөлшері 0.5% күніне"),
     ("en", "Subject to a late fee of 1.5% per month.", "COMMERCIAL_TERMS", "late fee of 1.5% per month"),
+    ("en", "Licensee shall pay a royalty rate of 7.5% on products.", "COMMERCIAL_TERMS", "royalty rate of 7.5%"),
+    ("en", "Partner receives 15% of net sales each quarter.", "COMMERCIAL_TERMS", "15% of net sales"),
     ("en", "Includes a non-compete period of 24 months.", "COMMERCIAL_TERMS", "non-compete period of 24 months"),
+    ("en", "A non-competition obligation for a period of two (2) years applies.",
+     "COMMERCIAL_TERMS", "non-competition obligation for a period of two (2) years"),
     ("ru", "Согласовано условие эксклюзивности на 3 года.", "COMMERCIAL_TERMS", "условие эксклюзивности на 3 года"),
     ("ru", "Предусмотрена скидка за объём 12%.", "COMMERCIAL_TERMS", "скидка за объём 12%"),
     ("kk", "Шарт бойынша алдын ала төлем 30%.", "COMMERCIAL_TERMS", "алдын ала төлем 30%"),
@@ -524,6 +530,8 @@ def test_confidential_commercial_information(detector, language, text, entity, v
     "The conference lasted 30 days in total.",
     "Temperature increased by 15% over the decade.",
     "The building has 500 windows and 12 floors.",
+    "The report shall not exceed 50 pages.",
+    "More than 20% of voters participated.",
 ])
 def test_ordinary_numbers_and_clauses_are_not_commercial_confidential(detector, text):
     assert not [f for f in detector.detect(Segment("synthetic-comm-neg", text))

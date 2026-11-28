@@ -287,8 +287,11 @@ PROSE_RULES = (
         r"contract value(?: is)?|contract price(?: is)?|total price(?: is)?|"
         r"(?:negotiated fee|renewal price|purchase price|license fee|royalty(?: rate)?|"
         r"annual salary|monthly salary|base salary|salary|compensation|retainer|hourly rate|"
-        r"credit limit|liability cap|cap on liability|minimum commitment|annual revenue|"
-        r"net profit|EBITDA|liquidated damages)(?: (?:is|of|at))?|"
+        r"credit limit|liability cap|cap on liability|aggregate liability|maximum liability|"
+        r"minimum(?: annual| quarterly| monthly)? (?:commitment|purchase|order|royalty|fee)|"
+        r"annual revenue|net profit|EBITDA|liquidated damages)"
+        r"(?: (?:is|of|at|equal to|not to exceed|shall not exceed|up to|of at least))?|"
+        r"(?:shall not exceed|not to exceed|capped at|limited to)(?: an? (?:aggregate|total|maximum) (?:amount )?of)?|"
         rf"payable at|unit cost(?: is)?|unit price(?: is)?){_S}+(?P<value>{_AMOUNT})(?!\w|[.,][0-9])", "en",
     ),
     _prose(
@@ -340,13 +343,25 @@ PROSE_RULES = (
     ),
     _prose(
         "terms.penalty.en", "COMMERCIAL_TERMS",
-        r"\b(?:late fee|penalty|interest rate|liquidated damages)[ \t]+of[ \t]+"
+        r"\b(?:late fee|penalty|interest rate|liquidated damages)[ \t]+(?:of|equal to|up to|at)[ \t]+"
         r"[0-9]{1,3}(?:\.[0-9]{1,2})?%(?:[ \t]+per[ \t]+(?:day|month|annum|year))?(?!\w)", "en",
     ),
     _prose(
+        "terms.share.en", "COMMERCIAL_TERMS",
+        r"(?:\b(?:royalt(?:y|ies)(?: rate)?|commission(?: rate)?|(?:revenue|profit)[ \t]+share(?: rate)?|"
+        r"service fee|management fee|referral fee)[ \t]+(?:of|equal to|at)[ \t]+"
+        r"[0-9]{1,3}(?:\.[0-9]{1,2})?%(?!\w)|"
+        r"(?<!\w)[0-9]{1,3}(?:\.[0-9]{1,2})?%[ \t]+of[ \t]+(?:(?:all|the)[ \t]+)?"
+        r"(?:net|gross|total|adjusted)?[ \t]*(?:revenue|revenues|sales|profits|net sales|gross receipts|royalties)\b)",
+        "en",
+    ),
+    _prose(
         "terms.restrictive.en", "COMMERCIAL_TERMS",
-        r"\b(?:non-compete|non-solicitation|exclusivity)[ \t]+(?:period|term|clause|obligation)[ \t]+"
-        r"(?:of[ \t]+|for[ \t]+)?[0-9]{1,3}[ \t]+(?:months?|years?|days?)\b", "en",
+        r"\b(?:non-?compet(?:e|ition)|non-?solicitation|exclusivity)[ \t]+"
+        r"(?:period|term|clause|obligation|covenant)[ \t]+"
+        r"(?:of[ \t]+|for[ \t]+(?:a[ \t]+period[ \t]+of[ \t]+)?)?"
+        r"(?:[0-9]{1,3}|(?:one|two|three|four|five|six|twelve|eighteen|twenty-four)[ \t]*\([0-9]{1,3}\))"
+        r"[ \t]+(?:months?|years?|days?)\b", "en",
     ),
     _prose(
         "terms.restrictive.cyrillic", "COMMERCIAL_TERMS",

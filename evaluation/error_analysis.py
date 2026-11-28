@@ -38,7 +38,9 @@ RU_SURNAME_ENDINGS = ("ского", "скому", "ской", "ским", "ов�
                       "ская", "ов", "ев", "ин")
 
 
-def _detector(ner: str, scope: str | None, labels: dict) -> tuple[Detector, dict]:
+def _detector(ner: str, scope: str | None, labels: dict,
+              threshold: float | dict[str, float] | None = None,
+              beside_packaged: bool = False) -> tuple[Detector, dict]:
     if ner == "none":
         return Detector(ner_model=None), {"model": "none"}
     if ner == "packaged":
@@ -46,12 +48,33 @@ def _detector(ner: str, scope: str | None, labels: dict) -> tuple[Detector, dict
     path = Path(ner)
     digest = model_digest(path)
     if (path / "model.onnx").is_file():
-        from onnx_ner import OnnxNerModel
+        from onnx_ner import OnnxNerModel, RoutedNerModel
+        from privacyguard.detection_ner import packaged_model
 
-        model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
+        model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE, threshold=threshold)
+        if beside_packaged:
+            by_cat = {next(iter(m.entities)): m for m in packaged_model()}
+            routed = []
+            for cat in ("PERSON", "ORGANIZATION"):
+                parts = []
+                if cat in by_cat:
+                    parts.append(by_cat[cat])
+                if cat in model.entities:
+                    parts.append(model)
+                if len(parts) == 2:
+                    routed.append(RoutedNerModel(cat, tuple(parts)))
+                elif len(parts) == 1:
+                    routed.append(parts[0])
+            return Detector(ner_model=tuple(routed)), {
+                "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
+                "threshold": threshold, "beside_packaged": True,
+            }
     else:
         model = NerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
-    return Detector(ner_model=model), {"model": path.name, "sha256": digest, "scope": scope, "labels": labels}
+    return Detector(ner_model=model), {
+        "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
+        "threshold": threshold, "beside_packaged": False,
+    }
 
 
 def _boundary(gold: tuple[int, int], predicted: list[tuple[int, int]]) -> str:
@@ -126,11 +149,16 @@ def main() -> int:
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ner", default="packaged")
-    parser.add_argument("--ner-scope", choices=("kazakh", "cyrillic", "all"), default=None)
+    parser.add_argument("--ner-scope", choices=("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "all"), default=None)
     parser.add_argument("--include-partial", action="store_true")
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS))
+    parser.add_argument("--ner-threshold", default=None, help="float or JSON object of per-category thresholds")
+    parser.add_argument("--ner-beside-packaged", action="store_true",
+                        help="route candidate beside packaged Kazakh spaCy models")
     args = parser.parse_args()
-    detector, ner = _detector(args.ner, args.ner_scope, json.loads(args.ner_labels))
+    threshold = json.loads(args.ner_threshold) if args.ner_threshold is not None else None
+    detector, ner = _detector(args.ner, args.ner_scope, json.loads(args.ner_labels),
+                              threshold=threshold, beside_packaged=args.ner_beside_packaged)
     receipt = json.loads((args.corpus / "prepare-receipt.json").read_text(encoding="utf-8"))
     report = {"purpose": "Development error analysis (QR-13); aggregate counts only, no text.", "ner": ner,
               "corpus": {"training_jsonl_sha256": receipt.get("training_jsonl_sha256"),
