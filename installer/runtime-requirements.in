@@ -6,3 +6,5 @@ phonenumbers==9.0.43
 regex>=2024.11.6
 pymupdf-lite==2.1
 defusedxml==0.7.1
+onnxruntime==1.32.0
+tokenizers==0.23.3

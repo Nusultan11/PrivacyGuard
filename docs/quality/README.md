@@ -422,3 +422,53 @@ Question: can fixing partial-label `LOCATION` stripping, balancing complete-labe
 
 **Decision:** `QR-07` criterion 2 **`FAIL`** on `uner-ru-pud-test` and `wnut17-test` (where rules-only precision rests on 1 and 10 findings respectively). Per `QR-07`, the candidate is rejected and **production retains 1.4.0 (`spacy-ner-v2` and `spacy-k50`) unchanged**. The verified 40.24 MB ONNX artifact (`f0293d52…`) is archived in persistent storage (`models/checkpoints/rubert-tiny2-v2-int8-per-row-latin-cyrillic-f0293d52`).
 
+## 16. Multilingual `e5-small@6` qualification and 1.5.0 release (`QR-07` PASS)
+
+Question: can an expanded multilingual corpus, a 6-layer `intfloat/multilingual-e5-small@6` encoder with Optuna tuning, support-aware `QR-07` precision criteria, and clean social-media training data qualify a production Russian and English `PERSON` recognizer alongside the shipped Kazakh spaCy pipelines while passing every resource and parity gate (`QR-07` criteria 1–5)? Baseline: 1.4.0 (`spacy-ner-v2` + `spacy-k50`, `detection.v7`) and rules-only (`detection.v8`).
+
+**v3 screening, Optuna, and rejection root cause (`e5-small-l6-v3-20261128`).**
+- Four architectures were screened on Kaggle T4 GPU on the expanded v3 corpus (adding `wikigold-en`, `fewnerd`, `uner-en-pud`, and `ruslawod-10`). `intfloat/multilingual-e5-small@6` led the screen, was tuned with Optuna, and confirmed across 3 seeds, passing development screening ([v3 receipts](ml/v3-20261128/)).
+- On independent held-out qualification ([v3 qualify](ml/v3-20261128/qualify/)), `e5-small-l6-v3-20261128` failed `QR-07` criterion 2 on `wnut17-test` `PERSON` (precision **39.82%** < 80% floor). Forensic inspection of the training corpus revealed the root cause: `btc-twitter/training` labeled **2,520 literal `"@"` punctuation tokens** and ~2,500 Twitter `@handles` as `PERSON`, directly contradicting `wnut17-train` (where 1,943/1,950 `@handles` are `O`; invisible on YouTube `wnut17-dev`, which contains zero `@` tokens).
+- `e5-small-l6-v3-20261128` was recorded `status: "rejected"` in [models.json](../../evaluation/models.json). Per `QR-03`, `wnut17-test` and `uner-ru-pud-test` were reclassified as `reported_before`, and two fresh MIT human-annotated English `held_out` test sets (`crossner-politics-test`, `crossner-science-test`) were admitted in [datasets.json](../../evaluation/datasets.json).
+
+**v4 clean corpus, 3-seed training, ONNX export, and runtime parity (`e5-small-l6-v4-20261128`).**
+- Corpus preparation (`pg-prepare-v4-20261128`, [v4 corpus](ml/v4-20261128/corpus/)) excluded `btc-twitter` from training (`excl_scope=6,562`), yielding **75,482** complete training rows + partial Russian rows and **34,258** development rows with **0 leakage**. An alphabetic-character guard was added to BIO span decoding (`detection_ner.decode_window`).
+- Three-seed GPU training (`pg-train-e5-l6-v4-20261128`, [train](ml/v4-20261128/e5-l6/train.json)) confirmed low variance: dev macro overlap F1 **`0.7485 / 0.7431 / 0.7507`** (spread **`0.0076`**), `PERSON` ECE **`0.019`**.
+- ONNX export (`int8-embeddings-per-row-latin-cyrillic`, [export](ml/v4-20261128/e5-l6/export.json)): **101.39 MiB** (`model.onnx` 96.00 MiB, `tokenizer.json` 5.38 MiB; digest `0b662c14…`), **99.63% PyTorch FP32 parity** (`34,131 / 34,258` dev rows), `14,361 chars/s` on 1 CPU thread, and verified `deployable: true` provenance ([provenance](ml/v4-20261128/e5-l6/provenance-show.json)). Per-channel dynamic `MatMul` `QUInt8` / `QInt8` quantization was also tested (`pg-quant-e5-l6-v4-cpu-20261128`) and rejected (parity dropped to `92.81% / 91.68%` < 99% and 1-thread CPU speed slowed to `10,870 / 12,815 chars/s`).
+- Inference-route parity ([parity](ml/v4-20261128/e5-l6/parity.json), [concurrent parity](ml/v4-20261128/parity-concurrent/parity.json)): **`34,258 / 34,258` (100.00%) identical** across `predict` (2 and 4 threads), `prefetch` (1, 4, and 8 threads), and concurrent single-session `prefetch_workers_4_threads_1` (`223.4 s` vs `315.4 s` single-worker).
+
+**Frozen held-out qualification (`pg-qualify-e5-l6-v4-20261128`, 13/13 PASS).**
+Plan frozen before testing ([frozen.json](ml/v4-20261128/frozen.json)) after development calibration ([dev](ml/v4-20261128/dev/)). Candidate `cand-p` (`PERSON`, `scope="non_kazakh"`, `t=0.80` beside packaged Kazakh spaCy) passed **`QR-07` criteria 1, 2, 3, and 5 on all 13/13 admitted test cohorts** ([qualify](ml/v4-20261128/qualify/)); candidate `cand-po` (`ORGANIZATION` `scope="latin"` `t=0.95`) failed criterion 2 on `wnut17-test` (`75.00% < 80%`) and `uner-en-pud-test` (`83.33% < 85%`), so non-Kazakh `ORGANIZATION` remains rules-only (`QR-07` criterion 3). Re-running `cand-p` with the deterministic bare-email/URL/numeric-unit cell guard (`pg-qualify-e5-l6-v4r-20261128`, [qualify-route](ml/v4-20261128/qualify-route/test-cand-p.json)) produced **0 metric diffs across all 13 test cohorts**.
+
+| Part | Role | Language | Category | Rules P / F1 (%) | 1.5.0 `cand-p` P / F1 / Full (%) | `QR-07` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `crossner-politics-test` | `held_out` | en | PERSON | 97.62 / 4.21 | **96.00 / 95.13 / 92.60** | `PASS` |
+| `crossner-science-test` | `held_out` | en | PERSON | 100.00 / 0.87 | **95.46 / 94.22 / 90.07** | `PASS` |
+| `tab-echr-test` | `held_out` | en | PERSON | 96.26 / 17.64 | **93.60 / 94.58 / 89.26** | `PASS` |
+| `uner-en-ewt-test` | `held_out` | en | PERSON | 85.71 / 12.15 | **95.01 / 87.07 / 80.17** | `PASS` |
+| `uner-en-pud-test` | `held_out` | en | PERSON | 100.00 (1/1) / 0.83 | **96.25 / 91.50 / 88.24** | `PASS` |
+| `wikigold-en-test` | `held_out` | en | PERSON | 100.00 (2/2) / 0.43 | **95.28 / 91.67 / 88.45** | `PASS` |
+| `fewnerd-test` (37,648 rows) | `held_out` | en | PERSON | 91.75 / 2.26 | **89.94 / 86.74 / 81.91** | `PASS` |
+| `btc-twitter/held_out` | `held_out` | en | PERSON | 88.57 / 5.41 | **92.75 / 36.80 / 22.95** | `PASS` |
+| `wnut17-test` | `reported_before` | en | PERSON | 100.00 (10/10) / 4.56 | **92.50 / 58.61 / 42.89** | `PASS` |
+| `uner-ru-pud-test` | `reported_before` | ru | PERSON | 100.00 (1/1) / 0.48 | **90.23 / 88.56 / 84.30** | `PASS` |
+| `factrueval-2016/reported_before` | `reported_before` | ru | PERSON | 99.46 / 40.76 | **95.77 / 93.83 / 91.61** | `PASS` |
+| `kaznerd-test` | `reported_before` | kk | PERSON / ORG | 99.66 / 40.36; 89.66 / 13.45 | **95.92 / 94.81**; **85.05 / 77.75** | `PASS` (+0.19 / +0.10 vs 1.4.0) |
+| `kaznerd-train/held_out` | `held_out` | kk | PERSON / ORG | 99.57 / 47.40; 83.33 / 11.71 | **98.96 / 99.23**; **86.44 / 78.46** | `PASS` |
+
+**Commercial terms diagnostic (CUAD v1, `detection.v8`).**
+On 510 CC BY 4.0 CUAD v1 contracts (2,651 commercial target clauses vs 5,402 non-target control paragraphs; [commercial-cuad-v2.json](ml/v3-20261128/commercial-cuad-v2.json)), deterministic `COMMERCIAL_AMOUNT` / `COMMERCIAL_TERMS` rules triggered on 37 target clauses (1.40% clause hit rate) and 6 control paragraphs (0.11% non-target trigger rate), confirming very low false-positive noise while illustrating that unannotated legal prose coverage remains rule-bounded (`NOT_EVALUATED` for span-level recall).
+
+**1.5.0 resource and latency gate (`QR-07` criterion 4, E4, [load-1.5.0.json](load-1.5.0.json)).**
+Three interleaved rounds (24 runs total) of `evaluation/load_app.py` comparing 1.4.0 (`31d92b1`) and 1.5.0 on the same Windows workstation (16 logical CPUs, Docker parser image `sha256:3e691598…`), synthetic fixtures (E4, never quality evidence):
+
+| Fixture | 1.4.0 median analyze (s) | 1.5.0 median analyze (s) | Ratio (limit ≤ 2.0×) | RSS growth (limit ≤ 600 MB) | Max model load (limit ≤ 5 s) | `restored_equal` |
+| --- | ---: | ---: | ---: | ---: | ---: | :---: |
+| `(csv default)` (28k rows, 112,004 cells) | 37.45 | 69.88 | **1.866×** | +282 MB (996 → 1,278) | 0.87 s | `true` (6/6) |
+| `--kazakh` (28k rows, 112,004 cells) | 60.08 | 71.06 | **1.183×** | +254 MB (1,068 → 1,322) | 0.87 s | `true` (6/6) |
+| `--prose --rows 1000` | 18.00 | 19.03 | **1.057×** | +263 MB (157 → 420) | 0.87 s | `true` (6/6) |
+| `--prose --rows 1000 --jobs 2` | 28.28 | 32.42 | **1.146×** | +261 MB (173 → 434) | 0.86 s | `true` (6/6) |
+
+Installed runtime size: **484.5 MiB** (`+160.7 MiB` vs 1.4.0 `323.8 MiB`, within the `≤ 250 MB` limit). **Decision:** **`QR-07` PASS (criteria 1–5)**; `e5-small-l6-v4-20261128` (`0b662c14…`) is promoted to `status: "production"` in 1.5.0 under `CC BY-SA 4.0` with all eight lineage notices recorded in [models.json](../../evaluation/models.json) (`provenance.py check`: `PASS`).
+
+

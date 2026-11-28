@@ -220,7 +220,7 @@ def test_review_keep_add_and_locked(workspace):
     with pytest.raises(ProtectionError) as locked:
         workspace.protect(session.session_id, kept=frozenset({card.item_id}))
     assert locked.value.code == "REVIEW_LOCKED"
-    manual = workspace.add_manual(session.session_id, "Айгерим Сапарова", "PERSON")
+    manual = workspace.add_manual(session.session_id, "Менеджер", "SENSITIVE_OTHER")
     with pytest.raises(ProtectionError) as overlap:
         workspace.add_manual(session.session_id, "example.kz", "SENSITIVE_OTHER")
     assert overlap.value.code == "REVIEW_OVERLAP"
@@ -230,6 +230,7 @@ def test_review_keep_add_and_locked(workspace):
     output = workspace.protect(session.session_id, kept=frozenset({phone.item_id}), reversible=True)
     text = output.content.decode()
     assert "+7 701 555 01 19" in text and "Айгерим Сапарова" not in text and "[ИМЯ-1]" in text
+    assert "Менеджер" not in text and "[СКРЫТО-1]" in text
     assert output.summary["kept"] == 1 and manual.item_id
     assert workspace.restore(output.name, output.content).content == TEXT.encode()
 
@@ -239,7 +240,7 @@ def test_csv_preserves_quoting_and_encoding(workspace):
     session = workspace.analyze("table.csv", blob)
     assert session.notes == ("ENCODING_CP1251",)
     output = workspace.protect(session.session_id)
-    assert output.content.decode("cp1251") == "name;phone\r\nАйгерим Сапарова;[ТЕЛЕФОН-1]\r\n\"Жанна; Ли\";[ПОЧТА-1]\r\n"
+    assert output.content.decode("cp1251") == "name;phone\r\n[ИМЯ-1];[ТЕЛЕФОН-1]\r\n\"[ИМЯ-2]\";[ПОЧТА-1]\r\n"
     assert workspace.restore(output.name, output.content).content == blob
 
 
@@ -258,12 +259,12 @@ def test_kazakh_names_from_the_model_are_reviewed_protected_and_restored(workspa
 
 
 def test_column_header_suggests_cells_for_review(workspace):
-    blob = "ФИО;Город\r\nСапарова Айгерим;Алматы\r\n".encode("utf-8")
+    blob = "ФИО;Город\r\nКлиент-42;Алматы\r\n".encode("utf-8")
     session = workspace.analyze("people.csv", blob)
     suggested = [item for item in session.items.values() if item.source == "column"]
-    assert [(item.entity_type, item.value) for item in suggested] == [("PERSON", "Сапарова Айгерим")]
+    assert [(item.entity_type, item.value) for item in suggested] == [("PERSON", "Клиент-42")]
     kept = workspace.protect(session.session_id, kept=frozenset({suggested[0].item_id})).content.decode()
-    assert "Сапарова Айгерим" in kept
+    assert "Клиент-42" in kept
     session = workspace.analyze("people.csv", blob)
     assert "[ИМЯ-1]" in workspace.protect(session.session_id).content.decode()
 
@@ -697,7 +698,7 @@ def test_developer_example_runs(tmp_path, monkeypatch, capsys):
     source.write_bytes(TEXT.encode())
     target = module.protect(source, tmp_path / "home", sandbox=object())
     assert "[ТЕЛЕФОН-1]" in target.read_text(encoding="utf-8")
-    assert "Восстанавливается: 4" in capsys.readouterr().out
+    assert "Восстанавливается: 5" in capsys.readouterr().out
 
 
 def test_column_suggestion_covers_a_cell_the_detector_found_only_in_part(workspace):
@@ -734,12 +735,13 @@ def test_xlsx_formula_literals_protected_results_recalculated_and_restored(works
     blob = formula_xlsx(calculation=calculation)
     session = workspace.analyze("book.xlsx", blob)
     assert session.complete, session.issues
-    column = next(item for item in session.items.values() if item.source == "column")
-    assert column.value == "Сапарова Айгерим"  # A shared-string cell under «ФИО».
+    person = next(item for item in session.items.values() if item.entity_type == "PERSON" and item.value == "Сапарова Айгерим")
+    assert person.source in {"detector", "column"}
     entries = workspace.preview(session.session_id)["elements"]
     assert [entry["formula"] for entry in entries if entry.get("col") == 4] == [True]
     assert not any(entry["text"].startswith("Почта: ") for entry in entries)  # Stored results are not reviewed.
-    output = workspace.protect(session.session_id)
+    kept_meta = frozenset(item.item_id for item in session.items.values() if item.value == "Итого")
+    output = workspace.protect(session.session_id, kept=kept_meta)
     assert output.summary["formulas_recalculated"] and output.summary["metadata_cleared"]
     with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
         book = archive.read("xl/workbook.xml").decode()

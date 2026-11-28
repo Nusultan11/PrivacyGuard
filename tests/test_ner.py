@@ -17,7 +17,9 @@ from privacyguard import detection_ner
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionError, Detector
 from privacyguard.detection_ner import (
-    MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_SHA256, NerModel, NerModelError, model_digest,
+    MODEL_DIR, MODEL_SHA256, MULTI_MODEL_DIR, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE,
+    MULTI_MODEL_SHA256, MULTI_MODEL_THRESHOLD, ORG_MODEL_DIR, ORG_MODEL_SHA256,
+    NerModel, NerModelError, OnnxNerModel, model_digest,
 )
 from privacyguard.document_ir import DocumentFormat, decode_ir
 from privacyguard.ingestion import analyze_document, apply_review
@@ -53,8 +55,10 @@ def _forbid_network(monkeypatch, calls):
 
 
 def test_packaged_models_are_pinned_and_registered(detector):
-    assert model_digest(MODEL_DIR) == MODEL_SHA256 and model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
-    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{ORG_MODEL_SHA256}"
+    assert model_digest(MODEL_DIR) == MODEL_SHA256
+    assert model_digest(MULTI_MODEL_DIR) == MULTI_MODEL_SHA256
+    assert model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
+    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{ORG_MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
     assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
     assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
@@ -339,4 +343,61 @@ def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
     det = Detector(ner_model=(person_model, org_model))
     det.detect(Segment("opaque-ner", "John Smith works at Acme."))
     assert org_calls == []
+
+
+def test_multilingual_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch):
+    target = tmp_path / "ner-multi"
+    shutil.copytree(MULTI_MODEL_DIR, target)
+    # Tamper labels.json -> NER_MODEL_INTEGRITY
+    (target / "labels.json").write_bytes((target / "labels.json").read_bytes() + b" ")
+    with pytest.raises(NerModelError) as error:
+        OnnxNerModel(target, MULTI_MODEL_SHA256, labels=MULTI_MODEL_LABELS,
+                     scope=MULTI_MODEL_SCOPE, threshold=MULTI_MODEL_THRESHOLD)
+    assert str(error.value) == "NER_MODEL_INTEGRITY"
+    # Missing directory never downloads
+    calls: list = []
+    _forbid_network(monkeypatch, calls)
+    monkeypatch.setattr(detection_ner, "MULTI_MODEL_DIR", tmp_path / "absent-multi")
+    monkeypatch.setattr(detection_ner, "_PACKAGED", None)
+    with pytest.raises(DetectionError) as det_err:
+        Detector()
+    assert det_err.value.code == "NER_MODEL_UNAVAILABLE"
+    # Offline loading and inference of the genuine model makes zero network calls
+    model = OnnxNerModel(MULTI_MODEL_DIR, MULTI_MODEL_SHA256, labels=MULTI_MODEL_LABELS,
+                         scope=MULTI_MODEL_SCOPE, threshold=MULTI_MODEL_THRESHOLD)
+    det = Detector(ner_model=model)
+    assert det.detect(Segment("opaque-ner", "Вчера Иван Петров встретился с Марией Сидоровой."))
+    assert not calls
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Вчера Иван Петров и Мария Сидорова обсудили условия договора.", ["Иван Петров", "Мария Сидорова"]),
+    ("Yesterday John Carter met Sarah Mitchell to review the contract.", ["John Carter", "Sarah Mitchell"]),
+])
+def test_packaged_multilingual_model_finds_russian_and_english_names(detector, text, expected):
+    """Functional regression of the pinned ner-multi model (E2), not quality evidence."""
+    findings = detector.detect(Segment("opaque-ner", text))
+    for name in expected:
+        start = text.index(name)
+        assert any(
+            f.start <= start and start + len(name) <= f.end
+            and f.entity_type == "PERSON"
+            and any(e.rule_id == "ner.person.v1" for e in f.evidence)
+            for f in findings
+        ), name
+    # Non-Kazakh ORGANIZATION stays rules-only (QR-07 criterion 3)
+    assert not any(
+        e.rule_id == "ner.organization.v1" for f in findings for e in f.evidence
+    )
+
+
+def test_non_kazakh_scope_skips_structured_non_name_cells():
+    from privacyguard.detection_ner import _scope_matches
+
+    for skipped in ("user0@example.kz", "https://example.com/a", "1000 KZT", "250.50 USD", "12.5 kg", "500 руб."):
+        assert not _scope_matches("non_kazakh", skipped), skipped
+    for kept in ("1. John", "2. Anna", "Иван Петров", "John Carter", "@JohnSmith", "Contact user@example.kz or Jane Doe"):
+        assert _scope_matches("non_kazakh", kept), kept
+
+
 

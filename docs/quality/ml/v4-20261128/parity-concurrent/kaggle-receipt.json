@@ -1,0 +1,18 @@
+{
+  "kernel": "privacyguard-pg-fuse-e5-l6-v4-20261128",
+  "status": "privacyguard-pg-fuse-e5-l6-v4-20261128 has status \"kernelworkerstatus.complete\"",
+  "job": "pg-fuse-e5-l6-v4-20261128",
+  "source": {
+    "commit": "42d50aa69cc474ab4cedaefd52e011a259106fbe",
+    "src_modified": true,
+    "source_tree_sha256": "88689870f18ef4ce1e594f38a7bdefcd911c39998dffdefdd4f1c13507918810"
+  },
+  "source_archive_sha256": "11cea2d42879f67fcf5223658db9787da3089b154261f14b374f6d4101ca1b9a",
+  "gpu": false,
+  "sources": [
+    "pg-train-e5-l6-v4-20261128",
+    "pg-prepare-v4-20261128"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 3970
+}

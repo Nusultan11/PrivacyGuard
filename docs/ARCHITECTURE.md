@@ -119,7 +119,11 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 
 ### 7.3 Routing
 
-Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters (for example, at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`) and its mapped categories. A recognizer's scope is the set of scripts and categories on which it passed `QR-07`. Rules always scan every segment in every language mode.
+Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
+- `scope="kazakh"` (at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged spaCy pipelines `ner` (`PERSON`) and `ner-org` (`ORGANIZATION`).
+- `scope="non_kazakh"` (at least one letter and no Kazakh-specific letter): packaged quantized ONNX encoder `ner-multi` (`PERSON`, confidence threshold `0.80`, `e5-small-l6-v4-20261128`), composed with `ner` via `RoutedNerModel`.
+
+A recognizer's scope is the set of scripts and categories on which it passed `QR-07`. Rules always scan every segment in every language mode.
 
 ### 7.4 Recognizer contract
 
@@ -225,7 +229,8 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 ## 11. Deployment
 
-- `installer/install.ps1` (per user, no admin rights) downloads pinned Python and pip, verifies SHA-256, installs `installer/requirements.lock` with `--require-hashes`, copies `src/privacyguard` (with models), creates the AppContainer profile with read+execute on the program folder only, runs `privacyguard.doctor`, and replaces the previous installation only on success (`SR-13`). Operation: [admin/deployment.md](admin/deployment.md).
+- `installer/install.ps1` (per user, no admin rights) downloads pinned Python and pip, verifies SHA-256, installs `installer/requirements.lock` with `--require-hashes`, copies `src/privacyguard` (with models), creates the AppContainer profile with read+execute on the program folder only, runs `privacyguard.doctor`, and replaces the previous installation only on success (`SR-13`).
+- `installer/build_release.py`, `installer/sign_release.ps1`, and `installer/update.ps1` provide byte-reproducible ZIP packaging, Ed25519 manifest signing, optional Windows Authenticode script signing/verification, anti-downgrade checking, and fail-closed update with automatic rollback preserving `%LOCALAPPDATA%\PrivacyGuard\data`. Operation: [admin/deployment.md](admin/deployment.md).
 - The Docker worker image is built from `containers/parser.Dockerfile` with a digest-pinned base and started by immutable image ID.
 
 ## 12. Resource limits

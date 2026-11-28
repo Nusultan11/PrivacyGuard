@@ -87,8 +87,12 @@ try {
     }
     $verifyArgs = @($verifierScript, 'verify', '--package', $PackageDir, '--public-key', $TrustedPublicKey, '--extract-to', $extractDir)
     if ($AllowDevCertificate) { $verifyArgs += '--allow-dev' }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $verifyOut = & $python -I @verifyArgs 2>&1
-    if ($LASTEXITCODE -ne 0) {
+    $verifyCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($verifyCode -ne 0) {
         Stop-Update 'PACKAGE_VERIFICATION_FAILED' "Пакет обновления отклонён проверкой подписи или целостности: $verifyOut"
     }
 

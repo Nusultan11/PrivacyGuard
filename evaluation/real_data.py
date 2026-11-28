@@ -34,8 +34,8 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, NER_RULES, ORG_MODEL_LABELS, ORG_MODEL_SHA256, NerModel,
-    model_digest,
+    KAZAKH_LETTERS, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE,
+    MULTI_MODEL_SHA256, NER_RULES, ORG_MODEL_LABELS, ORG_MODEL_SHA256, NerModel, model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
@@ -1038,8 +1038,10 @@ def main() -> int:
         parser.error("--only contains unregistered datasets")
     if args.ner == "packaged":
         detector = Detector()
-        ner = {"model": "packaged", "sha256": detector.ner_model_sha256, "scope": MODEL_SCOPE,
-               "models": {MODEL_SHA256: MODEL_LABELS, ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
+        ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
+               "scope": f"{MODEL_SCOPE}+{MULTI_MODEL_SCOPE}",
+               "models": {MODEL_SHA256: MODEL_LABELS, MULTI_MODEL_SHA256: MULTI_MODEL_LABELS,
+                          ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
     elif args.ner == "none":
         detector, ner = Detector(ner_model=None), {"model": "none"}
     else:
@@ -1061,11 +1063,16 @@ def main() -> int:
 
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
         if args.ner_beside_packaged:
-            from privacyguard.detection_ner import packaged_model
+            from privacyguard.detection_ner import (
+                MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
+            )
 
-            packaged = packaged_model()
+            base_models = (
+                NerModel(MODEL_DIR, MODEL_SHA256),
+                NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
+            )
             by_cat: dict[str, list[NerModel]] = {}
-            for m in (*packaged, model):
+            for m in (*base_models, model):
                 for cat in m.entities:
                     by_cat.setdefault(cat, []).append(m)
             composed = tuple(

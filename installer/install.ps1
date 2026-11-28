@@ -27,7 +27,7 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.4.0'
+$Version = '1.5.0'
 $Source = Split-Path -Parent $PSScriptRoot
 $PythonFile = 'python-3.12.10-embed-amd64.zip'
 $PythonUrl = "https://www.python.org/ftp/python/3.12.10/$PythonFile"
@@ -106,7 +106,7 @@ try {
     $python = Join-Path $runtime 'python.exe'
 
     # 3. Packages ---------------------------------------------------------------------
-    Write-Step 'Устанавливаем компоненты распознавания (около 70 МБ, несколько минут)'
+    Write-Step 'Устанавливаем компоненты распознавания (около 95 МБ, несколько минут)'
     $pip = Get-Verified $PipUrl $PipFile $PipSha $work
     $lock = Join-Path $PSScriptRoot 'requirements.lock'
     $arguments = @('install', '--disable-pip-version-check', '--no-cache-dir', '--no-input', '--require-hashes',

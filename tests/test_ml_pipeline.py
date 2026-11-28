@@ -453,7 +453,7 @@ def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
 
 
 def test_model_register_is_traceable_and_promotes_nothing():
-    from privacyguard.detection_ner import MODEL_SHA256, ORG_MODEL_SHA256
+    from privacyguard.detection_ner import MODEL_SHA256, MULTI_MODEL_SHA256, ORG_MODEL_SHA256
 
     register = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     ids = {model["id"] for model in register["models"]}
@@ -461,7 +461,7 @@ def test_model_register_is_traceable_and_promotes_nothing():
     production = [model for model in register["models"] if model["status"] == "production"]
     shipped = [artifact["digest"] for model in production for artifact in model["artifacts"]
                if artifact["location"] == "repository"]
-    assert shipped == [MODEL_SHA256, ORG_MODEL_SHA256]
+    assert shipped == [MODEL_SHA256, ORG_MODEL_SHA256, MULTI_MODEL_SHA256]
     for model in register["models"]:
         assert model["status"] in {"production", "rejected", "not_preserved"}, model["id"]
         assert model["parent"] is None or model["parent"] in ids

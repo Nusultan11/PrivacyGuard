@@ -1,0 +1,412 @@
+{
+  "question": "QR-07 criterion 4 for 1.5.0 (spacy-ner-v2 + e5-small-l6-v4-20261128 PERSON + spacy-k50 ORGANIZATION, detection.v8) against shipped 1.4.0 (spacy-ner-v2 + spacy-k50, detection.v7)",
+  "evidence_class": "E4",
+  "version": "1.5.0",
+  "policy": "detection.v8",
+  "rule_inventory_sha256": "1dcc3d1943b8d48eed0bf1bea6b67c44b357fd05fe7df5bb8e983138e4fc221d",
+  "commit": "42d50aa69cc474ab4cedaefd52e011a259106fbe",
+  "dirty": true,
+  "baseline_commit": "31d92b107e4dd6ff1dae640e9e627ee40e6d2691",
+  "method": "evaluation/load_app.py, three interleaved rounds (24 runs total); each round runs every fixture with 1.4.0 (detached worktree at 31d92b1) then 1.5.0 on the same host and Docker parser worker; medians; synthetic fixtures (E4), never quality evidence",
+  "command": "PRIVACYGUARD_PARSER_IMAGE=sha256:3e691598... python evaluation/load_app.py [fixture]",
+  "data": "Synthetic fixtures (load_app.py); no real corpora.",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpus": 16,
+    "python": "3.12.3"
+  },
+  "isolation": "docker",
+  "parser_image": "sha256:3e691598d50c49bea291a2bf1f3b734f192701a2eff74cb5dcf22c8ea7e469ed",
+  "installed_size_1_4_0_mib": 323.8,
+  "installed_size_1_5_0_mib": 484.5,
+  "installed_size_growth_mib": 160.7,
+  "summary": {
+    "(csv default)": {
+      "shipped_1_4_0_analyze_s": [
+        43.88,
+        37.45,
+        36.19
+      ],
+      "candidate_1_5_0_analyze_s": [
+        69.67,
+        70.43,
+        69.88
+      ],
+      "median_1_4_0_s": 37.45,
+      "median_1_5_0_s": 69.88,
+      "ratio_of_medians": 1.866,
+      "protect_median_s": [
+        28.04,
+        27.82
+      ],
+      "restore_median_s": [
+        22.85,
+        23.03
+      ],
+      "rss_median_mb": [
+        996,
+        1278
+      ],
+      "rss_growth_mb": 282,
+      "model_load_max_s": 0.87,
+      "restored_equal": true
+    },
+    "--kazakh": {
+      "shipped_1_4_0_analyze_s": [
+        64.26,
+        59.71,
+        60.08
+      ],
+      "candidate_1_5_0_analyze_s": [
+        71.06,
+        69.31,
+        75.67
+      ],
+      "median_1_4_0_s": 60.08,
+      "median_1_5_0_s": 71.06,
+      "ratio_of_medians": 1.183,
+      "protect_median_s": [
+        26.99,
+        27.93
+      ],
+      "restore_median_s": [
+        22.49,
+        22.26
+      ],
+      "rss_median_mb": [
+        1068,
+        1322
+      ],
+      "rss_growth_mb": 254,
+      "model_load_max_s": 0.87,
+      "restored_equal": true
+    },
+    "--prose --rows 1000": {
+      "shipped_1_4_0_analyze_s": [
+        18.0,
+        18.15,
+        17.81
+      ],
+      "candidate_1_5_0_analyze_s": [
+        19.48,
+        18.94,
+        19.03
+      ],
+      "median_1_4_0_s": 18.0,
+      "median_1_5_0_s": 19.03,
+      "ratio_of_medians": 1.057,
+      "protect_median_s": [
+        3.62,
+        3.64
+      ],
+      "restore_median_s": [
+        4.98,
+        5.12
+      ],
+      "rss_median_mb": [
+        157,
+        420
+      ],
+      "rss_growth_mb": 263,
+      "model_load_max_s": 0.87,
+      "restored_equal": true
+    },
+    "--prose --rows 1000 --jobs 2": {
+      "shipped_1_4_0_analyze_s": [
+        28.28,
+        28.39,
+        28.23
+      ],
+      "candidate_1_5_0_analyze_s": [
+        32.1,
+        32.46,
+        32.42
+      ],
+      "median_1_4_0_s": 28.28,
+      "median_1_5_0_s": 32.42,
+      "ratio_of_medians": 1.146,
+      "protect_median_s": [
+        3.63,
+        3.93
+      ],
+      "restore_median_s": [
+        5.05,
+        4.99
+      ],
+      "rss_median_mb": [
+        173,
+        434
+      ],
+      "rss_growth_mb": 261,
+      "model_load_max_s": 0.86,
+      "restored_equal": true
+    }
+  },
+  "criterion_4": "PASS: max ratio of medians 1.866x (limit <= 2.0x), max RSS growth +282 MB (limit <= 600 MB), max model load 0.87 s (limit <= 5.0 s), installed size growth +160.7 MiB (limit <= 250 MB), all 24/24 restored_equal=true",
+  "runs": [
+    {
+      "round": 1,
+      "fixture": "(csv default)",
+      "system": "1.4.0",
+      "analyze_seconds": 43.88,
+      "protect_seconds": 31.41,
+      "restore_seconds": 23.27,
+      "rss_mb": 996,
+      "model_load_seconds": 0.19,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "(csv default)",
+      "system": "1.5.0",
+      "analyze_seconds": 69.67,
+      "protect_seconds": 29.37,
+      "restore_seconds": 26.32,
+      "rss_mb": 1279,
+      "model_load_seconds": 0.86,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--kazakh",
+      "system": "1.4.0",
+      "analyze_seconds": 64.26,
+      "protect_seconds": 26.99,
+      "restore_seconds": 22.49,
+      "rss_mb": 1069,
+      "model_load_seconds": 0.3,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--kazakh",
+      "system": "1.5.0",
+      "analyze_seconds": 71.06,
+      "protect_seconds": 27.93,
+      "restore_seconds": 22.26,
+      "rss_mb": 1322,
+      "model_load_seconds": 0.87,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--prose --rows 1000",
+      "system": "1.4.0",
+      "analyze_seconds": 18.0,
+      "protect_seconds": 3.62,
+      "restore_seconds": 4.98,
+      "rss_mb": 157,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--prose --rows 1000",
+      "system": "1.5.0",
+      "analyze_seconds": 19.48,
+      "protect_seconds": 3.64,
+      "restore_seconds": 5.12,
+      "rss_mb": 419,
+      "model_load_seconds": 0.87,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.4.0",
+      "analyze_seconds": 28.28,
+      "protect_seconds": 3.65,
+      "restore_seconds": 5.27,
+      "rss_mb": 173,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 1,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.5.0",
+      "analyze_seconds": 32.1,
+      "protect_seconds": 3.87,
+      "restore_seconds": 4.99,
+      "rss_mb": 434,
+      "model_load_seconds": 0.82,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "(csv default)",
+      "system": "1.4.0",
+      "analyze_seconds": 37.45,
+      "protect_seconds": 28.04,
+      "restore_seconds": 22.85,
+      "rss_mb": 995,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "(csv default)",
+      "system": "1.5.0",
+      "analyze_seconds": 70.43,
+      "protect_seconds": 26.75,
+      "restore_seconds": 23.03,
+      "rss_mb": 1278,
+      "model_load_seconds": 0.82,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--kazakh",
+      "system": "1.4.0",
+      "analyze_seconds": 59.71,
+      "protect_seconds": 27.11,
+      "restore_seconds": 22.34,
+      "rss_mb": 1066,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--kazakh",
+      "system": "1.5.0",
+      "analyze_seconds": 69.31,
+      "protect_seconds": 26.33,
+      "restore_seconds": 21.93,
+      "rss_mb": 1322,
+      "model_load_seconds": 0.83,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--prose --rows 1000",
+      "system": "1.4.0",
+      "analyze_seconds": 18.15,
+      "protect_seconds": 3.6,
+      "restore_seconds": 4.97,
+      "rss_mb": 157,
+      "model_load_seconds": 0.19,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--prose --rows 1000",
+      "system": "1.5.0",
+      "analyze_seconds": 18.94,
+      "protect_seconds": 3.66,
+      "restore_seconds": 4.99,
+      "rss_mb": 421,
+      "model_load_seconds": 0.87,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.4.0",
+      "analyze_seconds": 28.39,
+      "protect_seconds": 3.63,
+      "restore_seconds": 4.95,
+      "rss_mb": 173,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 2,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.5.0",
+      "analyze_seconds": 32.46,
+      "protect_seconds": 4.16,
+      "restore_seconds": 4.75,
+      "rss_mb": 434,
+      "model_load_seconds": 0.86,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "(csv default)",
+      "system": "1.4.0",
+      "analyze_seconds": 36.19,
+      "protect_seconds": 27.48,
+      "restore_seconds": 22.78,
+      "rss_mb": 996,
+      "model_load_seconds": 0.19,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "(csv default)",
+      "system": "1.5.0",
+      "analyze_seconds": 69.88,
+      "protect_seconds": 27.82,
+      "restore_seconds": 22.47,
+      "rss_mb": 1275,
+      "model_load_seconds": 0.87,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--kazakh",
+      "system": "1.4.0",
+      "analyze_seconds": 60.08,
+      "protect_seconds": 26.85,
+      "restore_seconds": 22.54,
+      "rss_mb": 1068,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--kazakh",
+      "system": "1.5.0",
+      "analyze_seconds": 75.67,
+      "protect_seconds": 32.24,
+      "restore_seconds": 23.23,
+      "rss_mb": 1322,
+      "model_load_seconds": 0.8,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--prose --rows 1000",
+      "system": "1.4.0",
+      "analyze_seconds": 17.81,
+      "protect_seconds": 3.79,
+      "restore_seconds": 4.99,
+      "rss_mb": 156,
+      "model_load_seconds": 0.2,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--prose --rows 1000",
+      "system": "1.5.0",
+      "analyze_seconds": 19.03,
+      "protect_seconds": 3.56,
+      "restore_seconds": 5.13,
+      "rss_mb": 420,
+      "model_load_seconds": 0.82,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.4.0",
+      "analyze_seconds": 28.23,
+      "protect_seconds": 3.57,
+      "restore_seconds": 5.05,
+      "rss_mb": 168,
+      "model_load_seconds": 0.19,
+      "restored_equal": true
+    },
+    {
+      "round": 3,
+      "fixture": "--prose --rows 1000 --jobs 2",
+      "system": "1.5.0",
+      "analyze_seconds": 32.42,
+      "protect_seconds": 3.93,
+      "restore_seconds": 5.1,
+      "rss_mb": 435,
+      "model_load_seconds": 0.81,
+      "restored_equal": true
+    }
+  ]
+}

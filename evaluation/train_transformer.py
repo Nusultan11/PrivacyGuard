@@ -612,7 +612,10 @@ def export(args) -> None:
     _, dev_rows = _data(args.data)
     texts = [row["text"] for row in dev_rows]
     # Parity on every development line (QR-07 criterion 5); speed on an evenly spaced sample.
-    reference = predict(model, tokenizer, dev_rows, encode(tokenizer, dev_rows), "cpu")
+    ref_device = "cuda" if torch.cuda.is_available() else "cpu"
+    if ref_device == "cuda":
+        model.to(ref_device)
+    reference = predict(model, tokenizer, dev_rows, encode(tokenizer, dev_rows), ref_device)
     timed = texts[:: max(1, len(texts) // args.parity)][: args.parity]
     characters = sum(len(text) for text in timed)
     variants = {}
@@ -626,6 +629,14 @@ def export(args) -> None:
         elif name == "int8-embeddings-per-row-latin-cyrillic":
             pruned, keep = prune_vocabulary(json.loads(tokenizer.backend_tokenizer.to_str()))
             quantize_embeddings_per_row(work / "model.onnx", target / "model.onnx", rows=keep)
+        elif name in ("int8-per-row-mm-uint8-latin-cyrillic", "int8-per-row-mm-int8-latin-cyrillic"):
+            pruned, keep = prune_vocabulary(json.loads(tokenizer.backend_tokenizer.to_str()))
+            stage = target / "emb.onnx"
+            quantize_embeddings_per_row(work / "model.onnx", stage, rows=keep)
+            wtype = QuantType.QUInt8 if "uint8" in name else QuantType.QInt8
+            quantize_dynamic(str(stage), str(target / "model.onnx"),
+                             op_types_to_quantize=["MatMul"], per_channel=True, weight_type=wtype)
+            stage.unlink()
         else:
             options = {**QUANTIZATION[name], "weight_type": QuantType[QUANTIZATION[name]["weight_type"]]}
             quantize_dynamic(str(work / "model.onnx"), str(target / "model.onnx"), **options)
@@ -752,6 +763,11 @@ def parity(args) -> None:
             found = route(model)
             entry[f"prefetch_threads_{threads}_seconds"] = round(time.perf_counter() - started, 1)
             entry["identical_rows"][f"prefetch_threads_{threads}"] = sum(a == b for a, b in zip(base, found))
+        model = OnnxNerModel(directory, digest, labels=labels, scope="all", threads=1, workers=4)
+        started = time.perf_counter()
+        found = route(model)
+        entry["prefetch_workers_4_threads_1_seconds"] = round(time.perf_counter() - started, 1)
+        entry["identical_rows"]["prefetch_workers_4_threads_1"] = sum(a == b for a, b in zip(base, found))
         if directory.name.endswith("-fused"):  # the same rows of the unfused artifact are the reference
             source = report["artifacts"][directory.name[:-len("-fused")]]
             entry["identical_rows_vs_unfused"] = sum(a == b for a, b in zip(base, unfused[directory.name[:-6]]))
@@ -796,7 +812,11 @@ def main() -> int:
     parser.add_argument("--fuse", action="store_true", help="parity: also ONNX Runtime fusions of each artifact")
     parser.add_argument("--base-model", default=None)
     parser.add_argument("--parity", type=int, default=2000, help="development rows timed for CPU speed")
-    parser.add_argument("--quantization", nargs="*", default=["int8"], choices=sorted(QUANTIZATION) + ["fp32", "int8-embeddings-per-row", "int8-embeddings-per-row-latin-cyrillic"],
+    parser.add_argument("--quantization", nargs="*", default=["int8"],
+                        choices=sorted(QUANTIZATION) + [
+                            "fp32", "int8-embeddings-per-row", "int8-embeddings-per-row-latin-cyrillic",
+                            "int8-per-row-mm-uint8-latin-cyrillic", "int8-per-row-mm-int8-latin-cyrillic",
+                        ],
                         help="exported variants; each is a separate candidate (QR-07 criterion 5)")
     args = parser.parse_args()
     if args.trial_chunk is not None and (not args.journal or args.trial_chunk < 1):

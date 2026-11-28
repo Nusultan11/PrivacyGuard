@@ -80,7 +80,7 @@ class DocumentAnalysis:
     profile: Profile | None = field(default=None, init=False)
 
 
-_CHUNK_ELEMENTS = 256
+_CHUNK_ELEMENTS = 1024
 _CHUNK_CHARACTERS = 500_000
 
 

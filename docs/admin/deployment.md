@@ -45,6 +45,14 @@ DPAPI keys work only in the same Windows account. Restore records expire after 3
 
 The installed application never reads or writes persistent storage, and the installer does not configure it. Restore keys, the Vault and history stay in `%LOCALAPPDATA%\PrivacyGuard\data` and are never copied to a synced folder, even encrypted (`SR-15`). Maintainers configure persistent storage only for public datasets and source backups ([developer guide §7](../developer/api.md#7-persistent-storage-and-source-backup)). Earlier development builds read a per-user pointer `%LOCALAPPDATA%\PrivacyGuard\storage.json`; versions since 1.1.1 ignore it, and it can be deleted.
 
+## Signed releases and verified updates
+
+Reproducible release packaging, cryptographic signing, and fail-closed updates are implemented under `installer/`:
+- `python installer\build_release.py build --out <dir>` produces a byte-reproducible ZIP archive (`PrivacyGuard-<version>-win64.zip`) and `release-manifest.json` (SHA-256 of the archive and every contained file).
+- `python installer\build_release.py sign --package <dir> --private-key <key> --kind production|development` signs `release-manifest.json` with Ed25519 (`release-manifest.sig`).
+- `installer\sign_release.ps1 -Thumbprint <sha1> [-TimestampServer <url>]` applies Windows Authenticode signatures to `install.ps1`, `update.ps1`, `uninstall.ps1`, and `sign_release.ps1` (and `-VerifyOnly` independently checks them). Suppressing Windows SmartScreen warnings on end-user machines requires an external publicly-trusted Authenticode code-signing certificate; `-DevSelfSigned` is strictly for non-production verification and is rejected by default unless `-AllowDevCertificate` is explicitly passed.
+- `installer\update.ps1 -PackageDir <dir> -TrustedPublicKey <pub> [-RequireAuthenticode]` verifies the Ed25519 signature, archive and per-file SHA-256 digests, anti-downgrade version ordering, and optional Authenticode signatures before touching the installed program; on any install or `doctor` failure it automatically rolls back to the previous installation while keeping `%LOCALAPPDATA%\PrivacyGuard\data` (Vault, DPAPI keys, history) untouched.
+
 ## Diagnostics and removal
 
 - UI: «Справка» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).

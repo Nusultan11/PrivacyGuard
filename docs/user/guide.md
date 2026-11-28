@@ -42,7 +42,7 @@ To keep a value readable, click its highlight in the document (or press Enter on
 
 ### 3. Mark what the program missed
 
-Automatic search does not find everything, especially names and addresses in ordinary Russian or English text. In Kazakh text (text with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) people's names and organization names are also searched by trained models. They find most names and about seven in ten organization names, but not all; rare organization names are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
+Automatic search does not find everything. People's names in Kazakh, Russian, and English text are searched by trained local models (they find most names in formal, news, and web text, while short informal messages have more misses). Organization names in Kazakh text (with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) are also searched by a trained model (about seven in ten found, rare names missed more often), whereas organization names and postal addresses in ordinary Russian and English text use rules only and are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
 
 ### 4. Choose how to hide
 
@@ -96,7 +96,6 @@ Open «Справка» (Help) and click «Проверить» (Check) under «
 | «Обработка заняла слишком много времени» (Processing took too long) | The document was too complex for the time limit | Split the document into smaller parts |
 | «Не удалось разобрать документ» (The document could not be read) | The isolated environment stopped with an error; your data is not affected | Save the file again in its usual program and try again |
 | «Проверка текста заняла слишком много времени» (Text check took too long) | One fragment was too complex to check | Split the document into smaller parts |
-| «Этот документ нельзя сохранить в исходном формате» (Cannot save in the original format) | Found data is in a part the program cannot change | Save the checked text (TXT) |
 | «Защищённый файл не прошёл проверку» (The protected file failed the check) | The finished file differs from the expected result | The file is not given out. Save the checked text |
 | «Эти данные нельзя оставить открытыми» (This data cannot stay readable) | You tried to untick an IIN, account, or similar | Keep the mark |
 | «Фрагмент пересекается с уже найденными данными» (The fragment overlaps found data) | The selected text partly covers another finding | Select the fragment alone, without neighboring found values |
