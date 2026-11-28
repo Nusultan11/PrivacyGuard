@@ -62,11 +62,20 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
     """Windows of MAX_TOKENS with STRIDE overlap; every subword inside a mention is tagged (B on the
     first subword of the mention in the window). Special tokens are ignored by the loss."""
     features = []
-    for number, row in enumerate(rows):
-        encoded = tokenizer(row["text"], return_offsets_mapping=True, truncation=True, max_length=MAX_TOKENS,
-                            stride=STRIDE, return_overflowing_tokens=True, return_special_tokens_mask=True)
-        for ids, offsets, special in zip(encoded["input_ids"], encoded["offset_mapping"],
-                                         encoded["special_tokens_mask"]):
+    chunk_size = 4096
+    for base in range(0, len(rows), chunk_size):
+        chunk = rows[base:base + chunk_size]
+        encoded = tokenizer(
+            [row["text"] for row in chunk],
+            return_offsets_mapping=True, truncation=True, max_length=MAX_TOKENS,
+            stride=STRIDE, return_overflowing_tokens=True, return_special_tokens_mask=True,
+        )
+        mapping = encoded["overflow_to_sample_mapping"]
+        for sample_idx, ids, offsets, special in zip(
+            mapping, encoded["input_ids"], encoded["offset_mapping"], encoded["special_tokens_mask"]
+        ):
+            number = base + sample_idx
+            row = rows[number]
             tags, opened = [], set()
             for (start, end), is_special in zip(offsets, special):
                 if is_special or start == end:
@@ -188,7 +197,7 @@ def objective(metrics: dict) -> float:
 
 
 def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
-        revision=None):
+        revision=None, encoded=None):
     import optuna
     import torch
     from transformers import AutoModelForTokenClassification, AutoTokenizer, get_linear_schedule_with_warmup
@@ -196,13 +205,16 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     _seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     base, layers = _base(model_id)
-    tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+    if encoded is not None:
+        tokenizer, train_features, dev_features = encoded
+    else:
+        tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+        train_features, dev_features = encode(tokenizer, train_rows), encode(tokenizer, dev_rows)
     model = AutoModelForTokenClassification.from_pretrained(
         base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
         label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
         **_dropout(base, params["dropout"], revision),
         **({"num_hidden_layers": layers} if layers else {})).to(device)
-    train_features, dev_features = encode(tokenizer, train_rows), encode(tokenizer, dev_rows)
     steps = math.ceil(len(train_features) / params["batch_size"]) * params["epochs"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
     schedule = get_linear_schedule_with_warmup(optimizer, int(params["warmup"] * steps), steps)
@@ -326,27 +338,32 @@ def screen(args) -> None:
 def tune(args) -> None:
     """Optuna TPE search on development data with median pruning per epoch."""
     import optuna
+    from transformers import AutoTokenizer
 
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat)
+    base, _ = _base(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
+    cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
     log = open(args.out / "tune.log", "a", encoding="utf-8")
 
     def run(trial):
         params = {
             "learning_rate": trial.suggest_float("learning_rate", 1e-5, 1.5e-4, log=True),
-            "batch_size": trial.suggest_categorical("batch_size", [16, 32]),
+            "batch_size": trial.suggest_categorical("batch_size", [32, 64]),
             "epochs": trial.suggest_int("epochs", 2, args.max_epochs),
             "warmup": trial.suggest_float("warmup", 0.0, 0.2),
             "weight_decay": trial.suggest_float("weight_decay", 0.0, 0.1),
             "dropout": trial.suggest_float("dropout", 0.0, 0.2),
-            "o_weight": trial.suggest_float("o_weight", 0.5, 2.0),
+            "o_weight": trial.suggest_float("o_weight", 0.6, 2.2),
             "label_smoothing": trial.suggest_float("label_smoothing", 0.0, 0.1),
             "partial_weight": pweight,
         }
         if args.objective_dataset:
             params["objective_dataset"] = args.objective_dataset
         result = fit(args.model, train_rows, dev_rows, params, 0, trial=trial, revision=args.revision,
+                     encoded=cached,
                      log=lambda line: (log.write(f"trial {trial.number} {line}\n"), log.flush()))
         trial.set_user_attr("metrics", result["metrics"])
         trial.set_user_attr("history", result["history"])
@@ -397,14 +414,19 @@ def tune(args) -> None:
 
 def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
+    from transformers import AutoTokenizer
+
     train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1))
     params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **json.loads(args.params)}
     revision = getattr(args, "revision", None)
+    base, _ = _base(args.model)
+    tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+    cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
     runs = {}
     corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
-        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision)
+        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision, encoded=cached)
         if out is not None:
             provenance.stamp(out, provenance.derive(
                 "train", source=None, corpus=corpus, include_partial=args.include_partial,
