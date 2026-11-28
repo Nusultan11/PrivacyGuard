@@ -311,17 +311,28 @@ def _dropout(model_id: str, value: float, revision=None) -> dict:
     return {key: value for key in keys}
 
 
-def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1):
+def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
+          max_partial_per_dataset: int | None = None):
     training = read(directory / "training.jsonl")
     if complete_ru_repeat > 1:
         ru_complete = [row for row in training if row.get("language") == "ru"]
         for _ in range(complete_ru_repeat - 1):
             training.extend(ru_complete)
     if include_partial:
-        training.extend({**row, "spans": [span for span in row["spans"] if span[2] in SUPERVISED_LABELS]}
-                        for row in read(directory / "auxiliary.jsonl")
-                        if row["annotation"]["coverage"] == "partial"
-                        and any(span[2] in SUPERVISED_LABELS for span in row["spans"]))
+        by_ds: dict[str, list[dict]] = defaultdict(list)
+        with open(directory / "auxiliary.jsonl", encoding="utf-8") as handle:
+            for line in handle:
+                row = json.loads(line)
+                if row["annotation"]["coverage"] != "partial":
+                    continue
+                spans = [span for span in row["spans"] if span[2] in SUPERVISED_LABELS]
+                if spans:
+                    by_ds[row["dataset"]].append({**row, "spans": spans})
+        for ds_name, rows in sorted(by_ds.items()):
+            if max_partial_per_dataset is not None and len(rows) > max_partial_per_dataset:
+                rows.sort(key=lambda r: hashlib.sha256(r["text"].encode("utf-8")).hexdigest())
+                rows = rows[:max_partial_per_dataset]
+            training.extend(rows)
     return training, read(directory / "development.jsonl")
 
 
@@ -334,7 +345,8 @@ def screen(args) -> None:
     """Each candidate encoder with the same default fine-tuning (controlled comparison)."""
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
-    train_rows, dev_rows = _data(args.data, args.include_partial, repeat)
+    max_partial = getattr(args, "max_partial_per_dataset", None)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
     params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight}
     results = {}
     for model_id in args.models:
@@ -342,6 +354,7 @@ def screen(args) -> None:
         results[model_id] = fit(model_id, train_rows, dev_rows, params, 0, revision=args.revision)
         _write(args.out / "screen.json", {"parameters": params, "include_partial": args.include_partial,
                                           "complete_ru_repeat": repeat,
+                                          "max_partial_per_dataset": max_partial,
                                           "results": results})
 
 
@@ -352,7 +365,8 @@ def tune(args) -> None:
 
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
-    train_rows, dev_rows = _data(args.data, args.include_partial, repeat)
+    max_partial = getattr(args, "max_partial_per_dataset", None)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
     base, _ = _base(args.model)
     tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
     cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
@@ -426,7 +440,8 @@ def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
     from transformers import AutoTokenizer
 
-    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1))
+    max_partial = getattr(args, "max_partial_per_dataset", None)
+    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
     params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **json.loads(args.params)}
     revision = getattr(args, "revision", None)
     base, _ = _base(args.model)
@@ -757,6 +772,8 @@ def main() -> int:
                         help="loss weight multiplier for partial-coverage auxiliary rows (default 1.0)")
     parser.add_argument("--complete-ru-repeat", type=int, default=1,
                         help="repeat complete-label Russian training rows to balance partial-label batches")
+    parser.add_argument("--max-partial-per-dataset", type=int, default=None,
+                        help="optional deterministic hash cap per partial auxiliary dataset")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)
