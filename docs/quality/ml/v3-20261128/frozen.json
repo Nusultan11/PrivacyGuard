@@ -1,0 +1,48 @@
+{
+  "frozen_at": "2026-11-28T12:15:00Z",
+  "purpose": "Frozen independent held-out qualification plan (QR-03, QR-07, QR-13, QR-14) committed before touching any test part.",
+  "candidate": {
+    "id": "e5-small-l6-v3-20261128",
+    "base_model": "intfloat/multilingual-e5-small@6",
+    "base_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "base_licence": "MIT",
+    "artifact_licence": "CC BY-SA 4.0",
+    "quantization": "int8-embeddings-per-row-latin-cyrillic",
+    "model_sha256": "b3870b0d8cb9beea75623fb9e121f7faf6628936cefa3019625c8858dacd4f03",
+    "directory_bytes": 106318696,
+    "train_job": "pg-train-e5-l6-v3-20261128",
+    "corpus_job": "pg-prepare-v3-20261128",
+    "three_seed_objectives": {
+      "0": 0.7915,
+      "1": 0.7901,
+      "2": 0.7943
+    },
+    "pytorch_parity": {
+      "identical_rows": 34123,
+      "total_rows": 34262,
+      "share": 0.9959
+    },
+    "inference_route_parity": {
+      "all_identical": true,
+      "rows": 34262
+    },
+    "composition": "RoutedNerModel: packaged Kazakh spaCy (ner + ner-org, scope=kazakh) + e5-small@6 ONNX (scope=non_kazakh)",
+    "thresholds": {
+      "PERSON": 0.78,
+      "ORGANIZATION": 0.91
+    }
+  },
+  "acceptance_criteria": {
+    "normative_source": "docs/QUALITY.md (QR-07, frozen at commit 5b4e207 before held-out runs)",
+    "gain": "overlap F1 improves on >= 1 held-out test part; no test part loses > 1.0 pt overlap F1 or > 1.0 pt protected_fully vs packaged 1.4.0",
+    "precision": {
+      "n_rules_ge_30": "overlap precision >= rules_only - 0.05",
+      "n_rules_lt_30": "overlap precision >= rules_only_wilson95_lb - 0.05 (if n_rules > 0) AND >= absolute floor (0.85 formal/news/legal/encyclopedic/web; 0.80 noisy social media wnut17-test / btc-twitter), with paired bootstrap 95% CI of overlap F1 gain > 0"
+    },
+    "pre_registered_scope_rule": "Evaluate cand-po (PERSON+ORGANIZATION) and cand-p (PERSON-only) once on all test parts. Promote cand-po if both PERSON and ORGANIZATION pass QR-07 on every admitted test part; else promote cand-p if PERSON passes QR-07 on every admitted test part (QR-07 criterion 3); else reject."
+  },
+  "social_media_cohorts": [
+    "wnut17-test",
+    "btc-twitter"
+  ]
+}

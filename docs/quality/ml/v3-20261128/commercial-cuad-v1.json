@@ -1,0 +1,103 @@
+{
+  "generated": "2026-11-28T02:37:43Z",
+  "purpose": "Clause-level diagnostic of deterministic commercial rules on real CC BY 4.0 CUAD v1 contracts (QR-13; aggregate counts only).",
+  "dataset": {
+    "id": "cuad-v1",
+    "licence": "CC BY 4.0",
+    "url": "https://raw.githubusercontent.com/The-Atticus-Project/cuad/67faa0e6023b04fcaae6cc09497ab00e5d63a2a2/data.zip",
+    "sha256": "f8161d18bea4e9c05e78fa6dda61c19c846fb8087ea969c172753bc2f45b999a"
+  },
+  "privacyguard": "1.4.0",
+  "policy": "detection.v8",
+  "rule_inventory_sha256": "79bcc737109126586078d29907e361d17562c50f7a82d5d11d70e367051d1993",
+  "git": {
+    "commit": "5b4e207b8291cf88299069e91a4602cff1ce71ae",
+    "src_modified": false,
+    "source_tree_sha256": "07d2c17e7cf04a9c6e5ae3bf4cc0af3db0a097d2c5ae01866e103dee53d3e8f9"
+  },
+  "contracts": 510,
+  "total_target_clauses": 2651,
+  "total_clauses_with_commercial_hit": 6,
+  "overall_clause_hit_rate": 0.0023,
+  "non_target_control_paragraphs": 5402,
+  "non_target_control_triggered": 3,
+  "non_target_trigger_rate": 0.0006,
+  "by_clause": {
+    "Cap On Liability": {
+      "clauses": 672,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "Exclusivity": {
+      "clauses": 410,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "Liquidated Damages": {
+      "clauses": 121,
+      "clauses_with_commercial_hit": 1,
+      "clause_hit_rate": 0.0083,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 1
+    },
+    "Minimum Commitment": {
+      "clauses": 424,
+      "clauses_with_commercial_hit": 2,
+      "clause_hit_rate": 0.0047,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 2
+    },
+    "No-Solicit Of Customers": {
+      "clauses": 58,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "No-Solicit Of Employees": {
+      "clauses": 91,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "Non-Compete": {
+      "clauses": 259,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "Price Restrictions": {
+      "clauses": 27,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    },
+    "Revenue/Profit Sharing": {
+      "clauses": 418,
+      "clauses_with_commercial_hit": 3,
+      "clause_hit_rate": 0.0072,
+      "hits_COMMERCIAL_AMOUNT": 1,
+      "hits_COMMERCIAL_TERMS": 2
+    },
+    "Volume Restriction": {
+      "clauses": 171,
+      "clauses_with_commercial_hit": 0,
+      "clause_hit_rate": 0.0,
+      "hits_COMMERCIAL_AMOUNT": 0,
+      "hits_COMMERCIAL_TERMS": 0
+    }
+  },
+  "rule_hits": {
+    "prose.amount.en.v1": 1,
+    "prose.terms.payment.en.v1": 4,
+    "prose.terms.penalty.en.v1": 1
+  },
+  "seconds": 13.86
+}
