@@ -19,8 +19,8 @@ _DEFAULT = Explanation(
 _MESSAGES = {
     "FILE_TYPE_UNSUPPORTED": Explanation(
         "Этот тип файла не поддерживается",
-        "PrivacyGuard работает с файлами PDF, DOCX, XLSX, CSV и TXT.",
-        "Сохраните документ в одном из этих форматов, например через «Файл → Сохранить как» в Word или Excel.",
+        "PrivacyGuard работает с файлами PDF, DOCX, XLSX, PPTX, CSV и TXT.",
+        "Сохраните документ в одном из этих форматов, например через «Файл → Сохранить как» в Word, Excel или PowerPoint.",
     ),
     "IMAGE_UNSUPPORTED": Explanation(
         "Картинки и сканы не проверяются",

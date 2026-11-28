@@ -1,0 +1,15 @@
+{
+  "kernel": "privacyguard-pg-prepare-v4-20261128",
+  "status": "privacyguard-pg-prepare-v4-20261128 has status \"kernelworkerstatus.complete\"",
+  "job": "pg-prepare-v4-20261128",
+  "source": {
+    "commit": "88f565934ba9dc750fc727e2f047f302fd12c471",
+    "src_modified": false,
+    "source_tree_sha256": "36ed9fbf3b0bf828ca8c970df35c57fdeb129d407891638286385ce7dd3e5734"
+  },
+  "source_archive_sha256": "1d154db7926b8de340d57cb6cd30486544009ee25a5e1dc4c0bcc4d928c3b340",
+  "gpu": false,
+  "sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1294
+}
