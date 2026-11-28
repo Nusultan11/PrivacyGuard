@@ -123,15 +123,12 @@ def _tensors(batch, pad, device):
     import torch
 
     width = max(len(f["input_ids"]) for f in batch)
-    ids = torch.full((len(batch), width), pad, dtype=torch.long)
-    mask = torch.zeros((len(batch), width), dtype=torch.long)
-    tags = torch.full((len(batch), width), -100, dtype=torch.long)
-    for row, feature in enumerate(batch):
-        count = len(feature["input_ids"])
-        ids[row, :count] = torch.tensor(feature["input_ids"])
-        mask[row, :count] = 1
-        tags[row, :count] = torch.tensor(feature["labels"])
-    return ids.to(device), mask.to(device), tags.to(device)
+    ids = [f["input_ids"] + [pad] * (width - len(f["input_ids"])) for f in batch]
+    mask = [[1] * len(f["input_ids"]) + [0] * (width - len(f["input_ids"])) for f in batch]
+    tags = [f["labels"] + [-100] * (width - len(f["input_ids"])) for f in batch]
+    return (torch.tensor(ids, dtype=torch.long, device=device),
+            torch.tensor(mask, dtype=torch.long, device=device),
+            torch.tensor(tags, dtype=torch.long, device=device))
 
 
 def predict(model, tokenizer, rows, features, device, batch_size=64) -> list[list]:
