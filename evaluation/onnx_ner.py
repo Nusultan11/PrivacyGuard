@@ -76,7 +76,7 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
             start += 1
         while end > start and (text[end - 1].isspace() or unicodedata.category(text[end - 1]) == "Cf"):
             end -= 1
-        if start < end:
+        if start < end and any(char.isalpha() for char in text[start:end]):
             result.append((start, end, category, sum(scores) / len(scores)))
     return result
 
@@ -119,22 +119,51 @@ class _Entity:
         self.label_, self.start_char, self.end_char = label, start, end
 
 
+def _scope_matches(scope: str, text: str) -> bool:
+    """Deterministic script scope for routing."""
+    if scope == "kazakh":
+        return not KAZAKH_LETTERS.isdisjoint(text)
+    if scope == "cyrillic":
+        return any(0x400 <= ord(char) <= 0x4FF for char in text)
+    if scope == "cyrillic_non_kazakh":
+        return KAZAKH_LETTERS.isdisjoint(text) and any(0x400 <= ord(char) <= 0x4FF for char in text)
+    if scope == "latin":
+        return not any(0x400 <= ord(char) <= 0x4FF for char in text) and any(
+            "A" <= char <= "Z" or "a" <= char <= "z" for char in text
+        )
+    if scope == "non_kazakh":
+        return KAZAKH_LETTERS.isdisjoint(text) and any(char.isalpha() for char in text)
+    return any(char.isalpha() for char in text)
+
+
 class OnnxNerModel(NerModel):
     """A verified ONNX token-classification model with the NerModel interface. It subclasses
     `NerModel` (the detector accepts only that type) but replaces its spaCy loading entirely.
 
     `labels` maps model categories to PrivacyGuard categories (others are ignored), `scope`
-    limits the texts it reads (`applies_to`), `threshold` drops mentions with a lower mean tag
-    probability. The directory is verified by SHA-256 before anything in it is read; any
-    failure to verify or load raises `NerModelError`, so analysis stops (SR-12)."""
+    limits the texts it reads (`applies_to`) globally or per model label, `threshold` drops
+    mentions with a lower mean tag probability. The directory is verified by SHA-256 before
+    anything in it is read; any failure to verify or load raises `NerModelError`, so analysis
+    stops (SR-12)."""
 
     require_upper = False
 
-    def __init__(self, directory: Path, sha256: str, *, labels: dict[str, str], scope: str = "all",
+    def __init__(self, directory: Path, sha256: str, *, labels: dict[str, str],
+                 scope: str | dict[str, str] = "all",
                  threshold: float | dict[str, float] | None = None, threads: int = THREADS) -> None:
         directory = Path(directory)
-        if (scope not in CANDIDATE_SCOPES or not labels or not set(labels) <= {"PERSON", "ORGANIZATION", "LOCATION"}
+        if (not labels or not set(labels) <= {"PERSON", "ORGANIZATION", "LOCATION"}
                 or type(threads) is not int or not 1 <= threads <= 16):
+            raise NerModelError("NER_MODEL_INVALID")
+        if isinstance(scope, dict):
+            if not set(scope) <= set(labels) or not all(v in CANDIDATE_SCOPES for v in scope.values()):
+                raise NerModelError("NER_MODEL_INVALID")
+            label_scopes = {k: scope.get(k, "all") for k in labels}
+            scope_repr = ",".join(f"{k}:{v}" for k, v in sorted(label_scopes.items()))
+        elif isinstance(scope, str) and scope in CANDIDATE_SCOPES:
+            label_scopes = {k: scope for k in labels}
+            scope_repr = scope
+        else:
             raise NerModelError("NER_MODEL_INVALID")
         if isinstance(threshold, dict):
             if not set(threshold) <= set(labels) or not all(
@@ -179,8 +208,9 @@ class OnnxNerModel(NerModel):
             valid = False
         if not valid:
             raise NerModelError("NER_MODEL_INVALID")
-        self.sha256, self.scope, self.entities = actual, scope, frozenset(labels.values())
-        self._labels, self._thresholds = dict(labels), thresholds
+        self.sha256, self.scope, self.entities = actual, scope_repr, frozenset(labels.values())
+        self._labels, self._label_scopes, self._thresholds = dict(labels), label_scopes, thresholds
+        self._active_scopes = tuple(dict.fromkeys(label_scopes.values()))
         self._threshold = thresholds
         self._kazakh, self._numpy, self._artifacts = KAZAKH_LETTERS, numpy, NlpArtifacts
         self._tokenizer, self._session, self._inputs, self._pad = tokenizer, session, inputs, pad
@@ -192,19 +222,10 @@ class OnnxNerModel(NerModel):
 
     def applies_to(self, text: str) -> bool:
         """Deterministic script scope for routing."""
-        if self.scope == "kazakh":
-            return not self._kazakh.isdisjoint(text)
-        if self.scope == "cyrillic":
-            return any(0x400 <= ord(char) <= 0x4FF for char in text)
-        if self.scope == "cyrillic_non_kazakh":
-            return self._kazakh.isdisjoint(text) and any(0x400 <= ord(char) <= 0x4FF for char in text)
-        if self.scope == "latin":
-            return not any(0x400 <= ord(char) <= 0x4FF for char in text) and any(
-                "A" <= char <= "Z" or "a" <= char <= "z" for char in text
-            )
-        if self.scope == "non_kazakh":
-            return self._kazakh.isdisjoint(text) and any(char.isalpha() for char in text)
-        return any(char.isalpha() for char in text)
+        scopes = getattr(self, "_active_scopes", None)
+        if scopes is None:
+            return _scope_matches(self.scope, text)
+        return any(_scope_matches(scope, text) for scope in scopes)
 
     def predict(self, texts: list[str]) -> list[list[tuple[int, int, str, float]]]:
         """Mentions of every text: windows of each line, batched by length, merged per text."""
@@ -243,11 +264,13 @@ class OnnxNerModel(NerModel):
                     found[index].append((start + offset, end + offset, category, score))
         return [merge_spans(spans) for spans in found]
 
-    def _make(self, mentions) -> object:
+    def _make(self, mentions, text: str | None = None) -> object:
+        label_scopes = getattr(self, "_label_scopes", None)
         kept = [
             (s, e, self._labels[c], score)
             for s, e, c, score in mentions
             if c in self._labels
+            and (label_scopes is None or text is None or _scope_matches(label_scopes[c], text))
             and score >= (self._threshold.get(c, 0.0) if isinstance(self._threshold, dict) else self._threshold)
         ]
         return self._artifacts(entities=[_Entity(label, s, e) for s, e, label, _ in kept], tokens=None,
@@ -281,10 +304,10 @@ class OnnxNerModel(NerModel):
         if step is not None:
             future, position = step
             try:
-                return self._make(future.result()[position])
+                return self._make(future.result()[position], text)
             except Exception:
                 pass
-        return self._make(self.predict([text])[0])
+        return self._make(self.predict([text])[0], text)
 
 
 class RoutedNerModel(NerModel):

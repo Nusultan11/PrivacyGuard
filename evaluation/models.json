@@ -1558,6 +1558,300 @@
       ],
       "result": "Deployable lineage (40.24 MB, 99.40% PyTorch parity, 100% route parity across 16,425 dev rows in 29.5s on 4 CPU threads, 30,410 chars/s on 1 thread). Passed 12/12 dev checks. On single frozen held-out test run: PASS on tab-echr-test (PERSON F1 17.50 -> 85.73%, P 97.14%), uner-en-ewt-test (F1 11.98 -> 52.14%, P 93.59%), btc-twitter/held_out (F1 5.41 -> 24.53%, P 92.86%), factrueval-2016/reported_before (F1 40.76 -> 83.09%, P 97.50%), and kaznerd (0 regression); FAIL on QR-07 criterion 2 precision on uner-ru-pud-test (P 87.58% vs rules 100.00% on 1/1 hit, -12.42 pts; F1 0.48 -> 73.31%) and wnut17-test (P 78.75% vs rules 100.00% on 10/10 hits, -21.25 pts; F1 4.56 -> 25.08%). Rejected under QR-07; production retains spacy-ner-v2 and spacy-k50.",
       "reuse": "Archived compact deployable checkpoint for future work; descendants inherit this test exposure (new claims need fresh held_out data)."
+    },
+    {
+      "id": "e5-small-l6-v3-20261128",
+      "family": "intfloat/multilingual-e5-small@6 (MIT, first 6 layers), token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "RoutedNerModel candidate: non_kazakh ONNX beside packaged Kazakh spaCy (ner + ner-org); tested cand-po (PERSON 0.78, ORG 0.91) and cand-p (PERSON 0.78)",
+      "training": "v3 corpus (pg-prepare-v3-20261128: 75,482 complete + 238,094 partial aux across 12 datasets including btc-twitter); Optuna-tuned hyperparameters (tune-e5-l4, 10 trials), 3 seeds 0-2 (objective 0.7901-0.7943), Kaggle T4 GPU (pg-train-e5-l6-v3-20261128)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "uner-en-ewt-train",
+          "btc-twitter/training",
+          "wnut17-train",
+          "fewnerd-train",
+          "wikiner-ru-wp3",
+          "ruslawod-10",
+          "ruslawod-11",
+          "wikiann-ru-train",
+          "wikiann-kk-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev"
+        ],
+        "test": [
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-en-pud-test",
+          "wikigold-en-test",
+          "fewnerd-test",
+          "btc-twitter/held_out",
+          "wnut17-test",
+          "uner-ru-pud-test",
+          "factrueval-2016/reported_before",
+          "kaznerd-test",
+          "kaznerd-train/held_out"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX int8 embeddings per row, Latin/Cyrillic vocabulary (106.32 MB)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v3-20261128",
+          "sha256": "b3870b0d8cb9beea75623fb9e121f7faf6628936cefa3019625c8858dacd4f03"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint and ONNX export",
+          "location": "kaggle",
+          "kaggle": "pg-train-e5-l6-v3-20261128/output/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v3-20261128/frozen.json",
+        "docs/quality/ml/v3-20261128/e5-l6/train.json",
+        "docs/quality/ml/v3-20261128/e5-l6/export.json",
+        "docs/quality/ml/v3-20261128/e5-l6/parity.json",
+        "docs/quality/ml/v3-20261128/qualify/"
+      ],
+      "result": "REJECTED under QR-07: PERSON passed 10/11 test cohorts with 88.3-99.2% overlap precision and +52 to +86 F1 pts, and English ORGANIZATION passed 6/7 cohorts with 90.1-97.0% precision (+25 to +63 F1 pts), but wnut17-test PERSON failed (precision 39.82% < 80.0%) due to btc-twitter/training labeling 2,520 bare '@' tokens and ~2,500 Twitter @handles as PERSON (contradicting wnut17 where 1,943/1,950 @handles are O; invisible on YouTube wnut17-dev with 0 @tokens); cand-po also failed ORGANIZATION precision on uner-ru-pud-test (61.18% < 85%), factrueval-2016/reported_before (91.14% < 95.0%), and wnut17-test (72.09% < 80%).",
+      "reuse": "Retrain from MIT base intfloat/multilingual-e5-small@6 on v4 corpus excluding btc-twitter from training and restricting ONNX ORGANIZATION to Latin scope.",
+      "provenance": {
+        "artifact": {
+          "sha256": "a2cd622d9814a5cbf3c65ff3e9bd9d77fe7dc2baaa0e51867e5e96b5376c22a5"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "b0ced29d457fc76be022cfa58c692822b75ec42d02211c78272562988bd9df4f"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1373,
+                  "training": 6427
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 482
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17837,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "fewnerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 23911
+                },
+                "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 15000
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 11026,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": true,
+                "id": "ruslawod-10",
+                "parts": {
+                  "auxiliary": 1406902,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+              },
+              {
+                "deployable_training": true,
+                "id": "ruslawod-11",
+                "parts": {
+                  "auxiliary": 505979,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1077,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": true,
+                "id": "tab-echr-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 14957
+                },
+                "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1842,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": true,
+                "id": "uner-en-ewt-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11437
+                },
+                "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-kk-train",
+                "parts": {
+                  "auxiliary": 891,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-ru-train",
+                "parts": {
+                  "auxiliary": 18288,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiner-ru-wp3",
+                "parts": {
+                  "auxiliary": 199300,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              },
+              {
+                "deployable_training": true,
+                "id": "wnut17-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 3268
+                },
+                "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "e807f38bbd2e5a5df3dca007932b13d7d882858f70bf26c6962319336fd771d4",
+              "auxiliary.spacy": "01a072db28fdfef820a273e5e667c8e68cf9b8c1dc4f7583dbaff33758628fb7",
+              "development.jsonl": "cc41adb9ff364e53a547d395c44bfd30b5c43629fc960a1203373936fcb8fa0b",
+              "development.spacy": "f5705d54c7f692134a21ea0cc659d47c4dd2490328cf354ad7b547bb7b7dd347",
+              "training.jsonl": "551a954e9c23d7748c8f6b51ad8c10ff6b15a1269bbfca872864c5f864d55045",
+              "training.spacy": "7e9fdd8b43757f51cb9853d33e9f9d5c21ff6a8e1427d7b08dbf66c930178b25"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": true,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.08609376365849811,
+              "epochs": 3,
+              "label_smoothing": 0.05226746713525696,
+              "learning_rate": 0.00010647133168680303,
+              "o_weight": 1.243762176059784,
+              "partial_weight": 0.3,
+              "warmup": 0.04654566559545814,
+              "weight_decay": 0.0011398804277429897
+            },
+            "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+            "seed": 0
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      }
     }
   ],
   "base_models": [

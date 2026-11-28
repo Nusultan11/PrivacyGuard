@@ -58,7 +58,7 @@
       "url": "https://raw.githubusercontent.com/UniversalNER/UNER_Russian-PUD/6f5acd6d728f70b20e4326d841356567796ee844/ru_pud-ud-test.iob2",
       "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
       "format": "uner",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
@@ -68,7 +68,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "note": "Held-out ORGANIZATION precision failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) confirmed dev-observed Russian ORG weakness and informed v4 scope restriction (QR-03)."
     },
     {
       "id": "kaznerd-test",
@@ -352,7 +353,7 @@
       "url": "https://raw.githubusercontent.com/leondz/emerging_entities_17/e52a2d2a71ac1a051ca2d532eef28653c5c02603/emerging.test.annotated",
       "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
       "format": "conll",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "person": "PERSON",
         "corporation": "ORGANIZATION",
@@ -363,7 +364,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "note": "Held-out failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) exposed btc-twitter @handle training poisoning and informed v4 corpus curation (QR-03)."
     },
     {
       "id": "wnut17-train",
@@ -709,6 +711,64 @@
         "method": "distant supervision from Wikipedia links and knowledge-base projection",
         "coverage": "partial",
         "human_verified": false
+      }
+    },
+    {
+      "id": "crossner-politics-test",
+      "name": "CrossNER Politics domain, test split (Liu et al., AAAI 2021)",
+      "language": "en",
+      "real": true,
+      "provenance": "English Wikipedia politics sentences annotated by NLP domain experts with manual verification (Liu et al., AAAI 2021, zliucr/CrossNER). politician is mapped to PERSON and politicalparty to ORGANIZATION alongside generic person and organisation.",
+      "licence": "MIT (annotations, zliucr/CrossNER); underlying Wikipedia text CC BY-SA 3.0",
+      "licence_url": "https://github.com/zliucr/CrossNER/blob/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/LICENSE",
+      "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/politics/test.txt",
+      "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "politician": "PERSON",
+        "organisation": "ORGANIZATION",
+        "politicalparty": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION",
+        "country": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "crossner-science-test",
+      "name": "CrossNER Natural Science domain, test split (Liu et al., AAAI 2021)",
+      "language": "en",
+      "real": true,
+      "provenance": "English Wikipedia natural-science sentences annotated by NLP domain experts with manual verification (Liu et al., AAAI 2021, zliucr/CrossNER). scientist is mapped to PERSON and university to ORGANIZATION alongside generic person and organisation.",
+      "licence": "MIT (annotations, zliucr/CrossNER); underlying Wikipedia text CC BY-SA 3.0",
+      "licence_url": "https://github.com/zliucr/CrossNER/blob/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/LICENSE",
+      "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/science/test.txt",
+      "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "scientist": "PERSON",
+        "organisation": "ORGANIZATION",
+        "university": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION",
+        "country": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
       }
     }
   ],

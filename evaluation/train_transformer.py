@@ -438,15 +438,19 @@ def tune(args) -> None:
 
 def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
-    from transformers import AutoTokenizer
-
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
     params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **json.loads(args.params)}
     revision = getattr(args, "revision", None)
-    base, _ = _base(args.model)
-    tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
-    cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
+    cached = None
+    try:
+        from transformers import AutoTokenizer
+
+        base, _ = _base(args.model)
+        tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+        cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
+    except ImportError:
+        cached = None
     runs = {}
     corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:

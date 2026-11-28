@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "eb021983c44b5fdff2db704096795250aeb224e073cdd7adf69c65b58926d5df",
+  "command": [
+    "sh",
+    "-c",
+    "python evaluation/real_data.py --split test --language-mode mixed --ner none --per-sample --cache /kaggle/temp/cache --output @OUT/test-none.json && python evaluation/real_data.py --split test --language-mode mixed --ner packaged --per-sample --cache /kaggle/temp/cache --output @OUT/test-packaged.json && python evaluation/real_data.py --split test --language-mode mixed --ner @IN/pg-train-e5-l6-v3-20261128/export/int8-embeddings-per-row-latin-cyrillic --ner-scope non_kazakh --ner-beside-packaged --ner-labels '{\"PERSON\":\"PERSON\",\"ORGANIZATION\":\"ORGANIZATION\"}' --ner-threshold '{\"PERSON\":0.78,\"ORGANIZATION\":0.91}' --per-sample --cache /kaggle/temp/cache --output @OUT/test-cand-po.json && python evaluation/real_data.py --split test --language-mode mixed --ner @IN/pg-train-e5-l6-v3-20261128/export/int8-embeddings-per-row-latin-cyrillic --ner-scope non_kazakh --ner-beside-packaged --ner-labels '{\"PERSON\":\"PERSON\"}' --ner-threshold '{\"PERSON\":0.78}' --per-sample --cache /kaggle/temp/cache --output @OUT/test-cand-p.json && python evaluation/paired_bootstrap.py @OUT/test-none.json @OUT/test-cand-po.json --output @OUT/bootstrap-po-vs-none.json && python evaluation/paired_bootstrap.py @OUT/test-packaged.json @OUT/test-cand-po.json --output @OUT/bootstrap-po-vs-packaged.json && python evaluation/paired_bootstrap.py @OUT/test-none.json @OUT/test-cand-p.json --output @OUT/bootstrap-p-vs-none.json && python evaluation/paired_bootstrap.py @OUT/test-packaged.json @OUT/test-cand-p.json --output @OUT/bootstrap-p-vs-packaged.json"
+  ],
+  "seconds": 3643.7,
+  "exit_code": 1
+}

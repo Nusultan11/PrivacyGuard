@@ -1015,10 +1015,8 @@ def main() -> int:
                         help="JSON mapping of candidate model labels to PERSON / ORGANIZATION")
     parser.add_argument("--language-mode", choices=("dataset", "mixed"), default="dataset",
                         help="dataset: the set's language; mixed: all languages, as the application runs")
-    parser.add_argument("--ner-scope",
-                        choices=("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "all"),
-                        default=None,
-                        help="candidate model scope (default: the shipped MODEL_SCOPE)")
+    parser.add_argument("--ner-scope", default=None,
+                        help="candidate model scope string or JSON dict per label (default: the shipped MODEL_SCOPE)")
     parser.add_argument("--ner-require-upper", action="store_true", help="candidate: drop entities without capitals")
     parser.add_argument("--ner-threshold", default=None,
                         help="transformer candidate: minimum entity confidence float or JSON dict per category")
@@ -1047,7 +1045,8 @@ def main() -> int:
     else:
         path = Path(args.ner)
         digest = model_digest(path)
-        scope = args.ner_scope or MODEL_SCOPE
+        raw_scope = args.ner_scope or MODEL_SCOPE
+        scope = json.loads(raw_scope) if raw_scope.strip().startswith("{") else raw_scope
         labels = json.loads(args.ner_labels)
         threshold = None
         if args.ner_threshold is not None:

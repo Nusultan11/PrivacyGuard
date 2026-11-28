@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-pg-qualify-e5-l6-20261128",
+  "status": "privacyguard-pg-qualify-e5-l6-20261128 has status \"kernelworkerstatus.error\"",
+  "job": "pg-qualify-e5-l6-20261128",
+  "source": {
+    "commit": "818899b72a51c92f962efbd8815ac7488d3d1c60",
+    "src_modified": false,
+    "source_tree_sha256": "82ea581f0d1f3514f3c4c5790f3d177ea978ca2d43122ebfe915a06c865cfae8"
+  },
+  "source_archive_sha256": "eb021983c44b5fdff2db704096795250aeb224e073cdd7adf69c65b58926d5df",
+  "gpu": false,
+  "sources": [
+    "pg-train-e5-l6-v3-20261128"
+  ],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 3796
+}
