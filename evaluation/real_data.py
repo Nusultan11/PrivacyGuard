@@ -835,7 +835,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         ready.append((index, sample))
     for chunk_start in range(0, len(ready), 256):
         chunk = ready[chunk_start:chunk_start + 256]
-        plain = [sample[0] for _, sample in chunk if not isinstance(sample, annotation.Document)]
+        plain = [next(iter(sample)) for _, sample in chunk if not isinstance(sample, annotation.Document)]
         if plain:
             detector.prefetch(plain)
         try:
