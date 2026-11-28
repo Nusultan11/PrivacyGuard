@@ -1,0 +1,17 @@
+{
+  "kernel": "privacyguard-pg-train-e5-l6-v4-20261128",
+  "status": "privacyguard-pg-train-e5-l6-v4-20261128 has status \"kernelworkerstatus.complete\"",
+  "job": "pg-train-e5-l6-v4-20261128",
+  "source": {
+    "commit": "88f565934ba9dc750fc727e2f047f302fd12c471",
+    "src_modified": true,
+    "source_tree_sha256": "36e09cf3c43aa1a326cf4f0f7a1a6e28a8413b89cf36b009887d7d8e8396f54b"
+  },
+  "source_archive_sha256": "914f9481c362200f3c735ce071205bc9693c27e11ee0030ec86f939e9ade0713",
+  "gpu": true,
+  "sources": [
+    "pg-prepare-v4-20261128"
+  ],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 6196
+}
