@@ -1,0 +1,57 @@
+{
+  "frozen_at": "2026-11-28T16:48:00Z",
+  "purpose": "Frozen independent held-out qualification plan for v4 (QR-03, QR-07, QR-13, QR-14), committed before touching any test part with e5-small-l6-v4-20261128.",
+  "changes_from_v3": [
+    "Excluded btc-twitter from training corpus (pg-prepare-v4-20261128) after training-data audit proved btc-twitter/training labels 2,520 bare '@' punctuation tokens and ~2,500 Twitter @handles as PERSON, directly contradicting wnut17-train (1,943/1,950 @handles = O) and business documents.",
+    "Added alphabetic-character guard in ONNX BIO decoder (punctuation-only spans are never PERSON/ORGANIZATION).",
+    "Restricted ONNX ORGANIZATION to deterministic 'latin' scope (keeping Russian ORGANIZATION on deterministic rules, matching dev evidence on factrueval-2016/development) while keeping ONNX PERSON on 'non_kazakh' scope (Russian + English + mixed) beside packaged Kazakh spaCy (ner + ner-org).",
+    "Calibrated thresholds strictly on v4 development (dev-p80-o95.json): PERSON 0.80 (91.44-96.84% overlap precision across all 7 dev sets, 95.49% on btc-twitter dev, 94.94% on wnut17-dev), ORGANIZATION 0.95 (latin).",
+    "Admitted two fresh unexposed human-annotated English held_out test cohorts (crossner-politics-test, crossner-science-test; MIT) and reclassified wnut17-test and uner-ru-pud-test as reported_before under QR-03."
+  ],
+  "candidate": {
+    "id": "e5-small-l6-v4-20261128",
+    "base_model": "intfloat/multilingual-e5-small@6",
+    "base_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "base_licence": "MIT",
+    "artifact_licence": "CC BY-SA 4.0",
+    "quantization": "int8-embeddings-per-row-latin-cyrillic",
+    "model_sha256": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+    "directory_bytes": 106318609,
+    "train_job": "pg-train-e5-l6-v4-20261128",
+    "corpus_job": "pg-prepare-v4-20261128",
+    "dev_job": "pg-dev-e5-l6-v4-20261128",
+    "three_seed_objectives": {
+      "0": 0.7485,
+      "1": 0.7431,
+      "2": 0.7507
+    },
+    "pytorch_parity": {
+      "identical_rows": 34131,
+      "total_rows": 34258,
+      "share": 0.9963
+    },
+    "inference_route_parity": {
+      "all_identical": true,
+      "rows": 34258
+    },
+    "composition_cand_po": "RoutedNerModel: packaged Kazakh spaCy (ner + ner-org, scope=kazakh) + e5-small@6 v4 ONNX (PERSON scope=non_kazakh t=0.80, ORGANIZATION scope=latin t=0.95)",
+    "composition_cand_p": "RoutedNerModel: packaged Kazakh spaCy (ner + ner-org, scope=kazakh) + e5-small@6 v4 ONNX (PERSON scope=non_kazakh t=0.80)",
+    "thresholds": {
+      "PERSON": 0.80,
+      "ORGANIZATION": 0.95
+    }
+  },
+  "acceptance_criteria": {
+    "normative_source": "docs/QUALITY.md (QR-07, frozen at commit 5b4e207 before held-out runs)",
+    "gain": "overlap F1 improves on >= 1 held-out test part for each newly shipped category/scope; no test part loses > 1.0 pt overlap F1 or > 1.0 pt protected_fully vs packaged 1.4.0",
+    "precision": {
+      "n_rules_ge_30": "overlap precision >= rules_only - 0.05",
+      "n_rules_lt_30": "overlap precision >= rules_only_wilson95_lb - 0.05 (if n_rules > 0) AND >= absolute floor (0.85 formal/news/legal/encyclopedic/web; 0.80 noisy social media wnut17-test / btc-twitter), with paired bootstrap 95% CI of overlap F1 gain > 0"
+    },
+    "pre_registered_scope_rule": "Evaluate cand-po (PERSON non_kazakh + ORGANIZATION latin) and cand-p (PERSON non_kazakh) once across all 13 admitted test parts (including fresh held_out crossner-politics-test and crossner-science-test). Promote cand-po if both PERSON (all non-Kazakh) and ORGANIZATION (English/latin) pass QR-07 on every admitted test part in their scope with zero Kazakh regression; else promote cand-p if PERSON passes QR-07 on every admitted test part with zero Kazakh regression (QR-07 criterion 3); else reject."
+  },
+  "social_media_cohorts": [
+    "wnut17-test",
+    "btc-twitter"
+  ]
+}
