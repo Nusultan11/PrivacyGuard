@@ -820,6 +820,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     excluded_documents = len(chosen) - len(eligible)
     if limit is not None:
         eligible = budgeted(eligible, limit, key=lambda entry: next(iter(entry[1])))
+    ready = []
     for index, sample in eligible:
         text, spans = sample
         if spans is None:
@@ -831,49 +832,61 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         if learned and normalized(text) in learned:
             duplicates += 1
             continue
-        samples += 1
-        scored.update(f"{index}:".encode())
-        key = sample.source_group if isinstance(sample, annotation.Document) else index
-        row_index = clusters.setdefault(key, len(clusters))
-        characters += len(text)
-        kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
-        language = item["language"] if mode == "dataset" and item["language"] in {"kk", "ru", "en"} else "mixed"
-        if isinstance(sample, annotation.Document):
-            findings = document_findings(sample, detector, language, repeated)
-        else:
-            findings = detector.detect(Segment("eval", text), language=language)
-        gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
-        for target in targets:
-            truth = {(s, e) for s, e, t in gold if t == target}
-            predicted = {(f.start, f.end) for f in findings if f.entity_type == target}
-            counts[target]["gold"] += len(truth)
-            counts[target]["predicted"] += len(predicted)
-            counts[target]["exact"] += len(truth & predicted)
-            counts[target]["overlap_found"] += sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
-            counts[target]["overlap_correct"] += sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
-            if per_sample:
-                values = [len(truth), len(predicted),
-                          sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted)),
-                          sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth)),
-                          sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))]
-                if row_index == len(rows[target]):
-                    rows[target].append(values)
+        ready.append((index, sample))
+    for chunk_start in range(0, len(ready), 256):
+        chunk = ready[chunk_start:chunk_start + 256]
+        plain = [sample[0] for _, sample in chunk if not isinstance(sample, annotation.Document)]
+        if plain:
+            detector.prefetch(plain)
+        try:
+            for index, sample in chunk:
+                text, spans = sample
+                samples += 1
+                scored.update(f"{index}:".encode())
+                key = sample.source_group if isinstance(sample, annotation.Document) else index
+                row_index = clusters.setdefault(key, len(clusters))
+                characters += len(text)
+                kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
+                language = item["language"] if mode == "dataset" and item["language"] in {"kk", "ru", "en"} else "mixed"
+                if isinstance(sample, annotation.Document):
+                    findings = document_findings(sample, detector, language, repeated)
                 else:
-                    rows[target][row_index] = [a + b for a, b in zip(rows[target][row_index], values)]
-            for s, e in truth:
-                covering = [f for f in findings if f.start <= s and e <= f.end]
-                touching = [f for f in findings if f.start < e and s < f.end]
-                if covering:
-                    protection[target, "covered"] += 1
-                    if not any(f.entity_type == target for f in covering):
-                        errors[target]["other_category"] += 1
-                elif touching:
-                    errors[target]["partial"] += 1
-                else:
-                    errors[target]["missed"] += 1
-            for f in findings:
-                if f.entity_type == target and not any(f.start < e and s < f.end for s, e in truth):
-                    false_rules[target][f.rule_id.split(".", 1)[0]] += 1
+                    findings = detector.detect(Segment("eval", text), language=language)
+                gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
+                for target in targets:
+                    truth = {(s, e) for s, e, t in gold if t == target}
+                    predicted = {(f.start, f.end) for f in findings if f.entity_type == target}
+                    counts[target]["gold"] += len(truth)
+                    counts[target]["predicted"] += len(predicted)
+                    counts[target]["exact"] += len(truth & predicted)
+                    counts[target]["overlap_found"] += sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
+                    counts[target]["overlap_correct"] += sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
+                    if per_sample:
+                        values = [len(truth), len(predicted),
+                                  sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted)),
+                                  sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth)),
+                                  sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))]
+                        if row_index == len(rows[target]):
+                            rows[target].append(values)
+                        else:
+                            rows[target][row_index] = [a + b for a, b in zip(rows[target][row_index], values)]
+                    for s, e in truth:
+                        covering = [f for f in findings if f.start <= s and e <= f.end]
+                        touching = [f for f in findings if f.start < e and s < f.end]
+                        if covering:
+                            protection[target, "covered"] += 1
+                            if not any(f.entity_type == target for f in covering):
+                                errors[target]["other_category"] += 1
+                        elif touching:
+                            errors[target]["partial"] += 1
+                        else:
+                            errors[target]["missed"] += 1
+                    for f in findings:
+                        if f.entity_type == target and not any(f.start < e and s < f.end for s, e in truth):
+                            false_rules[target][f.rule_id.split(".", 1)[0]] += 1
+        finally:
+            if plain:
+                detector.release()
     elapsed = time.perf_counter() - started
     metrics = {}
     for target in targets:
