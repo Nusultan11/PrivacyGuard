@@ -1,0 +1,201 @@
+"""Reproducible release build, cryptographic signature verification, and updater rollback tests (SR-13, ROADMAP 5)."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "installer"))
+
+import build_release  # noqa: E402
+
+
+def _mini_tree(tmp_path: Path) -> Path:
+    tree = tmp_path / "repo"
+    (tree / "src" / "privacyguard").mkdir(parents=True)
+    (tree / "src" / "privacyguard" / "__init__.py").write_text('__version__ = "1.5.0"\n', encoding="utf-8")
+    (tree / "installer").mkdir()
+    (tree / "installer" / "install.ps1").write_text("Write-Host 'install'\r\nexit 0\r\n", encoding="utf-8")
+    (tree / "installer" / "uninstall.ps1").write_text("Write-Host 'uninstall'\r\nexit 0\r\n", encoding="utf-8")
+    (tree / "installer" / "update.ps1").write_text("Write-Host 'update'\r\nexit 0\r\n", encoding="utf-8")
+    (tree / "installer" / "sign_release.ps1").write_text("Write-Host 'sign'\r\nexit 0\r\n", encoding="utf-8")
+    (tree / "Установить PrivacyGuard.cmd").write_text("@echo off\r\n", encoding="utf-8")
+    return tree
+
+
+def test_release_build_is_byte_reproducible(tmp_path):
+    tree = _mini_tree(tmp_path)
+    out1, out2 = tmp_path / "r1", tmp_path / "r2"
+    m1 = build_release.build_release(out1, root=tree, version="1.5.0", commit="a" * 40)
+    m2 = build_release.build_release(out2, root=tree, version="1.5.0", commit="a" * 40)
+    assert m1 == m2
+    z1 = (out1 / m1["archive"]["filename"]).read_bytes()
+    z2 = (out2 / m2["archive"]["filename"]).read_bytes()
+    assert z1 == z2
+
+
+def test_ed25519_signing_and_fail_closed_tamper_rejections(tmp_path):
+    tree = _mini_tree(tmp_path)
+    pkg = tmp_path / "pkg"
+    manifest = build_release.build_release(pkg, root=tree, version="1.5.0", commit="a" * 40)
+    priv, pub = tmp_path / "keys" / "release.key", tmp_path / "keys" / "release.pub"
+    other_priv, other_pub = tmp_path / "keys" / "other.key", tmp_path / "keys" / "other.pub"
+    build_release.keygen(priv, pub)
+    build_release.keygen(other_priv, other_pub)
+
+    # 1. Unsigned package refused
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, pub)
+    assert err.value.code == "UNSIGNED"
+
+    # 2. Development signature refused unless allow_dev=True
+    build_release.sign_package(pkg, priv, kind="development")
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, pub)
+    assert err.value.code == "DEV_SIGNATURE_REFUSED"
+    extracted = tmp_path / "extracted_dev"
+    ok = build_release.verify_package(pkg, pub, allow_dev=True, extract_to=extracted)
+    assert ok["ok"] and ok["version"] == "1.5.0" and (extracted / "installer" / "install.ps1").is_file()
+
+    # 3. Production signature accepted; wrong public key refused
+    build_release.sign_package(pkg, priv, kind="production")
+    assert build_release.verify_package(pkg, pub)["ok"]
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, other_pub)
+    assert err.value.code == "SIGNER_UNTRUSTED"
+
+    # 4. Tampered manifest rejected
+    mpath = pkg / "release-manifest.json"
+    orig_manifest = mpath.read_bytes()
+    mpath.write_bytes(orig_manifest.replace(b"1.5.0", b"9.9.9"))
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, pub)
+    assert err.value.code == "SIGNATURE_INVALID"
+    mpath.write_bytes(orig_manifest)
+
+    # 5. Tampered archive rejected
+    apath = pkg / manifest["archive"]["filename"]
+    orig_archive = apath.read_bytes()
+    apath.write_bytes(orig_archive[:-1] + bytes([orig_archive[-1] ^ 0xFF]))
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, pub)
+    assert err.value.code == "ARCHIVE_CORRUPTED"
+    apath.write_bytes(orig_archive)
+
+    # 6. Extra injected file inside re-signed archive rejected against manifest
+    with zipfile.ZipFile(apath, "a") as zf:
+        zf.writestr("src/privacyguard/injected.py", b"evil")
+    data = apath.read_bytes()
+    tampered_manifest = json.loads(orig_manifest.decode("utf-8"))
+    tampered_manifest["archive"]["bytes"] = len(data)
+    tampered_manifest["archive"]["sha256"] = build_release._sha256_bytes(data)
+    mpath.write_text(json.dumps(tampered_manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    build_release.sign_package(pkg, priv, kind="production")
+    with pytest.raises(build_release.ReleaseVerificationError) as err:
+        build_release.verify_package(pkg, pub)
+    assert err.value.code == "UNEXPECTED_FILE"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows Authenticode and PowerShell updater checks")
+def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_path):
+    tree = _mini_tree(tmp_path)
+    # Copy real sign_release.ps1 into tree so Authenticode signing exercises the real script
+    shutil.copy2(ROOT / "installer" / "sign_release.ps1", tree / "installer" / "sign_release.ps1")
+
+    sign_script = ROOT / "installer" / "sign_release.ps1"
+    # Verify unsigned fails
+    res = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+         "-TargetDir", str(tree), "-VerifyOnly"],
+        capture_output=True, text=True,
+    )
+    assert res.returncode != 0
+
+    # Sign with ephemeral development self-signed certificate and clean up cert afterwards
+    thumbprint = None
+    try:
+        signed = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-DevSelfSigned"],
+            capture_output=True, text=True, check=True,
+        )
+        entries = json.loads(signed.stdout)
+        thumbprint = entries[0]["thumbprint"]
+        assert all(e["subject"] == "CN=PrivacyGuard Development Test (NOT FOR PRODUCTION)" for e in entries)
+
+        # Must FAIL verification without -AllowDevCertificate (never misrepresent dev cert as production!)
+        prod_check = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-VerifyOnly"],
+            capture_output=True, text=True,
+        )
+        assert prod_check.returncode != 0
+
+        # Must PASS verification with -AllowDevCertificate and matching thumbprint
+        dev_check = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
+            capture_output=True, text=True,
+        )
+        assert dev_check.returncode == 0, dev_check.stdout + dev_check.stderr
+
+        # Modifying a signed script must break verification even with -AllowDevCertificate
+        (tree / "installer" / "install.ps1").write_text("# tampered\r\nexit 0\r\n", encoding="utf-8")
+        tamper_check = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
+            capture_output=True, text=True,
+        )
+        assert tamper_check.returncode != 0
+
+        # Test updater anti-downgrade & automatic rollback preserving previous installation
+        install_dir = tmp_path / "installed"
+        (install_dir / "runtime").mkdir(parents=True)
+        (install_dir / "runtime" / "privacyguard-runtime.json").write_text(
+            json.dumps({"version": "1.5.0"}), encoding="utf-8"
+        )
+        (install_dir / "marker.txt").write_text("previous-good-install", encoding="utf-8")
+
+        priv, pub = tmp_path / "u.key", tmp_path / "u.pub"
+        build_release.keygen(priv, pub)
+
+        # Downgrade package (1.4.0 < 1.5.0) must be rejected
+        pkg_down = tmp_path / "pkg_down"
+        build_release.build_release(pkg_down, root=tree, version="1.4.0", commit="b" * 40)
+        build_release.sign_package(pkg_down, priv, kind="development")
+        down = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+             str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
+             "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
+             "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
+            capture_output=True, text=True,
+        )
+        assert down.returncode != 0 and "DOWNGRADE_REJECTED" in down.stdout + down.stderr
+
+        # Failing upgrade (1.6.0 whose install.ps1 exits 1) must roll back to previous installation
+        (tree / "installer" / "install.ps1").write_text("exit 1\r\n", encoding="utf-8")
+        pkg_fail = tmp_path / "pkg_fail"
+        build_release.build_release(pkg_fail, root=tree, version="1.6.0", commit="c" * 40)
+        build_release.sign_package(pkg_fail, priv, kind="development")
+        rolled = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+             str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_fail),
+             "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
+             "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
+            capture_output=True, text=True,
+        )
+        assert rolled.returncode != 0 and "ROLLBACK_EXECUTED" in rolled.stdout + rolled.stderr
+        assert (install_dir / "marker.txt").read_text(encoding="utf-8") == "previous-good-install"
+    finally:
+        if thumbprint:
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-Command",
+                 f"Remove-Item 'Cert:\\CurrentUser\\My\\{thumbprint}' -Force -ErrorAction SilentlyContinue"],
+                capture_output=True,
+            )
