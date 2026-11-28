@@ -40,7 +40,7 @@ QUANTIZATION = {
     "int8-embeddings": {"weight_type": "QInt8", "op_types_to_quantize": ["Gather"]},
 }
 DEFAULTS = {"learning_rate": 5e-5, "batch_size": 32, "epochs": 3, "warmup": 0.1, "weight_decay": 0.01,
-            "dropout": 0.1, "o_weight": 1.0}
+            "dropout": 0.1, "o_weight": 1.0, "label_smoothing": 0.0}
 
 
 def read(path: Path) -> list[dict]:
@@ -209,8 +209,10 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     weights = torch.ones(len(LABELS), device=device)
     weights[0] = params["o_weight"]
     partial_weight = float(params.get("partial_weight", 1.0))
+    label_smoothing = float(params.get("label_smoothing", 0.0))
     loss_function = torch.nn.CrossEntropyLoss(
-        weight=weights, ignore_index=-100, reduction="none" if partial_weight != 1.0 else "mean"
+        weight=weights, ignore_index=-100, label_smoothing=label_smoothing,
+        reduction="none" if partial_weight != 1.0 else "mean",
     )
     scaler = torch.amp.GradScaler(enabled=device == "cuda")
     if device == "cuda":
@@ -243,7 +245,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             scaler.update()
             schedule.step()
             total, batches = total + loss.item(), batches + 1
-        metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device))
+        metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device,
+                                          batch_size=128 if device == "cuda" else 64))
         selected_dataset = params.get("objective_dataset")
         value = objective({selected_dataset: metrics[selected_dataset]} if selected_dataset else metrics)
         history.append({"epoch": epoch + 1, "train_loss": round(total / batches, 4), "objective": round(value, 4),
@@ -337,7 +340,8 @@ def tune(args) -> None:
             "warmup": trial.suggest_float("warmup", 0.0, 0.2),
             "weight_decay": trial.suggest_float("weight_decay", 0.0, 0.1),
             "dropout": trial.suggest_float("dropout", 0.0, 0.2),
-            "o_weight": trial.suggest_float("o_weight", 0.3, 1.0),
+            "o_weight": trial.suggest_float("o_weight", 0.5, 2.0),
+            "label_smoothing": trial.suggest_float("label_smoothing", 0.0, 0.1),
             "partial_weight": pweight,
         }
         if args.objective_dataset:
@@ -477,7 +481,7 @@ def prune_vocabulary(tokenizer: dict) -> tuple[dict, list[int]]:
     return pruned, keep
 
 
-def quantize_embeddings_per_row(source: Path, target: Path, min_rows: int = 50000, rows=None) -> None:
+def quantize_embeddings_per_row(source: Path, target: Path, min_rows: int = 25000, rows=None) -> None:
     """Symmetric int8 word embeddings with one scale per vocabulary row; all other weights stay
     fp32. A shared scale over a 250k-row table is what costs dynamic quantization its parity.
     `rows` keeps only those vocabulary rows (see `prune_vocabulary`), in that order."""

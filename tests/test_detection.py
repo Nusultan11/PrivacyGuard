@@ -141,8 +141,8 @@ def test_custom_rules_still_scan_the_source(detector):
     ("Связаться по 77015550119", "77015550119", "PHONE_NUMBER", Validation.AMBIGUOUS),
     ("Call 00 1 ( 202 ) 555-0111.", "00 1 ( 202 ) 555-0111", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
     ("Позвонить: +7 ( 701 ) 555 01 19", "+7 ( 701 ) 555 01 19", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
-    ("СНИЛС: 89215550127", "89215550127", "RU_SNILS", Validation.AMBIGUOUS),
-    ("SNILS 892-155-501 27", "892-155-501 27", "RU_SNILS", Validation.AMBIGUOUS),
+    ("СНИЛС: 89215550127", "89215550127", "RU_SNILS", Validation.CHECKSUM_INVALID),
+    ("SNILS 892-155-501 27", "892-155-501 27", "RU_SNILS", Validation.CHECKSUM_INVALID),
     ("ИИН / БИН: 990101301207", "990101301207", "KZ_IDENTIFIER", Validation.AMBIGUOUS),
     ("ЖСН: 990101\r\n301207", "990101\r\n301207", "KZ_IIN", Validation.AMBIGUOUS),
     ("Согласовано с Ивановым Иваном.", "Ивановым Иваном", "PERSON", Validation.CONTEXTUAL),
@@ -424,3 +424,107 @@ def test_local_run_without_network_or_model_download(monkeypatch, caplog):
     assert not attempts
     assert source not in repr(result)
     assert source not in caplog.text
+
+
+@pytest.mark.parametrize(("text", "value", "entity", "status"), [
+    # Official KZ BIN 6th digit '3' for joint peasant/farming enterprise (KH)
+    ("БИН: 230563000016", "230563000016", "KZ_BIN", Validation.CHECKSUM_VALID),
+    # Bare grouped KZ IIN/BIN with valid checksum (no label)
+    ("Данные 990101 301207 получены.", "990101 301207", "KZ_IIN", Validation.CHECKSUM_VALID),
+    ("Реквизиты 2304 4012 3452 проверены.", "2304 4012 3452", "KZ_BIN", Validation.CHECKSUM_VALID),
+    # Dashed KZ IBAN
+    ("Счёт: KZ86-125K-ZT50-0410-0100", "KZ86-125K-ZT50-0410-0100", "IBAN_CODE", Validation.CHECKSUM_VALID),
+    # Official RU SNILS Federal Law 27-FZ checksum: normal, sum=100->00, sum=101->00, <=001-001-998, bare formatted
+    ("СНИЛС: 112-233-445 95", "112-233-445 95", "RU_SNILS", Validation.CHECKSUM_VALID),
+    ("СНИЛС 001-392-272 00", "001-392-272 00", "RU_SNILS", Validation.CHECKSUM_VALID),
+    ("СНИЛС 001-742-517 00", "001-742-517 00", "RU_SNILS", Validation.CHECKSUM_VALID),
+    ("СНИЛС: 001-001-998 11", "001-001-998 11", "RU_SNILS", Validation.FORMAT_ONLY),
+    ("Карточка 112-233-445 95 выдана.", "112-233-445 95", "RU_SNILS", Validation.CHECKSUM_VALID),
+    # Russian foreign passport
+    ("Загранпаспорт: 75 1234567", "75 1234567", "DOCUMENT_NUMBER", Validation.FORMAT_ONLY),
+])
+def test_formal_identifier_validators_and_grouped_forms(detector, text, value, entity, status):
+    segment = Segment("synthetic-formal", text)
+    finding, = detector.detect(segment)
+    assert (finding.entity_type, finding.validation) == (entity, status)
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+@pytest.mark.parametrize("text", [
+    "Код заказа 892-155-501 27 не подтверждён.",
+    "Партия 123456 789012 отгружена.",
+    "Справочник 2305 6300 0010 устарел.",
+])
+def test_bare_invalid_grouped_identifiers_are_not_false_positives(detector, text):
+    assert detector.detect(Segment("synthetic-formal-neg", text)) == ()
+
+
+@pytest.mark.parametrize(("language", "text", "value"), [
+    ("kk", "Жеткізу: 010000, Астана қаласы, Достық к-сі, 18-үй, 45-пәтер.",
+     "010000, Астана қаласы, Достық к-сі, 18-үй, 45-пәтер"),
+    ("kk", "A05B2C3, Алматы қ., Абай даңғ., 10/1, 12-кеңсе",
+     "A05B2C3, Алматы қ., Абай даңғ., 10/1, 12-кеңсе"),
+    ("ru", "Доставка: 125009, г. Москва, ул. Тверская, д. 7, корп. 2, стр. 1, кв. 12.",
+     "125009, г. Москва, ул. Тверская, д. 7, корп. 2, стр. 1, кв. 12"),
+    ("ru", "Московская область, г. Химки, пр-кт Мира, д. 14А, оф. 5",
+     "Московская область, г. Химки, пр-кт Мира, д. 14А, оф. 5"),
+    ("ru", "125009, г. Москва,\nул. Тверская, д. 7,\nкв. 12",
+     "125009, г. Москва,\nул. Тверская, д. 7,\nкв. 12"),
+    ("en", "Office at 10 Downing Street, London, SW1A 2AA.",
+     "10 Downing Street, London, SW1A 2AA"),
+    ("en", "Mail to Flat 3, 221B Baker Street, London NW1 6XE.",
+     "Flat 3, 221B Baker Street, London NW1 6XE"),
+    ("en", "Send forms to P.O. Box 1234, Austin, TX 78701.",
+     "P.O. Box 1234, Austin, TX 78701"),
+    ("en", "14 Market Avenue\nSuite 400\nAustin, TX 78701",
+     "14 Market Avenue\nSuite 400\nAustin, TX 78701"),
+])
+def test_multilingual_postal_addresses(detector, language, text, value):
+    segment = Segment("synthetic-addr", text)
+    finding, = detector.detect(segment, language=language)
+    assert finding.entity_type == "ADDRESS"
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+@pytest.mark.parametrize("text", [
+    "Офис открыт в г. Москва и в Алматы қаласы.",
+    "Регион поставки: Московская область и Республика Казахстан.",
+    "Conferences in London, UK and New York, USA.",
+    "Столица — Астана, крупнейший город — Алматы.",
+])
+def test_standalone_geographical_names_are_not_postal_addresses(detector, text):
+    assert not [f for f in detector.detect(Segment("synthetic-geo-neg", text)) if f.entity_type == "ADDRESS"]
+
+
+@pytest.mark.parametrize(("language", "text", "entity", "value"), [
+    ("ru", "Должностной оклад составляет 450 000 руб.", "COMMERCIAL_AMOUNT", "450 000 руб."),
+    ("kk", "Қызметкердің жалақысы 650 000 тг.", "COMMERCIAL_AMOUNT", "650 000 тг."),
+    ("en", "Executive annual salary of $120,000.", "COMMERCIAL_AMOUNT", "$120,000"),
+    ("en", "Aggregate liability cap of $2.5 million.", "COMMERCIAL_AMOUNT", "$2.5 million"),
+    ("en", "Reported EBITDA of EUR 4.2M.", "COMMERCIAL_AMOUNT", "EUR 4.2M"),
+    ("ru", "Установлена неустойка в размере 0.1% за каждый день просрочки.",
+     "COMMERCIAL_TERMS", "неустойка в размере 0.1% за каждый день"),
+    ("kk", "Келісімде айыппұл мөлшері 0.5% күніне бекітілді.",
+     "COMMERCIAL_TERMS", "айыппұл мөлшері 0.5% күніне"),
+    ("en", "Subject to a late fee of 1.5% per month.", "COMMERCIAL_TERMS", "late fee of 1.5% per month"),
+    ("en", "Includes a non-compete period of 24 months.", "COMMERCIAL_TERMS", "non-compete period of 24 months"),
+    ("ru", "Согласовано условие эксклюзивности на 3 года.", "COMMERCIAL_TERMS", "условие эксклюзивности на 3 года"),
+    ("ru", "Предусмотрена скидка за объём 12%.", "COMMERCIAL_TERMS", "скидка за объём 12%"),
+    ("kk", "Шарт бойынша алдын ала төлем 30%.", "COMMERCIAL_TERMS", "алдын ала төлем 30%"),
+])
+def test_confidential_commercial_information(detector, language, text, entity, value):
+    segment = Segment("synthetic-comm", text)
+    finding, = detector.detect(segment, language=language)
+    assert (finding.entity_type, finding.validation) == (entity, Validation.CONTEXTUAL)
+    assert segment.read_span(finding.start, finding.end) == value
+
+
+@pytest.mark.parametrize("text", [
+    "Купили 5 кг яблок за 1500 тенге в магазине.",
+    "The conference lasted 30 days in total.",
+    "Temperature increased by 15% over the decade.",
+    "The building has 500 windows and 12 floors.",
+])
+def test_ordinary_numbers_and_clauses_are_not_commercial_confidential(detector, text):
+    assert not [f for f in detector.detect(Segment("synthetic-comm-neg", text))
+                if f.entity_type in {"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS"}]

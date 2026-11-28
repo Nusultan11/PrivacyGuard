@@ -15,6 +15,7 @@ from .validation import (
     validate_iban,
     validate_iin,
     validate_phone,
+    validate_snils,
 )
 
 
@@ -34,17 +35,28 @@ _INITIALS = rf"{_INITIAL}(?:{_SPACE}*{_INITIAL})?"
 _NAME = rf"(?:{_WORD}(?:{_SPACE}+{_WORD}){{1,3}}|{_INITIALS}{_SPACE}*{_WORD}|{_WORD}{_SPACE}+{_INITIALS})"
 _LINE = r"[^;\r\n]"
 _ADDRESS = (
-    rf"(?={_LINE}{{0,160}}?\b(?:көшесі|көше|шағынауданы|даңғылы|ул\.|улица|проспект|д\.|"
-    rf"street|st\.|road|rd\.|avenue|ave\.|lane|drive)\b|{_LINE}{{0,160}}?\b(?:ул|д|st|rd|ave)\.)"
-    rf"(?={_LINE}{{0,160}}?[0-9])[\p{{L}}0-9]{_LINE}{{0,158}}?[\p{{L}}\p{{M}}0-9]"
+    rf"(?={_LINE}{{0,180}}?(?:\b(?:көшесі|көше|к-сі|көш\.|шағынауданы|ықшамауданы|даңғылы|даңғ\.|"
+    rf"үй|пәтер|ул\.|улица|проспект|пр-т|пр-кт|пр\.|пл\.|мкр\.|микрорайон|пер\.|бул\.|шоссе|д\.|дом|кв\.|"
+    rf"street|st\.|road|rd\.|avenue|ave\.|lane|ln\.|drive|dr\.|boulevard|blvd\.|parkway|pkwy\.|"
+    rf"court|ct\.|square|sq\.|plaza|place|p\.?o\.?[ \t]+box)\b|"
+    rf"\b(?:ул|д|кв|пр|пл|мкр|пер|бул|көш|даңғ|st|rd|ave|ln|dr|blvd|ct|sq)\.))?"
+    rf"(?={_LINE}{{0,180}}?(?:көшесі|көше|к-сі|шағынауданы|ықшамауданы|даңғылы|үй|пәтер|"
+    rf"ул\.|улица|проспект|пр-т|пр-кт|пр\.|пл\.|мкр\.|микрорайон|пер\.|бул\.|шоссе|д\.|дом|кв\.|"
+    rf"street|st\.|road|rd\.|avenue|ave\.|lane|ln\.|drive|dr\.|boulevard|blvd\.|parkway|pkwy\.|"
+    rf"court|ct\.|square|sq\.|plaza|place|p\.?o\.?[ \t]+box))"
+    rf"(?={_LINE}{{0,180}}?[0-9])[\p{{L}}0-9]{_LINE}{{0,178}}?[\p{{L}}\p{{M}}0-9]"
 )
 _ORG = (
     rf"(?:[«\"“][^»\"”;\r\n]{{1,100}}[»\"”]|[\p{{L}}0-9]{_LINE}{{0,126}}?[\p{{L}}\p{{M}}0-9»\"”])"
     r"(?:[ \t\u00a0]+(?:LLC|Ltd\.?|Inc\.?|ЖШС|АҚ|ТОО|ООО|АО))?"
 )
 _AMOUNT_NUMBER = r"[0-9]+(?:[ ,.\u00a0][0-9]{3})*(?:[.,][0-9]{1,2})?"
-_MONEY = r"(?:KZT|RUB|USD|EUR|GBP|₸|₽|\$|€|£|теңге|тенге|руб\.?)"
-_AMOUNT = rf"(?:{_MONEY}{_SPACE}*{_AMOUNT_NUMBER}|{_AMOUNT_NUMBER}{_SPACE}*(?:{_MONEY}|%))"
+_SCALE = r"(?:тыс\.?|млн\.?|млрд\.?|thousand|million|billion|K|M|B)"
+_MONEY = r"(?:KZT|RUB|USD|EUR|GBP|CHF|CNY|₸|₽|\$|€|£|¥|теңге|тенге|тг\.?|руб(?:\.|лей|ля)?|долл(?:\.|аров)?|евро)"
+_AMOUNT = (
+    rf"(?:{_MONEY}{_SPACE}*{_AMOUNT_NUMBER}(?:{_SPACE}*{_SCALE}\b)?|"
+    rf"{_AMOUNT_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*(?:{_MONEY}|%))"
+)
 _TERMS = rf"[\p{{L}}0-9]{_LINE}{{0,238}}?{_SPACE}[\p{{L}}0-9]{_LINE}{{0,238}}?[\p{{L}}\p{{M}}0-9]"
 _END = rf"(?=\.?{_SPACE}*(?:[;\r\n]|\Z))"
 
@@ -56,9 +68,9 @@ _CONTEXTUAL = {
                 ("full name", "employee name", "contact name")),
     ),
     "ADDRESS": (
-        _ADDRESS, (("мекенжай", "мекенжайы", "тұрғылықты мекенжай"),
-                   ("адрес", "почтовый адрес", "адрес проживания"),
-                   ("street address", "postal address", "home address", "address")),
+        _ADDRESS, (("мекенжай", "мекенжайы", "тұрғылықты мекенжай", "пошта мекенжайы", "заңды мекенжай"),
+                   ("адрес", "почтовый адрес", "адрес проживания", "адрес регистрации", "юридический адрес", "фактический адрес"),
+                   ("street address", "postal address", "home address", "mailing address", "billing address", "address")),
     ),
     "ORGANIZATION": (
         _ORG, (("ұйым", "ұйым атауы", "компания атауы"),
@@ -66,14 +78,17 @@ _CONTEXTUAL = {
                ("organization", "organisation", "company", "company name")),
     ),
     "COMMERCIAL_AMOUNT": (
-        _AMOUNT, (("өзіндік құн", "бірлік бағасы", "маржа", "шарт сомасы"),
-                  ("себестоимость", "цена за единицу", "маржа", "сумма договора", "выручка"),
-                  ("unit price", "margin", "contract value", "cost price", "revenue")),
+        _AMOUNT, (("өзіндік құн", "бірлік бағасы", "маржа", "шарт сомасы", "жалақы", "еңбекақы", "несие лимиті"),
+                  ("себестоимость", "цена за единицу", "маржа", "сумма договора", "выручка", "оклад", "зарплата",
+                   "заработная плата", "вознаграждение", "кредитный лимит", "бюджет проекта", "цена контракта"),
+                  ("unit price", "margin", "contract value", "cost price", "revenue", "salary", "base salary",
+                   "annual salary", "compensation", "credit limit", "liability cap", "license fee")),
     ),
     "COMMERCIAL_TERMS": (
-        _TERMS, (("шарт талаптары", "коммерциялық талаптар"),
-                 ("условия договора", "коммерческие условия"),
-                 ("contract terms", "commercial terms")),
+        _TERMS, (("шарт талаптары", "коммерциялық талаптар", "төлем шарттары", "құпиялылық талаптары"),
+                 ("условия договора", "коммерческие условия", "условия оплаты", "условия конфиденциальности",
+                  "штрафные санкции"),
+                 ("contract terms", "commercial terms", "payment terms", "exclusivity terms", "non-compete terms")),
     ),
 }
 
@@ -97,6 +112,7 @@ CONTEXT_RULES = tuple(
 _FIELD_VALIDATORS: dict[str, Callable[[str], Validation]] = {
     "KZ_IIN": validate_iin,
     "KZ_BIN": validate_bin,
+    "RU_SNILS": validate_snils,
     "IBAN_CODE": validate_iban,
     "PHONE_NUMBER": validate_phone,
     "EMAIL_ADDRESS": validate_email,
@@ -111,6 +127,8 @@ _FORMAL_ALIASES = {
                "индивидуальный идентификационный номер"),
     "KZ_BIN": ("бсн", "бин", "bin", "kz_bin", "бизнес-сәйкестендіру нөмірі",
                "бизнес-идентификационный номер"),
+    "RU_SNILS": ("снилс", "snils", "ru_snils", "страховой номер индивидуального лицевого счета",
+                 "страховой номер индивидуального лицевого счёта"),
     "IBAN_CODE": ("iban", "iban_code", "банк шоты", "банковский счёт"),
     "PHONE_NUMBER": ("phone", "phone_number", "телефон", "байланыс телефоны", "телефон нөмірі"),
     "EMAIL_ADDRESS": ("email", "email_address", "e-mail", "электронная почта", "электрондық пошта"),

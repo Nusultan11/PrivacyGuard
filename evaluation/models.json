@@ -1608,6 +1608,26 @@
         "attribution:rubert-tiny-turbo, Sergey Zhuravlev (sergeyzh), MIT licence"
       ],
       "note": "Modernized 29.4M-parameter Russian and English BERT encoder (3 layers, hidden 312); MIT licence."
+    },
+    {
+      "id": "intfloat/multilingual-e5-small",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/intfloat/multilingual-e5-small",
+      "deployable": true,
+      "obligations": [
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
+      ],
+      "note": "Multilingual 384d XLM-R-vocab encoder (12 layers, supports @K layer cuts, MIT licence) covering Kazakh, Russian, and English."
+    },
+    {
+      "id": "ai-forever/ruElectra-small",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/ai-forever/ruElectra-small",
+      "deployable": true,
+      "obligations": [
+        "attribution:ruElectra-small, SberDevices / ai-forever, MIT licence"
+      ],
+      "note": "Compact 14M-parameter Russian/English ELECTRA-small encoder (12 layers, hidden 256); MIT licence."
     }
   ]
 }

@@ -533,6 +533,9 @@ class Detector:
                 if (name in {"email.spaced.v1", "phone.international.padded.v1"}
                         and item.validation is Validation.INVALID):
                     continue
+                if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"}
+                        and item.validation is not Validation.CHECKSUM_VALID):
+                    continue
                 if name == "phone.kz_ru.v1":
                     value = text[result.start:result.end]
                     if not phone_evidence_allowed(text, result.start, value, item.validation):

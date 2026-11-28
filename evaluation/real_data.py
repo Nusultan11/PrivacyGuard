@@ -412,9 +412,59 @@ def parse_ruslawod(data: bytes):
     yield from ruslawod_samples(table.to_pylist(), counts)
 
 
+_FEWNERD_TAGS = ("O", "art", "building", "event", "location", "organization", "other", "person", "product")
+_WIKIANN_TAGS = ("O", "B-PER", "I-PER", "B-ORG", "I-ORG", "B-LOC", "I-LOC")
+
+
+def parse_fewnerd(data: bytes):
+    """Few-NERD supervised Parquet split (DFKI-SLT/few-nerd): tokens + coarse ner_tags integer ids."""
+    import pyarrow.parquet
+
+    table = pyarrow.parquet.read_table(io.BytesIO(data), columns=["tokens", "ner_tags"])
+    for tokens, tags in zip(table.column("tokens").to_pylist(), table.column("ner_tags").to_pylist()):
+        if not tokens:
+            continue
+        bio, prev = [], "O"
+        for token, tag_id in zip(tokens, tags):
+            name = _FEWNERD_TAGS[tag_id] if isinstance(tag_id, int) else str(tag_id)
+            if name == "O":
+                bio.append((token, "O"))
+            else:
+                bio.append((token, ("I-" if name == prev else "B-") + name))
+            prev = name
+        yield _align(" ".join(tokens), bio)
+
+
+def parse_wikiann(data: bytes):
+    """WikiANN / PAN-X Parquet split (unimelb-nlp/wikiann): tokens + BIO ner_tags integer ids."""
+    import pyarrow.parquet
+
+    table = pyarrow.parquet.read_table(io.BytesIO(data), columns=["tokens", "ner_tags"])
+    for tokens, tags in zip(table.column("tokens").to_pylist(), table.column("ner_tags").to_pylist()):
+        if not tokens:
+            continue
+        bio = [(token, _WIKIANN_TAGS[tag_id] if isinstance(tag_id, int) else str(tag_id))
+               for token, tag_id in zip(tokens, tags)]
+        yield _align(" ".join(tokens), bio)
+
+
+def parse_wikigold(data: bytes):
+    """WikiGold CoNLL-format file: whitespace-separated token and IOB1 tag, blank line between samples."""
+    tokens = []
+    for line in data.decode("utf-8").splitlines() + [""]:
+        if not line.strip():
+            if tokens:
+                yield _align(" ".join(token for token, _ in tokens), tokens)
+            tokens = []
+            continue
+        token, _, label = line.rpartition(" ")
+        tokens.append((token, label.strip()))
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
-           "ruslawod": parse_ruslawod,
+           "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
+           "wikigold": parse_wikigold,
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT)}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})

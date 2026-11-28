@@ -15,6 +15,7 @@ from .validation import (
     validate_iban,
     validate_iin,
     validate_phone,
+    validate_snils,
     validate_spaced_email,
 )
 
@@ -77,9 +78,11 @@ _PASSPORT_SERIES = r"[0-9]{2}[ \t-]?[0-9]{2}"
 _PASSPORT_SEPARATOR = r"[ \t]*(?:,[ \t]*)?(?:номер[ \t]*[:№]?[ \t]*|№[ \t]*)"
 _PASSPORT_NUMBER = r"[0-9]{6}(?!\w|[ -][0-9])"
 _PHONE_LABEL = (
-    r"\b(?:тел\b\.?|моб\.|(?:телефон(?: нөмірі| для связи)?|байланыс нөмірі|"
+    r"\b(?:тел\b\.?|моб\.?(?:[ \t]+тел\.?)?|сот\.|"
+    r"(?:телефон(?: нөмірі| для связи)?|байланыс (?:нөмірі|тел\.?)|"
     r"номер телефона|phone(?: number)?|mobile(?: number)?)\b)"
 )
+_KZ_ID_GROUPED = r"(?<!\w)(?:[0-9]{6}[ \t-][0-9]{6}|[0-9]{4}[ \t-][0-9]{4}[ \t-][0-9]{4})(?!\w|[ \t-][0-9])"
 
 
 def phone_evidence_allowed(text: str, start: int, value: str, validation: Validation) -> bool:
@@ -136,7 +139,12 @@ BASE_RULES = (
         "ru.snils.label.v1", "RU_SNILS",
         _SNILS_LABEL +
         rf"(?P<value>(?<!\w)(?:[0-9]{{3}}{_SNILS_GAP}){{3}}[0-9]{{2}})" + _NUMBER_END,
-        0.65, priority=10, validator=lambda _: Validation.AMBIGUOUS,
+        0.75, priority=10, validator=validate_snils,
+    ),
+    Rule(
+        "ru.snils.formatted.v1", "RU_SNILS",
+        r"(?<!\w)[0-9]{3}-[0-9]{3}-[0-9]{3}[ \t-][0-9]{2}" + _NUMBER_END,
+        0.75, priority=9, validator=validate_snils,
     ),
     Rule(
         "ru.passport.series.v1", "DOCUMENT_NUMBER",
@@ -175,10 +183,21 @@ BASE_RULES = (
         validator=lambda _: Validation.AMBIGUOUS,
     ),
     Rule(
+        "kz.iin.grouped.v1", "KZ_IIN",
+        rf"(?<!{_IIN_LABEL}|{_BIN_LABEL})(?<!\+){_KZ_ID_GROUPED}", 0.75,
+        priority=5, validator=validate_iin,
+    ),
+    Rule(
+        "kz.bin.grouped.v1", "KZ_BIN",
+        rf"(?<!{_IIN_LABEL}|{_BIN_LABEL})(?<!\+){_KZ_ID_GROUPED}", 0.75,
+        priority=5, validator=validate_bin,
+    ),
+    Rule(
         "document.label.v1", "DOCUMENT_NUMBER",
         r"\b(?:номер (?:документа|паспорта|удостоверения(?: личности)?)|"
-        r"(?:жеке )?куәлік(?:тің)?(?: нөмірі)?|төлқұжат(?:тың)?(?: нөмірі)?|"
-        r"паспорт(?:а)?|удостоверени[ея](?: личности)?|passport|document)\b"
+        r"(?:жеке |жүргізуші )?куәлік(?:тің)?(?: нөмірі)?|төлқұжат(?:тың)?(?: нөмірі)?|"
+        r"(?:загран)?паспорт(?:а)?|(?:водительск(?:ое|ого)[ \t]+)?удостоверени[ея](?: личности)?|"
+        r"passport|document)\b"
         r"(?:[ \t]+(?:no\.?|number|номер|нөмірі))?" + _LABEL_GAP +
         rf"(?P<value>(?<!\w){DOCUMENT}(?!\w|[ -][0-9]))",
         0.75, priority=10, validator=validate_document,

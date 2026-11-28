@@ -21,7 +21,7 @@ EMAIL_SPACED = (
     rf"[ \t]{{0,3}}@[ \t]{{0,3}}(?:{_DOMAIN_LABEL}(?:{_PAD}-{_PAD}{_DOMAIN_LABEL})*"
     rf"{_MAIL_DOT}){{1,6}}{_TOP_LEVEL}"
 )
-DOCUMENT = r"(?:(?a:[A-Z])[ -]?[0-9]{8}|[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{6}|[0-9]{9})"
+DOCUMENT = r"(?:(?a:[A-Z])[ -]?[0-9]{8}|[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{6}|[0-9]{2}[ -]?[0-9]{7}|[0-9]{9})"
 _EMAIL_PATTERN = regex.compile(EMAIL, regex.IGNORECASE | regex.VERSION0)
 
 
@@ -71,21 +71,42 @@ def validate_bin(value: str) -> Validation:
     value = re.sub(r"[ \t-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value):
         return Validation.INVALID
-    if not 1 <= int(value[2:4]) <= 12 or value[4] in "0123" or value[5] not in "0124":
+    # Official KZ BIN structure: digits 3-4 month (01-12), digit 5 entity type (4=resident,
+    # 5=non-resident, 6=joint IE/peasant farm), digit 6 attribute (0=head, 1=branch,
+    # 2=representative, 3=joint peasant/farming enterprise when digit 5 is 6, 4=other subdivision).
+    allowed_sixth = "01234" if value[4] == "6" else "0124"
+    if not 1 <= int(value[2:4]) <= 12 or value[4] in "0123" or value[5] not in allowed_sixth:
         return Validation.INVALID
     if not _id_checksum(value):
         return Validation.CHECKSUM_INVALID
     return Validation.AMBIGUOUS if value[4] in "789" else Validation.CHECKSUM_VALID
 
 
+def validate_snils(value: str) -> Validation:
+    """Validate Russian SNILS (Federal Law 27-FZ, mod-101 weighted checksum)."""
+    if not re.fullmatch(r"[0-9]{3}(?:[ \t.-]{0,4}[0-9]{3}){2}[ \t.-]{0,4}[0-9]{2}", value):
+        return Validation.INVALID
+    digits = re.sub(r"[^0-9]", "", value)
+    if len(digits) != 11 or digits == "0" * 11:
+        return Validation.INVALID
+    # Numbers <= 001-001-998 predate the check-digit requirement.
+    if int(digits[:9]) <= 1_001_998:
+        return Validation.FORMAT_ONLY
+    total = sum(int(digit) * (9 - index) for index, digit in enumerate(digits[:9]))
+    expected = total % 101
+    if expected >= 100:
+        expected = 0
+    return Validation.CHECKSUM_VALID if expected == int(digits[9:]) else Validation.CHECKSUM_INVALID
+
+
 def validate_iban(value: str) -> Validation:
     if not value.replace("\u00a0", "").isascii():
         return Validation.INVALID
-    if re.search(r"[ \u00a0]", value) and not re.fullmatch(
-        r"[A-Za-z0-9]{4}(?:[ \u00a0][A-Za-z0-9]{4})*[ \u00a0][A-Za-z0-9]{1,4}", value
+    if re.search(r"[ \u00a0-]", value) and not re.fullmatch(
+        r"[A-Za-z0-9]{4}(?:[ \u00a0-][A-Za-z0-9]{4})*[ \u00a0-][A-Za-z0-9]{1,4}", value
     ):
         return Validation.INVALID
-    compact = value.replace(" ", "").replace("\u00a0", "").upper()
+    compact = value.replace(" ", "").replace("\u00a0", "").replace("-", "").upper()
     if not compact.startswith("KZ"):
         return (
             Validation.AMBIGUOUS if re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", compact)

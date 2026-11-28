@@ -484,6 +484,232 @@
         "coverage": "partial",
         "human_verified": false
       }
+    },
+    {
+      "id": "ruslawod-10",
+      "name": "RusLawOD (The Russian Legislative Corpus), Parquet shard 10",
+      "language": "ru",
+      "real": true,
+      "domain": "public-administration",
+      "provenance": "Original Russian federal acts from IPS Zakonodatelstvo (pravo.gov.ru), collected by Saveliev and Kuchakov (arXiv:2406.04855), dataset commit 2e7fab2ae7f637f79a98b1a86503a44116e9d129. Shard 10 expands institutional partial training while shards 01-09 remain reserved.",
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "licence_url": "https://huggingface.co/datasets/irlspbru/RusLawOD/blob/2e7fab2ae7f637f79a98b1a86503a44116e9d129/README.md",
+      "content_licence_url": "https://www.consultant.ru/document/cons_doc_LAW_64629/be05678dc42ddc67aae5be9ba9beebd367fb9a3f/",
+      "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_10.parquet",
+      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+      "format": "ruslawod",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"
+      ],
+      "rights_review": "Reviewed 2026-11-28. Same pinned release and rights/privacy exclusion (PRIVATE_SUBJECT_ACT) as ruslawod-11.",
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (evaluation/real_data.py ruslawod_samples)",
+        "coverage": "partial",
+        "human_verified": false
+      }
+    },
+    {
+      "id": "uner-en-pud-test",
+      "name": "Universal NER, English PUD, test split",
+      "language": "en",
+      "real": true,
+      "provenance": "News and Wikipedia sentences of UD English-PUD, gold human NER annotation by Universal NER (Mayhew et al., 2024).",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://github.com/UniversalNER/UNER_English-PUD/blob/07ea0553144e3fcf3d6633efe2a075b725a0d262/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalNER/UNER_English-PUD/07ea0553144e3fcf3d6633efe2a075b725a0d262/en_pud-ud-test.iob2",
+      "sha256": "71fc0e18011e930f9a1a2fb68089d732eb2035a5840677d300626c8a1dedd2fb",
+      "format": "uner",
+      "role": "held_out",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "wikigold-en-test",
+      "name": "WikiGold English Wikipedia NER",
+      "language": "en",
+      "real": true,
+      "provenance": "English Wikipedia articles manually annotated for PER, ORG, LOC, MISC (Balasuriya et al., ACL 2009 Workshop on The People's Web Meets NLP).",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "url": "https://raw.githubusercontent.com/juand-r/entity-recognition-datasets/8522f4b39cf9ed323b77f2d8a5005628f8861908/data/wikigold/CONLL-format/data/wikigold.conll.txt",
+      "sha256": "c797a64d0cf73ed058363f77671486bcfd413e70fda1726ad4a6ba624455225f",
+      "format": "wikigold",
+      "role": "held_out",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "fewnerd-train",
+      "name": "Few-NERD supervised English Wikipedia NER, training split",
+      "language": "en",
+      "real": true,
+      "provenance": "131,767 English Wikipedia sentences manually annotated with 8 coarse and 66 fine-grained entity types (Ding et al., ACL 2021; DFKI-SLT/few-nerd commit 205f3e9c).",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/thunlp/Few-NERD/blob/fe45e008d62981e14bd2d41bceca21c0025f02da/LICENSE",
+      "url": "https://huggingface.co/datasets/DFKI-SLT/few-nerd/resolve/205f3e9c9f3577ea2561d43f2f62dc249ab92d5b/supervised/train-00000-of-00001.parquet",
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+      "format": "fewnerd",
+      "role": "training",
+      "labels": {
+        "person": "PERSON",
+        "organization": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "rights_review": "Reviewed 2026-11-28. Few-NERD annotations and underlying English Wikipedia text are CC BY-SA 4.0. Derived production weights ship under CC BY-SA 4.0 with attribution and contain no training text (QR-01, QR-14).",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "fewnerd-dev",
+      "name": "Few-NERD supervised English Wikipedia NER, validation split",
+      "language": "en",
+      "real": true,
+      "provenance": "18,824 English Wikipedia sentences manually annotated (Ding et al., ACL 2021; same release as fewnerd-train).",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/thunlp/Few-NERD/blob/fe45e008d62981e14bd2d41bceca21c0025f02da/LICENSE",
+      "url": "https://huggingface.co/datasets/DFKI-SLT/few-nerd/resolve/205f3e9c9f3577ea2561d43f2f62dc249ab92d5b/supervised/validation-00000-of-00001.parquet",
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+      "format": "fewnerd",
+      "role": "development",
+      "labels": {
+        "person": "PERSON",
+        "organization": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "fewnerd-test",
+      "name": "Few-NERD supervised English Wikipedia NER, test split",
+      "language": "en",
+      "real": true,
+      "provenance": "37,648 English Wikipedia sentences manually annotated (Ding et al., ACL 2021; same release as fewnerd-train).",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/thunlp/Few-NERD/blob/fe45e008d62981e14bd2d41bceca21c0025f02da/LICENSE",
+      "url": "https://huggingface.co/datasets/DFKI-SLT/few-nerd/resolve/205f3e9c9f3577ea2561d43f2f62dc249ab92d5b/supervised/test-00000-of-00001.parquet",
+      "sha256": "b7ad746fcbeb68fcc235ba7142d7c3723ea2dc39930089e947284defecf300c6",
+      "format": "fewnerd",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "organization": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "wikiann-ru-train",
+      "name": "WikiANN (PAN-X) Russian training split",
+      "language": "ru",
+      "real": true,
+      "provenance": "Russian Wikipedia sentences with cross-lingual link-inferred silver PER/ORG/LOC spans (Pan et al., ACL 2017; Rahimi et al., ACL 2019; unimelb-nlp/wikiann commit f0a3be6d). Partial coverage only (unlabeled tokens masked as unknown).",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; ODC-By / CC BY-SA 4.0 for derived weights)",
+      "licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://huggingface.co/datasets/unimelb-nlp/wikiann/resolve/f0a3be6dc5564c0cc4150bb660144800a1f539d4/ru/train-00000-of-00001.parquet",
+      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+      "format": "wikiann",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:Russian Wikipedia contributors, CC BY-SA 3.0, https://ru.wikipedia.org",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+      "rights_review": "Reviewed 2026-11-28. Consistent with wikiner-ru-wp3 (QR-01): underlying Wikipedia text is CC BY-SA 3.0; derived production weights ship under CC BY-SA 4.0 with attribution and no training text. Partial coverage only; never development or test.",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      }
+    },
+    {
+      "id": "wikiann-kk-train",
+      "name": "WikiANN (PAN-X) Kazakh training split",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh Wikipedia sentences with cross-lingual link-inferred silver PER/ORG/LOC spans (Pan et al., ACL 2017; Rahimi et al., ACL 2019; unimelb-nlp/wikiann commit f0a3be6d). Partial coverage only.",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://huggingface.co/datasets/unimelb-nlp/wikiann/resolve/f0a3be6dc5564c0cc4150bb660144800a1f539d4/kk/train-00000-of-00001.parquet",
+      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+      "format": "wikiann",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+      "rights_review": "Reviewed 2026-11-28. Same Wikimedia CC BY-SA 3.0 -> CC BY-SA 4.0 review as wikiner-ru-wp3 and wikiann-ru-train. Adds Kazakh encyclopedic entities outside TV news as partial training only; never development or test.",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      }
     }
   ],
   "acquisition_candidates": [

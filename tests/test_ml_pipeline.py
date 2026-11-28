@@ -821,3 +821,13 @@ def test_onnx_scopes_and_per_category_thresholds():
         for text, want in expected.items():
             assert model.applies_to(text) is want
 
+
+def test_wikigold_parser_aligns_iob1_tokens():
+    data = b"Alice I-PER\nSmith I-PER\nworks O\nat O\nAcme I-ORG\nCorp I-ORG\n\nLondon I-LOC\n"
+    samples = list(real_data.parse_wikigold(data))
+    assert samples == [
+        ("Alice Smith works at Acme Corp", [(0, 11, "PER"), (21, 30, "ORG")]),
+        ("London", [(0, 6, "LOC")]),
+    ]
+
+
