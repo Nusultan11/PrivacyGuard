@@ -17,7 +17,7 @@
     "arms": ["unchanged parent", "v5 continued from parent", "v5 from pretrained"],
     "model": "intfloat/multilingual-e5-small@6",
     "base_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
-    "recipe": "Trial 0 was the best of the first three completed trials. Freeze its recipe for both arms before the journal extension. Evaluate the fixed comparison across all three seeds and use the predefined seed 0 artifact for each arm.",
+    "recipe": "Trial 0 was the best of the first three completed trials. Freeze its recipe for both arms before seeing any results from the journal extension. Evaluate the fixed comparison across all three seeds and use the predefined seed 0 artifact for each arm.",
     "seeds": [0, 1, 2],
     "params": {
       "learning_rate": 0.00005,

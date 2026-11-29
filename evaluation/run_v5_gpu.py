@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 
 BASE_MODEL = "intfloat/multilingual-e5-small@6"
 REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+ANCHOR_THRESHOLDS = {"PERSON": 0.80, "ORGANIZATION": 0.95}
 HEADER_PROBES = [
     "Итого", "Всего", "Сумма", "Договор", "Закон", "Дата", "Номер", "ФИО", "Телефон",
     "Адрес", "Компания", "Примечание", "Отчёт", "Total", "Summary", "Invoice", "Amount",
@@ -45,6 +46,89 @@ def _best_dev_org_person(metrics: dict) -> dict:
             }
     out["_calibration"] = metrics.get("_calibration")
     return out
+
+
+def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) -> None:
+    """Score the same prepared development lines with production and the candidate detector routes."""
+    import error_analysis
+    import paired_bootstrap
+    import provenance
+    import real_data
+    from privacyguard.detection import Detector
+    from privacyguard.detection_ner import (
+        MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
+        NerModel, OnnxNerModel, RoutedNerModel, model_digest,
+    )
+
+    record, failures = provenance.corpus_of(corpus)
+    if not record or failures:
+        raise SystemExit(f"prepared corpus could not be verified: {failures}")
+    inventory = {item["id"]: item for item in real_data.load_registry()["datasets"]}
+    cohorts = defaultdict(list)
+    with (corpus / "development.jsonl").open(encoding="utf-8") as lines:
+        for index, line in enumerate(lines):
+            row = json.loads(line)
+            cohorts[row["dataset"]].append((index, (row["text"], row["spans"])))
+    declared = {item["id"]: item for item in record["datasets"] if item["parts"]["development"]}
+    if set(cohorts) != set(declared) or any(
+            len(rows) != declared[name]["parts"]["development"] or
+            "development" not in real_data.parts(inventory[name]) or
+            inventory[name]["sha256"] != declared[name]["sha256"] for name, rows in cohorts.items()):
+        raise SystemExit("prepared development parts differ from their registered sources")
+
+    detectors = {"rules": (Detector(ner_model=None), None), "production": (Detector(), None)}
+    for name, path in model_dirs.items():
+        checkpoint = provenance.of_directory(path)
+        provenance.require_deployable(checkpoint)
+        digest = model_digest(path)
+        multi = OnnxNerModel(path, digest, labels={category: category for category in ANCHOR_THRESHOLDS},
+                             scope="non_kazakh", threshold=ANCHOR_THRESHOLDS)
+        person_kk = NerModel(MODEL_DIR, MODEL_SHA256)
+        org_kk = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS)
+        models = (RoutedNerModel("PERSON", (person_kk, multi)),
+                  RoutedNerModel("ORGANIZATION", (org_kk, multi)))
+        detectors[name] = Detector(ner_model=models), digest
+
+    shingles = real_data.repository_shingles()
+    comparisons = {}
+    reports = {}
+    for variant, (detector, digest) in detectors.items():
+        results = {}
+        for name, rows in sorted(cohorts.items()):
+            item = inventory[name]
+            mapped = {**item, "labels": {label: label for label in item["labels"].values()}}
+            results[name] = real_data.evaluate(mapped, b"", detector, shingles, "development", mode="mixed",
+                                               per_sample=True, prepared_development=rows)
+        reports[variant] = {
+            "detector_ner_sha256": detector.ner_model_sha256,
+            "artifact_sha256": digest,
+            "results": results,
+            "errors": error_analysis.analyze(corpus, detector, include_partial=True),
+        }
+        for baseline in ("rules", "production", "v4"):
+            if baseline not in reports or baseline == variant:
+                continue
+            compared = {}
+            for name, result in results.items():
+                previous = reports[baseline]["results"][name]
+                if result["scored_positions_sha256"] != previous["scored_positions_sha256"]:
+                    raise ValueError("prepared development cohorts differ")
+                compared[name] = {
+                    label: paired_bootstrap.compare(previous["per_sample"][label], rows, 2000, 0)
+                    for label, rows in result["per_sample"].items() if any(row[0] or row[1] for row in rows)
+                }
+            comparisons[f"{variant}-vs-{baseline}"] = compared
+    for report in reports.values():
+        for result in report["results"].values():
+            result.pop("per_sample")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report = {"split": "development", "policy": real_data.POLICY_VERSION,
+              "rule_inventory_sha256": real_data.rule_inventory(),
+              "corpus_provenance_sha256": provenance.file_sha256(corpus / provenance.FILE),
+              "corpus_development_sha256": record["files"]["development.jsonl"],
+              "candidate_thresholds": ANCHOR_THRESHOLDS, "candidate_scope": "non_kazakh",
+              "variants": reports, "paired_overlap": comparisons}
+    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def integrated_dev_sweep(corpus_dir: Path, model_dir: Path) -> dict:
@@ -172,7 +256,9 @@ def integrated_dev_sweep(corpus_dir: Path, model_dir: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, required=True)
-    parser.add_argument("--v4-checkpoint", type=Path, required=True)
+    parser.add_argument("--v4-checkpoint", type=Path)
+    parser.add_argument("--compare-development", nargs="+", metavar="NAME=ONNX_DIR",
+                        help="compare ONNX artifacts with rules and production on the prepared development lines")
     parser.add_argument("--tune-receipt", type=Path,
                         help="reuse the verified tune.json of a completed v5 Optuna stage")
     parser.add_argument("--out", type=Path, required=True)
@@ -180,7 +266,16 @@ def main() -> int:
     parser.add_argument("--tune-timeout", type=int, default=3600)
     args = parser.parse_args()
 
-    if not args.v4_checkpoint.is_dir():
+    if args.compare_development:
+        models = {}
+        for value in args.compare_development:
+            name, _, path = value.partition("=")
+            if not name or not path or not Path(path).is_dir() or name in {"rules", "production", *models}:
+                parser.error("--compare-development expects unique NAME=ONNX_DIR entries")
+            models[name] = Path(path)
+        compare_prepared(args.data, models, args.out / "prepared-comparison.json")
+        return 0
+    if args.v4_checkpoint is None or not args.v4_checkpoint.is_dir():
         parser.error("the registered v4 checkpoint directory is required")
 
     started = time.time()

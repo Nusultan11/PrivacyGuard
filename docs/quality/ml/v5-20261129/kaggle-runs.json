@@ -681,12 +681,9 @@
     "exit_code": 0,
     "source_sha256": "6df14503068675a04d491ee3c5c1b1f4a417be4a1930b3a053cb73a946e07d95"
    }
-  }
- },
- "pending": {
+  },
   "tune-e5-l6-v5-r2": {
    "job": "pg-tune-e5-l6-v5-r2-20261129",
-   "kernel": "privacyguard-pg-tune-e5-l6-v5-r2-20261129",
    "source": {
     "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
     "src_modified": true,
@@ -697,38 +694,11 @@
    "sources": [
     "pg-prepare-v5-20261129"
    ],
+   "kernel": "privacyguard-pg-tune-e5-l6-v5-r2-20261129",
    "version": 1,
-   "observed_at": "2026-11-29T16:30:00+05:00",
-   "status": "RUNNING",
-   "command": [
-    "python",
-    "evaluation/train_transformer.py",
-    "tune",
-    "--model",
-    "intfloat/multilingual-e5-small@6",
-    "--revision",
-    "614241f622f53c4eeff9890bdc4f31cfecc418b3",
-    "--data",
-    "@IN/pg-prepare-v5-20261129/corpus",
-    "--out",
-    "@OUT/tune",
-    "--include-partial",
-    "--partial-weight",
-    "0.25",
-    "--complete-ru-repeat",
-    "25",
-    "--max-partial-per-dataset",
-    "25000",
-    "--trials",
-    "6",
-    "--max-epochs",
-    "3",
-    "--no-label-smoothing",
-    "--journal",
-    "--timeout",
-    "4200"
-   ],
-   "pins": [
+   "status": "privacyguard-pg-tune-e5-l6-v5-r2-20261129/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+   "dependency_pins": [
     "presidio-analyzer==2.2.366",
     "presidio-anonymizer==2.2.366",
     "spacy==3.8.18",
@@ -740,7 +710,136 @@
     "transformers==5.20.2",
     "optuna==5.1.0"
    ],
-   "available_outputs": []
+   "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+    "pip_freeze_sha256": "51802f3c2a044a477fae24d68ed4c17be01699192bb1aa266c3a05bb0579970a",
+    "packages": {
+     "torch": "2.11.0+cu130",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": null,
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "f99e178b63ae61c3cb34ae97e1cfd21236160f32b32a7aef35844d2263db7c8d",
+    "command": [
+     "python",
+     "evaluation/train_transformer.py",
+     "tune",
+     "--model",
+     "intfloat/multilingual-e5-small@6",
+     "--revision",
+     "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+     "--data",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "--out",
+     "@OUT/tune",
+     "--include-partial",
+     "--partial-weight",
+     "0.25",
+     "--complete-ru-repeat",
+     "25",
+     "--max-partial-per-dataset",
+     "25000",
+     "--trials",
+     "6",
+     "--max-epochs",
+     "3",
+     "--no-label-smoothing",
+     "--journal",
+     "--timeout",
+     "4200"
+    ],
+    "seconds": 4459.2,
+    "exit_code": 0
+   },
+   "environment_sha256": "da35e8b821d35431779290d4eb7dfaaf75de69b6a8c4854e31bedbcf293474d4",
+   "output_sha256": {
+    "environment.json": "da35e8b821d35431779290d4eb7dfaaf75de69b6a8c4854e31bedbcf293474d4",
+    "tune/optuna.jsonl": "5cf766dce3faea5228920ee7802d92a14c7c3b45c4d842c94b2b02630126a1c6",
+    "tune/tune.json": "892766f240d8ae8c6cde907676b5a498f9add11d6fb67056f5569c5ab2e62080",
+    "tune/tune.log": "118e56daef48d5140db9fdf0511c95cff6f6616236ae4dbd3e9c4313aec86066",
+    "privacyguard-pg-tune-e5-l6-v5-r2-20261129.log": "0b5da3f4b1ddefd9f7ec3bcdc6cf17906e50fb3e3bc82eafc56ed3b1c917e80b"
+   },
+   "verified_at": "2026-11-29T20:46:39+05:00",
+   "persistent_storage": "experiments/v5-20261129/pg-tune-e5-l6-v5-r2-20261129/version-1",
+   "verification": "Exact version fetched twice; files, SOURCE.json, source tree, pulled runner and trial journal checked.",
+   "trial_budget": 6,
+   "trials_completed": 3,
+   "model_created": false,
+   "stop_reason": "The Optuna wall-clock budget stopped the search after the third trial.",
+   "seconds_since_submission_at_collection": 23327
+  }
+ },
+ "pending": {
+  "tune-e5-l6-v5-resume": {
+   "job": "pg-tune-e5-l6-v5-resume-20261129",
+   "kernel": "privacyguard-pg-tune-e5-l6-v5-resume-20261129",
+   "version": 1,
+   "source": {
+    "commit": "88d139bff72496f9270dd2e43a8a8c8431d8af2e",
+    "src_modified": false,
+    "source_tree_sha256": "f16c920e9659bb586fdcd57fdc0c83becd53df97da8d234ca21ee765c33b381a"
+   },
+   "source_archive_sha256": "67c7ab20eb109f9fb9c56c2290eb620947b8308c9f660e7228991b981d4dcf79",
+   "gpu": true,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-tune-e5-l6-v5-r2-20261129"
+   ],
+   "submitted_at": "2026-11-29T20:35:27+05:00",
+   "status": "QUEUED"
+  },
+  "v5-continued": {
+   "job": "pg-v5-continued-20261129",
+   "kernel": "privacyguard-pg-v5-continued-20261129",
+   "version": 1,
+   "source": {
+    "commit": "71ed38473f39fa29df9525644544b27776923507",
+    "src_modified": false,
+    "source_tree_sha256": "f8fb76ec41589d83d6ade4a940e06523f287e99ab088070bda42520a7d96e7f4"
+   },
+   "source_archive_sha256": "3cd5dd1dade5acff6b18027c06321847e6928527d6783228ec20b3f5e43d5fd2",
+   "gpu": true,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-train-e5-l6-v4-20261128"
+   ],
+   "submitted_at": "2026-11-29T20:39:13+05:00",
+   "status": "QUEUED"
+  },
+  "v5-baselines": {
+   "job": "pg-v5-baselines-20261129",
+   "kernel": "privacyguard-pg-v5-baselines-20261129",
+   "version": 1,
+   "source": {
+    "commit": "71ed38473f39fa29df9525644544b27776923507",
+    "src_modified": false,
+    "source_tree_sha256": "f8fb76ec41589d83d6ade4a940e06523f287e99ab088070bda42520a7d96e7f4"
+   },
+   "source_archive_sha256": "3cd5dd1dade5acff6b18027c06321847e6928527d6783228ec20b3f5e43d5fd2",
+   "gpu": false,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-train-e5-l6-v4-20261128"
+   ],
+   "submitted_at": "2026-11-29T20:41:24+05:00",
+   "status": "RUNNING"
+  }
+ },
+ "unsubmitted": {
+  "v5-pretrained": {
+   "job": "pg-v5-pretrained-20261129",
+   "reason": "Kaggle rejected the push while both batch GPU slots were occupied.",
+   "message": "Maximum batch GPU session count of 2 reached."
   }
  }
 }

@@ -796,7 +796,7 @@ def test_parts(item: dict) -> list[str]:
 
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
-             per_sample: bool = False, blocked=frozenset()) -> dict:
+             per_sample: bool = False, blocked=frozenset(), *, prepared_development=None) -> dict:
     if (part or item["role"]) not in EVALUATION_ROLES | {"development"}:
         raise SystemExit("scoring requires a registered development or test part")
     if item["annotation"]["coverage"] != "complete" or item["annotation"]["human_verified"] is not True:
@@ -815,7 +815,12 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     # gold fully hidden. Counts only, for paired comparisons of systems on the same samples.
     rows: dict[str, list] = {target: [] for target in targets}
     started = time.perf_counter()
-    chosen = dataset_samples(item, data, part, with_positions=True)
+    if prepared_development is None:
+        chosen = dataset_samples(item, data, part, with_positions=True)
+    else:
+        if (part or item["role"]) != "development":
+            raise ValueError("prepared development rows cannot supply test evidence")
+        chosen = prepared_development
     eligible = [(position, sample) for position, sample in chosen if not isinstance(sample, annotation.Document) or
                 (item["id"], part or item["role"], sample.document_id) not in blocked]
     excluded_documents = len(chosen) - len(eligible)
@@ -836,7 +841,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         ready.append((index, sample))
     for chunk_start in range(0, len(ready), 256):
         chunk = ready[chunk_start:chunk_start + 256]
-        plain = [next(iter(sample)) for _, sample in chunk if not isinstance(sample, annotation.Document)]
+        plain = [Segment("eval", sample[0]) for _, sample in chunk if not isinstance(sample, annotation.Document)]
         if plain:
             detector.prefetch(plain)
         try:

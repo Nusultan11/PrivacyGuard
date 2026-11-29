@@ -1924,9 +1924,21 @@
           "sha256": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28"
         },
         {
-          "kind": "PyTorch seed-0 checkpoint and ONNX export",
+          "kind": "ONNX export",
           "location": "kaggle",
           "kaggle": "pg-train-e5-l6-v4-20261128/output/export/int8-embeddings-per-row-latin-cyrillic"
+        },
+        {
+          "kind": "PyTorch seed-0 parent (provenance.weights_digest)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v4-pytorch-7db8a1ee",
+          "sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
+        },
+        {
+          "kind": "PyTorch seed-0 parent from Kaggle version 1",
+          "location": "kaggle",
+          "kaggle": "pg-train-e5-l6-v4-20261128/train/checkpoint-seed0",
+          "sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
         }
       ],
       "evidence": [
@@ -2173,6 +2185,46 @@
         "stage": "quantize",
         "unverified": []
       }
+    },
+    {
+      "id": "e5-small-l6-v5-optuna-20261129",
+      "family": "intfloat/multilingual-e5-small@6, PERSON/ORGANIZATION token classification",
+      "parent": null,
+      "status": "not_preserved",
+      "scope": "Multilingual model-level development trials",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "kaznerd-train/training",
+          "ruslawod-10/auxiliary",
+          "ruslawod-11/auxiliary",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train/auxiliary",
+          "wikiann-ru-train/auxiliary",
+          "wikiner-ru-wp3/auxiliary",
+          "wnut17-train"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/v5-20261129/kaggle-runs.json",
+        "docs/quality/ml/v5-20261129/tune-original.json"
+      ],
+      "result": "Original Optuna version 1 completed 3 of 6 planned trials within its time budget. Trial 0 reached model-level macro overlap F1 0.7967 on the prepared development corpus. These runs did not write weights. Production qualification NOT_EVALUATED.",
+      "reuse": "Resume the verified Optuna journal and use the fixed trial 0 recipe in the controlled comparison."
     }
   ],
   "base_models": [

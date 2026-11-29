@@ -834,6 +834,22 @@ def test_paired_document_cohort_commitment_covers_original_positions():
     assert reports[0]["scored_positions_sha256"] != reports[1]["scored_positions_sha256"]
 
 
+def test_prepared_development_rows_use_the_same_metrics_and_cannot_be_test_evidence():
+    from privacyguard.detection import Detector
+
+    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "uner-en-ewt-dev")
+    data = b"# text = John Smith\n1\tJohn\tB-PER\n2\tSmith\tI-PER\n"
+    rows = [(0, ("John Smith", [(0, 10, "PERSON")]))]
+    detector = Detector(ner_model=None)
+    standard = real_data.evaluate(item, data, detector, set(), per_sample=True)
+    prepared = real_data.evaluate({**item, "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}},
+                                  b"", detector, set(), per_sample=True, prepared_development=rows)
+    for field in ("metrics", "per_sample", "scored_positions_sha256"):
+        assert standard[field] == prepared[field]
+    with pytest.raises(ValueError, match="cannot supply test evidence"):
+        real_data.evaluate({**item, "role": "held_out"}, b"", detector, set(), prepared_development=rows)
+
+
 def test_partial_data_preserves_location_and_repeats_complete_ru(tmp_path):
     (tmp_path / "training.jsonl").write_text(
         json.dumps({"dataset": "factrueval-2016", "language": "ru", "text": "Иван в Москве",
