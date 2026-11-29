@@ -221,6 +221,20 @@ def test_kaggle_source_archive_holds_code_and_source_record_only():
     assert kaggle_run.build_archive()[0] == data  # reproducible archive
 
 
+def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
+    output = tmp_path / "packaged.json"
+    monkeypatch.setattr(sys, "argv", ["real_data.py", "--split", "development", "--output", str(output)])
+    monkeypatch.setattr(real_data, "resolve_storage_root", lambda *a, **k: None)
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [], "not_evaluated": [], "excluded": []})
+    monkeypatch.setattr(real_data, "repository_shingles", lambda: set())
+    monkeypatch.setattr(real_data, "lineage", lambda *a: {"known": True, "exposure": []})
+
+    assert real_data.main() == 0
+    ner = json.loads(output.read_text(encoding="utf-8"))["ner"]
+    assert ner["model"] == "packaged"
+    assert set(ner["models"]) == {real_data.MODEL_SHA256, real_data.ORG_MODEL_SHA256, real_data.MULTI_MODEL_SHA256}
+
+
 def test_kaggle_runner_refuses_a_work_folder_inside_the_repository():
     with pytest.raises(SystemExit, match="outside the repository"):
         kaggle_run.run("x", ["python"], gpu=False, sources=[], timeout=None, fetch="x", work_root=ROOT / "tmp",
