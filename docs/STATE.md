@@ -141,9 +141,9 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `readiness-v5-20261129` |
-| Commit | `6ebb4cf026abdb0ce9fb34c5826efc9cf0e17597` |
-| Location | `G:\\Мой диск\\PrivacyGuard\\backups\\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `b5da8d912b6691b8af3cd3e363401d7c87fcac23`. `restore-source` extracted the archive (115,490,792 bytes) with SHA-256 `acab089853d14c51c433fbf54f6443efd07fcfe0205f57baab9ff1848ad4f1b7`. |
+| Identifier | `release-1.6.0-20261129` |
+| Commit | `36228e33524890e58efa97362d203525e55a337e` |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | `backup-source` verified Git tree `eeaf4c8257fee1ab9d14ce5bd371eac0f8807ebf`. `restore-source` extracted the archive (115,535,898 bytes) with SHA-256 `425a0dabbc031632aacc7871e7ed0d7a6ae2baf6c7a6a2cb3c257605080726c9`. |
 
-The experimental working tree is recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`). Its inventory records the base commit, staged paths and file digests. Git verified patch applicability against that base.
+The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
