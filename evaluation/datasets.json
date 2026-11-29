@@ -770,9 +770,122 @@
         "coverage": "complete",
         "human_verified": true
       }
+    },
+    {
+      "id": "crossner-ai-test",
+      "name": "CrossNER Artificial Intelligence domain, test split (Liu et al., AAAI 2021)",
+      "language": "en",
+      "real": true,
+      "provenance": "English Wikipedia AI sentences annotated by NLP domain experts with manual verification (Liu et al., AAAI 2021, zliucr/CrossNER). researcher is mapped to PERSON and university to ORGANIZATION alongside generic person and organisation.",
+      "licence": "MIT (annotations, zliucr/CrossNER); underlying Wikipedia text CC BY-SA 3.0",
+      "licence_url": "https://github.com/zliucr/CrossNER/blob/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/LICENSE",
+      "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/ai/test.txt",
+      "sha256": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "researcher": "PERSON",
+        "organisation": "ORGANIZATION",
+        "university": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION",
+        "country": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
+    },
+    {
+      "id": "crossner-literature-test",
+      "name": "CrossNER Literature domain, test split (Liu et al., AAAI 2021)",
+      "language": "en",
+      "real": true,
+      "provenance": "English Wikipedia literature sentences annotated by NLP domain experts with manual verification (Liu et al., AAAI 2021, zliucr/CrossNER). writer is mapped to PERSON alongside generic person and organisation.",
+      "licence": "MIT (annotations, zliucr/CrossNER); underlying Wikipedia text CC BY-SA 3.0",
+      "licence_url": "https://github.com/zliucr/CrossNER/blob/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/LICENSE",
+      "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/literature/test.txt",
+      "sha256": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "writer": "PERSON",
+        "organisation": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION",
+        "country": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      }
     }
   ],
   "acquisition_candidates": [
+    {
+      "id": "kazlawbench-deidentified-judgments",
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "domain": "public-legal-administration",
+      "source": "https://huggingface.co/datasets/raiym76/kazlawbench",
+      "status": "pending_revision_rights_and_role_annotation",
+      "decision": "Publisher reports de-identified Supreme Court summaries. The legal QA labels do not supply exhaustive entity spans. Review original judgment provenance, authorization and source language at document level. Keep parallel versions and judgment families together. Suitable as a source candidate for independently reviewed organization spans outside television news, with no claim about commercial documents or identifiers."
+    },
+    {
+      "id": "kazakhlawcorpus-official-metadata",
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "domain": "public-administration",
+      "source": "https://doi.org/10.5281/zenodo.21787361",
+      "content_terms": "https://www.mdpi.com/2306-5729/11/9/217",
+      "status": "pending_revision_rights_and_role_annotation",
+      "decision": "The data descriptor reports CC BY 4.0 on curated legal metadata. Candidate for agency-name fields, not sentence-level gold. Check which source fields are official, identify original language, exclude sensitive identifiers, and group records by act family before any independent span annotation."
+    },
+    {
+      "id": "addresstable-public-entities",
+      "languages": [
+        "en",
+        "mixed"
+      ],
+      "domain": "public-entity-web-addresses",
+      "source": "https://zenodo.org/records/20841898",
+      "status": "pending_underlying_rights_and_role_annotation",
+      "decision": "Contains web-derived business and public institution address candidates with geocoder-derived cleaning targets. Verify applicable source terms and omit personal addresses. Independent review of contiguous spans in original web context and comparable non-address verbiage are required. Cleaned geocoding pairs do not establish document-level precision."
+    },
+    {
+      "id": "deepparse-worldwide-addresses",
+      "languages": [
+        "kk",
+        "ru",
+        "en"
+      ],
+      "domain": "standalone-addresses",
+      "source": "https://huggingface.co/datasets/deepparse/worldwide-addresses",
+      "status": "pending_underlying_rights_and_role_annotation",
+      "decision": "The published collection has address strings and component tags. Prior aggregate diagnostics show wide boundary misses. Check original data rights, whether languages are verified and whether individual rows are complete postal addresses. Standalone strings and component tags do not supply exhaustive spans or negative contexts for complete document evaluation."
+    },
+    {
+      "id": "cuad-v1-commercial-confidentiality",
+      "languages": [
+        "en"
+      ],
+      "domain": "sec-commercial-contracts",
+      "source": "https://github.com/The-Atticus-Project/cuad",
+      "status": "diagnostic_clause_labels_pending_independent_span_annotation",
+      "decision": "CUAD annotates clause types in public contracts. Use the earlier aggregate clause-trigger experiment as a historical diagnostic. To claim confidentiality recognition, define which commercially sensitive values or terms are in scope, label their precise extent with independent human verification, include ordinary clauses and disclosures, and hold out fresh contract families. Public CUAD samples do not establish that the disclosed terms are actually confidential."
+    },
     {
       "id": "ruslawod-official-acts",
       "languages": [
@@ -979,6 +1092,10 @@
       "reason": "Russian nested NER shared task built on NEREL; the repository publishes no licence (checked 2026-11-25)."
     },
     {
+      "id": "zeino8/RuLegalNER",
+      "reason": "The authors describe sparse rule-generated labels from Russian legal documents and only 30 unique legal-entity strings in training (https://ntv.ifmo.ru/file/article/22225.pdf). The publisher repository (https://github.com/zeino8/RuLegalNER) gives no licence or source-level redistribution clearance. No download or admission. The automatic spans could only be training evidence after rights, privacy and mapping review."
+    },
+    {
       "id": "TryDotAtwo/russian-legal-ner",
       "reason": "Russian court decisions with span annotation, but a third-party mirror with licence 'other' that names neither the original authors nor their terms (checked 2026-11-25); provenance and redistribution rights unconfirmed."
     },
@@ -1106,7 +1223,7 @@
     "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",
     "PHONE_NUMBER, EMAIL_ADDRESS in real documents: no licensed real annotated corpus with enough mentions was found.",
     "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
-    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The only candidate found, CUAD (theatticusproject/cuad, English contracts, CC BY 4.0 per its card), labels clause types, not the amounts and terms a person marks confidential; not admitted while no clause-classification task is justified (docs/ARCHITECTURE.md section 9).",
+    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The English CUAD v1 clause-trigger diagnostic measures clause overlap. No independently annotated spans of confidential values or terms have been admitted for any language.",
     "Images and scans (OCR): no admitted real Kazakh or Russian scanned documents with annotation of personal data; recognition after OCR is not measurable.",
     "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but independent evaluation needs complete human-verified labels (QR-03). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs a public licensed text annotated by people, provided by the maintainer."
   ]

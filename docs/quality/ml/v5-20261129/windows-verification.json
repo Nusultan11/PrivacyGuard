@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-29",
+  "candidate": {
+    "version": "1.6.0",
+    "policy": "detection.v9",
+    "status": "development",
+    "source_base": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+    "source_modified": true,
+    "appcontainer_runtime": "fresh installation with installer/install.ps1",
+    "docker_image_id": "sha256:6ef58f6b0bce0ef8a1250aa36dc257bc0d4f8c6c6211e7955be6315a7ab9dd16"
+  },
+  "full_suite": {
+    "passed": 522,
+    "failed": 1,
+    "skipped": 0,
+    "failure": "tests/test_product.py::test_appcontainer_full_protection",
+    "cause": "The shipped PERSON model marks an XLSX defined range name. The writer refuses this structural edit with OUTPUT_UNSUPPORTED. The same test fails with the 1.5.0 baseline in the same Windows environment."
+  },
+  "worker_checks": {
+    "appcontainer_network_file_process_memory_denial": "PASS",
+    "appcontainer_concurrent_start": "PASS",
+    "docker": "PASS final suite",
+    "first_docker_attempt": "One transient SANDBOX_UNAVAILABLE in PDF container creation; repeat passed all five format checks."
+  },
+  "installed_window": {
+    "edge_app_window_review": "PASS",
+    "browser_commercial_hints": "PASS",
+    "browser_keep_confirmation": "PASS",
+    "browser_protected_download_and_exact_restoration": "PASS",
+    "browser_excel_default_refusal_and_reviewed_protection": "PASS",
+    "browser_visible_keyboard_focus": "PASS",
+    "viewport_px": [
+      375,
+      812
+    ],
+    "views_without_horizontal_overflow": 7,
+    "console_errors": 0,
+    "page_errors": 0,
+    "csp_violations": 0
+  },
+  "release": {
+    "dev_cert": "Temporary self-signed testing identity",
+    "real_install_to_upgrade": "1.5.0 to 1.6.0 with Ed25519 and Authenticode verification",
+    "doctor_after_upgrade": "PASS",
+    "reproducible_archive_from_same_signed_inputs": "PASS",
+    "archive": {
+      "sha256": "fb2ced0d4f1a79a5ab108955379a8ccfc6075acead2c027465c38e2f2ce7e5be",
+      "bytes": 113281276,
+      "files": 84
+    },
+    "signing_and_updater_tests": {
+      "passed": 3,
+      "failed": 0
+    },
+    "trusted_signing_status": "BLOCK: no owner-authorized publicly trusted signing profile is available",
+    "smartscreen": "NOT_VERIFIED",
+    "uninstall": "NOT_VERIFIED in a clean user account"
+  }
+}

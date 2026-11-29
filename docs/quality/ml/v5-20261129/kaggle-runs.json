@@ -1,0 +1,292 @@
+{
+  "provider": "Kaggle private kernels",
+  "evidence_scope": "Development diagnostics and preparation only. No new E1 qualification or model promotion.",
+  "runs": {
+    "diag-v5": {
+      "version": 3,
+      "kernel": "privacyguard-pg-diag-v5-20261129",
+      "status": "privacyguard-pg-diag-v5-20261129 has status \"kernelworkerstatus.complete\"",
+      "job": "pg-diag-v5-20261129",
+      "source": {
+        "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+        "src_modified": true,
+        "source_tree_sha256": "6543fe587ec5313ff5288db111118cb1f9df01f3a8e5ad277e16741430e3bef2"
+      },
+      "source_archive_sha256": "df513fefd78ac74b5213baa8012f91d2ba1dccef8a96bb61e7476c8cdd7dde28",
+      "gpu": false,
+      "sources": [
+        "pg-prepare-v4-20261128"
+      ],
+      "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "wall_seconds": 434,
+      "command": [
+        "python",
+        "evaluation/audit_gaps_v5.py",
+        "--corpus",
+        "@IN/pg-prepare-v4-20261128/corpus",
+        "--model",
+        "src/privacyguard/models/ner-multi",
+        "--output",
+        "@OUT/diag-v5.json"
+      ],
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0",
+        "onnxruntime==1.32.0",
+        "tokenizers==0.23.3"
+      ],
+      "environment": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": "1.32.0",
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "df513fefd78ac74b5213baa8012f91d2ba1dccef8a96bb61e7476c8cdd7dde28",
+        "command": [
+          "python",
+          "evaluation/audit_gaps_v5.py",
+          "--corpus",
+          "@IN/pg-prepare-v4-20261128/corpus",
+          "--model",
+          "src/privacyguard/models/ner-multi",
+          "--output",
+          "@OUT/diag-v5.json"
+        ],
+        "seconds": 340.2,
+        "exit_code": 0
+      },
+      "environment_sha256": "27535ee8c5b82fc31978ab0a110d721a251a39f8dbca2077121e02dbd09d09da",
+      "aggregate_outputs": {
+        "diag-v5.json": "26013e0ca288b2acb96b0c14889ef0bd3c2c511baa0981573ed6a6ee104d02da"
+      }
+    },
+    "eval-bc-v5": {
+      "version": 1,
+      "kernel": "privacyguard-pg-eval-bc-v5-20261129",
+      "status": "privacyguard-pg-eval-bc-v5-20261129 has status \"kernelworkerstatus.complete\"",
+      "job": "pg-eval-bc-v5-20261129",
+      "source": {
+        "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+        "src_modified": true,
+        "source_tree_sha256": "75535e128b6232c02f531b80e7300c9cce3fb734cd538c155c7c77127cd90de8"
+      },
+      "source_archive_sha256": "36d2732574579be0ca9033dd057c93831a95e0e104e56bf822344f83b2ea44eb",
+      "gpu": false,
+      "sources": [],
+      "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "wall_seconds": 1534,
+      "command": [
+        "python",
+        "evaluation/eval_bc_v5.py",
+        "--output",
+        "@OUT/eval-bc-v5.json"
+      ],
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0",
+        "onnxruntime==1.32.0",
+        "tokenizers==0.23.3"
+      ],
+      "environment": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": "1.32.0",
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "36d2732574579be0ca9033dd057c93831a95e0e104e56bf822344f83b2ea44eb",
+        "command": [
+          "python",
+          "evaluation/eval_bc_v5.py",
+          "--output",
+          "@OUT/eval-bc-v5.json"
+        ],
+        "seconds": 1429.1,
+        "exit_code": 0
+      },
+      "environment_sha256": "517e2a592542c9d7ecf98627a73858100e4a693933cd5cc8e1e6bf1ce1264503",
+      "aggregate_outputs": {
+        "eval-bc-v5.json": "25d3152061389a8d295509ac53497534436525a56ce7bd25b00e5752e2210dd5"
+      }
+    },
+    "prepare-v5": {
+      "version": 1,
+      "kernel": "privacyguard-pg-prepare-v5-20261129",
+      "status": "privacyguard-pg-prepare-v5-20261129 has status \"kernelworkerstatus.complete\"",
+      "job": "pg-prepare-v5-20261129",
+      "source": {
+        "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+        "src_modified": true,
+        "source_tree_sha256": "e0e1a969c4885c5c784eb8e8d2fd7429ca93ec8c3d2e011842c3362ee0f3b8e8"
+      },
+      "source_archive_sha256": "b21346bc7c4b238146b1e3ed5cf9321dd0e46064a1ba7280ac2ed9ce5e0d90f0",
+      "gpu": false,
+      "sources": [],
+      "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "wall_seconds": 924,
+      "command": [
+        "python",
+        "evaluation/train_ner.py",
+        "prepare",
+        "--work",
+        "@OUT/corpus"
+      ],
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0"
+      ],
+      "environment": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": null,
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "b21346bc7c4b238146b1e3ed5cf9321dd0e46064a1ba7280ac2ed9ce5e0d90f0",
+        "command": [
+          "python",
+          "evaluation/train_ner.py",
+          "prepare",
+          "--work",
+          "@OUT/corpus"
+        ],
+        "seconds": 746.7,
+        "exit_code": 0
+      },
+      "environment_sha256": "687f3f4458480c9561d4aa4b0b74b796dac7d30083ce00bc99d8a4c475a9fc16",
+      "aggregate_outputs": {
+        "prepare-receipt.json": "f66ad635e34c86b43924cc61ad5be28e0d8a157df3cdd41633285e0a464ed9c8",
+        "corpus-provenance.json": "688740d65678f6d5e6720ff9892f1e94bc47abe1878b81451ee4e42ae4543ee5"
+      }
+    },
+    "tune-e5-l6-v5": {
+      "version": 1,
+      "kernel": "privacyguard-pg-tune-e5-l6-v5-20261129",
+      "status": "privacyguard-pg-tune-e5-l6-v5-20261129 has status \"kernelworkerstatus.error\"",
+      "job": "pg-tune-e5-l6-v5-20261129",
+      "source": {
+        "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+        "src_modified": true,
+        "source_tree_sha256": "4a0a82af56ed8a47a23a585d3f1d30a937c1c9e849b0472e99352a9b175505a1"
+      },
+      "source_archive_sha256": "734ed51d623e9b1c883828310a66b94bbfc645194b520141f4e05b6058897297",
+      "gpu": true,
+      "sources": [
+        "pg-prepare-v5-20261129",
+        "pg-train-e5-l6-v4-20261128"
+      ],
+      "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+      "wall_seconds": 3367,
+      "command": [
+        "sh",
+        "-c",
+        "python evaluation/train_transformer.py tune --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --data @IN/pg-prepare-v5-20261129/corpus --out @OUT/tune --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --trials 6 --max-epochs 3 --no-label-smoothing --journal --timeout 4200 && if [ -d @IN/pg-train-e5-l6-v4-20261128/train/checkpoint-seed0 ]; then python evaluation/train_transformer.py train --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --init-checkpoint @IN/pg-train-e5-l6-v4-20261128/train/checkpoint-seed0 --data @IN/pg-prepare-v5-20261129/corpus --out @OUT/continue-v4 --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params '{\" learning_rate\\:3e-5,\\batch_size\\:32,\\epochs\\:2,\\warmup\\:0.1,\\weight_decay\\:0.01,\\dropout\\:0.1,\\o_weight\\:1.5,\\label_smoothing\\:0.0}'",
+        "--seeds",
+        "0;",
+        "fi"
+      ],
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0",
+        "onnxruntime==1.32.0",
+        "tokenizers==0.23.3"
+      ],
+      "environment": {
+        "python": "3.13.16",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+        "pip_freeze_sha256": "2d9426a34984ea90011b344755cbcb44cfa36ef112d2f87679eee4dd49e8657c",
+        "packages": {
+          "torch": "2.11.0+cu130",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": "1.32.0",
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "734ed51d623e9b1c883828310a66b94bbfc645194b520141f4e05b6058897297",
+        "command": [
+          "sh",
+          "-c",
+          "python evaluation/train_transformer.py tune --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --data @IN/pg-prepare-v5-20261129/corpus --out @OUT/tune --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --trials 6 --max-epochs 3 --no-label-smoothing --journal --timeout 4200 && if [ -d @IN/pg-train-e5-l6-v4-20261128/train/checkpoint-seed0 ]; then python evaluation/train_transformer.py train --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --init-checkpoint @IN/pg-train-e5-l6-v4-20261128/train/checkpoint-seed0 --data @IN/pg-prepare-v5-20261129/corpus --out @OUT/continue-v4 --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params '{\" learning_rate\\:3e-5,\\batch_size\\:32,\\epochs\\:2,\\warmup\\:0.1,\\weight_decay\\:0.01,\\dropout\\:0.1,\\o_weight\\:1.5,\\label_smoothing\\:0.0}'",
+          "--seeds",
+          "0;",
+          "fi"
+        ],
+        "seconds": 0.0,
+        "exit_code": 2
+      },
+      "environment_sha256": "9d37aa95a5f7ee4d834a95f0d26f51e5f5294fe160ba711e27e3adfe93923ed7",
+      "aggregate_outputs": {},
+      "failure": {
+        "stage": "launcher",
+        "message": "--seeds: 1: Syntax error: end of file unexpected (expecting \"fi\")",
+        "log_sha256": "ffbed3170161e58e545fe3b29bb3a2184abaa05a99c9fde0d67ed9a021099ec1",
+        "model_created": false
+      }
+    }
+  }
+}

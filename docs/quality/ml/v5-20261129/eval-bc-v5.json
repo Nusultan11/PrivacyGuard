@@ -1,0 +1,521 @@
+{
+  "generated": "2026-11-29T07:38:10Z",
+  "privacyguard": "1.5.0",
+  "policy": "detection.v9",
+  "rule_inventory_sha256": "119cda3b5d4fd7e5cfe37de8877a3a9b704e07da0b044cce602ed2f9836ee4f5",
+  "git": {
+    "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+    "src_modified": true,
+    "source_tree_sha256": "75535e128b6232c02f531b80e7300c9cce3fb734cd538c155c7c77127cd90de8"
+  },
+  "commercial_cuad": {
+    "total_target_clauses": 2651,
+    "total_clauses_with_commercial_hit": 340,
+    "overall_clause_hit_rate": 0.1283,
+    "overall_clause_hit_rate_95ci": [
+      0.1161,
+      0.1415
+    ],
+    "non_target_control_paragraphs": 5402,
+    "non_target_control_triggered": 44,
+    "non_target_trigger_rate": 0.0081,
+    "non_target_trigger_rate_95ci": [
+      0.0061,
+      0.0109
+    ],
+    "by_clause": {
+      "Cap On Liability": {
+        "clauses": 672,
+        "clauses_with_commercial_hit": 13,
+        "clause_hit_rate": 0.0193,
+        "clause_hit_rate_95ci": [
+          0.0113,
+          0.0328
+        ],
+        "hits_COMMERCIAL_AMOUNT": 7,
+        "hits_COMMERCIAL_TERMS": 10
+      },
+      "Exclusivity": {
+        "clauses": 410,
+        "clauses_with_commercial_hit": 127,
+        "clause_hit_rate": 0.3098,
+        "clause_hit_rate_95ci": [
+          0.2669,
+          0.3561
+        ],
+        "hits_COMMERCIAL_AMOUNT": 0,
+        "hits_COMMERCIAL_TERMS": 145
+      },
+      "Liquidated Damages": {
+        "clauses": 121,
+        "clauses_with_commercial_hit": 59,
+        "clause_hit_rate": 0.4876,
+        "clause_hit_rate_95ci": [
+          0.4003,
+          0.5757
+        ],
+        "hits_COMMERCIAL_AMOUNT": 1,
+        "hits_COMMERCIAL_TERMS": 73
+      },
+      "Minimum Commitment": {
+        "clauses": 424,
+        "clauses_with_commercial_hit": 77,
+        "clause_hit_rate": 0.1816,
+        "clause_hit_rate_95ci": [
+          0.1478,
+          0.2211
+        ],
+        "hits_COMMERCIAL_AMOUNT": 1,
+        "hits_COMMERCIAL_TERMS": 101
+      },
+      "No-Solicit Of Customers": {
+        "clauses": 58,
+        "clauses_with_commercial_hit": 4,
+        "clause_hit_rate": 0.069,
+        "clause_hit_rate_95ci": [
+          0.0271,
+          0.1643
+        ],
+        "hits_COMMERCIAL_AMOUNT": 0,
+        "hits_COMMERCIAL_TERMS": 4
+      },
+      "No-Solicit Of Employees": {
+        "clauses": 91,
+        "clauses_with_commercial_hit": 12,
+        "clause_hit_rate": 0.1319,
+        "clause_hit_rate_95ci": [
+          0.0771,
+          0.2165
+        ],
+        "hits_COMMERCIAL_AMOUNT": 0,
+        "hits_COMMERCIAL_TERMS": 13
+      },
+      "Non-Compete": {
+        "clauses": 259,
+        "clauses_with_commercial_hit": 16,
+        "clause_hit_rate": 0.0618,
+        "clause_hit_rate_95ci": [
+          0.0384,
+          0.098
+        ],
+        "hits_COMMERCIAL_AMOUNT": 0,
+        "hits_COMMERCIAL_TERMS": 21
+      },
+      "Price Restrictions": {
+        "clauses": 27,
+        "clauses_with_commercial_hit": 1,
+        "clause_hit_rate": 0.037,
+        "clause_hit_rate_95ci": [
+          0.0066,
+          0.1828
+        ],
+        "hits_COMMERCIAL_AMOUNT": 1,
+        "hits_COMMERCIAL_TERMS": 0
+      },
+      "Revenue/Profit Sharing": {
+        "clauses": 418,
+        "clauses_with_commercial_hit": 27,
+        "clause_hit_rate": 0.0646,
+        "clause_hit_rate_95ci": [
+          0.0448,
+          0.0923
+        ],
+        "hits_COMMERCIAL_AMOUNT": 5,
+        "hits_COMMERCIAL_TERMS": 26
+      },
+      "Volume Restriction": {
+        "clauses": 171,
+        "clauses_with_commercial_hit": 4,
+        "clause_hit_rate": 0.0234,
+        "clause_hit_rate_95ci": [
+          0.0091,
+          0.0586
+        ],
+        "hits_COMMERCIAL_AMOUNT": 3,
+        "hits_COMMERCIAL_TERMS": 1
+      }
+    },
+    "by_contract_split": {
+      "training": {
+        "contracts": 341,
+        "clauses": 1744,
+        "clauses_hit": 218,
+        "clause_hit_rate": 0.125,
+        "clause_hit_rate_95ci": [
+          0.1103,
+          0.1414
+        ],
+        "controls": 3612,
+        "controls_hit": 26,
+        "control_trigger_rate": 0.0072,
+        "control_trigger_rate_95ci": [
+          0.0049,
+          0.0105
+        ]
+      },
+      "development": {
+        "contracts": 88,
+        "clauses": 404,
+        "clauses_hit": 54,
+        "clause_hit_rate": 0.1337,
+        "clause_hit_rate_95ci": [
+          0.1039,
+          0.1703
+        ],
+        "controls": 910,
+        "controls_hit": 10,
+        "control_trigger_rate": 0.011,
+        "control_trigger_rate_95ci": [
+          0.006,
+          0.0201
+        ]
+      },
+      "held_out": {
+        "contracts": 81,
+        "clauses": 503,
+        "clauses_hit": 68,
+        "clause_hit_rate": 0.1352,
+        "clause_hit_rate_95ci": [
+          0.1081,
+          0.1678
+        ],
+        "controls": 880,
+        "controls_hit": 8,
+        "control_trigger_rate": 0.0091,
+        "control_trigger_rate_95ci": [
+          0.0046,
+          0.0178
+        ]
+      }
+    },
+    "rule_hits_positive": {
+      "prose.amount.en.v1": 18,
+      "prose.terms.exclusivity.en.v1": 159,
+      "prose.terms.liability_cap.en.v1": 1,
+      "prose.terms.min_commit.en.v1": 105,
+      "prose.terms.no_solicit.en.v1": 9,
+      "prose.terms.non_compete.en.v1": 22,
+      "prose.terms.payment.en.v1": 4,
+      "prose.terms.penalty.en.v1": 76,
+      "prose.terms.share.en.v1": 18
+    },
+    "rule_hits_control": {
+      "prose.amount.en.v1": 2,
+      "prose.terms.exclusivity.en.v1": 27,
+      "prose.terms.min_commit.en.v1": 5,
+      "prose.terms.no_solicit.en.v1": 1,
+      "prose.terms.non_compete.en.v1": 11,
+      "prose.terms.penalty.en.v1": 3,
+      "prose.terms.share.en.v1": 1
+    },
+    "ml_clause_classifier_baseline": {
+      "model": "TF-IDF(1,2,20k) + LogisticRegression(balanced)",
+      "semantics_note": "Paragraph/clause-level binary classification ONLY; does not produce exact confidential value spans and cannot replace span-level rules without human span annotation.",
+      "dev_selected_threshold": 0.5,
+      "held_out_clauses": 503,
+      "held_out_controls": 880,
+      "held_out_precision": 0.8527,
+      "held_out_recall": 0.9205,
+      "held_out_recall_95ci": [
+        0.8935,
+        0.9411
+      ],
+      "held_out_f1": 0.8853,
+      "held_out_control_trigger_rate": 0.0909
+    }
+  },
+  "deepparse_addresses": {
+    "repo_sha": "aa0c4ad133ae7fcd53e98f86aad8909edd3e6d5f",
+    "license": "cc-by-4.0",
+    "sibling_count": 311,
+    "sample_siblings": [
+      ".gitattributes",
+      "README.md",
+      "ad/chunk-0.parquet",
+      "ae/chunk-0.parquet",
+      "af/chunk-0.parquet",
+      "ag/chunk-0.parquet",
+      "ai/chunk-0.parquet",
+      "al/chunk-0.parquet",
+      "am/chunk-0.parquet",
+      "ao/chunk-0.parquet",
+      "ar/chunk-0.parquet",
+      "ar/chunk-1.parquet",
+      "as/chunk-0.parquet",
+      "at/chunk-0.parquet",
+      "at/chunk-1.parquet",
+      "au/chunk-0.parquet",
+      "au/chunk-1.parquet",
+      "aw/chunk-0.parquet",
+      "ax/chunk-0.parquet",
+      "az/chunk-0.parquet",
+      "ba/chunk-0.parquet",
+      "ba/chunk-1.parquet",
+      "bb/chunk-0.parquet",
+      "bd/chunk-0.parquet",
+      "bd/chunk-1.parquet"
+    ],
+    "parquet_configs_count": 240,
+    "countries": {
+      "kz": {
+        "url": "https://huggingface.co/api/datasets/deepparse/worldwide-addresses/parquet/kz/train/0.parquet",
+        "sha256": "aa1095982dbbff39cc5f19b5fb9d2433e8a8e4e8ea646ace8a1dd2eebe496721",
+        "bytes": 16181378,
+        "columns": [
+          "Address",
+          "Tags",
+          "Language"
+        ],
+        "total_rows": 765527,
+        "dev_pool": 393555,
+        "held_out_pool": 371972,
+        "dev_evaluated": 2000,
+        "dev_overlap_recall": 0.1475,
+        "dev_overlap_recall_95ci": [
+          0.1326,
+          0.1637
+        ],
+        "dev_exact_recall": 0.038,
+        "dev_70pct_coverage_recall": 0.073,
+        "miss_shapes": {
+          "no_comma_with_digit": 1334,
+          "no_digit_street_only": 371
+        }
+      },
+      "ru": {
+        "url": "https://huggingface.co/api/datasets/deepparse/worldwide-addresses/parquet/ru/train/0.parquet",
+        "sha256": "e61981a059967a1062fe445fa5ffe745a661f8b4afcec59a60c3cbb4f1444110",
+        "bytes": 371595309,
+        "columns": [
+          "Address",
+          "Tags",
+          "Language"
+        ],
+        "total_rows": 13152918,
+        "dev_pool": 6594848,
+        "held_out_pool": 6558070,
+        "dev_evaluated": 2000,
+        "dev_overlap_recall": 0.138,
+        "dev_overlap_recall_95ci": [
+          0.1236,
+          0.1538
+        ],
+        "dev_exact_recall": 0.0255,
+        "dev_70pct_coverage_recall": 0.034,
+        "miss_shapes": {
+          "no_comma_with_digit": 732,
+          "no_digit_street_only": 992
+        }
+      },
+      "us": {
+        "url": "https://huggingface.co/api/datasets/deepparse/worldwide-addresses/parquet/us/train/0.parquet",
+        "sha256": "251f9a91685ec91b0a389d0a5ddcadd8ef48831b37cb221fdbb2ec56fa34e265",
+        "bytes": 1342845235,
+        "columns": [
+          "Address",
+          "Tags",
+          "Language"
+        ],
+        "total_rows": 50000000,
+        "dev_pool": 24885606,
+        "held_out_pool": 25114394,
+        "dev_evaluated": 2000,
+        "dev_overlap_recall": 0.1555,
+        "dev_overlap_recall_95ci": [
+          0.1403,
+          0.172
+        ],
+        "dev_exact_recall": 0.0185,
+        "dev_70pct_coverage_recall": 0.023,
+        "miss_shapes": {
+          "no_comma_with_digit": 1594,
+          "no_digit_street_only": 95
+        }
+      },
+      "gb": {
+        "url": "https://huggingface.co/api/datasets/deepparse/worldwide-addresses/parquet/gb/train/0.parquet",
+        "sha256": "b951f14c0436bec1242c6fe46dda6cbc52e5d50f5f7a6af7cbdfeb2f28e55313",
+        "bytes": 1092559580,
+        "columns": [
+          "Address",
+          "Tags",
+          "Language"
+        ],
+        "total_rows": 50000000,
+        "dev_pool": 24999519,
+        "held_out_pool": 25000481,
+        "dev_evaluated": 2000,
+        "dev_overlap_recall": 0.0,
+        "dev_overlap_recall_95ci": [
+          0.0,
+          0.0019
+        ],
+        "dev_exact_recall": 0.0,
+        "dev_70pct_coverage_recall": 0.0,
+        "miss_shapes": {
+          "no_comma_with_digit": 2000
+        }
+      },
+      "ca": {
+        "url": "https://huggingface.co/api/datasets/deepparse/worldwide-addresses/parquet/ca/train/0.parquet",
+        "sha256": "6022a976d324e4486ae76742687cf25e9965b3b26b098b4a9b43daba8d562360",
+        "bytes": 1010310731,
+        "columns": [
+          "Address",
+          "Tags",
+          "Language"
+        ],
+        "total_rows": 50000000,
+        "dev_pool": 24811102,
+        "held_out_pool": 25188898,
+        "dev_evaluated": 2000,
+        "dev_overlap_recall": 0.146,
+        "dev_overlap_recall_95ci": [
+          0.1312,
+          0.1622
+        ],
+        "dev_exact_recall": 0.02,
+        "dev_70pct_coverage_recall": 0.029,
+        "miss_shapes": {
+          "no_comma_with_digit": 1671,
+          "no_digit_street_only": 36,
+          "one_comma_with_digit": 1
+        }
+      }
+    }
+  },
+  "selectivity_and_kz_legal": {
+    "real_corpora_selectivity": {
+      "kaznerd-valid": {
+        "chars": 826734,
+        "geo_mentions": 1897,
+        "num_mentions": 6934,
+        "samples": 11167,
+        "addr_overlap_breakdown": {},
+        "addr_per_1k_samples": 0.0,
+        "commercial_per_1k_samples": 0.0,
+        "formal_hits": {
+          "KZ_IDENTIFIER:kz.identifier.shape.v1": 18
+        },
+        "commercial_hits": {}
+      },
+      "tab-echr-dev": {
+        "chars": 668796,
+        "geo_mentions": 484,
+        "num_mentions": 2870,
+        "samples": 127,
+        "addr_overlap_breakdown": {},
+        "addr_per_1k_samples": 0.0,
+        "commercial_per_1k_samples": 7.874,
+        "formal_hits": {},
+        "commercial_hits": {
+          "COMMERCIAL_AMOUNT:prose.amount.en.v1": 1
+        }
+      },
+      "uner-en-ewt-dev": {
+        "addr_hits": 3,
+        "chars": 123741,
+        "geo_mentions": 399,
+        "num_mentions": 0,
+        "samples": 2001,
+        "addr_overlap_breakdown": {
+          "geo=0_num=0": 3
+        },
+        "addr_per_1k_samples": 1.499,
+        "commercial_per_1k_samples": 0.0,
+        "formal_hits": {
+          "EMAIL_ADDRESS:email.format.v1": 15,
+          "EMAIL_ADDRESS:email.spaced.v1": 1,
+          "PHONE_NUMBER:phone.international.grouped.v1": 1,
+          "PHONE_NUMBER:phone.national.label.v1": 3
+        },
+        "commercial_hits": {}
+      },
+      "factrueval-2016": {
+        "chars": 33672,
+        "geo_mentions": 226,
+        "num_mentions": 0,
+        "samples": 18,
+        "addr_overlap_breakdown": {},
+        "addr_per_1k_samples": 0.0,
+        "commercial_per_1k_samples": 55.556,
+        "formal_hits": {},
+        "commercial_hits": {
+          "COMMERCIAL_TERMS:prose.terms.penalty.cyrillic.v1": 1
+        }
+      }
+    },
+    "kz_legal_diagnostics": {
+      "Arailym-tleubayeva/LegalRAG": {
+        "url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/resolve/30887b24abea2ea623e6eaeb62cafcc0bfe69723/chunked_all_docs_structured_fixed.json",
+        "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+        "licence": "CC BY 4.0",
+        "total_chunks": 56916,
+        "sampled_chunks": 1000,
+        "kazakh_script_chunks": 994,
+        "entities_detected": {
+          "ADDRESS": 110,
+          "KZ_IDENTIFIER": 1,
+          "ORGANIZATION": 1107,
+          "PERSON": 1056,
+          "PHONE_NUMBER": 5
+        },
+        "top_rules": {
+          "PERSON:ner.person.v1": 1022,
+          "ORGANIZATION:ner.organization.v1": 898,
+          "ORGANIZATION:prose.org.institution.kk.v1": 181,
+          "ADDRESS:prose.address.kk.v1": 110,
+          "PERSON:prose.person.initials.v1": 24,
+          "ORGANIZATION:prose.org.legal.suffix.v1": 17,
+          "PERSON:prose.person.patronymic.v1": 9,
+          "ORGANIZATION:prose.org.legal.prefix.v1": 9,
+          "PHONE_NUMBER:phone.kz_ru.v1": 5,
+          "ORGANIZATION:prose.org.institution.ru.v1": 2,
+          "KZ_IDENTIFIER:kz.identifier.shape.v1": 1,
+          "PERSON:prose.person.given.ru.v1": 1
+        }
+      },
+      "kurumikz/kazakhstan_legal_corpus": {
+        "url": "https://huggingface.co/datasets/kurumikz/kazakhstan_legal_corpus/resolve/0af10cc914303272ce482c32a8e04673269c77a5/kz_legal_parallel.jsonl.gz",
+        "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+        "licence": "ODC-BY 1.0",
+        "sampled_kk": 500,
+        "sampled_ru": 500,
+        "kk_rule_hits": {
+          "PERSON:ner.person.v1": 9056,
+          "ORGANIZATION:ner.organization.v1": 3657,
+          "ORGANIZATION:prose.org.institution.kk.v1": 972,
+          "PERSON:prose.person.initials.v1": 189,
+          "PERSON:prose.person.patronymic.v1": 147,
+          "ORGANIZATION:prose.org.legal.suffix.v1": 121,
+          "IP_ADDRESS:presidio.ip.v1": 99,
+          "ORGANIZATION:prose.org.institution.ru.v1": 23,
+          "ORGANIZATION:prose.org.legal.prefix.v1": 11,
+          "ADDRESS:prose.address.kk.v1": 10,
+          "PHONE_NUMBER:phone.national.label.v1": 5,
+          "KZ_IDENTIFIER:kz.identifier.shape.v1": 2,
+          "PERSON:prose.person.surname_first.ru.v1": 1,
+          "PERSON:prose.person.given.kk.v1": 1
+        },
+        "ru_rule_hits": {
+          "PERSON:ner.person.v1": 17301,
+          "ORGANIZATION:ner.organization.v1": 7708,
+          "ORGANIZATION:prose.org.legal.prefix.v1": 294,
+          "PERSON:prose.person.initials.v1": 112,
+          "ORGANIZATION:prose.org.institution.ru.v1": 60,
+          "PERSON:prose.person.patronymic.v1": 47,
+          "ORGANIZATION:prose.org.institution.kk.v1": 46,
+          "ADDRESS:prose.address.ru.v1": 14,
+          "IP_ADDRESS:presidio.ip.v1": 10,
+          "ORGANIZATION:prose.org.legal.suffix.v1": 7,
+          "CREDIT_CARD:presidio.credit_card.v1": 2,
+          "KZ_IDENTIFIER:kz.identifier.shape.v1": 2,
+          "COMMERCIAL_TERMS:prose.terms.price_restrict.cyrillic.v1": 2,
+          "COMMERCIAL_AMOUNT:prose.amount.ru.v1": 1,
+          "PHONE_NUMBER:phone.kz_ru.v1": 1
+        }
+      }
+    }
+  },
+  "seconds": 1385.1
+}

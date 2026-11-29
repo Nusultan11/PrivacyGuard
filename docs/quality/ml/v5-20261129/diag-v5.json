@@ -1,0 +1,1617 @@
+{
+  "generated": "2026-11-29T07:22:46Z",
+  "purpose": "Aggregate diagnostic of ORG rules, v4 ORG thresholds, KazNERD/TAB extra labels, CUAD structure, and candidate datasets (QR-13; no text).",
+  "prose_rules_dev": {
+    "by_rule": {
+      "context.organization.en.v1": {
+        "total": 1,
+        "tp": 1,
+        "precision": 1.0
+      },
+      "prose.org.affiliation.en.v1": {
+        "fp": 16,
+        "fp_on_LOCATION": 4,
+        "fp_on_LOCATION+PERSON": 1,
+        "fp_on_PERSON": 7,
+        "fp_on_nothing": 4,
+        "total": 50,
+        "tp": 34,
+        "precision": 0.68
+      },
+      "prose.org.institution.en.v1": {
+        "fp": 112,
+        "fp_on_LOCATION": 19,
+        "fp_on_PERSON": 2,
+        "fp_on_nothing": 91,
+        "total": 584,
+        "tp": 472,
+        "precision": 0.8082
+      },
+      "prose.org.institution.kk.v1": {
+        "fp": 20,
+        "fp_on_LOCATION": 5,
+        "fp_on_PERSON": 1,
+        "fp_on_nothing": 14,
+        "total": 67,
+        "tp": 47,
+        "precision": 0.7015
+      },
+      "prose.org.institution.ru.v1": {
+        "total": 3,
+        "tp": 3,
+        "precision": 1.0
+      },
+      "prose.org.legal.en.v1": {
+        "fp": 6,
+        "fp_on_PERSON": 1,
+        "fp_on_nothing": 5,
+        "total": 75,
+        "tp": 69,
+        "precision": 0.92
+      },
+      "prose.org.legal.prefix.v1": {
+        "total": 4,
+        "tp": 4,
+        "precision": 1.0
+      },
+      "prose.person.correspondence.en.v1": {
+        "total": 4,
+        "tp": 4,
+        "precision": 1.0
+      },
+      "prose.person.given.en.v1": {
+        "fp": 179,
+        "fp_on_LOCATION": 37,
+        "fp_on_ORGANIZATION": 38,
+        "fp_on_nothing": 104,
+        "total": 1156,
+        "tp": 977,
+        "precision": 0.8452
+      },
+      "prose.person.given.kk.v1": {
+        "total": 143,
+        "tp": 143,
+        "precision": 1.0
+      },
+      "prose.person.given.ru.v1": {
+        "total": 93,
+        "tp": 93,
+        "precision": 1.0
+      },
+      "prose.person.initials.v1": {
+        "fp": 93,
+        "fp_on_LOCATION": 15,
+        "fp_on_ORGANIZATION": 48,
+        "fp_on_nothing": 30,
+        "total": 157,
+        "tp": 64,
+        "precision": 0.4076
+      },
+      "prose.person.patronymic.v1": {
+        "fp": 2,
+        "fp_on_LOCATION": 1,
+        "fp_on_ORGANIZATION": 1,
+        "total": 95,
+        "tp": 93,
+        "precision": 0.9789
+      },
+      "prose.person.title.en.v1": {
+        "fp": 2,
+        "fp_on_nothing": 2,
+        "total": 16,
+        "tp": 14,
+        "precision": 0.875
+      }
+    },
+    "fp_by_dataset_rule": {
+      "btc-twitter": {
+        "prose.org.affiliation.en.v1": {
+          "fp": 1,
+          "fp_on_LOCATION": 1,
+          "total": 1,
+          "precision": 0.0
+        },
+        "prose.org.institution.en.v1": {
+          "fp": 2,
+          "fp_on_LOCATION": 1,
+          "fp_on_nothing": 1,
+          "total": 5,
+          "tp": 3,
+          "precision": 0.6
+        },
+        "prose.org.legal.en.v1": {
+          "fp": 1,
+          "fp_on_nothing": 1,
+          "total": 1,
+          "precision": 0.0
+        }
+      },
+      "factrueval-2016": {
+        "prose.person.patronymic.v1": {
+          "fp": 1,
+          "fp_on_LOCATION": 1,
+          "total": 6,
+          "tp": 5,
+          "precision": 0.8333
+        }
+      },
+      "fewnerd-dev": {
+        "prose.org.affiliation.en.v1": {
+          "fp": 15,
+          "fp_on_LOCATION": 3,
+          "fp_on_LOCATION+PERSON": 1,
+          "fp_on_PERSON": 7,
+          "fp_on_nothing": 4,
+          "total": 47,
+          "tp": 32,
+          "precision": 0.6809
+        },
+        "prose.org.institution.en.v1": {
+          "fp": 105,
+          "fp_on_LOCATION": 14,
+          "fp_on_PERSON": 2,
+          "fp_on_nothing": 89,
+          "total": 566,
+          "tp": 461,
+          "precision": 0.8145
+        },
+        "prose.org.legal.en.v1": {
+          "fp": 3,
+          "fp_on_nothing": 3,
+          "total": 63,
+          "tp": 60,
+          "precision": 0.9524
+        },
+        "prose.person.given.en.v1": {
+          "fp": 178,
+          "fp_on_LOCATION": 37,
+          "fp_on_ORGANIZATION": 37,
+          "fp_on_nothing": 104,
+          "total": 1105,
+          "tp": 927,
+          "precision": 0.8389
+        },
+        "prose.person.initials.v1": {
+          "fp": 81,
+          "fp_on_LOCATION": 15,
+          "fp_on_ORGANIZATION": 46,
+          "fp_on_nothing": 20,
+          "total": 129,
+          "tp": 48,
+          "precision": 0.3721
+        },
+        "prose.person.title.en.v1": {
+          "fp": 2,
+          "fp_on_nothing": 2,
+          "total": 10,
+          "tp": 8,
+          "precision": 0.8
+        }
+      },
+      "kaznerd-valid": {
+        "prose.org.institution.kk.v1": {
+          "fp": 20,
+          "fp_on_LOCATION": 5,
+          "fp_on_PERSON": 1,
+          "fp_on_nothing": 14,
+          "total": 67,
+          "tp": 47,
+          "precision": 0.7015
+        },
+        "prose.person.patronymic.v1": {
+          "fp": 1,
+          "fp_on_ORGANIZATION": 1,
+          "total": 89,
+          "tp": 88,
+          "precision": 0.9888
+        }
+      },
+      "tab-echr-dev": {
+        "prose.org.institution.en.v1": {
+          "fp": 1,
+          "fp_on_nothing": 1,
+          "total": 4,
+          "tp": 3,
+          "precision": 0.75
+        },
+        "prose.org.legal.en.v1": {
+          "fp": 1,
+          "fp_on_nothing": 1,
+          "total": 4,
+          "tp": 3,
+          "precision": 0.75
+        },
+        "prose.person.initials.v1": {
+          "fp": 11,
+          "fp_on_ORGANIZATION": 1,
+          "fp_on_nothing": 10,
+          "total": 24,
+          "tp": 13,
+          "precision": 0.5417
+        }
+      },
+      "uner-en-ewt-dev": {
+        "prose.org.institution.en.v1": {
+          "fp": 4,
+          "fp_on_LOCATION": 4,
+          "total": 8,
+          "tp": 4,
+          "precision": 0.5
+        },
+        "prose.org.legal.en.v1": {
+          "fp": 1,
+          "fp_on_PERSON": 1,
+          "total": 7,
+          "tp": 6,
+          "precision": 0.8571
+        },
+        "prose.person.given.en.v1": {
+          "fp": 1,
+          "fp_on_ORGANIZATION": 1,
+          "total": 12,
+          "tp": 11,
+          "precision": 0.9167
+        },
+        "prose.person.initials.v1": {
+          "fp": 1,
+          "fp_on_ORGANIZATION": 1,
+          "total": 4,
+          "tp": 3,
+          "precision": 0.75
+        }
+      },
+      "wnut17-dev": {}
+    }
+  },
+  "v4_org_sweep": {
+    "org_threshold_sweep_ner_only": {
+      "0.5": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 280,
+          "P": 0.7143,
+          "R": 0.3208,
+          "F1": 0.4428,
+          "exact_P": 0.5964
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 108,
+          "P": 0.6389,
+          "R": 0.75,
+          "F1": 0.69,
+          "exact_P": 0.4815
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 9333,
+          "P": 0.7716,
+          "R": 0.7758,
+          "F1": 0.7737,
+          "exact_P": 0.6429
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 807,
+          "P": 0.8377,
+          "R": 0.8978,
+          "F1": 0.8667,
+          "exact_P": 0.7745
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 1029,
+          "P": 0.9048,
+          "R": 0.8058,
+          "F1": 0.8524,
+          "exact_P": 0.7502
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 214,
+          "P": 0.6869,
+          "R": 0.6502,
+          "F1": 0.6681,
+          "exact_P": 0.6402
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 98,
+          "P": 0.3776,
+          "R": 0.4932,
+          "F1": 0.4277,
+          "exact_P": 0.2755
+        }
+      },
+      "0.6": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 228,
+          "P": 0.7588,
+          "R": 0.2785,
+          "F1": 0.4075,
+          "exact_P": 0.6447
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 96,
+          "P": 0.6979,
+          "R": 0.7273,
+          "F1": 0.7123,
+          "exact_P": 0.5312
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 8430,
+          "P": 0.805,
+          "R": 0.7374,
+          "F1": 0.7697,
+          "exact_P": 0.6883
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 771,
+          "P": 0.8586,
+          "R": 0.8871,
+          "F1": 0.8726,
+          "exact_P": 0.8054
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 969,
+          "P": 0.9195,
+          "R": 0.7716,
+          "F1": 0.8391,
+          "exact_P": 0.774
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 191,
+          "P": 0.7225,
+          "R": 0.6188,
+          "F1": 0.6667,
+          "exact_P": 0.6806
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 66,
+          "P": 0.4091,
+          "R": 0.3699,
+          "F1": 0.3885,
+          "exact_P": 0.303
+        }
+      },
+      "0.7": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 177,
+          "P": 0.8023,
+          "R": 0.2296,
+          "F1": 0.3571,
+          "exact_P": 0.7119
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 88,
+          "P": 0.7273,
+          "R": 0.6932,
+          "F1": 0.7098,
+          "exact_P": 0.5682
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 7512,
+          "P": 0.836,
+          "R": 0.6855,
+          "F1": 0.7533,
+          "exact_P": 0.7296
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 725,
+          "P": 0.8897,
+          "R": 0.8642,
+          "F1": 0.8768,
+          "exact_P": 0.8441
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 911,
+          "P": 0.9374,
+          "R": 0.7437,
+          "F1": 0.8294,
+          "exact_P": 0.7936
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 163,
+          "P": 0.7362,
+          "R": 0.5381,
+          "F1": 0.6218,
+          "exact_P": 0.7117
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 49,
+          "P": 0.4286,
+          "R": 0.2877,
+          "F1": 0.3443,
+          "exact_P": 0.3469
+        }
+      },
+      "0.75": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 156,
+          "P": 0.8205,
+          "R": 0.2068,
+          "F1": 0.3304,
+          "exact_P": 0.7308
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 84,
+          "P": 0.7381,
+          "R": 0.6818,
+          "F1": 0.7088,
+          "exact_P": 0.5952
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 7010,
+          "P": 0.8538,
+          "R": 0.6554,
+          "F1": 0.7416,
+          "exact_P": 0.7529
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 705,
+          "P": 0.9007,
+          "R": 0.8508,
+          "F1": 0.875,
+          "exact_P": 0.8567
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 876,
+          "P": 0.9441,
+          "R": 0.7266,
+          "F1": 0.8212,
+          "exact_P": 0.8094
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 157,
+          "P": 0.7516,
+          "R": 0.5291,
+          "F1": 0.6211,
+          "exact_P": 0.7261
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 41,
+          "P": 0.4878,
+          "R": 0.274,
+          "F1": 0.3509,
+          "exact_P": 0.4146
+        }
+      },
+      "0.8": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 131,
+          "P": 0.8092,
+          "R": 0.1726,
+          "F1": 0.2846,
+          "exact_P": 0.7252
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 77,
+          "P": 0.7922,
+          "R": 0.6705,
+          "F1": 0.7263,
+          "exact_P": 0.6494
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 6421,
+          "P": 0.8672,
+          "R": 0.6109,
+          "F1": 0.7168,
+          "exact_P": 0.7737
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 677,
+          "P": 0.9114,
+          "R": 0.8266,
+          "F1": 0.8669,
+          "exact_P": 0.87
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 834,
+          "P": 0.9508,
+          "R": 0.7041,
+          "F1": 0.8091,
+          "exact_P": 0.8285
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 140,
+          "P": 0.7429,
+          "R": 0.4664,
+          "F1": 0.573,
+          "exact_P": 0.7214
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 35,
+          "P": 0.4857,
+          "R": 0.2329,
+          "F1": 0.3148,
+          "exact_P": 0.4286
+        }
+      },
+      "0.85": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 109,
+          "P": 0.8257,
+          "R": 0.1466,
+          "F1": 0.249,
+          "exact_P": 0.7431
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 73,
+          "P": 0.8082,
+          "R": 0.6477,
+          "F1": 0.7191,
+          "exact_P": 0.6712
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 5621,
+          "P": 0.886,
+          "R": 0.5479,
+          "F1": 0.6771,
+          "exact_P": 0.8015
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 622,
+          "P": 0.9277,
+          "R": 0.7728,
+          "F1": 0.8432,
+          "exact_P": 0.8939
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 776,
+          "P": 0.9588,
+          "R": 0.6646,
+          "F1": 0.785,
+          "exact_P": 0.8531
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 122,
+          "P": 0.7623,
+          "R": 0.417,
+          "F1": 0.5391,
+          "exact_P": 0.7377
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 23,
+          "P": 0.5217,
+          "R": 0.1644,
+          "F1": 0.25,
+          "exact_P": 0.4783
+        }
+      },
+      "0.88": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 89,
+          "P": 0.8539,
+          "R": 0.1238,
+          "F1": 0.2162,
+          "exact_P": 0.7753
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 69,
+          "P": 0.8261,
+          "R": 0.625,
+          "F1": 0.7116,
+          "exact_P": 0.6957
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 4935,
+          "P": 0.9019,
+          "R": 0.4903,
+          "F1": 0.6353,
+          "exact_P": 0.8259
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 581,
+          "P": 0.9329,
+          "R": 0.7285,
+          "F1": 0.8181,
+          "exact_P": 0.9122
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 712,
+          "P": 0.9607,
+          "R": 0.6115,
+          "F1": 0.7473,
+          "exact_P": 0.875
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 103,
+          "P": 0.7961,
+          "R": 0.3677,
+          "F1": 0.5031,
+          "exact_P": 0.7767
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 15,
+          "P": 0.7333,
+          "R": 0.1507,
+          "F1": 0.25,
+          "exact_P": 0.6667
+        }
+      },
+      "0.9": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 75,
+          "P": 0.84,
+          "R": 0.1026,
+          "F1": 0.1829,
+          "exact_P": 0.7733
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 64,
+          "P": 0.8438,
+          "R": 0.5909,
+          "F1": 0.695,
+          "exact_P": 0.7188
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 4341,
+          "P": 0.9129,
+          "R": 0.4366,
+          "F1": 0.5907,
+          "exact_P": 0.8484
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 551,
+          "P": 0.9456,
+          "R": 0.7003,
+          "F1": 0.8046,
+          "exact_P": 0.9238
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 663,
+          "P": 0.9698,
+          "R": 0.5773,
+          "F1": 0.7238,
+          "exact_P": 0.8989
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 88,
+          "P": 0.7955,
+          "R": 0.3139,
+          "F1": 0.4502,
+          "exact_P": 0.7727
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 14,
+          "P": 0.7857,
+          "R": 0.1507,
+          "F1": 0.2529,
+          "exact_P": 0.7143
+        }
+      },
+      "0.92": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 57,
+          "P": 0.8596,
+          "R": 0.0798,
+          "F1": 0.1461,
+          "exact_P": 0.7895
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 58,
+          "P": 0.8448,
+          "R": 0.5568,
+          "F1": 0.6712,
+          "exact_P": 0.7759
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 3518,
+          "P": 0.9252,
+          "R": 0.3586,
+          "F1": 0.5169,
+          "exact_P": 0.8695
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 509,
+          "P": 0.9568,
+          "R": 0.6546,
+          "F1": 0.7773,
+          "exact_P": 0.9411
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 607,
+          "P": 0.9786,
+          "R": 0.5333,
+          "F1": 0.6903,
+          "exact_P": 0.911
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 68,
+          "P": 0.8382,
+          "R": 0.2556,
+          "F1": 0.3918,
+          "exact_P": 0.8382
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 8,
+          "P": 0.75,
+          "R": 0.0822,
+          "F1": 0.1481,
+          "exact_P": 0.75
+        }
+      },
+      "0.94": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 32,
+          "P": 0.7812,
+          "R": 0.0407,
+          "F1": 0.0774,
+          "exact_P": 0.75
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 51,
+          "P": 0.8627,
+          "R": 0.5,
+          "F1": 0.6331,
+          "exact_P": 0.8039
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 2186,
+          "P": 0.9451,
+          "R": 0.2273,
+          "F1": 0.3665,
+          "exact_P": 0.9039
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 436,
+          "P": 0.9702,
+          "R": 0.5685,
+          "F1": 0.7169,
+          "exact_P": 0.9633
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 497,
+          "P": 0.9859,
+          "R": 0.4406,
+          "F1": 0.6091,
+          "exact_P": 0.9316
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 33,
+          "P": 0.8182,
+          "R": 0.1211,
+          "F1": 0.2109,
+          "exact_P": 0.8182
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 3,
+          "P": 0.6667,
+          "R": 0.0274,
+          "F1": 0.0526,
+          "exact_P": 0.6667
+        }
+      },
+      "0.95": {
+        "btc-twitter": {
+          "gold": 614,
+          "pred": 11,
+          "P": 0.8182,
+          "R": 0.0147,
+          "F1": 0.0288,
+          "exact_P": 0.7273
+        },
+        "factrueval-2016": {
+          "gold": 88,
+          "pred": 42,
+          "P": 0.8333,
+          "R": 0.3977,
+          "F1": 0.5385,
+          "exact_P": 0.7857
+        },
+        "fewnerd-dev": {
+          "gold": 9063,
+          "pred": 1168,
+          "P": 0.9606,
+          "R": 0.1234,
+          "F1": 0.2186,
+          "exact_P": 0.9195
+        },
+        "kaznerd-valid": {
+          "gold": 744,
+          "pred": 372,
+          "P": 0.9812,
+          "R": 0.4906,
+          "F1": 0.6541,
+          "exact_P": 0.9758
+        },
+        "tab-echr-dev": {
+          "gold": 1112,
+          "pred": 382,
+          "P": 0.9869,
+          "R": 0.339,
+          "F1": 0.5047,
+          "exact_P": 0.9319
+        },
+        "uner-en-ewt-dev": {
+          "gold": 223,
+          "pred": 19,
+          "P": 0.8421,
+          "R": 0.0717,
+          "F1": 0.1322,
+          "exact_P": 0.8421
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "pred": 0,
+          "P": null,
+          "R": 0.0,
+          "F1": 0.0,
+          "exact_P": null
+        }
+      }
+    },
+    "isolated_header_word_scores": {
+      "\u0418\u0442\u043e\u0433\u043e": [
+        [
+          "PERSON",
+          0.9357
+        ]
+      ]
+    }
+  },
+  "extra_labels": {
+    "kaznerd-valid": {
+      "labels": {
+        "ADAGE": 18,
+        "ART": 225,
+        "CARDINAL": 2886,
+        "CONTACT": 18,
+        "DATE": 2609,
+        "DISEASE": 118,
+        "EVENT": 150,
+        "FACILITY": 195,
+        "GPE": 1693,
+        "LANGUAGE": 45,
+        "LAW": 54,
+        "LOCATION": 204,
+        "MISCELLANEOUS": 24,
+        "MONEY": 441,
+        "NON_HUMAN": 1,
+        "NORP": 370,
+        "ORDINAL": 379,
+        "ORGANISATION": 759,
+        "PERCENTAGE": 443,
+        "PERSON": 1352,
+        "POSITION": 601,
+        "PRODUCT": 73,
+        "PROJECT": 206,
+        "QUANTITY": 407,
+        "TIME": 212
+      },
+      "contact_breakdown": {
+        "det_miss": 18,
+        "other_contact": 18
+      }
+    },
+    "kaznerd-train": {
+      "labels": {
+        "ADAGE": 160,
+        "ART": 1953,
+        "CARDINAL": 23551,
+        "CONTACT": 164,
+        "DATE": 20228,
+        "DISEASE": 1032,
+        "EVENT": 1352,
+        "FACILITY": 1754,
+        "GPE": 14108,
+        "LANGUAGE": 352,
+        "LAW": 425,
+        "LOCATION": 1759,
+        "MISCELLANEOUS": 194,
+        "MONEY": 3680,
+        "NON_HUMAN": 6,
+        "NORP": 2972,
+        "ORDINAL": 3105,
+        "ORGANISATION": 6098,
+        "PERCENTAGE": 3384,
+        "PERSON": 10893,
+        "POSITION": 4938,
+        "PRODUCT": 592,
+        "PROJECT": 1694,
+        "QUANTITY": 3094,
+        "TIME": 1874
+      },
+      "contact_breakdown": {
+        "det_hit_PHONE_NUMBER": 1,
+        "det_miss": 163,
+        "has_6plus_digits": 11,
+        "other_contact": 153
+      }
+    },
+    "tab-echr-dev": {
+      "labels": {
+        "CODE": 459,
+        "DATETIME": 2625,
+        "DEM": 606,
+        "LOC": 484,
+        "MISC": 316,
+        "ORG": 1970,
+        "PERSON": 1212,
+        "QUANTITY": 245
+      },
+      "code_breakdown": {
+        "alphanumeric": 22,
+        "has_slash_case_no": 437
+      }
+    },
+    "tab-echr-train": {
+      "labels": {
+        "CODE": 2151,
+        "DATETIME": 30639,
+        "DEM": 4611,
+        "LOC": 5425,
+        "MISC": 3793,
+        "ORG": 24828,
+        "PERSON": 13725,
+        "QUANTITY": 2294
+      },
+      "code_breakdown": {
+        "alphanumeric": 198,
+        "digits_only": 10,
+        "has_slash_case_no": 1943
+      }
+    }
+  },
+  "cuad_structure": {
+    "by_clause": {
+      "Cap On Liability": {
+        "any_commercial_kw": 189,
+        "clauses": 672,
+        "has_currency_or_dollar": 53,
+        "has_duration": 77,
+        "has_number": 299,
+        "has_percent": 11,
+        "kw_exclusive": 71,
+        "kw_liability_cap": 109,
+        "kw_liquidated_damages": 3,
+        "kw_plus_quantitative": 52,
+        "kw_rev_profit_share": 13,
+        "len_sum": 253186
+      },
+      "Exclusivity": {
+        "any_commercial_kw": 303,
+        "clauses": 410,
+        "has_currency_or_dollar": 7,
+        "has_duration": 25,
+        "has_number": 141,
+        "has_percent": 2,
+        "kw_exclusive": 302,
+        "kw_min_commit_vol": 5,
+        "kw_no_solicit": 3,
+        "kw_non_compete": 3,
+        "kw_plus_quantitative": 24,
+        "kw_rev_profit_share": 36,
+        "len_sum": 148216
+      },
+      "Liquidated Damages": {
+        "any_commercial_kw": 74,
+        "clauses": 121,
+        "has_currency_or_dollar": 28,
+        "has_duration": 29,
+        "has_number": 85,
+        "has_percent": 16,
+        "kw_exclusive": 1,
+        "kw_liquidated_damages": 66,
+        "kw_min_commit_vol": 4,
+        "kw_no_solicit": 1,
+        "kw_plus_quantitative": 31,
+        "kw_rev_profit_share": 11,
+        "len_sum": 44106
+      },
+      "Minimum Commitment": {
+        "any_commercial_kw": 111,
+        "clauses": 424,
+        "has_currency_or_dollar": 112,
+        "has_duration": 59,
+        "has_number": 289,
+        "has_percent": 54,
+        "kw_exclusive": 25,
+        "kw_liquidated_damages": 4,
+        "kw_min_commit_vol": 76,
+        "kw_plus_quantitative": 55,
+        "kw_rev_profit_share": 32,
+        "len_sum": 149658
+      },
+      "No-Solicit Of Customers": {
+        "any_commercial_kw": 15,
+        "clauses": 58,
+        "has_duration": 14,
+        "has_number": 22,
+        "kw_exclusive": 3,
+        "kw_no_solicit": 12,
+        "kw_non_compete": 1,
+        "kw_plus_quantitative": 3,
+        "kw_rev_profit_share": 1,
+        "len_sum": 18293
+      },
+      "No-Solicit Of Employees": {
+        "any_commercial_kw": 39,
+        "clauses": 91,
+        "has_duration": 45,
+        "has_number": 45,
+        "kw_exclusive": 2,
+        "kw_liquidated_damages": 1,
+        "kw_no_solicit": 38,
+        "kw_plus_quantitative": 24,
+        "len_sum": 35651
+      },
+      "Non-Compete": {
+        "any_commercial_kw": 42,
+        "clauses": 259,
+        "has_currency_or_dollar": 5,
+        "has_duration": 52,
+        "has_number": 95,
+        "has_percent": 5,
+        "kw_exclusive": 8,
+        "kw_no_solicit": 3,
+        "kw_non_compete": 31,
+        "kw_plus_quantitative": 11,
+        "kw_rev_profit_share": 6,
+        "len_sum": 101539
+      },
+      "Price Restrictions": {
+        "any_commercial_kw": 2,
+        "clauses": 27,
+        "has_currency_or_dollar": 14,
+        "has_duration": 9,
+        "has_number": 19,
+        "has_percent": 13,
+        "kw_plus_quantitative": 1,
+        "kw_price_restrict": 2,
+        "len_sum": 9982
+      },
+      "Revenue/Profit Sharing": {
+        "any_commercial_kw": 214,
+        "clauses": 418,
+        "has_currency_or_dollar": 153,
+        "has_duration": 24,
+        "has_number": 290,
+        "has_percent": 225,
+        "kw_exclusive": 12,
+        "kw_min_commit_vol": 1,
+        "kw_plus_quantitative": 145,
+        "kw_price_restrict": 2,
+        "kw_rev_profit_share": 212,
+        "len_sum": 146693
+      },
+      "Volume Restriction": {
+        "any_commercial_kw": 9,
+        "clauses": 171,
+        "has_currency_or_dollar": 25,
+        "has_duration": 22,
+        "has_number": 124,
+        "has_percent": 15,
+        "kw_exclusive": 5,
+        "kw_liability_cap": 1,
+        "kw_min_commit_vol": 1,
+        "kw_no_solicit": 1,
+        "kw_plus_quantitative": 4,
+        "kw_rev_profit_share": 1,
+        "len_sum": 46790
+      }
+    },
+    "control": {
+      "any_commercial_kw": 318,
+      "has_currency_or_dollar": 138,
+      "has_duration": 230,
+      "has_email": 42,
+      "has_number": 3041,
+      "has_percent": 77,
+      "has_phone": 48,
+      "has_us_address_cue": 123,
+      "kw_exclusive": 80,
+      "kw_liability_cap": 1,
+      "kw_liquidated_damages": 14,
+      "kw_min_commit_vol": 3,
+      "kw_no_solicit": 1,
+      "kw_non_compete": 2,
+      "kw_plus_quantitative": 22,
+      "kw_rev_profit_share": 225,
+      "paragraphs": 5402
+    },
+    "doc_contacts": {
+      "contracts_with_address_cue": 345,
+      "contracts_with_email": 101,
+      "contracts_with_phone": 143
+    },
+    "det_hits_first_50_contracts": {
+      "ADDRESS": 41,
+      "EMAIL_ADDRESS": 2,
+      "PHONE_NUMBER": 1
+    }
+  },
+  "candidate_datasets": {
+    "crossner": {
+      "ai": {
+        "train": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/ai/train.txt",
+          "sha256": "484217a660f52927bd5157507c22fc103b36306364329f62f80fc8acb897b187",
+          "bytes": 40202,
+          "sentences": 100,
+          "b_tags": {
+            "algorithm": 80,
+            "conference": 24,
+            "country": 29,
+            "field": 39,
+            "location": 7,
+            "metrics": 27,
+            "misc": 43,
+            "organisation": 48,
+            "person": 6,
+            "product": 58,
+            "programlang": 25,
+            "researcher": 54,
+            "task": 60,
+            "university": 32
+          }
+        },
+        "dev": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/ai/dev.txt",
+          "sha256": "b47ffda6de5901a454a873feac1bebe782e54ce7edf9deb729cab3d769212eee",
+          "bytes": 114516,
+          "sentences": 350,
+          "b_tags": {
+            "algorithm": 178,
+            "conference": 89,
+            "country": 44,
+            "field": 178,
+            "location": 42,
+            "metrics": 147,
+            "misc": 180,
+            "organisation": 94,
+            "person": 41,
+            "product": 173,
+            "programlang": 35,
+            "researcher": 142,
+            "task": 147,
+            "university": 59
+          }
+        },
+        "test": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/ai/test.txt",
+          "sha256": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+          "bytes": 134455,
+          "sentences": 431,
+          "b_tags": {
+            "algorithm": 177,
+            "conference": 93,
+            "country": 44,
+            "field": 207,
+            "location": 39,
+            "metrics": 191,
+            "misc": 181,
+            "organisation": 145,
+            "person": 67,
+            "product": 198,
+            "programlang": 60,
+            "researcher": 160,
+            "task": 219,
+            "university": 28
+          }
+        }
+      },
+      "literature": {
+        "train": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/literature/train.txt",
+          "sha256": "0647e403a85040742c2f4041cf002146a81aa2e13adda19d0e82a8bcd493c18b",
+          "bytes": 36623,
+          "sentences": 100,
+          "b_tags": {
+            "award": 34,
+            "book": 91,
+            "country": 25,
+            "event": 10,
+            "literarygenre": 36,
+            "location": 25,
+            "magazine": 16,
+            "misc": 58,
+            "organisation": 18,
+            "person": 48,
+            "poem": 47,
+            "writer": 133
+          }
+        },
+        "dev": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/literature/dev.txt",
+          "sha256": "99281a51943cf7e3c2a58b3dc45c0e5ab6d329624ebf2ba6b4801c428396162f",
+          "bytes": 142501,
+          "sentences": 400,
+          "b_tags": {
+            "award": 124,
+            "book": 336,
+            "country": 127,
+            "event": 65,
+            "literarygenre": 152,
+            "location": 111,
+            "magazine": 71,
+            "misc": 212,
+            "organisation": 115,
+            "person": 194,
+            "poem": 79,
+            "writer": 544
+          }
+        },
+        "test": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/literature/test.txt",
+          "sha256": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e",
+          "bytes": 155256,
+          "sentences": 416,
+          "b_tags": {
+            "award": 141,
+            "book": 418,
+            "country": 101,
+            "event": 45,
+            "literarygenre": 194,
+            "location": 99,
+            "magazine": 57,
+            "misc": 239,
+            "organisation": 110,
+            "person": 175,
+            "poem": 120,
+            "writer": 567
+          }
+        }
+      },
+      "music": {
+        "train": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/music/train.txt",
+          "sha256": "3774c38e0ebbeb4b98dbfae137071e4911e8764cdb7f247599009841f68d9fb5",
+          "bytes": 40997,
+          "sentences": 100,
+          "b_tags": {
+            "album": 91,
+            "award": 69,
+            "band": 125,
+            "country": 27,
+            "event": 12,
+            "location": 30,
+            "misc": 22,
+            "musicalartist": 104,
+            "musicalinstrument": 2,
+            "musicgenre": 88,
+            "organisation": 36,
+            "person": 15,
+            "song": 27
+          }
+        },
+        "dev": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/music/dev.txt",
+          "sha256": "e256f1949df52a61a3bb60095a0f41c1060843f1014b0f3d22d8371611b72e78",
+          "bytes": 164737,
+          "sentences": 380,
+          "b_tags": {
+            "album": 282,
+            "award": 230,
+            "band": 402,
+            "country": 130,
+            "event": 72,
+            "location": 187,
+            "misc": 124,
+            "musicalartist": 472,
+            "musicalinstrument": 42,
+            "musicgenre": 360,
+            "organisation": 136,
+            "person": 65,
+            "song": 177
+          }
+        },
+        "test": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/music/test.txt",
+          "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
+          "bytes": 208331,
+          "sentences": 465,
+          "b_tags": {
+            "album": 332,
+            "award": 260,
+            "band": 462,
+            "country": 160,
+            "event": 69,
+            "location": 343,
+            "misc": 171,
+            "musicalartist": 515,
+            "musicalinstrument": 22,
+            "musicgenre": 487,
+            "organisation": 208,
+            "person": 80,
+            "song": 227
+          }
+        }
+      },
+      "politics": {
+        "train": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/politics/train.txt",
+          "sha256": "1d8be31abb58463349496fe21b13d70114cf015294a9ff9cce77af9b83e8aa84",
+          "bytes": 97283,
+          "sentences": 200,
+          "b_tags": {
+            "country": 62,
+            "election": 123,
+            "event": 22,
+            "location": 297,
+            "misc": 80,
+            "organisation": 152,
+            "person": 14,
+            "politicalparty": 195,
+            "politician": 359
+          }
+        },
+        "dev": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/politics/dev.txt",
+          "sha256": "4f1f30eb832f4c5fe474f67ca45e875d863bddf0bbe432262d272ef13639fa8f",
+          "bytes": 300968,
+          "sentences": 541,
+          "b_tags": {
+            "country": 183,
+            "election": 528,
+            "event": 186,
+            "location": 211,
+            "misc": 193,
+            "organisation": 431,
+            "person": 286,
+            "politicalparty": 1053,
+            "politician": 411
+          }
+        },
+        "test": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/politics/test.txt",
+          "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
+          "bytes": 325917,
+          "sentences": 651,
+          "b_tags": {
+            "country": 418,
+            "election": 434,
+            "event": 195,
+            "location": 599,
+            "misc": 258,
+            "organisation": 513,
+            "person": 354,
+            "politicalparty": 953,
+            "politician": 485
+          }
+        }
+      },
+      "science": {
+        "train": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/science/train.txt",
+          "sha256": "8f6a26096cc7be6790b5790bf5f5b5c8928d8b73d4632e7d45dc8bffad0504ac",
+          "bytes": 78701,
+          "sentences": 200,
+          "b_tags": {
+            "academicjournal": 28,
+            "astronomicalobject": 121,
+            "award": 56,
+            "chemicalcompound": 72,
+            "chemicalelement": 16,
+            "country": 9,
+            "discipline": 22,
+            "enzyme": 22,
+            "event": 20,
+            "location": 65,
+            "misc": 169,
+            "organisation": 118,
+            "person": 97,
+            "protein": 69,
+            "scientist": 127,
+            "theory": 8,
+            "university": 56
+          }
+        },
+        "dev": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/science/dev.txt",
+          "sha256": "87ec141c7b41b3b52ec861737c4030d65c6e53954ed3d8106baca8603bbf8f24",
+          "bytes": 186031,
+          "sentences": 450,
+          "b_tags": {
+            "academicjournal": 149,
+            "astronomicalobject": 373,
+            "award": 140,
+            "chemicalcompound": 193,
+            "chemicalelement": 23,
+            "country": 28,
+            "discipline": 41,
+            "enzyme": 48,
+            "event": 36,
+            "location": 142,
+            "misc": 360,
+            "organisation": 278,
+            "person": 153,
+            "protein": 101,
+            "scientist": 328,
+            "theory": 7,
+            "university": 138
+          }
+        },
+        "test": {
+          "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/science/test.txt",
+          "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
+          "bytes": 220459,
+          "sentences": 543,
+          "b_tags": {
+            "academicjournal": 180,
+            "astronomicalobject": 337,
+            "award": 146,
+            "chemicalcompound": 160,
+            "chemicalelement": 85,
+            "country": 27,
+            "discipline": 73,
+            "enzyme": 80,
+            "event": 31,
+            "location": 170,
+            "misc": 520,
+            "organisation": 273,
+            "person": 230,
+            "protein": 156,
+            "scientist": 471,
+            "theory": 20,
+            "university": 130
+          }
+        }
+      }
+    },
+    "deepparse_address_data": {
+      "error": "HTTPError: HTTP Error 422: Unprocessable Entity"
+    },
+    "huggingface_candidates": {
+      "kurumikz/kazakhstan_legal_corpus": {
+        "sha": "0af10cc914303272ce482c32a8e04673269c77a5",
+        "gated": false,
+        "card_license": "odc-by",
+        "tags": [
+          "task_categories:translation",
+          "task_categories:text-generation",
+          "language:kk",
+          "language:ru",
+          "license:odc-by"
+        ],
+        "file_count": 4,
+        "sample_files": [
+          ".gitattributes",
+          "README.md",
+          "kz_legal_parallel (1).jsonl",
+          "kz_legal_parallel.jsonl.gz"
+        ]
+      },
+      "kz-transformers/multidomain-kazakh-dataset": {
+        "sha": "7a1fcdf9830b1c34b44b3038aafb672447f41890",
+        "gated": false,
+        "card_license": [
+          "apache-2.0"
+        ],
+        "tags": [
+          "task_categories:text-generation",
+          "task_categories:fill-mask",
+          "language:kk",
+          "language:ru",
+          "license:apache-2.0"
+        ],
+        "file_count": 7,
+        "sample_files": [
+          ".gitattributes",
+          "README.md",
+          "cc100-monolingual-crawled-data.csv",
+          "kazakhBooks.csv",
+          "kazakhNews.csv",
+          "leipzig.csv",
+          "oscar.csv"
+        ]
+      },
+      "Arailym-tleubayeva/LegalRAG": {
+        "sha": "30887b24abea2ea623e6eaeb62cafcc0bfe69723",
+        "gated": false,
+        "card_license": "cc-by-4.0",
+        "tags": [
+          "task_categories:question-answering",
+          "task_categories:text-retrieval",
+          "task_categories:text-generation",
+          "task_categories:token-classification",
+          "language:kk",
+          "license:cc-by-4.0"
+        ],
+        "file_count": 3,
+        "sample_files": [
+          ".gitattributes",
+          "README.md",
+          "chunked_all_docs_structured_fixed.json"
+        ]
+      },
+      "GRAAL-Research/worldwide-addresses": {
+        "error": "HTTPError: HTTP Error 401: Unauthorized"
+      },
+      "universalner/universal_ner": {
+        "sha": "80e4090960f177cc01a3154b9c37bd7ff36dc5e3",
+        "gated": false,
+        "card_license": "cc-by-sa-4.0",
+        "tags": [
+          "task_categories:token-classification",
+          "language:ceb",
+          "language:da",
+          "language:de",
+          "language:en",
+          "language:hr",
+          "language:pt",
+          "language:ru",
+          "language:sk",
+          "language:sr",
+          "language:sv",
+          "language:tl",
+          "language:zh",
+          "license:cc-by-sa-4.0"
+        ],
+        "file_count": 3,
+        "sample_files": [
+          ".gitattributes",
+          "README.md",
+          "universal_ner.py"
+        ]
+      },
+      "Legal-NLP-EkStep/legal_NER": {
+        "error": "HTTPError: HTTP Error 401: Unauthorized"
+      }
+    }
+  },
+  "seconds": 296.21
+}
