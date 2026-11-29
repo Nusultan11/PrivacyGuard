@@ -87,6 +87,13 @@ jobs:
           if ($LASTEXITCODE -or (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath "$install.setup") -or
             (Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath $profile) -or (Get-Content -LiteralPath $sentinel) -ne 'retained') { exit 1 }
           foreach ($link in $links) { if (Test-Path -LiteralPath $link) { exit 1 } }
+          $source = Join-Path $env:RUNNER_TEMP 'verified-source'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$source\installer\install.ps1" -InstallDir $install -NoLaunch
+          if ($LASTEXITCODE -or (Get-Content -LiteralPath $sentinel) -ne 'retained') { exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\uninstall.ps1" -InstallDir $install -RemoveData
+          if ($LASTEXITCODE -or (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $key) -or
+            (Test-Path -LiteralPath $profile) -or (Test-Path -LiteralPath (Split-Path -Parent $data))) { exit 1 }
+          foreach ($link in $links) { if (Test-Path -LiteralPath $link) { exit 1 } }
 
   docker:
     runs-on: ubuntu-24.04

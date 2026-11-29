@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -396,6 +397,41 @@ def build_setup(package: Path, key: Path, output: Path, compiler_package: Path, 
             "python": sys.version.split()[0], "zlib": zlib.ZLIB_RUNTIME_VERSION}
 
 
+def _setup_signature_fields(data: bytes) -> tuple[int, int, int, int]:
+    """Locate the PE32+ checksum and Authenticode certificate directory."""
+    if len(data) < 64 or data[:2] != b"MZ":
+        raise ReleaseVerificationError("SETUP_FORMAT_INVALID")
+    pe, = struct.unpack_from("<I", data, 60)
+    optional = pe + 24
+    if optional + 152 > len(data) or data[pe:pe + 6] != b"PE\x00\x00\x64\x86":
+        raise ReleaseVerificationError("SETUP_FORMAT_INVALID")
+    size, = struct.unpack_from("<H", data, pe + 20)
+    magic, = struct.unpack_from("<H", data, optional)
+    directories, = struct.unpack_from("<I", data, optional + 108)
+    if size < 152 or magic != 0x20B or directories < 5:
+        raise ReleaseVerificationError("SETUP_FORMAT_INVALID")
+    certificate = optional + 144
+    position, length = struct.unpack_from("<II", data, certificate)
+    return optional + 64, certificate, position, length
+
+
+def verify_setup_bytes(unsigned: Path, signed: Path) -> dict:
+    """Compare an independently rebuilt PE and the final signed PE outside Authenticode fields."""
+    original, final = unsigned.read_bytes(), signed.read_bytes()
+    checksum, directory, no_position, no_length = _setup_signature_fields(original)
+    final_checksum, final_directory, position, length = _setup_signature_fields(final)
+    boundary = (len(original) + 7) & ~7
+    if (no_position or no_length or (checksum, directory) != (final_checksum, final_directory)
+            or position != boundary or length < 8 or position + length != len(final)
+            or any(final[len(original):boundary])):
+        raise ReleaseVerificationError("SETUP_SIGNATURE_LAYOUT_MISMATCH")
+    if (original[:checksum] != final[:checksum] or original[checksum + 4:directory] != final[checksum + 4:directory]
+            or original[directory + 8:] != final[directory + 8:len(original)]):
+        raise ReleaseVerificationError("SETUP_PAYLOAD_MISMATCH")
+    return {"payload_matches_unsigned": True, "setup_unsigned_sha256": _sha256_bytes(original),
+            "setup_signed_sha256": _sha256_bytes(final)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -421,6 +457,10 @@ def main() -> int:
     p_setup.add_argument("--compiler-package", type=Path, required=True, help="Pinned Microsoft.Net.Compilers.Toolset package")
     p_setup.add_argument("--expected-thumbprint", default="")
     p_setup.add_argument("--development", action="store_true")
+
+    p_compare = sub.add_parser("verify-setup-bytes", help="Compare the final signed Setup with an independent unsigned build")
+    p_compare.add_argument("--unsigned", type=Path, required=True)
+    p_compare.add_argument("--signed", type=Path, required=True)
 
     p_verify = sub.add_parser("verify", help="Verify signed release package fail-closed")
     p_verify.add_argument("--package", type=Path, required=True)
@@ -460,6 +500,8 @@ def main() -> int:
         elif args.command == "setup":
             print(json.dumps(build_setup(args.package, args.public_key, args.out, args.compiler_package,
                                          thumbprint=args.expected_thumbprint, development=args.development), indent=2))
+        elif args.command == "verify-setup-bytes":
+            print(json.dumps(verify_setup_bytes(args.unsigned, args.signed), indent=2))
         elif args.command == "verify":
             res = verify_package(args.package, args.public_key, allow_dev=args.allow_dev, extract_to=args.extract_to)
             print(json.dumps(res, indent=2))

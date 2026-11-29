@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import zipfile
@@ -106,6 +107,32 @@ def test_ed25519_signing_and_fail_closed_tamper_rejections(tmp_path):
     with pytest.raises(build_release.ReleaseVerificationError) as err:
         build_release.verify_package(pkg, pub)
     assert err.value.code == "UNEXPECTED_FILE"
+
+
+def test_signed_setup_payload_comparison_excludes_only_signing_fields(tmp_path):
+    pe = bytearray(513)
+    pe[:2] = b"MZ"
+    struct.pack_into("<I", pe, 60, 64)
+    pe[64:70] = b"PE\x00\x00\x64\x86"
+    struct.pack_into("<H", pe, 84, 240)
+    struct.pack_into("<H", pe, 88, 0x20B)
+    struct.pack_into("<I", pe, 196, 16)
+    unsigned = tmp_path / "unsigned.exe"
+    unsigned.write_bytes(pe)
+    signed = tmp_path / "signed.exe"
+    signed.write_bytes(pe)
+    with pytest.raises(build_release.ReleaseVerificationError, match="SETUP_SIGNATURE_LAYOUT_MISMATCH"):
+        build_release.verify_setup_bytes(unsigned, signed)
+
+    struct.pack_into("<I", pe, 152, 123)
+    struct.pack_into("<II", pe, 232, 520, 16)
+    pe.extend(bytes(23))  # Seven bytes of alignment padding and sixteen certificate-table bytes.
+    signed.write_bytes(pe)
+    assert build_release.verify_setup_bytes(unsigned, signed)["payload_matches_unsigned"]
+    pe[512] = 1
+    signed.write_bytes(pe)
+    with pytest.raises(build_release.ReleaseVerificationError, match="SETUP_PAYLOAD_MISMATCH"):
+        build_release.verify_setup_bytes(unsigned, signed)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows Authenticode and PowerShell updater checks")
