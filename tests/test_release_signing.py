@@ -123,8 +123,9 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         signed = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-DevSelfSigned"],
-            capture_output=True, text=True, check=True,
+            capture_output=True, text=True,
         )
+        assert signed.returncode == 0, signed.stdout + signed.stderr
         entries = json.loads(signed.stdout)
         thumbprint = entries[0]["thumbprint"]
         assert all(e["subject"] == "CN=PrivacyGuard Development Test (NOT FOR PRODUCTION)" for e in entries)
@@ -144,6 +145,27 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
             capture_output=True, text=True,
         )
         assert dev_check.returncode == 0, dev_check.stdout + dev_check.stderr
+
+        # A valid signature on the remaining scripts cannot authorize an incomplete release.
+        missing_script = tree / "installer" / "uninstall.ps1"
+        signed_bytes = missing_script.read_bytes()
+        missing_script.unlink()
+        missing = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
+            capture_output=True, text=True,
+        )
+        assert missing.returncode != 0 and "uninstall.ps1" in missing.stderr
+        missing_script.write_bytes(signed_bytes)
+
+        # RequireTimestamp must fail on a non-timestamped dev signature
+        ts_check = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
+             "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint,
+             "-RequireTimestamp"],
+            capture_output=True, text=True,
+        )
+        assert ts_check.returncode != 0
 
         # Modifying a signed script must break verification even with -AllowDevCertificate
         (tree / "installer" / "install.ps1").write_text("# tampered\r\nexit 0\r\n", encoding="utf-8")
@@ -178,6 +200,31 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         )
         assert down.returncode != 0 and "DOWNGRADE_REJECTED" in down.stdout + down.stderr
 
+        # Version metadata from a tampered manifest must never reach anti-downgrade policy.
+        manifest = pkg_down / "release-manifest.json"
+        data = manifest.read_bytes()
+        manifest.write_bytes(data.replace(b'"version": "1.4.0"', b'"version": "1.3.0"'))
+        forged = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+             str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
+             "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
+             "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
+            capture_output=True, text=True,
+        )
+        assert forged.returncode != 0 and "PACKAGE_VERIFICATION_FAILED" in forged.stdout + forged.stderr
+        manifest.write_bytes(data)
+
+        # RequireAuthenticode must reject tampered/unsigned extracted scripts before modifying install_dir
+        auth_fail = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+             str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
+             "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
+             "-VerifierPython", sys.executable, "-AllowDevCertificate", "-AllowSameOrDowngrade",
+             "-RequireAuthenticode", "-TrustedThumbprint", thumbprint, "-NoShortcuts", "-NoLaunch"],
+            capture_output=True, text=True,
+        )
+        assert auth_fail.returncode != 0 and "AUTHENTICODE_INVALID" in auth_fail.stdout + auth_fail.stderr
+
         # Failing upgrade (1.6.0 whose install.ps1 exits 1) must roll back to previous installation
         (tree / "installer" / "install.ps1").write_text("exit 1\r\n", encoding="utf-8")
         pkg_fail = tmp_path / "pkg_fail"
@@ -196,6 +243,6 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         if thumbprint:
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-Command",
-                 f"Remove-Item 'Cert:\\CurrentUser\\My\\{thumbprint}' -Force -ErrorAction SilentlyContinue"],
+                 f"Import-Module Microsoft.PowerShell.Security; Remove-Item 'Cert:\\CurrentUser\\My\\{thumbprint}' -DeleteKey -Force -ErrorAction SilentlyContinue"],
                 capture_output=True,
             )

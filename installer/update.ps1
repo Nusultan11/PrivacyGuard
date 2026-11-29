@@ -61,26 +61,13 @@ if (-not $python -or -not (Test-Path $python)) {
     Stop-Update 'RUNTIME_MISSING' 'Не найдена среда выполнения для проверки подписи обновления.'
 }
 
-# Anti-downgrade check against currently installed version (if present)
-$manifestPath = Join-Path $PackageDir 'release-manifest.json'
-if (-not (Test-Path $manifestPath)) { Stop-Update 'MANIFEST_MISSING' 'Отсутствует манифест обновления.' }
-$manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$newVersion = [string]$manifest.version
-$runtimeMeta = Join-Path $InstallDir 'runtime\privacyguard-runtime.json'
-if ((Test-Path $runtimeMeta) -and (-not $AllowSameOrDowngrade)) {
-    $currentVersion = [string](Get-Content $runtimeMeta -Raw -Encoding UTF8 | ConvertFrom-Json).version
-    if ($currentVersion -and (Compare-SemVer $newVersion $currentVersion) -le 0) {
-        Stop-Update 'DOWNGRADE_REJECTED' "Версия $newVersion не новее установленной $currentVersion."
-    }
-}
-
 $work = Join-Path $env:TEMP ('PrivacyGuardUpdate-' + [guid]::NewGuid().ToString('N'))
 $extractDir = Join-Path $work 'extracted'
 $backupDir = "$InstallDir.prev"
 New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
 
 try {
-    # 1. Fail-closed Ed25519 + SHA-256 manifest + safe extraction verification
+    # 1. Fail-closed Ed25519 + SHA-256 manifest + safe extraction verification BEFORE trusting manifest fields
     $verifierScript = Join-Path $PSScriptRoot 'build_release.py'
     if (-not (Test-Path $verifierScript)) {
         Stop-Update 'VERIFIER_MISSING' 'Скрипт проверки пакета не найден.'
@@ -96,7 +83,18 @@ try {
         Stop-Update 'PACKAGE_VERIFICATION_FAILED' "Пакет обновления отклонён проверкой подписи или целостности: $verifyOut"
     }
 
-    # 2. Optional Windows Authenticode verification on extracted PowerShell scripts
+    # 2. Anti-downgrade check against cryptographically verified manifest version
+    $verifiedInfo = ($verifyOut | Out-String) | ConvertFrom-Json
+    $newVersion = [string]$verifiedInfo.version
+    $runtimeMeta = Join-Path $InstallDir 'runtime\privacyguard-runtime.json'
+    if ((Test-Path $runtimeMeta) -and (-not $AllowSameOrDowngrade)) {
+        $currentVersion = [string](Get-Content $runtimeMeta -Raw -Encoding UTF8 | ConvertFrom-Json).version
+        if ($currentVersion -and (Compare-SemVer $newVersion $currentVersion) -le 0) {
+            Stop-Update 'DOWNGRADE_REJECTED' "Версия $newVersion не новее установленной $currentVersion."
+        }
+    }
+
+    # 3. Optional Windows Authenticode verification on extracted PowerShell scripts
     if ($RequireAuthenticode -or $TrustedThumbprint) {
         $signScript = Join-Path $PSScriptRoot 'sign_release.ps1'
         $sigArgs = @{ TargetDir = $extractDir; VerifyOnly = $true }
@@ -108,14 +106,14 @@ try {
         }
     }
 
-    # 3. Backup current installation before swap (user data in %LOCALAPPDATA%\PrivacyGuard\data stays untouched)
+    # 4. Backup current installation before swap (user data in %LOCALAPPDATA%\PrivacyGuard\data stays untouched)
     $hadExisting = Test-Path $InstallDir
     if ($hadExisting) {
         if (Test-Path $backupDir) { Remove-Item $backupDir -Recurse -Force }
         Copy-Item $InstallDir $backupDir -Recurse -Force
     }
 
-    # 4. Run verified extracted installer
+    # 5. Run verified extracted installer
     $extractedInstaller = Join-Path $extractDir 'installer\install.ps1'
     $instParams = @{ InstallDir = $InstallDir; NoLaunch = $true }
     if ($WheelDir) { $instParams['WheelDir'] = $WheelDir }

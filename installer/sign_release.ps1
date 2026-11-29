@@ -20,6 +20,7 @@ param(
     [switch]$DevSelfSigned,
     [switch]$VerifyOnly,
     [switch]$AllowDevCertificate,
+    [switch]$RequireTimestamp,
     [string]$ExpectedThumbprint = ''
 )
 
@@ -32,18 +33,20 @@ $Scripts = @(
     'installer\update.ps1',
     'installer\uninstall.ps1',
     'installer\sign_release.ps1'
-) | ForEach-Object { Join-Path $TargetDir $_ } | Where-Object { Test-Path $_ }
+) | ForEach-Object { Join-Path $TargetDir $_ }
 
-if (-not $Scripts) {
-    Write-Error 'No PowerShell installer scripts found under TargetDir.'
-    exit 1
+foreach ($file in $Scripts) {
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+        Write-Error "Required PowerShell installer script is missing: $(Split-Path -Leaf $file)"
+        exit 1
+    }
 }
 
 if ($VerifyOnly) {
     $results = @()
     $allOk = $true
     foreach ($file in $Scripts) {
-        $sig = Get-AuthenticodeSignature -FilePath $file
+        $sig = Get-AuthenticodeSignature -LiteralPath $file
         $status = $sig.Status.ToString()
         $subject = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
         $thumb = if ($sig.SignerCertificate) { $sig.SignerCertificate.Thumbprint } else { '' }
@@ -54,6 +57,9 @@ if ($VerifyOnly) {
             $ok = ($sig.StatusMessage -notlike '*hash*' -and $sig.StatusMessage -notlike '*modified*')
         }
         if ($ExpectedThumbprint -and ($thumb -ne $ExpectedThumbprint)) {
+            $ok = $false
+        }
+        if ($RequireTimestamp -and ($null -eq $sig.TimeStamperCertificate)) {
             $ok = $false
         }
         if (-not $ok) { $allOk = $false }
@@ -72,6 +78,11 @@ if ($VerifyOnly) {
     exit 0
 }
 
+if ($RequireTimestamp -and -not $TimestampServer) {
+    Write-Error 'Provide -TimestampServer when signing with -RequireTimestamp.'
+    exit 1
+}
+
 $cert = $null
 if ($Thumbprint) {
     $cert = Get-ChildItem Cert:\CurrentUser\My\$Thumbprint -ErrorAction SilentlyContinue
@@ -80,7 +91,7 @@ if ($Thumbprint) {
 } elseif ($PfxPath) {
     if (-not (Test-Path $PfxPath)) { Write-Error "PFX file not found: $PfxPath"; exit 1 }
     $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2
-    $cert.Import($PfxPath, $PfxPassword, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable)
+    $cert.Import($PfxPath, $PfxPassword, [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::DefaultKeySet)
 } elseif ($DevSelfSigned) {
     $cert = New-SelfSignedCertificate `
         -Type CodeSigningCert `
@@ -95,12 +106,17 @@ if ($Thumbprint) {
 $signed = @()
 foreach ($file in $Scripts) {
     $params = @{
-        FilePath = $file
+        LiteralPath = $file
         Certificate = $cert
         HashAlgorithm = 'SHA256'
     }
     if ($TimestampServer) { $params['TimestampServer'] = $TimestampServer }
     $res = Set-AuthenticodeSignature @params
+    if ((-not $DevSelfSigned -and $res.Status -ne 'Valid') -or
+        ($RequireTimestamp -and $null -eq $res.TimeStamperCertificate)) {
+        Write-Error "Signing failed for $(Split-Path -Leaf $file): $($res.Status)"
+        exit 1
+    }
     $signed += [pscustomobject]@{
         file = (Split-Path -Leaf $file)
         status = $res.Status.ToString()
