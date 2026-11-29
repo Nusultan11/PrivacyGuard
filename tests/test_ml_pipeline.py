@@ -235,6 +235,42 @@ def test_kaggle_runner_never_replaces_an_existing_job_unless_asked(monkeypatch, 
                        extra_pip=[])
 
 
+@pytest.mark.parametrize("matching_source", [True, False])
+def test_kaggle_collection_binds_version_and_source(monkeypatch, tmp_path, matching_source):
+    work = tmp_path / "example"
+    work.mkdir()
+    (work / "pushed.json").write_text(json.dumps({
+        "job": "example", "kernel": "user/privacyguard-example", "version": 2,
+        "started": 0, "source_archive_sha256": "a" * 64,
+    }), encoding="utf-8")
+
+    def kaggle(*args, check=True):
+        assert args[:1] == ("kernels",)
+        assert args[2] == "user/privacyguard-example/2"
+        if args[1] == "status":
+            return 'user/privacyguard-example/2 has status "KernelWorkerStatus.COMPLETE"'
+        destination = Path(args[args.index("-p") + 1])
+        destination.mkdir(exist_ok=True)
+        if args[1] == "output":
+            assert re.search(args[args.index("--file-pattern") + 1], "environment.json")
+            runtime = {"source_sha256": ("a" if matching_source else "b") * 64, "exit_code": 0}
+            (destination / "environment.json").write_text(json.dumps(runtime), encoding="utf-8")
+        else:
+            assert args[1] == "pull"
+            (destination / "kernel-metadata.json").write_text("{}", encoding="utf-8")
+        return ""
+
+    monkeypatch.setattr(kaggle_run, "_kaggle", kaggle)
+    receipt = work / "output-v2" / "kaggle-receipt.json"
+    if matching_source:
+        assert kaggle_run.collect("example", r"metrics\.json$", tmp_path) == receipt.parent
+        assert json.loads(receipt.read_text(encoding="utf-8"))["version"] == 2
+    else:
+        with pytest.raises(SystemExit, match="runtime receipt does not match"):
+            kaggle_run.collect("example", r"metrics\.json$", tmp_path)
+        assert not receipt.exists()
+
+
 def test_kaggle_runner_pins_detection_packages_from_the_product_lock():
     pins = kaggle_run._pins()
     assert all(re.fullmatch(r"[a-z-]+==\S+", pin) for pin in pins) and any(p.startswith("spacy==") for p in pins)

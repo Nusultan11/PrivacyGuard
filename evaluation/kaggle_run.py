@@ -222,37 +222,63 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
         meta["machine_shape"] = "NvidiaTeslaT4"
     (kernel / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     push = ["kernels", "push", "-p", str(kernel)] + (["-t", str(timeout)] if timeout else [])
-    print(_kaggle(*push).strip(), flush=True)
-    pushed = {"job": job, "kernel": f"{user}/{slug}", "source": source, "source_archive_sha256": expected,
+    response = _kaggle(*push).strip()
+    print(response, flush=True)
+    match = re.search(r"\bKernel version ([1-9][0-9]*) successfully\b", response)
+    if match is None:
+        raise SystemExit(f"job {job}: Kaggle did not report the pushed version")
+    pushed = {"job": job, "kernel": f"{user}/{slug}", "version": int(match[1]), "source": source,
+              "source_archive_sha256": expected,
               "gpu": gpu, "sources": sources, "started": time.time()}
     (work / "pushed.json").write_text(json.dumps(pushed, indent=2) + "\n", encoding="utf-8")
     return collect(job, fetch, work_root)
 
 
-def collect(job: str, fetch: str, work_root: Path) -> Path:
-    """Wait for the job pushed last, download its outputs and write the receipt."""
+def collect(job: str, fetch: str, work_root: Path, *, version: int | None = None) -> Path:
+    """Collect exactly the pushed version and bind its output to the submitted source archive."""
     work = work_root / job
     pushed = json.loads((work / "pushed.json").read_text(encoding="utf-8"))
+    recorded = pushed.get("version")
+    if version is not None and recorded is not None and version != recorded:
+        raise SystemExit(f"job {job}: version does not match the recorded submission")
+    version = version if version is not None else recorded
+    if type(version) is not int or version < 1:
+        raise SystemExit(f"job {job}: specify --version for an older submission without a recorded version")
     kernel = pushed.pop("kernel")
+    exact_kernel = f"{kernel}/{version}"
     started = pushed.pop("started")
-    status = ""
-    while not finished(status):
-        status = _kaggle("kernels", "status", kernel, check=False).strip().lower()
+    while True:
+        status = _kaggle("kernels", "status", exact_kernel).strip().lower()
         print(f"{int(time.time() - started)} s: {status[-80:]}", flush=True)
-        if not finished(status):
-            time.sleep(60)
-    output = work / "output"
+        if finished(status):
+            break
+        time.sleep(60)
+    complete = "complete" in status.rpartition("has status")[2]
+    standard_layout = version == 1 and recorded == 1
+    output = work / ("output" if standard_layout else f"output-v{version}")
     output.mkdir(parents=True, exist_ok=True)
-    _kaggle("kernels", "output", kernel, "-p", str(output), "-o", "-q", "--file-pattern", fetch, check=False)
-    _kaggle("kernels", "pull", kernel, "-p", str(work / "pulled"), "-m", check=False)
-    pulled = work / "pulled" / "kernel-metadata.json"
-    # The account name stays out of receipts: they are committed, and the kernel slug suffices.
-    receipt = {"kernel": kernel.split("/")[-1], "status": status.replace(kernel, kernel.split("/")[-1]), **pushed,
-               "docker_image": json.loads(pulled.read_text(encoding="utf-8")).get("docker_image")
-               if pulled.is_file() else None, "wall_seconds": round(time.time() - started)}
+    # Always fetch runtime provenance, even if the caller requests a narrower artifact pattern.
+    _kaggle("kernels", "output", exact_kernel, "-p", str(output), "-o", "-q",
+            "--file-pattern", rf"(?:{fetch})|(?:^|/)environment\.json$", check=complete)
+    pulled = work / ("pulled" if standard_layout else f"pulled-v{version}")
+    _kaggle("kernels", "pull", exact_kernel, "-p", str(pulled), "-m", check=complete)
+    metadata = pulled / "kernel-metadata.json"
+    environment = output / "environment.json"
+    if complete:
+        try:
+            runtime = json.loads(environment.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise SystemExit(f"job {job}: missing or unreadable runtime receipt for version {version}") from None
+        if runtime.get("source_sha256") != pushed["source_archive_sha256"] or runtime.get("exit_code") != 0:
+            raise SystemExit(f"job {job}: runtime receipt does not match the successful submission")
+    # The account name stays out of receipts: the kernel slug and version suffice.
+    slug = kernel.split("/")[-1]
+    receipt = {**pushed, "kernel": slug, "version": version, "status": status.replace(kernel, slug),
+               "docker_image": json.loads(metadata.read_text(encoding="utf-8")).get("docker_image")
+               if metadata.is_file() else None, "wall_seconds": round(time.time() - started)}
     (output / "kaggle-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(receipt, indent=2))
-    if "complete" not in status.rpartition("has status")[2]:
+    if not complete:
         raise SystemExit(f"job {job} ended with status {status}")
     return output
 
@@ -269,6 +295,7 @@ def main() -> int:
                         help="regex of output files to download (never prepared corpora or trained pipelines)")
     parser.add_argument("--work", type=Path,
                         default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "kaggle")
+    parser.add_argument("--version", type=int, help="collect: exact version of a legacy submission")
     parser.add_argument("--collect", action="store_true",
                         help="do not push; wait for the job pushed last and download its outputs")
     parser.epilog = "COMMAND follows a literal --; everything before it are options of this script."
@@ -278,8 +305,13 @@ def main() -> int:
     if args.collect:
         if command:
             parser.error("--collect takes no COMMAND")
-        collect(args.job, args.fetch, args.work)
+        if args.version is None:
+            collect(args.job, args.fetch, args.work)
+        else:
+            collect(args.job, args.fetch, args.work, version=args.version)
         return 0
+    if args.version is not None:
+        parser.error("--version requires --collect")
     if not command:
         parser.error("COMMAND is required after --")
     if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
