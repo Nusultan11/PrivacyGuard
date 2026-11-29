@@ -1,0 +1,959 @@
+{
+  "evidence_class": "E4",
+  "date": "2026-11-29",
+  "purpose": "Resource comparison of the unchanged model weights under the released and experimental rule sets.",
+  "baseline": {
+    "version": "1.5.0",
+    "policy": "detection.v8",
+    "commit": "cd0239563df8aa4a4aed7369ad7c0ec62958d17a",
+    "dirty": false,
+    "rule_inventory_sha256": "0def4ff5b98266e51bf3bef59bfb9b4ea4ce9e48df19ec0872bc8fa220bab4de"
+  },
+  "candidate": {
+    "version": "1.6.0",
+    "policy": "detection.v9",
+    "dirty": true,
+    "application_diff_sha256": "1c693414f6b165a9f85d613361f16baed57ace8e047f411ba5537bb562b7065e",
+    "rule_inventory_sha256": "9ef4399fdfd272a454d0739b2c178821fdc00c001732aae4ecf916c0e3dad40a"
+  },
+  "host": {
+    "os": "Windows 11 Pro build 26300",
+    "python": "3.12.3 x64",
+    "cpu": "AMD Ryzen 7 5800HS",
+    "logical_cpu_count": 16,
+    "memory_mib": 15775
+  },
+  "parser_image": "sha256:6ef58f6b0bce0ef8a1250aa36dc257bc0d4f8c6c6211e7955be6315a7ab9dd16",
+  "method": "Three interleaved rounds, alternating order. Same host, Python environment, immutable Docker parser image and synthetic load_app.py fixtures.",
+  "limitations": "A scratch installation overlapped the first round. Medians describe this experiment. Installed size and new model resource qualification were not evaluated by this test.",
+  "data": "Synthetic built-in load_app.py fixtures; argument vectors in every run.",
+  "summary": {
+    "csv": {
+      "baseline_median_analyze_seconds": 80.13,
+      "candidate_median_analyze_seconds": 79.87,
+      "analyze_ratio": 0.997,
+      "baseline_peak_rss_mb": 1281,
+      "candidate_peak_rss_mb": 1281,
+      "rss_growth_mb": 0,
+      "candidate_max_model_load_seconds": 1.15
+    },
+    "kazakh": {
+      "baseline_median_analyze_seconds": 91.55,
+      "candidate_median_analyze_seconds": 80.57,
+      "analyze_ratio": 0.88,
+      "baseline_peak_rss_mb": 1324,
+      "candidate_peak_rss_mb": 1326,
+      "rss_growth_mb": 2,
+      "candidate_max_model_load_seconds": 1.04
+    },
+    "prose": {
+      "baseline_median_analyze_seconds": 22.22,
+      "candidate_median_analyze_seconds": 21.7,
+      "analyze_ratio": 0.977,
+      "baseline_peak_rss_mb": 420,
+      "candidate_peak_rss_mb": 420,
+      "rss_growth_mb": 0,
+      "candidate_max_model_load_seconds": 1.09
+    },
+    "prose_parallel": {
+      "baseline_median_analyze_seconds": 31.86,
+      "candidate_median_analyze_seconds": 33.27,
+      "analyze_ratio": 1.044,
+      "baseline_peak_rss_mb": 437,
+      "candidate_peak_rss_mb": 439,
+      "rss_growth_mb": 2,
+      "candidate_max_model_load_seconds": 1.07
+    }
+  },
+  "restored_equal": 24,
+  "runs": [
+    {
+      "round": 1,
+      "case": "csv",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.88
+        },
+        "analyze_seconds": 103.79,
+        "items": 57000,
+        "preview_page_seconds": 0.08,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 30.19,
+        "restore_seconds": 29.28,
+        "restored_equal": true,
+        "rss_mb": 1281,
+        "process_cpu_seconds": 307.8
+      }
+    },
+    {
+      "round": 1,
+      "case": "csv",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.15
+        },
+        "analyze_seconds": 96.45,
+        "items": 57000,
+        "preview_page_seconds": 0.08,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 35.45,
+        "restore_seconds": 30.37,
+        "restored_equal": true,
+        "rss_mb": 1277,
+        "process_cpu_seconds": 307.5
+      }
+    },
+    {
+      "round": 1,
+      "case": "kazakh",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.2
+        },
+        "analyze_seconds": 112.76,
+        "items": 57001,
+        "preview_page_seconds": 0.1,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 44.29,
+        "restore_seconds": 28.94,
+        "restored_equal": true,
+        "rss_mb": 1314,
+        "process_cpu_seconds": 162.4
+      }
+    },
+    {
+      "round": 1,
+      "case": "kazakh",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.04
+        },
+        "analyze_seconds": 95.3,
+        "items": 57001,
+        "preview_page_seconds": 0.09,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 33.3,
+        "restore_seconds": 28.57,
+        "restored_equal": true,
+        "rss_mb": 1325,
+        "process_cpu_seconds": 137.7
+      }
+    },
+    {
+      "round": 1,
+      "case": "prose",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.13
+        },
+        "analyze_seconds": 27.07,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 5.03,
+        "restore_seconds": 7.89,
+        "restored_equal": true,
+        "rss_mb": 420,
+        "process_cpu_seconds": 30.4
+      }
+    },
+    {
+      "round": 1,
+      "case": "prose",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.09
+        },
+        "analyze_seconds": 26.55,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 4.87,
+        "restore_seconds": 8.29,
+        "restored_equal": true,
+        "rss_mb": 419,
+        "process_cpu_seconds": 30.6
+      }
+    },
+    {
+      "round": 1,
+      "case": "prose_parallel",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.23
+        },
+        "analyze_seconds": 38.04,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 4.76,
+        "restore_seconds": 7.12,
+        "restored_equal": true,
+        "rss_mb": 437,
+        "process_cpu_seconds": 62.2
+      }
+    },
+    {
+      "round": 1,
+      "case": "prose_parallel",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.07
+        },
+        "analyze_seconds": 40.09,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 4.22,
+        "restore_seconds": 5.7,
+        "restored_equal": true,
+        "rss_mb": 439,
+        "process_cpu_seconds": 64.1
+      }
+    },
+    {
+      "round": 2,
+      "case": "csv",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.04
+        },
+        "analyze_seconds": 78.27,
+        "items": 57000,
+        "preview_page_seconds": 0.06,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 28.44,
+        "restore_seconds": 30.9,
+        "restored_equal": true,
+        "rss_mb": 1281,
+        "process_cpu_seconds": 244.4
+      }
+    },
+    {
+      "round": 2,
+      "case": "csv",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.92
+        },
+        "analyze_seconds": 80.13,
+        "items": 57000,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 31.22,
+        "restore_seconds": 26.81,
+        "restored_equal": true,
+        "rss_mb": 1278,
+        "process_cpu_seconds": 247.0
+      }
+    },
+    {
+      "round": 2,
+      "case": "kazakh",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.94
+        },
+        "analyze_seconds": 80.57,
+        "items": 57001,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 27.7,
+        "restore_seconds": 23.38,
+        "restored_equal": true,
+        "rss_mb": 1326,
+        "process_cpu_seconds": 116.7
+      }
+    },
+    {
+      "round": 2,
+      "case": "kazakh",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 1.0
+        },
+        "analyze_seconds": 91.55,
+        "items": 57001,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 28.03,
+        "restore_seconds": 23.21,
+        "restored_equal": true,
+        "rss_mb": 1315,
+        "process_cpu_seconds": 127.7
+      }
+    },
+    {
+      "round": 2,
+      "case": "prose",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.87
+        },
+        "analyze_seconds": 21.57,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.89,
+        "restore_seconds": 5.11,
+        "restored_equal": true,
+        "rss_mb": 420,
+        "process_cpu_seconds": 24.4
+      }
+    },
+    {
+      "round": 2,
+      "case": "prose",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.83
+        },
+        "analyze_seconds": 21.23,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.92,
+        "restore_seconds": 5.19,
+        "restored_equal": true,
+        "rss_mb": 420,
+        "process_cpu_seconds": 24.0
+      }
+    },
+    {
+      "round": 2,
+      "case": "prose_parallel",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.86
+        },
+        "analyze_seconds": 33.27,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.89,
+        "restore_seconds": 5.05,
+        "restored_equal": true,
+        "rss_mb": 436,
+        "process_cpu_seconds": 53.8
+      }
+    },
+    {
+      "round": 2,
+      "case": "prose_parallel",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.85
+        },
+        "analyze_seconds": 31.86,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 4.01,
+        "restore_seconds": 6.08,
+        "restored_equal": true,
+        "rss_mb": 436,
+        "process_cpu_seconds": 51.9
+      }
+    },
+    {
+      "round": 3,
+      "case": "csv",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.88
+        },
+        "analyze_seconds": 78.4,
+        "items": 57000,
+        "preview_page_seconds": 0.06,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 28.05,
+        "restore_seconds": 22.99,
+        "restored_equal": true,
+        "rss_mb": 1277,
+        "process_cpu_seconds": 239.7
+      }
+    },
+    {
+      "round": 3,
+      "case": "csv",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.88
+        },
+        "analyze_seconds": 79.87,
+        "items": 57000,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 312,
+        "complete": true,
+        "protect_seconds": 27.87,
+        "restore_seconds": 22.94,
+        "restored_equal": true,
+        "rss_mb": 1277,
+        "process_cpu_seconds": 242.8
+      }
+    },
+    {
+      "round": 3,
+      "case": "kazakh",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.95
+        },
+        "analyze_seconds": 78.05,
+        "items": 57001,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 28.01,
+        "restore_seconds": 23.54,
+        "restored_equal": true,
+        "rss_mb": 1324,
+        "process_cpu_seconds": 113.8
+      }
+    },
+    {
+      "round": 3,
+      "case": "kazakh",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--kazakh"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.9
+        },
+        "analyze_seconds": 78.97,
+        "items": 57001,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 321,
+        "complete": true,
+        "protect_seconds": 27.19,
+        "restore_seconds": 22.97,
+        "restored_equal": true,
+        "rss_mb": 1324,
+        "process_cpu_seconds": 113.9
+      }
+    },
+    {
+      "round": 3,
+      "case": "prose",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.89
+        },
+        "analyze_seconds": 22.22,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.75,
+        "restore_seconds": 5.14,
+        "restored_equal": true,
+        "rss_mb": 420,
+        "process_cpu_seconds": 24.9
+      }
+    },
+    {
+      "round": 3,
+      "case": "prose",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.92
+        },
+        "analyze_seconds": 21.7,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.68,
+        "restore_seconds": 5.16,
+        "restored_equal": true,
+        "rss_mb": 419,
+        "process_cpu_seconds": 24.7
+      }
+    },
+    {
+      "round": 3,
+      "case": "prose_parallel",
+      "side": "v8",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.84
+        },
+        "analyze_seconds": 31.23,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.79,
+        "restore_seconds": 5.3,
+        "restored_equal": true,
+        "rss_mb": 435,
+        "process_cpu_seconds": 51.1
+      }
+    },
+    {
+      "round": 3,
+      "case": "prose_parallel",
+      "side": "v9",
+      "command": [
+        "evaluation/load_app.py",
+        "--prose",
+        "--rows",
+        "1000",
+        "--jobs",
+        "2"
+      ],
+      "exit_code": 0,
+      "result": {
+        "sandbox": "docker",
+        "fixture": "prose",
+        "paragraphs": 1000,
+        "characters": 685818,
+        "bytes": 1132548,
+        "kazakh": false,
+        "jobs": 2,
+        "ner": {
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "threshold": null,
+          "model_load_seconds": 0.87
+        },
+        "analyze_seconds": 31.74,
+        "same_items": true,
+        "items": 295,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 1310,
+        "complete": true,
+        "protect_seconds": 3.77,
+        "restore_seconds": 5.13,
+        "restored_equal": true,
+        "rss_mb": 437,
+        "process_cpu_seconds": 51.5
+      }
+    }
+  ]
+}

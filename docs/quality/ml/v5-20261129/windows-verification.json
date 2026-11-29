@@ -20,7 +20,7 @@
     "appcontainer_network_file_process_memory_denial": "PASS",
     "appcontainer_concurrent_start": "PASS",
     "docker": "PASS final suite",
-    "first_docker_attempt": "One transient SANDBOX_UNAVAILABLE in PDF container creation; repeat passed all five format checks."
+    "first_docker_attempt": "One transient SANDBOX_UNAVAILABLE in PDF container creation. The repeat passed all five format checks."
   },
   "installed_window": {
     "edge_app_window_review": "PASS",
@@ -55,5 +55,31 @@
     "trusted_signing_status": "BLOCK: no owner-authorized publicly trusted signing profile is available",
     "smartscreen": "NOT_VERIFIED",
     "uninstall": "NOT_VERIFIED in a clean user account"
+  },
+  "preflight_without_worker_settings": {
+    "passed": 506,
+    "failed": 1,
+    "skipped": 16,
+    "failure": "Windows PowerShell inherited a PowerShell 7 module path. The Certificate provider was unavailable.",
+    "skips": {
+      "docker_image not configured": 13,
+      "AppContainer installed runtime not configured": 3
+    }
+  },
+  "maintainer_tooling_tests": {
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0
+  },
+  "final_focused_tests": {
+    "passed": 277,
+    "failed": 0,
+    "skipped": 0,
+    "areas": [
+      "detection",
+      "ML pipeline",
+      "provenance",
+      "agent skills"
+    ]
   }
 }
