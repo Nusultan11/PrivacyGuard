@@ -1,0 +1,49 @@
+{
+  "question": "Does v5 training improve Russian and English organization coverage while preserving the qualified PERSON and Kazakh routes?",
+  "production_reference": "PrivacyGuard 1.6.1, detection.v10, commit 88d139b",
+  "preparation": {
+    "kernel": "privacyguard-pg-prepare-v5-20261129/1",
+    "provenance_sha256": "688740d65678f6d5e6720ff9892f1e94bc47abe1878b81451ee4e42ae4543ee5",
+    "development_sha256": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8"
+  },
+  "parent": {
+    "id": "e5-small-l6-v4-20261128",
+    "kernel": "privacyguard-pg-train-e5-l6-v4-20261128/1",
+    "checkpoint": "train/checkpoint-seed0",
+    "checkpoint_provenance_weights_sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69",
+    "production_model_sha256": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28"
+  },
+  "controlled_training": {
+    "arms": ["unchanged parent", "v5 continued from parent", "v5 from pretrained"],
+    "model": "intfloat/multilingual-e5-small@6",
+    "base_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "recipe": "Trial 0 was the best of the first three completed trials. Freeze its recipe for both arms before the journal extension. Evaluate the fixed comparison across all three seeds and use the predefined seed 0 artifact for each arm.",
+    "seeds": [0, 1, 2],
+    "params": {
+      "learning_rate": 0.00005,
+      "batch_size": 32,
+      "epochs": 3,
+      "warmup": 0.10,
+      "weight_decay": 0.01,
+      "dropout": 0.10,
+      "o_weight": 1.0,
+      "label_smoothing": 0.0,
+      "partial_weight": 0.25
+    },
+    "complete_ru_repeat": 25,
+    "max_partial_per_dataset": 25000
+  },
+  "integrated_development": {
+    "detector": "1.6.1 rules and both Kazakh recognizers; unchanged production PERSON baseline and each candidate in the shared non_kazakh route",
+    "anchor_thresholds": {"PERSON": 0.80, "ORGANIZATION": 0.95},
+    "measurements": ["exact and overlap metrics", "fully protected rate", "support and predictions", "paired deltas", "errors on the prepared development corpus", "ONNX parity"],
+    "screen": "Use QR-07 1–3 as development checks, and require validated lineage and >=99% ONNX mention parity before spending any fresh test cohort. Inspect the per-category and per-dataset seed spread and exact/overlap masking errors before choosing a route. Report development regressions of more than one F1 point against v4."
+  },
+  "independent": {
+    "rules": "Use unchanged QR-07 and QR-14. Freeze the selected artifact, route, thresholds, baselines and eligible cohorts before any test inference. Evaluate alongside both rules and the shipped detector on the same samples.",
+    "excluded_from_fresh_evidence": ["wnut17-test", "uner-en-pud-test", "factrueval-2016/reported_before", "uner-ru-pud-test"],
+    "russian_business_documents": "No admitted independent human-annotated cohort in the register.",
+    "english_prospective": ["crossner-ai-test", "crossner-literature-test"],
+    "english_domain": "English Wikipedia topic benchmarks. Establish exposure eligibility before use and restrict claims to their domains."
+  }
+}

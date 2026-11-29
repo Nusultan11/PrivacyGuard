@@ -225,6 +225,7 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         model = AutoModelForTokenClassification.from_pretrained(
             str(init_checkpoint), num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
             label2id={label: i for i, label in enumerate(LABELS)},
+            **_dropout(str(init_checkpoint), params["dropout"]),
         ).to(device)
     else:
         model = AutoModelForTokenClassification.from_pretrained(
