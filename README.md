@@ -21,12 +21,11 @@ Before you send a contract to a contractor, a customer table to a colleague, or 
 
 ## Install
 
-1. Download PrivacyGuard: on the project page on GitHub, click **Code → Download ZIP**.
-2. Unpack the archive: right-click it and choose **Extract All**.
-3. In the unpacked folder, double-click **«Установить PrivacyGuard»** (Install PrivacyGuard).
-4. Wait for the message «PrivacyGuard установлен» (PrivacyGuard is installed). Installation takes 3–5 minutes and needs the internet.
+1. When a qualified release is available, download `PrivacyGuard-Setup.exe` from [GitHub Releases](https://github.com/Nusultan11/PrivacyGuard/releases). See [STATE](docs/STATE.md) for current availability.
+2. Verify the publisher in **Properties → Digital Signatures**, then open Setup.
+3. Wait for «PrivacyGuard установлен» (PrivacyGuard is installed). Installation needs the internet.
 
-A **PrivacyGuard** shortcut appears on the desktop, and the program opens by itself. The installer checks every downloaded part against a fixed checksum. Publicly trusted release signing is tracked in the [roadmap](docs/ROADMAP.md).
+A **PrivacyGuard** shortcut appears on the desktop, and the program opens by itself. The installer checks every downloaded component against a fixed checksum.
 
 ## Protect your first document
 

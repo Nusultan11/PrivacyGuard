@@ -8,9 +8,9 @@ The program window is in Russian. This guide quotes each button and message as i
 
 You need 64-bit Windows 10 or 11, 800 MB of free disk space, and an internet connection during installation. Administrator rights are not needed: the program is installed only for your Windows account.
 
-1. Download the project archive (**Code → Download ZIP** on GitHub) and unpack it.
-2. Double-click **«Установить PrivacyGuard»** (Install PrivacyGuard) in the unpacked folder.
-3. Wait for «PrivacyGuard установлен» (PrivacyGuard is installed) and press any key.
+1. When a qualified release is available, download `PrivacyGuard-Setup.exe` from [GitHub Releases](https://github.com/Nusultan11/PrivacyGuard/releases). See [STATE](../STATE.md) for current availability.
+2. Verify the publisher in **Properties → Digital Signatures**, then open Setup. If Windows blocks it or the publisher does not match the release record, stop.
+3. Wait for «PrivacyGuard установлен» (PrivacyGuard is installed).
 
 The installer downloads Python 3.12 from python.org and the recognition components from PyPI. Each file is checked against a checksum written in the installer. The installer then checks itself: data search, the isolated environment, and the key store. If something is wrong, it stops and tells you what to do.
 

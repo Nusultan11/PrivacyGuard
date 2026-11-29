@@ -231,7 +231,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 ## 11. Deployment
 
 - `installer/install.ps1` (per user, no admin rights) verifies Python, pip and the locked package hashes, stages the runtime and pinned models, grants the AppContainer read+execute access, and runs `privacyguard.doctor`. During the final rename it retains the previous installation and rolls back if the stage cannot replace it (`SR-13`).
-- `installer/build_release.py`, `installer/sign_release.ps1`, and `installer/update.ps1` provide byte-reproducible ZIP packaging, Ed25519 manifest signing, optional Windows Authenticode script signing/verification, anti-downgrade checking, and fail-closed update with automatic rollback preserving `%LOCALAPPDATA%\PrivacyGuard\data`. Operation: [admin/deployment.md](admin/deployment.md).
+- The Windows release wraps a committed payload in Authenticode-signed Setup. The offline archive verifier and Setup share the staged installer transaction, which recovers a previous application copy without modifying `%LOCALAPPDATA%\PrivacyGuard\data`. Operation: [admin/deployment.md](admin/deployment.md).
 - The Docker worker image uses a digest-pinned base and [SHA-256-locked wheels](../containers/parser-requirements.lock). It starts by immutable image ID.
 
 ## 12. Resource limits

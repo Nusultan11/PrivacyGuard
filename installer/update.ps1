@@ -6,7 +6,7 @@
 .DESCRIPTION
   1. Verifies the detached Ed25519 signature (`release-manifest.sig`) against a pinned trusted public key.
   2. Verifies SHA-256 of the release archive and every contained file against `release-manifest.json`.
-  3. Optionally verifies Windows Authenticode signature on the extracted installer scripts.
+  3. Requires timestamped Authenticode signatures from the authorized publisher for production.
   4. Rejects unsigned, tampered, corrupted, untrusted, or downgraded packages before changing the installation.
   5. Preserves `%LOCALAPPDATA%\PrivacyGuard\data` (Vault, keys, history) and rolls back automatically on failure.
 #>
@@ -36,20 +36,11 @@ function Stop-Update([string]$Code, [string]$Text) {
     exit 1
 }
 
-function Compare-SemVer([string]$A, [string]$B) {
-    $va = [version]($A -replace '-.*$', '')
-    $vb = [version]($B -replace '-.*$', '')
-    return $va.CompareTo($vb)
-}
-
 if (-not (Test-Path $PackageDir)) { Stop-Update 'PACKAGE_MISSING' 'Папка с пакетом обновления не найдена.' }
 if (-not (Test-Path $TrustedPublicKey)) { Stop-Update 'KEY_MISSING' 'Файл доверенного открытого ключа не найден.' }
 
-$running = Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) }
-if ($running) {
-    Stop-Update 'APP_RUNNING' 'Закройте PrivacyGuard перед обновлением.'
-}
+. (Join-Path $PSScriptRoot 'lifecycle.ps1')
+$InstallDir = Resolve-InstallPath $InstallDir
 
 # Locate verifier Python (installed runtime preferred; explicit override for fresh/CI tests)
 $python = $VerifierPython
@@ -63,7 +54,6 @@ if (-not $python -or -not (Test-Path $python)) {
 
 $work = Join-Path $env:TEMP ('PrivacyGuardUpdate-' + [guid]::NewGuid().ToString('N'))
 $extractDir = Join-Path $work 'extracted'
-$backupDir = "$InstallDir.prev"
 New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
 
 try {
@@ -86,19 +76,16 @@ try {
     # 2. Anti-downgrade check against cryptographically verified manifest version
     $verifiedInfo = ($verifyOut | Out-String) | ConvertFrom-Json
     $newVersion = [string]$verifiedInfo.version
-    $runtimeMeta = Join-Path $InstallDir 'runtime\privacyguard-runtime.json'
-    if ((Test-Path $runtimeMeta) -and (-not $AllowSameOrDowngrade)) {
-        $currentVersion = [string](Get-Content $runtimeMeta -Raw -Encoding UTF8 | ConvertFrom-Json).version
-        if ($currentVersion -and (Compare-SemVer $newVersion $currentVersion) -le 0) {
-            Stop-Update 'DOWNGRADE_REJECTED' "Версия $newVersion не новее установленной $currentVersion."
-        }
+    $development = $verifiedInfo.kind -eq 'development'
+    if (-not $development -and ($TrustedThumbprint -notmatch '^[0-9a-fA-F]{40}$' -or $AllowSameOrDowngrade -or $AllowDevCertificate)) {
+        Stop-Update 'PRODUCTION_POLICY_REQUIRED' 'Для обновления нужен доверенный издатель и действительная подпись Windows.'
     }
 
-    # 3. Optional Windows Authenticode verification on extracted PowerShell scripts
-    if ($RequireAuthenticode -or $TrustedThumbprint) {
+    # 3. Mandatory Windows Authenticode verification for production.
+    if (-not $development -or $RequireAuthenticode -or $TrustedThumbprint) {
         $signScript = Join-Path $PSScriptRoot 'sign_release.ps1'
         $sigArgs = @{ TargetDir = $extractDir; VerifyOnly = $true }
-        if ($AllowDevCertificate) { $sigArgs['AllowDevCertificate'] = $true }
+        if ($development) { $sigArgs['AllowDevCertificate'] = $true }
         if ($TrustedThumbprint) { $sigArgs['ExpectedThumbprint'] = $TrustedThumbprint }
         & $signScript @sigArgs | Out-Null
         if ($LASTEXITCODE -ne 0) {
@@ -106,34 +93,29 @@ try {
         }
     }
 
-    # 4. Backup current installation before swap (user data in %LOCALAPPDATA%\PrivacyGuard\data stays untouched)
-    $hadExisting = Test-Path $InstallDir
-    if ($hadExisting) {
-        if (Test-Path $backupDir) { Remove-Item $backupDir -Recurse -Force }
-        Copy-Item $InstallDir $backupDir -Recurse -Force
-    }
-
-    # 5. Run verified extracted installer
-    $extractedInstaller = Join-Path $extractDir 'installer\install.ps1'
-    $instParams = @{ InstallDir = $InstallDir; NoLaunch = $true }
-    if ($WheelDir) { $instParams['WheelDir'] = $WheelDir }
-    if ($NoShortcuts) { $instParams['NoShortcuts'] = $true }
+    $mutex = Enter-Lifecycle
     try {
-        & $extractedInstaller @instParams
-        if ($LASTEXITCODE -ne 0) { throw 'INSTALL_FAILED' }
-        $newPython = Join-Path $InstallDir 'runtime\python.exe'
-        & $newPython -I -m privacyguard.doctor --quiet
-        if ($LASTEXITCODE -ne 0) { throw 'DOCTOR_FAILED' }
-    } catch {
-        # Automatic rollback on failure
-        if ($hadExisting -and (Test-Path $backupDir)) {
-            if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force -ErrorAction SilentlyContinue }
-            Move-Item $backupDir $InstallDir -Force
+        if (Test-PrivacyGuardRunning $InstallDir) { Stop-Update 'APP_RUNNING' 'Закройте PrivacyGuard перед обновлением.' }
+        Repair-InstallTransaction $InstallDir
+        $currentVersion = Get-InstalledVersion $InstallDir
+        if ($currentVersion -and -not $AllowSameOrDowngrade -and [version]$newVersion -le $currentVersion) {
+            Stop-Update 'DOWNGRADE_REJECTED' "Версия $newVersion не новее установленной $currentVersion."
         }
-        Stop-Update 'ROLLBACK_EXECUTED' 'Обновление не прошло проверку; восстановлена предыдущая версия.'
+        $extractedInstaller = Join-Path $extractDir 'installer\install.ps1'
+        $instParams = @{ InstallDir = $InstallDir; NoLaunch = $true }
+        if ($WheelDir) { $instParams['WheelDir'] = $WheelDir }
+        if ($NoShortcuts) { $instParams['NoShortcuts'] = $true }
+        try {
+            $LASTEXITCODE = 0
+            & $extractedInstaller @instParams
+            if ($LASTEXITCODE -ne 0 -or (Get-InstalledVersion $InstallDir) -ne [version]$newVersion) { throw 'INSTALL_FAILED' }
+        } catch {
+            Stop-Update 'INSTALL_FAILED' 'Не удалось завершить обновление. Запустите установщик ещё раз.'
+        }
+    } finally {
+        $mutex.ReleaseMutex()
+        $mutex.Dispose()
     }
-
-    if (Test-Path $backupDir) { Remove-Item $backupDir -Recurse -Force }
     Write-Host "PrivacyGuard успешно обновлён до версии $newVersion." -ForegroundColor Green
     if (-not $NoLaunch -and -not $NoShortcuts) {
         $launcher = Join-Path $InstallDir 'runtime\pythonw.exe'

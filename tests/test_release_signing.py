@@ -26,6 +26,7 @@ def _mini_tree(tmp_path: Path) -> Path:
     (tree / "src" / "privacyguard" / "__init__.py").write_text('__version__ = "1.5.0"\n', encoding="utf-8")
     (tree / "installer").mkdir()
     (tree / "installer" / "install.ps1").write_text("Write-Host 'install'\r\nexit 0\r\n", encoding="utf-8")
+    (tree / "installer" / "lifecycle.ps1").write_text("# lifecycle\n", encoding="utf-8")
     (tree / "installer" / "uninstall.ps1").write_text("Write-Host 'uninstall'\r\nexit 0\r\n", encoding="utf-8")
     (tree / "installer" / "update.ps1").write_text("Write-Host 'update'\r\nexit 0\r\n", encoding="utf-8")
     (tree / "installer" / "sign_release.ps1").write_text("Write-Host 'sign'\r\nexit 0\r\n", encoding="utf-8")
@@ -42,6 +43,7 @@ def test_release_build_is_byte_reproducible(tmp_path):
     z1 = (out1 / m1["archive"]["filename"]).read_bytes()
     z2 = (out2 / m2["archive"]["filename"]).read_bytes()
     assert z1 == z2
+    assert not any(name.endswith(".cmd") for name in m1["files"])
 
 
 def test_ed25519_signing_and_fail_closed_tamper_rejections(tmp_path):
@@ -117,7 +119,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
     res = subprocess.run(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
          "-TargetDir", str(tree), "-VerifyOnly"],
-        capture_output=True, text=True, env=_PS_ENV,
+        capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
     )
     assert res.returncode != 0
 
@@ -127,28 +129,34 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         signed = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-DevSelfSigned"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert signed.returncode == 0, signed.stdout + signed.stderr
         entries = json.loads(signed.stdout)
         thumbprint = entries[0]["thumbprint"]
         assert all(e["subject"] == "CN=PrivacyGuard Development Test (NOT FOR PRODUCTION)" for e in entries)
 
+        unsigned_tree = _mini_tree(tmp_path / "unsigned")
+        shutil.copy2(ROOT / "installer/sign_release.ps1", unsigned_tree / "installer/sign_release.ps1")
+        package = tmp_path / "signed-source"
+        build_release.build_release(package, root=unsigned_tree, commit="a" * 40, signed_from=tree)
+
         # Must FAIL verification without -AllowDevCertificate (never misrepresent dev cert as production!)
         prod_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
-             "-TargetDir", str(tree), "-VerifyOnly"],
-            capture_output=True, text=True, env=_PS_ENV,
+             "-TargetDir", str(tree), "-VerifyOnly", "-ExpectedThumbprint", thumbprint],
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert prod_check.returncode != 0
 
-        # Must PASS verification with -AllowDevCertificate and matching thumbprint
+        # A matching development thumbprint does not override Windows trust.
         dev_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
-        assert dev_check.returncode == 0, dev_check.stdout + dev_check.stderr
+        assert dev_check.returncode != 0
+        assert all(not entry["ok"] and entry["thumbprint"] == thumbprint for entry in json.loads(dev_check.stdout))
 
         # A valid signature on the remaining scripts cannot authorize an incomplete release.
         missing_script = tree / "installer" / "uninstall.ps1"
@@ -157,7 +165,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         missing = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert missing.returncode != 0 and "uninstall.ps1" in missing.stderr
         missing_script.write_bytes(signed_bytes)
@@ -167,7 +175,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint,
              "-RequireTimestamp"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert ts_check.returncode != 0
 
@@ -176,15 +184,18 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         tamper_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert tamper_check.returncode != 0
+        with pytest.raises(build_release.ReleaseVerificationError, match="SIGNED_SOURCE_MISMATCH"):
+            build_release.build_release(package, root=unsigned_tree, commit="a" * 40, signed_from=tree)
 
         # Test updater anti-downgrade & automatic rollback preserving previous installation
         install_dir = tmp_path / "installed"
         (install_dir / "runtime").mkdir(parents=True)
         (install_dir / "runtime" / "privacyguard-runtime.json").write_text(
-            json.dumps({"version": "1.5.0"}), encoding="utf-8"
+            json.dumps({"version": "1.5.0", "sandbox": "appcontainer", "granted": True,
+                        "container": "S-1-15-2-1-2-3-4-5-6-7"}), encoding="utf-8"
         )
         (install_dir / "marker.txt").write_text("previous-good-install", encoding="utf-8")
 
@@ -200,7 +211,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert down.returncode != 0 and "DOWNGRADE_REJECTED" in down.stdout + down.stderr
 
@@ -213,7 +224,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert forged.returncode != 0 and "PACKAGE_VERIFICATION_FAILED" in forged.stdout + forged.stderr
         manifest.write_bytes(data)
@@ -225,11 +236,11 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-AllowSameOrDowngrade",
              "-RequireAuthenticode", "-TrustedThumbprint", thumbprint, "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
         assert auth_fail.returncode != 0 and "AUTHENTICODE_INVALID" in auth_fail.stdout + auth_fail.stderr
 
-        # Failing upgrade (1.6.0 whose install.ps1 exits 1) must roll back to previous installation
+        # The verifier does not touch the current installation when a verified installer fails.
         (tree / "installer" / "install.ps1").write_text("exit 1\r\n", encoding="utf-8")
         pkg_fail = tmp_path / "pkg_fail"
         build_release.build_release(pkg_fail, root=tree, version="1.6.0", commit="c" * 40)
@@ -239,9 +250,9 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_fail),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True, env=_PS_ENV,
+            capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
-        assert rolled.returncode != 0 and "ROLLBACK_EXECUTED" in rolled.stdout + rolled.stderr
+        assert rolled.returncode != 0 and "INSTALL_FAILED" in rolled.stdout + rolled.stderr
         assert (install_dir / "marker.txt").read_text(encoding="utf-8") == "previous-good-install"
     finally:
         if thumbprint:
@@ -250,3 +261,34 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
                  f"Import-Module Microsoft.PowerShell.Security; Remove-Item 'Cert:\\CurrentUser\\My\\{thumbprint}' -DeleteKey -Force -ErrorAction SilentlyContinue"],
                 capture_output=True, env=_PS_ENV,
             )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows installer recovery")
+@pytest.mark.parametrize("published", [False, True])
+def test_installer_recovers_interrupted_swap_and_keeps_previous_on_failed_retry(tmp_path, published):
+    install = tmp_path / "PrivacyGuard"
+    transaction = install.with_suffix(".setup")
+    (transaction / "stage").mkdir(parents=True)
+    previous = transaction / "previous"
+    (previous / "runtime").mkdir(parents=True)
+    (transaction / "privacyguard.transaction").write_text(str(install), encoding="utf-8")
+    marker = json.dumps({"version": "1.6.0", "sandbox": "appcontainer", "granted": True,
+                         "container": "S-1-15-2-1-2-3-4-5-6-7"})
+    (previous / "runtime/privacyguard-runtime.json").write_text(marker, encoding="utf-8")
+    (previous / "original.txt").write_bytes(b"working installation")
+    if published:
+        (install / "runtime").mkdir(parents=True)
+        (transaction / "candidate").write_text("interrupted", encoding="utf-8")
+        new = json.loads(marker) | {"version": "1.6.1", "setup_id": "interrupted"}
+        (install / "runtime/privacyguard-runtime.json").write_text(json.dumps(new), encoding="utf-8")
+
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "installer/install.ps1"),
+         "-InstallDir", str(install), "-WheelDir", str(tmp_path / "missing"), "-NoShortcuts", "-NoLaunch"],
+        capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
+    )
+    assert result.returncode != 0
+    assert "python-3.12.10-embed-amd64.zip" in result.stdout, result.stdout + result.stderr
+    assert (install / "original.txt").read_bytes() == b"working installation"
+    assert (install / "runtime/privacyguard-runtime.json").read_text(encoding="utf-8") == marker
+    assert not transaction.exists()
