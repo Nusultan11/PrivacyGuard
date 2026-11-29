@@ -55,7 +55,7 @@ def generate(root, current, on_demand):
         if transport == "stdio":
             entry = {key: source[key] for key in ("command", "args", "env") if key in source}
             entry["cwd"] = str(root)
-            entry["startup_timeout_sec"] = 300 if name == "taskmaster" else 120
+            entry["startup_timeout_sec"] = 120
         elif transport == "http":
             entry = {"url": source["url"]}
             if "headers" in source:

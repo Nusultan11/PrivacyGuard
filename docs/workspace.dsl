@@ -5,7 +5,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
 
         privacyguard = softwareSystem "PrivacyGuard" "Local Windows desktop application and Python library for document privacy protection." {
             window = container "Application Window" "Local web application UI (HTML/CSS/JS) in a Microsoft Edge app window or the default browser: paged review, before/after comparison, restore, history (Russian UI, no external resources)." "HTML/JS"
-            core = container "Trusted Core Process" "Loopback window server, Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
+            core = container "Trusted Core Process" "Bounded loopback connections, jobs and review state (D-21), Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
                 registry = component "Detection Registry" "Presidio RecognizerRegistry and Detector: fixed execution plan per language mode, deterministic script route for the statistical recognizer, fail-closed passes, union overlap merge (PR-05)." "presidio-analyzer"
                 rules = component "Deterministic Recognizers" "Checksum and structure validators (IIN, BIN, IBAN, SNILS, documents, phones, e-mail), Presidio checksum recognizers, labeled-field context rules and prose grammars, 2 s timeout per pass (D-14)." "Python regex"
                 nerModel = component "Statistical Recognizers" "Task T1 (D-14, SR-17): qualified, SHA-256 pinned name and organization models in the program folder (shared first, specialized by evidence), run through Presidio NlpArtifacts on the segments their script route admits; add unconfirmed evidence only; any failure blocks (QR-07, QR-14)." "spaCy / ONNX Runtime"

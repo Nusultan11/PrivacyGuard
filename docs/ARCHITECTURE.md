@@ -46,7 +46,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 
 | Modules (`src/privacyguard/`) | Responsibility |
 | --- | --- |
-| `app/` (`__main__`, `launch`, `server`, `static/`) | Loopback HTTP server (two-thread job executor, expiring in-memory results and downloads, review keep-alive, idle shutdown), sandbox discovery, Edge launcher. Framework-free Russian UI (D-10); dynamic strings in the `T` table of `app.js` |
+| `app/` (`__main__`, `launch`, `server`, `static/`) | Loopback HTTP server with bounded connections, jobs, sessions and downloads (D-21), sandbox discovery, Edge launcher. Framework-free Russian UI (D-10); dynamic strings in the `T` table of `app.js` |
 | `protection.py` | `Workspace`, the single product API: sessions, items, manual marks, column suggestions, protection, rendering through `AnonymizerEngine`, output verification, restoration, DPAPI-sealed history |
 | `ingestion.py`, `document_ir.py`, `segments.py` | Worker RPC (`ingest_document`, `write_document`), policy application (`analyze_document`, `apply_review`), DocumentIR schema and coverage report, Unicode coordinate contract |
 | `_sandbox.py`, `_win_sandbox.py` | Start and verify single-use workers: `WindowsSandbox` (AppContainer + Job Object; starts serialized) and `ParserSandbox` (Docker) |
@@ -63,7 +63,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 1. **Analysis.** `detect_format` checks extension (`.pdf .docx .xlsx .pptx .csv .txt`), size (16 MiB), and signature; image files are refused (`IMAGE_UNSUPPORTED`). A new worker extracts DocumentIR (CSV and TXT try UTF-8, then CP1251; an ambiguous CSV delimiter takes the most frequent first-line delimiter and adds a note). `analyze_document` runs detection and policy (`financial_analysis` profile, `local` channel). `Workspace` groups findings into items and adds column suggestions (`PR-11`). Sessions expire after 30 minutes without window activity.
 2. **Review and protection.** The window reads the document in pages. `apply_review` applies kept items and manual or column marks (`PR-08`). Reversible protection (complete coverage, not PDF) enrolls a 365-day Vault scope (`TOKENIZE | RESTORE`) and assigns `[TAG-N]` labels (suffix `#xxxx` when label-shaped text already exists). `AnonymizerEngine` renders the protected text, cross-checked against direct span replacement (`OUTPUT_UNVERIFIED` on mismatch). Author fields, comment authors, the Excel saved-from folder, and PDF metadata are cleared; stored formula results are removed (Excel recalculates them, D-15); OOXML preview pictures and the PDF structure tree are never released (D-16, D-17). Incomplete coverage or `text_only` yields verified TXT; otherwise a worker writes the copy and a new worker re-extracts and verifies it (`SR-04`). On failure the file is withheld and the new scope deleted.
 3. **Restoration.** The history record is found by file SHA-256 or record ID. A file is extracted in a worker (complete coverage required); pasted text is read directly. All known labels resolve in one `Vault.restore_fragments` transaction (D-06); unknown labels stay unchanged. A restored file is written and re-verified (`SR-04`); stored formula results in it are removed as well. PDF is never restored (`RESTORE_PDF`).
-4. **Deletion and expiry.** `forget` tombstones the scope, then removes the history record; a failed tombstone keeps the record. Start-up verifies the Vault and purges expired and tombstoned scopes. A protection with nothing restorable keeps no scope and no record.
+4. **Deletion and expiry.** `forget` tombstones the scope, then removes the history record. A failed tombstone keeps the record. Retrying after history removal failed accepts the same committed tombstone. Start-up verifies the Vault and purges expired and tombstoned values. A protection with nothing restorable keeps no active scope and no record.
 
 ## 5. Document processing
 
@@ -208,7 +208,8 @@ Replacement and rollback follow `QR-14`: a new artifact replaces the previous on
 | Documents, extracted text, results | Trusted-process memory | Session: 30 min without activity; download or unfetched result: 15 min |
 | Vault, keys | `%LOCALAPPDATA%\PrivacyGuard\data\vault` (`authority.db`, `data.db`, `keys\*.dpapi`) | Scope: 365 days or until deleted |
 | History | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` (SHA-256 and dates clear, rest DPAPI-sealed) | Same as its scope |
-| Window profile, bounded cache | `%LOCALAPPDATA%\PrivacyGuard\window`, `...\cache` (256 MiB, 7 days) | Pruned automatically |
+| Window profile | `%LOCALAPPDATA%\PrivacyGuard\window` | Edge manages the profile |
+| Maintainer download cache | `entries-v1/` under the configured local cache directory (256 MiB, 7 days) | Cleaned on write or with the [storage command](developer/api.md#7-persistent-storage-and-source-backup) |
 
 Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_STORAGE_ROOT` or the repository's gitignored `.privacyguard-storage.json`; there is no per-user pointer. `privacyguard.storage.CloudStorage` writes atomically with SHA-256 verification and refuses keys, secrets, and every SQLite database:
 
@@ -224,14 +225,14 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 - Every failure raises `ProtectionError` (or a module error mapped to it) with a stable code and no document content; `messages.explain(code)` gives the Russian text (`SR-11`).
 - Failures stop the affected action and never degrade to a weaker mode: no unisolated parser, plaintext fallback, partial detection, or unverified release (security model preamble).
-- Multi-step state changes use one SQLite transaction or a compensation: tombstone before delete; delete the new scope when verification fails. Start-up recovery is idempotent: verify the Vault, purge expired scopes.
+- The history insert is the commit point for reversible protection. Before it, any failed tokenization, render, write, verification or history insert attempts to tombstone the new scope. History and Vault remain separate databases. A crash before the insert can leave a scope that normal restoration cannot reach. Start-up purges expired and tombstoned values.
 - The window server finishes active jobs before idle shutdown.
 
 ## 11. Deployment
 
-- `installer/install.ps1` (per user, no admin rights) downloads pinned Python and pip, verifies SHA-256, installs `installer/requirements.lock` with `--require-hashes`, copies `src/privacyguard` (with models), creates the AppContainer profile with read+execute on the program folder only, runs `privacyguard.doctor`, and replaces the previous installation only on success (`SR-13`).
+- `installer/install.ps1` (per user, no admin rights) verifies Python, pip and the locked package hashes, stages the runtime and pinned models, grants the AppContainer read+execute access, and runs `privacyguard.doctor`. During the final rename it retains the previous installation and rolls back if the stage cannot replace it (`SR-13`).
 - `installer/build_release.py`, `installer/sign_release.ps1`, and `installer/update.ps1` provide byte-reproducible ZIP packaging, Ed25519 manifest signing, optional Windows Authenticode script signing/verification, anti-downgrade checking, and fail-closed update with automatic rollback preserving `%LOCALAPPDATA%\PrivacyGuard\data`. Operation: [admin/deployment.md](admin/deployment.md).
-- The Docker worker image is built from `containers/parser.Dockerfile` with a digest-pinned base and started by immutable image ID.
+- The Docker worker image uses a digest-pinned base and [SHA-256-locked wheels](../containers/parser-requirements.lock). It starts by immutable image ID.
 
 ## 12. Resource limits
 
@@ -243,7 +244,10 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | PDF / XLSX / formula | 512 pages, 40,000 xref slots / 512 sheets / 8,192 characters |
 | Document worker | 384 MiB RAM (no swap), 1 process, 12 s CPU, 25 s wall time |
 | Statistical recognizer | Loaded once per process after the digest check; batches of at most 256 elements and 500,000 characters; `QR-07` criterion 4 budget |
-| Regex / session / download / manual mark | 2 s per rule pass / 30 min without window activity (15 s ping renews it) / 15 min / 500 characters |
+| Regex / manual mark | 2 s per rule pass / 500 characters per mark and 150,000 manual occurrences per session |
+| Window connections / jobs | 16 connections, 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
+| Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
+| Window rendering | Review clears on close, expiry, or successful protection. Comparison clears on exit or after 15 min. Restored text clears on navigation. |
 | Review preview / result comparison | 2,000 elements per page / first 400 changed elements, 4,000 characters each |
 | Window server idle shutdown | 90 s after the last ping (600 s if never connected) |
 | Restore records / Vault restore | 365 days / 32 MiB restored text, 150,000 fragments, 5 s SQLite lock timeout |
@@ -272,6 +276,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-18 | Annotation intake uses immutable public document releases with role-specific annotation and rights metadata | Original segments and source groups support leakage checks and document evaluation. Incomplete labels go to auxiliary objectives; the product boundary stays in `SR-16` |
 | D-19 | Model provenance travels inside each artifact and eligibility is recomputed from the registers | A record next to a work folder or in a receipt is lost or bypassed by moving, renaming or re-exporting a checkpoint; a file-bound record cannot follow foreign weights, and recomputation means a register correction (rights, exposure) reaches every descendant |
 | D-20 | Kaggle and Colab execute the same evaluation scripts. Colab exports hash-verified stage snapshots through the workstation. | Preserve completed stages and studies across Colab runtime lifetimes while limiting transfer to individual approved files. Dataset pins, provenance and qualification rules are shared. |
+| D-21 | Bound concurrent window connections and retained work (§12). Reject new jobs or review sessions when full and keep the newest downloads. | The window reviews one document at a time. Time-to-live alone allows queued work and documents to accumulate faster than they expire. Refusing new work leaves running jobs and open reviews intact. |
 
 ## 14. Glossary
 

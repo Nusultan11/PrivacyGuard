@@ -32,5 +32,5 @@ Every claim has evidence of the right class; every release is reproducible, pinn
 - An unpinned or run-time-downloaded package; editing `docs/history/`.
 
 ## Verification
-- Suite with Docker image and AppContainer runtime: 0 failures, 0 skips, or skips recorded as `NOT_VERIFIED`.
+- Use `--require-no-skips` with both Docker and AppContainer for the release gate. Record unavailable checks as `NOT_VERIFIED` in STATE. The [CI matrix](../../../docs/developer/api.md#6-tests-and-verification) assigns each integration test to its own platform.
 - Every relative link and anchor resolves; STATE records test runs and the verified backup.

@@ -26,6 +26,9 @@ Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program do
 
 The document is opened in an isolated Windows environment that has no access to the internet or to your folders. A large table takes a few minutes; the progress is shown on screen.
 
+If you see «Слишком много открытых проверок» (Too many open reviews), let the current operation finish or close a review and try again.
+After 30 minutes without activity, the review clears and shows «Документ больше не открыт» (Document closed).
+
 ### 2. Check what will be hidden
 
 The document is on the left. Data that will be hidden is highlighted in yellow; fragments you marked yourself are violet. Tables are shown as tables. A long document is shown in parts: click «Показать дальше» (Show more) at the end. The arrow buttons above the document jump from one highlight to the next.

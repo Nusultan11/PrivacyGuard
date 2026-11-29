@@ -17,7 +17,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
@@ -27,7 +27,7 @@ from presidio_anonymizer.entities import OperatorConfig, RecognizerResult
 
 from ._sandbox import Sandbox
 from .categories import CATEGORIES, describe, rule_hint
-from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
+from .document_ir import MAX_INPUT, MAX_ITEMS, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
 from .ingestion import (
     DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
 )
@@ -181,30 +181,43 @@ class _History:
         with self._connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, created INTEGER NOT NULL,"
                        " expires INTEGER NOT NULL, output_sha TEXT NOT NULL, payload BLOB NOT NULL)")
+            db.execute("CREATE INDEX IF NOT EXISTS records_by_output ON records(output_sha, created)")
 
     @contextmanager
     def _connect(self):
         # sqlite3's own context manager commits but never closes; Windows keeps open files locked.
-        db = sqlite3.connect(self._path, timeout=10, isolation_level="IMMEDIATE")
         try:
-            with db:
-                yield db
-        finally:
-            db.close()
+            db = sqlite3.connect(self._path, timeout=5, isolation_level="IMMEDIATE")
+            try:
+                with db:
+                    yield db
+            finally:
+                db.close()
+        except sqlite3.Error:
+            raise ProtectionError("VAULT_UNAVAILABLE") from None
 
     def add(self, record_id: str, created: int, expires: int, output_sha: str, payload: dict) -> None:
-        sealed = self._seal(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        try:
+            sealed = self._seal(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+        except OSError:
+            raise ProtectionError("VAULT_UNAVAILABLE") from None
         with self._connect() as db:
             db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)", (record_id, created, expires, output_sha, sealed))
 
     def get(self, record_id: str) -> dict | None:
         with self._connect() as db:
             row = db.execute("SELECT payload FROM records WHERE id=?", (record_id,)).fetchone()
-        return None if row is None else json.loads(self._unseal(row[0]))
+        if row is None:
+            return None
+        try:
+            return json.loads(self._unseal(row[0]))
+        except (OSError, ValueError):
+            raise ProtectionError("VAULT_UNAVAILABLE") from None
 
     def by_output(self, digest: str) -> str | None:
         with self._connect() as db:
-            row = db.execute("SELECT id FROM records WHERE output_sha=? ORDER BY created DESC", (digest,)).fetchone()
+            row = db.execute("SELECT id FROM records WHERE output_sha=? ORDER BY created DESC, rowid DESC LIMIT 1",
+                             (digest,)).fetchone()
         return None if row is None else row[0]
 
     def list(self) -> list[tuple[str, int, int, dict]]:
@@ -234,10 +247,11 @@ class Workspace:
     """One local user's PrivacyGuard data directory and isolated document worker."""
 
     def __init__(self, home: Path, sandbox: Sandbox, *, key_store=None, sealer=None,
-                 clock: Callable[[], float] = time.time) -> None:
+                 clock: Callable[[], float] = time.time, session_limit: int | None = None) -> None:
         self._home = Path(home)
         self._sandbox = sandbox
         self._clock = clock
+        self._session_limit = session_limit
         self._lock = threading.RLock()
         self._sessions: dict[str, Session] = {}
         self._anonymizer = AnonymizerEngine()
@@ -291,6 +305,8 @@ class Workspace:
                           issues, notes, self._clock())
         with self._lock:
             self._expire()
+            if self._session_limit is not None and len(self._sessions) >= self._session_limit:
+                raise ProtectionError("APP_BUSY")
             self._sessions[session.session_id] = session
         progress("Готово", 1.0)
         return session
@@ -298,7 +314,11 @@ class Workspace:
     def analyze_text(self, text: str, *, progress: Progress | None = None) -> Session:
         if type(text) is not str or not text.strip():
             raise ProtectionError("INPUT_INVALID")
-        return self.analyze("Текст.txt", text.encode("utf-8"), progress=progress)
+        try:
+            blob = text.encode("utf-8")
+        except UnicodeError:
+            raise ProtectionError("INPUT_INVALID") from None
+        return self.analyze("Текст.txt", blob, progress=progress)
 
     def _ingest(self, blob: bytes, format: DocumentFormat) -> tuple[DocumentIR, dict, tuple[str, ...]]:
         attempts: list[dict] = [{}]
@@ -367,46 +387,65 @@ class Workspace:
         with self._lock:
             self._sessions.pop(session_id, None)
 
+    def expire_sessions(self) -> None:
+        """Release idle sessions while the window is open, even without a review request."""
+        with self._lock:
+            self._expire()
+
     def _expire(self) -> None:
         limit = self._clock() - SESSION_SECONDS
-        for key in [key for key, value in self._sessions.items() if value.touched < limit]:
+        for key in [key for key, value in self._sessions.items() if value.touched <= limit]:
             del self._sessions[key]
+
+    def review_items(self, session: Session) -> tuple[Item, ...]:
+        with self._lock:
+            return tuple(session.items.values())
 
     def add_manual(self, session_id: str, text: str, entity_type: str) -> Item:
         """Mark every exact occurrence of a text fragment the detector missed."""
-        session = self.session(session_id)
-        if type(text) is not str or not text.strip() or len(text) > 500 or entity_type not in CATEGORIES:
+        if (type(text) is not str or not text.strip() or len(text) > 500
+                or type(entity_type) is not str or entity_type not in CATEGORIES):
             raise ProtectionError("REVIEW_INVALID")
-        text = text.strip()
         with self._lock:
-            return self._add_manual(session, text, entity_type)
+            return self._add_manual(self.session(session_id), text.strip(), entity_type)
 
     @staticmethod
     def _add_manual(session: Session, text: str, entity_type: str) -> Item:
         taken = {}
+        available = MAX_ITEMS
         for item in session.items.values():
+            if item.manual:
+                available -= len(item.occurrences)
             for path, start, end in item.occurrences:
                 taken.setdefault(path, []).append((start, end))
-        occurrences = []
+        occurrences, found = [], False
         for element in session.document.elements:
             path, value = element.locator.path, element.segment.text
             position = value.find(text)
+            if position < 0:
+                continue
+            found = True
+            blocked = sorted(taken.get(path, ()))
+            index = 0
             while position >= 0:
                 end = position + len(text)
-                if not any(position < right and left < end for left, right in taken.get(path, ())):
+                while index < len(blocked) and blocked[index][1] <= position:
+                    index += 1
+                if index == len(blocked) or blocked[index][0] >= end:
+                    if len(occurrences) >= available:
+                        raise ProtectionError("RESOURCE_LIMIT")
                     occurrences.append((path, position, end))
                 position = value.find(text, end)
         if not occurrences:
-            raise ProtectionError("REVIEW_OVERLAP" if any(text in e.segment.text for e in session.document.elements)
-                                  else "MANUAL_NOT_FOUND")
+            raise ProtectionError("REVIEW_OVERLAP" if found else "MANUAL_NOT_FOUND")
         item = Item(f"m{uuid4().hex[:10]}", entity_type, text, "high", False, occurrences, manual=True,
                     source="manual")
         session.items[item.item_id] = item
         return item
 
     def remove_manual(self, session_id: str, item_id: str) -> None:
-        session = self.session(session_id)
         with self._lock:
+            session = self.session(session_id)
             if item_id in session.items and session.items[item_id].manual:
                 del session.items[item_id]
 
@@ -416,7 +455,7 @@ class Workspace:
         if type(offset) is not int or type(limit) is not int or offset < 0 or not 0 < limit <= PREVIEW_PAGE:
             raise ProtectionError("REVIEW_INVALID")
         marks: dict[tuple[str, ...], list] = {}
-        for item in session.items.values():
+        for item in self.review_items(session):
             for path, start, end in item.occurrences:
                 marks.setdefault(path, []).append((start, end, item.item_id))
         result, seen = [], 0
@@ -447,9 +486,8 @@ class Workspace:
     def protect(self, session_id: str, *, kept: frozenset[str] = frozenset(), reversible: bool = True,
                 text_only: bool = False, progress: Progress | None = None) -> Output:
         progress = progress or (lambda _stage, _value: None)
-        session = self.session(session_id)
         with self._lock:
-            # A manual mark may arrive from another window request while this job runs.
+            session = self.session(session_id)
             items = dict(session.items)
         if not session.complete:
             text_only = True
@@ -478,17 +516,30 @@ class Workspace:
             raise ProtectionError(error.code) from None
         suffix = self._label_suffix(session)
         record = None
-        if reversible:
-            progress("Сохраняем ключи восстановления", 0.25)
-            record, labels = self._tokenize(session, reviewed, suffix)
-        else:
-            labels = self._plain_labels(session, reviewed, suffix)
+        with ExitStack() as rollback:
+            if reversible:
+                progress("Сохраняем ключи восстановления", 0.25)
+                record, labels = self._tokenize(session, reviewed, suffix, rollback)
+                if not record["labels"]:
+                    # No restorable values: keep neither a scope nor a history entry.
+                    self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+                    record = None
+            else:
+                labels = self._plain_labels(session, reviewed, suffix)
+            output = self._protect_output(session, items, kept, reviewed, labels, record is not None, text_only, progress)
+            if record is not None:
+                self._history.add(record["id"], record["created"], record["expires"],
+                                  hashlib.sha256(output.content).hexdigest(), record)
+                output = Output(output.name, output.media_type, output.content, output.summary, record["id"])
+            rollback.pop_all()
+        progress("Готово", 1.0)
+        return output
+
+    def _protect_output(self, session: Session, items: dict[str, Item], kept: frozenset[str],
+                        reviewed: DocumentAnalysis, labels: dict, reversible: bool,
+                        text_only: bool, progress: Progress) -> Output:
         edits, expected = self._render(session, reviewed, labels)
-        if record is not None and not record["labels"]:
-            # Nothing restorable was written: keep no keys and no history entry for it.
-            self._drop(record)
-            record = None
-        summary = self._summary(session, items, kept, reviewed, record is not None, text_only)
+        summary = self._summary(session, items, kept, reviewed, reversible, text_only)
         # Labels are never empty, so an empty replacement is a cleared author or metadata field.
         summary["metadata_cleared"] = not text_only and any(
             not label for path, spans in edits.items() if path[-1] != _CACHE for _, _, label in spans)
@@ -497,27 +548,19 @@ class Workspace:
         if text_only:
             content = self._text_export(session, expected).encode("utf-8")
             name = _output_name(session.name, ".txt")
-            output = Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
-        elif not edits and session.format is not DocumentFormat.PDF:
-            output = Output(_output_name(session.name, None), _MEDIA[session.format], session.blob, summary)
-        else:
-            progress("Записываем защищённый документ", 0.45)
-            try:
+            return Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
+        content = session.blob
+        try:
+            if edits or session.format is DocumentFormat.PDF or any(
+                    entry.kind == "thumbnail" for entry in session.document.coverage.inventory):
+                progress("Записываем защищённый документ", 0.45)
                 content = write_document(session.blob, session.format, edits, sandbox=self._sandbox,
                                          **_write_options(session.options))
-                progress("Проверяем результат", 0.7)
-                self._verify(session, content, expected)
-            except IngestionError as error:
-                if record is not None:
-                    self._drop(record)
-                raise ProtectionError(error.code.value) from None
-            output = Output(_output_name(session.name, None), _MEDIA[session.format], content, summary)
-        if record is not None:
-            self._history.add(record["id"], record["created"], record["expires"],
-                              hashlib.sha256(output.content).hexdigest(), record)
-            output = Output(output.name, output.media_type, output.content, summary, record["id"])
-        progress("Готово", 1.0)
-        return output
+            progress("Проверяем результат", 0.7)
+            self._verify(session, content, expected)
+        except IngestionError as error:
+            raise ProtectionError(error.code.value) from None
+        return Output(_output_name(session.name, None), _MEDIA[session.format], content, summary)
 
     @staticmethod
     def _label_suffix(session: Session) -> str:
@@ -534,7 +577,8 @@ class Workspace:
                 for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True)
                 for span in decision.spans}
 
-    def _tokenize(self, session: Session, reviewed: DocumentAnalysis, suffix: str) -> tuple[dict, dict]:
+    def _tokenize(self, session: Session, reviewed: DocumentAnalysis, suffix: str,
+                  rollback: ExitStack) -> tuple[dict, dict]:
         now = int(self._clock())
         record_id = uuid4().hex
         document = session.document
@@ -543,6 +587,7 @@ class Workspace:
         with self._lock:
             try:
                 epoch = self._authority.enroll(scope, Permission.TOKENIZE | Permission.RESTORE, expires_at=expires)
+                rollback.callback(self._drop, scope, epoch)
                 context = TrustedContext("local", "owner", record_id, epoch)
                 # Changing rights would invalidate the projection, so the scope keeps its
                 # enrolment; deleting the record tombstones it.
@@ -574,12 +619,11 @@ class Workspace:
         }
         return record, result
 
-    def _drop(self, record: dict, *, strict: bool = False) -> None:
+    def _drop(self, scope: Scope, epoch: int, *, strict: bool = False) -> None:
         """Tombstone a record's Vault scope. Best effort after a failed write; strict for deletion."""
-        scope = Scope(*record["scope"])
         with self._lock:
             try:
-                self._authority.delete(scope, record["epoch"])
+                self._authority.delete(scope, epoch)
             except VaultError as error:
                 if strict:
                     raise ProtectionError(error.code) from None
@@ -614,8 +658,7 @@ class Workspace:
         return edits, expected
 
     def _verify(self, session: Session, content: bytes, expected: dict) -> None:
-        options = {key: value for key, value in session.options.items()}
-        written = ingest_document(content, session.format, sandbox=self._sandbox, **options)
+        written = ingest_document(content, session.format, sandbox=self._sandbox, **session.options)
         if not written.complete or any(item.kind in ("thumbnail", "structure") for item in written.coverage.inventory):
             # A preview picture or PDF structure tree of the original is never released.
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
@@ -714,7 +757,7 @@ class Workspace:
         if record is None:
             raise ProtectionError("RESTORE_NOT_FOUND")
         # SR-14: the record disappears only after its scope is tombstoned.
-        self._drop(record, strict=True)
+        self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
         self._history.remove(record_id)
 
     def find_record(self, blob: bytes) -> str | None:

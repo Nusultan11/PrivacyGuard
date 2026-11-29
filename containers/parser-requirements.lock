@@ -1,0 +1,5 @@
+# CPython 3.12 Linux (x86-64 and ARM64); keep versions aligned with the Windows runtime.
+defusedxml==0.7.1 --hash=sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61
+pymupdf-lite==2.1 \
+    --hash=sha256:f7509eae1ea72eb11c3960a6b972bcc7ab6d89c4abbc6e709e2ed3c5315cea37 \
+    --hash=sha256:9abacddf4b9e76dabcfe0b24b3ad26b5475e5eab057a363e879275dbf6e6fb7a

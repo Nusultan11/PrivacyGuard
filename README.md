@@ -26,7 +26,7 @@ Before you send a contract to a contractor, a customer table to a colleague, or 
 3. In the unpacked folder, double-click **«Установить PrivacyGuard»** (Install PrivacyGuard).
 4. Wait for the message «PrivacyGuard установлен» (PrivacyGuard is installed). Installation takes 3–5 minutes and needs the internet.
 
-A **PrivacyGuard** shortcut appears on the desktop, and the program opens by itself. If Windows shows a SmartScreen warning, click «Подробнее» (More info) and then «Выполнить в любом случае» (Run anyway). The installer checks every downloaded part against a fixed checksum.
+A **PrivacyGuard** shortcut appears on the desktop, and the program opens by itself. The installer checks every downloaded part against a fixed checksum. Publicly trusted release signing is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## Protect your first document
 

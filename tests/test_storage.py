@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -177,21 +178,30 @@ def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path):
 
 def test_local_cache_manager_eviction_and_ttl(tmp_path):
     cache = LocalCacheManager(tmp_path / "cache", max_bytes=20, max_age_seconds=60)
-    cache.put("a.bin", b"0123456789")
-    time.sleep(0.02)
-    cache.put("b.bin", b"abcdefghij")
+    a = cache.put("a.bin", b"0123456789")
+    b = cache.put("b.bin", b"abcdefghij")
+    earlier = time.time() - 10
+    os.utime(a, (earlier, earlier))
+    os.utime(b, (earlier + 1, earlier + 1))
     assert cache.get("a.bin") == b"0123456789"
     # Putting c.bin exceeds 20 bytes -> oldest gets evicted
-    time.sleep(0.02)
     cache.put("c.bin", b"klmnopqrst")
-    files = [p.name for p in (tmp_path / "cache").iterdir() if p.is_file()]
-    assert len(files) <= 2
+    files = {p.name for p in a.parent.iterdir() if p.is_file()}
+    assert files == {"a.bin", "c.bin"}
 
     # Temp file cleanup
-    (tmp_path / "cache" / ".tmp-stale").write_bytes(b"123")
+    stale = a.parent / ".tmp-stale"
+    stale.write_bytes(b"123")
+    os.utime(stale, (0, 0))
+    retained = tmp_path / "cache" / "checkpoint.bin"
+    retained.write_bytes(b"irreplaceable")
+    os.utime(retained, (0, 0))
+    assert cache.cleanup(dry_run=True) == {"would_remove_files": 1, "would_free_bytes": 3}
+    assert stale.is_file()
     res = cache.cleanup()
-    assert res["removed_files"] >= 1
-    assert not (tmp_path / "cache" / ".tmp-stale").exists()
+    assert res == {"removed_files": 1, "freed_bytes": 3}
+    assert not stale.exists()
+    assert retained.read_bytes() == b"irreplaceable"
 
 
 def test_real_data_fetch_uses_cloud_storage_offline(tmp_path):

@@ -21,6 +21,7 @@ import json
 import os
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -105,7 +106,7 @@ def _is_forbidden_cloud_path(path: Path) -> bool:
 
 def _safe_relative(rel: str | Path) -> Path:
     path = Path(rel)
-    if path.is_absolute() or ".." in path.parts or not path.parts:
+    if path.anchor or ".." in path.parts or not path.parts or (os.name == "nt" and any(":" in p for p in path.parts)):
         raise StorageError("STORAGE_POLICY_VIOLATION", "invalid relative storage path")
     if _is_forbidden_cloud_path(path):
         raise StorageError("STORAGE_POLICY_VIOLATION", "keys, secrets and databases cannot be stored in cloud")
@@ -631,67 +632,107 @@ class LocalCacheManager:
     def __init__(self, directory: Path | str, *, max_bytes: int = DEFAULT_CACHE_MAX_BYTES,
                  max_age_seconds: int = DEFAULT_CACHE_TTL_SECONDS) -> None:
         self.directory = Path(directory)
+        self._entries = self.directory / "entries-v1"
         self.max_bytes = max_bytes
         self.max_age_seconds = max_age_seconds
 
+    @staticmethod
+    def _ordinary(path: Path) -> os.stat_result:
+        info = path.lstat()
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise OSError("cache path is a link or reparse point")
+        return info
+
+    def _path(self, root: Path, name: str) -> Path:
+        path = root / _safe_relative(name)
+        try:
+            for part in reversed(path.parents):
+                if part.is_relative_to(self.directory):
+                    try:
+                        self._ordinary(part)
+                    except FileNotFoundError:
+                        continue
+        except OSError:
+            raise StorageError("STORAGE_POLICY_VIOLATION", "cache directory contains a link") from None
+        return path
+
     def get(self, name: str, *, expected_sha256: str | None = None) -> bytes | None:
-        path = self.directory / _safe_relative(name)
-        if not path.is_file():
-            return None
-        try:
-            if time.time() - path.stat().st_mtime > self.max_age_seconds:
-                path.unlink(missing_ok=True)
-                return None
-            data = path.read_bytes()
-        except OSError:
-            return None
-        if expected_sha256 is not None and sha256_bytes(data) != expected_sha256.lower():
-            path.unlink(missing_ok=True)
-            return None
-        try:
-            os.utime(path, None)
-        except OSError:
-            pass
-        return data
+        # Previously cached downloads are reusable by digest; only this version's entries are mutable.
+        roots = (self._entries, self.directory) if expected_sha256 else (self._entries,)
+        for root in roots:
+            path = self._path(root, name)
+            try:
+                info = self._ordinary(path)
+                if (not stat.S_ISREG(info.st_mode) or info.st_size > self.max_bytes
+                        or time.time() - info.st_mtime > self.max_age_seconds):
+                    continue
+                with path.open("rb") as stream:
+                    data = stream.read(self.max_bytes + 1)
+                if len(data) > self.max_bytes or (expected_sha256 and sha256_bytes(data) != expected_sha256.lower()):
+                    continue
+                if root == self._entries:
+                    try:
+                        self._ordinary(path)
+                        os.utime(path, None)
+                    except OSError:
+                        pass
+                return data
+            except OSError:
+                continue
+        return None
 
     def put(self, name: str, data: bytes, *, expected_sha256: str | None = None) -> Path:
-        self.directory.mkdir(parents=True, exist_ok=True)
-        path = self.directory / _safe_relative(name)
+        path = self._path(self._entries, name)
         _atomic_write_bytes(path, data, overwrite=True, expected_sha256=expected_sha256, min_free_bytes=0)
         self.cleanup()
         return path
 
-    def cleanup(self) -> dict[str, int]:
-        """Remove temp leftovers, expired files, and LRU-evict entries above max_bytes."""
-        if not self.directory.is_dir():
-            return {"removed_files": 0, "freed_bytes": 0}
+    def cleanup(self, *, dry_run: bool = False) -> dict[str, int]:
+        """Prune this cache's expired entries and evict least recently used entries over capacity."""
+        self._path(self._entries, ".check")
         now = time.time()
-        removed = 0
-        freed = 0
-        survivors: list[tuple[float, int, Path]] = []
-        for path in self.directory.rglob("*"):
-            if not path.is_file():
-                continue
-            try:
-                stat = path.stat()
-            except OSError:
-                continue
-            if path.name.startswith(".tmp-") or (now - stat.st_mtime > self.max_age_seconds):
-                path.unlink(missing_ok=True)
-                removed += 1
-                freed += stat.st_size
-            else:
-                survivors.append((stat.st_mtime, stat.st_size, path))
+        expired, survivors = [], []
+        for directory, subdirs, files in self._entries.walk(follow_symlinks=False):
+            for name in subdirs[:]:
+                try:
+                    self._ordinary(directory / name)
+                except OSError:
+                    subdirs.remove(name)
+            for name in files:
+                path = directory / name
+                if _is_forbidden_cloud_path(path.relative_to(self._entries)):
+                    continue
+                try:
+                    info = self._ordinary(path)
+                except OSError:
+                    continue
+                if not stat.S_ISREG(info.st_mode):
+                    continue
+                if now - info.st_mtime > self.max_age_seconds:
+                    expired.append((info.st_mtime, info.st_size, path))
+                elif not name.startswith(".tmp-"):
+                    survivors.append((info.st_mtime, info.st_size, path))
         total = sum(size for _, size, _ in survivors)
-        survivors.sort(key=lambda item: item[0])  # oldest first
-        for _, size, path in survivors:
-            if total <= self.max_bytes:
+        removed = freed = 0
+        candidates = (*expired, *sorted(survivors))
+        for index, (mtime, size, path) in enumerate(candidates):
+            if index >= len(expired) and total <= self.max_bytes:
                 break
-            path.unlink(missing_ok=True)
-            total -= size
+            try:
+                self._path(self._entries, path.relative_to(self._entries))
+                current = self._ordinary(path)
+                if current.st_mtime != mtime or current.st_size != size:
+                    continue
+                if not dry_run:
+                    path.unlink()
+            except (OSError, StorageError):
+                continue
+            if index >= len(expired):
+                total -= size
             removed += 1
             freed += size
-        return {"removed_files": removed, "freed_bytes": freed}
+        return ({"would_remove_files": removed, "would_free_bytes": freed} if dry_run
+                else {"removed_files": removed, "freed_bytes": freed})
 
 
 # CLI --------------------------------------------------------------------------
@@ -725,6 +766,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pc = sub.add_parser("prune-cache", help="Clean up bounded local ephemeral cache")
     pc.add_argument("--cache-dir", type=Path, default=None)
+    pc.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args(argv)
     if os.name == "nt":
@@ -739,7 +781,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "prune-cache":
             base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache"
-            result = LocalCacheManager(args.cache_dir or base).cleanup()
+            result = LocalCacheManager(args.cache_dir or base).cleanup(dry_run=args.dry_run)
             print(json.dumps(result, ensure_ascii=False))
             return 0
 

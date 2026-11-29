@@ -17,13 +17,13 @@ Keep the system small, bounded, and correct under failure; find root causes.
 3. A new dependency or an enduring trade-off needs a `D-*` decision.
 4. Data crosses trust boundaries (trusted process, worker, window) only as validated schema (DocumentIR, API JSON).
 5. One stable error code per failure mode; plain message in `messages.py`.
-6. Multi-step state changes: one SQLite transaction or a compensation (tombstone before delete; delete the new scope on failed verification). A crash leaves no partial output.
+6. Use one SQLite transaction or idempotent compensation. Tombstone before delete and revoke new scopes on any failure before publishing the history record. A crash leaves no partial output.
 7. Short transactions with lock timeouts; batch reads (D-06); rollback journal (`journal_mode=delete`), never WAL for the Vault.
 8. Schema change: versioned forward migration tested on a copy of the old schema.
 9. Debugging: reproduce, write the failing test, fix where the fault originates.
 
 ## Requirements
-- Bound every wait, buffer, and loop ([limits](../../../docs/ARCHITECTURE.md#12-resource-limits)); no quadratic scans over cells or segments.
+- Bound every wait, buffer, queue, and loop ([limits](../../../docs/ARCHITECTURE.md#12-resource-limits)). Check admission and idle cleanup separately. Avoid quadratic scans over cells or segments.
 - Start-up recovery is idempotent (verify the Vault, purge expired scopes); jobs finish before shutdown.
 - Delete dead code in the same change. Scope research resource limits to the operation or run. Share evaluation code across research providers and verify stage artifacts on recovery (D-20). Dataset eligibility belongs to QUALITY.md.
 

@@ -37,7 +37,7 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 
 | Method | Summary |
 | --- | --- |
-| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in worker, runs `detection.v7` (rules plus the name and organization models), returns `Session` (`items`, `complete`, `issues`, `notes`). |
+| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in the worker, runs the configured detector, and returns `Session` (`items`, `complete`, `issues`, `notes`). |
 | `preview(session_id, offset=0, limit=2000)` | One page of readable elements with highlighted ranges: `{"elements": [...], "next": offset or None}`. |
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks/removes non-overlapping exact occurrences (≤ 500 chars, category in `categories.CATEGORIES`). |
 | `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`; `summary["changes"]` holds before/after pairs with replaced ranges. Incomplete coverage forces TXT; PDF is always irreversible. |
@@ -148,7 +148,11 @@ Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not 
 | Source tree | `.\.venv\Scripts\python.exe -m pytest -q -ra` | Everything except real workers (those tests skip) |
 | Linux worker | `docker build -f containers/parser.Dockerfile -t privacyguard-parser:test .`, then `$env:PRIVACYGUARD_TEST_IMAGE = docker image inspect privacyguard-parser:test --format '{{.Id}}'` | `tests/test_documents.py`, `tests/test_vault.py` |
 | Windows worker | `powershell -ExecutionPolicy Bypass -File installer\install.ps1 -InstallDir <test>\PrivacyGuard -NoShortcuts -NoLaunch`, then `$env:PRIVACYGUARD_RUNTIME = "<test>\PrivacyGuard\runtime"` | `tests/test_product.py` AppContainer tests |
-| Release gate | Both variables set, full suite | 0 failures, 0 skips |
+| Release gate | Both variables set, full suite with `--require-no-skips` | 0 failures, 0 skips |
+
+[GitHub Actions](../../.github/workflows/verify.yml) runs on pull requests, pushes to `main`, and manual dispatch. Windows runs the source suite and fresh AppContainer checks with `-m 'not docker_worker'`, provenance, package build and development-signature verification, and uninstall. Ubuntu builds the worker and runs `-m docker_worker`. Each job fails on any skip among its selected tests. The workflow publishes no packages and uses no production credentials. Installed window, production signing and backup checks remain in the release procedure.
+
+The Windows job installs [runtime](../../installer/requirements.lock) and [test](../../tests/requirements.lock) locks in its test interpreter and runs `pip check`. Linux uses its own [wheel hashes](../../tests/requirements-linux.lock). To update the Linux lock, download x64 wheels with Python 3.12 for `installer/runtime-requirements.in` and the pinned pytest version, using the Windows lock's versions as constraints with the hash arguments removed. Run `python installer/lock.py <wheel-dir> --linux-tests`. Keep the [parser lock](../../containers/parser-requirements.lock) on the runtime versions and include its Linux platform wheels.
 
 Installed window check (`QR-09`): start `<test>\PrivacyGuard\runtime\python.exe -I -m privacyguard.app --no-window --port 8766 --home <test>\home`, open the printed URL (the token is in the `#` fragment), exercise each affected flow, and read the console for errors. Shortcuts and the «Apps & features» entry are verified only by an install without `-NoShortcuts`.
 
@@ -169,7 +173,7 @@ python -m privacyguard.storage status
 - **Datasets and receipts:** `evaluation/real_data.py` reads and persists pinned datasets under `<storage_root>/datasets/raw/` with SHA-256 verification; `--save-experiment` archives the report under `experiments/`.
 - **Checkpoints:** `python -m privacyguard.storage migrate <file> models/checkpoints --name <family>-<variant>-<digest8>/<file>` copies with SHA-256 verification; record the path and hash in [models.json](../../evaluation/models.json).
 - **Vault and history stay local:** storage refuses keys, secrets and every SQLite database, including encrypted Vault and history files. For a local Vault backup use `VaultAuthority.backup_data(dest)` and `restore_data_offline(snapshot)` on the same volume.
-- **Bounded local cache:** `python -m privacyguard.storage prune-cache` cleans temporary and expired local cache files.
+- **Bounded local cache:** `python -m privacyguard.storage prune-cache --dry-run` reports count and bytes before applying. Omit `--dry-run` to prune. Use `--cache-dir` for a custom local cache. Only managed `entries-v1/` files are candidates. Old-format downloads can be read by verified digest, and files beside the managed directory are preserved. Inspect storage with `status` before cleanup. Remove registered artifacts only after confirming the recorded backup and recovery path.
 
 ### Source backup
 
@@ -191,9 +195,8 @@ Record the identifier, commit, location, and tree-hash verification in [STATE.md
 
 Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.mcp.json) defines commands, endpoints and pinned package versions for both clients. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Nothing here is installed with the product.
 
-- **Claude Code** reads [.mcp.json](../../.mcp.json) and starts the servers listed in `enabledMcpjsonServers` of [.claude/settings.json](../../.claude/settings.json) (Serena, Context7). Approve an on-demand server only for the session that needs it (the approval prompt, or the gitignored `.claude/settings.local.json`), and withdraw it afterwards.
+- **Claude Code** reads [.mcp.json](../../.mcp.json). [Project settings](../../.claude/settings.json) start with an empty approval list. Approve a server for the session that needs it through the approval prompt or the gitignored `.claude/settings.local.json`.
 - **Codex** uses the generated, gitignored `.codex/config.toml`. Run the sync after editing server definitions or project approvals, then reopen the client in the trusted project. The sync preserves unrelated project settings and limits Serena and Playwright tools according to project policy.
-- Claude Code defers tool definitions through tool search; Codex loads them upfront.
 
 ```powershell
 .\.venv\Scripts\python.exe tools\sync_mcp.py
@@ -212,4 +215,4 @@ docker run -d --rm --name pg-structurizr-mcp -p 127.0.0.1:3790:3000 -e PORT=3000
 docker stop pg-structurizr-mcp
 ```
 
-`structurizr/cli:latest` accepts invalid files and is not evidence. Task Master sends prompts to Sentry unless `.taskmaster/config.json` sets `"anonymousTelemetry": false`; keep that file and start the server only from the repository root.
+`structurizr/cli:latest` accepts invalid files and is not evidence.

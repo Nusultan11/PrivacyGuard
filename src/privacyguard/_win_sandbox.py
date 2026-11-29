@@ -299,8 +299,22 @@ def _pipe(kernel32, child_reads: bool):
         raise OSError
     parent = write if child_reads else read
     if not kernel32.SetHandleInformation(parent, _HANDLE_FLAG_INHERIT, 0):
+        kernel32.CloseHandle(read)
+        kernel32.CloseHandle(write)
         raise OSError
     return read, write
+
+
+def _pipe_stream(handles: list, handle, mode: str, flags: int):
+    import msvcrt
+
+    fd = msvcrt.open_osfhandle(handle.value, flags)
+    handles.remove(handle)
+    try:
+        return os.fdopen(fd, mode)
+    except OSError:
+        os.close(fd)
+        raise
 
 
 def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: bytes, *,
@@ -326,8 +340,9 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
         try:
             desktop, desktop_name = _create_worker_desktop(kernel32, advapi32, sid)
             child_in, parent_in = _pipe(kernel32, child_reads=True)
+            handles.extend((child_in, parent_in))
             parent_out, child_out = _pipe(kernel32, child_reads=False)
-            handles += [child_in, parent_in, parent_out, child_out]
+            handles.extend((parent_out, child_out))
             nul_attributes = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), None, True)
             kernel32.CreateFileW.restype = wintypes.HANDLE
             kernel32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
@@ -342,9 +357,10 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             inherit = (wintypes.HANDLE * 3)(child_in, child_out, child_err)
             size = ctypes.c_size_t()
             kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(size))
-            attribute_list = ctypes.create_string_buffer(size.value)
-            if not kernel32.InitializeProcThreadAttributeList(attribute_list, 2, 0, ctypes.byref(size)):
+            buffer = ctypes.create_string_buffer(size.value)
+            if not kernel32.InitializeProcThreadAttributeList(buffer, 2, 0, ctypes.byref(size)):
                 raise OSError
+            attribute_list = buffer
             for attribute, value, length in (
                 (_ATTR_SECURITY_CAPABILITIES, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
                 (_ATTR_HANDLE_LIST, inherit, ctypes.sizeof(inherit)),
@@ -410,16 +426,18 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             advapi32.FreeSid(sid)
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
         advapi32.FreeSid(sid)
-    import msvcrt
-
-    writer = os.fdopen(msvcrt.open_osfhandle(parent_in.value, 0), "wb")
-    reader = os.fdopen(msvcrt.open_osfhandle(parent_out.value, os.O_RDONLY), "rb")
-    handles.clear()
+    streams = []
     try:
+        try:
+            streams.append(_pipe_stream(handles, parent_in, "wb", 0))
+            streams.append(_pipe_stream(handles, parent_out, "rb", os.O_RDONLY))
+        except OSError:
+            raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
+        writer, reader = streams
         return _exchange(kernel32, process, reader, writer, header, blob, output_limit, ready)
     finally:
         kernel32.TerminateProcess(process, 1)
-        for stream in (writer, reader):
+        for stream in streams:
             try:
                 stream.close()
             except OSError:

@@ -13,7 +13,7 @@ Guide for administrators installing, updating, diagnosing, or removing PrivacyGu
 4. Copies `src\privacyguard` (including the SHA-256 pinned models in `models\`) into `runtime\Lib\site-packages`. Nothing is downloaded at run time.
 5. Creates AppContainer profile `PrivacyGuard.DocumentWorker` and grants read+execute (`(OI)(CI)RX`) only on the program folder.
 6. Runs `python -m privacyguard.doctor` (including the model digest check); aborts without replacing an existing installation on failure.
-7. Replaces the program folder, creates Desktop/Start Menu shortcuts, and registers `HKCU` Uninstall.
+7. Renames the current installation aside and moves the verified stage into place. If the second move fails, it attempts to move the previous folder back. If the destination is occupied, the previous installation stays in the sibling `.old-<id>` folder. The installer refuses a nonempty destination without a PrivacyGuard runtime marker. After a successful replacement, it creates Desktop/Start Menu shortcuts and registers `HKCU` Uninstall.
 
 Measured installed size and install times: [STATE](../STATE.md).
 

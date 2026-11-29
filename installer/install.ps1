@@ -27,7 +27,7 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.6.0'
+$Version = '1.6.1'
 $Source = Split-Path -Parent $PSScriptRoot
 $PythonFile = 'python-3.12.10-embed-amd64.zip'
 $PythonUrl = "https://www.python.org/ftp/python/3.12.10/$PythonFile"
@@ -83,6 +83,20 @@ $drive = (Get-Item $env:LOCALAPPDATA).PSDrive
 if ($drive.Free -lt 800MB) {
     Stop-Install 'На диске меньше 800 МБ свободного места.' 'Освободите место на диске и запустите установку ещё раз.'
 }
+$InstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+$parent = Split-Path -Parent $InstallDir
+if (-not $parent -or $InstallDir -eq [IO.Path]::GetPathRoot($InstallDir).TrimEnd('\')) {
+    Stop-Install 'Выбрана папка диска.' 'Выберите отдельную папку для PrivacyGuard.'
+}
+if (Test-Path -LiteralPath $InstallDir) {
+    $existing = Get-Item -LiteralPath $InstallDir -Force
+    $markerPath = Join-Path $InstallDir 'runtime\privacyguard-runtime.json'
+    if (-not $existing.PSIsContainer -or ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        ((Get-ChildItem -LiteralPath $InstallDir -Force | Select-Object -First 1) -and
+            -not (Test-Path -LiteralPath $markerPath -PathType Leaf))) {
+        Stop-Install 'Папка уже занята.' 'Выберите пустую папку или папку установленного PrivacyGuard.'
+    }
+}
 $running = Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($InstallDir, [StringComparison]::OrdinalIgnoreCase) }
 if ($running) {
@@ -91,9 +105,10 @@ if ($running) {
 
 $work = Join-Path $env:TEMP ("PrivacyGuardSetup-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
-$stage = "$InstallDir.new"
+$attempt = [guid]::NewGuid().ToString('N')
+$stage = "$InstallDir.new-$attempt"
+$previous = "$InstallDir.old-$attempt"
 try {
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
     $runtime = Join-Path $stage 'runtime'
     $packages = Join-Path $runtime 'Lib\site-packages'
     New-Item -ItemType Directory -Path $packages -Force | Out-Null
@@ -147,11 +162,17 @@ try {
     }
 
     # 7. Replace the previous version ------------------------------------------------
-    if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }
-    Move-Item $stage $InstallDir
+    if (Test-Path -LiteralPath $InstallDir) { [IO.Directory]::Move($InstallDir, $previous) }
+    try {
+        [IO.Directory]::Move($stage, $InstallDir)
+    } catch {
+        if (Test-Path -LiteralPath $previous) { [IO.Directory]::Move($previous, $InstallDir) }
+        throw
+    }
+    if (Test-Path -LiteralPath $previous) { Remove-Item -LiteralPath $previous -Recurse -Force }
 } finally {
-    Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 $runtime = Join-Path $InstallDir 'runtime'

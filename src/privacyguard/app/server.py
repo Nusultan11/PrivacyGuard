@@ -13,21 +13,21 @@ import hmac
 import json
 import mimetypes
 import secrets
+import socket
 import threading
 import time
-import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
-from urllib.parse import unquote
+from urllib.parse import parse_qsl, quote, unquote
 from uuid import uuid4
 
 from .. import __version__
 from ..categories import CATEGORIES
 from ..document_ir import MAX_INPUT
 from ..messages import describe_issue, explain
-from ..protection import Output, ProtectionError, Session, Workspace
+from ..protection import Item, Output, ProtectionError, Session, Workspace
 
 
 _STATIC = {"/": "index.html", "/app.js": "app.js", "/app.css": "app.css", "/favicon.svg": "favicon.svg"}
@@ -37,6 +37,22 @@ _DOWNLOAD_SECONDS = 15 * 60
 # A finished job whose result the window never fetched is dropped after this time.
 _JOB_SECONDS = 15 * 60
 _IDLE_SECONDS = 90
+_MAX_JOBS = 8
+_MAX_DOWNLOADS = 8
+_MAX_CONNECTIONS = 16
+_CONNECTION_SECONDS = 30
+_RESOURCE_ID_LENGTH = 64
+
+
+def _identifier(value: object) -> bool:
+    return type(value) is str and 0 < len(value) <= _RESOURCE_ID_LENGTH and value.isascii() and value.isalnum()
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError
+    return fields
 
 
 def _error(code: str, details: tuple[str, ...] = ()) -> dict:
@@ -73,66 +89,78 @@ class AppState:
         self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="privacyguard-job")
         self.last_ping = time.monotonic()
         self.pinged = False
+        self.accepting = True
 
     def expire(self) -> None:
-        """Drop results and downloads nobody fetched in time: they may hold document content."""
-        now = time.monotonic()
+        """Drop expired content even when the window makes no requests."""
+        if self.workspace is not None:
+            self.workspace.expire_sessions()
         with self.lock:
-            for key in [key for key, item in self.downloads.items() if now - item.created > _DOWNLOAD_SECONDS]:
-                del self.downloads[key]
-            for key in [key for key, job in self.jobs.items()
-                        if job.state != "running" and now - job.finished > _JOB_SECONDS]:
-                del self.jobs[key]
+            self._expire_results()
+
+    def _expire_results(self) -> None:
+        now = time.monotonic()
+        for key in [key for key, item in self.downloads.items() if now - item.created >= _DOWNLOAD_SECONDS]:
+            del self.downloads[key]
+        for key in [key for key, job in self.jobs.items()
+                    if job.state != "running" and now - job.finished >= _JOB_SECONDS]:
+            del self.jobs[key]
 
     def download(self, download_id: str) -> Output | None:
-        self.expire()
         with self.lock:
+            self._expire_results()
             item = self.downloads.get(download_id)
         return None if item is None else item.output
 
     def submit(self, work) -> str:
         job_id = uuid4().hex
         job = _Job()
-        self.expire()
-        with self.lock:
-            self.jobs[job_id] = job
 
         def progress(stage: str, value: float) -> None:
-            job.stage, job.progress = stage, max(job.progress, min(1.0, value))
+            with self.lock:
+                job.stage, job.progress = stage, max(job.progress, min(1.0, value))
 
         def run() -> None:
+            result = error_body = None
             try:
-                job.result = work(progress)
-                job.finished, job.state = time.monotonic(), "done"
+                result = work(progress)
             except ProtectionError as error:
-                job.error = _error(error.code, error.details)
-                job.finished, job.state = time.monotonic(), "failed"
+                error_body = _error(error.code, error.details)
             except Exception:
-                # Never echo exception text: it may quote document content.
-                job.error = _error("INTERNAL")
-                job.finished, job.state = time.monotonic(), "failed"
-                if __debug__ and _DEBUG:
-                    traceback.print_exc()
+                error_body = _error("INTERNAL")
+            with self.lock:
+                job.result, job.error, job.finished = result, error_body, time.monotonic()
+                job.state = "failed" if error_body is not None else "done"
 
-        self.executor.submit(run)
+        with self.lock:
+            self._expire_results()
+            if not self.accepting or len(self.jobs) >= _MAX_JOBS:
+                raise ProtectionError("APP_BUSY")
+            self.jobs[job_id] = job
+            try:
+                self.executor.submit(run)
+            except RuntimeError:
+                del self.jobs[job_id]
+                raise ProtectionError("APP_BUSY") from None
         return job_id
 
     def keep(self, output: Output) -> dict:
         download_id = uuid4().hex
-        self.expire()
         with self.lock:
+            self._expire_results()
+            if len(self.downloads) >= _MAX_DOWNLOADS:
+                del self.downloads[next(iter(self.downloads))]
             self.downloads[download_id] = _Download(output, time.monotonic())
         return {"download": download_id, "name": output.name, "size": len(output.content),
                 "summary": output.summary, "record": output.record_id}
 
 
-_DEBUG = False
+_CATEGORY_ORDER = {category: index for index, category in enumerate(CATEGORIES)}
 
 
-def _session_view(session: Session) -> dict:
-    items = sorted(session.items.values(), key=lambda item: (list(CATEGORIES).index(item.entity_type)
-                                                             if item.entity_type in CATEGORIES else 99,
-                                                             item.occurrences[0] if item.occurrences else ()))
+def _session_view(session: Session, items: tuple[Item, ...]) -> dict:
+    items = sorted(items, key=lambda item: (_CATEGORY_ORDER.get(item.entity_type, 99),
+                                            item.occurrences[0] if item.occurrences else ()))
     return {
         "session": session.session_id, "name": session.name, "format": session.format.value,
         "complete": session.complete, "issues": [describe_issue(code) for code in session.issues],
@@ -177,41 +205,60 @@ class _Handler(BaseHTTPRequestHandler):
     def _fail(self, status: int, code: str) -> None:
         self._json(status, {"error": _error(code)})
 
+    def send_error(self, code, message=None, explain=None) -> None:
+        self.close_connection = True
+        self._fail(code, "INPUT_INVALID")
+
     def _host_ok(self) -> bool:
         allowed = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
-        if self.headers.get("Host") not in allowed:
+        hosts = self.headers.get_all("Host", [])
+        if self.headers.defects or len(hosts) != 1 or hosts[0] not in allowed:
             return False
-        origin = self.headers.get("Origin")
-        return origin is None or origin in {f"http://{host}" for host in allowed}
+        origins = self.headers.get_all("Origin", [])
+        return origins in ([], [f"http://{hosts[0]}"])
 
     def _authorized(self) -> bool:
-        token = self.headers.get("X-PrivacyGuard-Token", "")
-        return hmac.compare_digest(token.encode(), self.state.token.encode())
+        tokens = self.headers.get_all("X-PrivacyGuard-Token", [])
+        return len(tokens) == 1 and hmac.compare_digest(tokens[0].encode(), self.state.token.encode())
 
-    def _body(self, limit: int) -> bytes | None:
+    def _body_length(self) -> int:
+        if "Transfer-Encoding" in self.headers:
+            raise ProtectionError("INPUT_INVALID")
+        lengths = self.headers.get_all("Content-Length", [])
+        if not lengths:
+            return 0
+        if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdecimal() or len(lengths[0]) > 9:
+            raise ProtectionError("INPUT_INVALID")
+        return int(lengths[0])
+
+    def _body(self, limit: int) -> bytes:
+        if self.body_length > limit:
+            raise ProtectionError("RESOURCE_LIMIT")
+        raw = self.rfile.read(self.body_length)
+        if len(raw) != self.body_length:
+            raise ProtectionError("INPUT_INVALID")
+        return raw
+
+    def _json_body(self, *fields: str, code: str = "INPUT_INVALID", limit: int = MAX_INPUT * 2) -> dict:
         try:
-            length = int(self.headers.get("Content-Length", ""))
+            value = json.loads(self._body(limit).decode("utf-8"), object_pairs_hook=_unique_fields)
+        except (ValueError, RecursionError):
+            raise ProtectionError(code) from None
+        if type(value) is not dict or value.keys() - fields:
+            raise ProtectionError(code)
+        return value
+
+    def _preview_offset(self, query: str) -> int:
+        try:
+            pairs = parse_qsl(query, keep_blank_values=True, strict_parsing=True, max_num_fields=1)
         except ValueError:
-            return None
-        if not 0 <= length <= limit:
-            return None
-        return self.rfile.read(length)
-
-    def _query(self) -> dict[str, str]:
-        from urllib.parse import parse_qsl
-
-        try:
-            return dict(parse_qsl(self.path.partition("?")[2], max_num_fields=8))
-        except ValueError:
-            return {"offset": "invalid"}
-
-    def _json_body(self) -> dict | None:
-        raw = self._body(MAX_INPUT * 2)
-        try:
-            value = json.loads(raw) if raw else None
-        except (ValueError, UnicodeError):
-            return None
-        return value if type(value) is dict else None
+            raise ProtectionError("REVIEW_INVALID") from None
+        if not pairs:
+            return 0
+        key, value = pairs[0]
+        if key != "offset" or not value.isascii() or not value.isdecimal() or len(value) > 7:
+            raise ProtectionError("REVIEW_INVALID")
+        return int(value)
 
     # Routing --------------------------------------------------------------------
 
@@ -232,10 +279,14 @@ class _Handler(BaseHTTPRequestHandler):
         if not self._host_ok() or not self._authorized():
             self._fail(403, "FORBIDDEN")
             return
-        if self.headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
+        if self.headers.get_all("Sec-Fetch-Site", []) not in ([], ["same-origin"]):
             self._fail(403, "FORBIDDEN")
             return
-        self._api(method, self.path.split("?", 1)[0])
+        path = self.path.partition("?")[0]
+        if not path.startswith("/api/"):
+            self._fail(404, "NOT_FOUND")
+            return
+        self._api(method, path)
 
     def do_POST(self) -> None:  # noqa: N802
         self._mutation("POST")
@@ -253,67 +304,76 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _api(self, method: str, path: str) -> None:
         state = self.state
-        parts = path.strip("/").split("/")[1:]
-        state.last_ping = time.monotonic()
-        state.pinged = True
-        route = (method, *parts[:1])
+        route = (method, *path.removeprefix("/api/").split("/"))
+        query = self.path.partition("?")[2]
         try:
-            if route == ("GET", "status"):
-                self._json(200, self._status())
-            elif route == ("POST", "ping"):
-                self._ping()
-            elif route == ("GET", "categories"):
-                self._json(200, [{"id": item.entity_type, "label": item.label, "description": item.description}
-                                 for item in CATEGORIES.values()])
-            elif state.workspace is None:
-                self._fail(503, state.startup_error or "SANDBOX_UNAVAILABLE")
-            elif route == ("POST", "analyze"):
-                self._analyze()
-            elif route == ("POST", "analyze-text"):
-                body = self._json_body()
-                text = body.get("text") if body else None
-                if type(text) is not str:
-                    self._fail(400, "INPUT_INVALID")
-                    return
-                workspace = state.workspace
-                self._json(202, {"job": state.submit(
-                    lambda progress: _session_view(workspace.analyze_text(text, progress=progress)))})
-            elif route == ("GET", "jobs") and len(parts) == 2:
-                self._job(parts[1])
-            elif route[:2] == ("GET", "sessions") and len(parts) == 3 and parts[2] == "preview":
-                offset = self._query().get("offset", "0")
-                if not offset.isdecimal() or len(offset) > 7:
-                    self._fail(400, "REVIEW_INVALID")
-                    return
-                self._json(200, state.workspace.preview(parts[1], offset=int(offset)))
-            elif route[:2] == ("POST", "sessions") and len(parts) == 3:
-                self._session_action(parts[1], parts[2])
-            elif route == ("POST", "restore"):
-                self._restore()
-            elif route == ("POST", "restore-text"):
-                body = self._json_body() or {}
-                record = body.get("record")
-                if type(record) is not str or not 0 < len(record) <= 64:
-                    self._fail(400, "RESTORE_NOT_FOUND")
-                    return
-                text, count = state.workspace.restore_text(body.get("text"), record)
-                self._json(200, {"text": text, "count": count})
-            elif route == ("GET", "history"):
-                self._json(200, {"records": state.workspace.history()})
-            elif route == ("DELETE", "history") and len(parts) == 2:
-                state.workspace.forget(parts[1])
-                self._json(200, {"ok": True})
-            elif route == ("GET", "downloads") and len(parts) == 2:
-                self._download(parts[1])
-            elif route == ("POST", "selfcheck"):
-                from ..doctor import run_checks
+            self.body_length = self._body_length()
+            if method != "POST":
+                self._require_empty_body()
+            if query and not (route[:2] == ("GET", "sessions") and route[-1] == "preview"):
+                raise ProtectionError("INPUT_INVALID")
+            with state.lock:
+                if not state.accepting:
+                    raise ProtectionError("APP_BUSY")
+                state.last_ping = time.monotonic()
+                state.pinged = True
+            workspace = state.workspace
+            match route:
+                case ("GET", "status"):
+                    self._json(200, self._status())
+                case ("POST", "ping"):
+                    self._ping()
+                case ("GET", "categories"):
+                    self._json(200, [{"id": item.entity_type, "label": item.label,
+                                     "description": item.description} for item in CATEGORIES.values()])
+                case _ if workspace is None:
+                    self._fail(503, state.startup_error or "SANDBOX_UNAVAILABLE")
+                case ("POST", "analyze"):
+                    self._analyze(self._filename(), self._body(MAX_INPUT))
+                case ("POST", "analyze-text"):
+                    text = self._json_body("text").get("text")
+                    if type(text) is not str or not text.strip():
+                        raise ProtectionError("INPUT_INVALID")
+                    self._analyze("Текст.txt", _text_bytes(text))
+                case ("GET", "jobs", job_id) if _identifier(job_id):
+                    self._job(job_id)
+                case ("GET", "sessions", session_id, "preview") if _identifier(session_id):
+                    self._json(200, workspace.preview(session_id, offset=self._preview_offset(query)))
+                case ("POST", "sessions", session_id, action) if _identifier(session_id):
+                    self._session_action(session_id, action)
+                case ("POST", "restore"):
+                    self._restore()
+                case ("POST", "restore-text"):
+                    body = self._json_body("record", "text")
+                    record = body.get("record")
+                    if not _identifier(record):
+                        raise ProtectionError("RESTORE_NOT_FOUND")
+                    _text_bytes(body.get("text"))
+                    text, count = workspace.restore_text(body["text"], record)
+                    self._json(200, {"text": text, "count": count})
+                case ("GET", "history"):
+                    self._json(200, {"records": workspace.history()})
+                case ("DELETE", "history", record_id) if _identifier(record_id):
+                    workspace.forget(record_id)
+                    self._json(200, {"ok": True})
+                case ("GET", "downloads", download_id) if _identifier(download_id):
+                    self._download(download_id)
+                case ("POST", "selfcheck"):
+                    from ..doctor import run_checks
 
-                workspace = state.workspace
-                self._json(202, {"job": state.submit(lambda progress: {"checks": run_checks(workspace)})})
-            else:
-                self._fail(404, "NOT_FOUND")
+                    self._require_empty_body()
+                    self._json(202, {"job": state.submit(lambda progress: {"checks": run_checks(workspace)})})
+                case _:
+                    self._fail(404, "NOT_FOUND")
         except ProtectionError as error:
-            self._json(400, {"error": _error(error.code, error.details)})
+            status = {"APP_BUSY": 503, "RESOURCE_LIMIT": 413}.get(error.code, 400)
+            self._json(status, {"error": _error(error.code, error.details)})
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True
+
+    def _require_empty_body(self) -> None:
+        if self.body_length:
+            raise ProtectionError("INPUT_INVALID")
 
     def _ping(self) -> None:
         """Keep-alive. With `session`, the window reports that the person is still reviewing it.
@@ -322,12 +382,12 @@ class _Handler(BaseHTTPRequestHandler):
         30-minute idle limit without a single request. The window sends the session only
         after real keyboard or mouse activity; an unattended window still expires.
         """
-        body = self._json_body() or {}
+        body = self._json_body("session", limit=1024) if self.body_length else {}
         session_id = body.get("session")
         if session_id is None or self.state.workspace is None:
             self._json(200, {"ok": True})
             return
-        if type(session_id) is not str or not 0 < len(session_id) <= 64:
+        if not _identifier(session_id):
             self._fail(400, "INPUT_INVALID")
             return
         try:
@@ -343,69 +403,94 @@ class _Handler(BaseHTTPRequestHandler):
                 "error": None if self.state.workspace is not None else _error(
                     self.state.startup_error or "SANDBOX_UNAVAILABLE")}
 
-    def _analyze(self) -> None:
-        name = unquote(self.headers.get("X-File-Name", ""))[:255]
-        blob = self._body(MAX_INPUT)
-        if blob is None:
-            self._fail(413, "RESOURCE_LIMIT")
-            return
+    def _filename(self) -> str:
+        names = self.headers.get_all("X-File-Name", [])
+        if len(names) != 1 or len(names[0]) > 4096:
+            raise ProtectionError("INPUT_INVALID")
+        try:
+            name = unquote(names[0], errors="strict")
+        except UnicodeError:
+            raise ProtectionError("INPUT_INVALID") from None
+        if not 0 < len(name) <= 255 or any(ord(char) < 32 for char in name):
+            raise ProtectionError("INPUT_INVALID")
+        return name
+
+    def _analyze(self, name: str, blob: bytes) -> None:
+        if not blob:
+            raise ProtectionError("INPUT_INVALID")
         workspace = self.state.workspace
-        self._json(202, {"job": self.state.submit(
-            lambda progress: _session_view(workspace.analyze(name, blob, progress=progress)))})
+
+        def work(progress):
+            session = workspace.analyze(name, blob, progress=progress)
+            return _session_view(session, workspace.review_items(session))
+
+        self._json(202, {"job": self.state.submit(work)})
 
     def _session_action(self, session_id: str, action: str) -> None:
         state, workspace = self.state, self.state.workspace
-        body = self._json_body() or {}
         if action == "protect":
+            body = self._json_body("kept", "reversible", "text_only", code="REVIEW_INVALID", limit=MAX_INPUT)
             kept = body.get("kept", [])
-            if type(kept) is not list or any(type(item) is not str for item in kept):
-                self._fail(400, "REVIEW_INVALID")
-                return
-            reversible, text_only = body.get("reversible") is True, body.get("text_only") is True
+            reversible, text_only = body.get("reversible", False), body.get("text_only", False)
+            if (type(kept) is not list or any(not _identifier(item) for item in kept)
+                    or type(reversible) is not bool or type(text_only) is not bool):
+                raise ProtectionError("REVIEW_INVALID")
             workspace.session(session_id)
             self._json(202, {"job": state.submit(lambda progress: state.keep(workspace.protect(
                 session_id, kept=frozenset(kept), reversible=reversible, text_only=text_only,
                 progress=progress)))})
         elif action == "manual":
+            body = self._json_body("text", "category", code="REVIEW_INVALID", limit=8192)
             text, category = body.get("text"), body.get("category")
+            if type(category) is not str or len(category) > 64:
+                raise ProtectionError("REVIEW_INVALID")
             item = workspace.add_manual(session_id, text, category)
-            self._json(200, {"session": _session_view(workspace.session(session_id)), "added": item.item_id})
+            session = workspace.session(session_id)
+            self._json(200, {"session": _session_view(session, workspace.review_items(session)), "added": item.item_id})
         elif action == "unmark":
-            workspace.remove_manual(session_id, str(body.get("item", "")))
-            self._json(200, {"session": _session_view(workspace.session(session_id))})
+            body = self._json_body("item", code="REVIEW_INVALID", limit=1024)
+            if not _identifier(body.get("item")):
+                raise ProtectionError("REVIEW_INVALID")
+            workspace.remove_manual(session_id, body["item"])
+            session = workspace.session(session_id)
+            self._json(200, {"session": _session_view(session, workspace.review_items(session))})
         elif action == "close":
+            self._require_empty_body()
             workspace.close(session_id)
             self._json(200, {"ok": True})
         else:
             self._fail(404, "NOT_FOUND")
 
     def _restore(self) -> None:
-        name = unquote(self.headers.get("X-File-Name", ""))[:255]
-        record = self.headers.get("X-Record") or None
-        if record is not None and len(record) > 64:
-            self._fail(400, "RESTORE_NOT_FOUND")
-            return
+        name = self._filename()
+        records = self.headers.get_all("X-Record", [])
+        if records and (len(records) != 1 or not _identifier(records[0])):
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        record = records[0] if records else None
         blob = self._body(MAX_INPUT)
-        if blob is None:
-            self._fail(413, "RESOURCE_LIMIT")
-            return
+        if not blob:
+            raise ProtectionError("INPUT_INVALID")
         state, workspace = self.state, self.state.workspace
         self._json(202, {"job": state.submit(lambda progress: state.keep(
             workspace.restore(name, blob, record_id=record, progress=progress)))})
 
     def _job(self, job_id: str) -> None:
-        job = self.state.jobs.get(job_id)
-        if job is None:
+        state = self.state
+        body = None
+        with state.lock:
+            state._expire_results()
+            job = state.jobs.get(job_id)
+            if job is not None:
+                body = {"state": job.state, "stage": job.stage, "progress": round(job.progress, 3)}
+                if job.state == "done":
+                    body["result"] = job.result
+                if job.state == "failed":
+                    body["error"] = job.error
+                if job.state != "running":
+                    del state.jobs[job_id]
+        if body is None:
             self._fail(404, "NOT_FOUND")
             return
-        body = {"state": job.state, "stage": job.stage, "progress": round(job.progress, 3)}
-        if job.state == "done":
-            body["result"] = job.result
-        if job.state == "failed":
-            body["error"] = job.error
-        if job.state != "running":
-            with self.state.lock:
-                self.state.jobs.pop(job_id, None)
         self._json(200, body)
 
     def _download(self, download_id: str) -> None:
@@ -413,8 +498,6 @@ class _Handler(BaseHTTPRequestHandler):
         if output is None:
             self._fail(404, "SESSION_EXPIRED")
             return
-        from urllib.parse import quote
-
         disposition = f"attachment; filename=\"protected{_suffix(output.name)}\"; filename*=UTF-8''{quote(output.name)}"
         self._headers(200, output.media_type, len(output.content), {"Content-Disposition": disposition})
         self.wfile.write(output.content)
@@ -425,9 +508,62 @@ def _suffix(name: str) -> str:
     return name[dot:] if dot >= 0 else ""
 
 
+def _text_bytes(value: object) -> bytes:
+    if type(value) is not str:
+        raise ProtectionError("INPUT_INVALID")
+    try:
+        data = value.encode("utf-8")
+    except UnicodeError:
+        raise ProtectionError("INPUT_INVALID") from None
+    if len(data) > MAX_INPUT:
+        raise ProtectionError("RESOURCE_LIMIT")
+    return data
+
+
+class _WindowServer(ThreadingHTTPServer):
+    """Limit concurrent handlers and close connections that exceed their I/O deadline."""
+
+    def __init__(self, port: int) -> None:
+        self._connections: dict[socket.socket, float] = {}
+        self._lock = threading.Lock()
+        super().__init__(("127.0.0.1", port), _Handler)
+
+    def process_request(self, request, client_address) -> None:
+        with self._lock:
+            if len(self._connections) >= _MAX_CONNECTIONS:
+                self.shutdown_request(request)
+                return
+            self._connections[request] = time.monotonic() + _CONNECTION_SECONDS
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            with self._lock:
+                del self._connections[request]
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with self._lock:
+                del self._connections[request]
+
+    def service_actions(self) -> None:
+        now = time.monotonic()
+        with self._lock:
+            for request, deadline in self._connections.items():
+                if now >= deadline:
+                    try:
+                        request.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+
+    def handle_error(self, request, client_address) -> None:
+        """Transport failures must never log request or document data."""
+
+
 def make_server(state: AppState, port: int = 0) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer(("127.0.0.1", port), _Handler)
-    server.daemon_threads = True
+    server = _WindowServer(port)
     handler = type("Handler", (_Handler,), {"state": state, "port": server.server_address[1]})
     server.RequestHandlerClass = handler
     return server
@@ -442,12 +578,15 @@ def serve_until_idle(server: ThreadingHTTPServer, state: AppState, *, idle: floa
         while True:
             time.sleep(2)
             state.expire()
-            quiet = time.monotonic() - state.last_ping
-            if (state.pinged and quiet > idle) or (not state.pinged and time.monotonic() - started > 600):
-                with state.lock:
-                    running = any(job.state == "running" for job in state.jobs.values())
-                if not running:
+            now = time.monotonic()
+            with state.lock:
+                inactive = now - state.last_ping > idle if state.pinged else now - started > 600
+                if inactive and not any(job.state == "running" for job in state.jobs.values()):
+                    state.accepting = False
                     break
     finally:
+        with state.lock:
+            state.accepting = False
         server.shutdown()
-        state.executor.shutdown(wait=False, cancel_futures=True)
+        server.server_close()
+        state.executor.shutdown(wait=True)

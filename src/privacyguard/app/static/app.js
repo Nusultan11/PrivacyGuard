@@ -83,6 +83,7 @@
     saved: (name) => `Файл «${name}» скачан в папку загрузок.`,
     expiredTitle: "Файл больше недоступен",
     expiredAction: "Защитите документ ещё раз.",
+    reviewExpired: { title: "Документ больше не открыт", action: "Выберите документ заново." },
     restoreConfirmTitle: "Показать исходные данные?",
     restoreConfirmFile: "Метки в файле будут заменены исходными значениями. Сохраняйте восстановленный файл только там, где это безопасно.",
     restoreConfirmText: "Метки будут заменены исходными значениями прямо на экране.",
@@ -223,10 +224,22 @@
 
   const state = {
     session: null, kept: new Set(), categories: [], marks: [], markIndex: -1,
-    nextPage: null, collapsed: new Set(), filter: "", result: null,
+    nextPage: null, collapsed: new Set(), filter: "", result: null, reviewActivity: 0,
   };
+  const REVIEW_IDLE_MS = 30 * 60 * 1000;
+  const RESULT_MS = 15 * 60 * 1000;
 
   function show(view) {
+    if (!$("view-review").hidden && view !== "review" && view !== "progress") closeSession();
+    if (state.result && view !== "result") {
+      state.result = null;
+      for (const id of ["compare", "result-list", "result-lead", "save-note"]) $(id).replaceChildren();
+    }
+    if (!$("restore-output").hidden) {
+      $("restore-output").hidden = true;
+      for (const id of ["restore-result", "restore-output-title", "restore-output-note"]) $(id).replaceChildren();
+      $("restore-action").onclick = null;
+    }
     for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== `view-${view}`;
     const tab = { progress: null, review: "start", result: "start" }[view] ?? view;
     for (const button of document.querySelectorAll(".tab")) {
@@ -322,6 +335,7 @@
 
   async function openReview(view) {
     state.session = view;
+    state.reviewActivity = Date.now();
     state.kept = new Set();
     state.filter = "";
     state.collapsed = new Set();
@@ -351,9 +365,9 @@
     $("sheet").replaceChildren(el("p", { class: "empty", text: T.loading }));
     try {
       const page = await api("GET", `/api/sessions/${view.session}/preview`);
-      renderSheet(page, false);
+      if (state.session?.session === view.session) renderSheet(page, false);
     } catch (error) {
-      showError(error);
+      if (state.session?.session === view.session) showError(error);
     }
   }
 
@@ -517,13 +531,14 @@
 
   async function loadMore(event) {
     const button = event.currentTarget;
+    const session = state.session.session;
     button.setAttribute("aria-busy", "true");
     try {
-      const page = await api("GET", `/api/sessions/${state.session.session}/preview?offset=${state.nextPage}`);
-      renderSheet(page, true);
+      const page = await api("GET", `/api/sessions/${session}/preview?offset=${state.nextPage}`);
+      if (state.session?.session === session) renderSheet(page, true);
     } catch (error) {
       button.removeAttribute("aria-busy");
-      showError(error);
+      if (state.session?.session === session) showError(error);
     }
   }
 
@@ -584,35 +599,42 @@
   }
 
   async function reloadAfterChange(data) {
+    const session = data.session.session;
+    if (state.session?.session !== session) return;
     state.session = data.session;
     for (const id of [...state.kept]) if (!itemById(id)) state.kept.delete(id);
     $("filter-wrap").hidden = state.session.items.length < 10;
     renderGroups();
     const sheet = $("sheet");
     const scroll = sheet.scrollTop;
-    const page = await api("GET", `/api/sessions/${state.session.session}/preview`);
+    const page = await api("GET", `/api/sessions/${session}/preview`);
+    if (state.session?.session !== session) return;
     renderSheet(page, false);
     sheet.scrollTop = scroll;
   }
 
   async function markManual(text, category) {
+    const session = state.session.session;
     try {
-      const data = await api("POST", `/api/sessions/${state.session.session}/manual`, { text, category });
+      const data = await api("POST", `/api/sessions/${session}/manual`, { text, category });
+      if (state.session?.session !== session) return false;
       hideError();
       await reloadAfterChange(data);
       return true;
     } catch (error) {
-      showError(error);
+      if (state.session?.session === session) showError(error);
       return false;
     }
   }
   async function unmark(id) {
+    const session = state.session.session;
     try {
-      const data = await api("POST", `/api/sessions/${state.session.session}/unmark`, { item: id });
+      const data = await api("POST", `/api/sessions/${session}/unmark`, { item: id });
+      if (state.session?.session !== session) return;
       state.kept.delete(id);
       await reloadAfterChange(data);
     } catch (error) {
-      showError(error);
+      if (state.session?.session === session) showError(error);
     }
   }
 
@@ -668,7 +690,7 @@
     if (kept && !(await confirmDialog(T.confirmKeptTitle, T.confirmKept(kept), T.confirmKeptOk))) return;
     if (view.complete && mode === "final" && view.reversible_available
         && !(await confirmDialog(T.confirmFinalTitle, T.confirmFinal, T.confirmFinalOk, true))) return;
-    await runProtect(view, mode === "reversible", !view.complete);
+    if (state.session === view) await runProtect(view, mode === "reversible", !view.complete);
   }
 
   async function runProtect(view, reversible, textOnly) {
@@ -715,9 +737,10 @@
   }
 
   function openResult(result) {
-    state.result = result;
     const summary = result.summary;
     const pdf = state.session && state.session.format === "pdf";
+    closeSession();
+    state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS };
     $("result-title").textContent = summary.text_only ? T.resultText : T.resultDone;
     $("result-lead").textContent = result.name;
     const facts = [];
@@ -910,7 +933,19 @@
 
   function closeSession() {
     if (state.session) {
-      fetch(`/api/sessions/${state.session.session}/close`, { method: "POST", keepalive: true, headers: { "X-PrivacyGuard-Token": token } }).catch(() => {});
+      const session = state.session.session;
+      state.session = null;
+      state.marks = [];
+      state.markIndex = -1;
+      state.nextPage = null;
+      state.kept.clear();
+      state.filter = "";
+      for (const id of ["sheet", "groups", "review-title", "review-warning"]) $(id).replaceChildren();
+      for (const id of ["filter", "manual-text"]) $(id).value = "";
+      delete $("pick").dataset.text;
+      delete $("sheet").dataset.lastWhere;
+      window.getSelection()?.removeAllRanges();
+      fetch(`/api/sessions/${session}/close`, { method: "POST", keepalive: true, headers: { "X-PrivacyGuard-Token": token } }).catch(() => {});
     }
   }
 
@@ -928,7 +963,12 @@
       const text = $("text-input").value;
       if (!text.trim()) { $("text-input").focus(); return; }
       try {
-        await openReview(await job(api("POST", "/api/analyze-text", { text }), T.checkingText));
+        const view = await job(api("POST", "/api/analyze-text", { text }), T.checkingText);
+        if ($("text-input").value === text) {
+          $("text-input").value = "";
+          $("text-count").textContent = T.chars(0);
+        }
+        await openReview(view);
       } catch (error) { showError(error, "start"); }
     });
     $("manual-form").addEventListener("submit", async (event) => {
@@ -938,8 +978,8 @@
       if (await markManual(text, $("manual-category").value)) $("manual-text").value = "";
     });
     $("protect").addEventListener("click", protect);
-    $("review-back").addEventListener("click", () => { closeSession(); state.session = null; show("start"); });
-    $("result-again").addEventListener("click", () => { closeSession(); state.session = null; show("start"); });
+    $("review-back").addEventListener("click", () => show("start"));
+    $("result-again").addEventListener("click", () => show("start"));
     $("save").addEventListener("click", (event) => {
       if (state.result) saveDownload(state.result.download, state.result.name, event.currentTarget, $("save-note"));
     });
@@ -950,15 +990,25 @@
     // working on the open document. Without keyboard or mouse activity it expires after 30 minutes.
     let active = false;
     for (const type of ["pointerdown", "keydown", "wheel", "input"]) {
-      document.addEventListener(type, () => { active = true; }, { capture: true, passive: true });
+      document.addEventListener(type, () => {
+        active = true;
+        if (!$("view-review").hidden) state.reviewActivity = Date.now();
+      }, { capture: true, passive: true });
     }
     setInterval(async () => {
+      if (state.session && !$("view-review").hidden && Date.now() - state.reviewActivity >= REVIEW_IDLE_MS) {
+        if ($("confirm").open) $("confirm").close("cancel");
+        showError(T.reviewExpired, "start");
+      }
+      if (state.result && Date.now() >= state.result.expires) {
+        showError({ title: T.expiredTitle, action: T.expiredAction }, "start");
+      }
       const session = state.session && !$("view-review").hidden && active ? state.session.session : null;
       active = false;
       try {
         const answer = await api("POST", "/api/ping", session ? { session } : undefined);
         if (answer.session === "expired" && state.session && state.session.session === session) {
-          state.session = null;
+          if ($("confirm").open) $("confirm").close("cancel");
           showError(answer.error, "start");
         }
       } catch { /* The connection-lost message appears with the next action. */ }

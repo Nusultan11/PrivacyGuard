@@ -456,6 +456,7 @@ def sandbox():
     return ParserSandbox(config)
 
 
+@pytest.mark.docker_worker
 @pytest.mark.parametrize("format", ["pdf", "docx", "xlsx", "pptx", "csv"])
 def test_real_sandbox_all_formats(sandbox, request, format):
     blob = b"column,value\nemail,contact@example.test\n" if format == "csv" else request.getfixturevalue(
@@ -468,6 +469,7 @@ def test_real_sandbox_all_formats(sandbox, request, format):
     assert any("contact@example.test" in element.segment.text for element in ir.elements)
 
 
+@pytest.mark.docker_worker
 def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes, pdf_bytes, monkeypatch):
     from uuid import uuid4
 
@@ -501,6 +503,7 @@ def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes
     assert names and names.isdisjoint(remaining)
 
 
+@pytest.mark.docker_worker
 def test_real_worker_refuses_unverified_runtime_without_reading_input(sandbox):
     from privacyguard._sandbox import _docker
 

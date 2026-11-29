@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-29",
+  "baseline_commit": "9e8a64e8680a5dc40c8f9df46878785c2be8eabe",
+  "candidate_version": "1.6.1",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.3",
+    "worker": "1.6.1 AppContainer",
+    "rounds": 3,
+    "order": "baseline then candidate each round"
+  },
+  "manual_mark": {
+    "method": "Time Workspace._add_manual with perf_counter, excluding import and fixture construction.",
+    "fixture": "One segment of 'ab ' repeated 8000 times plus 'ab'; the first 8000 occurrences are already marked.",
+    "expected_added_range": [
+      24000,
+      24002
+    ],
+    "baseline_cprofile_add_manual_s": 5.825,
+    "baseline_cprofile_any_s": 5.81
+  },
+  "workflow_load": {
+    "command": "python evaluation/load_app.py --rows 250",
+    "fixture": "synthetic CSV, 1,004 cells, one job",
+    "production_model_digests": [
+      "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+      "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+      "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+    ]
+  },
+  "detector_snapshot": {
+    "sha256_both": "0315998448741a2f16b4dc572d459cd3203d8591db7139fb233eb208e6a0d714",
+    "fixture": "Both runs used the baseline snapshot script and its frozen test-string corpus; candidate import pointed to current src."
+  },
+  "observations": {
+    "baseline": {
+      "manual_mark_ms": [
+        1707.974,
+        1690.624,
+        1682.158
+      ],
+      "load": [
+        {
+          "analyze_seconds": 1.02,
+          "preview_page_seconds": 0.0,
+          "protect_seconds": 0.47,
+          "restore_seconds": 0.58,
+          "rss_mb": 406,
+          "items": 750,
+          "process_cpu_seconds": 4.6,
+          "restored_equal": true
+        },
+        {
+          "analyze_seconds": 1.0,
+          "preview_page_seconds": 0.0,
+          "protect_seconds": 0.45,
+          "restore_seconds": 0.53,
+          "rss_mb": 406,
+          "items": 750,
+          "process_cpu_seconds": 4.3,
+          "restored_equal": true
+        },
+        {
+          "analyze_seconds": 1.01,
+          "preview_page_seconds": 0.0,
+          "protect_seconds": 0.45,
+          "restore_seconds": 0.53,
+          "rss_mb": 404,
+          "items": 750,
+          "process_cpu_seconds": 4.4,
+          "restored_equal": true
+        }
+      ],
+      "medians": {
+        "manual_mark_ms": 1690.624,
+        "analyze_seconds": 1.01,
+        "preview_page_seconds": 0.0,
+        "protect_seconds": 0.45,
+        "restore_seconds": 0.53,
+        "rss_mb": 406
+      }
+    },
+    "candidate": {
+      "manual_mark_ms": [
+        3.837,
+        3.841,
+        3.712
+      ],
+      "load": [
+        {
+          "analyze_seconds": 1.23,
+          "preview_page_seconds": 0.01,
+          "protect_seconds": 0.56,
+          "restore_seconds": 0.63,
+          "rss_mb": 404,
+          "items": 750,
+          "process_cpu_seconds": 5.2,
+          "restored_equal": true
+        },
+        {
+          "analyze_seconds": 1.0,
+          "preview_page_seconds": 0.0,
+          "protect_seconds": 0.46,
+          "restore_seconds": 0.53,
+          "rss_mb": 406,
+          "items": 750,
+          "process_cpu_seconds": 4.5,
+          "restored_equal": true
+        },
+        {
+          "analyze_seconds": 1.02,
+          "preview_page_seconds": 0.01,
+          "protect_seconds": 0.45,
+          "restore_seconds": 0.53,
+          "rss_mb": 404,
+          "items": 750,
+          "process_cpu_seconds": 4.5,
+          "restored_equal": true
+        }
+      ],
+      "medians": {
+        "manual_mark_ms": 3.837,
+        "analyze_seconds": 1.02,
+        "preview_page_seconds": 0.01,
+        "protect_seconds": 0.46,
+        "restore_seconds": 0.53,
+        "rss_mb": 404
+      }
+    }
+  },
+  "quality_evidence": false
+}

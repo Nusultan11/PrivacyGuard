@@ -203,7 +203,7 @@ class VaultAuthority:
         return self._change(scope, expected_epoch, permissions, delete=False)
 
     def delete(self, scope: Scope, expected_epoch: int) -> None:
-        """Permanently tombstone a scope. Run purge_expired to reclaim ciphertext."""
+        """Tombstone a scope, allowing a retry of the same deletion."""
         self._change(scope, expected_epoch, Permission.NONE, delete=True)
 
     def _change(self, scope: Scope, epoch: int, permissions: Permission, *, delete: bool) -> int:
@@ -212,6 +212,8 @@ class VaultAuthority:
         with self._store.control_transaction() as tx:
             tag, doc = _scope_tags(tx, scope)
             old = _get_access(tx, tag, doc)
+            if delete and old.deleted and old.epoch == epoch + 1:
+                return old.epoch
             if old.epoch != epoch or old.deleted:
                 raise VaultError("AUTH_SCOPE_INVALID")
             if not delete:

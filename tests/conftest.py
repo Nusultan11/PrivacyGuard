@@ -7,6 +7,17 @@ import pymupdf
 import pytest
 
 
+def pytest_addoption(parser):
+    parser.addoption("--require-no-skips", action="store_true", help="Fail if any selected test is skipped")
+
+
+def pytest_sessionfinish(session, exitstatus):
+    if exitstatus == pytest.ExitCode.OK and session.config.getoption("--require-no-skips"):
+        terminal = session.config.pluginmanager.get_plugin("terminalreporter")
+        if terminal is None or terminal.stats.get("skipped"):
+            session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"

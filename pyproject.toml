@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyguard-ai"
-version = "1.6.0"
+version = "1.6.1"
 description = "Local protection of personal and confidential data in documents, built on Microsoft Presidio"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -39,3 +39,6 @@ privacyguard = ["app/static/*", "models/ner/*", "models/ner/*/*", "models/ner-or
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--strict-config --strict-markers"
+markers = [
+    "docker_worker: requires a real Linux Docker worker image",
+]

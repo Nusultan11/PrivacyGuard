@@ -29,6 +29,5 @@ dist/
 # Local tool configuration (shared MCP policy files stay tracked)
 /.claude/*
 !/.claude/settings.json
-/.taskmaster/*
-!/.taskmaster/config.json
+/.taskmaster/
 /.playwright-mcp/

@@ -50,7 +50,7 @@ MUST NOT:
 - Weaken a security control, or report `FAIL`, `NOT_EVALUATED`, `NOT_VERIFIED`, or a skipped test as a pass.
 - Delete a dataset, checkpoint, Optuna study, receipt, or backup listed in a register or STATE without a verified copy recorded in that register.
 - Rewrite Git history, force-push, or commit outside `main`.
-- Commit secrets, Vault databases, keys, dataset caches, checkpoints, environments, build output, or local tool state (`.claude/` except `settings.json`, `.codex/`, `.taskmaster/` except `config.json`, `.playwright-mcp/`).
+- Commit secrets, Vault databases, keys, dataset caches, checkpoints, environments, build output, or ignored tool state.
 
 ## 4. Task procedure
 
@@ -121,17 +121,17 @@ Skills live only in [.agents/skills/](.agents/skills/) ([Agent Skills](https://a
 
 ## 6. MCP policy
 
-MCP servers are optional development aids, never runtime dependencies; the product never calls them. Native tools come first (files, search, terminal, local Git, `gh`, tests). Edit server definitions in [.mcp.json](.mcp.json) and project approvals in [.claude/settings.json](.claude/settings.json). Generate the gitignored Codex configuration as described in [api.md §8](docs/developer/api.md#8-development-mcp-servers). Server-specific settings: [.serena/project.yml](.serena/project.yml), [.taskmaster/config.json](.taskmaster/config.json).
+Use native tools first. All project MCP servers are on demand and development-only. Keep shared definitions in [.mcp.json](.mcp.json), Claude approvals in [.claude/settings.json](.claude/settings.json), and generate Codex settings via [api.md §8](docs/developer/api.md#8-development-mcp-servers). Serena's read-only project policy is in [.serena/project.yml](.serena/project.yml).
 
-| Server | Default | Use only for | Do not use for |
-| --- | --- | --- | --- |
-| Serena | on, read-only | Symbols, references, implementations, diagnostics, change impact across modules | Reading a known file, text search, edits |
-| Context7 | on | Version-specific library API facts not answerable from local source or installed packages | General programming questions |
-| Playwright | on demand | Browser evidence of the local window: flows, console, accessibility, 375 px layout; loopback origins only | Non-loopback sites; anything a unit test proves |
-| Hugging Face | on demand, anonymous | Finding real datasets, pretrained models, licences, model cards, papers | Downloading data or models (the register and Kaggle do that) |
-| Structurizr | on demand, local container | `validate` and `inspect` of `workspace.dsl` after an architecture change | Any other task |
-| Task Master | on demand, local tools only | Dependency and priority checks when restructuring ROADMAP milestones | Tracking status (ROADMAP and STATE own it; `.taskmaster/tasks/` is disposable) |
-| GitHub | off (Codex config only) | Nothing by default; use the authenticated `gh` CLI for remote state | — |
+| Server | Use only for |
+| --- | --- |
+| Serena | Read-only symbols, references, implementations and diagnostics across modules |
+| Context7 | Version-specific API facts absent from local source or installed packages |
+| Playwright | Loopback window flows, console, accessibility and the 375 px layout |
+| Hugging Face | Anonymous discovery of public datasets, models, licences and papers |
+| Structurizr | Local `validate` and `inspect` of `workspace.dsl` after an architecture change |
+
+Use authenticated `gh` for GitHub. Research downloads use the registers and maintained research entry points.
 
 - Start a server only for a task that needs it; never as an initialization step or to show it works.
 - Ask for the smallest result that settles the decision (target 500–1,000 tokens); reuse earlier answers; never query two servers for the same fact without a stated verification need. Process large logs, datasets, and test output locally.

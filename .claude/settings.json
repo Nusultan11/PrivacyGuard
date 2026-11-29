@@ -1,9 +1,6 @@
 {
   "env": { "MCP_TIMEOUT": "120000" },
-  "enabledMcpjsonServers": [
-    "serena",
-    "context7"
-  ],
+  "enabledMcpjsonServers": [],
   "permissions": {
     "deny": [
       "mcp__playwright__browser_run_code_unsafe"

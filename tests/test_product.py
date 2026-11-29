@@ -4,14 +4,17 @@ Document bytes are synthetic fixtures for functional checks only. Quality is mea
 separately on real datasets (evaluation/real_data.py).
 """
 
+import http.client
 import io
 import json
 import os
+import socket
 import threading
 import time
 import urllib.error
 import urllib.request
 import zipfile
+from contextlib import closing
 from pathlib import Path
 
 import pymupdf
@@ -235,6 +238,18 @@ def test_review_keep_add_and_locked(workspace):
     assert workspace.restore(output.name, output.content).content == TEXT.encode()
 
 
+def test_manual_mark_limit_leaves_review_intact(workspace, monkeypatch):
+    from privacyguard import protection
+
+    monkeypatch.setattr(protection, "MAX_ITEMS", 2)
+    session = workspace.analyze_text("alpha alpha beta")
+    mark = workspace.add_manual(session.session_id, "alpha", "SENSITIVE_OTHER")
+    assert len(mark.occurrences) == 2
+    with pytest.raises(ProtectionError, match="RESOURCE_LIMIT"):
+        workspace.add_manual(session.session_id, "beta", "SENSITIVE_OTHER")
+    assert tuple(item for item in workspace.review_items(session) if item.manual) == (mark,)
+
+
 def test_csv_preserves_quoting_and_encoding(workspace):
     blob = ("name;phone\r\nАйгерим Сапарова;+7 701 555 01 19\r\n\"Жанна; Ли\";a.b@example.kz\r\n").encode("cp1251")
     session = workspace.analyze("table.csv", blob)
@@ -358,7 +373,32 @@ def test_writer_tampering_is_caught(workspace, monkeypatch):
     with pytest.raises(ProtectionError) as error:
         workspace.protect(session.session_id)
     assert error.value.code in ("OUTPUT_UNVERIFIED", "RESPONSE_INVALID")
-    assert workspace.history() == []  # The reserved restore keys are tombstoned.
+    assert workspace.history() == []
+    assert workspace._authority.purge_expired() > 0  # The failed protection tombstoned the reserved scope.
+
+
+def test_unchanged_original_format_requires_independent_verification(workspace, monkeypatch):
+    session = workspace.analyze_text("plain text")
+
+    def reject_verification(*_args):
+        raise IngestionError(Issue.PARSER_FAILED)
+
+    monkeypatch.setattr(ingestion, "parse_isolated", reject_verification)
+    with pytest.raises(ProtectionError, match="PARSER_FAILED"):
+        workspace.protect(session.session_id, reversible=False)
+
+
+def test_history_seal_failure_revokes_unpublished_scope(workspace, monkeypatch):
+    session = workspace.analyze_text(TEXT)
+
+    def unavailable(_payload):
+        raise OSError("synthetic private details")
+
+    monkeypatch.setattr(workspace._history, "_seal", unavailable)
+    with pytest.raises(ProtectionError, match="^VAULT_UNAVAILABLE$"):
+        workspace.protect(session.session_id)
+    assert workspace.history() == []
+    assert workspace._authority.purge_expired() > 0
 
 
 def test_label_collision_uses_suffix(workspace):
@@ -398,6 +438,23 @@ def test_forget_makes_restore_impossible(workspace):
     assert error.value.code == "RESTORE_NOT_FOUND"
     with pytest.raises(ProtectionError):
         workspace.restore_text("[ТЕЛЕФОН-1]", output.record_id)
+
+
+def test_forget_can_retry_after_history_write_fails(workspace, monkeypatch):
+    session = workspace.analyze_text(TEXT)
+    output = workspace.protect(session.session_id)
+
+    def unavailable(_record):
+        raise ProtectionError("VAULT_UNAVAILABLE")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(workspace._history, "remove", unavailable)
+        with pytest.raises(ProtectionError, match="VAULT_UNAVAILABLE"):
+            workspace.forget(output.record_id)
+    with pytest.raises(ProtectionError, match="AUTH_SCOPE_INVALID"):
+        workspace.restore_text(output.content.decode(), output.record_id)
+    workspace.forget(output.record_id)
+    assert workspace.history() == []
 
 
 @pytest.mark.parametrize(("name", "blob", "code"), [
@@ -451,8 +508,12 @@ def server(workspace):
     httpd = make_server(state)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
-    yield f"http://127.0.0.1:{httpd.server_address[1]}", state
-    httpd.shutdown()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_address[1]}", state
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        state.executor.shutdown(wait=True)
 
 
 _DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -489,6 +550,29 @@ def test_window_api_requires_token_host_and_origin(server):
     status, headers, body = call(base, "GET", "/")
     assert status == 200 and b"PrivacyGuard" in body
     assert headers["Cache-Control"] == "no-store" and "default-src 'none'" in headers["Content-Security-Policy"]
+
+
+def test_window_refuses_ambiguous_body_framing(server):
+    base, state = server
+    with closing(http.client.HTTPConnection(base.removeprefix("http://"), timeout=5)) as connection:
+        connection.putrequest("POST", "/api/ping")
+        connection.putheader("X-PrivacyGuard-Token", state.token)
+        connection.putheader("Content-Length", "0")
+        connection.putheader("Content-Length", "1")
+        connection.endheaders()
+        response = connection.getresponse()
+        assert response.status == 400 and json.loads(response.read())["error"]["code"] == "INPUT_INVALID"
+
+
+def test_window_partial_request_releases_connection_at_deadline(server, monkeypatch):
+    from privacyguard.app import server as window
+
+    base, state = server
+    monkeypatch.setattr(window, "_CONNECTION_SECONDS", 0.2)
+    with socket.create_connection(("127.0.0.1", int(base.rsplit(":", 1)[1])), timeout=5) as client:
+        client.sendall(b"GET /api/status HTTP/1.1\r\nHost: ")
+        assert client.recv(1) == b""
+    assert call(base, "GET", "/api/status", token=state.token)[0] == 200
 
 
 def test_window_api_full_flow(server):
@@ -544,6 +628,66 @@ def test_window_downloads_and_results_expire(server):
     state.jobs[job].finished -= 16 * 60
     state.expire()
     assert job not in state.jobs
+
+
+def test_window_rejects_malformed_protection_without_starting_work(server):
+    base, state = server
+    session = state.workspace.analyze_text(TEXT).session_id
+    path = f"/api/sessions/{session}/protect"
+    for payload in (b"{", b'{"reversible":true,"reversible":false}', b'{"reversible":1}',
+                    b'{"text_only":"false"}', b'{"kept":[null]}', b'{"unknown":true}',
+                    b'{"kept":' + b"[" * 1500 + b"]" * 1500 + b"}"):
+        status, _, body = call(base, "POST", path, payload, state.token)
+        assert status == 400
+        assert json.loads(body)["error"]["code"] == "REVIEW_INVALID"
+        assert not state.jobs
+
+
+def test_window_expires_sessions_without_review_requests(server):
+    _, state = server
+    session = state.workspace.analyze_text(TEXT)
+    session.touched -= 31 * 60
+    state.expire()
+    assert session.session_id not in state.workspace._sessions
+
+
+def test_window_bounds_running_and_unfetched_jobs(server, monkeypatch):
+    from privacyguard.app import server as window
+
+    base, state = server
+    monkeypatch.setattr(window, "_MAX_JOBS", 2)
+    release = threading.Event()
+    first = state.submit(lambda _progress: release.wait(10))
+    second = state.submit(lambda _progress: release.wait(10))
+    try:
+        status, _, body = call(base, "POST", "/api/selfcheck", b"", state.token)
+        assert status == 503 and json.loads(body)["error"]["code"] == "APP_BUSY"
+        assert set(state.jobs) == {first, second}
+    finally:
+        release.set()
+    assert wait(base, state.token, first)["state"] == "done"
+    assert wait(base, state.token, second)["state"] == "done"
+
+
+def test_window_retains_only_the_most_recent_downloads(server, monkeypatch):
+    from privacyguard.app import server as window
+    from privacyguard.protection import Output
+
+    _, state = server
+    monkeypatch.setattr(window, "_MAX_DOWNLOADS", 2)
+    output = Output("out.txt", "text/plain", b"public fixture", {})
+    oldest, second, third = [state.keep(output)["download"] for _ in range(3)]
+    assert state.download(oldest) is None
+    assert state.download(second) is state.download(third) is output
+
+
+def test_session_quota_releases_a_slot_on_close(workspace, monkeypatch):
+    monkeypatch.setattr(workspace, "_session_limit", 1)
+    first = workspace.analyze_text(TEXT)
+    with pytest.raises(ProtectionError, match="^APP_BUSY$"):
+        workspace.analyze_text(TEXT)
+    workspace.close(first.session_id)
+    assert workspace.analyze_text(TEXT).session_id != first.session_id
 
 
 def test_window_ping_keeps_an_active_review(server):
@@ -684,6 +828,31 @@ def test_appcontainer_workers_started_at_once_all_succeed(runtime):
     for worker in workers:
         worker.join()
     assert failures == [] and sorted(documents) == sorted(f"Строка {i}.{r}" for i in range(threads) for r in range(rounds))
+
+
+def test_appcontainer_closes_first_pipe_if_second_pipe_fails(runtime, monkeypatch):
+    import ctypes
+    from ctypes import wintypes
+    from privacyguard import _win_sandbox as worker
+
+    original = worker._pipe
+    handles = []
+
+    def fail_second(kernel32, child_reads):
+        if handles:
+            raise OSError
+        handles.extend(original(kernel32, child_reads))
+        return tuple(handles)
+
+    monkeypatch.setattr(worker, "_pipe", fail_second)
+    with pytest.raises(IngestionError, match="SANDBOX_UNAVAILABLE"):
+        worker.run_contained(runtime, [], b"", b"")
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.GetHandleInformation.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    assert len(handles) == 2
+    for handle in handles:
+        assert not api.GetHandleInformation(handle, ctypes.byref(wintypes.DWORD()))
+        assert ctypes.get_last_error() == 6  # ERROR_INVALID_HANDLE
 
 
 def test_developer_example_runs(tmp_path, monkeypatch, capsys):
@@ -851,16 +1020,17 @@ def test_pdf_with_table_graphics_is_redacted_under_boxes_and_rewritten(workspace
     assert workspace.protect(clean.session_id).content != pdf_bytes("Plain text")
 
 
-def test_commercial_review_hints_explain_detected_clauses(workspace):
-    from privacyguard.app.server import _session_view
-
+def test_commercial_review_hints_explain_detected_clauses(server):
+    base, state = server
     text = (
         "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year.\n"
         "Партнёр назначается эксклюзивным дистрибьютором.\n"
         "Оклад составляет 450 000 руб.\n"
     )
-    session = workspace.analyze("contract.txt", text.encode("utf-8"))
-    view = _session_view(session)
+    status, _, body = call(base, "POST", "/api/analyze", text.encode(), state.token,
+                           {"X-File-Name": "contract.txt"})
+    assert status == 202
+    view = wait(base, state.token, json.loads(body)["job"])["result"]
     hints = {item["category"]: item["hint"] for item in view["items"] if item["hint"]}
     assert hints.get("COMMERCIAL_TERMS") in {"лимит ответственности", "эксклюзивность"}
     assert hints.get("COMMERCIAL_AMOUNT") == "цена или сумма"

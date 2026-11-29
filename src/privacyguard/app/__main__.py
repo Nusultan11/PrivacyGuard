@@ -21,7 +21,7 @@ def main() -> int:
     try:
         home = args.home or default_home()
         sandbox, label = find_sandbox()
-        workspace = Workspace(home, sandbox)
+        workspace = Workspace(home, sandbox, session_limit=8)
     except LookupError:
         error = "SANDBOX_UNAVAILABLE"
     except ProtectionError as failure:

@@ -445,6 +445,7 @@ def test_document_formats_preserve_coordinates_and_semantics(store, request, for
                    for item in restored.elements)
 
 
+@pytest.mark.docker_worker
 @pytest.mark.parametrize("format", list(DocumentFormat))
 def test_real_worker_to_vault(store, request, format):
     image_id = os.environ.get("PRIVACYGUARD_TEST_IMAGE")

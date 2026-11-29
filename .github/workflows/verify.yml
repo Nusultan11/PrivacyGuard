@@ -1,0 +1,75 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.10'
+      - name: Verify locked dependencies
+        run: |
+          python -m pip install --force-reinstall --require-hashes --only-binary=:all: -r installer/requirements.lock -r tests/requirements.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Install and test the Windows product
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP 'PrivacyGuard'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File installer/install.ps1 -InstallDir $install -NoShortcuts -NoLaunch
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PRIVACYGUARD_RUNTIME = Join-Path $install 'runtime'
+          python -m pytest -q -ra --require-no-skips -m 'not docker_worker'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:PRIVACYGUARD_RUNTIME\python.exe" -I -m privacyguard.doctor
+      - name: Verify model provenance and build the release candidate
+        run: |
+          python evaluation/provenance.py check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $candidate = Join-Path $env:RUNNER_TEMP 'candidate'
+          $private = Join-Path $env:RUNNER_TEMP 'test-release.key'
+          $public = Join-Path $env:RUNNER_TEMP 'test-release.pub'
+          python installer/build_release.py build --out $candidate
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python installer/build_release.py keygen --private $private --public $public
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python installer/build_release.py sign --package $candidate --private-key $private --kind development
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python installer/build_release.py verify --package $candidate --public-key $public --allow-dev
+      - name: Uninstall on the disposable runner
+        run: |
+          $install = Join-Path $env:RUNNER_TEMP 'PrivacyGuard'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$install\uninstall.ps1" -InstallDir $install -KeepData
+          if ($LASTEXITCODE -or (Test-Path -LiteralPath $install)) { exit 1 }
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.10'
+      - name: Verify locked dependencies
+        run: |
+          python -m pip install --force-reinstall --require-hashes --only-binary=:all: -r tests/requirements-linux.lock
+          python -m pip check
+      - name: Build and test the isolated Linux worker
+        run: |
+          docker build -f containers/parser.Dockerfile -t privacyguard-parser:ci .
+          export PRIVACYGUARD_TEST_IMAGE="$(docker image inspect privacyguard-parser:ci --format '{{.Id}}')"
+          python -m pytest -q -ra --require-no-skips -m docker_worker
