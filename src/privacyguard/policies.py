@@ -12,7 +12,7 @@ from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v8"
+POLICY_VERSION = "detection.v10"
 REVIEW_PREFIX = "review."
 
 
@@ -153,7 +153,7 @@ class PolicyEngine:
     def evaluate(
         self, segment: Segment, *, profile: Profile | str = Profile.STRICT,
         context: PolicyContext = PolicyContext(), language: str = "mixed",
-        detection_context: DetectionContext | None = None,
+        detection_context: DetectionContext | None = None, structured: bool = False,
     ) -> PolicyDecision:
         if (
             type(profile) not in (str, Profile) or profile not in Profile
@@ -164,7 +164,8 @@ class PolicyEngine:
         if not context.access_granted:
             return PolicyDecision(Action.BLOCK, ("AUTH_SCOPE_INVALID",), profile, context.channel)
         try:
-            report = self._detector.scan(segment, language=language, context=detection_context)
+            report = self._detector.scan(segment, language=language, context=detection_context,
+                                         structured=structured)
         except DetectionError as error:
             return PolicyDecision(Action.BLOCK, (error.code,), profile, context.channel)
 

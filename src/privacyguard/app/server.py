@@ -139,7 +139,7 @@ def _session_view(session: Session) -> dict:
         "notes": list(session.notes),
         "items": [{"id": item.item_id, "category": item.entity_type, "label": item.label, "value": item.value,
                    "count": len(item.occurrences), "confidence": item.confidence, "locked": item.locked,
-                   "manual": item.manual, "source": item.source} for item in items],
+                   "manual": item.manual, "source": item.source, "hint": item.hint} for item in items],
         "reversible_available": session.complete and session.format.value != "pdf",
     }
 

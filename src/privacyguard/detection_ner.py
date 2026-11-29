@@ -65,6 +65,20 @@ _STRUCTURED_NON_NAME = re.compile(
     r"|[+-]?\d[\d\s.,:/_-]*(?:\s+(?:[A-Z]{2,4}|[a-z]{1,4}|[а-яё]{1,4})\.?)"
     r")\s*$"
 )
+# Words for the context requirement: letter runs, split again where a lower-case letter is followed
+# by an upper-case one, so identifiers such as `Сапарова_Айгерим` or `SaparovaAigerim` count as two.
+_WORD = re.compile(r"[^\W\d_]+")
+
+
+def _context_words(text: str) -> int:
+    """Number of words in a text, counting identifier parts separately (at most 2 are counted)."""
+    count = 0
+    for match in _WORD.finditer(text):
+        word = match.group()
+        count += 1 + sum(1 for a, b in zip(word, word[1:]) if a.islower() and b.isupper())
+        if count >= 2:
+            return count
+    return count
 # ONNX BIO tag order shared with training (evaluation/train_transformer.py).
 LABELS = ("O", "B-PERSON", "I-PERSON", "B-ORGANIZATION", "I-ORGANIZATION", "B-LOCATION", "I-LOCATION")
 MAX_TOKENS = 256  # window length including special tokens (data audit: 99 % of lines fit)
@@ -103,6 +117,24 @@ def _word_char(char: str) -> bool:
     return char.isalnum() or unicodedata.category(char) == "Mn"
 
 
+def _edge(char: str) -> bool:
+    """Blanks and list separators: a comma, semicolon or colon after a name is its own token and
+    never part of the name (quotes, brackets and full stops keep the earlier boundaries)."""
+    return char.isspace() or unicodedata.category(char) == "Cf" or char in ",;:"
+
+
+def one_word_line(text: str, start: int, end: int) -> bool:
+    """Whether the line holding `text[start:end]` has fewer than two words. The model reads each
+    line on its own (`OnnxNerModel.predict`), so such a line gave it no context."""
+    return _context_words(_line(text, start, end)) < 2
+
+
+def _line(text: str, start: int, end: int) -> str:
+    first = text.rfind(chr(10), 0, start) + 1
+    stop = text.find(chr(10), end)
+    return text[first:] if stop < 0 else text[first:stop]
+
+
 def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str, float]]:
     """BIO decoding of one window: (start, end, category, confidence) on the original text.
 
@@ -136,9 +168,9 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
             start -= 1
         while end < len(text) and _word_char(text[end]) and _word_char(text[end - 1]):
             end += 1
-        while start < end and (text[start].isspace() or unicodedata.category(text[start]) == "Cf"):
+        while start < end and _edge(text[start]):
             start += 1
-        while end > start and (text[end - 1].isspace() or unicodedata.category(text[end - 1]) == "Cf"):
+        while end > start and _edge(text[end - 1]):
             end -= 1
         if start < end and any(char.isalpha() for char in text[start:end]):
             result.append((start, end, category, sum(scores) / len(scores)))
@@ -453,18 +485,23 @@ class OnnxNerModel(NerModel):
 
     def prefetch(self, texts) -> None:
         """Start inference for the in-scope texts of the next document part in the background."""
+        pending = tuple(text for text in dict.fromkeys(texts) if self.applies_to(text))
+        if getattr(self._local, "prefetched_key", None) == pending and getattr(self._local, "steps", None):
+            return
         self.release()
-        pending = [text for text in dict.fromkeys(texts) if self.applies_to(text)]
         steps = {}
         for begin in range(0, len(pending), PREFETCH_TEXTS):
-            chunk = pending[begin:begin + PREFETCH_TEXTS]
+            chunk = list(pending[begin:begin + PREFETCH_TEXTS])
             future = self._executor.submit(self.predict, chunk)
             steps.update((text, (future, position)) for position, text in enumerate(chunk))
         self._local.steps = steps
+        self._local.prefetched_key = pending
 
     def release(self) -> None:
         steps = getattr(self._local, "steps", None)
         self._local.steps = {}
+        self._local.prefetched_key = None
+        self._local.last = None
         for future, _ in (steps or {}).values():
             future.cancel()
 
@@ -476,7 +513,12 @@ class OnnxNerModel(NerModel):
                 return self._make(future.result()[position], text)
             except Exception:
                 pass
-        return self._make(self.predict([text])[0], text)
+        last = getattr(self._local, "last", None)
+        if last is not None and last[0] == text:
+            return self._make(last[1], text)
+        mentions = self.predict([text])[0]
+        self._local.last = (text, mentions)
+        return self._make(mentions, text)
 
 
 class RoutedNerModel(NerModel):

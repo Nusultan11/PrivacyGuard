@@ -35,14 +35,14 @@ On the right you see how many fragments will be hidden and the found data groupe
 - «точно» (certain) — the value passed a format or checksum check, for example IIN, IBAN, or a card number;
 - «вероятно» (likely) — the value looks like data of this type, or it follows a label such as «ФИО:»;
 - «возможно» (possible) — the program is unsure of the boundaries or the type, for example a number like «2.1.3.4» could be an IP address;
-- «по столбцу» (by column) — the cell is in a table column with a header such as «ФИО», «Телефон», or «ИИН»;
+- «по столбцу» (by column) — the cell is in a table column with a header such as «ФИО», «Фамилия», «Телефон», or «ИИН»;
 - «вручную» (manual) — you marked this fragment yourself.
 
 To keep a value readable, click its highlight in the document (or press Enter on it) or untick it in the list; the highlight becomes crossed out. Click again to hide it. Document numbers, IIN, BIN, SNILS, bank accounts, cards, and crypto wallets are always hidden; they are marked «скрывается всегда» (always hidden).
 
 ### 3. Mark what the program missed
 
-Automatic search does not find everything. People's names in Kazakh, Russian, and English text are searched by trained local models (they find most names in formal, news, and web text, while short informal messages have more misses). Organization names in Kazakh text (with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) are also searched by a trained model (about seven in ten found, rare names missed more often), whereas organization names and postal addresses in ordinary Russian and English text use rules only and are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
+Automatic search does not find everything. People's names in Kazakh, Russian, and English text are searched by trained local models (they find most names in formal, news, and web text, while short informal messages have more misses). In a table cell, sheet name, or Excel range name, a single Russian or English word (for example a surname alone) is not taken as a name: without neighbouring words the model confuses names with ordinary words such as «Итого». Such columns are offered as a whole when their header is «ФИО», «Фамилия», or «Имя». Organization names in Kazakh text (with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) are also searched by a trained model (about seven in ten found, rare names missed more often), whereas organization names and postal addresses in ordinary Russian and English text use rules only and are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
 
 ### 4. Choose how to hide
 

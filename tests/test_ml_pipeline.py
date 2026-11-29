@@ -197,6 +197,20 @@ def test_decoding_covers_whole_inflected_words_and_trims_blanks():
     assert [(text[s:e], c) for s, e, c, _ in spans] == [("Нурланды", "PERSON")]
 
 
+def test_decoding_drops_separators_at_the_edges_of_a_mention():
+    # The tokenizer gives a comma or bracket after a name its own token; tagged I-PERSON, it used
+    # to end up in the label («Айгерим Сапарова,» in the installed window).
+    text = "Менеджер Айгерим Сапарова, телефон"
+    offsets = [(9, 16), (17, 25), (25, 26), (27, 34)]
+    spans = onnx_ner.decode_window(text, offsets, _probabilities(["B-PERSON", "I-PERSON", "I-PERSON", "O"]))
+    assert [text[s:e] for s, e, *_ in spans] == ["Айгерим Сапарова"]
+    text = "Иванов И.И.; John Smith:"
+    offsets = [(0, 6), (7, 9), (9, 11), (11, 12), (13, 17), (18, 23), (23, 24)]
+    tags = ["B-PERSON", "I-PERSON", "I-PERSON", "I-PERSON", "B-PERSON", "I-PERSON", "I-PERSON"]
+    spans = onnx_ner.decode_window(text, offsets, _probabilities(tags))
+    assert [text[s:e] for s, e, *_ in spans] == ["Иванов И.И.", "John Smith"]
+
+
 def test_decoding_starts_a_new_mention_when_the_category_changes():
     text = "Иван Kaspi"
     offsets = [(0, 4), (5, 10)]

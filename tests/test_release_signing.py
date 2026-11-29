@@ -15,6 +15,10 @@ sys.path.insert(0, str(ROOT / "installer"))
 
 import build_release  # noqa: E402
 
+# Windows PowerShell 5.1 started from PowerShell 7 inherits its module path and then lacks the
+# Certificate provider; without PSModulePath it builds its own default path.
+_PS_ENV = {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
+
 
 def _mini_tree(tmp_path: Path) -> Path:
     tree = tmp_path / "repo"
@@ -113,7 +117,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
     res = subprocess.run(
         ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
          "-TargetDir", str(tree), "-VerifyOnly"],
-        capture_output=True, text=True,
+        capture_output=True, text=True, env=_PS_ENV,
     )
     assert res.returncode != 0
 
@@ -123,7 +127,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         signed = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-DevSelfSigned"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert signed.returncode == 0, signed.stdout + signed.stderr
         entries = json.loads(signed.stdout)
@@ -134,7 +138,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         prod_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert prod_check.returncode != 0
 
@@ -142,7 +146,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         dev_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert dev_check.returncode == 0, dev_check.stdout + dev_check.stderr
 
@@ -153,7 +157,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         missing = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert missing.returncode != 0 and "uninstall.ps1" in missing.stderr
         missing_script.write_bytes(signed_bytes)
@@ -163,7 +167,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint,
              "-RequireTimestamp"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert ts_check.returncode != 0
 
@@ -172,7 +176,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
         tamper_check = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(sign_script),
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert tamper_check.returncode != 0
 
@@ -196,7 +200,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert down.returncode != 0 and "DOWNGRADE_REJECTED" in down.stdout + down.stderr
 
@@ -209,7 +213,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_down),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert forged.returncode != 0 and "PACKAGE_VERIFICATION_FAILED" in forged.stdout + forged.stderr
         manifest.write_bytes(data)
@@ -221,7 +225,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-AllowSameOrDowngrade",
              "-RequireAuthenticode", "-TrustedThumbprint", thumbprint, "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert auth_fail.returncode != 0 and "AUTHENTICODE_INVALID" in auth_fail.stdout + auth_fail.stderr
 
@@ -235,7 +239,7 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              str(ROOT / "installer" / "update.ps1"), "-PackageDir", str(pkg_fail),
              "-TrustedPublicKey", str(pub), "-InstallDir", str(install_dir),
              "-VerifierPython", sys.executable, "-AllowDevCertificate", "-NoShortcuts", "-NoLaunch"],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env=_PS_ENV,
         )
         assert rolled.returncode != 0 and "ROLLBACK_EXECUTED" in rolled.stdout + rolled.stderr
         assert (install_dir / "marker.txt").read_text(encoding="utf-8") == "previous-good-install"
@@ -244,5 +248,5 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
             subprocess.run(
                 ["powershell.exe", "-NoProfile", "-Command",
                  f"Import-Module Microsoft.PowerShell.Security; Remove-Item 'Cert:\\CurrentUser\\My\\{thumbprint}' -DeleteKey -Force -ErrorAction SilentlyContinue"],
-                capture_output=True,
+                capture_output=True, env=_PS_ENV,
             )

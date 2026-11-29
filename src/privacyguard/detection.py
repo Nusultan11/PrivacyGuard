@@ -13,7 +13,7 @@ from presidio_analyzer.predefined_recognizers import (
 )
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
-from .detection_ner import NER_RULES, NerModel, NerModelError, NerRecognizer, packaged_model
+from .detection_ner import NER_RULES, NerModel, NerModelError, NerRecognizer, one_word_line, packaged_model
 from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
@@ -463,18 +463,23 @@ class Detector:
 
     def detect(
         self, segment: Segment, *, language: str = "mixed",
-        context: DetectionContext | None = None,
+        context: DetectionContext | None = None, structured: bool = False,
     ) -> tuple[Finding, ...]:
-        return self.scan(segment, language=language, context=context).findings
+        return self.scan(segment, language=language, context=context, structured=structured).findings
 
     def scan(
         self, segment: Segment, *, language: str = "mixed",
-        context: DetectionContext | None = None,
+        context: DetectionContext | None = None, structured: bool = False,
     ) -> DetectionReport:
+        """`structured` marks a table cell, shared string, sheet name or Excel defined name: there a
+        model finding on a one-word line is dropped, since the models were qualified on running
+        text and mark structure words such as «Итого», «Сальдо» or "Max" as names (detection.v10)."""
         if not isinstance(segment, Segment):
             raise DetectionError("DETECTION_SEGMENT_INVALID")
         if type(language) is not str or language not in (*LANGUAGES, "mixed"):
             raise DetectionError("DETECTION_LANGUAGE_UNSUPPORTED")
+        if type(structured) is not bool:
+            raise DetectionError("DETECTION_CONTEXT_INVALID")
         try:
             if context is not None and type(context) is not DetectionContext:
                 raise ValueError
@@ -482,12 +487,13 @@ class Detector:
         except ValueError:
             pass
         else:
-            return self._scan(segment, language, entities)
+            return self._scan(segment, language, entities, structured)
         raise DetectionError("DETECTION_CONTEXT_INVALID")
 
-    def _scan(self, segment: Segment, language: str, entities: tuple[str, ...]) -> DetectionReport:
+    def _scan(self, segment: Segment, language: str, entities: tuple[str, ...], structured: bool) -> DetectionReport:
         try:
-            findings, expected = self._detect(segment, self._plans[language], self._expected[language], entities)
+            findings, expected = self._detect(segment, self._plans[language], self._expected[language], entities,
+                                              structured)
             return DetectionReport(
                 segment.segment_id, language, findings, frozenset(expected),
                 frozenset(expected.values()),
@@ -499,7 +505,8 @@ class Detector:
         raise DetectionError(code)
 
     def _detect(
-        self, segment: Segment, plan: tuple["_Step", ...], expected: dict[str, str], entities: tuple[str, ...]
+        self, segment: Segment, plan: tuple["_Step", ...], expected: dict[str, str], entities: tuple[str, ...],
+        structured: bool = False,
     ) -> tuple[tuple[Finding, ...], dict[str, str]]:
         candidates: list[Evidence] = []
         source = DetectionText(segment.text)
@@ -530,6 +537,8 @@ class Detector:
                 ):
                     continue
                 item = recognizer.to_evidence(result, view)
+                if structured and name in self._ner_ids and one_word_line(segment.text, item.start, item.end):
+                    continue
                 if (name in {"email.spaced.v1", "phone.international.padded.v1"}
                         and item.validation is Validation.INVALID):
                     continue

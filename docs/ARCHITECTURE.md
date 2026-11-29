@@ -121,7 +121,7 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
 - `scope="kazakh"` (at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged spaCy pipelines `ner` (`PERSON`) and `ner-org` (`ORGANIZATION`).
-- `scope="non_kazakh"` (at least one letter and no Kazakh-specific letter): packaged quantized ONNX encoder `ner-multi` (`PERSON`, confidence threshold `0.80`, `e5-small-l6-v4-20261128`), composed with `ner` via `RoutedNerModel`.
+- `scope="non_kazakh"` (at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-multi` (`PERSON`, confidence threshold `0.80`, `e5-small-l6-v4-20261128`), composed with `ner` via `RoutedNerModel`. In structured elements (table cells, shared strings, sheet names, Excel defined names; `ingestion._structured`) a model finding on a line of fewer than two words is dropped (`Detector.scan(structured=True)`, identifier parts such as `Сапарова_Айгерим` count as words): on one word the models mark structure words such as «Итого» or «Сальдо» as names as confidently as real names, and their qualification cohorts are running text.
 
 A recognizer's scope is the set of scripts and categories on which it passed `QR-07`. Rules always scan every segment in every language mode.
 

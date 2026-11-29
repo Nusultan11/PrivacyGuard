@@ -1,0 +1,303 @@
+"""End-to-end Kaggle T4 GPU driver for PrivacyGuard 1.6 multilingual NER v5 (QR-07, QR-13, QR-14).
+
+Runs strictly on training + development splits (never reads any test part):
+1. Optuna TPE hyperparameter tuning with label_smoothing=0.0 (calibrated probabilities).
+2. Controlled QR-14 checkpoint-reuse check continuing from e5-small-l6-v4 checkpoint-seed0.
+3. 3-seed confirmation (seeds 0, 1, 2) on the stronger development configuration.
+4. ONNX export (int8-embeddings-per-row-latin-cyrillic), PyTorch parity, and concurrent route parity.
+5. Integrated Detector development sweep (with tightened detection.v9 rules) + isolated header-word probe.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "evaluation"))
+
+BASE_MODEL = "intfloat/multilingual-e5-small@6"
+REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+HEADER_PROBES = [
+    "Итого", "Всего", "Сумма", "Договор", "Закон", "Дата", "Номер", "ФИО", "Телефон",
+    "Адрес", "Компания", "Примечание", "Отчёт", "Total", "Summary", "Invoice", "Amount",
+    "Жалпы", "Барлығы", "Сомасы", "Қорытынды",
+]
+
+
+def _run(cmd: list[str]) -> None:
+    print("+", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True)
+
+
+def _best_dev_org_person(metrics: dict) -> dict:
+    """Summarize key dev F1/precision across languages for decision logging."""
+    out = {}
+    for ds in ("factrueval-2016", "kaznerd-valid", "tab-echr-dev", "fewnerd-dev", "uner-en-ewt-dev", "btc-twitter", "wnut17-dev"):
+        if ds in metrics:
+            out[ds] = {
+                cat: {"P": metrics[ds][cat]["precision"], "R": metrics[ds][cat]["recall"], "F1": metrics[ds][cat]["f1"]}
+                for cat in ("PERSON", "ORGANIZATION") if cat in metrics[ds]
+            }
+    out["_calibration"] = metrics.get("_calibration")
+    return out
+
+
+def integrated_dev_sweep(corpus_dir: Path, model_dir: Path) -> dict:
+    """Run integrated Detector (v9 rules + candidate ONNX + Kazakh spaCy) on development.jsonl."""
+    from privacyguard.detection import Detector
+    from privacyguard.detection_ner import (
+        MODEL_DIR, MODEL_LABELS, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
+        NerModel, OnnxNerModel, RoutedNerModel, model_digest,
+    )
+    from privacyguard.segments import Segment
+
+    digest = model_digest(model_dir)
+    # 1. Isolated header-word probe at threshold 0.0
+    raw_model = OnnxNerModel(
+        model_dir, digest, labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+        scope="all", threshold=0.0, threads=4, workers=1,
+    )
+    probe_preds = raw_model.predict(HEADER_PROBES)
+    header_scores = {
+        w: [(lbl, round(sc, 4)) for _, _, lbl, sc in ms]
+        for w, ms in zip(HEADER_PROBES, probe_preds) if ms
+    }
+
+    # 2. Load dev rows once and cache raw ONNX predictions + rules-only findings + Kazakh spaCy findings
+    with open(corpus_dir / "development.jsonl", encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh]
+    texts = [r["text"] for r in rows]
+    all_onnx = raw_model.predict(texts)
+
+    # Precompute standalone ONNX sweep (0.50 .. 0.96) for PERSON and ORGANIZATION
+    thresholds = (0.50, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.88, 0.90, 0.92, 0.94, 0.96)
+    ner_sweep = {}
+    for t in thresholds:
+        ner_sweep[f"{t:.2f}"] = {}
+        by_ds = defaultdict(lambda: defaultdict(Counter))
+        for row, ms in zip(rows, all_onnx):
+            ds = row["dataset"]
+            for cat in ("PERSON", "ORGANIZATION"):
+                gold = [(s, e) for s, e, lbl in row["spans"] if lbl == cat]
+                pred = [(s, e) for s, e, lbl, sc in ms if lbl == cat and sc >= t]
+                c = by_ds[ds][cat]
+                c["gold"] += len(gold)
+                c["pred"] += len(pred)
+                c["tp_g"] += sum(any(ps < e and s < pe for ps, pe in pred) for s, e in gold)
+                c["tp_p"] += sum(any(ps < e and s < pe for s, e in gold) for ps, pe in pred)
+                c["exact"] += len(set(gold) & set(pred))
+        for ds, cats in sorted(by_ds.items()):
+            ner_sweep[f"{t:.2f}"][ds] = {}
+            for cat, c in sorted(cats.items()):
+                p = c["tp_p"] / c["pred"] if c["pred"] else None
+                r = c["tp_g"] / c["gold"] if c["gold"] else None
+                f1 = 2 * p * r / (p + r) if p and r else 0.0
+                ner_sweep[f"{t:.2f}"][ds][cat] = {
+                    "gold": c["gold"], "pred": c["pred"],
+                    "P": round(p, 4) if p is not None else None,
+                    "R": round(r, 4) if r is not None else None,
+                    "F1": round(f1, 4),
+                    "exact_P": round(c["exact"] / c["pred"], 4) if c["pred"] else None,
+                }
+
+    # 3. Integrated Detector sweep on dev (rules v9 + Kazakh spaCy + candidate ONNX non_kazakh)
+    # Test 6 candidate threshold pairs (PERSON, ORGANIZATION) on development.jsonl
+    person_kk = NerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS)
+    org_kk = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS)
+    cand_configs = [
+        ("non_kazakh_p80_o80", "non_kazakh", {"PERSON": 0.80, "ORGANIZATION": 0.80}),
+        ("non_kazakh_p80_o85", "non_kazakh", {"PERSON": 0.80, "ORGANIZATION": 0.85}),
+        ("non_kazakh_p80_o90", "non_kazakh", {"PERSON": 0.80, "ORGANIZATION": 0.90}),
+        ("non_kazakh_p80_o92", "non_kazakh", {"PERSON": 0.80, "ORGANIZATION": 0.92}),
+        ("non_kazakh_p85_o90", "non_kazakh", {"PERSON": 0.85, "ORGANIZATION": 0.90}),
+        ("all_p80_o85", "all", {"PERSON": 0.80, "ORGANIZATION": 0.85}),
+    ]
+    integrated = {}
+    for cname, scope, thr in cand_configs:
+        multi = OnnxNerModel(
+            model_dir, digest, labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+            scope=scope, threshold=thr, threads=4, workers=1,
+        )
+        if scope == "non_kazakh":
+            models = (
+                RoutedNerModel("PERSON", (person_kk, multi)),
+                RoutedNerModel("ORGANIZATION", (org_kk, multi)),
+            )
+        else:
+            models = (multi,)
+        det = Detector(ner_model=models)
+        det.prefetch([Segment("d", t) for t in texts])
+        by_ds = defaultdict(lambda: defaultdict(Counter))
+        for row in rows:
+            ds = row["dataset"]
+            findings = det.detect(Segment("d", row["text"]), language="mixed")
+            for cat in ("PERSON", "ORGANIZATION"):
+                gold = [(s, e) for s, e, lbl in row["spans"] if lbl == cat]
+                pred = [(f.start, f.end) for f in findings if f.entity_type == cat]
+                c = by_ds[ds][cat]
+                c["gold"] += len(gold)
+                c["pred"] += len(pred)
+                c["tp_g"] += sum(any(ps < e and s < pe for ps, pe in pred) for s, e in gold)
+                c["tp_p"] += sum(any(ps < e and s < pe for s, e in gold) for ps, pe in pred)
+                c["covered"] += sum(any(f.start <= s and e <= f.end for f in findings) for s, e in gold)
+                c["exact"] += len(set(gold) & set(pred))
+        det.release()
+        integrated[cname] = {}
+        for ds, cats in sorted(by_ds.items()):
+            integrated[cname][ds] = {}
+            for cat, c in sorted(cats.items()):
+                p = c["tp_p"] / c["pred"] if c["pred"] else None
+                r = c["tp_g"] / c["gold"] if c["gold"] else None
+                f1 = 2 * p * r / (p + r) if p and r else 0.0
+                integrated[cname][ds][cat] = {
+                    "gold": c["gold"], "pred": c["pred"],
+                    "P": round(p, 4) if p is not None else None,
+                    "R": round(r, 4) if r is not None else None,
+                    "F1": round(f1, 4),
+                    "protected_fully": round(c["covered"] / c["gold"], 4) if c["gold"] else None,
+                }
+    return {
+        "model_sha256": digest,
+        "header_probe_scores": header_scores,
+        "standalone_ner_sweep": ner_sweep,
+        "integrated_dev_sweep": integrated,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--v4-checkpoint", type=Path, required=True)
+    parser.add_argument("--tune-receipt", type=Path,
+                        help="reuse the verified tune.json of a completed v5 Optuna stage")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--tune-trials", type=int, default=5)
+    parser.add_argument("--tune-timeout", type=int, default=3600)
+    args = parser.parse_args()
+
+    if not args.v4_checkpoint.is_dir():
+        parser.error("the registered v4 checkpoint directory is required")
+
+    started = time.time()
+    args.out.mkdir(parents=True, exist_ok=True)
+    py = sys.executable
+
+    # 1. Optuna tuning (label_smoothing=0.0, balanced Russian complete vs partial)
+    tune_receipt = args.tune_receipt
+    if tune_receipt is None:
+        tune_out = args.out / "tune"
+        _run([
+            py, "evaluation/train_transformer.py", "tune",
+            "--model", BASE_MODEL, "--revision", REVISION,
+            "--data", str(args.data), "--out", str(tune_out),
+            "--include-partial", "--partial-weight", "0.25",
+            "--complete-ru-repeat", "25", "--max-partial-per-dataset", "25000",
+            "--trials", str(args.tune_trials), "--max-epochs", "3",
+            "--no-label-smoothing", "--journal", "--timeout", str(args.tune_timeout),
+        ])
+        tune_receipt = tune_out / "tune.json"
+    tune_report = json.loads(tune_receipt.read_text(encoding="utf-8"))
+    if (tune_report.get("model"), tune_report.get("revision")) != (BASE_MODEL, REVISION):
+        raise SystemExit("the Optuna receipt belongs to a different base model or revision")
+    best_trial = tune_report.get("best")
+    if not best_trial or not best_trial.get("params"):
+        raise SystemExit("the Optuna stage produced no complete trial")
+    best_params = {**best_trial["params"], "label_smoothing": 0.0}
+    best_fresh_obj = best_trial["value"]
+
+    # 2. Controlled QR-14 checkpoint-reuse check from v4 checkpoint-seed0
+    cont_params = {
+        "learning_rate": 3e-5,
+        "batch_size": best_params.get("batch_size", 32),
+        "epochs": 2,
+        "warmup": 0.1,
+        "weight_decay": best_params.get("weight_decay", 0.01),
+        "dropout": best_params.get("dropout", 0.1),
+        "o_weight": best_params.get("o_weight", 1.5),
+        "label_smoothing": 0.0,
+    }
+    cont_out = args.out / "continue-v4"
+    _run([
+        py, "evaluation/train_transformer.py", "train",
+        "--model", BASE_MODEL, "--revision", REVISION,
+        "--init-checkpoint", str(args.v4_checkpoint),
+        "--data", str(args.data), "--out", str(cont_out),
+        "--include-partial", "--partial-weight", "0.25",
+        "--complete-ru-repeat", "25", "--max-partial-per-dataset", "25000",
+        "--params", json.dumps(cont_params),
+        "--seeds", "0",
+    ])
+    cont_report = json.loads((cont_out / "train.json").read_text(encoding="utf-8"))
+    cont_obj = cont_report["runs"]["0"]["objective"]
+    # Prefer v4 continuation only if it strictly improves dev objective over fresh tuned model
+    use_v4_init = cont_obj > best_fresh_obj + 0.002
+
+    # 3. 3-seed confirmation on the winning recipe
+    train_out = args.out / "train"
+    final_params = cont_params if use_v4_init else best_params
+    train_cmd = [
+        py, "evaluation/train_transformer.py", "train",
+        "--model", BASE_MODEL, "--revision", REVISION,
+        "--data", str(args.data), "--out", str(train_out),
+        "--include-partial", "--partial-weight", "0.25",
+        "--complete-ru-repeat", "25", "--max-partial-per-dataset", "25000",
+        "--params", json.dumps(final_params),
+        "--seeds", "0", "1", "2",
+    ]
+    if use_v4_init:
+        train_cmd += ["--init-checkpoint", str(args.v4_checkpoint)]
+    _run(train_cmd)
+
+    # 4. Export ONNX (int8-embeddings-per-row-latin-cyrillic) & parity check
+    export_out = args.out / "export"
+    _run([
+        py, "evaluation/train_transformer.py", "export",
+        "--checkpoint", str(train_out / "checkpoint-seed0"),
+        "--base-model", BASE_MODEL,
+        "--data", str(args.data), "--out", str(export_out),
+        "--quantization", "int8-embeddings-per-row-latin-cyrillic",
+    ])
+    onnx_dir = export_out / "int8-embeddings-per-row-latin-cyrillic"
+    parity_out = args.out / "parity"
+    _run([
+        py, "evaluation/train_transformer.py", "parity",
+        "--data", str(args.data), "--out", str(parity_out),
+        "--checkpoint-dirs", str(onnx_dir),
+    ])
+    prov = subprocess.run([py, "evaluation/provenance.py", "show", str(onnx_dir)],
+                          capture_output=True, text=True, check=True).stdout
+    (args.out / "provenance-show.json").write_text(prov, encoding="utf-8", newline="\n")
+
+    # 5. Integrated Detector development sweep + isolated header probe
+    dev_sweep = integrated_dev_sweep(args.data, onnx_dir)
+    (args.out / "dev-integrated-sweep.json").write_text(
+        json.dumps(dev_sweep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+
+    train_report = json.loads((train_out / "train.json").read_text(encoding="utf-8"))
+    summary = {
+        "model": BASE_MODEL, "revision": REVISION,
+        "tune_best_objective": best_fresh_obj,
+        "tune_completed_trials": sum(trial["state"] == "COMPLETE" for trial in tune_report["trials"]),
+        "continue_v4_objective": cont_obj,
+        "selected_recipe": "continue-v4" if use_v4_init else "fresh-tuned",
+        "final_params": final_params,
+        "seed_objectives": {s: r["objective"] for s, r in train_report["runs"].items()},
+        "seed0_dev_summary": _best_dev_org_person(train_report["runs"]["0"]["metrics"]),
+        "header_probe_scores": dev_sweep["header_probe_scores"],
+        "wall_seconds": round(time.time() - started, 1),
+    }
+    (args.out / "v5-summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    print(json.dumps(summary, indent=2, ensure_ascii=False), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -12,70 +12,101 @@ _INITIAL = r"(?-i:\p{Lu}\.)"
 _PARTICLE = r"(?:(?:al|ben|da|de|del|di|du|ibn|la|le|van|von) )?"
 _FULL_NAME = rf"{_WORD}{_S}+{_PARTICLE}{_WORD}(?:{_S}+{_WORD})?"
 _NAME_BOUNDARY = r"(?![\w@'-])"
-_HOUSE = r"[0-9]{1,5}(?:к[0-9]{1,4}|[A-ZА-ЯЁ]|[/-][0-9]{1,4}[A-ZА-ЯЁ]?)?(?![\w/-])"
+_HOUSE = r"[0-9]{1,5}(?:к[0-9]{1,4}|[A-Za-zА-ЯЁа-яё]|[/-][0-9]{1,4}[A-Za-zА-ЯЁа-яё]?)?(?![\w/-])"
 _STREET_WORD = rf"(?:{_WORD}|(?-i:\p{{Lu}}{{2,24}})|[0-9]{{1,3}}(?:-я|-й|-ші|-шы|th|st|nd|rd))"
+_STREET_WORD_CI = r"(?:[\p{L}][\p{L}\p{M}'’-]{0,24}|[0-9]{1,3}(?:-я|-й|-ші|-шы|th|st|nd|rd))"
 _STREET_NAME = rf"{_STREET_WORD}(?:{_S}+{_STREET_WORD}){{0,3}}"
+_STREET_NAME_CI = rf"{_STREET_WORD_CI}(?:{_S}+{_STREET_WORD_CI}){{0,3}}"
 _ADDR_SEP = rf"(?:,{_S}*(?:\r?\n{_S}*)?|{_S}*\r?\n{_S}*)"
 _ADDR_GAP = rf"(?:{_ADDR_SEP}|{_S}+)"
+_EN_ROAD_STRONG = (
+    r"(?:Street|St\.|Avenue|Ave\.?|Boulevard|Blvd\.?|Parkway|Pkwy\.?|Highway|Hwy\.?|"
+    r"Crescent|Cres\.?|Terrace|Ter\.?|Gardens|Gdns\.?|Alley|Aly\.?|Trail|Trl\.?|"
+    r"Turnpike|Tpke\.?|Expressway|Expy\.?|Freeway|Fwy\.?|Mews|Boul\.?|Road|Rd\.)"
+)
 _EN_ROAD = (
     r"(?:Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Drive|Dr\.?|Lane|Ln\.?|Boulevard|Blvd\.?|"
-    r"Parkway|Pkwy\.?|Way|Court|Ct\.?|Terrace|Ter\.?|Place|Pl\.?|Highway|Hwy\.?|"
-    r"Circle|Cir\.?|Square|Sq\.?|Plaza|Plz\.?|Close|Crescent|Gardens)"
+    r"Parkway|Pkwy\.?|Way|Court|Ct\.?|Crt\.?|Terrace|Ter\.?|Place|Pl\.?|Highway|Hwy\.?|"
+    r"Circle|Cir\.?|Square|Sq\.?|Plaza|Plz\.?|Close|Crescent|Cres\.?|Gardens|Gdns\.?|"
+    r"Grove|Grv\.?|Mews|Alley|Aly\.?|Trail|Trl\.?|Turnpike|Tpke\.?|Expressway|Expy\.?|"
+    r"Freeway|Fwy\.?|Crossing|Xing\.?|Boul\.?)"
 )
 _RU_ROAD = (
-    r"(?:ул[ \t]*\.|улиц[аыеу]|проспект[аеу]?|пр-кт|пр-т|пр[ \t]*\.|пер[ \t]*\.|переулок|"
-    r"наб\.|набережная|шоссе|бульвар|бул\.|проезд|пр-д|пл\.|площадь|мкр\.|мкр-н|микрорайон|"
-    r"аллея|тупик|кв-л|квартал|линия|тракт)"
+    r"(?:ул[ \t]*\.|ул(?=[ \t])|улиц[аыеу]|проспект[аеу]?|пр-кт|пр-т|пр[ \t]*\.|пр(?=[ \t])|"
+    r"пер[ \t]*\.|переулок|переулк[ае]|наб\.|набережная|шоссе|ш\.|бульвар[ае]?|бул\.|"
+    r"проезд[ае]?|пр-д|пл\.|площадь|мкр\.?|мкр-н|микрорайон[ае]?|"
+    r"аллея|тупик|кв-л|квартал|линия|тракт|магистраль)"
 )
 _KK_ROAD = (
-    r"(?:көшесі|көше|к-сі|көш\.|даңғылы|даңғ\.|шағынауданы|ықшамауданы|шағын ауданы|"
-    r"мкр\.|м/а|тұйығы|орам[ыі]|алаңы|жолы)"
+    r"(?:көшесі|көше|к-сі|көш\.?|даңғылы|даңғ\.?|шағынауданы|ықшамауданы|шағын ауданы|"
+    r"мкр\.?|м/а|тұйығы|орам[ыі]|алаңы|жолы|кенті|тұрғын алабы)"
 )
 _PLACE_NAME = rf"{_WORD}(?:{_S}+{_WORD})?"
-_POSTAL_PREFIX = rf"(?:(?:[0-9]{{6}}|(?-i:[A-Z][0-9]{{2}}[A-Z][0-9][A-Z][0-9])){_ADDR_SEP})?"
+_PLACE_NAME_CI = rf"{_STREET_WORD_CI}(?:{_S}+{_STREET_WORD_CI})?"
+_POSTAL_PREFIX = rf"(?:(?:[0-9]{{6}}|(?-i:[A-Z][0-9]{{2}}[A-Z][0-9][A-Z][0-9])){_ADDR_GAP})?"
 _RU_REGION = (
-    rf"(?:(?:Республика{_S}+{_PLACE_NAME}|{_PLACE_NAME}{_S}+(?:обл\.|область|край|р-н|район)){_ADDR_SEP})?"
+    rf"(?:(?:Республика{_S}+{_PLACE_NAME_CI}|{_PLACE_NAME_CI}{_S}+(?:обл\.?|область|край|р-н|район)){_ADDR_GAP})?"
 )
 _PLACE = (
     rf"{_POSTAL_PREFIX}{_RU_REGION}"
-    rf"(?:(?:г\.|город|қ\.|пос\.|пгт|с\.|село|дер\.){_S}+{_PLACE_NAME}(?:{_S}*,)?|"
-    rf"{_PLACE_NAME}{_S}+(?:қаласы|қ\.|облысы|ауданы|ауылы)(?:{_S}*,)?|{_PLACE_NAME}{_S}*,)"
+    rf"(?:(?:г\.?|город|қ\.|пос\.?|пгт|с\.|село|дер\.){_S}+{_PLACE_NAME_CI}(?:{_S}*,)?|"
+    rf"{_PLACE_NAME_CI}{_S}+(?:қаласы|қ\.|облысы|ауданы|ауылы)(?:{_S}*,)?|{_PLACE_NAME}{_S}*,)"
     rf"(?:{_S}*\r?\n{_S}*|{_S}+)"
 )
 _HOUSE_MARK = rf"(?:(?:д{_S}*\.|дом|вл\.|владение|үй|№){_S}*)?"
 _KK_HOUSE = (
-    rf"(?:{_HOUSE_MARK}[0-9]{{1,5}}(?:к[0-9]{{1,4}}|[A-ZА-ЯЁ]|[/-][0-9]{{1,4}}[A-ZА-ЯЁ]?)?"
+    rf"(?:{_HOUSE_MARK}[0-9]{{1,5}}(?:к[0-9]{{1,4}}|[A-Za-zА-ЯЁа-яё]|[/-][0-9]{{1,4}}[A-Za-zА-ЯЁа-яё]?)?"
     r"(?:-(?:үй|ү\.)|[ \t]+(?:үй|ү\.)|(?![\w/-])))"
 )
 _UNIT = (
-    rf"(?:{_ADDR_GAP}(?:(?:кв\.|квартир[аыеу]|офис|оф\.|кеңсе|пәтер|п\.|корп\.|корпус|к\.|"
-    rf"стр\.|строение|лит\.|литера|пом\.|помещение|каб\.|кабинет|ком\.|комната|блок|секция|"
-    rf"подъезд|эт\.|этаж){_S}*[0-9A-ZА-ЯЁ]{{1,6}}(?:/[0-9]{{1,4}})?(?!\w)|"
+    rf"(?:{_ADDR_GAP}(?:(?:кв\.?|квартир[аыеу]|офис|оф\.?|кеңсе|пәтер|п\.|корп\.?|корпус|к\.|"
+    rf"стр\.?|строение|лит\.|литера|пом\.|помещение|каб\.|кабинет|ком\.|комната|блок|секция|"
+    rf"подъезд|эт\.|этаж){_S}*[0-9A-Za-zА-ЯЁа-яё]{{1,6}}(?:/[0-9]{{1,4}})?(?!\w)|"
     rf"[0-9]{{1,5}}-(?:пәтер|кеңсе|қабат|корпус)(?!\w))){{0,4}}"
 )
-_RU_POST = rf"(?:{_ADDR_SEP}(?:[0-9]{{6}}\b|(?-i:[A-Z][0-9]{{2}}[A-Z][0-9][A-Z][0-9])\b|[0-9]{{1,3}}{_S}*этаж\b))?"
-_US_REGION = r"(?-i:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)"
-_UK_POSTCODE = r"(?-i:[A-Z]{1,2}[0-9][A-Z0-9]?[ \t]+[0-9][A-Z]{2})"
+_RU_POST = (
+    rf"(?:{_ADDR_GAP}(?:(?:г\.?|город|қ\.){_S}+{_PLACE_NAME_CI}|{_PLACE_NAME_CI}{_S}+қаласы))?"
+    rf"(?:{_ADDR_GAP}(?:[0-9]{{6}}\b|(?-i:[A-Z][0-9]{{2}}[A-Z][0-9][A-Z][0-9])\b|[0-9]{{1,3}}{_S}*этаж\b))?"
+)
+_US_REGION = r"(?:AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)"
+_CA_REGION = r"(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)"
+_UK_POSTCODE = r"[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t]+[0-9][A-Za-z]{2}"
+_CA_POSTCODE = r"[A-Za-z][0-9][A-Za-z][ \t]?[0-9][A-Za-z][0-9]"
 _EN_UNIT = (
     rf"(?:{_ADDR_GAP}(?:Apt\.?|Apartment|Suite|Ste\.?|Unit|Flat|Floor|Fl\.?|Room|Rm\.?|Bldg\.?|Building|\#)"
-    rf"{_S}*[A-Z]?[0-9]{{1,6}}[A-Z]?(?!\w))"
+    rf"{_S}*[A-Za-z]?[0-9]{{1,6}}[A-Za-z]?(?!\w))"
 )
 _EN_LOCALITY = (
-    rf"(?:{_ADDR_SEP}{_PLACE_NAME}(?:,{_S}*{_US_REGION}{_S}+[0-9]{{5}}(?:-[0-9]{{4}})?(?![\w-])|"
+    rf"(?:{_ADDR_GAP}{_PLACE_NAME_CI}(?:(?:,{_S}*|{_S}+)(?-i:{_US_REGION}){_S}+[0-9]{{5}}(?:-[0-9]{{4}})?(?![\w-])|"
     rf"(?:,{_S}*|{_S}+){_UK_POSTCODE}(?!\w)|"
-    rf",{_S}*(?-i:[A-Z]{{2}}){_S}+(?-i:[A-Z][0-9][A-Z][ \t]?[0-9][A-Z][0-9])(?!\w)))"
+    rf"(?:,{_S}*|{_S}+)(?-i:{_CA_REGION}){_S}+{_CA_POSTCODE}(?!\w)))"
+)
+_EN_LOCALITY_CI = (
+    rf"(?:{_ADDR_GAP}{_PLACE_NAME_CI}(?:(?:,{_S}*|{_S}+){_US_REGION}{_S}+[0-9]{{5}}(?:-[0-9]{{4}})?(?![\w-])|"
+    rf"(?:,{_S}*|{_S}+){_UK_POSTCODE}(?!\w)|"
+    rf"(?:,{_S}*|{_S}+){_CA_REGION}{_S}+{_CA_POSTCODE}(?!\w)))"
 )
 _ASCII_LEGAL = r"(?:LLC|LLP|Ltd\.?|Inc\.?|Corp\.?|PLC|GmbH|Cooperative)"
-_CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НКО)"
+_CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НКО|РМК|КМК|МКҚК)"
 _QUOTED = r'(?:«[^«»;\r\n]{1,99}»|"[^";\r\n]{1,99}"|“[^“”;\r\n]{1,99}”)'
 _ORG_WORD = (
     r"(?!(?:Орындаушы|Тапсырыс беруші|Жеткізуші|Исполнитель|Заказчик|Поставщик|"
     r"Vendor|Supplier|Customer|Client)\b)"
     rf"(?:{_WORD}|(?-i:\p{{Lu}}[\p{{L}}\p{{M}}]{{1,23}}))"
 )
+_EN_ORG_LEAD_STOP = (
+    r"(?!(?:The|An?|In|On|At|For|To|From|By|With|Of|This|That|These|Those|Its|His|Her|Their|Our|My|Your|"
+    r"Each|Every|Any|Some|No|All|Most|Other|Such|New|Old|West|East|North|South|Left|Right|River|Outer|Inner|"
+    r"Heavy|Light|Public|Private|Local|State|Federal|National|Central|General|Modern|Global|World|Major|Small|Large)\b)"
+)
+_EN_INST_NAME = rf"{_EN_ORG_LEAD_STOP}{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
+_EN_INST_COMPOUND = rf"{_EN_INST_NAME}(?:{_S}+(?:(?-i:and|of|the)|&){_S}+{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,2}}){{0,2}}"
+_KK_ORG_LEAD_STOP = r"(?!(?:Облыс|Қала|Аудан|Ауыл|Сауда|Мәдени|Спорт|Республика|Мемлекет)\b)"
+_KK_INST_NAME = rf"{_KK_ORG_LEAD_STOP}{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
 _ORG_NAME = rf"{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
 _ORG_CONNECTOR = rf"{_S}+(?:(?-i:and|of|the|и|имени|атындағы)|&){_S}+"
 _COMPOUND_ORG = rf"{_ORG_NAME}(?:{_ORG_CONNECTOR}{_ORG_NAME}){{0,2}}"
+_LATIN_ABBREV_BLOCK = r"(?!(?-i:U\.S\.|U\.K\.|E\.U\.|U\.N\.|D\.C\.|N\.Y\.|L\.A\.|P\.O\.|S\.A\.|N\.V\.|B\.V\.|A\.G\.|A\.M\.|P\.M\.))"
 _RU_SURNAME = (
     r"(?-i:(?=\p{Cyrillic})\p{Lu}\p{Ll}{2,24}"
     r"(?:[ое]в(?:а|у|ым|ой|ых|е)?|ин(?:а|у|ым|ой|ых|е)?|[сц]к(?:ий|ая|ому|ой|ого)|енко|ян|дзе|швили))"
@@ -169,7 +200,7 @@ PROSE_RULES = (
     ),
     _prose(
         "person.initials", "PERSON",
-        rf"(?<![\w@'-])(?:{_INITIAL}{_S}*{_INITIAL}{_S}*{_WORD}|"
+        rf"(?<![\w@'-]){_LATIN_ABBREV_BLOCK}(?:{_INITIAL}{_S}*{_INITIAL}{_S}*{_WORD}|"
         rf"{_WORD}{_S}+{_INITIAL}{_S}*{_INITIAL}){_NAME_BOUNDARY}", "kk", "ru", "en",
     ),
     _prose(
@@ -194,28 +225,34 @@ PROSE_RULES = (
     ),
     _prose(
         "address.en", "ADDRESS",
-        rf"(?<![\w+./-])(?:(?:Flat|Apt\.?|Apartment|Suite|Ste\.?|Unit){_S}*[A-Z]?[0-9]{{1,6}}[A-Z]?{_ADDR_SEP})?"
+        rf"(?<![\w+./-])(?:(?:Flat|Apt\.?|Apartment|Suite|Ste\.?|Unit){_S}*[A-Za-z]?[0-9]{{1,6}}[A-Za-z]?{_ADDR_GAP})?"
         rf"{_HOUSE}{_S}+{_STREET_NAME}{_S}+{_EN_ROAD}(?!\w)"
         rf"{_EN_UNIT}{{0,2}}{_EN_LOCALITY}?", "en",
     ),
     _prose(
+        "address.en.postal", "ADDRESS",
+        rf"(?<![\w+./-])(?:(?:Flat|Apt\.?|Apartment|Suite|Ste\.?|Unit){_S}*[A-Za-z]?[0-9]{{1,6}}[A-Za-z]?{_ADDR_GAP})?"
+        rf"{_HOUSE}{_S}+{_STREET_NAME_CI}{_S}+{_EN_ROAD_STRONG}(?!\w)"
+        rf"{_EN_UNIT}{{0,2}}{_EN_LOCALITY_CI}", "en",
+    ),
+    _prose(
         "address.po_box.en", "ADDRESS",
-        rf"\bP\.?{_S}*O\.?{_S}+Box{_S}+[0-9]{{1,7}}(?!\w){_EN_LOCALITY}?", "en",
+        rf"\bP\.?{_S}*O\.?{_S}+Box{_S}+[0-9]{{1,7}}(?!\w){_EN_LOCALITY_CI}?", "en",
     ),
     _prose(
         "address.ru", "ADDRESS",
-        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?{_RU_ROAD}{_S}+{_STREET_NAME}(?:,{_S}*|{_S}+)"
-        rf"{_HOUSE_MARK}{_HOUSE}{_UNIT}{_RU_POST}", "ru",
+        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:{_RU_ROAD}{_S}+{_STREET_NAME_CI}|{_STREET_NAME_CI}{_S}+{_RU_ROAD})"
+        rf"(?:,{_S}*|{_S}+){_HOUSE_MARK}{_HOUSE}{_UNIT}{_RU_POST}", "ru",
     ),
     _prose(
         "address.ru.named_place", "ADDRESS",
-        rf"(?<!\w){_PLACE}{_STREET_NAME}(?:,{_S}*|{_S}+)(?:д\.|дом){_S}*"
+        rf"(?<!\w){_PLACE}{_STREET_NAME_CI}(?:,{_S}*|{_S}+)(?:д\.|дом){_S}*"
         rf"{_HOUSE}{_UNIT}{_RU_POST}", "ru",
     ),
     _prose(
         "address.kk", "ADDRESS",
-        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?{_STREET_NAME}{_S}+{_KK_ROAD}(?:,{_S}*|{_S}+)"
-        rf"{_KK_HOUSE}{_UNIT}{_RU_POST}", "kk",
+        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:{_STREET_NAME_CI}{_S}+{_KK_ROAD}|{_KK_ROAD}{_S}+{_STREET_NAME_CI})"
+        rf"(?:,{_S}*|{_S}+){_KK_HOUSE}{_UNIT}{_RU_POST}", "kk",
     ),
     _prose(
         "org.legal.prefix", "ORGANIZATION",
@@ -227,20 +264,20 @@ PROSE_RULES = (
     ),
     _prose(
         "org.legal.en", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_COMPOUND_ORG}),?{_S}+{_ASCII_LEGAL}(?!\w)", "en",
+        rf"(?<!\w)(?:{_QUOTED}|{_EN_INST_COMPOUND}),?{_S}+{_ASCII_LEGAL}(?!\w)", "en",
     ),
     _prose(
         "org.institution.kk", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_COMPOUND_ORG}){_S}+(?:университеті|академиясы|"
-        r"министрлігі|комитеті|зертханасы|корпорациясы|компаниясы|банкі|агенттігі|орталығы)"
+        rf"(?<!\w)(?:{_QUOTED}|{_KK_INST_NAME}){_S}+(?:университеті|академиясы|"
+        r"министрлігі|комитеті|департаменті|басқармасы|әкімдігі|зертханасы|"
+        r"корпорациясы|компаниясы|банкі|агенттігі)"
         r"(?:нің|ның|не|нде|нен|мен)?(?!\w)", "kk",
     ),
     _prose(
         "org.institution.en", "ORGANIZATION",
-        rf"(?<!\w){_COMPOUND_ORG}{_S}+(?:University|Corporation|Bank|Foundation|"
-        r"Association|Laboratories|Technologies|Financial Group|Capital Partners|"
-        r"Credit Union|Medical Center|School District|Industries|Manufacturing|"
-        r"Holdings|Asset Management)(?!\w)", "en",
+        rf"(?<!\w){_EN_INST_COMPOUND}{_S}+(?:University|Corporation|Bank|Foundation|"
+        r"Association|Laboratories|Financial Group|Capital Partners|"
+        r"Credit Union|Medical Center|School District|Asset Management)(?!\w)", "en",
     ),
     _prose(
         "org.institution.ru", "ORGANIZATION",
@@ -249,10 +286,9 @@ PROSE_RULES = (
     ),
     _prose(
         "org.affiliation.en", "ORGANIZATION",
-        rf"\b(?:the (?:vendor|supplier|employer|manufacturer|company|client) is|on behalf of|"
-        rf"work(?:s|ed)? (?:at|for)|employed by|operated by|manufactured by|"
-        rf"under contract with|portfolio company){_S}+"
-        rf"(?P<value>{_COMPOUND_ORG})(?![\w'’-])", "en",
+        rf"\b(?:the (?:vendor|supplier|employer|manufacturer|company|client) is|"
+        rf"manufactured by|under contract with|portfolio company){_S}+"
+        rf"(?P<value>{_EN_INST_COMPOUND})(?![\w'’-])", "en",
     ),
     _prose(
         "org.affiliation.cyrillic", "ORGANIZATION",
@@ -283,15 +319,15 @@ PROSE_RULES = (
     ),
     _prose(
         "amount.en", "COMMERCIAL_AMOUNT",
-        r"\b(?:quoted|wholesale price(?: is)?|net margin(?: is)?|gross margin(?: is)?|"
+        r"\b(?:(?:quoted|wholesale price(?: is)?|net margin(?: is)?|gross margin(?: is)?|"
         r"contract value(?: is)?|contract price(?: is)?|total price(?: is)?|"
-        r"(?:negotiated fee|renewal price|purchase price|license fee|royalty(?: rate)?|"
+        r"negotiated fee|renewal price|purchase price|license fee|royalty(?: rate)?|"
         r"annual salary|monthly salary|base salary|salary|compensation|retainer|hourly rate|"
         r"credit limit|liability cap|cap on liability|aggregate liability|maximum liability|"
-        r"minimum(?: annual| quarterly| monthly)? (?:commitment|purchase|order|royalty|fee)|"
+        r"minimum(?: annual| quarterly| monthly)? (?:commitment|purchase|order|royalty|fee|spend|guarantee)|"
         r"annual revenue|net profit|EBITDA|liquidated damages)"
-        r"(?: (?:is|of|at|equal to|not to exceed|shall not exceed|up to|of at least))?|"
-        r"(?:shall not exceed|not to exceed|capped at|limited to)(?: an? (?:aggregate|total|maximum) (?:amount )?of)?|"
+        r"(?: (?:under this agreement |hereunder )?(?:is|of|at|equal to|not to exceed|shall not exceed|will not exceed|up to|of at least))?|"
+        r"(?:shall not exceed|will not exceed|not to exceed|capped at|limited to)(?: an? (?:aggregate|total|maximum) (?:amount |sum )?of)?|"
         rf"payable at|unit cost(?: is)?|unit price(?: is)?){_S}+(?P<value>{_AMOUNT})(?!\w|[.,][0-9])", "en",
     ),
     _prose(
@@ -338,35 +374,128 @@ PROSE_RULES = (
     _prose(
         "terms.penalty.cyrillic", "COMMERCIAL_TERMS",
         r"\b(?:неустойк[аиу]|пен[яи]|штраф|айыппұл|өсімпұл)[ \t]+(?:в размере[ \t]+|мөлшері[ \t]+)?"
-        r"[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*%(?:[ \t]+(?:за каждый день|от суммы|күніне))?(?!\w)",
+        rf"(?:[0-9]{{1,3}}(?:[.,][0-9]{{1,2}})?[ \t]*%|{_AMOUNT})(?:[ \t]+(?:за каждый день|от суммы|күніне))?(?!\w)",
         "kk", "ru",
     ),
     _prose(
         "terms.penalty.en", "COMMERCIAL_TERMS",
-        r"\b(?:late fee|penalty|interest rate|liquidated damages)[ \t]+(?:of|equal to|up to|at)[ \t]+"
-        r"[0-9]{1,3}(?:\.[0-9]{1,2})?%(?:[ \t]+per[ \t]+(?:day|month|annum|year))?(?!\w)", "en",
+        r"\b(?:(?:late fee|penalty|default interest|interest rate|liquidated damages)[ \t]+"
+        r"(?:of|equal to|up to|at|in the amount of)[ \t]+"
+        rf"(?:[0-9]{{1,3}}(?:\.[0-9]{{1,2}})?%|{_AMOUNT})(?:[ \t]+per[ \t]+(?:day|week|month|annum|year))?(?!\w)|"
+        r"liquidated damages\b(?:[ \t]+(?:and not as a penalty|equal to [^.;\r\n]{1,40}|of [^.;\r\n]{1,40}))?)", "en",
     ),
     _prose(
         "terms.share.en", "COMMERCIAL_TERMS",
-        r"(?:\b(?:royalt(?:y|ies)(?: rate)?|commission(?: rate)?|(?:revenue|profit)[ \t]+share(?: rate)?|"
-        r"service fee|management fee|referral fee)[ \t]+(?:of|equal to|at)[ \t]+"
-        r"[0-9]{1,3}(?:\.[0-9]{1,2})?%(?!\w)|"
-        r"(?<!\w)[0-9]{1,3}(?:\.[0-9]{1,2})?%[ \t]+of[ \t]+(?:(?:all|the)[ \t]+)?"
-        r"(?:net|gross|total|adjusted)?[ \t]*(?:revenue|revenues|sales|profits|net sales|gross receipts|royalties)\b)",
+        r"(?:\b(?:royalt(?:y|ies)(?: rate)?|commission(?: rate)?|(?:revenue|profit)[- ]shar(?:e|ing)(?: rate)?|"
+        r"service fee|management fee|referral fee)[ \t]+(?:of|equal to|at|at a rate of)[ \t]+"
+        r"(?:[0-9]{1,3}(?:\.[0-9]{1,2})?[ \t]*(?:%|percent\b)|(?:one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|twenty-five|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ \t]+percent(?:\s*\([0-9]{1,3}(?:\.[0-9]{1,2})?%\))?)(?!\w)|"
+        r"(?<!\w)(?:[0-9]{1,3}(?:\.[0-9]{1,2})?[ \t]*(?:%|percent\b)|(?:one|two|three|four|five|ten|fifteen|twenty|twenty-five|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ \t]+percent(?:\s*\([0-9]{1,3}(?:\.[0-9]{1,2})?%\))?)[ \t]+of[ \t]+(?:(?:all|the|such|its)[ \t]+)?"
+        r"(?:net|gross|total|adjusted)?[ \t]*(?:revenue|revenues|sales|profits?|receipts?|royalties|proceeds|income|margin)\b|"
+        r"\b(?:revenue|profit)[- ]sharing[ \t]+(?:arrangement|split|ratio|percentage|formula|rate|fee|payments?)\b|"
+        r"\b(?:share|split)[ \t]+of[ \t]+(?:the[ \t]+)?(?:net|gross)[ \t]+(?:revenues?|profits?|sales|proceeds)\b)",
         "en",
     ),
     _prose(
-        "terms.restrictive.en", "COMMERCIAL_TERMS",
-        r"\b(?:non-?compet(?:e|ition)|non-?solicitation|exclusivity)[ \t]+"
-        r"(?:period|term|clause|obligation|covenant)[ \t]+"
-        r"(?:of[ \t]+|for[ \t]+(?:a[ \t]+period[ \t]+of[ \t]+)?)?"
-        r"(?:[0-9]{1,3}|(?:one|two|three|four|five|six|twelve|eighteen|twenty-four)[ \t]*\([0-9]{1,3}\))"
-        r"[ \t]+(?:months?|years?|days?)\b", "en",
+        "terms.share.cyrillic", "COMMERCIAL_TERMS",
+        r"\b(?:роялти|доля (?:выручки|прибыли|продаж)|комиссионное вознаграждение|"
+        r"түсім үлесі|пайда үлесі)[ \t]+(?:в размере[ \t]+|составляет[ \t]+|мөлшері[ \t]+)?"
+        r"[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*%(?!\w)", "kk", "ru",
+    ),
+    _prose(
+        "terms.liability_cap.en", "COMMERCIAL_TERMS",
+        rf"\b(?:in[ \t]+no[ \t]+event[ \t]+shall[ \t]+[^.;\r\n]{{1,50}}?liability[^.;\r\n]{{0,45}}?(?:exceed|be[ \t]+limited[ \t]+to)[ \t]+(?!{_AMOUNT})[^.;\r\n]{{3,65}}|"
+        rf"(?:aggregate|total|maximum|cumulative)[ \t]+liability[^.;\r\n]{{0,55}}?(?:shall[ \t]+not|will[ \t]+not|may[ \t]+not|not[ \t]+to)[ \t]+exceed[ \t]+(?!{_AMOUNT})[^.;\r\n]{{3,65}}|"
+        rf"liability[ \t]+(?:under|arising[ \t]+out[ \t]+of|of[ \t]+(?:either|each|any)[ \t]+party)[^.;\r\n]{{0,40}}?(?:(?:shall[ \t]+not|will[ \t]+not)[ \t]+exceed|(?:shall[ \t]+be|is)[ \t]+limited[ \t]+to)[ \t]+(?!{_AMOUNT})[^.;\r\n]{{3,65}}|"
+        rf"cap(?:ped)?[ \t]+on[ \t]+liability(?:[ \t]+(?:of|at)[ \t]+(?!{_AMOUNT})[^.;\r\n]{{3,45}})?)",
+        "en",
+    ),
+    _prose(
+        "terms.liability_cap.cyrillic", "COMMERCIAL_TERMS",
+        r"\b(?:(?:совокупная|максимальная|общая)[ \t]+ответственность[^.;\r\n]{0,40}"
+        r"не[ \t]+(?:превышает|может превышать|должна превышать)[ \t]+[^.;\r\n]{3,60}|"
+        r"ограничение[ \t]+ответственности[^.;\r\n]{0,30}(?:суммой|размером|пределах)[ \t]+[^.;\r\n]{3,50}|"
+        r"(?:жиынтық|ең жоғары|жалпы)[ \t]+жауапкершілік[^.;\r\n]{0,40}аспауы тиіс)",
+        "kk", "ru",
+    ),
+    _prose(
+        "terms.exclusivity.en", "COMMERCIAL_TERMS",
+        r"\b(?:(?:sole[ \t]+and[ \t]+)?exclusive[ \t]+(?:right|rights|license|licence|licensee|distributor|distributorship|"
+        r"distribution|supplier|supply|provider|reseller|agent|agency|manufacturer|manufacturing|territory|dealing|basis|arrangement|relationship)\b|"
+        r"on[ \t]+an[ \t]+exclusive[ \t]+basis\b|"
+        r"sole[ \t]+(?:supplier|distributor|provider|manufacturer|source|licensee)\b|"
+        r"exclusively[ \t]+(?:purchase|buy|supply|distribute|sell|market|promote|manufacture)[ \t]+[^.;\r\n]{2,40})",
+        "en",
+    ),
+    _prose(
+        "terms.exclusivity.cyrillic", "COMMERCIAL_TERMS",
+        r"\b(?:исключительное[ \t]+право[ \t]+(?:продажи|поставки|дистрибуции|реализации)|"
+        r"эксклюзивн(?:ый|ым|ого)[ \t]+(?:дистрибьютор(?:ом|а)?|поставщик(?:ом|а)?|партн[её]р(?:ом|а)?|агент(?:ом|а)?)|"
+        r"эксклюзивн(?:ые|ых)[ \t]+прав[а]?|айрықша[ \t]+(?:құқық|жеткізуші|дистрибьютор)|"
+        r"эксклюзивті[ \t]+(?:құқық|дистрибьютор|жеткізуші))\b",
+        "kk", "ru",
+    ),
+    _prose(
+        "terms.non_compete.en", "COMMERCIAL_TERMS",
+        r"\b(?:non-?compet(?:e|ition)[ \t]+(?:period|term|clause|obligation|covenant|agreement|restriction|provision|undertaking)"
+        r"(?:[ \t]+(?:of[ \t]+|for[ \t]+(?:a[ \t]+period[ \t]+of[ \t]+)?)"
+        r"(?:[0-9]{1,3}|(?:one|two|three|four|five|six|twelve|eighteen|twenty-four)(?:[ \t]*\([0-9]{1,3}\))?)"
+        r"[ \t]+(?:months?|years?|days?)\b)?|"
+        r"covenant[ \t]+not[ \t]+to[ \t]+compete\b|"
+        r"(?:shall|will|agrees?)[ \t]+not(?:[ \t]+to)?(?:[ \t]+directly[ \t]+or[ \t]+indirectly)?[ \t]+"
+        r"(?:compete[ \t]+with|(?:engage[ \t]+in|manufacture|sell|market|distribute|develop|offer|provide)[ \t]+(?:any[ \t]+)?(?:similar[ \t]+or[ \t]+)?competing[ \t]+(?:business|activity|products?|services?))\b)",
+        "en",
+    ),
+    _prose(
+        "terms.no_solicit.en", "COMMERCIAL_TERMS",
+        r"\b(?:non-?solicitation[ \t]+(?:period|term|clause|obligation|covenant|restriction|provision|agreement)"
+        r"(?:[ \t]+(?:of[ \t]+|for[ \t]+(?:a[ \t]+period[ \t]+of[ \t]+)?)"
+        r"(?:[0-9]{1,3}|(?:one|two|three|four|five|six|twelve|eighteen|twenty-four)(?:[ \t]*\([0-9]{1,3}\))?)"
+        r"[ \t]+(?:months?|years?|days?)\b)?|"
+        r"(?:shall|will|agrees?)[ \t]+not(?:[ \t]+to)?(?:[ \t]+directly[ \t]+or[ \t]+indirectly)?[ \t]+"
+        r"(?:solicit|recruit|hire|induce|entice|divert)(?:[ \t]*,?[ \t]*(?:or[ \t]+)?(?:solicit|recruit|hire|induce|entice|divert)){0,2}[ \t]+"
+        r"[^.;\r\n]{0,40}?\b(?:employees?|personnel|staff|officers?|contractors?|customers?|clients?)\b)",
+        "en",
+    ),
+    _prose(
+        "terms.min_commit.en", "COMMERCIAL_TERMS",
+        rf"\b(?:minimum[ \t]+(?:annual|quarterly|monthly|guaranteed|aggregate)?[ \t]*"
+        rf"(?:purchase|order|commitment|volume|quantity|guarantee|royalty|fee|spend|quota|target)"
+        rf"(?:[ \t]+(?:obligation|requirement|quantity|volume|threshold)|[ \t]+of[ \t]+(?!{_AMOUNT})[0-9][0-9,.\s]{{0,12}}[ \t]*(?:units?|items?|licenses?|seats?|tons?|cases?|orders?|%)\b)?(?!{_S}+(?:is|of|at)[ \t]+{_AMOUNT})|"
+        rf"(?:agrees?[ \t]+to[ \t]+|shall[ \t]+)(?:purchase|order|buy)[ \t]+(?:at[ \t]+least|not[ \t]+less[ \t]+than|no[ \t]+less[ \t]+than|a[ \t]+minimum[ \t]+of)[ \t]+"
+        rf"[0-9$€£][^.;\r\n]{{1,40}})",
+        "en",
+    ),
+    _prose(
+        "terms.min_commit.cyrillic", "COMMERCIAL_TERMS",
+        r"\b(?:минимальн(?:ый|ого|ому)[ \t]+(?:годов(?:ой|ого)[ \t]+|квартальн(?:ый|ого)[ \t]+|ежемесячн(?:ый|ого)[ \t]+)?"
+        r"(?:объ[её]м[а]?[ \t]+(?:закупок|заказов|поставок|продаж)|размер[а]?[ \t]+заказа|гарантированный[ \t]+плат[её]ж)|"
+        r"ең[ \t]+төменгі[ \t]+(?:жылдық[ \t]+|тоқсандық[ \t]+|айлық[ \t]+)?(?:сатып[ \t]+алу[ \t]+көлемі|тапсырыс[ \t]+көлемі|міндеттеме))\b",
+        "kk", "ru",
+    ),
+    _prose(
+        "terms.price_restrict.en", "COMMERCIAL_TERMS",
+        r"\b(?:most[- ]favored[- ](?:nation|customer|pricing|client|buyer|licensee|treatment)|"
+        r"MFN[ \t]+(?:pricing|clause|provision)|"
+        r"most[ \t]+favorable[ \t]+(?:price|pricing|terms|rates)|"
+        r"(?:price[ \t]+(?:cap|floor|ceiling|restriction|protection)|minimum[ \t]+resale[ \t]+price|lowest[ \t]+(?:price|rate)[ \t]+offered)|"
+        r"(?:shall|will)[ \t]+not[ \t]+(?:increase|raise)[ \t]+(?:its[ \t]+)?(?:prices?|rates?|fees?)[ \t]+"
+        r"(?:by[ \t]+)?more[ \t]+than[ \t]+[0-9]{1,3}(?:\.[0-9]{1,2})?%)",
+        "en",
+    ),
+    _prose(
+        "terms.price_restrict.cyrillic", "COMMERCIAL_TERMS",
+        r"\b(?:режим[а]?[ \t]+наибольшего[ \t]+благоприятствования|"
+        r"наиболее[ \t]+благоприятн(?:ые|ых)[ \t]+(?:цен[аы]?|услови[яй])|"
+        r"не[ \t]+повышать[ \t]+цены[ \t]+более[ \t]+чем[ \t]+на[ \t]+[0-9]{1,3}(?:[.,][0-9]{1,2})?%|"
+        r"ең[ \t]+қолайлы[ \t]+баға[ \t]+шарттары)\b",
+        "kk", "ru",
     ),
     _prose(
         "terms.restrictive.cyrillic", "COMMERCIAL_TERMS",
-        r"\b(?:условие эксклюзивности|запрет на конкуренцию|бәсекелестікке тыйым)"
-        r"[ \t]+(?:на[ \t]+|сроком[ \t]+)?[0-9]{1,3}[ \t]+(?:месяц(?:а|ев)?|лет|год(?:а)?|жыл|ай)\b",
+        r"\b(?:условие эксклюзивности|запрет на конкуренцию|обязательство о неконкуренции|"
+        r"запрет на переманивание|обязательство о непереманивании|"
+        r"бәсекелестікке тыйым|бәсекелеспеу туралы міндеттеме)"
+        r"(?:[ \t]+(?:на[ \t]+|сроком[ \t]+)?[0-9]{1,3}[ \t]+(?:месяц(?:а|ев)?|лет|год(?:а)?|жыл|ай))?\b",
         "kk", "ru",
     ),
 )

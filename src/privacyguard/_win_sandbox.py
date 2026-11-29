@@ -6,6 +6,7 @@ verifies the child token and Job limits before any document byte is written.
 """
 
 import ctypes
+import itertools
 import os
 import queue
 import threading
@@ -43,6 +44,11 @@ _UI_ALL = 0xFF
 ENV_NAMES = ("SystemRoot", "LOCALAPPDATA")
 _WORKER_ENV = frozenset({"SYSTEMROOT", "LOCALAPPDATA", "TEMP", "TMP"})
 _STARTING = threading.Lock()
+_DESKTOP_SEQ = itertools.count(1)
+# Minimal desktop rights needed for user32.dll initialization inside an AppContainer child:
+# READ_CONTROL | DESKTOP_READOBJECTS | DESKTOP_CREATEWINDOW | DESKTOP_WRITEOBJECTS | DESKTOP_ENUMERATE.
+_DESKTOP_AC_RIGHTS = 0x000200C3
+_DESKTOP_ALL = 0x000F01FF
 
 
 class _SecurityCapabilities(ctypes.Structure):
@@ -138,10 +144,14 @@ def _api():
         wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_void_p, ctypes.c_void_p)
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
     kernel32.IsProcessInJob.argtypes = (wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL))
+    kernel32.LocalFree.argtypes = (ctypes.c_void_p,)
     advapi32.OpenProcessToken.argtypes = (wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
     advapi32.GetTokenInformation.argtypes = (
         wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD))
     advapi32.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
+    advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = (
+        wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.ULONG))
+    advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.restype = wintypes.BOOL
     advapi32.FreeSid.argtypes = (ctypes.c_void_p,)
     userenv.CreateAppContainerProfile.argtypes = (
         wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p, wintypes.DWORD,
@@ -164,17 +174,63 @@ def _container_sid(userenv) -> ctypes.c_void_p:
     return sid
 
 
+def _sid_string(kernel32, advapi32, sid) -> str:
+    text = wintypes.LPWSTR()
+    if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+        raise OSError
+    try:
+        return text.value
+    finally:
+        kernel32.LocalFree(text)
+
+
+def _create_worker_desktop(kernel32, advapi32, sid) -> tuple[wintypes.HANDLE | None, str | None]:
+    """Create a dedicated empty desktop for one AppContainer worker (defense-in-depth for SR-02).
+
+    A worker never shares the user's interactive desktop, and DLLs that link user32.dll
+    (such as Python's _ctypes and OpenSSL's libcrypto) initialize reliably even when the
+    caller runs on a restricted or non-default desktop whose DACL excludes AppContainers.
+    """
+    try:
+        sid_text = _sid_string(kernel32, advapi32, sid)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.CreateDesktopW.argtypes = (
+            wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p,
+            wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p)
+        user32.CreateDesktopW.restype = wintypes.HANDLE
+        sddl = f"D:(A;;GA;;;OW)(A;;0x{_DESKTOP_AC_RIGHTS:08X};;;{sid_text})"
+        sd = ctypes.c_void_p()
+        if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(sd), None):
+            return None, None
+        try:
+            sa = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), sd, False)
+            name = f"PrivacyGuard.Worker.{os.getpid()}.{next(_DESKTOP_SEQ)}"
+            handle = user32.CreateDesktopW(name, None, None, 0, _DESKTOP_ALL, ctypes.byref(sa))
+            return (handle, name) if handle else (None, None)
+        finally:
+            kernel32.LocalFree(sd)
+    except OSError:
+        return None, None
+
+
+def _close_desktop(handle) -> None:
+    if not handle:
+        return
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.CloseDesktop.argtypes = (wintypes.HANDLE,)
+        user32.CloseDesktop.restype = wintypes.BOOL
+        user32.CloseDesktop(handle)
+    except OSError:
+        pass
+
+
 def container_sid_string() -> str:
     """The SID the installer grants read and execute on the private runtime."""
-    _, advapi32, userenv = _api()
+    kernel32, advapi32, userenv = _api()
     sid = _container_sid(userenv)
-    text = wintypes.LPWSTR()
     try:
-        if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(text)):
-            raise OSError
-        value = text.value
-        ctypes.windll.kernel32.LocalFree(text)
-        return value
+        return _sid_string(kernel32, advapi32, sid)
     finally:
         advapi32.FreeSid(sid)
 
@@ -265,9 +321,10 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
         except OSError:
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
         handles: list = []
-        job = process = thread = None
+        job = process = thread = desktop = None
         attribute_list = None
         try:
+            desktop, desktop_name = _create_worker_desktop(kernel32, advapi32, sid)
             child_in, parent_in = _pipe(kernel32, child_reads=True)
             parent_out, child_out = _pipe(kernel32, child_reads=False)
             handles += [child_in, parent_in, parent_out, child_out]
@@ -296,6 +353,8 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
                     raise OSError
             startup = _StartupInfoEx()
             startup.StartupInfo.cb = ctypes.sizeof(_StartupInfoEx)
+            if desktop_name:
+                startup.StartupInfo.lpDesktop = desktop_name
             startup.StartupInfo.dwFlags = 0x100  # STARTF_USESTDHANDLES
             startup.StartupInfo.hStdInput = child_in
             startup.StartupInfo.hStdOutput = child_out
@@ -347,6 +406,7 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             if process:
                 kernel32.TerminateProcess(process, 1)
             _close(kernel32, handles, job, process, thread, attribute_list)
+            _close_desktop(desktop)
             advapi32.FreeSid(sid)
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
         advapi32.FreeSid(sid)
@@ -365,6 +425,7 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             except OSError:
                 pass
         _close(kernel32, handles, job, process, thread, attribute_list)
+        _close_desktop(desktop)
 
 
 def _close(kernel32, handles, job, process, thread, attribute_list) -> None:

@@ -398,10 +398,11 @@
         const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked, "data-item": item.id, "aria-label": T.hideOne(item.value) });
         box.addEventListener("change", () => setKept(item.id, !box.checked));
         const reason = item.source === "column" ? T.reason.column : item.source === "manual" ? T.reason.manual : T.reason[item.confidence];
+        const detail = item.hint ? `${reason} · ${item.hint}` : reason;
         const meta = item.locked
           ? el("span", { class: "lock", text: T.alwaysHidden })
           : el("span", { class: `meta${item.confidence === "low" && item.source === "detector" ? " is-low" : ""}`,
-            text: `${reason}${item.count > 1 ? `, ×${item.count}` : ""}` });
+            text: `${detail}${item.count > 1 ? `, ×${item.count}` : ""}` });
         const row = el("li", { class: kept ? "is-kept" : "", "data-item": item.id,
           onmouseenter: () => focusItem(item.id, false), onmouseleave: () => focusItem(null, false) },
         el("label", {}, box, el("span", { class: "value", text: item.value })), meta);

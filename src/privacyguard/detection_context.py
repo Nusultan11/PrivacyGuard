@@ -63,9 +63,10 @@ _END = rf"(?=\.?{_SPACE}*(?:[;\r\n]|\Z))"
 # Each entity lists explicit labels in application-language order (kk, ru, en).
 _CONTEXTUAL = {
     "PERSON": (
-        _NAME, (("аты-жөні", "толық аты", "қызметкердің аты"),
-                ("фио", "полное имя", "имя сотрудника"),
-                ("full name", "employee name", "contact name")),
+        _NAME, (("аты-жөні", "толық аты", "қызметкердің аты", "тегі"),
+                ("фио", "ф.и.о.", "полное имя", "имя сотрудника", "фамилия", "имя", "фамилия и имя",
+                 "фамилия имя отчество"),
+                ("full name", "employee name", "contact name", "surname", "last name", "first name")),
     ),
     "ADDRESS": (
         _ADDRESS, (("мекенжай", "мекенжайы", "тұрғылықты мекенжай", "пошта мекенжайы", "заңды мекенжай"),
@@ -129,11 +130,13 @@ _FORMAL_ALIASES = {
                "бизнес-идентификационный номер"),
     "RU_SNILS": ("снилс", "snils", "ru_snils", "страховой номер индивидуального лицевого счета",
                  "страховой номер индивидуального лицевого счёта"),
-    "IBAN_CODE": ("iban", "iban_code", "банк шоты", "банковский счёт"),
-    "PHONE_NUMBER": ("phone", "phone_number", "телефон", "байланыс телефоны", "телефон нөмірі"),
+    "IBAN_CODE": ("iban", "iban_code", "иик", "жск", "р/с", "расчетный счет", "расчётный счёт",
+                  "банк шоты", "банковский счёт", "банковский счет", "bank account", "account number"),
+    "PHONE_NUMBER": ("phone", "phone_number", "телефон", "байланыс телефоны", "телефон нөмірі",
+                     "ұялы телефон", "мобильный", "моб. телефон", "факс", "fax"),
     "EMAIL_ADDRESS": ("email", "email_address", "e-mail", "электронная почта", "электрондық пошта"),
-    "DOCUMENT_NUMBER": ("document_number", "passport number", "passport no.", "номер документа",
-                        "номер паспорта", "құжат нөмірі", "куәлік нөмірі"),
+    "DOCUMENT_NUMBER": ("document_number", "passport number", "passport no.", "id number", "identity card",
+                        "номер документа", "номер паспорта", "удостоверение личности", "құжат нөмірі", "куәлік нөмірі"),
 }
 _ALIASES = {label: entity for entity, labels in _FORMAL_ALIASES.items() for label in labels}
 _ALIASES.update(

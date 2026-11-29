@@ -10,7 +10,7 @@ from ._sandbox import ParserSandbox, Sandbox, WindowsSandbox, parse_isolated
 from .categories import CATEGORIES
 from .detection import DetectionContext, DetectionError, Evidence, Finding
 from .detection_rules import LANGUAGES
-from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, IngestionError, Issue, Path, decode_ir
+from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, Path, decode_ir
 from .policies import (
     POLICY_VERSION, Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile,
     _decide_span,
@@ -99,6 +99,13 @@ def _chunks(elements):
         yield chunk
 
 
+def _structured(element) -> bool:
+    """Table cells, shared strings, sheet names and Excel defined names hold structure words such as
+    «Итого» as often as names; see `Detector.scan`."""
+    return element.element_type in (ElementType.CELL, ElementType.SHARED_STRING) or (
+        element.element_type is ElementType.METADATA and element.locator.path[-1] == "name")
+
+
 def analyze_document(
     document: DocumentIR, *, access_granted: bool = False,
     profile: Profile | str = Profile.STRICT, language: str = "mixed",
@@ -143,7 +150,7 @@ def analyze_document(
                     checkpoint()
                 path = element.locator.path
                 decision = policy.evaluate(element.segment, profile=profile, context=context, language=language,
-                                           detection_context=fields.get(path))
+                                           detection_context=fields.get(path), structured=_structured(element))
                 planned.append((path, decision))
     finally:
         policy.release()

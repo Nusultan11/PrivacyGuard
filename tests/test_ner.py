@@ -396,8 +396,37 @@ def test_non_kazakh_scope_skips_structured_non_name_cells():
 
     for skipped in ("user0@example.kz", "https://example.com/a", "1000 KZT", "250.50 USD", "12.5 kg", "500 руб."):
         assert not _scope_matches("non_kazakh", skipped), skipped
-    for kept in ("1. John", "2. Anna", "Иван Петров", "John Carter", "@JohnSmith", "Contact user@example.kz or Jane Doe"):
+    for kept in ("1. John Carter", "2. Anna Smith", "Иван Петров", "John Carter", "@JohnSmith", "Иванов И.И.",
+                 "Ответственный: Иванов", "Сапарова_Айгерим", "Contact user@example.kz or Jane Doe"):
         assert _scope_matches("non_kazakh", kept), kept
+
+
+@pytest.mark.parametrize("structured", [True, False])
+def test_structured_elements_drop_model_names_on_one_word_lines(detector, structured):
+    # On one word the multilingual model marked «Итого» 0.94, «Сальдо» 0.96 and "Max" 0.96 as names,
+    # as confidently as «Иванов» 0.95 (Excel defined name «Итого», v5 run). In table structure such
+    # lines are dropped; running text keeps them (one-word signatures such as "John" are names).
+    text = "\n".join(("Ответственный: Иванов", "Итого", "Сальдо", "Менеджер Айгерим Сапарова, телефон +7 701 555 01 19"))
+    names = [text[f.start:f.end] for f in detector.detect(Segment("opaque-ner", text), structured=structured)
+             if f.entity_type == "PERSON"]
+    assert names[0] == "Иванов" and "Айгерим Сапарова" in names  # No comma inside the label.
+    assert ("Итого" in names) is not structured
+    for single in ("Итого", "Сальдо", "Max", "Иванов"):
+        found = detector.detect(Segment("opaque-ner", single), structured=True)
+        assert not any(e.rule_id == "ner.person.v1" for f in found for e in f.evidence), single
+
+
+def test_one_word_line_counts_identifier_parts_as_words():
+    from privacyguard.detection_ner import one_word_line
+
+    for single in ("Итого", "Итого;", "- Итого", "2. Сальдо", "Max", "Пеня 5%", "ИТОГО"):
+        assert one_word_line(single, 0, len(single)), single
+    for context in ("Сапарова_Айгерим", "SaparovaAigerim", "ИтогоНДС", "Иванов И.И.", "Ответственный: Иванов"):
+        assert not one_word_line(context, 0, len(context)), context
+    text = "\n".join(("Ответственный: Иванов", "Итого"))
+    assert one_word_line(text, 22, 27) and not one_word_line(text, 15, 21)
+
+
 
 
 

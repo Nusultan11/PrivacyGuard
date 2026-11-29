@@ -207,7 +207,7 @@ def objective(metrics: dict) -> float:
 
 
 def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
-        revision=None, encoded=None):
+        revision=None, encoded=None, init_checkpoint: Path | None = None):
     import optuna
     import torch
     from transformers import AutoModelForTokenClassification, AutoTokenizer, get_linear_schedule_with_warmup
@@ -218,18 +218,29 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     if encoded is not None:
         tokenizer, train_features, dev_features = encoded
     else:
-        tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+        tokenizer = AutoTokenizer.from_pretrained(str(init_checkpoint) if init_checkpoint else base,
+                                                  revision=None if init_checkpoint else revision)
         train_features, dev_features = encode(tokenizer, train_rows), encode(tokenizer, dev_rows)
-    model = AutoModelForTokenClassification.from_pretrained(
-        base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
-        label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
-        **_dropout(base, params["dropout"], revision),
-        **({"num_hidden_layers": layers} if layers else {})).to(device)
+    if init_checkpoint is not None:
+        model = AutoModelForTokenClassification.from_pretrained(
+            str(init_checkpoint), num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
+            label2id={label: i for i, label in enumerate(LABELS)},
+        ).to(device)
+    else:
+        model = AutoModelForTokenClassification.from_pretrained(
+            base, num_labels=len(LABELS), id2label=dict(enumerate(LABELS)),
+            label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
+            **_dropout(base, params["dropout"], revision),
+            **({"num_hidden_layers": layers} if layers else {})).to(device)
     steps = math.ceil(len(train_features) / params["batch_size"]) * params["epochs"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
     schedule = get_linear_schedule_with_warmup(optimizer, int(params["warmup"] * steps), steps)
     weights = torch.ones(len(LABELS), device=device)
     weights[0] = params["o_weight"]
+    org_weight = float(params.get("org_weight", 1.0))
+    if org_weight != 1.0:
+        weights[LABELS.index("B-ORGANIZATION")] = org_weight
+        weights[LABELS.index("I-ORGANIZATION")] = org_weight
     partial_weight = float(params.get("partial_weight", 1.0))
     label_smoothing = float(params.get("label_smoothing", 0.0))
     loss_function = torch.nn.CrossEntropyLoss(
@@ -380,8 +391,8 @@ def tune(args) -> None:
             "warmup": trial.suggest_float("warmup", 0.0, 0.2),
             "weight_decay": trial.suggest_float("weight_decay", 0.0, 0.1),
             "dropout": trial.suggest_float("dropout", 0.0, 0.2),
-            "o_weight": trial.suggest_float("o_weight", 0.6, 2.2),
-            "label_smoothing": trial.suggest_float("label_smoothing", 0.0, 0.1),
+            "o_weight": trial.suggest_float("o_weight", 0.8, 2.4),
+            "label_smoothing": 0.0 if args.no_label_smoothing else trial.suggest_float("label_smoothing", 0.0, 0.1),
             "partial_weight": pweight,
         }
         if args.objective_dataset:
@@ -440,14 +451,27 @@ def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
-    params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **json.loads(args.params)}
+    raw_params = json.loads(args.params)
+    if "lr" in raw_params and "learning_rate" not in raw_params:
+        raw_params["learning_rate"] = raw_params.pop("lr")
+    params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **raw_params}
     revision = getattr(args, "revision", None)
+    init_checkpoint = getattr(args, "init_checkpoint", None)
+    parent_record, parent_unverified = None, []
+    if init_checkpoint is not None:
+        try:
+            parent_record = provenance.load(init_checkpoint)
+        except provenance.ProvenanceError as exc:
+            parent_unverified.append(f"parent {exc}")
+        if parent_record is None and not parent_unverified:
+            parent_unverified.append("parent provenance missing")
     cached = None
     try:
         from transformers import AutoTokenizer
 
         base, _ = _base(args.model)
-        tokenizer = AutoTokenizer.from_pretrained(base, revision=revision)
+        tokenizer = AutoTokenizer.from_pretrained(str(init_checkpoint) if init_checkpoint else base,
+                                                  revision=None if init_checkpoint else revision)
         cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
     except ImportError:
         cached = None
@@ -455,14 +479,21 @@ def train(args) -> None:
     corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
-        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision, encoded=cached)
+        runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision,
+                         encoded=cached, init_checkpoint=init_checkpoint)
         if out is not None:
             provenance.stamp(out, provenance.derive(
-                "train", source=None, corpus=corpus, include_partial=args.include_partial,
-                base_model=_base(args.model)[0], unverified=unverified,
-                settings={"model": args.model, "revision": revision, "params": params, "seed": seed}))
+                "continue" if init_checkpoint is not None else "train",
+                source=parent_record, corpus=corpus, include_partial=args.include_partial,
+                base_model=_base(args.model)[0], unverified=unverified + parent_unverified,
+                settings={"model": args.model, "revision": revision, "params": params, "seed": seed,
+                          "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
+                          "max_partial_per_dataset": max_partial}))
         _write(args.out / "train.json", {"model": args.model, "revision": revision,
+                                         "init_checkpoint": str(init_checkpoint) if init_checkpoint else None,
                                          "params": params, "include_partial": args.include_partial,
+                                         "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
+                                         "max_partial_per_dataset": max_partial,
                                          "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
 
@@ -804,10 +835,14 @@ def main() -> int:
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--max-epochs", type=int, default=5)
     parser.add_argument("--trials", type=int, default=12)
+    parser.add_argument("--no-label-smoothing", action="store_true",
+                        help="tune: fix label_smoothing=0.0 to preserve probability calibration")
     parser.add_argument("--timeout", type=int, default=None, help="Optuna budget in seconds")
     parser.add_argument("--params", default="{}")
     parser.add_argument("--seeds", type=int, nargs="*", default=[0, 1, 2])
     parser.add_argument("--checkpoint", type=Path, default=None)
+    parser.add_argument("--init-checkpoint", type=Path, default=None,
+                        help="train: continue fine-tuning from a registered PyTorch checkpoint (QR-14)")
     parser.add_argument("--checkpoint-dirs", type=Path, nargs="*", default=[], help="parity: ONNX artifact directories")
     parser.add_argument("--fuse", action="store_true", help="parity: also ONNX Runtime fusions of each artifact")
     parser.add_argument("--base-model", default=None)

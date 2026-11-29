@@ -26,7 +26,7 @@ from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig, RecognizerResult
 
 from ._sandbox import Sandbox
-from .categories import CATEGORIES, describe
+from .categories import CATEGORIES, describe, rule_hint
 from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
 from .ingestion import (
     DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
@@ -112,6 +112,8 @@ class Item:
     manual: bool = False
     source: str = "detector"
     """`detector`, `column` (suggested by a table header and confirmed by review) or `manual`."""
+    hint: str = ""
+    """Optional plain-Russian explanation for commercial clauses or amounts."""
 
     @property
     def label(self) -> str:
@@ -338,10 +340,15 @@ class Workspace:
                 confidence = "low" if finding.requires_mask else _CONFIDENCE.get(finding.validation, "low")
                 locked = any(describe(item.entity_type).locked for item in finding.evidence)
                 item = items.get(key)
+                hint = rule_hint(finding.rule_id)
                 if item is None:
-                    item = items[key] = Item(f"i{len(items) + 1}", finding.entity_type, value, confidence, locked)
+                    item = items[key] = Item(
+                        f"i{len(items) + 1}", finding.entity_type, value, confidence, locked, hint=hint
+                    )
                 else:
                     item.locked = item.locked or locked
+                    if not item.hint and hint:
+                        item.hint = hint
                     if ("low", "medium", "high").index(confidence) > ("low", "medium", "high").index(item.confidence):
                         item.confidence = confidence
                 item.occurrences.append((path, finding.start, finding.end))

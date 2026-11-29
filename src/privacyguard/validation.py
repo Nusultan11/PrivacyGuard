@@ -21,7 +21,10 @@ EMAIL_SPACED = (
     rf"[ \t]{{0,3}}@[ \t]{{0,3}}(?:{_DOMAIN_LABEL}(?:{_PAD}-{_PAD}{_DOMAIN_LABEL})*"
     rf"{_MAIL_DOT}){{1,6}}{_TOP_LEVEL}"
 )
-DOCUMENT = r"(?:(?a:[A-Z])[ -]?[0-9]{8}|[0-9]{2}[ -]?[0-9]{2}[ -]?[0-9]{6}|[0-9]{2}[ -]?[0-9]{7}|[0-9]{9})"
+DOCUMENT = (
+    r"(?:(?a:[A-Z])[ \u00a0-]?[0-9]{8}|(?a:[A-Z]{2})[ \u00a0-]?[0-9]{6,7}|"
+    r"[0-9]{2}[ \u00a0-]?[0-9]{2}[ \u00a0-]?[0-9]{6}|[0-9]{2}[ \u00a0-]?[0-9]{7}|[0-9]{9})"
+)
 _EMAIL_PATTERN = regex.compile(EMAIL, regex.IGNORECASE | regex.VERSION0)
 
 
@@ -45,9 +48,12 @@ def _id_checksum(value: str) -> bool:
 
 
 def validate_iin(value: str) -> Validation:
-    if re.fullmatch(r"[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}", value):
+    if re.fullmatch(
+        r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
+        value,
+    ):
         return Validation.AMBIGUOUS
-    value = re.sub(r"[ \t-]", "", value)
+    value = re.sub(r"[ \t\u00a0.-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value) or value == "0" * 12:
         return Validation.INVALID
     if not _id_checksum(value):
@@ -66,9 +72,12 @@ def validate_iin(value: str) -> Validation:
 
 
 def validate_bin(value: str) -> Validation:
-    if re.fullmatch(r"[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}", value):
+    if re.fullmatch(
+        r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
+        value,
+    ):
         return Validation.AMBIGUOUS
-    value = re.sub(r"[ \t-]", "", value)
+    value = re.sub(r"[ \t\u00a0.-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", value):
         return Validation.INVALID
     # Official KZ BIN structure: digits 3-4 month (01-12), digit 5 entity type (4=resident,
@@ -84,7 +93,7 @@ def validate_bin(value: str) -> Validation:
 
 def validate_snils(value: str) -> Validation:
     """Validate Russian SNILS (Federal Law 27-FZ, mod-101 weighted checksum)."""
-    if not re.fullmatch(r"[0-9]{3}(?:[ \t.-]{0,4}[0-9]{3}){2}[ \t.-]{0,4}[0-9]{2}", value):
+    if not re.fullmatch(r"[0-9]{3}(?:[ \t\u00a0.-]{0,4}[0-9]{3}){2}[ \t\u00a0.-]{0,4}[0-9]{2}", value):
         return Validation.INVALID
     digits = re.sub(r"[^0-9]", "", value)
     if len(digits) != 11 or digits == "0" * 11:
@@ -102,11 +111,12 @@ def validate_snils(value: str) -> Validation:
 def validate_iban(value: str) -> Validation:
     if not value.replace("\u00a0", "").isascii():
         return Validation.INVALID
-    if re.search(r"[ \u00a0-]", value) and not re.fullmatch(
+    multiline = "\n" in value or "\r" in value
+    if not multiline and re.search(r"[ \u00a0-]", value) and not re.fullmatch(
         r"[A-Za-z0-9]{4}(?:[ \u00a0-][A-Za-z0-9]{4})*[ \u00a0-][A-Za-z0-9]{1,4}", value
     ):
         return Validation.INVALID
-    compact = value.replace(" ", "").replace("\u00a0", "").replace("-", "").upper()
+    compact = re.sub(r"[ \t\u00a0\r\n-]", "", value).upper()
     if not compact.startswith("KZ"):
         return (
             Validation.AMBIGUOUS if re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", compact)
@@ -118,7 +128,9 @@ def validate_iban(value: str) -> Validation:
         return Validation.CHECKSUM_INVALID
     rotated = compact[4:] + compact[:4]
     digits = "".join(c if c.isdigit() else str(ord(c) - ord("A") + 10) for c in rotated)
-    return Validation.CHECKSUM_VALID if int(digits) % 97 == 1 else Validation.CHECKSUM_INVALID
+    if int(digits) % 97 != 1:
+        return Validation.CHECKSUM_INVALID
+    return Validation.AMBIGUOUS if multiline else Validation.CHECKSUM_VALID
 
 
 def validate_phone(value: str) -> Validation:

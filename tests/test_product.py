@@ -740,8 +740,9 @@ def test_xlsx_formula_literals_protected_results_recalculated_and_restored(works
     entries = workspace.preview(session.session_id)["elements"]
     assert [entry["formula"] for entry in entries if entry.get("col") == 4] == [True]
     assert not any(entry["text"].startswith("Почта: ") for entry in entries)  # Stored results are not reviewed.
-    kept_meta = frozenset(item.item_id for item in session.items.values() if item.value == "Итого")
-    output = workspace.protect(session.session_id, kept=kept_meta)
+    # The defined name «Итого» is workbook structure, not a name (it used to be marked PERSON).
+    assert not any(item.value == "Итого" for item in session.items.values())
+    output = workspace.protect(session.session_id)
     assert output.summary["formulas_recalculated"] and output.summary["metadata_cleared"]
     with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
         book = archive.read("xl/workbook.xml").decode()
@@ -758,6 +759,45 @@ def test_xlsx_formula_literals_protected_results_recalculated_and_restored(works
     assert restored[("workbook", "sheet.1", "row.2", "cell.1")] == "Сапарова Айгерим"
     # The shared string itself and the header keep their text.
     assert "ФИО" in restored.values() and "Итог" in restored.values()
+
+
+def _workbook_with_defined_name(name: str, expression: str = "Клиенты!$C$2") -> bytes:
+    blob = formula_xlsx()
+    source = io.BytesIO(blob)
+    target = io.BytesIO()
+    with zipfile.ZipFile(source) as archive, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in archive.infolist():
+            data = archive.read(info.filename)
+            if info.filename == "xl/workbook.xml":
+                data = data.decode().replace('<definedName name="Итого">Клиенты!$C$2</definedName>',
+                                             f'<definedName name="{name}">{expression}</definedName>').encode()
+            out.writestr(info, data)
+    return target.getvalue()
+
+
+@pytest.mark.parametrize("name", ["Итого", "Сальдо", "Max", "Итого_2024", "Выручка_за_год"])
+def test_xlsx_structural_defined_names_are_not_names(workspace, name):
+    session = workspace.analyze("book.xlsx", _workbook_with_defined_name(name))
+    assert session.complete
+    assert not any(name in item.value for item in session.items.values())
+    output = workspace.protect(session.session_id)
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        book = archive.read("xl/workbook.xml").decode()
+    assert f'<definedName name="{name}">Клиенты!$C$2</definedName>' in book  # Structure kept as written.
+    assert workspace.restore(output.name, output.content).content
+
+
+@pytest.mark.parametrize("name", ["Сапарова_Айгерим", "John_Smith", "JohnSmith"])
+def test_xlsx_personal_name_in_a_defined_name_is_found_and_never_left_in_the_file(workspace, name):
+    # A defined name is renamed nowhere: formulas refer to it, so the original format is refused
+    # (fail closed) and the verified text is offered instead.
+    session = workspace.analyze("book.xlsx", _workbook_with_defined_name(name))
+    assert any(item.entity_type == "PERSON" and name in item.value for item in session.items.values())
+    with pytest.raises(ProtectionError) as error:
+        workspace.protect(session.session_id)
+    assert error.value.code == "OUTPUT_UNSUPPORTED" and workspace.history() == []
+    text = workspace.protect(session.session_id, text_only=True)
+    assert text.name.endswith(".txt") and name not in text.content.decode()
 
 
 def test_xlsx_value_outside_a_formula_literal_is_not_written(workspace):
@@ -809,3 +849,20 @@ def test_pdf_with_table_graphics_is_redacted_under_boxes_and_rewritten(workspace
     # Nothing to replace: the copy is still written anew, without earlier revisions or leftovers.
     clean = workspace.analyze("plain.pdf", pdf_bytes("Plain text"))
     assert workspace.protect(clean.session_id).content != pdf_bytes("Plain text")
+
+
+def test_commercial_review_hints_explain_detected_clauses(workspace):
+    from privacyguard.app.server import _session_view
+
+    text = (
+        "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year.\n"
+        "Партнёр назначается эксклюзивным дистрибьютором.\n"
+        "Оклад составляет 450 000 руб.\n"
+    )
+    session = workspace.analyze("contract.txt", text.encode("utf-8"))
+    view = _session_view(session)
+    hints = {item["category"]: item["hint"] for item in view["items"] if item["hint"]}
+    assert hints.get("COMMERCIAL_TERMS") in {"лимит ответственности", "эксклюзивность"}
+    assert hints.get("COMMERCIAL_AMOUNT") == "цена или сумма"
+    all_hints = {item["hint"] for item in view["items"] if item["hint"]}
+    assert {"лимит ответственности", "эксклюзивность", "цена или сумма"} <= all_hints

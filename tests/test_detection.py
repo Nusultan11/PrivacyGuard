@@ -442,6 +442,21 @@ def test_local_run_without_network_or_model_download(monkeypatch, caplog):
     ("Карточка 112-233-445 95 выдана.", "112-233-445 95", "RU_SNILS", Validation.CHECKSUM_VALID),
     # Russian foreign passport
     ("Загранпаспорт: 75 1234567", "75 1234567", "DOCUMENT_NUMBER", Validation.FORMAT_ONLY),
+    # Kazakhstan bank account labels (ИИК / ЖСК / р/с) & bare dashed / multiline IBAN
+    ("ИИК: KZ86125KZT5004100100", "KZ86125KZT5004100100", "IBAN_CODE", Validation.CHECKSUM_VALID),
+    ("ЖСК: KZ86 125K ZT50 0410 0100", "KZ86 125K ZT50 0410 0100", "IBAN_CODE", Validation.CHECKSUM_VALID),
+    ("р/с: KZ86-125K-ZT50-0410-0100", "KZ86-125K-ZT50-0410-0100", "IBAN_CODE", Validation.CHECKSUM_VALID),
+    ("Оплата на KZ86-125K-ZT50-0410-0100 выполнена.", "KZ86-125K-ZT50-0410-0100", "IBAN_CODE", Validation.CHECKSUM_VALID),
+    ("ИИК:\nKZ86125KZT\n5004100100", "KZ86125KZT\n5004100100", "IBAN_CODE", Validation.AMBIGUOUS),
+    # Unusually grouped / nbsp / dot / multiline IIN, BIN, SNILS, international passport
+    ("Номер 990 101 301 207 принят.", "990 101 301 207", "KZ_IIN", Validation.CHECKSUM_VALID),
+    ("Данные 230440-123-452 проверены.", "230440-123-452", "KZ_BIN", Validation.CHECKSUM_VALID),
+    ("ИИН: 990101.301207", "990101.301207", "KZ_IIN", Validation.CHECKSUM_VALID),
+    ("БИН:\n2304\n4012\n3452", "2304\n4012\n3452", "KZ_BIN", Validation.AMBIGUOUS),
+    ("Карточка 112 233 445 95 выдана.", "112 233 445 95", "RU_SNILS", Validation.CHECKSUM_VALID),
+    ("СНИЛС:\n112-233-445 95", "112-233-445 95", "RU_SNILS", Validation.CHECKSUM_VALID),
+    ("ID number: AB1234567", "AB1234567", "DOCUMENT_NUMBER", Validation.FORMAT_ONLY),
+    ("Факс: +7\u00a0(701)\u00a0555\u00a001\u00a019", "+7\u00a0(701)\u00a0555\u00a001\u00a019", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
 ])
 def test_formal_identifier_validators_and_grouped_forms(detector, text, value, entity, status):
     segment = Segment("synthetic-formal", text)
@@ -452,8 +467,10 @@ def test_formal_identifier_validators_and_grouped_forms(detector, text, value, e
 
 @pytest.mark.parametrize("text", [
     "Код заказа 892-155-501 27 не подтверждён.",
+    "Код заказа 123 456 789 01 не подтверждён.",
     "Партия 123456 789012 отгружена.",
     "Справочник 2305 6300 0010 устарел.",
+    "Партия 990 101 301 200 отклонена.",
 ])
 def test_bare_invalid_grouped_identifiers_are_not_false_positives(detector, text):
     assert detector.detect(Segment("synthetic-formal-neg", text)) == ()
@@ -517,6 +534,33 @@ def test_standalone_geographical_names_are_not_postal_addresses(detector, text):
     ("ru", "Согласовано условие эксклюзивности на 3 года.", "COMMERCIAL_TERMS", "условие эксклюзивности на 3 года"),
     ("ru", "Предусмотрена скидка за объём 12%.", "COMMERCIAL_TERMS", "скидка за объём 12%"),
     ("kk", "Шарт бойынша алдын ала төлем 30%.", "COMMERCIAL_TERMS", "алдын ала төлем 30%"),
+    ("en", "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year.",
+     "COMMERCIAL_TERMS", "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year"),
+    ("en", "Licensor grants Licensee the sole and exclusive right to distribute in Europe.",
+     "COMMERCIAL_TERMS", "sole and exclusive right"),
+    ("en", "Vendor agrees not to directly or indirectly solicit or hire any employees of Client.",
+     "COMMERCIAL_TERMS", "agrees not to directly or indirectly solicit or hire any employees"),
+    ("en", "Partner shall not directly or indirectly compete with the business.",
+     "COMMERCIAL_TERMS", "shall not directly or indirectly compete with"),
+    ("en", "Buyer agrees to purchase at least 10,000 units per year.",
+     "COMMERCIAL_TERMS", "agrees to purchase at least 10,000 units per year"),
+    ("en", "Supplier offers most-favored-nation pricing under this schedule.",
+     "COMMERCIAL_TERMS", "most-favored-nation"),
+    ("en", "Delay triggers liquidated damages equal to $5,000 per week.",
+     "COMMERCIAL_TERMS", "liquidated damages equal to $5,000 per week"),
+    ("ru", "Совокупная ответственность стороны не превышает сумму договора за 12 месяцев.",
+     "COMMERCIAL_TERMS", "Совокупная ответственность стороны не превышает сумму договора за 12 месяцев"),
+    ("ru", "Партнёр назначается эксклюзивным дистрибьютором на территории РФ.",
+     "COMMERCIAL_TERMS", "эксклюзивным дистрибьютором"),
+    ("ru", "Установлен минимальный годовой объём закупок по графику.",
+     "COMMERCIAL_TERMS", "минимальный годовой объём закупок"),
+    ("ru", "Стороны согласовали режим наибольшего благоприятствования при поставках.",
+     "COMMERCIAL_TERMS", "режим наибольшего благоприятствования"),
+    ("ru", "Выплата роялти в размере 6.5% ежеквартально.",
+     "COMMERCIAL_TERMS", "роялти в размере 6.5%"),
+    ("kk", "Жеткізушіге айрықша құқық беріледі.", "COMMERCIAL_TERMS", "айрықша құқық"),
+    ("kk", "Жалпы жауапкершілік шарт сомасынан аспауы тиіс.",
+     "COMMERCIAL_TERMS", "Жалпы жауапкершілік шарт сомасынан аспауы тиіс"),
 ])
 def test_confidential_commercial_information(detector, language, text, entity, value):
     segment = Segment("synthetic-comm", text)
@@ -532,7 +576,11 @@ def test_confidential_commercial_information(detector, language, text, entity, v
     "The building has 500 windows and 12 floors.",
     "The report shall not exceed 50 pages.",
     "More than 20% of voters participated.",
+    "The West Bank region is discussed in the article.",
+    "U.S. Congress passed a public resolution.",
+    "He works at New York headquarters.",
+    "Облыс орталығы бүгін ашылды.",
 ])
 def test_ordinary_numbers_and_clauses_are_not_commercial_confidential(detector, text):
     assert not [f for f in detector.detect(Segment("synthetic-comm-neg", text))
-                if f.entity_type in {"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS"}]
+                if f.entity_type in {"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", "ORGANIZATION", "PERSON"}]
