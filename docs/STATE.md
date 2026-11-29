@@ -155,9 +155,11 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `release-1.6.0-20261129` |
-| Commit | `36228e33524890e58efa97362d203525e55a337e` |
+| Identifier | `release-1.6.1-20261129` |
+| Commit | `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `eeaf4c8257fee1ab9d14ce5bd371eac0f8807ebf`. `restore-source` extracted the archive (115,535,898 bytes) with SHA-256 `425a0dabbc031632aacc7871e7ed0d7a6ae2baf6c7a6a2cb3c257605080726c9`. |
+| Restoration check | `backup-source` verified Git tree `eb5782bf351ea191802fd572174593a3b1cca323`. `restore-source` extracted the 115,550,677-byte archive, SHA-256 `f41390e29022900a6805954009083042af7df766bdfaac56571298f766f23b77`. All 609 restored files matched the committed Git blobs after the prescribed five PowerShell and CMD line-ending conversions. |
+
+The previous release source backup is `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) in the same folder.
 
 The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
