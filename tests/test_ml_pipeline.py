@@ -653,6 +653,43 @@ def _document_release(doc, mentions=(), release_format=annotation.FORMAT):
                               "document": doc, "mentions": mentions})
 
 
+@pytest.mark.parametrize("role, duplicate, independent", [
+    ("held_out", False, True), ("held_out", True, False), ("reported_before", False, False),
+])
+def test_document_scoring_cli_requires_scored_held_out_data_for_independence(
+        monkeypatch, tmp_path, role, duplicate, independent):
+    item = _document_item(role=role, language="ru", labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"})
+    person, company = "Тестов Т.Т.", 'ООО «Проверка»'
+    doc = _document(language="ru", segments=[person, company])
+    data = annotation.encode({"format": annotation.FORMAT, "categories": sorted(item["labels"]),
+                              "document": doc, "mentions": [[0, 0, len(person), "PERSON", 1],
+                                                            [1, 0, len(company), "ORGANIZATION", None]]})
+    legacy = {"id": "legacy", "format": "conll", "role": "training", "language": "ru", "labels": {}}
+    learning = f"{person}\tO\n".encode("utf-8")
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", ["real_data.py", "--only", item["id"], "--ner", "none",
+                                      "--language-mode", "mixed", "--output", str(output)])
+    monkeypatch.setattr(real_data, "resolve_storage_root", lambda *a, **k: None)
+    monkeypatch.setattr(real_data, "load_registry", lambda: {
+        "datasets": [item, legacy] if duplicate else [item], "not_evaluated": [], "excluded": [],
+    })
+    monkeypatch.setattr(real_data, "fetch", lambda entry, *a, **k: data if entry == item else learning)
+    monkeypatch.setattr(real_data, "repository_shingles", lambda: set())
+
+    assert real_data.main() == 0
+    rendered = output.read_text(encoding="utf-8")
+    report = json.loads(rendered)
+    result, = report["results"]
+    assert report["lineage"]["independent_qualification"] is independent
+    assert result["samples"] == int(not duplicate)
+    assert result["excluded_document_leakage"] == int(duplicate)
+    for metrics in result["metrics"].values():
+        assert metrics["gold"] == int(not duplicate)
+        assert {"exact", "overlap", "protected_fully", "wilson_95ci"} <= metrics.keys()
+    assert result["metrics"].keys() == item["labels"].keys()
+    assert all(value not in rendered for value in (person, company, doc["document_id"], doc["source_group"]))
+
+
 def test_annotation_review_assembles_only_complete_adjudicated_hash_pinned_sources(monkeypatch, tmp_path, capsys):
     original = tmp_path / "original-1"
     original.write_bytes(b"fixture source")

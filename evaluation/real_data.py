@@ -1185,7 +1185,8 @@ def main() -> int:
         },
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
-                    "independent_qualification": args.split == "test" and origin["known"]},
+                    "independent_qualification": origin["known"] and any(
+                        result["part"] == "held_out" and result["samples"] > 0 for result in results)},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
