@@ -1185,12 +1185,9 @@
     "path": "experiments/v5-20261129/local/continued-load-appcontainer.json",
     "sha256": "db7d977b68e7de7452338a57ae35835e1ace43f850a75a2d9e399a70d4c98981"
    }
-  }
- },
- "pending": {
+  },
   "v5-pretrained": {
    "job": "pg-v5-pretrained-20261129",
-   "kernel": "privacyguard-pg-v5-pretrained-20261129",
    "version": 1,
    "source": {
     "commit": "71ed38473f39fa29df9525644544b27776923507",
@@ -1203,7 +1200,134 @@
     "pg-prepare-v5-20261129",
     "pg-train-e5-l6-v4-20261128"
    ],
-   "submitted_at": "2026-11-30T09:03:34+05:00",
+   "kernel": "privacyguard-pg-v5-pretrained-20261129",
+   "status": "privacyguard-pg-v5-pretrained-20261129/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+   "dependency_pins": [
+    "presidio-analyzer==2.2.366",
+    "presidio-anonymizer==2.2.366",
+    "spacy==3.8.18",
+    "thinc==8.3.14",
+    "phonenumbers==9.0.43",
+    "regex==2026.11.19",
+    "tldextract==5.4.0",
+    "tokenizers==0.23.3",
+    "transformers==5.20.2",
+    "optuna==5.1.0",
+    "torch==2.11.0",
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0"
+   ],
+   "environment": {
+    "python": "3.13.16",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+    "pip_freeze_sha256": "2d9426a34984ea90011b344755cbcb44cfa36ef112d2f87679eee4dd49e8657c",
+    "packages": {
+     "torch": "2.11.0+cu130",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": "1.32.0",
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "3cd5dd1dade5acff6b18027c06321847e6928527d6783228ec20b3f5e43d5fd2",
+    "command": [
+     "python",
+     "-c",
+     "import json\nimport os\nimport shutil\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nimport provenance\nimport torch\n\ncorpus, parent, output = map(Path, sys.argv[1:4])\narm = sys.argv[4]\nassert arm in {'continued', 'pretrained'}\nassert torch.cuda.is_available() and torch.__version__ == '2.11.0+cu130'\nassert provenance.file_sha256(corpus / 'provenance.json') == '688740d65678f6d5e6720ff9892f1e94bc47abe1878b81451ee4e42ae4543ee5'\ncorpus_record, errors = provenance.corpus_of(corpus)\nassert corpus_record and not errors, errors\nparent_record = provenance.load(parent)\nassert parent_record['artifact']['sha256'] == '7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69'\nprovenance.require_deployable(parent_record)\nbase = 'intfloat/multilingual-e5-small'\nrevision = '614241f622f53c4eeff9890bdc4f31cfecc418b3'\nparams = dict(learning_rate=5e-5, batch_size=32, epochs=3, warmup=.10, weight_decay=.01, dropout=.10,\n              o_weight=1., label_smoothing=0., partial_weight=.25)\ntrain_dir = output / 'train'\nsubprocess.run([sys.executable, 'evaluation/train_transformer.py', 'train',\n    '--model', base + '@6', '--revision', revision, '--params', json.dumps(params),\n    '--data', str(corpus), '--out', str(train_dir), '--include-partial', '--partial-weight', '0.25',\n    '--complete-ru-repeat', '25', '--max-partial-per-dataset', '25000', '--seeds', '0', '1', '2',\n    *(['--init-checkpoint', str(parent)] if arm == 'continued' else [])], check=True)\nreport = json.loads((train_dir / 'train.json').read_text())\nassert set(report['runs']) == {'0', '1', '2'}\ncheckpoint = train_dir / report['checkpoint']\nprovenance.require_deployable(provenance.load(checkpoint))\nexport_dir = output / 'export'\nvariant = 'int8-embeddings-per-row-latin-cyrillic'\nsubprocess.run([sys.executable, 'evaluation/train_transformer.py', 'export',\n    '--data', str(corpus), '--out', str(export_dir), '--checkpoint', str(checkpoint),\n    '--base-model', base, '--quantization', variant], check=True)\ncandidate = export_dir / variant\nprovenance.require_deployable(provenance.load(candidate))\nshutil.rmtree(export_dir / 'fp32-export')\nfor filename, artifact in (('checkpoint-lineage', checkpoint), ('onnx-lineage', candidate)):\n    record = provenance.load(artifact)\n    (output / (filename + '.json')).write_text(json.dumps(provenance.assess(record), indent=2) + chr(10))",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "@IN/pg-train-e5-l6-v4-20261128/train/checkpoint-seed0",
+     "@OUT",
+     "pretrained"
+    ],
+    "seconds": 6780.0,
+    "exit_code": 0
+   },
+   "output_sha256": {
+    "environment.json": "000750c844dd9a055cf8a04a9219a0b0eac31ec67849be00bdd0ec4396e71753",
+    "kaggle-receipt.json": "cead24a9f53893f90b5d625075e7320386365f4836377eeb6ebe1fb7f486ecda",
+    "privacyguard-pg-v5-pretrained-20261129.log": "5798a4a606ba8da71cc12bef0a23d3b2d85e5aa32f3d84c75104d56f2b1a084d",
+    "train/train.json": "af36bc50abfbdf86ed4f4838d2714b77e7da054451ac9f59c54708043ae0c275",
+    "export/export.json": "ada2e8a95f5bd132e89986bfc05d9e05f4c661185bb7a8a41cd693d0a13822a4",
+    "checkpoint-lineage.json": "48751f5d2760e9618fe4870cd151431fafc2a413531127822bb7ca9497450d2c",
+    "onnx-lineage.json": "48751f5d2760e9618fe4870cd151431fafc2a413531127822bb7ca9497450d2c"
+   },
+   "persistent_storage": "experiments/v5-20261129/pg-v5-pretrained-20261129/version-1",
+   "source_backup": "experiments/v5-20261129/sources/3cd5dd1dade5acff6b18027c06321847e6928527d6783228ec20b3f5e43d5fd2/privacyguard-code.bin",
+   "verified_at": "2026-11-30T11:03:51+05:00",
+   "seconds_since_submission_at_collection": 6931,
+   "model_artifacts": {
+    "checkpoint": {
+     "path": "models/checkpoints/e5-small-l6-v5-pretrained-checkpoint-4b2cde2a",
+     "weights_sha256": "4b2cde2a765b80b2c8ba70422aca5742c05a8ac3abbcf06624de39747fcfa427",
+     "files": {
+      "config.json": "5f283411cb08100015d8379d10dc953d951d36823e8ad594fd3cf4b09a408ba4",
+      "model.safetensors": "919cb1e3862b3e75d0ff9791974dd40082215491ac3c3b9d2f64a640d084e331",
+      "provenance.json": "3fd16ca5fd29a72472e2b397cf11119cedb1660a6756e0c1440e4fd4181d4cdb",
+      "tokenizer.json": "aca018b7cc98ebc5c09bbf1517ef4529681c6aab0bbef480c67991bc167295ea",
+      "tokenizer_config.json": "33b75086cc783ee5d78cab4dae0762d9cab1c40a8e0feb6e65d60c8d69a6afc1"
+     },
+     "kaggle_path": "train/checkpoint-seed0"
+    },
+    "onnx": {
+     "path": "models/checkpoints/e5-small-l6-v5-pretrained-onnx-d3b797aa",
+     "weights_sha256": "d3b797aa1f2b35a7efd198e3742e574a2a4f3994a4d63cd8a2648c21a4eca7c9",
+     "files": {
+      "labels.json": "677644c921b2c9dbee7ec41af443803cbebbfa6ca4b7182b7814ee739452dfac",
+      "model.onnx": "51007d895619d6608460f17f6f6b3849b85bf75697b54a24c7ca0cbfe68fe8d3",
+      "provenance.json": "9eb7aae9a78c281bf702478bae2a33ff2c6397c8113ece3184134bf45f58d00a",
+      "tokenizer.json": "afb890158f13b57fcb53c5ab1fedd5b2b06cfc49063dae3a04ad95ea025df2f2"
+     },
+     "kaggle_path": "export/int8-embeddings-per-row-latin-cyrillic",
+     "model_sha256": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818"
+    }
+   }
+  }
+ },
+ "pending": {
+  "v5-pretrained-detector": {
+   "job": "pg-v5-pretrained-detector-20261130",
+   "kernel": "privacyguard-pg-v5-pretrained-detector-20261130",
+   "version": 1,
+   "source": {
+    "commit": "fdbd0edfda38c32a91f0bd0c62eecaf64162b80a",
+    "src_modified": false,
+    "source_tree_sha256": "f9cc91095a037fa6eff94129ae6b89f84997d75f334ae50313f50cb38b4788be"
+   },
+   "source_archive_sha256": "109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b",
+   "gpu": false,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-train-e5-l6-v4-20261128",
+    "pg-v5-pretrained-20261129"
+   ],
+   "submitted_at": "2026-11-30T11:03:10+05:00",
+   "status": "RUNNING"
+  },
+  "v5-latin-organization": {
+   "job": "pg-v5-latin-organization-20261130",
+   "kernel": "privacyguard-pg-v5-latin-organization-20261130",
+   "version": 1,
+   "source": {
+    "commit": "8c0e4f170000d0cd7db7163395911fa4b995b0e1",
+    "src_modified": false,
+    "source_tree_sha256": "04725654943b42be17a6fc202736dfbb47378e553e0bf4ca2909fe4e2eb6e5fe"
+   },
+   "source_archive_sha256": "784cb1778208792edff7405106f5d2d8cd86630e706e0c9d56e3a8ac5779e63a",
+   "gpu": false,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-train-e5-l6-v4-20261128",
+    "pg-v5-pretrained-20261129"
+   ],
+   "submitted_at": "2026-11-30T11:06:45+05:00",
    "status": "RUNNING"
   }
  },

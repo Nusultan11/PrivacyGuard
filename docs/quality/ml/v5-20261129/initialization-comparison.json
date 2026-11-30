@@ -1,0 +1,526 @@
+{
+  "split": "development",
+  "question": "Compare unchanged v4, v5 continued and v5 pretrained initialization on the same rows",
+  "development_sha256": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8",
+  "kaggle_source_archive_sha256": "3cd5dd1dade5acff6b18027c06321847e6928527d6783228ec20b3f5e43d5fd2",
+  "colab_parent_receipt": "colab-parent-pytorch.json",
+  "params": {
+    "learning_rate": 5e-05,
+    "batch_size": 32,
+    "epochs": 3,
+    "warmup": 0.1,
+    "weight_decay": 0.01,
+    "dropout": 0.1,
+    "o_weight": 1.0,
+    "label_smoothing": 0.0,
+    "partial_weight": 0.25
+  },
+  "seeded_artifact_policy": "Use seed 0 for both ONNX exports; all three seeds inform the comparison.",
+  "v4_pytorch_macro_overlap_f1": 0.7485,
+  "training": {
+    "continued": {
+      "0": {
+        "objective": 0.7947,
+        "seconds": 2172,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2665507840
+      },
+      "1": {
+        "objective": 0.7901,
+        "seconds": 2167,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2668484096
+      },
+      "2": {
+        "objective": 0.7883,
+        "seconds": 2161,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2667186688
+      }
+    },
+    "pretrained": {
+      "0": {
+        "objective": 0.7974,
+        "seconds": 2146,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2662189568
+      },
+      "1": {
+        "objective": 0.7928,
+        "seconds": 2137,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2661921280
+      },
+      "2": {
+        "objective": 0.7919,
+        "seconds": 2131,
+        "device": "Tesla T4",
+        "train_windows": 326526,
+        "cuda_peak_allocated_bytes": 2665739264
+      }
+    }
+  },
+  "pretrained_export": {
+    "model_sha256": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818",
+    "directory_bytes": 106318672,
+    "parity_rows": 34258,
+    "parity_identical_rows_vs_pytorch_fp32": 34151,
+    "parity_share": 0.9969,
+    "cpu_one_thread_characters_per_second": 14813
+  },
+  "datasets": {
+    "btc-twitter": {
+      "ORGANIZATION": {
+        "gold": 614,
+        "v4_pytorch_overlap_f1": 0.4554,
+        "v4_onnx_overlap_f1": 0.4559,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.5673,
+            "1": 0.5837,
+            "2": 0.556
+          },
+          "spread": 0.0277,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.1119,
+            "1": 0.1283,
+            "2": 0.1006
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.603,
+            "1": 0.5842,
+            "2": 0.5831
+          },
+          "spread": 0.0199,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.1476,
+            "1": 0.1288,
+            "2": 0.1277
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 1171,
+        "v4_pytorch_overlap_f1": 0.4056,
+        "v4_onnx_overlap_f1": 0.4059,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.7031,
+            "1": 0.696,
+            "2": 0.6909
+          },
+          "spread": 0.0122,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.2975,
+            "1": 0.2904,
+            "2": 0.2853
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.7011,
+            "1": 0.7013,
+            "2": 0.7002
+          },
+          "spread": 0.0011,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.2955,
+            "1": 0.2957,
+            "2": 0.2946
+          }
+        }
+      }
+    },
+    "factrueval-2016": {
+      "ORGANIZATION": {
+        "gold": 88,
+        "v4_pytorch_overlap_f1": 0.6899,
+        "v4_onnx_overlap_f1": 0.6899,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.7637,
+            "1": 0.7038,
+            "2": 0.7178
+          },
+          "spread": 0.0599,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0738,
+            "1": 0.0139,
+            "2": 0.0279
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.7391,
+            "1": 0.7177,
+            "2": 0.7353
+          },
+          "spread": 0.0214,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0492,
+            "1": 0.0278,
+            "2": 0.0454
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 98,
+        "v4_pytorch_overlap_f1": 0.9361,
+        "v4_onnx_overlap_f1": 0.9361,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.9406,
+            "1": 0.9223,
+            "2": 0.9308
+          },
+          "spread": 0.0183,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0045,
+            "1": -0.0138,
+            "2": -0.0053
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.918,
+            "1": 0.9204,
+            "2": 0.9158
+          },
+          "spread": 0.0046,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": -0.0181,
+            "1": -0.0157,
+            "2": -0.0203
+          }
+        }
+      }
+    },
+    "fewnerd-dev": {
+      "ORGANIZATION": {
+        "gold": 9063,
+        "v4_pytorch_overlap_f1": 0.7735,
+        "v4_onnx_overlap_f1": 0.7726,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8032,
+            "1": 0.8003,
+            "2": 0.7985
+          },
+          "spread": 0.0047,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0297,
+            "1": 0.0268,
+            "2": 0.025
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.7973,
+            "1": 0.7982,
+            "2": 0.8034
+          },
+          "spread": 0.0061,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0238,
+            "1": 0.0247,
+            "2": 0.0299
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 10076,
+        "v4_pytorch_overlap_f1": 0.902,
+        "v4_onnx_overlap_f1": 0.9024,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.9131,
+            "1": 0.9161,
+            "2": 0.9165
+          },
+          "spread": 0.0034,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0111,
+            "1": 0.0141,
+            "2": 0.0145
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.9119,
+            "1": 0.9146,
+            "2": 0.9145
+          },
+          "spread": 0.0027,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0099,
+            "1": 0.0126,
+            "2": 0.0125
+          }
+        }
+      }
+    },
+    "kaznerd-valid": {
+      "ORGANIZATION": {
+        "gold": 744,
+        "v4_pytorch_overlap_f1": 0.8685,
+        "v4_onnx_overlap_f1": 0.8666,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8921,
+            "1": 0.879,
+            "2": 0.8893
+          },
+          "spread": 0.0131,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0236,
+            "1": 0.0105,
+            "2": 0.0208
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.8817,
+            "1": 0.8794,
+            "2": 0.888
+          },
+          "spread": 0.0086,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0132,
+            "1": 0.0109,
+            "2": 0.0195
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 1229,
+        "v4_pytorch_overlap_f1": 0.9689,
+        "v4_onnx_overlap_f1": 0.9692,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.9781,
+            "1": 0.9764,
+            "2": 0.9773
+          },
+          "spread": 0.0017,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0092,
+            "1": 0.0075,
+            "2": 0.0084
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.977,
+            "1": 0.9769,
+            "2": 0.9797
+          },
+          "spread": 0.0028,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0081,
+            "1": 0.008,
+            "2": 0.0108
+          }
+        }
+      }
+    },
+    "tab-echr-dev": {
+      "ORGANIZATION": {
+        "gold": 1112,
+        "v4_pytorch_overlap_f1": 0.8583,
+        "v4_onnx_overlap_f1": 0.8583,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8514,
+            "1": 0.8578,
+            "2": 0.8515
+          },
+          "spread": 0.0064,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": -0.0069,
+            "1": -0.0005,
+            "2": -0.0068
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.8582,
+            "1": 0.8645,
+            "2": 0.8646
+          },
+          "spread": 0.0064,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": -0.0001,
+            "1": 0.0062,
+            "2": 0.0063
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 418,
+        "v4_pytorch_overlap_f1": 0.8791,
+        "v4_onnx_overlap_f1": 0.8801,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8802,
+            "1": 0.8853,
+            "2": 0.8866
+          },
+          "spread": 0.0064,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0011,
+            "1": 0.0062,
+            "2": 0.0075
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.8949,
+            "1": 0.8833,
+            "2": 0.8768
+          },
+          "spread": 0.0181,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0158,
+            "1": 0.0042,
+            "2": -0.0023
+          }
+        }
+      }
+    },
+    "uner-en-ewt-dev": {
+      "ORGANIZATION": {
+        "gold": 223,
+        "v4_pytorch_overlap_f1": 0.6711,
+        "v4_onnx_overlap_f1": 0.6696,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.7224,
+            "1": 0.7015,
+            "2": 0.7217
+          },
+          "spread": 0.0209,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0513,
+            "1": 0.0304,
+            "2": 0.0506
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.7165,
+            "1": 0.7184,
+            "2": 0.6882
+          },
+          "spread": 0.0302,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0454,
+            "1": 0.0473,
+            "2": 0.0171
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 294,
+        "v4_pytorch_overlap_f1": 0.8939,
+        "v4_onnx_overlap_f1": 0.8939,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8899,
+            "1": 0.8833,
+            "2": 0.8801
+          },
+          "spread": 0.0098,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": -0.004,
+            "1": -0.0106,
+            "2": -0.0138
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.8968,
+            "1": 0.8825,
+            "2": 0.8884
+          },
+          "spread": 0.0143,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0029,
+            "1": -0.0114,
+            "2": -0.0055
+          }
+        }
+      }
+    },
+    "wnut17-dev": {
+      "ORGANIZATION": {
+        "gold": 73,
+        "v4_pytorch_overlap_f1": 0.3874,
+        "v4_onnx_overlap_f1": 0.3874,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.4043,
+            "1": 0.474,
+            "2": 0.4
+          },
+          "spread": 0.074,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0169,
+            "1": 0.0866,
+            "2": 0.0126
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.4645,
+            "1": 0.4556,
+            "2": 0.432
+          },
+          "spread": 0.0325,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0771,
+            "1": 0.0682,
+            "2": 0.0446
+          }
+        }
+      },
+      "PERSON": {
+        "gold": 467,
+        "v4_pytorch_overlap_f1": 0.7889,
+        "v4_onnx_overlap_f1": 0.7932,
+        "continued": {
+          "overlap_f1_by_seed": {
+            "0": 0.8162,
+            "1": 0.7815,
+            "2": 0.819
+          },
+          "spread": 0.0375,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0273,
+            "1": -0.0074,
+            "2": 0.0301
+          }
+        },
+        "pretrained": {
+          "overlap_f1_by_seed": {
+            "0": 0.8041,
+            "1": 0.8023,
+            "2": 0.8164
+          },
+          "spread": 0.0141,
+          "delta_from_v4_pytorch_by_seed": {
+            "0": 0.0152,
+            "1": 0.0134,
+            "2": 0.0275
+          }
+        }
+      }
+    }
+  }
+}

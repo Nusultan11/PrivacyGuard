@@ -67,7 +67,7 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 
 - 1.6.0 `detection.v10` on all development parts ([receipt](quality/ml/v5-20261129/dev-v10.json), Kaggle CPU): `PERSON` and `ORGANIZATION` results identical to `detection.v9` on KazNERD, TAB, UNER EWT, WNUT17 and Few-NERD; the 1.5.0 `QR-07` test results stand for running text. A global one-word rule was rejected (UNER EWT `PERSON` exact recall 84.84 → 71.43%). [Quality §18](quality/README.md#18-spreadsheet-structure-words-and-detectionv10-160).
 
-The [v5 development diagnostics](quality/README.md#17-privacyguard-v5-development-diagnostics) include the completed six-trial study, the v4 PyTorch parent baseline on Colab T4, and three-seed Kaggle continuation with ONNX parity. The integrated continued candidate failed the development precision screen. Production qualification of the replacement and new English and Russian `ORGANIZATION` scopes is `NOT_EVALUATED`. [Kaggle status and evidence](quality/ml/v5-20261129/kaggle-runs.json) · [Colab receipt](quality/ml/v5-20261129/colab-parent-pytorch.json).
+The [v5 development diagnostics](quality/README.md#17-privacyguard-v5-development-diagnostics) include the completed six-trial study, the v4 PyTorch parent baseline on Colab T4, and both three-seed Kaggle arms with ONNX parity. The integrated continued candidate failed the development precision screen. Production qualification of the replacement and new English and Russian `ORGANIZATION` scopes is `NOT_EVALUATED`. [Kaggle status and evidence](quality/ml/v5-20261129/kaggle-runs.json) · [Colab receipt](quality/ml/v5-20261129/colab-parent-pytorch.json).
 
 Records and receipts: [quality/README.md](quality/README.md).
 
