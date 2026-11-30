@@ -29,6 +29,29 @@ ANCHOR_THRESHOLDS = {"PERSON": 0.80, "ORGANIZATION": 0.95}
 V5_PREPARE_SOURCE_SHA256 = "b21346bc7c4b238146b1e3ed5cf9321dd0e46064a1ba7280ac2ed9ce5e0d90f0"
 V5_DEVELOPMENT_SHA256 = "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8"
 V4_PARENT_SHA256 = "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
+PREPARE_V5_DEVELOPMENT = """
+import sys
+from pathlib import Path
+
+import train_ner
+
+real_data = train_ner.real_data
+roles = real_data.EVALUATION_ROLES | {"development"}
+
+def load_development(cache):
+    registry = real_data.load_registry()
+    if any(item["format"] in real_data.annotation.DOCUMENT_FORMATS for item in registry["datasets"]):
+        raise RuntimeError("the frozen v5 register must use the original line-based leakage check")
+    registry["datasets"] = [item for item in registry["datasets"] if roles.intersection(real_data.parts(item))]
+    loaded = []
+    for item, samples, partitions in real_data.registered_parts(registry, cache):
+        selected = [(sample, part) for sample, part in zip(samples, partitions) if part in roles]
+        loaded.append((item, [sample for sample, _ in selected], [part for _, part in selected]))
+    return loaded
+
+train_ner.load = load_development
+train_ner.prepare(Path(sys.argv[1]), Path(sys.argv[2]))
+"""
 HEADER_PROBES = [
     "Итого", "Всего", "Сумма", "Договор", "Закон", "Дата", "Номер", "ФИО", "Телефон",
     "Адрес", "Компания", "Примечание", "Отчёт", "Total", "Summary", "Invoice", "Amount",
@@ -80,8 +103,7 @@ def score_v4_parent(corpus: Path, checkpoint: Path, prepare_source: Path, output
                 archive.extractall(root, filter="data")
             pythonpath = os.pathsep.join(str(root / name) for name in ("src", "evaluation"))
             subprocess.run(
-                [sys.executable, "evaluation/train_ner.py", "prepare", "--work", str(prepared),
-                 "--cache", str(corpus.parent / "cache")],
+                [sys.executable, "-c", PREPARE_V5_DEVELOPMENT, str(prepared), str(corpus.parent / "cache")],
                 cwd=root, env={**os.environ, "PYTHONPATH": pythonpath}, check=True,
             )
             rebuilt = prepared / "development.jsonl"
