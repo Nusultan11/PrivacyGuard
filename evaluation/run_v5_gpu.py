@@ -10,8 +10,11 @@ Runs strictly on training + development splits (never reads any test part):
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -23,6 +26,9 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 BASE_MODEL = "intfloat/multilingual-e5-small@6"
 REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
 ANCHOR_THRESHOLDS = {"PERSON": 0.80, "ORGANIZATION": 0.95}
+V5_PREPARE_SOURCE_SHA256 = "b21346bc7c4b238146b1e3ed5cf9321dd0e46064a1ba7280ac2ed9ce5e0d90f0"
+V5_DEVELOPMENT_SHA256 = "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8"
+V4_PARENT_SHA256 = "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
 HEADER_PROBES = [
     "Итого", "Всего", "Сумма", "Договор", "Закон", "Дата", "Номер", "ФИО", "Телефон",
     "Адрес", "Компания", "Примечание", "Отчёт", "Total", "Summary", "Invoice", "Amount",
@@ -46,6 +52,59 @@ def _best_dev_org_person(metrics: dict) -> dict:
             }
     out["_calibration"] = metrics.get("_calibration")
     return out
+
+
+def score_v4_parent(corpus: Path, checkpoint: Path, prepare_source: Path, output: Path) -> None:
+    """Measure the unmodified PyTorch parent on the exact v5 development lines."""
+    import provenance
+    import torch
+    from train_transformer import encode, objective, predict, read, score
+    from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+    if not torch.cuda.is_available():
+        raise SystemExit("CUDA is required for the parent comparison")
+    origin = provenance.load(checkpoint)
+    provenance.require_deployable(origin)
+    if origin["artifact"]["sha256"] != V4_PARENT_SHA256:
+        raise SystemExit("the PyTorch checkpoint differs from the registered v4 parent")
+    if provenance.file_sha256(prepare_source) != V5_PREPARE_SOURCE_SHA256:
+        raise SystemExit("the preparation source differs from the verified Kaggle archive")
+    development = corpus / "development.jsonl"
+    if not development.is_file():
+        corpus.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pg-v5-prepare-", dir=corpus.parent) as temporary:
+            root = Path(temporary) / "source"
+            prepared = Path(temporary) / "corpus"
+            root.mkdir()
+            with tarfile.open(prepare_source) as archive:
+                archive.extractall(root, filter="data")
+            pythonpath = os.pathsep.join(str(root / name) for name in ("src", "evaluation"))
+            subprocess.run(
+                [sys.executable, "evaluation/train_ner.py", "prepare", "--work", str(prepared),
+                 "--cache", str(corpus.parent / "cache")],
+                cwd=root, env={**os.environ, "PYTHONPATH": pythonpath}, check=True,
+            )
+            rebuilt = prepared / "development.jsonl"
+            if provenance.file_sha256(rebuilt) != V5_DEVELOPMENT_SHA256:
+                raise SystemExit("rebuilt development lines differ from the frozen v5 corpus")
+            rebuilt.replace(development)
+    if provenance.file_sha256(development) != V5_DEVELOPMENT_SHA256:
+        raise SystemExit("rebuilt development lines differ from the frozen v5 corpus")
+    rows = read(development)
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, local_files_only=True)
+    model = AutoModelForTokenClassification.from_pretrained(checkpoint, local_files_only=True).to("cuda")
+    features = encode(tokenizer, rows)
+    torch.cuda.reset_peak_memory_stats()
+    started = time.monotonic()
+    metrics = score(rows, predict(model, tokenizer, rows, features, "cuda", batch_size=128))
+    report = {"split": "development", "rows": len(rows), "development_sha256": V5_DEVELOPMENT_SHA256,
+              "prepare_source_archive_sha256": V5_PREPARE_SOURCE_SHA256,
+              "checkpoint_weights_sha256": V4_PARENT_SHA256, "device": torch.cuda.get_device_name(0),
+              "cuda": torch.version.cuda, "torch": torch.__version__,
+              "predict_seconds": round(time.monotonic() - started, 3),
+              "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(),
+              "objective": round(objective(metrics), 4), "metrics": metrics}
+    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) -> None:
@@ -257,6 +316,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--v4-checkpoint", type=Path)
+    parser.add_argument("--score-v4-prepare-source", type=Path,
+                        help="score the v4 parent using the hash-pinned v5 preparation source archive")
     parser.add_argument("--compare-development", nargs="+", metavar="NAME=ONNX_DIR",
                         help="compare ONNX artifacts with rules and production on the prepared development lines")
     parser.add_argument("--tune-receipt", type=Path,
@@ -266,6 +327,13 @@ def main() -> int:
     parser.add_argument("--tune-timeout", type=int, default=3600)
     args = parser.parse_args()
 
+    if args.score_v4_prepare_source:
+        if args.compare_development or args.v4_checkpoint is None:
+            parser.error("the v4 parent baseline requires its checkpoint and an exclusive scoring mode")
+        args.out.mkdir(parents=True, exist_ok=True)
+        score_v4_parent(args.data, args.v4_checkpoint, args.score_v4_prepare_source,
+                        args.out / "v4-parent-pytorch.json")
+        return 0
     if args.compare_development:
         models = {}
         for value in args.compare_development:
