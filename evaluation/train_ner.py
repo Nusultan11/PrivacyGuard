@@ -14,7 +14,6 @@ Every corpus and trained pipeline carries a provenance record (evaluation/proven
 """
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -96,7 +95,8 @@ def test_index(loaded) -> tuple[set[int], set[str]]:
 
 
 def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None,
-            *, purpose: str = "deployment", training_datasets: list[str] | None = None) -> dict:
+            *, purpose: str = "deployment", training_datasets: list[str] | None = None,
+            positive_auxiliary_only: bool = False) -> dict:
     """Learning corpora from the training and development parts.
 
     Steps, each counted per dataset in the receipt (decisions: docs/quality/README.md §3):
@@ -124,7 +124,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     lines: dict[str, list] = {"training": [], "development": [], "auxiliary": []}
     blocked = real_data.document_leakage(loaded)
     receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked),
-                     "purpose": purpose, "training_budget": budget, "training_datasets": training_datasets}
+                     "purpose": purpose, "training_budget": budget, "training_datasets": training_datasets,
+                     "positive_auxiliary_only": positive_auxiliary_only}
     if set(training_datasets or ()) - {item["id"] for item, _, _ in loaded if "training" in real_data.parts(item)}:
         raise SystemExit("training dataset selection contains no such training entry")
     counters: dict[str, Counter] = {}
@@ -164,7 +165,9 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
             chunks = list(_chunks(text, gold))
             counts["mentions_crossing_lines_dropped"] += len(gold) - sum(len(inner) for _, inner in chunks)
             for chunk, inner in chunks:
-                if real_data.leaked(chunk, shingles):
+                if positive_auxiliary_only and part == "auxiliary" and not any(label in LABELS for *_, label in inner):
+                    counts["auxiliary_excluded_without_target_mentions"] += 1
+                elif real_data.leaked(chunk, shingles):
                     counts[f"{part}_excluded_shingle_overlap_with_test_or_repository"] += 1
                 elif real_data.normalized(chunk) in test_keys:
                     counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
@@ -173,9 +176,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     variants: dict[str, set] = defaultdict(set)
     for part, rows in lines.items():
         for _, chunk, inner in rows:
-            # Mentions compared by normalized surface, so case and spacing differences do not conflict.
-            variants[part, real_data.normalized(chunk)].add(
-                tuple(sorted((real_data.normalized(chunk[s:e]), label) for s, e, label in inner)))
+            variants[part, real_data.normalized(chunk)].add(real_data.mention_signature(chunk, inner))
     dev_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["development"]}
     dev_shingles = {shingle for _, chunk, _ in lines["development"]
                     for shingle in real_data._shingles(real_data._words(chunk))}
@@ -210,6 +211,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 counts = counters[item["id"]]
                 row = {"dataset": item["id"], "language": item["language"], "text": chunk,
                        "annotation": item["annotation"]}
+                if "domain" in item:
+                    row["domain"] = item["domain"]
                 counts[f"{part}_samples"] += 1
                 if part == "auxiliary" and not inner:
                     handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
@@ -245,7 +248,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     for part, docbin in bins.items():
         docbin.to_disk(work / f"{part}.spacy")
         for suffix in ("spacy", "jsonl"):
-            receipt[f"{part}_{suffix}_sha256"] = hashlib.sha256((work / f"{part}.{suffix}").read_bytes()).hexdigest()
+            receipt[f"{part}_{suffix}_sha256"] = provenance.file_sha256(work / f"{part}.{suffix}")
     receipt["parse_counts"] = {name: dict(sorted(value.items())) for name, value in real_data.PARSE_COUNTS.items()}
     for item, _, _ in loaded:
         if item["id"] in counters:
@@ -398,6 +401,8 @@ def main() -> int:
     parser.add_argument("--training-budget", nargs="*", default=None, metavar="LANG=N",
                         help="prepare: optional independent training limits, e.g. kk=30000")
     parser.add_argument("--training-dataset", action="append", help="prepare: restrict training to listed dataset IDs")
+    parser.add_argument("--positive-auxiliary-only", action="store_true",
+                        help="prepare: keep only auxiliary lines with a PERSON or ORGANIZATION label")
     parser.add_argument("--purpose", choices=("deployment", "research"), default="deployment",
                         help="prepare: use research-only sources only for research")
     parser.add_argument("--include-partial", action="store_true",
@@ -407,7 +412,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "prepare":
         prepare(args.work, args.cache, args.training_budget,
-                purpose=args.purpose, training_datasets=args.training_dataset)
+                purpose=args.purpose, training_datasets=args.training_dataset,
+                positive_auxiliary_only=args.positive_auxiliary_only)
     elif args.command == "train":
         train(args.work, args.data or args.work, args.seed, args.override, args.init, args.include_partial)
     else:

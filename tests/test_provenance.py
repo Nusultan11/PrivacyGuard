@@ -345,7 +345,7 @@ def test_signer_forms_match_whole_names_only():
 def test_registered_obligations_and_rights_are_machine_checkable():
     for item in DATASETS.values():
         if item.get("deployable_training") and item["annotation"]["coverage"] != "complete":
-            assert item.get("obligations") and item.get("rights_review"), item["id"]
+            assert isinstance(item.get("obligations"), list) and item.get("rights_review"), item["id"]
     with pytest.raises(SystemExit, match="malformed obligations"):
         real_data.check_admission({**DATASETS["ruslawod-11"], "obligations": ["share it"]})
     assert DATASETS["ruslawod-11"]["role"] == "training"  # distant labels never evaluate (QR-03)

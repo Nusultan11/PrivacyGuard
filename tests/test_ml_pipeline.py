@@ -10,10 +10,12 @@ import re
 import sys
 import tarfile
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 import numpy
 import pytest
+import spacy
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
@@ -233,6 +235,15 @@ def test_kaggle_source_archive_holds_code_and_source_record_only():
     assert not any(n.startswith((".", "tests/", "docs/")) or n.endswith((".db", ".json.lock")) for n in names
                    if n != "SOURCE.json")
     assert kaggle_run.build_archive()[0] == data  # reproducible archive
+
+
+def test_kaggle_corpus_bundle_omits_packaged_model_files():
+    data, source = kaggle_run.build_archive(data_only=True)
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        names = archive.getnames()
+        assert json.loads(archive.extractfile("SOURCE.json").read()) == source
+    assert {"src/privacyguard/detection.py", "evaluation/datasets.json", "evaluation/train_ner.py"} <= set(names)
+    assert not any(name.startswith("src/privacyguard/models/") for name in names)
 
 
 def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
@@ -558,12 +569,13 @@ def test_prepared_corpus_audit_reports_groups_without_text(tmp_path):
         (tmp_path / f"{role}.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                                                 encoding="utf-8")
 
-    write("training", [{"dataset": "a", "language": "kk", "text": "Айгүл Серікқызы келді", "spans": [[0, 15, "PERSON"]]},
+    write("training", [{"dataset": "a", "language": "kk", "domain": "news", "text": "Айгүл Серікқызы келді", "spans": [[0, 15, "PERSON"]]},
                        {"dataset": "b", "language": "en", "text": "Acme Ltd hired Bob", "spans": [[0, 8, "ORGANIZATION"]]}])
     write("development", [{"dataset": "a", "language": "kk", "text": "Айгүл Серікқызы кетті", "spans": [[0, 15, "PERSON"]]}])
     report = data_audit.corpus_audit(tmp_path)
     groups = report["roles"]["training"]["groups"]
     assert report["roles"]["training"]["samples"] == 2 and groups["language:kk"]["exploration"]["mentions"] == {"PERSON": 1}
+    assert groups["domain:news"]["samples"] == 1 and groups["domain:news"]["integrity"] == {}
     assert report["roles"]["development"]["groups"]["dataset:a"]["exploration"]["mentions_seen_in_training"] == {"PERSON": 1.0}
     assert "Айгүл" not in json.dumps(report, ensure_ascii=False)
 
@@ -817,6 +829,44 @@ def test_wikiner_adapter_retains_original_words_and_validates_tags():
     assert list(real_data.parse_wikiner(data)) == [("Qora came .", [(0, 4, "PER")])]
     with pytest.raises(SystemExit, match="invalid WikiNER"):
         list(real_data.parse_wikiner(bz2.compress(b"Qora|S|BAD\n")))
+
+
+def test_openlit_reports_invalid_offsets_without_training_on_them():
+    data = json.dumps({"0": {"text": "Alice", "entities": [[0, 5, "PER"]]},
+                       "1": {"text": "Mona", "entities": [[0, 9, "PER"]]}}).encode()
+    assert list(real_data.parse_openlit(data)) == [("Alice", [(0, 5, "PER")]), ("Mona", None)]
+    assert real_data.PARSE_COUNTS["openlit"]["paragraphs_with_invalid_spans"] == 1
+
+
+def test_ruslawod_company_projection_keeps_offsets_and_private_subject_exclusion():
+    text = "Поручить ПАО «Маяк» и ООО \"Луч\". Ссылка на АО «123»."
+    counts = Counter()
+    rows = [{"textIPS": text, "headingIPS": heading} for heading in ("Распоряжение", "О награждении")]
+    [(actual, spans)] = real_data.ruslawod_samples(rows, counts, companies=True)
+    assert actual == text
+    assert [(actual[start:end], label) for start, end, label in spans] == [("ПАО «Маяк»", "ORG"), ("ООО \"Луч\"", "ORG")]
+    assert counts["acts_excluded_private_subject"] == counts["company_candidates_rejected"] == 1
+
+
+def test_positive_auxiliary_preparation_keeps_unknown_tokens_missing(monkeypatch, tmp_path):
+    item = {"id": "ru-partial", "format": "conll", "language": "ru", "domain": "news", "role": "training",
+            "labels": {"PER": "PERSON", "LOC": "LOCATION"}, "sha256": "0" * 64, "licence": "fixture",
+            "annotation": {"coverage": "partial"}, "deployable_training": True}
+    samples = [("Алиса работает", [(0, 5, "PER")]), ("Астана", [(0, 6, "LOC")]), ("Документ", [])]
+    monkeypatch.setattr(train_ner, "load", lambda cache: [(item, samples, ["training"] * len(samples))])
+    receipt = train_ner.prepare(tmp_path / "corpus", positive_auxiliary_only=True)
+    record = receipt["datasets"][item["id"]]
+    assert record["auxiliary_excluded_without_target_mentions"] == 2
+    rows, _ = train_transformer._data(tmp_path / "corpus", include_partial=True)
+    assert [row["spans"] for row in rows] == [[[0, 5, "PERSON"]]]
+    nlp = spacy.blank("xx")
+    docs = list(spacy.tokens.DocBin().from_disk(tmp_path / "corpus" / "auxiliary.spacy").get_docs(nlp.vocab))
+    assert [token.ent_iob_ for token in docs[0]] == ["B", ""]
+
+
+def test_duplicate_annotation_signature_distinguishes_repeated_occurrences():
+    text = "Ava called Ava"
+    assert real_data.mention_signature(text, [(0, 3, "PERSON")]) != real_data.mention_signature(text, [(11, 14, "PERSON")])
 
 
 def test_paired_document_cohort_commitment_covers_original_positions():

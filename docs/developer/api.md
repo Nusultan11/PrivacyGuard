@@ -90,6 +90,8 @@ Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detec
 | Inference-route parity of exported artifacts | `python evaluation/train_transformer.py parity --data @IN/<job>/corpus --out @OUT/parity --checkpoint-dirs <onnx dir> ... [--fuse]` |
 | Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --per-sample --exclude-seen-by <shipped digest> --output @OUT/test.json` per system (freeze any optional `--sample-limit` for every paired system), then `python evaluation/paired_bootstrap.py <base>.json <candidate>.json --output @OUT/bootstrap.json`; commit reports without `per_sample` |
 
+For data audit and preparation, pass `--data-only` before `--`. The runner uploads the pinned source without packaged model files to its separate private corpus source dataset. To prepare a T1 corpus for the existing spaCy and transformer NER objectives, use `prepare --positive-auxiliary-only`. It drops auxiliary rows without a known PERSON or ORGANIZATION span before deduplication. These objectives use only positive spans and leave all other tokens unknown. LOCATION spans remain available alongside the target labels. Omit this option for auxiliary objectives that use unlabeled or LOCATION-only rows. The preparation receipt counts the excluded rows. The post-preparation audit reports dataset, language and domain groups, including remaining span integrity issues.
+
 A registered checkpoint ([models.json](../../evaluation/models.json)) is mounted on Kaggle through the job output that produced it (`--source JOB`). If that output is gone, upload the copy from persistent storage as a private Kaggle dataset and mount it the same way.
 
 ### ML jobs (Google Colab, `QR-13`)

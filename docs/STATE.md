@@ -92,6 +92,7 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| T1 corpus tooling and admissions | 2026-11-30 | 559 passed, 0 failed, 0 skipped with the existing 1.6.1 AppContainer verification runtime and Docker `sha256:81e8eb17…`. Production model provenance passed. Restricted preflight: 534 passed, 3 failed and 17 skipped due to Windows test permissions and unset worker configuration. An intermediate worker run supplied a Docker tag instead of its required digest. The final run used the full digest. |
 | v5 recovery preflight on `88d139b` | 2026-11-29 | Restricted source run: 533 passed, 3 failed, 17 skipped. Windows denied development certificate creation and redirected temporary startup paths for two installer recovery tests. The missing Docker and AppContainer runtime variables caused the skips. With both runtimes configured and a fresh 1.6.1 test install, 553 passed, 0 failed, 0 skipped. |
 | v5 recovery and prepared-development scoring | 2026-11-29 | 554 passed, 0 failed, 0 skipped with the same freshly installed 1.6.1 AppContainer and Docker image `sha256:81e8eb17…`. Production model provenance passed. |
 | v5 resumed receipts and lineage | 2026-11-30 | 90 ML and provenance tests passed. The production model provenance check passed. |

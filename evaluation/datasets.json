@@ -3,6 +3,7 @@
   "datasets": [
     {
       "id": "tab-echr-test",
+      "domain": "echr-judgments",
       "name": "Text Anonymization Benchmark (TAB), test split",
       "language": "en",
       "real": true,
@@ -26,6 +27,7 @@
     },
     {
       "id": "uner-en-ewt-test",
+      "domain": "web",
       "name": "Universal NER, English Web Treebank, test split",
       "language": "en",
       "real": true,
@@ -49,6 +51,7 @@
     },
     {
       "id": "uner-ru-pud-test",
+      "domain": "parallel-treebank",
       "name": "Universal NER, Russian PUD, test split",
       "language": "ru",
       "real": true,
@@ -73,6 +76,7 @@
     },
     {
       "id": "kaznerd-test",
+      "domain": "television-news",
       "name": "KazNERD, test split",
       "language": "kk",
       "real": true,
@@ -96,6 +100,7 @@
     },
     {
       "id": "kaznerd-train",
+      "domain": "television-news",
       "name": "KazNERD, training split",
       "language": "kk",
       "real": true,
@@ -132,6 +137,7 @@
     },
     {
       "id": "kaznerd-valid",
+      "domain": "television-news",
       "name": "KazNERD, validation split",
       "language": "kk",
       "real": true,
@@ -159,6 +165,7 @@
     },
     {
       "id": "tab-echr-train",
+      "domain": "echr-judgments",
       "name": "Text Anonymization Benchmark (TAB), training split",
       "language": "en",
       "real": true,
@@ -186,6 +193,7 @@
     },
     {
       "id": "tab-echr-dev",
+      "domain": "echr-judgments",
       "name": "Text Anonymization Benchmark (TAB), development split",
       "language": "en",
       "real": true,
@@ -212,6 +220,7 @@
     },
     {
       "id": "factrueval-2016",
+      "domain": "news",
       "name": "FactRuEval-2016, devset and testset (all published documents)",
       "language": "ru",
       "real": true,
@@ -250,6 +259,7 @@
     },
     {
       "id": "uner-en-ewt-dev",
+      "domain": "web",
       "name": "Universal NER, English Web Treebank, development split",
       "language": "en",
       "real": true,
@@ -276,6 +286,7 @@
     },
     {
       "id": "uner-en-ewt-train",
+      "domain": "web",
       "name": "Universal NER, English Web Treebank, training split",
       "language": "en",
       "real": true,
@@ -309,6 +320,7 @@
     },
     {
       "id": "btc-twitter",
+      "domain": "social-media",
       "name": "Broad Twitter Corpus, sections A, B, E, F, G, H (CoNLL)",
       "language": "en",
       "real": true,
@@ -344,6 +356,7 @@
     },
     {
       "id": "wnut17-test",
+      "domain": "social-media",
       "name": "WNUT-17 emerging entities, test split",
       "language": "en",
       "real": true,
@@ -369,6 +382,7 @@
     },
     {
       "id": "wnut17-train",
+      "domain": "social-media",
       "name": "WNUT-17 emerging entities, training split",
       "language": "en",
       "real": true,
@@ -397,6 +411,7 @@
     },
     {
       "id": "wnut17-dev",
+      "domain": "social-media",
       "name": "WNUT-17 emerging entities, development split",
       "language": "en",
       "real": true,
@@ -424,6 +439,7 @@
     },
     {
       "id": "wikiner-ru-wp3",
+      "domain": "encyclopedia",
       "name": "WikiNER Russian WP3",
       "language": "ru",
       "real": true,
@@ -518,7 +534,59 @@
       }
     },
     {
+      "id": "ruslawod-09-business",
+      "name": "RusLawOD, Parquet shard 09 with public-body and corporate name projections",
+      "language": "ru",
+      "real": true,
+      "domain": "public-administration",
+      "provenance": "Original Russian federal legal acts and publisher metadata from IPS Zakonodatelstvo (pravo.gov.ru). Saveliev and Kuchakov (arXiv:2406.04855), release 2e7fab2ae7f637f79a98b1a86503a44116e9d129. Shards 01–08 remain outside the learning corpus. The text is original Russian; no names are inserted.",
+      "licence": "CC BY 4.0 (compilation and metadata); official acts (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "licence_url": "https://huggingface.co/datasets/irlspbru/RusLawOD/blob/2e7fab2ae7f637f79a98b1a86503a44116e9d129/README.md",
+      "content_licence_url": "https://www.consultant.ru/document/cons_doc_LAW_64629/be05678dc42ddc67aae5be9ba9beebd367fb9a3f/",
+      "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_09.parquet",
+      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+      "format": "ruslawod_company",
+      "role": "training",
+      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"},
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": ["attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"],
+      "rights_review": "2026-11-30: publisher terms and official-text basis match shards 10 and 11. Retains the private-subject exclusion. Positive labels name public signers, public bodies and quoted legal entities with a corporate legal-form prefix. No private-person labeling beyond the public signers and no exhaustive annotation claim.",
+      "annotation": {
+        "method": "Distant supervision from official acts: project signer and public-body metadata and mark explicit corporate legal form plus quoted name.",
+        "coverage": "partial",
+        "human_verified": false
+      }
+    },
+    {
+      "id": "openlit-pushkin-a001",
+      "name": "OpenLit A001 V1, named entities in the Pushkin Encyclopedia",
+      "language": "ru",
+      "real": true,
+      "domain": "literary-reference",
+      "provenance": "Original Russian paragraphs from the Pushkin Encyclopedia, Works, volume 1 (2009), released by Kassab, Teslya and Vozhik in the Institute of Russian Literature's OpenLit repository. DeepPavlov preannotation, offset corrections and specialist verification. The release does not supply official partitions or stable article identifiers for grouping.",
+      "licence": "CC0 1.0",
+      "licence_url": "https://dataverse.pushdom.ru/dataset.xhtml?persistentId=doi:10.31860/openlit-2024.7-A001&version=1.0",
+      "content_licence_url": "https://dataverse.pushdom.ru/dataset.xhtml?persistentId=doi:10.31860/openlit-2024.7-A001&version=1.0",
+      "url": "https://dataverse.pushdom.ru/api/access/datafile/6328",
+      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+      "format": "openlit",
+      "role": "training",
+      "labels": {"PER": "PERSON"},
+      "auxiliary_labels": {"LOC": "LOCATION"},
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [],
+      "rights_review": "2026-11-30: OpenLit V1 explicitly waives rights under CC0 for the deposited entities.json with the text included, with no separate access terms or restrictions. The source institute that prepared the encyclopedia coauthors and hosts the deposit; the book publisher credits that institute. Literary reference text about historical public subjects. Published ORG includes journal names and is not projected to PrivacyGuard ORGANIZATION. Nested and work-title mentions can be omitted, so unknown labels remain masked.",
+      "annotation": {
+        "method": "Publisher DeepPavlov preannotation with specialist revision and verification; outermost spans only.",
+        "coverage": "partial",
+        "human_verified": true
+      }
+    },
+    {
       "id": "uner-en-pud-test",
+      "domain": "parallel-treebank",
       "name": "Universal NER, English PUD, test split",
       "language": "en",
       "real": true,
@@ -542,6 +610,7 @@
     },
     {
       "id": "wikigold-en-test",
+      "domain": "encyclopedia",
       "name": "WikiGold English Wikipedia NER",
       "language": "en",
       "real": true,
@@ -565,6 +634,7 @@
     },
     {
       "id": "fewnerd-train",
+      "domain": "encyclopedia",
       "name": "Few-NERD supervised English Wikipedia NER, training split",
       "language": "en",
       "real": true,
@@ -598,6 +668,7 @@
     },
     {
       "id": "fewnerd-dev",
+      "domain": "encyclopedia",
       "name": "Few-NERD supervised English Wikipedia NER, validation split",
       "language": "en",
       "real": true,
@@ -624,6 +695,7 @@
     },
     {
       "id": "fewnerd-test",
+      "domain": "encyclopedia",
       "name": "Few-NERD supervised English Wikipedia NER, test split",
       "language": "en",
       "real": true,
@@ -647,6 +719,7 @@
     },
     {
       "id": "wikiann-ru-train",
+      "domain": "encyclopedia",
       "name": "WikiANN (PAN-X) Russian training split",
       "language": "ru",
       "real": true,
@@ -681,6 +754,7 @@
     },
     {
       "id": "wikiann-kk-train",
+      "domain": "encyclopedia",
       "name": "WikiANN (PAN-X) Kazakh training split",
       "language": "kk",
       "real": true,
@@ -715,6 +789,7 @@
     },
     {
       "id": "crossner-politics-test",
+      "domain": "encyclopedia-politics",
       "name": "CrossNER Politics domain, test split (Liu et al., AAAI 2021)",
       "language": "en",
       "real": true,
@@ -744,6 +819,7 @@
     },
     {
       "id": "crossner-science-test",
+      "domain": "encyclopedia-science",
       "name": "CrossNER Natural Science domain, test split (Liu et al., AAAI 2021)",
       "language": "en",
       "real": true,
@@ -772,7 +848,28 @@
       }
     },
     {
+      "id": "crossner-music-test",
+      "domain": "encyclopedia-music",
+      "name": "CrossNER Music domain, official test split (Liu et al., AAAI 2021)",
+      "language": "en",
+      "real": true,
+      "provenance": "Original English Wikipedia music-domain sentences with complete human annotation. The authors explicitly identify musicalartist and band as subtypes of person and organisation. The frozen PrivacyGuard v5 registry and v5 qualification do not include this cohort. Claims are scoped to encyclopedic music text.",
+      "licence": "MIT (CrossNER annotations); underlying Wikipedia text CC BY-SA 3.0",
+      "licence_url": "https://github.com/zliucr/CrossNER/blob/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/LICENSE",
+      "content_licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/music/test.txt",
+      "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
+      "format": "conll",
+      "role": "held_out",
+      "labels": {"person": "PERSON", "musicalartist": "PERSON", "organisation": "ORGANIZATION", "band": "ORGANIZATION"},
+      "auxiliary_labels": {"location": "LOCATION", "country": "LOCATION"},
+      "public_redistribution": true,
+      "rights_review": "2026-11-30: same original MIT and Wikipedia terms as the other pinned CrossNER domains. Public encyclopedia text, no project data. Official test only; block learning overlap, including with Wikipedia-derived learning releases. Record pretraining exposure where known; Wikipedia pretraining cannot be ruled out.",
+      "annotation": {"method": "publisher human annotation", "coverage": "complete", "human_verified": true}
+    },
+    {
       "id": "crossner-ai-test",
+      "domain": "encyclopedia-ai",
       "name": "CrossNER Artificial Intelligence domain, test split (Liu et al., AAAI 2021)",
       "language": "en",
       "real": true,
@@ -802,6 +899,7 @@
     },
     {
       "id": "crossner-literature-test",
+      "domain": "encyclopedia-literature",
       "name": "CrossNER Literature domain, test split (Liu et al., AAAI 2021)",
       "language": "en",
       "real": true,
@@ -990,11 +1088,6 @@
     {
       "id": "LDC2026T01, LORELEI Russian Representative Language Pack",
       "reason": "The original release (https://catalog.ldc.upenn.edu/LDC2026T01) reports roughly 83,000 words with simple NE annotation across multiple genres, but requires LDC licensing and account-mediated access. It does not provide a pinned public, redistributable corpus suitable for Kaggle under SR-16."
-    },
-    {
-      "id": "OpenLit 2024.7 A001, Pushkin Encyclopedia NER",
-      "reason": "For 228 texts the authors used DeepPavlov to supply PERSON/ORGANIZATION/DATE, automated span correction, then specialist review. No separate from-scratch gold layer is documented (https://doi.org/10.3390/app15042072, section 3.2); QR-02 applies.",
-      "current_review": "Reassessment: machine-initialized labels with specialist review can support training; confirm text and annotation terms and pin a public release. Without a complete human-verified layer it cannot supply development or test data."
     },
     {
       "id": "dialogue-evaluation/RuSentNE-evaluation",

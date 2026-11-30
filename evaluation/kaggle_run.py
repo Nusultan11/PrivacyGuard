@@ -31,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE_DATASET = "privacyguard-ml-code"
+CORPUS_CODE_DATASET = "privacyguard-corpus-code"
 # Not *.tar.gz: Kaggle unpacks uploaded archives, which would lose the SHA-256 check.
 ARCHIVE = "privacyguard-code.bin"
 # Detection packages pinned to the versions the product ships (installer/requirements.lock).
@@ -136,8 +137,10 @@ def _source_files() -> list[str]:
                   and not (ROOT / name).is_symlink() and (ROOT / name).resolve().is_relative_to(ROOT))
 
 
-def build_archive() -> tuple[bytes, dict]:
+def build_archive(*, data_only: bool = False) -> tuple[bytes, dict]:
     files = _source_files()
+    if data_only:
+        files = [name for name in files if not name.startswith("src/privacyguard/models/")]
     tree = hashlib.sha256()
     for name in files:
         tree.update(f"{name}\0{hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}\n".encode())
@@ -170,23 +173,25 @@ def _pins() -> list[str]:
     return pins
 
 
-def upload_source(work: Path, user: str, data: bytes) -> str:
+def upload_source(work: Path, user: str, data: bytes, dataset: str = CODE_DATASET) -> str:
     folder = work / "code"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
         old.unlink()
     (folder / ARCHIVE).write_bytes(data)
-    meta = {"title": "PrivacyGuard ML source", "id": f"{user}/{CODE_DATASET}",
+    title = "PrivacyGuard corpus source" if dataset == CORPUS_CODE_DATASET else "PrivacyGuard ML source"
+    meta = {"title": title, "id": f"{user}/{dataset}",
             "licenses": [{"name": "other"}], "isPrivate": True}
     (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    exists = "ref" in _kaggle("datasets", "list", "--mine", "-s", CODE_DATASET, check=False)
+    reference = f"{user}/{dataset}"
+    exists = "ready" in _kaggle("datasets", "status", reference, check=False)
     if exists:
         _kaggle("datasets", "version", "-p", str(folder), "-m", hashlib.sha256(data).hexdigest()[:12], "-q")
     else:
         _kaggle("datasets", "create", "-p", str(folder), "-q")
     for _ in range(60):
-        if "ready" in _kaggle("datasets", "status", f"{user}/{CODE_DATASET}", check=False):
-            return f"{user}/{CODE_DATASET}"
+        if "ready" in _kaggle("datasets", "status", reference, check=False):
+            return reference
         time.sleep(10)
     raise SystemExit("the source dataset did not become ready")
 
@@ -196,7 +201,7 @@ def _exists(kernel: str) -> bool:
 
 
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
-        work_root: Path, extra_pip: list[str], replace: bool = False) -> Path:
+        work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False) -> Path:
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
@@ -205,9 +210,9 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
         raise SystemExit(f"job {job} already exists: choose a new job name, or pass --replace after "
                          "its outputs are preserved (evaluation/models.json)")
     work = work_root / job
-    data, source = build_archive()
+    data, source = build_archive(data_only=data_only)
     expected = hashlib.sha256(data).hexdigest()
-    dataset = upload_source(work, user, data)
+    dataset = upload_source(work, user, data, CORPUS_CODE_DATASET if data_only else CODE_DATASET)
     kernel = work / "kernel"
     kernel.mkdir(parents=True, exist_ok=True)
     script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE)
@@ -287,6 +292,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("job", help="job name, e.g. audit; the kernel is privacyguard-JOB")
     parser.add_argument("--gpu", action="store_true", help="NVIDIA T4 (transformer training only)")
+    parser.add_argument("--data-only", action="store_true",
+                        help="audit and preparation source bundle without packaged model files")
     parser.add_argument("--source", nargs="*", default=[], help="earlier jobs whose output this job reads")
     parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
@@ -317,7 +324,7 @@ def main() -> int:
     if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
         parser.error("--pip takes exact pins name==version")
     run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
-        work_root=args.work, extra_pip=args.pip, replace=args.replace)
+        work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only)
     return 0
 
 

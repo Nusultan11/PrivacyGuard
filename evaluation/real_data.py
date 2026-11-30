@@ -363,7 +363,11 @@ def _inflected(name: str) -> str:
     return r"[ \t\u00a0]+".join(words)  # never across a line break
 
 
-def ruslawod_samples(rows, counts: Counter | None = None):
+_COMPANY_IN_ACT = re.compile(r'(?<!\w)(?:ПАО|ОАО|ЗАО|АО|ООО|НАО)[ \t\u00a0]+'
+                             r'(?:«[^«»\r\n]{1,160}»|"[^"\r\n]{1,160}")')
+
+
+def ruslawod_samples(rows, counts: Counter | None = None, *, companies=False):
     """Distant supervision from publisher metadata, projected onto the act text.
 
     PERSON: the signer (`signedIPS`) where one of its written forms occurs as whole words.
@@ -394,6 +398,15 @@ def ruslawod_samples(rows, counts: Counter | None = None):
                 if not positions & taken:
                     taken |= positions
                     spans.append((match.start(), match.end(), label))
+        if companies:
+            for match in _COMPANY_IN_ACT.finditer(text):
+                surface = match.group()
+                name = re.split(r'[«"]', surface, maxsplit=1)[1][:-1].strip()
+                if not any(char.isalpha() for char in name) or any(i in taken for i in range(*match.span())):
+                    counts["company_candidates_rejected"] += 1
+                    continue
+                spans.append((*match.span(), "ORG"))
+                counts["company_mentions_projected"] += 1
         if not spans:
             counts["acts_without_projected_mentions"] += 1
             continue
@@ -403,14 +416,32 @@ def ruslawod_samples(rows, counts: Counter | None = None):
         yield text, sorted(spans)
 
 
-def parse_ruslawod(data: bytes):
+def parse_ruslawod(data: bytes, *, companies=False):
     """One pinned RusLawOD Parquet shard (pyarrow is a research dependency, imported here only)."""
     import pyarrow.parquet
 
     columns = ["textIPS", "headingIPS", "signedIPS", "doc_author_normal_formIPS"]
-    table = pyarrow.parquet.read_table(io.BytesIO(data), columns=columns)
-    counts = PARSE_COUNTS["ruslawod"] = Counter()
-    yield from ruslawod_samples(table.to_pylist(), counts)
+    source = pyarrow.parquet.ParquetFile(io.BytesIO(data))
+    key = "ruslawod_company" if companies else "ruslawod"
+    counts = PARSE_COUNTS[key] = Counter()
+    for batch in source.iter_batches(columns=columns):
+        yield from ruslawod_samples(batch.to_pylist(), counts, companies=companies)
+
+
+def parse_openlit(data: bytes):
+    """OpenLit A001 paragraph text and human-corrected character spans."""
+    counts = PARSE_COUNTS["openlit"] = Counter()
+    for row in json.loads(data).values():
+        text = row["text"]
+        spans = [tuple(span) for span in row["entities"]]
+        if not isinstance(text, str):
+            raise SystemExit("invalid OpenLit text")
+        if any(type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text)
+               or not isinstance(label, str) or not label for start, end, label in spans):
+            counts["paragraphs_with_invalid_spans"] += 1
+            yield text, None
+            continue
+        yield text, spans
 
 
 _FEWNERD_TAGS = ("O", "art", "building", "event", "location", "organization", "other", "person", "product")
@@ -465,6 +496,7 @@ def parse_wikigold(data: bytes):
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
+           "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
            "wikigold": parse_wikigold,
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT)}
@@ -576,7 +608,10 @@ def registered_samples(item, data):
 def registered_parts(registry, cache, storage=None):
     loaded = []
     for item in registry["datasets"]:
+        PARSE_COUNTS.pop(item["format"], None)
         samples = registered_samples(item, fetch(item, cache, storage))
+        if item["format"] in PARSE_COUNTS:
+            PARSE_COUNTS[item["id"]] = PARSE_COUNTS.pop(item["format"])
         loaded.append((item, samples, partition(item, samples)))
     return loaded
 
@@ -710,6 +745,12 @@ def leaked(text: str, shingles: set[int]) -> bool:
 def normalized(text: str) -> str:
     """Comparison key for duplicates: NFKC, case-folded words only."""
     return " ".join(_words(unicodedata.normalize("NFKC", text)))
+
+
+def mention_signature(text, spans):
+    """Compare annotations on normalized duplicates, including repeated occurrences of a name."""
+    return tuple(sorted((len(normalized(text[:start]).split()), normalized(text[start:end]), label)
+                        for start, end, label in spans))
 
 
 def _contaminated(item: dict, digests) -> bool:

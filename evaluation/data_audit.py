@@ -92,11 +92,16 @@ def integrity(text: str, spans) -> Counter:
             counts["spans_padded_with_blanks"] += 1
         if "\n" in surface:
             counts["spans_crossing_line_breaks"] += 1
-    for (s1, e1, l1), (s2, e2, l2) in zip(ordered, ordered[1:]):
-        if s2 < e1:
-            counts["spans_nested" if e2 <= e1 else "spans_overlapping"] += 1
-            if l1 != l2:
+    active = []
+    for start, end, label in sorted(ordered, key=lambda span: (span[0], -span[1], span[2])):
+        if not 0 <= start < end <= len(text):
+            continue
+        active = [(previous_end, previous_label) for previous_end, previous_label in active if previous_end > start]
+        for previous_end, previous_label in active:
+            counts["spans_nested" if end <= previous_end else "spans_overlapping"] += 1
+            if label != previous_label:
                 counts["spans_overlapping_different_labels"] += 1
+        active.append((end, label))
     return counts
 
 
@@ -140,7 +145,7 @@ def explore(item: dict, samples: list, labels: dict) -> dict:
         unicode["samples_with_invisible_char"] += any(c in INVISIBLE for c in text)
         unicode["samples_with_no_break_space"] += any(c in NO_BREAK for c in text)
         unicode["samples_with_control_char"] += any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in text)
-        keys[real_data.normalized(text)].add(tuple(sorted((e - s, label) for s, e, label in gold)))
+        keys[real_data.normalized(text)].add(real_data.mention_signature(text, gold))
     duplicates = sum(1 for key, variants in keys.items() if key)
     return {
         "characters": _percentiles(lengths), "words": _percentiles(words), "mention_words": _percentiles(mention_words),
@@ -174,14 +179,18 @@ def corpus_audit(corpus: Path) -> dict:
             sample = (row["text"], [tuple(span) for span in row["spans"]])
             groups[f"dataset:{row['dataset']}"].append(sample)
             groups[f"language:{row['language']}"].append(sample)
+            groups[f"domain:{row.get('domain', 'unspecified')}"].append(sample)
         entry = {"samples": len(rows), "groups": {}}
         for name, samples in sorted(groups.items()):
             stats = explore({}, samples, labels)
             surfaces = stats.pop("_surfaces")
-            if role == "training":
+            checks = Counter()
+            for text, spans in samples:
+                checks.update(integrity(text, spans))
+            if role == "training" and name.startswith("language:"):
                 for key, value in surfaces.items():
                     training_surfaces[key].update(value)
-            else:
+            elif role != "training":
                 seen = Counter()
                 for key, value in surfaces.items():
                     for label, count in value.items():
@@ -189,7 +198,7 @@ def corpus_audit(corpus: Path) -> dict:
                         seen[label, "seen"] += count if training_surfaces[key][label] else 0
                 stats["mentions_seen_in_training"] = {label: round(seen[label, "seen"] / seen[label, "total"], 3)
                                                       for label in {label for label, _ in seen}}
-            entry["groups"][name] = {"samples": len(samples), "exploration": stats}
+            entry["groups"][name] = {"samples": len(samples), "integrity": dict(checks), "exploration": stats}
             if role == "auxiliary":  # rows usable by a PERSON/ORGANIZATION objective, and label-gap evidence
                 entry["groups"][name]["rows_with_person_or_organization"] = sum(
                     any(label in ("PERSON", "ORGANIZATION") for *_, label in spans) for _, spans in samples)
@@ -274,7 +283,8 @@ def main() -> int:
     development = []
     for item, samples, roles in real_data.without_document_leakage(loaded, blocked):
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
-        entry = {"id": item["id"], "language": item["language"], "sha256": item["sha256"], "parts": {}}
+        entry = {"id": item["id"], "language": item["language"], "domain": item.get("domain", "unspecified"),
+                 "sha256": item["sha256"], "annotation": item["annotation"], "parts": {}}
         for role in real_data.parts(item):
             chosen = [sample for sample, r in zip(samples, roles) if r == role]
             checks = Counter()
