@@ -160,11 +160,11 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `release-1.6.1-distribution-20261129` |
-| Commit | `0d326d6d36bb92358b019ebb3e58c6b5076d97a8` |
+| Identifier | `v5-research-progress-20261130` |
+| Commit | `643b31904a6594897161c69ed2e481b91e2bc16e` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` verified Git tree `044d816781b9f37ff2e40e234376686ef6992ab6`. `restore-source` independently extracted the 115,561,973-byte archive, SHA-256 `839c7b04d678220e0ee90afcfd8bdb09a3298fc2647aaa0027702e4f3b861879`. Re-indexing all 611 restored files reproduced that Git tree. |
+| Restoration check | `backup-source` extracted and re-indexed the archive and reproduced Git tree `e64e8d45ef9b8761eced5a93eeab3a99e9ce899c`. The stored 115,581,323-byte archive passed SHA-256 verification (`dd43aa36d17a3f2955c72ab060d44d464f4709b95046675cfde26cb78ce5377f`). |
 
-Earlier source backups `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
+Earlier source backups `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
 
 The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
