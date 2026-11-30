@@ -74,6 +74,13 @@ def _trim(text: str, start: int, end: int) -> tuple[int, int]:
     return start, end
 
 
+def _original_spans(aligned, kept):
+    originals = {}
+    for span, original in aligned:
+        originals.setdefault((span.start, span.end, span.label_), original)
+    return sorted(originals[span.start, span.end, span.label_] for span in kept)
+
+
 def load(cache: Path) -> list:
     """Every registered dataset with its parsed samples and the part of each sample."""
     return real_data.registered_parts(real_data.load_registry(), cache)
@@ -237,10 +244,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     continue
                 doc.ents = kept
                 bins[part].add(doc)
-                entities = {(span.start, span.end, span.label_) for span in kept}
                 # Character spans of the kept mentions on the original line (training-serving consistency).
-                char_spans = sorted(original for span, original in ents
-                                    if (span.start, span.end, span.label_) in entities)
+                char_spans = _original_spans(ents, kept)
                 handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
                 counts[f"{part}_tokens"] += len(doc)
                 for span in kept:

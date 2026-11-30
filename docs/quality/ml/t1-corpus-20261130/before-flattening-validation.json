@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "provenance_sha256": "afc673c8418046bb87d0f5c7d1832d2ca11ffd15386612fb240bfe52f9579ac1",
+  "counts": {
+    "partial": 203842,
+    "training_complete": 227197,
+    "development": 34257,
+    "auxiliary_spacy_docs": 203842,
+    "auxiliary_spacy_unknown_tokens": 8490764
+  },
+  "reserved_crossner_music_rows": 465,
+  "prepared_rows_overlapping_reserve_or_repository": 0,
+  "deployable_data_lineage": true
+}

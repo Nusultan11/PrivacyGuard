@@ -63,6 +63,8 @@ Type: status. Facts of the current version only; labels follow [QUALITY §1](QUA
 
 ## 2. Measurements
 
+- T1 corpus after v5: 203,242 Russian auxiliary rows with a PERSON or ORGANIZATION label, up from 155,269 usable rows in v5. The final artifact was audited and both training formats verified on private Kaggle. Russian complete learning remains at 482 rows. The admitted English CrossNER Music reserve has 465 human-annotated rows. Independent Russian business and administrative recognition quality is `NOT_EVALUATED`. [Corpus evidence and limitations](quality/README.md#19-t1-corpus-expansion-after-v5).
+
 - 1.6.1 against `9e8a64e`, three interleaved pairs on the same Windows host. At 8,000 existing manual occurrences, the median fell from 1,690.6 ms to 3.84 ms and returned the same additional range. On a 250-row CSV in AppContainer, all 6 restorations were byte-identical. Median analyze/protect/restore times were 1.01/0.45/0.53 s before and 1.02/0.46/0.53 s after. Median process RSS was 406 → 404 MiB. Frozen detector snapshots matched byte for byte. [Measurement receipt](quality/load-1.6.1.json).
 
 - 1.6.0 `detection.v10` on all development parts ([receipt](quality/ml/v5-20261129/dev-v10.json), Kaggle CPU): `PERSON` and `ORGANIZATION` results identical to `detection.v9` on KazNERD, TAB, UNER EWT, WNUT17 and Few-NERD; the 1.5.0 `QR-07` test results stand for running text. A global one-word rule was rejected (UNER EWT `PERSON` exact recall 84.84 → 71.43%). [Quality §18](quality/README.md#18-spreadsheet-structure-words-and-detectionv10-160).
@@ -92,7 +94,7 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
-| T1 corpus tooling and admissions | 2026-11-30 | 559 passed, 0 failed, 0 skipped with the existing 1.6.1 AppContainer verification runtime and Docker `sha256:81e8eb17…`. Production model provenance passed. Restricted preflight: 534 passed, 3 failed and 17 skipped due to Windows test permissions and unset worker configuration. An intermediate worker run supplied a Docker tag instead of its required digest. The final run used the full digest. |
+| T1 corpus tooling, admissions and flat-span export | 2026-11-30 | 560 passed, 0 failed, 0 skipped with the existing 1.6.1 AppContainer verification runtime and Docker `sha256:81e8eb17…`. Production model provenance passed. Restricted preflight: 534 passed, 3 failed and 17 skipped due to Windows test permissions and unset worker configuration. An intermediate worker run supplied a Docker tag instead of its required digest. The final run used the full digest. |
 | v5 recovery preflight on `88d139b` | 2026-11-29 | Restricted source run: 533 passed, 3 failed, 17 skipped. Windows denied development certificate creation and redirected temporary startup paths for two installer recovery tests. The missing Docker and AppContainer runtime variables caused the skips. With both runtimes configured and a fresh 1.6.1 test install, 553 passed, 0 failed, 0 skipped. |
 | v5 recovery and prepared-development scoring | 2026-11-29 | 554 passed, 0 failed, 0 skipped with the same freshly installed 1.6.1 AppContainer and Docker image `sha256:81e8eb17…`. Production model provenance passed. |
 | v5 resumed receipts and lineage | 2026-11-30 | 90 ML and provenance tests passed. The production model provenance check passed. |

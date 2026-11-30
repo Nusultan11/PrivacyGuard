@@ -1,0 +1,295 @@
+{
+  "provider": "Kaggle private CPU kernels",
+  "baseline": "v5-20261129",
+  "scope": "Corpus acquisition, preparation, audit and format validation. No candidate fitting or scoring.",
+  "final_corpus": "privacyguard-t1-corpus-flat-20261130/1/corpus",
+  "datasets_raw": "datasets/raw (SHA-256-pinned public releases)",
+  "runs": {
+    "t1-corpus-intake-20261130": {
+      "kernel": "privacyguard-t1-corpus-intake-20261130",
+      "version": 1,
+      "status": "privacyguard-t1-corpus-intake-20261130/1 has status \"kernelworkerstatus.error\"",
+      "source": {
+        "commit": "f808823dd339fe4ff808cb4b581cdc3fb8a12ada",
+        "src_modified": true,
+        "source_tree_sha256": "3809cc8ddfce919bb75193079c3c3620a7476876ecc1126a6c3b8c336f3910d4"
+      },
+      "sources": [],
+      "image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "runtime": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": null,
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "56225723fc0c25faaba974f0d08ad0669f43a73ea5478a6c45c26172d9ba77af",
+        "seconds": 251.7,
+        "exit_code": 1
+      },
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0",
+        "pyarrow==23.0.1"
+      ],
+      "outputs": {},
+      "source_archive": {
+        "path": "experiments/t1-corpus-20261130/sources/56225723fc0c25faaba974f0d08ad0669f43a73ea5478a6c45c26172d9ba77af/privacyguard-code.bin",
+        "sha256": "56225723fc0c25faaba974f0d08ad0669f43a73ea5478a6c45c26172d9ba77af"
+      },
+      "launcher": {
+        "path": "experiments/t1-corpus-20261130/launchers/t1-corpus-intake-20261130/run.py",
+        "sha256": "b32ed88cf36e5b3536b50e50c16990aea26d37660502a00519538f4442cc2be2"
+      },
+      "runtime_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-intake-20261130/environment.json",
+        "sha256": "971d7958184d21005786f58a44f31dd6d476c3312ceb9344a20090d0e64072b9"
+      },
+      "terminal_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-intake-20261130/kaggle-receipt.json",
+        "sha256": "7fb4fd880bb820de92441a821c48f71ac7d53482b21cd5c48ba80d9ec174a8e4"
+      },
+      "decision": "Initial OpenLit parser treated the publisher's id-keyed JSON object as an array. The corrected preparation processed the full release."
+    },
+    "t1-corpus-20261130": {
+      "kernel": "privacyguard-t1-corpus-20261130",
+      "version": 1,
+      "status": "privacyguard-t1-corpus-20261130/1 has status \"kernelworkerstatus.complete\"",
+      "source": {
+        "commit": "f808823dd339fe4ff808cb4b581cdc3fb8a12ada",
+        "src_modified": true,
+        "source_tree_sha256": "56594fd7dab083c1a6c79ef0c3d2c89e90c6676ea0b31585b9761950e2212535"
+      },
+      "sources": [],
+      "image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "runtime": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": null,
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "55ef2697ce5f915dd4d86c250df65bd7eba9514206612845f4fb70c8407c2618",
+        "seconds": 3008.8,
+        "exit_code": 0
+      },
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0",
+        "pyarrow==23.0.1"
+      ],
+      "outputs": {
+        "data-audit.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-20261130/data-audit.json",
+          "sha256": "29b022d926ab7d7da9099a48b93b1f6f381465e5aa3ba1e2293475deaf9c8676"
+        },
+        "before-flattening-receipt.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-20261130/before-flattening-receipt.json",
+          "sha256": "b5b3b94d300db782b9c57c43bbb351ccf05de2e6509e81e4413c23517efde0fb"
+        },
+        "before-flattening-audit.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-20261130/before-flattening-audit.json",
+          "sha256": "f46af79ee3a14176cd2f19ed3565a209d30920851e0925443cf9fae5fcd95238"
+        }
+      },
+      "source_archive": {
+        "path": "experiments/t1-corpus-20261130/sources/55ef2697ce5f915dd4d86c250df65bd7eba9514206612845f4fb70c8407c2618/privacyguard-code.bin",
+        "sha256": "55ef2697ce5f915dd4d86c250df65bd7eba9514206612845f4fb70c8407c2618"
+      },
+      "launcher": {
+        "path": "experiments/t1-corpus-20261130/launchers/t1-corpus-20261130/run.py",
+        "sha256": "95cfb28320a53378cc5ed2d4be0cd123a0a7e8348491ab46359111ea9ac28e31"
+      },
+      "runtime_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-20261130/environment.json",
+        "sha256": "dee690b5a357efbbe1371b26a5218cee1dfe14f685afb154bcafe6c1157dc9c6"
+      },
+      "terminal_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-20261130/kaggle-receipt.json",
+        "sha256": "e9d519a3f85f2eb7ced4c2ae02e02bd1e1aa5788cca22195e990a5f69ae825b7"
+      }
+    },
+    "t1-corpus-verify-20261130": {
+      "kernel": "privacyguard-t1-corpus-verify-20261130",
+      "version": 1,
+      "status": "privacyguard-t1-corpus-verify-20261130/1 has status \"kernelworkerstatus.complete\"",
+      "source": {
+        "commit": "45ea07d2a415c024f8943f828a1401395953e566",
+        "src_modified": false,
+        "source_tree_sha256": "11093fefc3e39b6ca52ac465a2fad5ac7fda70bc319584dfcad1240c103c79f0"
+      },
+      "sources": [
+        "t1-corpus-20261130"
+      ],
+      "image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "runtime": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": null,
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "8caeb6e36d87a637611df4290310318d57e901419d702475a13ecb6a19ae8611",
+        "seconds": 103.4,
+        "exit_code": 0
+      },
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0"
+      ],
+      "outputs": {
+        "before-flattening-validation.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-verify-20261130/before-flattening-validation.json",
+          "sha256": "bd5b9e53d69bd8e8942b3debdf0c459e24482c6d4e86cb4489e3d71ff55346cb"
+        }
+      },
+      "source_archive": {
+        "path": "experiments/t1-corpus-20261130/sources/8caeb6e36d87a637611df4290310318d57e901419d702475a13ecb6a19ae8611/privacyguard-code.bin",
+        "sha256": "8caeb6e36d87a637611df4290310318d57e901419d702475a13ecb6a19ae8611"
+      },
+      "launcher": {
+        "path": "experiments/t1-corpus-20261130/launchers/t1-corpus-verify-20261130/run.py",
+        "sha256": "fbc64ea401ac9c2a180611f8c238287d003fee470be13832f64667a03fdcfb79"
+      },
+      "runtime_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-verify-20261130/environment.json",
+        "sha256": "8b74310236ec6ec26dc5dd6477337187f6b3a977ddacaab25c1ec5143a27f749"
+      },
+      "terminal_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-verify-20261130/kaggle-receipt.json",
+        "sha256": "adea72320ab9b61ac4fac010ed430b789a58eb0782cf5997f5e4bf76f18d9edc"
+      }
+    },
+    "t1-corpus-flat-20261130": {
+      "kernel": "privacyguard-t1-corpus-flat-20261130",
+      "version": 1,
+      "status": "privacyguard-t1-corpus-flat-20261130/1 has status \"kernelworkerstatus.complete\"",
+      "source": {
+        "commit": "45ea07d2a415c024f8943f828a1401395953e566",
+        "src_modified": true,
+        "source_tree_sha256": "ae02a7a7f877d8ae9e6ba899bf78f1ce93f5606160b72f3e64609472f37a845b"
+      },
+      "sources": [
+        "t1-corpus-20261130"
+      ],
+      "image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+      "runtime": {
+        "python": "3.13.18",
+        "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+        "cpus": 4,
+        "gpu": "",
+        "pip_freeze_sha256": "6ef407cda9240e4a4c5973f54649cd3dd6aa26a28ef5ba678e93eb45ca6d8a2f",
+        "packages": {
+          "torch": "2.11.0+cpu",
+          "transformers": "5.20.2",
+          "tokenizers": "0.23.3",
+          "optuna": "5.1.0",
+          "onnx": "1.23.2",
+          "onnxruntime": null,
+          "spacy": "3.8.18",
+          "presidio-analyzer": "2.2.366",
+          "numpy": "2.1.3",
+          "scikit-learn": "1.6.1",
+          "matplotlib": "3.10.0"
+        },
+        "source_sha256": "31e1c420dce78335c7e09b5edda0106be586a9255708cc7cd1d126e2d180fead",
+        "seconds": 516.8,
+        "exit_code": 0
+      },
+      "dependency_pins": [
+        "presidio-analyzer==2.2.366",
+        "presidio-anonymizer==2.2.366",
+        "spacy==3.8.18",
+        "thinc==8.3.14",
+        "phonenumbers==9.0.43",
+        "regex==2026.11.19",
+        "tldextract==5.4.0"
+      ],
+      "outputs": {
+        "prepare-receipt.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/prepare-receipt.json",
+          "sha256": "d9956c4dc9b202bdfb8e8198b3a3f038ddd7c5911fc850e3b77d56a4d0fbbea1"
+        },
+        "corpus-provenance.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/corpus-provenance.json",
+          "sha256": "56731e72a3dd8b31f174b685b779c927e00cd5c85c47efc086e0b903b4d81d30"
+        },
+        "corpus-audit.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/corpus-audit.json",
+          "sha256": "60022cdfcbfa2efcd946fa6f87133887445e3d77ce2369ce85e959a7227d7192"
+        },
+        "validation.json": {
+          "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/validation.json",
+          "sha256": "0e8e040e82b025c2cf7a0b45476c372baa5c2a1eba20d48e0fc948b2138990d3"
+        }
+      },
+      "source_archive": {
+        "path": "experiments/t1-corpus-20261130/sources/31e1c420dce78335c7e09b5edda0106be586a9255708cc7cd1d126e2d180fead/privacyguard-code.bin",
+        "sha256": "31e1c420dce78335c7e09b5edda0106be586a9255708cc7cd1d126e2d180fead"
+      },
+      "launcher": {
+        "path": "experiments/t1-corpus-20261130/launchers/t1-corpus-flat-20261130/run.py",
+        "sha256": "f12821662ffdee28794c8d9871e71a1d8d66a969baff81f157ca63e55754e689"
+      },
+      "runtime_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/environment.json",
+        "sha256": "d8a4e0b91577b05cf77d37f8c39425723a6dccbe9f6eb50b78621be918521421"
+      },
+      "terminal_receipt": {
+        "path": "experiments/t1-corpus-20261130/receipts/t1-corpus-flat-20261130/kaggle-receipt.json",
+        "sha256": "09c4bcf279c4e9dad21bdf2607f71f46e796e104e4f583332679365c5c7e291f"
+      }
+    }
+  }
+}

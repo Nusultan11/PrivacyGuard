@@ -869,6 +869,16 @@ def test_duplicate_annotation_signature_distinguishes_repeated_occurrences():
     assert real_data.mention_signature(text, [(0, 3, "PERSON")]) != real_data.mention_signature(text, [(11, 14, "PERSON")])
 
 
+def test_flat_character_output_keeps_one_original_per_aligned_token_span():
+    from spacy.util import filter_spans
+
+    doc = spacy.blank("xx").make_doc("Ava works")
+    originals = [(0, 2, "PERSON"), (0, 3, "PERSON")]
+    aligned = [(doc.char_span(start, end, label=label, alignment_mode="expand"), (start, end, label))
+               for start, end, label in originals]
+    assert train_ner._original_spans(aligned, filter_spans([span for span, _ in aligned])) == [(0, 2, "PERSON")]
+
+
 def test_paired_document_cohort_commitment_covers_original_positions():
     class EmptyDetector:
         def detect(self, segment, *, language):
