@@ -1289,12 +1289,9 @@
      "model_sha256": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818"
     }
    }
-  }
- },
- "pending": {
+  },
   "v5-pretrained-detector": {
    "job": "pg-v5-pretrained-detector-20261130",
-   "kernel": "privacyguard-pg-v5-pretrained-detector-20261130",
    "version": 1,
    "source": {
     "commit": "fdbd0edfda38c32a91f0bd0c62eecaf64162b80a",
@@ -1308,12 +1305,67 @@
     "pg-train-e5-l6-v4-20261128",
     "pg-v5-pretrained-20261129"
    ],
-   "submitted_at": "2026-11-30T11:03:10+05:00",
-   "status": "RUNNING"
+   "kernel": "privacyguard-pg-v5-pretrained-detector-20261130",
+   "status": "privacyguard-pg-v5-pretrained-detector-20261130/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+   "dependency_pins": [
+    "presidio-analyzer==2.2.366",
+    "presidio-anonymizer==2.2.366",
+    "spacy==3.8.18",
+    "thinc==8.3.14",
+    "phonenumbers==9.0.43",
+    "regex==2026.11.19",
+    "tldextract==5.4.0",
+    "tokenizers==0.23.3",
+    "onnxruntime==1.32.0"
+   ],
+   "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "",
+    "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+    "packages": {
+     "torch": "2.11.0+cpu",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": "1.32.0",
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b",
+    "command": [
+     "python",
+     "evaluation/run_v5_gpu.py",
+     "--data",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "--compare-development",
+     "v4=@IN/pg-train-e5-l6-v4-20261128/export/int8-embeddings-per-row-latin-cyrillic",
+     "pretrained=@IN/pg-v5-pretrained-20261129/export/int8-embeddings-per-row-latin-cyrillic",
+     "--out",
+     "@OUT"
+    ],
+    "seconds": 3793.6,
+    "exit_code": 0
+   },
+   "output_sha256": {
+    "environment.json": "0f6b9835345238523f08fe562f2b1a4f5ef21ac70232bcb364f6521eb0fc8f36",
+    "kaggle-receipt.json": "cd470ee310ddb22c41dc9d4dcc713376f94654f025dc1e3239f295ca9bd64f69",
+    "privacyguard-pg-v5-pretrained-detector-20261130.log": "86e0eedfaddb735b84a08e61283884426b98455e24ec07a82630b8899815e28f",
+    "prepared-comparison.json": "abed55308a3b898636de7a4cc1f4e115e502225ebddc11d8b403db0b792dc1ea"
+   },
+   "persistent_storage": "experiments/v5-20261129/pg-v5-pretrained-detector-20261130/version-1",
+   "source_backup": "experiments/v5-20261129/sources/109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b/privacyguard-code.bin",
+   "verified_at": "2026-11-30T12:35:57+05:00",
+   "seconds_since_submission_at_collection": 3881
   },
   "v5-latin-organization": {
    "job": "pg-v5-latin-organization-20261130",
-   "kernel": "privacyguard-pg-v5-latin-organization-20261130",
    "version": 1,
    "source": {
     "commit": "8c0e4f170000d0cd7db7163395911fa4b995b0e1",
@@ -1327,10 +1379,145 @@
     "pg-train-e5-l6-v4-20261128",
     "pg-v5-pretrained-20261129"
    ],
-   "submitted_at": "2026-11-30T11:06:45+05:00",
-   "status": "RUNNING"
+   "kernel": "privacyguard-pg-v5-latin-organization-20261130",
+   "status": "privacyguard-pg-v5-latin-organization-20261130/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+   "dependency_pins": [
+    "presidio-analyzer==2.2.366",
+    "presidio-anonymizer==2.2.366",
+    "spacy==3.8.18",
+    "thinc==8.3.14",
+    "phonenumbers==9.0.43",
+    "regex==2026.11.19",
+    "tldextract==5.4.0",
+    "tokenizers==0.23.3",
+    "onnxruntime==1.32.0"
+   ],
+   "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "",
+    "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+    "packages": {
+     "torch": "2.11.0+cpu",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": "1.32.0",
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "784cb1778208792edff7405106f5d2d8cd86630e706e0c9d56e3a8ac5779e63a",
+    "command": [
+     "python",
+     "evaluation/run_v5_gpu.py",
+     "--data",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "--compare-development",
+     "v4=@IN/pg-train-e5-l6-v4-20261128/export/int8-embeddings-per-row-latin-cyrillic",
+     "pretrained=@IN/pg-v5-pretrained-20261129/export/int8-embeddings-per-row-latin-cyrillic",
+     "--latin-organization-threshold",
+     "0.90",
+     "--out",
+     "@OUT"
+    ],
+    "seconds": 4994.3,
+    "exit_code": 0
+   },
+   "output_sha256": {
+    "environment.json": "918ac2eb634c3fb7fb71faf7b77364b19040e36c89636398deeea0db46f72758",
+    "kaggle-receipt.json": "0ce14c6908d2446e3c1b749931b8e19ab31e7b678f92530fd65d159963287b80",
+    "privacyguard-pg-v5-latin-organization-20261130.log": "0c3639746affbe973cf8db3c58c9916365a44a562bee01b0961614eb89ed3fda",
+    "prepared-comparison.json": "ce578810152716c70074169542047296529fa21854ab4bdb5736ee7bf80cc534"
+   },
+   "persistent_storage": "experiments/v5-20261129/pg-v5-latin-organization-20261130/version-1",
+   "source_backup": "experiments/v5-20261129/sources/784cb1778208792edff7405106f5d2d8cd86630e706e0c9d56e3a8ac5779e63a/privacyguard-code.bin",
+   "verified_at": "2026-11-30T12:35:57+05:00",
+   "seconds_since_submission_at_collection": 5103
+  },
+  "v5-latin-independent": {
+   "job": "pg-v5-latin-independent-20261130",
+   "version": 1,
+   "source": {
+    "commit": "c1dfeb4cbe3112b119e114a94f01fb4d19b5c28f",
+    "src_modified": false,
+    "source_tree_sha256": "04725654943b42be17a6fc202736dfbb47378e553e0bf4ca2909fe4e2eb6e5fe"
+   },
+   "source_archive_sha256": "9e856d4df638012fa78bf4f6348b79b4c717137132ff7e5b21d746aeff561048",
+   "gpu": false,
+   "sources": [
+    "pg-prepare-v4-20261128",
+    "pg-prepare-v5-20261129",
+    "pg-v5-pretrained-20261129"
+   ],
+   "kernel": "privacyguard-pg-v5-latin-independent-20261130",
+   "status": "privacyguard-pg-v5-latin-independent-20261130/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+   "dependency_pins": [
+    "presidio-analyzer==2.2.366",
+    "presidio-anonymizer==2.2.366",
+    "spacy==3.8.18",
+    "thinc==8.3.14",
+    "phonenumbers==9.0.43",
+    "regex==2026.11.19",
+    "tldextract==5.4.0",
+    "tokenizers==0.23.3",
+    "onnxruntime==1.32.0"
+   ],
+   "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "",
+    "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+    "packages": {
+     "torch": "2.11.0+cpu",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": "1.32.0",
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "9e856d4df638012fa78bf4f6348b79b4c717137132ff7e5b21d746aeff561048",
+    "command": [
+     "python",
+     "-c",
+     "import json\nimport sys\nfrom pathlib import Path\n\nimport paired_bootstrap\nimport provenance\nimport real_data\nfrom privacyguard.detection import Detector\nfrom privacyguard.detection_ner import OnnxNerModel, RoutedNerModel, model_digest, packaged_model\n\ncandidate, v4_corpus, v5_corpus, output = map(Path, sys.argv[1:])\nmodel = model_digest(candidate)\nassert model == '58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818'\norigin = provenance.load(candidate)\nassert origin['artifact']['sha256'] == 'd3b797aa1f2b35a7efd198e3742e574a2a4f3994a4d63cd8a2648c21a4eca7c9'\neligibility = provenance.require_deployable(origin)\ndeclarations = {\n    'crossner-ai-test': '7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf',\n    'crossner-literature-test': '77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e',\n}\nregistry = real_data.load_registry()\nitems = {item['id']: item for item in registry['datasets'] if item['id'] in declarations}\nassert set(items) == set(declarations)\nused = real_data.lineage('packaged')\nassert used['known'] and used['deployable']\nexposure = set(used['exposure']).union(*map(set, eligibility['exposure'].values()))\nfor name, entry in items.items():\n    assert entry['role'] == 'held_out' and entry['sha256'] == declarations[name] and entry['language'] == 'en'\n    assert set(entry['labels'].values()) >= {'ORGANIZATION', 'PERSON'}\n    assert not provenance.exposed('held_out', name, exposure)\nregistered_models = provenance._models()['models']\nassert not any(parts.split('/')[0] in declarations for record in registered_models\n               for parts in record['exposure']['test'])\ncorpus_digests = {\n    v4_corpus: '6e3b53e14e6dd1cb46ed5fba99974fc0f38cdfc386da18b158b4b840c77a310f',\n    v5_corpus: '688740d65678f6d5e6720ff9892f1e94bc47abe1878b81451ee4e42ae4543ee5',\n}\nfor path, expected in corpus_digests.items():\n    assert provenance.file_sha256(path/'provenance.json') == expected\n    record, errors = provenance.corpus_of(path)\n    assert record and not errors, errors\n\ncache=Path('/kaggle/temp/cache')\nbuffers={name:real_data.fetch(item,cache) for name,item in items.items()}\nwords=set()\ninitial_shingles=set()\nfor name,item in items.items():\n    for text, labels in real_data.dataset_samples(item,buffers[name],part='held_out'):\n        words.add(real_data.normalized(text))\n        initial_shingles.update(real_data._shingles(real_data._words(text)))\nmatch_text=set()\nmatch_shingles=set()\nleakage_rows={}\nfor corpus in corpus_digests:\n    counts={}\n    for part in ('training','development','auxiliary'):\n        count=0\n        with (corpus/f'{part}.jsonl').open(encoding='utf-8') as handle:\n            for line in handle:\n                count+=1\n                text=json.loads(line)['text']\n                norm=real_data.normalized(text)\n                if norm in words:\n                    match_text.add(norm)\n                match_shingles.update(initial_shingles.intersection(real_data._shingles(real_data._words(text))))\n        counts[part]=count\n    leakage_rows[corpus_digests[corpus]]=counts\n\nsieve=real_data.repository_shingles() | match_shingles\nperson, org = packaged_model()\nextra=OnnxNerModel(candidate,model,labels={'ORGANIZATION':'ORGANIZATION'},scope='latin',\n                   threshold={'ORGANIZATION':.90})\ndetectors={\n    'rules': Detector(ner_model=None),\n    'production': Detector(),\n    'candidate': Detector(ner_model=(person,RoutedNerModel('ORGANIZATION',(org,extra)))),\n}\nresult={}\nfor name,item in items.items():\n    rows={key:real_data.evaluate(item,buffers[name],detector,sieve,mode='mixed',learned=frozenset(match_text),\n                                 per_sample=True) for key,detector in detectors.items()}\n    assert len({(row['samples'],row['scored_positions_sha256']) for row in rows.values()})==1\n    assert rows['candidate']['samples']>0\n    changes={}\n    failures=[]\n    for label in ('ORGANIZATION','PERSON'):\n        cand=rows['candidate']['metrics'][label]\n        prod=rows['production']['metrics'][label]\n        rules=rows['rules']['metrics'][label]\n        assert cand['gold']>0\n        row={\n            'candidate_minus_production_overlap_f1':round((cand['overlap']['f1'] or 0.)-(prod['overlap']['f1'] or 0.),4),\n            'candidate_minus_production_protected_fully':round(cand['protected_fully']-prod['protected_fully'],4),\n            'candidate_vs_production':paired_bootstrap.compare(rows['production']['per_sample'][label],\n                                                               rows['candidate']['per_sample'][label],2000,0),\n            'candidate_vs_rules':paired_bootstrap.compare(rows['rules']['per_sample'][label],\n                                                          rows['candidate']['per_sample'][label],2000,0),\n        }\n        if row['candidate_minus_production_overlap_f1']<-.01:\n            failures.append(f'{label}/overlap_f1_regression')\n        if row['candidate_minus_production_protected_fully']<-.01:\n            failures.append(f'{label}/fully_protected_regression')\n        if label=='ORGANIZATION':\n            n=rules['predicted']\n            floor=rules['overlap']['precision']-.05 if n>=30 else max(.85,\n                    rules['wilson_95ci']['overlap_precision'][0]-.05 if n else 0.)\n            row['rules_predictions']=n\n            row['minimum_overlap_precision']=round(floor,4)\n            if cand['overlap']['precision'] is None or round(cand['overlap']['precision']-floor,4)<0:\n                failures.append(f'{label}/overlap_precision')\n            if n<30 and row['candidate_vs_rules']['f1_difference_95ci'][0]<=0:\n                failures.append(f'{label}/paired_overlap_f1_gain')\n        changes[label]=row\n    for report in rows.values():\n        report.pop('per_sample')\n    result[name]={'systems':rows,'changes':changes,'failures':failures}\n    print(name,'failures',failures,flush=True)\n\ngain=any(item['changes']['ORGANIZATION']['candidate_minus_production_overlap_f1']>0\n         for item in result.values())\ngates='PASS' if gain and not any(item['failures'] for item in result.values()) else 'FAIL'\nreleased={\n    'evaluation_status':gates,'split':'held_out','scope':'Latin-script ORGANIZATION with shipped PERSON and Kazakh',\n    'artifacts':{key:detector.ner_model_sha256 for key,detector in detectors.items()},\n    'candidate_model_sha256':model,'threshold':{'ORGANIZATION':.90},'policy':real_data.POLICY_VERSION,\n    'privacyguard':real_data.__version__,'rule_inventory_sha256':real_data.rule_inventory(),\n    'python':sys.version.split(' ')[0],'git':real_data.git_state(),'paired_resamples':2000,'paired_seed':0,\n    'at_least_one_positive_organization_f1_gain':gain,'cohorts':result,\n    'leakage':{'prepared_parts_rows_scanned':leakage_rows,'matching_texts':len(match_text),\n               'matching_8_word_shingles':len(match_shingles)},\n    'lineage':{'deployability':eligibility,'packaged':used,'unexposed':list(declarations)},\n}\n(output/'independent-quality.json').write_text(json.dumps(released,ensure_ascii=False,indent=2)+'\\n',\n                                               encoding='utf-8',newline='\\n')\nprint('Frozen QR-07 quality criteria',gates,flush=True)",
+     "@IN/pg-v5-pretrained-20261129/export/int8-embeddings-per-row-latin-cyrillic",
+     "@IN/pg-prepare-v4-20261128/corpus",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "@OUT"
+    ],
+    "seconds": 289.6,
+    "exit_code": 0
+   },
+   "output_sha256": {
+    "environment.json": "37c8edb25666bf43ecf3ff022ce42a79dde8b7d56df3a436725aceec20a2bb97",
+    "kaggle-receipt.json": "63483783c68a13ba4d34c19c984c9d9f182f4b2addbd07444f91d54e4bb1e410",
+    "privacyguard-pg-v5-latin-independent-20261130.log": "4669c898ce5cde436865b8c853587acef24af190e2bd178efe9a397ec8bdce5f",
+    "independent-quality.json": "e6238bc0f00c2670aaf7ba0a144dda8f3c23118f8abbbf27bcc10155a9fd16e1"
+   },
+   "persistent_storage": "experiments/v5-20261129/pg-v5-latin-independent-20261130/version-1",
+   "source_backup": "experiments/v5-20261129/sources/9e856d4df638012fa78bf4f6348b79b4c717137132ff7e5b21d746aeff561048/privacyguard-code.bin",
+   "verified_at": "2026-11-30T14:15:07+05:00",
+   "seconds_since_submission_at_collection": 372,
+   "independent_quality_status": "FAIL",
+   "verification": "Exact-version environment and independent quality report re-fetched and matched by SHA-256.",
+   "qualification_plan": "docs/quality/ml/v5-20261129/qualification-plan.json",
+   "aggregate_e1_evidence": "docs/quality/ml/v5-20261129/independent-quality.json"
   }
  },
+ "pending": {},
  "recovered_submission_failures": {
   "v5-pretrained": {
    "job": "pg-v5-pretrained-20261129",

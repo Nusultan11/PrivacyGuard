@@ -2292,6 +2292,78 @@
       ],
       "result": "Development precision screen FAIL at PERSON 0.80 and ORGANIZATION 0.95. PERSON: BTC Twitter 91.30% vs minimum 95.00%. ORGANIZATION: FactRuEval 78.87% vs 85.00%, UNER EWT 83.75% vs 85.00%, WNUT17 66.67% vs 80.00%. Independent QR-07 NOT_EVALUATED. ONNX parity 34,132/34,258.",
       "reuse": "Preserved and hash-verified for research. Requalification needs evidence supporting a materially different candidate or route and fresh eligible cohorts."
+    },
+    {
+      "id": "e5-small-l6-v5-pretrained-20261129",
+      "family": "intfloat/multilingual-e5-small@6, pretrained initialization, PyTorch and int8 ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Experimental broad PERSON/ORGANIZATION replacement and Latin-script ORGANIZATION at 0.90 alongside production PERSON and Kazakh models",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "kaznerd-train/training",
+          "ruslawod-10/auxiliary",
+          "ruslawod-11/auxiliary",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train/auxiliary",
+          "wikiann-ru-train/auxiliary",
+          "wikiner-ru-wp3/auxiliary",
+          "wnut17-train"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "crossner-ai-test",
+          "crossner-literature-test"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v5-pretrained-checkpoint-4b2cde2a",
+          "sha256": "4b2cde2a765b80b2c8ba70422aca5742c05a8ac3abbcf06624de39747fcfa427"
+        },
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v5-pretrained-onnx-d3b797aa",
+          "sha256": "d3b797aa1f2b35a7efd198e3742e574a2a4f3994a4d63cd8a2648c21a4eca7c9",
+          "digest": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818"
+        },
+        {
+          "kind": "checkpoint",
+          "location": "kaggle",
+          "kaggle": "pg-v5-pretrained-20261129/train/checkpoint-seed0"
+        },
+        {
+          "kind": "onnx",
+          "location": "kaggle",
+          "kaggle": "pg-v5-pretrained-20261129/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v5-20261129/kaggle-runs.json",
+        "docs/quality/ml/v5-20261129/initialization-comparison.json",
+        "docs/quality/ml/v5-20261129/pretrained-screen.json",
+        "docs/quality/ml/v5-20261129/latin-organization-screen.json",
+        "docs/quality/ml/v5-20261129/latin-org-load-appcontainer.json",
+        "docs/quality/ml/v5-20261129/qualification-plan.json",
+        "docs/quality/ml/v5-20261129/independent-quality.json"
+      ],
+      "result": "Broad replacement failed development checks for PERSON and ORGANIZATION. Latin ORGANIZATION at 0.90 passed development and measured resource limits. Frozen QR-07 quality FAIL: CrossNER AI overlap precision 84.13% (106/126) vs 85.00% required. Literature passed. Russian business ORGANIZATION remains NOT_EVALUATED.",
+      "reuse": "Research checkpoint and export preserved. The CrossNER AI and Literature results closed this configuration. Future claims need fresh eligible cohorts."
     }
   ],
   "base_models": [
