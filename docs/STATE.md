@@ -167,11 +167,11 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `v5-qualification-20261130` |
-| Commit | `874b9b0de035ed9d8133eb431d552799fa4ad8c0` |
+| Identifier | `t1-corpus-20261130` |
+| Commit | `b7b276864523a804cadd39cd6a64f08ab7a70ef4` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The stored 115,628,654-byte archive passed SHA-256 verification (`e1f12ec22908510306bf4af66a1b4405735bb9ef78756addf47eca2e31912528`). Both `backup-source` and the independently restored copy re-indexed to Git tree `c9f061b049eef2fce5d5cc87e5c6402389e64cbf`. |
+| Restoration check | The stored 115,679,006-byte archive passed SHA-256 verification (`318fa21dd3684c4fe12a6e726496219a46081cd62a7d586baeb662f660c46ddb`). Both `backup-source` and the independently restored copy re-indexed to Git tree `8122d6b57855c5e12c7a322fe30a2e05bda6ba83`. |
 
-Earlier source backups `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
+Earlier source backups `v5-qualification-20261130` (commit `874b9b0de035ed9d8133eb431d552799fa4ad8c0`), `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
 
 The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
