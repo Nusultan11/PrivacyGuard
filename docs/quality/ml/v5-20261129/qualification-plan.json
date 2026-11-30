@@ -1,0 +1,23 @@
+{
+  "candidate_id": "e5-small-l6-v5-pretrained-20261129",
+  "candidate_model_sha256": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818",
+  "candidate_weights_provenance_sha256": "d3b797aa1f2b35a7efd198e3742e574a2a4f3994a4d63cd8a2648c21a4eca7c9",
+  "development_selection": "Fresh seed 0 with Latin-script ORGANIZATION threshold 0.90 passed the seven-cohort integration screen. Unchanged v4 weights at the same route and threshold failed the EWT and WNUT17 development precision floors. Preserve the shipped PERSON and Kazakh recognition routes.",
+  "scope": "English ORGANIZATION on Latin-script segments, with the shipped PERSON and Kazakh models",
+  "threshold": {"ORGANIZATION": 0.90},
+  "cohorts": {
+    "crossner-ai-test": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+    "crossner-literature-test": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e"
+  },
+  "cohort_boundary": "Both human-annotated English Wikipedia cohorts have role held_out. Neither has an earlier recognition score in this project. Learning and test leakage checks use the prepared v4 and v5 learning corpora and the same exclusions for every detector. Past test results may only supply lineage exclusions.",
+  "baselines": ["1.6.1 rules only", "1.6.1 shipped detector"],
+  "criteria": {
+    "quality": "QR-07 criteria 1–3, applied once to the candidate in the full mixed-mode detector. A positive organization overlap F1 gain over production on at least one part, no loss greater than one percentage point of overlap F1 or fully protected rate on any category or part, and the support-aware organization precision gate on each part.",
+    "precision": "Where rules yield at least 30 predictions, allow at most five points below rules precision. Where rules yield fewer than 30, use the maximum of 85% and the rules Wilson lower bound minus five points (if any) and require the paired overlap F1 gain's 95% lower bound strictly above zero.",
+    "resources": "Use QR-07 criterion 4 and the same-host interleaved AppContainer receipt. Installed size must be checked for a promoted candidate.",
+    "parity": "Use QR-07 criterion 5. The frozen ONNX has 34,151/34,258 identical development mention lists versus PyTorch.",
+    "lineage": "QR-14 and the verified development and checkpoint receipts. Recompute deployability and exposure from the pinned current registers before scoring.",
+    "repeat": "One scoring run with the frozen assumptions. The result is never used to adjust candidate thresholds or route. Any later candidate needs fresh evaluation data."
+  },
+  "russian_business_status": "NOT_EVALUATED. No admitted independent human-annotated native-Russian business or administrative cohort."
+}
