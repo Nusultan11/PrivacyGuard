@@ -1,0 +1,23 @@
+{
+  "question": "Can a Latin-script organization route add measurable coverage while retaining the shipped PERSON recognizer and both Kazakh models?",
+  "split": "development",
+  "reference": "PrivacyGuard 1.6.1 production, frozen prepared development corpus",
+  "candidate_artifact_sha256": "58d5cd69f54d2b3e3bd42566752510e1eae04f271f71ad9f43377578d0ee5818",
+  "unchanged_v4_artifact_sha256": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+  "scope": "latin",
+  "threshold": {"ORGANIZATION": 0.90},
+  "decision_evidence": {
+    "model_only_threshold_0.90": {
+      "wnut17-dev": {"precision": 0.8571, "recall": 0.0822, "predictions": 7, "gold": 73},
+      "uner-en-ewt-dev": {"precision": 0.8784, "recall": 0.2915, "predictions": 74, "gold": 223}
+    },
+    "reason": "The predefined fresh seed 0 artifact sustains both English precision floors in model-only development at 0.90. The 0.95 raw WNUT17 point has only two predictions. Use the complete detector and paired comparisons before selecting a route."
+  },
+  "comparisons": [
+    "rules only",
+    "production 1.6.1",
+    "production plus v4 Latin-script ORGANIZATION at 0.90",
+    "production plus fresh v5 Latin-script ORGANIZATION at 0.90"
+  ],
+  "selection": "Apply the unchanged QR-07 criteria as a development screen. Check PERSON and Kazakh regressions against production. Prefer the existing v4 artifact if the fresh v5 implementation makes no supported gain that justifies another model. Freeze any test candidate and permitted cohorts only after development scoring. English Wikipedia cohorts cannot provide Russian business evidence."
+}

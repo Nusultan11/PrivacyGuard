@@ -129,7 +129,8 @@ def score_v4_parent(corpus: Path, checkpoint: Path, prepare_source: Path, output
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
-def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) -> None:
+def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path, *,
+                     latin_organization_threshold: float | None = None) -> None:
     """Score the same prepared development lines with production and the candidate detector routes."""
     import error_analysis
     import paired_bootstrap
@@ -137,8 +138,7 @@ def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) ->
     import real_data
     from privacyguard.detection import Detector
     from privacyguard.detection_ner import (
-        MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
-        NerModel, OnnxNerModel, RoutedNerModel, model_digest,
+        MODEL_DIR, MODEL_SHA256, NerModel, OnnxNerModel, RoutedNerModel, model_digest, packaged_model,
     )
 
     record, failures = provenance.corpus_of(corpus)
@@ -158,16 +158,20 @@ def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) ->
         raise SystemExit("prepared development parts differ from their registered sources")
 
     detectors = {"rules": (Detector(ner_model=None), None), "production": (Detector(), None)}
+    thresholds = ANCHOR_THRESHOLDS if latin_organization_threshold is None else {
+        "ORGANIZATION": latin_organization_threshold
+    }
+    scope = "non_kazakh" if latin_organization_threshold is None else "latin"
+    base_person, org_kk = packaged_model()
+    person_kk = NerModel(MODEL_DIR, MODEL_SHA256) if latin_organization_threshold is None else None
     for name, path in model_dirs.items():
         checkpoint = provenance.of_directory(path)
         provenance.require_deployable(checkpoint)
         digest = model_digest(path)
-        multi = OnnxNerModel(path, digest, labels={category: category for category in ANCHOR_THRESHOLDS},
-                             scope="non_kazakh", threshold=ANCHOR_THRESHOLDS)
-        person_kk = NerModel(MODEL_DIR, MODEL_SHA256)
-        org_kk = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS)
-        models = (RoutedNerModel("PERSON", (person_kk, multi)),
-                  RoutedNerModel("ORGANIZATION", (org_kk, multi)))
+        multi = OnnxNerModel(path, digest, labels={category: category for category in thresholds},
+                             scope=scope, threshold=thresholds)
+        person = RoutedNerModel("PERSON", (person_kk, multi)) if person_kk is not None else base_person
+        models = (person, RoutedNerModel("ORGANIZATION", (org_kk, multi)))
         detectors[name] = Detector(ner_model=models), digest
 
     shingles = real_data.repository_shingles()
@@ -207,7 +211,7 @@ def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path) ->
               "rule_inventory_sha256": real_data.rule_inventory(),
               "corpus_provenance_sha256": provenance.file_sha256(corpus / provenance.FILE),
               "corpus_development_sha256": record["files"]["development.jsonl"],
-              "candidate_thresholds": ANCHOR_THRESHOLDS, "candidate_scope": "non_kazakh",
+              "candidate_thresholds": thresholds, "candidate_scope": scope,
               "variants": reports, "paired_overlap": comparisons}
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
 
@@ -342,6 +346,8 @@ def main() -> int:
                         help="score the v4 parent using the hash-pinned v5 preparation source archive")
     parser.add_argument("--compare-development", nargs="+", metavar="NAME=ONNX_DIR",
                         help="compare ONNX artifacts with rules and production on the prepared development lines")
+    parser.add_argument("--latin-organization-threshold", type=float,
+                        help="keep the shipped PERSON model and screen only Latin-script organizations")
     parser.add_argument("--tune-receipt", type=Path,
                         help="reuse the verified tune.json of a completed v5 Optuna stage")
     parser.add_argument("--out", type=Path, required=True)
@@ -349,6 +355,9 @@ def main() -> int:
     parser.add_argument("--tune-timeout", type=int, default=3600)
     args = parser.parse_args()
 
+    threshold = args.latin_organization_threshold
+    if threshold is not None and (not args.compare_development or not 0 <= threshold <= 1):
+        parser.error("--latin-organization-threshold requires --compare-development and a probability")
     if args.score_v4_prepare_source:
         if args.compare_development or args.v4_checkpoint is None:
             parser.error("the v4 parent baseline requires its checkpoint and an exclusive scoring mode")
@@ -363,7 +372,8 @@ def main() -> int:
             if not name or not path or not Path(path).is_dir() or name in {"rules", "production", *models}:
                 parser.error("--compare-development expects unique NAME=ONNX_DIR entries")
             models[name] = Path(path)
-        compare_prepared(args.data, models, args.out / "prepared-comparison.json")
+        compare_prepared(args.data, models, args.out / "prepared-comparison.json",
+                         latin_organization_threshold=threshold)
         return 0
     if args.v4_checkpoint is None or not args.v4_checkpoint.is_dir():
         parser.error("the registered v4 checkpoint directory is required")
