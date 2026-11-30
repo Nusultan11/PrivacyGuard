@@ -1,0 +1,287 @@
+{
+  "provider": "Google Colab hosted private runtime",
+  "purpose": "Model-level baseline for controlled continuation on the original v5 development rows",
+  "state": "COMPLETE",
+  "snapshot_sha256": "9a3d134c4340e484156567acd9bc19eec189303bf265a57667cf09ffe978938a",
+  "verified_artifacts": {
+    "v5-parent-recovered.tar.gz": {
+      "path": "experiments/v5-20261129/colab-v4-parent/v5-parent-recovered.tar.gz",
+      "sha256": "9a3d134c4340e484156567acd9bc19eec189303bf265a57667cf09ffe978938a"
+    },
+    "first-run-stage.json": {
+      "path": "experiments/v5-20261129/colab-v4-parent/first-run-stage.json",
+      "sha256": "c12676ff436848ba9a1828af9982de02baafaf9da51d506dbef5e15a025a64be"
+    },
+    "first-run.log": {
+      "path": "experiments/v5-20261129/colab-v4-parent/first-run.log",
+      "sha256": "bb985cf92bd1367b656f8001baea04149143ffb8c1e00b512aec91486a596d8f"
+    },
+    "source-delta.tar.gz": {
+      "path": "experiments/v5-20261129/colab-v4-parent/source-delta.tar.gz",
+      "sha256": "fab7e5b7733b5e63e6d58750782a2a38c0e768f9284ca53b2cea8b326e1343a7"
+    },
+    "recovery-privacyguard-code.bin": {
+      "path": "experiments/v5-20261129/colab-v4-parent/recovery-privacyguard-code.bin",
+      "sha256": "b8506aab6c80d45cf570389d35745e9b5067041d303bf3fc8c0408bb51334453"
+    },
+    "recovery-bundle.json": {
+      "path": "experiments/v5-20261129/colab-v4-parent/recovery-bundle.json",
+      "sha256": "bc69ad747c3d7da50ff406461cad42ebcfea2bf544c06595ee146832d933ee73"
+    },
+    "initial-privacyguard-code.bin": {
+      "path": "experiments/v5-20261129/colab-v4-parent/initial-privacyguard-code.bin",
+      "sha256": "2d6b1b374d4ba7b2cba6871ed8a5c4c30a0508a32ba220dd4b3ffa4cc8dde719"
+    },
+    "initial-bundle.json": {
+      "path": "experiments/v5-20261129/colab-v4-parent/initial-bundle.json",
+      "sha256": "d6b4dcda7175da0a83392bc52ca252bca3da5e82563b36b79a34d0dcb12d90de"
+    },
+    "transfer-payload.json": {
+      "path": "experiments/v5-20261129/colab-v4-parent/transfer-payload.json",
+      "sha256": "4f226f7c20be4ace00c39f0b01b0c2bb3a91d152c9c26ea8484881c0eda78894"
+    }
+  },
+  "recovery": [
+    {
+      "status": "TRANSFER_INTERRUPTED",
+      "details": "First T4 runtime was lost during scoped input transfer."
+    },
+    {
+      "status": "PREPARATION_SIGKILL",
+      "peak_child_rss_kib": 10403008,
+      "details": "The full corpus preparer was killed on the standard runtime. Recovery loaded development and evaluation-role releases and preserved test hashing for leakage exclusion."
+    }
+  ],
+  "comparability_note": "Colab PyTorch and the Kaggle training runtime have different pinned PyTorch releases. The checkpoint and development file are byte-identical inputs.",
+  "stage": {
+    "identity": {
+      "source": {
+        "commit": "138398272f949aa89ba676fe5d658ba492a9a345",
+        "src_modified": false,
+        "source_tree_sha256": "6a7cfad395c9fab99b9567478fa921c97d412ecf9c11bd02a2b51758d06789ed"
+      },
+      "stage": "v5-parent",
+      "commands": [
+        [
+          "run_v5_gpu.py",
+          "--data",
+          "/content/pg-v5-colab/v5-corpus",
+          "--out",
+          "/content/pg-v5-colab/v5-parent",
+          "--v4-checkpoint",
+          "/content/pg-v5-colab/inputs/v4-checkpoint",
+          "--score-v4-prepare-source",
+          "/content/pg-v5-colab/inputs/v5-prepare-source.bin"
+        ]
+      ]
+    },
+    "attempt": 1796017691602466834,
+    "status": "complete",
+    "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+    "python": "3.13.16",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+    "steps": [
+      {
+        "command": [
+          "run_v5_gpu.py",
+          "--data",
+          "/content/pg-v5-colab/v5-corpus",
+          "--out",
+          "/content/pg-v5-colab/v5-parent",
+          "--v4-checkpoint",
+          "/content/pg-v5-colab/inputs/v4-checkpoint",
+          "--score-v4-prepare-source",
+          "/content/pg-v5-colab/inputs/v5-prepare-source.bin"
+        ],
+        "status": "complete",
+        "seconds": 91.908,
+        "exit_code": 0
+      }
+    ],
+    "files": {
+      "v5-parent/v4-parent-pytorch.json": "9eef18f153a693df2ae79d7f59c42f408a837a0e3095f2c1cacdd370cd6c2d40"
+    },
+    "seconds": 93.476,
+    "peak_child_rss_kib": 2055984
+  },
+  "result": {
+    "split": "development",
+    "rows": 34258,
+    "development_sha256": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8",
+    "prepare_source_archive_sha256": "b21346bc7c4b238146b1e3ed5cf9321dd0e46064a1ba7280ac2ed9ce5e0d90f0",
+    "checkpoint_weights_sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69",
+    "device": "Tesla T4",
+    "cuda": "13.0",
+    "torch": "2.14.1+cu130",
+    "predict_seconds": 5.83,
+    "cuda_peak_allocated_bytes": 825944064,
+    "objective": 0.7485,
+    "metrics": {
+      "btc-twitter": {
+        "ORGANIZATION": {
+          "gold": 614,
+          "predicted": 320,
+          "precision": 0.675,
+          "recall": 0.3436,
+          "f1": 0.4554,
+          "exact_precision": 0.5469,
+          "protected_fully": 0.3632,
+          "exact_recall": 0.285
+        },
+        "PERSON": {
+          "gold": 1171,
+          "predicted": 350,
+          "precision": 0.8857,
+          "recall": 0.263,
+          "f1": 0.4056,
+          "exact_precision": 0.78,
+          "protected_fully": 0.2861,
+          "exact_recall": 0.2331
+        }
+      },
+      "factrueval-2016": {
+        "ORGANIZATION": {
+          "gold": 88,
+          "predicted": 111,
+          "precision": 0.6306,
+          "recall": 0.7614,
+          "f1": 0.6899,
+          "exact_precision": 0.4685,
+          "protected_fully": 0.6477,
+          "exact_recall": 0.5909
+        },
+        "PERSON": {
+          "gold": 98,
+          "predicted": 106,
+          "precision": 0.8962,
+          "recall": 0.9796,
+          "f1": 0.9361,
+          "exact_precision": 0.8585,
+          "protected_fully": 0.9898,
+          "exact_recall": 0.9286
+        }
+      },
+      "fewnerd-dev": {
+        "ORGANIZATION": {
+          "gold": 9063,
+          "predicted": 9845,
+          "precision": 0.753,
+          "recall": 0.7952,
+          "f1": 0.7735,
+          "exact_precision": 0.6184,
+          "protected_fully": 0.7702,
+          "exact_recall": 0.6717
+        },
+        "PERSON": {
+          "gold": 10076,
+          "predicted": 10687,
+          "precision": 0.8797,
+          "recall": 0.9256,
+          "f1": 0.902,
+          "exact_precision": 0.8368,
+          "protected_fully": 0.9297,
+          "exact_recall": 0.8876
+        }
+      },
+      "kaznerd-valid": {
+        "ORGANIZATION": {
+          "gold": 744,
+          "predicted": 827,
+          "precision": 0.8307,
+          "recall": 0.9099,
+          "f1": 0.8685,
+          "exact_precision": 0.7582,
+          "protected_fully": 0.8656,
+          "exact_recall": 0.8427
+        },
+        "PERSON": {
+          "gold": 1229,
+          "predicted": 1243,
+          "precision": 0.9646,
+          "recall": 0.9731,
+          "f1": 0.9689,
+          "exact_precision": 0.9525,
+          "protected_fully": 0.9764,
+          "exact_recall": 0.9634
+        }
+      },
+      "tab-echr-dev": {
+        "ORGANIZATION": {
+          "gold": 1112,
+          "predicted": 1053,
+          "precision": 0.9003,
+          "recall": 0.8201,
+          "f1": 0.8583,
+          "exact_precision": 0.7455,
+          "protected_fully": 0.7581,
+          "exact_recall": 0.7059
+        },
+        "PERSON": {
+          "gold": 418,
+          "predicted": 475,
+          "precision": 0.8274,
+          "recall": 0.9378,
+          "f1": 0.8791,
+          "exact_precision": 0.7558,
+          "protected_fully": 0.9211,
+          "exact_recall": 0.8589
+        }
+      },
+      "uner-en-ewt-dev": {
+        "ORGANIZATION": {
+          "gold": 223,
+          "predicted": 224,
+          "precision": 0.6741,
+          "recall": 0.6682,
+          "f1": 0.6711,
+          "exact_precision": 0.6205,
+          "protected_fully": 0.6816,
+          "exact_recall": 0.6233
+        },
+        "PERSON": {
+          "gold": 294,
+          "predicted": 309,
+          "precision": 0.8738,
+          "recall": 0.915,
+          "f1": 0.8939,
+          "exact_precision": 0.8479,
+          "protected_fully": 0.9456,
+          "exact_recall": 0.8912
+        }
+      },
+      "wnut17-dev": {
+        "ORGANIZATION": {
+          "gold": 73,
+          "predicted": 116,
+          "precision": 0.319,
+          "recall": 0.4932,
+          "f1": 0.3874,
+          "exact_precision": 0.2328,
+          "protected_fully": 0.411,
+          "exact_recall": 0.3699
+        },
+        "PERSON": {
+          "gold": 467,
+          "predicted": 371,
+          "precision": 0.8895,
+          "recall": 0.7088,
+          "f1": 0.7889,
+          "exact_precision": 0.8032,
+          "protected_fully": 0.7088,
+          "exact_recall": 0.6381
+        }
+      },
+      "_calibration": {
+        "ORGANIZATION": {
+          "n": 12496,
+          "ece": 0.0562
+        },
+        "PERSON": {
+          "n": 13541,
+          "ece": 0.019
+        }
+      }
+    }
+  }
+}
