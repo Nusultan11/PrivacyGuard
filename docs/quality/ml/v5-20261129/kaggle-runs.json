@@ -1107,6 +1107,84 @@
     }
    },
    "parent_weights_sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
+  },
+  "v5-continued-detector": {
+   "job": "pg-v5-continued-detector-20261130",
+   "version": 1,
+   "source": {
+    "commit": "fdbd0edfda38c32a91f0bd0c62eecaf64162b80a",
+    "src_modified": false,
+    "source_tree_sha256": "f9cc91095a037fa6eff94129ae6b89f84997d75f334ae50313f50cb38b4788be"
+   },
+   "source_archive_sha256": "109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b",
+   "gpu": false,
+   "sources": [
+    "pg-prepare-v5-20261129",
+    "pg-train-e5-l6-v4-20261128",
+    "pg-v5-continued-20261129"
+   ],
+   "kernel": "privacyguard-pg-v5-continued-detector-20261130",
+   "status": "privacyguard-pg-v5-continued-detector-20261130/1 has status \"kernelworkerstatus.complete\"",
+   "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+   "dependency_pins": [
+    "presidio-analyzer==2.2.366",
+    "presidio-anonymizer==2.2.366",
+    "spacy==3.8.18",
+    "thinc==8.3.14",
+    "phonenumbers==9.0.43",
+    "regex==2026.11.19",
+    "tldextract==5.4.0",
+    "tokenizers==0.23.3",
+    "onnxruntime==1.32.0"
+   ],
+   "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "cpus": 4,
+    "gpu": "",
+    "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+    "packages": {
+     "torch": "2.11.0+cpu",
+     "transformers": "5.20.2",
+     "tokenizers": "0.23.3",
+     "optuna": "5.1.0",
+     "onnx": "1.23.2",
+     "onnxruntime": "1.32.0",
+     "spacy": "3.8.18",
+     "presidio-analyzer": "2.2.366",
+     "numpy": "2.1.3",
+     "scikit-learn": "1.6.1",
+     "matplotlib": "3.10.0"
+    },
+    "source_sha256": "109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b",
+    "command": [
+     "python",
+     "evaluation/run_v5_gpu.py",
+     "--data",
+     "@IN/pg-prepare-v5-20261129/corpus",
+     "--compare-development",
+     "v4=@IN/pg-train-e5-l6-v4-20261128/export/int8-embeddings-per-row-latin-cyrillic",
+     "continued=@IN/pg-v5-continued-20261129/export/int8-embeddings-per-row-latin-cyrillic",
+     "--out",
+     "@OUT"
+    ],
+    "seconds": 3490.8,
+    "exit_code": 0
+   },
+   "output_sha256": {
+    "environment.json": "ab58eb8e610c2fe602a54ec3489ef2b6edee7cdb441857f47e96fcc16afa1f1f",
+    "kaggle-receipt.json": "b01b8ced1fca10deb7be8c1219340287aab6b820a8b319116f8b9db9ebe97043",
+    "privacyguard-pg-v5-continued-detector-20261130.log": "a493353915748a6628508475e9eb4dbaa191cf24622cb7eff10477d92c76db45",
+    "prepared-comparison.json": "ba23b0f78216691d756b681339340dd3dfded8399ab3f3dd2aaafdc0e7b985c9"
+   },
+   "persistent_storage": "experiments/v5-20261129/pg-v5-continued-detector-20261130/version-1",
+   "source_backup": "experiments/v5-20261129/sources/109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b/privacyguard-code.bin",
+   "verified_at": "2026-11-30T10:06:45+05:00",
+   "seconds_since_submission_at_collection": 3576,
+   "local_e4_receipt": {
+    "path": "experiments/v5-20261129/local/continued-load-appcontainer.json",
+    "sha256": "db7d977b68e7de7452338a57ae35835e1ace43f850a75a2d9e399a70d4c98981"
+   }
   }
  },
  "pending": {
@@ -1126,25 +1204,6 @@
     "pg-train-e5-l6-v4-20261128"
    ],
    "submitted_at": "2026-11-30T09:03:34+05:00",
-   "status": "RUNNING"
-  },
-  "v5-continued-detector": {
-   "job": "pg-v5-continued-detector-20261130",
-   "kernel": "privacyguard-pg-v5-continued-detector-20261130",
-   "version": 1,
-   "source": {
-    "commit": "fdbd0edfda38c32a91f0bd0c62eecaf64162b80a",
-    "src_modified": false,
-    "source_tree_sha256": "f9cc91095a037fa6eff94129ae6b89f84997d75f334ae50313f50cb38b4788be"
-   },
-   "source_archive_sha256": "109a15dcf6d13b4400a10dfb7a5d9d5edb54c25b2a7597935505e2e21ce5229b",
-   "gpu": false,
-   "sources": [
-    "pg-prepare-v5-20261129",
-    "pg-train-e5-l6-v4-20261128",
-    "pg-v5-continued-20261129"
-   ],
-   "submitted_at": "2026-11-30T09:04:15+05:00",
    "status": "RUNNING"
   }
  },

@@ -2226,6 +2226,72 @@
       ],
       "result": "The time-limited original Kaggle job finished three trials. Resuming the exact journal finished the six-trial budget with four COMPLETE and two PRUNED. Trial 0 remained best at model-level development macro overlap F1 0.7967. Tuning did not write weights. Production qualification NOT_EVALUATED.",
       "reuse": "Trial 0 supplies the fixed recipe for the controlled comparison. Reuse the archived full journal and qualified production v4 as the checkpoint parent."
+    },
+    {
+      "id": "e5-small-l6-v5-continued-20261129",
+      "family": "intfloat/multilingual-e5-small@6, continued PyTorch and int8 ONNX",
+      "parent": "e5-small-l6-v4-20261128",
+      "status": "rejected",
+      "scope": "Experimental PERSON/ORGANIZATION on the non_kazakh route beside the two shipped Kazakh recognizers",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "kaznerd-train/training",
+          "ruslawod-10/auxiliary",
+          "ruslawod-11/auxiliary",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train/auxiliary",
+          "wikiann-ru-train/auxiliary",
+          "wikiner-ru-wp3/auxiliary",
+          "wnut17-train"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v5-continued-checkpoint-617be630",
+          "sha256": "617be6307f475741bb89db745c362049c3666bd0b15278dba843d53341301eb2"
+        },
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v5-continued-onnx-58f38082",
+          "sha256": "58f38082e0d9e433d94d81469b5e18941eabfab3c7e09376396597e5422e19d3",
+          "digest": "2dce038ebece696f466388a5369ed1a89d76d18a7b99b57ac571145d0b90c7d4"
+        },
+        {
+          "kind": "checkpoint",
+          "location": "kaggle",
+          "kaggle": "pg-v5-continued-20261129/train/checkpoint-seed0"
+        },
+        {
+          "kind": "onnx",
+          "location": "kaggle",
+          "kaggle": "pg-v5-continued-20261129/export/int8-embeddings-per-row-latin-cyrillic"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v5-20261129/kaggle-runs.json",
+        "docs/quality/ml/v5-20261129/controlled-development.json",
+        "docs/quality/ml/v5-20261129/continued-screen.json",
+        "docs/quality/ml/v5-20261129/continued-load-appcontainer.json"
+      ],
+      "result": "Development precision screen FAIL at PERSON 0.80 and ORGANIZATION 0.95. PERSON: BTC Twitter 91.30% vs minimum 95.00%. ORGANIZATION: FactRuEval 78.87% vs 85.00%, UNER EWT 83.75% vs 85.00%, WNUT17 66.67% vs 80.00%. Independent QR-07 NOT_EVALUATED. ONNX parity 34,132/34,258.",
+      "reuse": "Preserved and hash-verified for research. Requalification needs evidence supporting a materially different candidate or route and fresh eligible cohorts."
     }
   ],
   "base_models": [
