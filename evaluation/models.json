@@ -2221,10 +2221,11 @@
       "artifacts": [],
       "evidence": [
         "docs/quality/ml/v5-20261129/kaggle-runs.json",
-        "docs/quality/ml/v5-20261129/tune-original.json"
+        "docs/quality/ml/v5-20261129/tune-original.json",
+        "docs/quality/ml/v5-20261129/tune-resumed.json"
       ],
-      "result": "Original Optuna version 1 completed 3 of 6 planned trials within its time budget. Trial 0 reached model-level macro overlap F1 0.7967 on the prepared development corpus. These runs did not write weights. Production qualification NOT_EVALUATED.",
-      "reuse": "Resume the verified Optuna journal and use the fixed trial 0 recipe in the controlled comparison."
+      "result": "The time-limited original Kaggle job finished three trials. Resuming the exact journal finished the six-trial budget with four COMPLETE and two PRUNED. Trial 0 remained best at model-level development macro overlap F1 0.7967. Tuning did not write weights. Production qualification NOT_EVALUATED.",
+      "reuse": "Trial 0 supplies the fixed recipe for the controlled comparison. Reuse the archived full journal and qualified production v4 as the checkpoint parent."
     }
   ],
   "base_models": [
