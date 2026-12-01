@@ -9,6 +9,7 @@ Raw results (machine-readable, aggregate counts only):
 - ML cycle after 1.2.0 (Kaggle, 10,000-sample budget, transformer candidate, rejected before testing): [ml/](ml/) — audit [data-audit.json](ml/data-audit.json), corpora [prepare-receipt.json](ml/prepare-receipt.json), [screen.json](ml/screen.json), [tune.json](ml/tune.json), [train.json](ml/train.json), [export.json](ml/export.json), development systems [ml/dev/](ml/dev/), plan [qualification-plan.json](ml/qualification-plan.json), decision [selection.json](ml/selection.json), load [load-candidate.json](ml/load-candidate.json). Inference optimization (ROADMAP 2a): [load-candidate-2a.json](ml/load-candidate-2a.json), [parity-2a/](ml/parity-2a/). Integrated product and prose (2c): [load-2c.json](ml/load-2c.json). Shallower encoder (2b): plan [plan-2b.json](ml/plan-2b.json), receipts [ml/2b/](ml/2b/).
 - ROADMAP 6 (agreed data scale, Kazakh organizations, 1.3.0): [ml/6/](ml/6/) — plan [plan.json](ml/6/plan.json), frozen candidate [frozen.json](ml/6/frozen.json), data [data-6a/](ml/6/data-6a/), scaled corpora and 6b baselines [prepare-6c/](ml/6/prepare-6c/), spaCy runs `spacy-*/`, error analysis [errors-6c/](ml/6/errors-6c/), packaging [package-k50/](ml/6/package-k50/), tests [test-6/](ml/6/test-6/), [test-6b/](ml/6/test-6b/), [test-6c/](ml/6/test-6c/), load [load-6.json](ml/6/load-6.json), [load-7.json](ml/6/load-7.json).
 - Deployable Russian data and provenance (§13): [ml/ru-provenance-20261126/](ml/ru-provenance-20261126/), summary [ru-provenance-20261126.json](ru-provenance-20261126.json).
+- Held-out Russian administrative and legal cohort, selected and pending human review (§20): [ml/ru-admin-heldout-20261201/selection-receipt.json](ml/ru-admin-heldout-20261201/selection-receipt.json).
 - Earlier versions (rules only): [real-data.json](real-data.json); load: [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json), [app-large-csv.json](app-large-csv.json), [app-large-csv-1.1.json](app-large-csv-1.1.json), [app-large-csv-1.1.1.json](app-large-csv-1.1.1.json), [app-large-csv-1.2.0.json](app-large-csv-1.2.0.json).
 
 ## 1. Summary
@@ -548,3 +549,45 @@ Russian partial coverage grew from 155,269 usable rows in v5 to 203,242 (+30.9%)
 The [final corpus audit](ml/t1-corpus-20261130/corpus-audit.json) found zero span integrity findings after removing seven redundant character spans in five complete rows. The correction kept the same token ranges, all document-bin hashes and all row counts. It removed three redundant FactRuEval ORGANIZATION spans and four TAB spans. Complete Russian training retains 547 PERSON and 565 ORGANIZATION spans. The final [preparation receipt](ml/t1-corpus-20261130/prepare-receipt.json) binds the repair to its input and hashes all output files. The [corpus provenance](ml/t1-corpus-20261130/corpus-provenance.json) lists each learning and development input.
 
 In the [final validation](ml/t1-corpus-20261130/validation.json), the actual spaCy and transformer readers matched the receipt. The auxiliary spaCy documents contained 8,490,764 unknown tokens and zero confirmed negative tokens. Prepared rows had zero normalized or eight-word-shingle matches against the new CrossNER Music reserve and the repository text available to the audit. The [run manifest](ml/t1-corpus-20261130/kaggle-runs.json) pins the private CPU kernels, source bundles, launchers, dependencies, outputs and recovery locations. It preserves the first OpenLit parser failure. T1 stages 2–8 were executed. No checkpoint initialization, model training, tuning, scoring or product integration was part of this cycle.
+
+## 20. Held-out Russian administrative and legal cohort
+
+The question was whether real Russian business, administrative and legal documents with complete human PERSON and ORGANIZATION labels could form an independent benchmark. The 2026-12-01 catalogue review found no admissible existing release. Russian token-classification releases updated since the last review on the Hugging Face Hub are generated or machine-labelled PII sets. The court-decision mirror `TryDotAtwo/russian-legal-ner` still names no original authors or terms. GitHub still shows no licence for NEREL, RuNNE, SlavicNER, RuREBus, RuLegalNER and the judicial thesis collection. Their [register entries](../../evaluation/datasets.json) are unchanged.
+
+The cohort therefore comes from the RusLawOD reserve that the register kept for this purpose. Shards 01–08 of the pinned release `2e7fab2a` hold 240,000 official federal acts. The publisher licenses the compilation under CC BY 4.0, and official acts are not objects of copyright (Civil Code art. 1259(6)). Each shard is pinned by SHA-256 in the `ruslawod-official-acts` candidate. No registered model or corpus has used these shards: model exposure lists only shards 10 and 11, and the T1 corpus adds shard 09.
+
+`evaluation/heldout_cohort.py select` ran on Modal ([receipt](ml/ru-admin-heldout-20261201/selection-receipt.json), 588 s, 20 CPUs). It compared the reserve with the 70,670 acts of learning shards 09–11. Selection reads publisher metadata, headings and the corporate legal-form pattern only. No detector or model has read the reserve.
+
+| Step | Acts |
+| --- | ---: |
+| Reserve acts | 240,000 |
+| Excluded: no text | 1,113 |
+| Excluded: private subject in heading (awards, pardons, citizenship, honours) | 17,409 |
+| Excluded: act family shared with a learning shard (heading citations by date and number) | 1,659 |
+| Excluded: shorter than 300 / longer than 20,000 characters | 1,081 / 23,682 |
+| Excluded: normalized duplicate / at least half of the eight-word shingles in learning text | 3 / 89,854 |
+| Eligible | 105,199 |
+| Skipped during ranking: same reserve act family | 10 |
+
+| Document family | Eligible population | Cohort documents | Characters | Median characters | Lines ≥ 150 characters |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `administrative-personnel` (appointments, dismissals, posts) | 9,324 | 30 | 91,862 | 1,268 | 113 |
+| `administrative-collegial` (commissions, councils, committees) | 13,739 | 30 | 102,308 | 1,784 | 195 |
+| `administrative-corporate` (acts naming companies with a legal form) | 739 | 30 | 274,379 | 8,329 | 498 |
+| `legal-regulatory` (other regulations) | 81,397 | 30 | 147,728 | 3,071 | 266 |
+| Total | 105,199 | 120 | 616,277 | 3,136 | 1,072 |
+
+The 120 documents come from 120 act families, span 1991–2026 (36, 31, 31 and 22 documents in the 1990s, 2000s, 2010s and 2020s) and include 42 orders (распоряжения), 32 resolutions (постановления), 20 ministerial orders, 12 decrees, 8 court rulings (определения), 3 federal laws, 2 decisions and 1 instruction. Equal allocation gives each family enough support. Population counts permit weighted estimates. A further 240 ranked documents allow extension without reselection.
+
+The local `inventory` step verified the shard hashes and wrote the `human_documents_v1` inventory (SHA-256 `ed8dfac9…`, 6,205 segments) with the original act texts. The annotation tool accepted it. The two review templates are blank and show no detector output. The inventory, texts, templates and the identifier list are in private persistent storage (`datasets/processed/ru-admin-heldout-20261201/`, `experiments/ru-admin-heldout-20261201/`). Git holds only counts and SHA-256 commitments.
+
+Annotation status: no independent human reviewers were available in this cycle. Completed reviews, adjudications, gold mentions and admitted documents are all zero. The cohort is not in the dataset list, and Russian administrative and legal PERSON and ORGANIZATION quality remains `NOT_EVALUATED`. No machine labels were produced as a substitute. Detector and models are unchanged.
+
+Limitations of the selection:
+- "Corporate" means official acts that name companies. Contracts, letters and company records are not represented.
+- Acts over 20,000 characters (23,682) are excluded to bound review effort.
+- Templated acts sharing at least half of their shingles with learning acts (89,854) are excluded to keep the cohort unseen, so templated acts are under-represented.
+- Families are linked by heading citations. A document number written with a space (for example a Duma number with a suffix) may not link.
+- Private persons named inside eligible acts (representatives, citizens mentioned in orders) remain in the private copy. Reviewers annotate them; committed records hold counts only.
+
+Frozen evaluation plan (fixed before any label exists): assemble the release from two complete reviews and adjudication, publish it immutably, register it as `held_out`, then run `real_data.py --only <id> --language-mode mixed --per-sample` once with `--ner none` and once with the packaged 1.6.1 models on Modal, and `paired_bootstrap.py` over source groups. Report exact and overlap precision, recall, F1, fully protected rate with Wilson 95 % intervals per category and family. The results become 1.6.1 reference evidence. No threshold, rule or candidate decision may use them. v5 decisions remain closed.

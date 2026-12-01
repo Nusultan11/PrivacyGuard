@@ -9,7 +9,7 @@ description: Admit, audit, explore, split, prepare, and measure real data for Pr
 Quality evidence comes only from admitted real data, through leakage-safe parts, measured once and reported honestly.
 
 ## Activate when
-- Dataset and recognition-quality work uses `QR-01`–`QR-05`, `QR-11`, `QR-13`. Use private Kaggle or hosted Colab: [api.md §5](../../../docs/developer/api.md#5-extending-detection-and-ml).
+- Dataset and recognition-quality work uses `QR-01`–`QR-05`, `QR-11`, `QR-13`. Use private Kaggle, hosted Colab or private Modal: [api.md §5](../../../docs/developer/api.md#5-extending-detection-and-ml).
 
 ## Decision rules
 1. Admission: search public catalogues by public names; pin URL and SHA-256; record applicable rights, provenance, annotation method and coverage, roles, label mapping and known exposure. A definition that differs from a PrivacyGuard category narrows the claim.

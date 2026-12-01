@@ -23,7 +23,7 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 ## Requirements
 - Worker output validated (`SR-03`); defences against decompression bombs, entity expansion, path traversal.
 - Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, no debug route (`SR-06`).
-- Persistent storage holds public data only (`SR-15`); Kaggle and Colab receive explicitly approved source and model artifacts and pinned public releases for the job (`SR-16`). Exchange Colab files through the PrivacyGuard subtree without a general Drive mount.
+- Persistent storage holds public data only (`SR-15`); Kaggle, Colab and Modal receive explicitly approved source and model artifacts and pinned public releases for the job (`SR-16`). Exchange Colab files through the PrivacyGuard subtree without a general Drive mount.
 
 ## Prohibited
 - Document content in UI errors, logs, codes, or exceptions (`SR-11`).

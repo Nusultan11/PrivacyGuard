@@ -1,0 +1,252 @@
+{
+ "question": "Which fresh, unexposed Russian administrative and legal documents form the human-annotation cohort for PERSON and ORGANIZATION evaluation?",
+ "status": "SELECTED_PENDING_TWO_INDEPENDENT_HUMAN_REVIEWS",
+ "provider": "Modal",
+ "job": "ru-admin-heldout-select-20261201",
+ "source": {
+  "commit": "b75babcb69c9cf6fad83120763e0e0b6943a0974",
+  "src_modified": true,
+  "source_tree_sha256": "d057903a16dcacb7f09bd2043679fdf1d7e72a48cf17110694273e934369b8cc"
+ },
+ "source_archive_sha256": "ca97b9c76e58dc44c9556a4e7eb883d374a8da319afbcdfb53bfdb2ac9e42f4a",
+ "runtime": {
+  "python": "3.12.16",
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+  "cpus": 20,
+  "memory_mib": 32768,
+  "pip": [
+   "pyarrow==23.0.1"
+  ],
+  "pip_freeze_sha256": "b61d309c3a00046853294d3c96a8088bf0c305b648a775abc396a9a47dc56d8d",
+  "seconds": 588.2,
+  "exit_code": 0
+ },
+ "inputs": {
+  "ruslawod_01.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_01.parquet",
+   "sha256": "7415d241a585ded2ed8f1943e2020e9510ff4d31b1797ff31e76d536b0ce1bb0"
+  },
+  "ruslawod_02.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_02.parquet",
+   "sha256": "e7e33f7bbbdccc9d5069801f2141507a3f037ccaa033010a59625af5681d3fbf"
+  },
+  "ruslawod_03.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_03.parquet",
+   "sha256": "ef6c9cf38c2141675c35096fa71ee33ef2706e9f53a3605ba86e2759bfdd1e00"
+  },
+  "ruslawod_04.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_04.parquet",
+   "sha256": "66503b95ec6762897f0b393befa63c75a9c3781ffa59a917e3805b9574143552"
+  },
+  "ruslawod_05.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_05.parquet",
+   "sha256": "4e1b30080c824e8642c4f802cbe03d60bd60ea6a9c32ed6313e425389645dcd2"
+  },
+  "ruslawod_06.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_06.parquet",
+   "sha256": "9d4df38254d6b9aad12c582e7f8f5d7cd8a5dfa4eb24033e9695dc8ce260b4fe"
+  },
+  "ruslawod_07.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_07.parquet",
+   "sha256": "8d68a82fe58ba47963f43ed4cbdfcab4aed6fec207b49aab6835a9330be807c3"
+  },
+  "ruslawod_08.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_08.parquet",
+   "sha256": "5279f14cb9914ad9ba8b88afb108f3be2900f96757649294e6d935ac6579165d"
+  },
+  "ruslawod_09.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_09.parquet",
+   "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+  },
+  "ruslawod_10.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_10.parquet",
+   "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+  },
+  "ruslawod_11.parquet": {
+   "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_11.parquet",
+   "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+  }
+ },
+ "command": [
+  "python",
+  "evaluation/heldout_cohort.py",
+  "select",
+  "--shards",
+  "@DATA",
+  "--out",
+  "@OUT"
+ ],
+ "script_sha256": "440fbdb2185352b1be315588511e3c7e41fa50ac3ddf62f56b40ce75b41f3bc0",
+ "seed": "privacyguard-ru-admin-heldout-20261201",
+ "bounds": {
+  "min_characters": 300,
+  "max_characters": 20000,
+  "per_family": 30,
+  "extension_per_family": 60,
+  "near_duplicate_share": 0.5
+ },
+ "selection_json_sha256": "5ff76e068b7ebfb4828c4fbb719a33b25781b792e805a640491953ac5c929490",
+ "selected_identifiers_sha256": "f67b96f423d295a53baed30239f5c4bd7aa8b1bab0acbb5bc8ebb1768520dd61",
+ "extension_identifiers_sha256": "f8034812a41905287825359ed1b54c7472579e652da7955be3bb37e3c98dd2fa",
+ "counts": {
+  "eligible": 105199,
+  "eligible_with_some_learning_shingle": 104734,
+  "excluded_duplicate_of_learning_text": 3,
+  "excluded_family_in_learning": 1659,
+  "excluded_length_long": 23682,
+  "excluded_length_short": 1081,
+  "excluded_near_duplicate_of_learning_text": 89854,
+  "excluded_private_subject": 17409,
+  "excluded_without_text": 1113,
+  "learning_acts": 70670,
+  "reserve_acts": 240000,
+  "skipped_same_reserve_family": 10
+ },
+ "eligible_population_by_family": {
+  "administrative-collegial": 13739,
+  "administrative-corporate": 739,
+  "administrative-personnel": 9324,
+  "legal-regulatory": 81397
+ },
+ "cohort_by_family": {
+  "administrative-collegial": {
+   "documents": 30,
+   "characters": 102308,
+   "median_characters": 1784.0,
+   "segments": 1044,
+   "lines_of_150_characters_or_more": 195,
+   "document_types": {
+    "Распоряжение": 14,
+    "Постановление": 11,
+    "Указ": 2,
+    "Приказ": 2,
+    "Федеральный закон": 1
+   },
+   "decades": {
+    "1990s": 8,
+    "2000s": 7,
+    "2010s": 7,
+    "2020s": 8
+   }
+  },
+  "administrative-corporate": {
+   "documents": 30,
+   "characters": 274379,
+   "median_characters": 8329.0,
+   "segments": 1664,
+   "lines_of_150_characters_or_more": 498,
+   "document_types": {
+    "Определение": 8,
+    "Приказ": 8,
+    "Распоряжение": 7,
+    "Постановление": 4,
+    "Решение": 2,
+    "Указание": 1
+   },
+   "decades": {
+    "1990s": 8,
+    "2000s": 12,
+    "2010s": 3,
+    "2020s": 7
+   }
+  },
+  "administrative-personnel": {
+   "documents": 30,
+   "characters": 91862,
+   "median_characters": 1267.5,
+   "segments": 1508,
+   "lines_of_150_characters_or_more": 113,
+   "document_types": {
+    "Распоряжение": 13,
+    "Указ": 8,
+    "Приказ": 6,
+    "Постановление": 3
+   },
+   "decades": {
+    "1990s": 9,
+    "2000s": 7,
+    "2010s": 12,
+    "2020s": 2
+   }
+  },
+  "legal-regulatory": {
+   "documents": 30,
+   "characters": 147728,
+   "median_characters": 3070.5,
+   "segments": 1989,
+   "lines_of_150_characters_or_more": 266,
+   "document_types": {
+    "Постановление": 14,
+    "Распоряжение": 8,
+    "Приказ": 4,
+    "Указ": 2,
+    "Федеральный закон": 2
+   },
+   "decades": {
+    "1990s": 11,
+    "2000s": 5,
+    "2010s": 9,
+    "2020s": 5
+   }
+  }
+ },
+ "cohort_total": {
+  "documents": 120,
+  "characters": 616277,
+  "median_characters": 3135.5,
+  "segments": 6205,
+  "lines_of_150_characters_or_more": 1072,
+  "document_types": {
+   "Распоряжение": 42,
+   "Постановление": 32,
+   "Приказ": 20,
+   "Указ": 12,
+   "Определение": 8,
+   "Федеральный закон": 3,
+   "Решение": 2,
+   "Указание": 1
+  },
+  "decades": {
+   "1990s": 36,
+   "2000s": 31,
+   "2010s": 31,
+   "2020s": 22
+  }
+ },
+ "source_groups": 120,
+ "extension_documents": 240,
+ "detector_or_model_runs_on_reserve": 0,
+ "private_storage": "experiments/ru-admin-heldout-20261201/ (selection.json with public act identifiers); datasets/processed/ru-admin-heldout-20261201/ (inventory, original act texts, blank review templates)",
+ "not_applicable": [
+  "training",
+  "tuning",
+  "calibration",
+  "candidate evaluation",
+  "test measurement"
+ ],
+ "inventory": {
+  "format": "human_documents_v1",
+  "categories": [
+   "ORGANIZATION",
+   "PERSON"
+  ],
+  "documents": 120,
+  "source_groups": 120,
+  "segments": 6205,
+  "characters": 616277,
+  "sha256": "ed8dfac9fa13d119e403698fc7dccf3bf09234d8f0f3814f528b857756a11553",
+  "command": "python evaluation/heldout_cohort.py inventory --shards <verified reserve shards> --selection selection.json --out <empty folder>",
+  "review_templates": {
+   "reviewer-a": "92e891fb7a06c41edd45a343b9b98b3b264cf3cba4763d4ffc5bb7b4f266620d",
+   "reviewer-b": "2aa0d051abb89be6b9f2ed5499b53fb101809e52038f2e49d445cd3a2ec11e71"
+  },
+  "review_templates_prefilled": false
+ },
+ "annotation": {
+  "human_reviews_completed": 0,
+  "adjudications": 0,
+  "gold_mentions": 0,
+  "admitted_documents": 0,
+  "blocker": "No independent human reviewers were available in this cycle. Two complete reviews by different people, plus adjudication of disagreements, are required by evaluation/annotation.py and QR-03. Machine annotation cannot substitute."
+ }
+}

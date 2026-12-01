@@ -95,7 +95,7 @@ Every element keeps a locator and its exact text; spans address that text. Unkno
 
 ## 7. Statistical recognition (hybrid architecture)
 
-Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle or Colab (D-20). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
+Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle, Colab or Modal (D-20, D-22). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
 
 ### 7.1 Capability map
 
@@ -277,6 +277,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-19 | Model provenance travels inside each artifact and eligibility is recomputed from the registers | A record next to a work folder or in a receipt is lost or bypassed by moving, renaming or re-exporting a checkpoint; a file-bound record cannot follow foreign weights, and recomputation means a register correction (rights, exposure) reaches every descendant |
 | D-20 | Kaggle and Colab execute the same evaluation scripts. Colab exports hash-verified stage snapshots through the workstation. | Preserve completed stages and studies across Colab runtime lifetimes while limiting transfer to individual approved files. Dataset pins, provenance and qualification rules are shared. |
 | D-21 | Bound concurrent window connections and retained work (§12). Reject new jobs or review sessions when full and keep the newest downloads. | The window reviews one document at a time. Time-to-live alone allows queued work and documents to accumulate faster than they expire. Refusing new work leaves running jobs and open reviews intact. |
+| D-22 | Modal is a third private research runtime. `evaluation/modal_run.py` sends the same verified source bundle, fetches only register-pinned public files into a private volume and returns aggregate JSON, log and text files. | Maintainer decision of 2026-12-01. The same SR-16 payload limits apply; no user data, credentials or contractual documents. |
 
 ## 14. Glossary
 

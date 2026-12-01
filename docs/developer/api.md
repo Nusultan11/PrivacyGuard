@@ -94,6 +94,10 @@ For data audit and preparation, pass `--data-only` before `--`. The runner uploa
 
 A registered checkpoint ([models.json](../../evaluation/models.json)) is mounted on Kaggle through the job output that produced it (`--source JOB`). If that output is gone, upload the copy from persistent storage as a private Kaggle dataset and mount it the same way.
 
+### ML jobs (Modal, `QR-13`)
+
+`modal run evaluation/modal_run.py --job JOB --datasets ID[,ID...] --command "COMMAND"` packs the same source bundle as `kaggle_run.py --data-only` and runs COMMAND in the private Modal app `privacyguard-research` (4 CPUs, 32 GiB). The container verifies the bundle's SHA-256 and downloads only the files pinned for the named register entries: an admitted dataset's `url` and `sha256`, or an acquisition candidate's `reserve_shards` when its `approved_runtime_use` names Modal. Inputs are cached in the private volume `privacyguard-public-datasets`. `@DATA` is that folder and `@OUT` is `privacyguard-runs/JOB`, which must be new. Only `*.json`, `*.log` and `*.txt` files of at most 4 MiB are returned to `%LOCALAPPDATA%\PrivacyGuard\research\modal\JOB` with `modal-receipt.json` (source commit, bundle and input hashes, returned file hashes). The Modal CLI must be authenticated. Run it from PowerShell, or prefix `MSYS_NO_PATHCONV=1` in Git Bash.
+
 ### ML jobs (Google Colab, `QR-13`)
 
 Open [the private Colab notebook](../../evaluation/colab_ru_ner.ipynb) on a hosted GPU runtime. On the workstation create the source bundle from a clean checkout. Use the checkout named by the bundle for the entire run.
@@ -140,6 +144,8 @@ python evaluation/annotation.py <inventory> compare <review-a> <review-b> <adjud
 python evaluation/annotation.py <inventory> assemble <review-a> <review-b> <public-release.jsonl> --adjudication <adjudication> --rights <rights> --raw <raw-folder>
 python evaluation/annotation.py <inventory> assemble-learning <annotations.json> <training-release.jsonl> --rights <rights> --raw <raw-folder>
 ```
+
+For the held-out Russian administrative and legal reserve, `evaluation/heldout_cohort.py select --shards @DATA --out @OUT` runs in a research runtime with the datasets `ruslawod-official-acts,ruslawod-09-business,ruslawod-10,ruslawod-11`. It selects documents by publisher metadata, headings and the corporate legal-form pattern, never by a detector. It returns `selection.json` with counts and public act identifiers. On the workstation, `python evaluation/heldout_cohort.py inventory --shards <verified shard folder> --selection selection.json --out <empty folder>` writes `inventory.json` and `raw/` for the two reviews above. Keep the reviewers' files, the adjudication and the inventory outside Git. Neither the detector nor its output may be shown to reviewers.
 
 Omit `--adjudication` if the two complete reviews agree. Use an existing local directory on a hard-link-capable filesystem (NTFS on Windows). The tool refuses to overwrite output. These commands assemble and validate annotation releases. Split exceptionally large document releases into independently pinned artifacts. Contractual data remains outside the register, persistent storage and cloud research pending [ROADMAP item 3](../ROADMAP.md).
 

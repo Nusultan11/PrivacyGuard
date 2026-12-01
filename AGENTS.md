@@ -37,7 +37,7 @@ MUST:
 - Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering; never `AnalyzerEngine.analyze`, Presidio Structured, or Image Redactor (D-09).
 - Ship a model only under `QR-07` and `QR-14`: in the program folder, SHA-256 pinned, never downloaded at run time (`SR-13`, `SR-16`, `SR-17`).
 - Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-05`); otherwise `NOT_EVALUATED`.
-- Run ML research computation in an authorized private Kaggle or hosted Google Colab runtime using the maintained entry points (`QR-13`). Record provider and runtime blockers. Keep ML research computation outside the workstation.
+- Run ML research computation in an authorized private Kaggle, hosted Google Colab or private Modal runtime using the maintained entry points (`QR-13`). Record provider and runtime blockers. Keep ML research computation outside the workstation.
 - Mark a visible function `VERIFIED` only after exercising it in a program installed by `installer/install.ps1` (`QR-09`).
 - Write UI text in plain Russian without error codes or jargon, never hiding a quality or security limit; dynamic strings go into the `T` table in `app.js`.
 - Keep the window framework-free and self-contained: no external resources, CSP `'self'` (D-10).
