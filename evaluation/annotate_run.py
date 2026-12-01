@@ -58,6 +58,24 @@ ROLES = {
 }
 
 
+def choose_roles(pilot, specs):
+    """Roles fixed by rule from a pilot report, before any target corpus is labelled: every model
+    extracts; the adjudicator is the model with the highest mean single-annotator overlap F1 over both
+    categories and both FactRuEval parts; the verifier is the best model of another repository owner
+    (family), or the runner-up when all share one."""
+    def mean(model):
+        values = [result["single_annotators"][model][category]["overlap"]["f1"] or 0.0
+                  for result in pilot["quality_against_human"].values() for category in ai.CATEGORIES]
+        return sum(values) / len(values)
+
+    ranked = sorted(specs, key=lambda model: (-mean(model), model))
+    family = specs[ranked[0]]["repo"].split("/")[0]
+    others = [model for model in ranked[1:] if specs[model]["repo"].split("/")[0] != family] or ranked[1:]
+    return {"extractors": sorted(specs), "adjudicator": ranked[0], "verifier": others[0],
+            "rule": "adjudicator: best mean single overlap F1 on the pilot; verifier: best of another family",
+            "pilot_mean_overlap_f1": {model: round(mean(model), 4) for model in ranked}}
+
+
 def registry_specs(profile):
     models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     return {entry["id"]: entry for entry in models["annotation_models"] if profile in entry["runtime"]["profiles"]}
@@ -437,7 +455,8 @@ class Servers:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("smoke", "pilot", "annotate"))
+    parser.add_argument("stage", choices=("smoke", "pilot", "annotate", "full"),
+                        help="full: pilot, roles by choose_roles, then annotate in one runtime session")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=("kaggle",), default="kaggle")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
@@ -455,8 +474,18 @@ def main():
     args.cache.mkdir(parents=True, exist_ok=True)
     servers = Servers(specs, args.profile)
     try:
-        execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,
-                data_cache=args.data_cache, shards=args.shards, selection=args.selection)
+        if args.stage != "full":
+            execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,
+                    data_cache=args.data_cache, shards=args.shards, selection=args.selection)
+        else:
+            pilot = execute("pilot", args.out / "pilot", specs, ROLES[args.profile], servers, cache=args.cache,
+                            data_cache=args.data_cache)
+            roles = choose_roles(pilot, specs)
+            (args.out / "roles.json").write_text(json.dumps(roles, indent=1) + "\n", encoding="utf-8")
+            execute("annotate", args.out / "annotate", specs, {k: roles[k] for k in ("extractors", "adjudicator",
+                                                                                      "verifier")},
+                    servers, cache=args.cache, data_cache=args.data_cache, shards=args.shards,
+                    selection=args.selection)
     finally:
         servers.stop()
     return 0

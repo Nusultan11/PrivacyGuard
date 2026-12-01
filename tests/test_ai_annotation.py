@@ -266,3 +266,18 @@ def test_workflow_driver_labels_scores_and_reuses_cached_responses(tmp_path, mon
     annotate_run.execute("pilot", tmp_path / "two", specs, roles, _fake_backend(calls),
                          cache=tmp_path / "cache", data_cache=tmp_path / "data")
     assert sum(calls) == first  # every response came from the private cache
+
+
+def test_roles_follow_the_fixed_pilot_rule():
+    import annotate_run
+
+    specs = {"q-large": {"repo": "Qwen/large"}, "q-small": {"repo": "Qwen/small"}, "m": {"repo": "mistralai/m"}}
+
+    def scores(value):
+        return {category: {"overlap": {"f1": value}} for category in ai.CATEGORIES}
+
+    pilot = {"quality_against_human": {"part": {"single_annotators": {
+        "q-large": scores(0.9), "q-small": scores(0.8), "m": scores(0.7)}}}}
+    roles = annotate_run.choose_roles(pilot, specs)
+    assert roles["extractors"] == ["m", "q-large", "q-small"]
+    assert (roles["adjudicator"], roles["verifier"]) == ("q-large", "m")
