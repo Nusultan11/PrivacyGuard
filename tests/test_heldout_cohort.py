@@ -100,7 +100,9 @@ def test_reserve_shards_never_enter_learning_and_stay_selection_only():
     candidate = next(item for item in registry["acquisition_candidates"] if item["id"] == heldout_cohort.CANDIDATE)
     assert all(entry["url"].endswith(f"/ruslawod_{shard}.parquet") and "2e7fab2ae7f6" in entry["url"]
                for shard, entry in candidate["reserve_shards"].items())
-    assert "No detector, model, training or tuning" in candidate["approved_runtime_use"]
+    use = candidate["approved_runtime_use"]
+    assert "No PrivacyGuard detector, model, training or tuning reads the unselected reserve" in use
+    assert "registered annotation models of evaluation/modal_annotate.py" in use
 
 
 def test_inventory_from_selection_is_accepted_by_the_annotation_tool(tmp_path, monkeypatch):
@@ -114,7 +116,7 @@ def test_inventory_from_selection_is_accepted_by_the_annotation_tool(tmp_path, m
         encoding="utf-8")
     out = tmp_path / "cohort"
     out.mkdir()
-    args = types.SimpleNamespace(shards=tmp_path, selection=selection, out=out)
+    args = types.SimpleNamespace(shards=tmp_path, selection=selection, out=out, part="documents")
     assert heldout_cohort.command_inventory(args) == 0
     records = annotation.inventory((out / "inventory.json").read_bytes())
     doc, row = records["rlod-41"]
@@ -124,7 +126,12 @@ def test_inventory_from_selection_is_accepted_by_the_annotation_tool(tmp_path, m
     selection.write_text(json.dumps({"seed": "other", "reserve_shards": reserve, "documents": []}), encoding="utf-8")
     with pytest.raises(SystemExit):
         heldout_cohort.command_inventory(types.SimpleNamespace(shards=tmp_path, selection=selection,
-                                                               out=tmp_path / "second"))
+                                                               out=tmp_path / "second", part="documents"))
+    extension = {"seed": heldout_cohort.SEED, "reserve_shards": reserve, "documents": [], "extension": [
+        {"id": "41", "family": "administrative-personnel", "source_group": "rlod-family-0123456789abcdef"}]}
+    texts = {}
+    inventory = heldout_cohort.build_inventory(tmp_path, extension, "extension", texts)
+    assert [row["document_id"] for row in inventory["documents"]] == ["rlod-41"] and list(texts) == ["ruslawod-41.txt"]
 
 
 def _modal_runner(monkeypatch):

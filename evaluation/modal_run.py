@@ -2,11 +2,13 @@
 
     modal run evaluation/modal_run.py --job JOB --datasets ID[,ID...] --command "python evaluation/... @DATA @OUT"
 
-The source of `src/` (without packaged models), `evaluation/` and `pyproject.toml` is packed by
-`kaggle_run.build_archive` and verified by SHA-256 inside the container. The container fetches
+The source of `src/` (packaged models only with `--with-models`), `evaluation/` and `pyproject.toml`
+is packed by `kaggle_run.build_archive` and verified by SHA-256 inside the container. The image
+installs the hash-locked Linux runtime, so `evaluation/real_data.py` runs as on the workstation. The container fetches
 only the pinned public files named by `--datasets`: admitted datasets of evaluation/datasets.json
 by their URL and SHA-256, or the `reserve_shards` of an acquisition candidate whose
-`approved_runtime_use` names this route. Files are cached in the private Modal volume
+`approved_runtime_use` names this route. A registered private release (QUALITY.md QR-15) is read
+from the mounted volume `privacyguard-runs` and verified against its register SHA-256. Files are cached in the private Modal volume
 `privacyguard-public-datasets` under their published file name. In COMMAND, `@DATA` is that
 folder and `@OUT` the job output folder in the private volume `privacyguard-runs`.
 
@@ -31,7 +33,9 @@ FETCH = re.compile(r"^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9.
 MAX_FETCH = 4 * 1024 * 1024
 
 app = modal.App("privacyguard-research")
-image = modal.Image.debian_slim(python_version="3.12").pip_install(*PIP)
+# The hash-locked Linux runtime (tests/requirements-linux.lock) lets evaluation/real_data.py run the detector.
+image = modal.Image.debian_slim(python_version="3.12").pip_install_from_requirements(
+    str(ROOT / "tests" / "requirements-linux.lock")).pip_install(*PIP)
 data_volume = modal.Volume.from_name("privacyguard-public-datasets", create_if_missing=True)
 runs_volume = modal.Volume.from_name("privacyguard-runs", create_if_missing=True)
 
@@ -72,7 +76,7 @@ def execute(job: str, archive: bytes, expected: str, files: dict, command: list)
     started = time.time()
     with (out / "run.log").open("w", encoding="utf-8") as log:
         status = subprocess.run(args, cwd=code, stdout=log, stderr=subprocess.STDOUT,
-                                env={**os.environ, "PYTHONHASHSEED": "0",
+                                env={**os.environ, "PYTHONHASHSEED": "0", "PRIVACYGUARD_PRIVATE_RELEASES": "/runs",
                                      "PYTHONPATH": f"{code}/src:{code}/evaluation"}).returncode
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True).stdout
     environment = {"provider": "Modal", "python": platform.python_version(), "platform": platform.platform(),
@@ -105,6 +109,8 @@ def inputs(names):
     candidates = {item["id"]: item for item in registry["acquisition_candidates"]}
     files = {}
     for name in names:
+        if name in admitted and admitted[name].get("private_release"):
+            continue  # read from the mounted private runs volume and verified by real_data.private_fetch
         if name in admitted:
             item = admitted[name]
             files[item["url"].rsplit("/", 1)[1]] = (item["url"], item["sha256"])
@@ -121,7 +127,7 @@ def inputs(names):
 
 
 @app.local_entrypoint()
-def main(job: str, datasets: str, command: str, work: str = ""):
+def main(job: str, datasets: str, command: str, work: str = "", with_models: bool = False):
     sys.path.insert(0, str(ROOT / "evaluation"))
     import kaggle_run
 
@@ -131,7 +137,7 @@ def main(job: str, datasets: str, command: str, work: str = ""):
         "research" / "modal" / job
     if target.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
-    archive, source = kaggle_run.build_archive(data_only=True)
+    archive, source = kaggle_run.build_archive(data_only=not with_models)  # packaged models for --ner packaged
     files = inputs([name for name in datasets.split(",") if name])
     results = execute.remote(job, archive, hashlib.sha256(archive).hexdigest(), files, shlex.split(command))
     target.mkdir(parents=True, exist_ok=False)

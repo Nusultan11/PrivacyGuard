@@ -14,7 +14,7 @@ The smallest qualified set of recognizers closes the measured T1 gap, reusing ea
 ## Decision rules
 1. State the measured gap within T1 (names, organizations in free text). Identifiers and labeled fields stay deterministic. No gap: stop.
 2. Climb one step only when the lower fails: rule fix → Presidio component → existing checkpoint → continued training → new training from pretrained weights.
-3. Read the register first: reuse a checkpoint whose exposure and licence fit; record its rejection reason (quality, domain, resources, routing, deployment) and target that reason.
+3. Read the register first: reuse a checkpoint whose exposure and licence fit; target its recorded rejection reason.
 4. Compare on the same parts: the checkpoint unchanged, continued training, and training from pretrained weights; report regressions the parent passed.
 5. Shared first: extend the shared recognizer; add a specialized one only when error analysis and a controlled experiment show the shared one cannot pass there.
 6. Estimate size, load time, CPU time, and RAM against `QR-07` criterion 4 before training.
@@ -22,15 +22,15 @@ The smallest qualified set of recognizers closes the measured T1 gap, reusing ea
 8. Never repeat a rejected experiment without new data, method, or deployment condition.
 
 ## Requirements
-- Base and teacher models: listed licence and exposure (`base_models`, `teacher_models`); deploy only a lineage passing `evaluation/provenance.py` (D-19).
+- Base and teacher models: listed licence and exposure (`base_models`, `teacher_models`, `annotation_models`); deploy only a lineage passing `evaluation/provenance.py` (D-19); report reference results sharing a teacher as teacher-correlated (`QR-15`).
 - Integration: a Presidio recognizer fed by `NlpArtifacts`; digest verified before loading; no `SpacyNlpEngine.load()` or hub ID; ONNX Runtime and `tokenizers` or spaCy only; threads capped.
 - Offsets on the original string; blanks trimmed; windows merged; decoding shared with training.
 - Quantization or pruning only for a measured need; the result is a new candidate with parity proof.
-- Register parent, exposure, artifacts, SHA-256 and result. Archive eligible checkpoints. Kaggle keeps SQLite studies. Colab archives single-worker journals and aggregate receipts.
+- Register parent, exposure, artifacts, SHA-256 and result; archive eligible checkpoints and studies.
 
 ## Prohibited
 - A model replacing a checksum validator or deciding an action (`SR-17`).
-- Generated source text, template oversampling or name substitution (`QR-02`); test text in teacher inference.
+- Generated source text, template oversampling or name substitution (`QR-02`); test text in teacher inference whose output trains or selects a model (`QR-15` calibration only measures annotators).
 - Scoring a descendant on its ancestors' learning parts; promoting a model for its cost or promise.
 - Training text in a shipped vocabulary, string store, or metadata; candidate code left in `src/` after rejection.
 

@@ -19,7 +19,9 @@ from privacyguard.segments import Segment  # noqa: E402
 
 FORMAT = "human_documents_v1"
 RESEARCH_FORMAT = "research_documents_v1"
-DOCUMENT_FORMATS = {FORMAT, RESEARCH_FORMAT}
+AI_FORMAT = "ai_documents_v1"  # complete AI-adjudicated labels with PERSON links (QUALITY.md QR-15)
+DOCUMENT_FORMATS = {FORMAT, RESEARCH_FORMAT, AI_FORMAT}
+LINKED_FORMATS = {FORMAT, AI_FORMAT}
 MAX_BYTES = 32 * 1024 * 1024
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,95}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -203,7 +205,8 @@ def release_rows(data, release_format=FORMAT):
         seen.add(doc.document_id)
         yield Document(doc.document_id, doc.source_group, doc.source_record, doc.source_sha256, doc.domain,
                        doc.language, doc.segments, doc.targets,
-                       mentions(doc, value["mentions"], with_surface=False, require_links=release_format == FORMAT))
+                       mentions(doc, value["mentions"], with_surface=False,
+                                require_links=release_format in LINKED_FORMATS))
 
 
 def verify_sources(records, source_hash, rights_path, raw_path):

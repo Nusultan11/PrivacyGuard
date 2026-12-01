@@ -273,7 +273,7 @@ def main() -> int:
     test_keys, test_shingles = set(), set()
     for item, samples, roles in loaded:
         for (text, _), role in zip(samples, roles):
-            if role in real_data.EVALUATION_ROLES:
+            if role in real_data.PROTECTED_ROLES:
                 for line in [text, *text.split("\n")]:
                     test_keys.add(real_data.normalized(line))
                 test_shingles.update(real_data._shingles(real_data._words(text)))

@@ -1,5 +1,5 @@
 {
-  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed a development screen or QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable.",
+  "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed a development screen or QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable. annotation_models lists the open-weight models that label research corpora (QUALITY.md QR-15): pinned Hugging Face revision, licence, whether their output may teach deployable weights (deployable_teacher), known exposure and the research runtime. They never run in the product.",
   "models": [
     {
       "id": "spacy-ner-v2",
@@ -2434,6 +2434,204 @@
         "attribution:ruElectra-small, SberDevices / ai-forever, MIT licence"
       ],
       "note": "Compact 14M-parameter Russian/English ELECTRA-small encoder (12 layers, hidden 256); MIT licence."
+    }
+  ],
+  "annotation_models": [
+    {
+      "id": "gpt-oss-120b",
+      "repo": "openai/gpt-oss-120b",
+      "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/openai/gpt-oss-120b/blob/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "note": "OpenAI open-weight mixture-of-experts reasoning model (MXFP4); default reasoning effort. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
+      "runtime": {
+        "profiles": [
+          "modal"
+        ],
+        "ignore_patterns": [
+          "original/*",
+          "metal/*"
+        ],
+        "modal": {
+          "gpu": [
+            "H100:2",
+            "H200",
+            "B200",
+            "A100-80GB:2"
+          ],
+          "max_model_len": 16384
+        }
+      }
+    },
+    {
+      "id": "qwen3-32b",
+      "repo": "Qwen/Qwen3-32B",
+      "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-32B/blob/9216db5781bf21249d130ec9da846c4624c16137/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "note": "Alibaba Qwen3 dense model, BF16, thinking disabled. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
+      "runtime": {
+        "profiles": [
+          "modal"
+        ],
+        "chat_kwargs": {
+          "enable_thinking": false
+        },
+        "modal": {
+          "gpu": [
+            "H100",
+            "H200",
+            "A100-80GB",
+            "B200"
+          ],
+          "max_model_len": 16384
+        }
+      }
+    },
+    {
+      "id": "qwen3-235b-a22b-instruct-2507-fp8",
+      "repo": "Qwen/Qwen3-235B-A22B-Instruct-2507-FP8",
+      "revision": "e156cb4efae43fbee1a1ab073f946a1377e6b969",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Instruct-2507-FP8/blob/e156cb4efae43fbee1a1ab073f946a1377e6b969/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "note": "Alibaba Qwen3 mixture-of-experts instruct model, FP8, non-thinking. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
+      "runtime": {
+        "profiles": [
+          "modal"
+        ],
+        "modal": {
+          "gpu": [
+            "H100:4",
+            "H200:4",
+            "B200:2",
+            "A100-80GB:4"
+          ],
+          "max_model_len": 16384
+        }
+      }
+    },
+    {
+      "id": "mistral-small-3.2-24b",
+      "repo": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+      "revision": "95a6d26c4bfb886c58daf9d3f7332c857cb27b43",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506/blob/95a6d26c4bfb886c58daf9d3f7332c857cb27b43/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "note": "Mistral AI dense instruct model, BF16, Mistral tokenizer. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
+      "runtime": {
+        "profiles": [
+          "modal"
+        ],
+        "modal": {
+          "gpu": [
+            "H100",
+            "H200",
+            "A100-80GB",
+            "B200"
+          ],
+          "max_model_len": 16384,
+          "vllm_kwargs": {
+            "tokenizer_mode": "mistral",
+            "config_format": "mistral",
+            "load_format": "mistral"
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen3-32b-awq",
+      "repo": "Qwen/Qwen3-32B-AWQ",
+      "revision": "0499c3ac83fdef8810b907a23894ba91e95eddd8",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-32B-AWQ/blob/0499c3ac83fdef8810b907a23894ba91e95eddd8/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "runtime": {
+        "profiles": [
+          "kaggle"
+        ],
+        "chat_kwargs": {
+          "enable_thinking": false
+        },
+        "kaggle": {
+          "max_model_len": 12288,
+          "server_args": {
+            "dtype": "half",
+            "quantization": "awq",
+            "gpu-memory-utilization": 0.92,
+            "max-num-seqs": 32
+          }
+        }
+      },
+      "note": "Official 4-bit AWQ of Qwen3-32B for two T4 GPUs; thinking disabled."
+    },
+    {
+      "id": "qwen3-14b-awq",
+      "repo": "Qwen/Qwen3-14B-AWQ",
+      "revision": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-14B-AWQ/blob/31c69efc29464b6bb0aee1398b5a7b50a99340c3/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "runtime": {
+        "profiles": [
+          "kaggle"
+        ],
+        "chat_kwargs": {
+          "enable_thinking": false
+        },
+        "kaggle": {
+          "max_model_len": 12288,
+          "server_args": {
+            "dtype": "half",
+            "quantization": "awq",
+            "gpu-memory-utilization": 0.92,
+            "max-num-seqs": 32
+          }
+        }
+      },
+      "note": "Official 4-bit AWQ of Qwen3-14B; thinking disabled."
+    },
+    {
+      "id": "mistral-nemo-12b",
+      "repo": "mistralai/Mistral-Nemo-Instruct-2407",
+      "revision": "04d8a90549d23fc6bd7f642064003592df51e9b3",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407/blob/04d8a90549d23fc6bd7f642064003592df51e9b3/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
+      "runtime": {
+        "profiles": [
+          "kaggle"
+        ],
+        "kaggle": {
+          "max_model_len": 12288,
+          "server_args": {
+            "dtype": "half",
+            "gpu-memory-utilization": 0.95,
+            "max-num-seqs": 16,
+            "enforce-eager": true
+          }
+        },
+        "ignore_patterns": [
+          "consolidated.safetensors"
+        ]
+      },
+      "note": "Mistral AI and NVIDIA 12B multilingual instruct model, FP16 over two T4 GPUs."
     }
   ]
 }

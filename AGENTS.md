@@ -36,7 +36,7 @@ MUST:
 - Release a written file only after re-extraction and comparison; incomplete coverage allows only verified TXT (`SR-04`, `SR-05`). Image files are refused (`IMAGE_UNSUPPORTED`).
 - Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering; never `AnalyzerEngine.analyze`, Presidio Structured, or Image Redactor (D-09).
 - Ship a model only under `QR-07` and `QR-14`: in the program folder, SHA-256 pinned, never downloaded at run time (`SR-13`, `SR-16`, `SR-17`).
-- Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-05`); otherwise `NOT_EVALUATED`.
+- Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-05`); otherwise `NOT_EVALUATED`. AI-verified annotation (`QR-15`) makes real text usable for training and R1 research measurement without human annotators; R1 is never E1, qualification or a user-facing quality claim.
 - Run ML research computation in an authorized private Kaggle, hosted Google Colab or private Modal runtime using the maintained entry points (`QR-13`). Record provider and runtime blockers. Keep ML research computation outside the workstation.
 - Mark a visible function `VERIFIED` only after exercising it in a program installed by `installer/install.ps1` (`QR-09`).
 - Write UI text in plain Russian without error codes or jargon, never hiding a quality or security limit; dynamic strings go into the `T` table in `app.js`.
@@ -68,7 +68,7 @@ MUST NOT:
 | Detection rules, categories, policy | ARCHITECTURE §6, policies.md, `SR-12` |
 | Formats, worker, extraction, writing | ARCHITECTURE §5, §12, `SR-02`–`SR-05` |
 | Vault, history, keys, storage | ARCHITECTURE §8–§9, `SR-07`, `SR-08`, `SR-14`, `SR-15` |
-| ML data, training, evaluation | ARCHITECTURE §7, QUALITY §3 and `QR-07`, `QR-13`, `QR-14`, both registers, api.md §5 |
+| ML data, training, evaluation | ARCHITECTURE §7, QUALITY §3 and `QR-07`, `QR-13`–`QR-15`, both registers, api.md §5 |
 | Installer, dependencies, release | ARCHITECTURE §11, `SR-13`, `QR-12`, admin/deployment.md |
 | Documentation only | The owning document (§2) and the documents that link to the changed anchors |
 

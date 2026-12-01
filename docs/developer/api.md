@@ -149,6 +149,20 @@ For the held-out Russian administrative and legal reserve, `evaluation/heldout_c
 
 Omit `--adjudication` if the two complete reviews agree. Use an existing local directory on a hard-link-capable filesystem (NTFS on Windows). The tool refuses to overwrite output. These commands assemble and validate annotation releases. Split exceptionally large document releases into independently pinned artifacts. Contractual data remains outside the register, persistent storage and cloud research pending [ROADMAP item 3](../ROADMAP.md).
 
+### AI-assisted annotation (`QR-15`)
+
+When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSON and ORGANIZATION in approved public research documents with the registered annotation models (`evaluation/models.json` `annotation_models`). Each model lists the runtime profiles it runs in. `modal` uses `evaluation/modal_annotate.py` (one GPU class per model with fallback GPU types; weights are fetched on CPU into the private volume first). `kaggle` runs one local vLLM server at a time on the kernel's two T4 GPUs. Roles are frozen per profile in `annotate_run.ROLES`. Stage new scripts with `git add` first: both runners bundle tracked files only.
+
+```powershell
+modal run --detach evaluation/modal_annotate.py --job <job> --stage smoke|pilot|annotate
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --pip vllm==0.11.0 transformers==4.57.1 -- python evaluation/annotate_run.py pilot --out /kaggle/working
+```
+
+1. **Smoke and pilot:** `smoke` loads every model of the profile on one synthetic line. `pilot` runs every model alone and the whole workflow on the FactRuEval training and development parts against their human labels. Choose the extractors, adjudicator and verifier from this result and freeze them with the guidelines before any target corpus is labelled.
+2. **Annotate:** rebuild the cohort and extension inventories from the pinned shards (`heldout_cohort.py download` on Kaggle) and the registered selection. The selection content and the cohort inventory must match their registered SHA-256 commitments. On Kaggle, `heldout_cohort.py select` reproduces the selection; mount that job with `--source`. One run labels both corpora and the independent human parts (FactRuEval `reported_before`, Universal NER Russian PUD) with the same roles. It performs three independent extraction passes, majority agreement, adjudication of non-majority clusters and of unlabeled repetitions, an omission review confirmed by the verifier, boundary trimming, flat spans and PERSON linking. Releases (`ai_documents_v1`) are validated by `annotation.release_rows`. They stay in the private job output (`private/*.jsonl`) with the response cache (`*.resp`). Only `report.json`, `run.log` and receipts return. Rerun with the previous job as `--source` and `--resume <cache>` to reuse completed responses.
+3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` and `modal_volume` paths), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
+4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. Modal jobs read private releases from the mounted runs volume (`PRIVACYGUARD_PRIVATE_RELEASES`). The workstation reads them from persistent storage.
+
 ## 6. Tests and verification
 
 Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.

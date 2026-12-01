@@ -1,7 +1,7 @@
 """Select a fresh Russian administrative and legal cohort from the RusLawOD reserve for human annotation.
 
     python evaluation/heldout_cohort.py select --shards DIR --out DIR      (research runtime, QR-13)
-    python evaluation/heldout_cohort.py inventory --shards DIR --selection FILE --out DIR   (local intake)
+    python evaluation/heldout_cohort.py inventory --shards DIR --selection FILE --out DIR [--part extension]
 
 `select` reads the pinned reserve shards named in the `ruslawod-official-acts` acquisition
 candidate and the RusLawOD shards admitted for learning. It never runs a detector or a model on
@@ -234,6 +234,37 @@ def pins():
     return reserve, learning
 
 
+def shard_urls():
+    """Pinned reserve and learning shard URLs with SHA-256, by shard number."""
+    registry = json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
+    candidate = next(item for item in registry["acquisition_candidates"] if item["id"] == CANDIDATE)
+    urls = {shard: (entry["url"], entry["sha256"]) for shard, entry in candidate["reserve_shards"].items()}
+    for item in registry["datasets"]:
+        match = re.search(r"/ruslawod_(\d\d)\.parquet$", item.get("url", ""))
+        if match:
+            urls[match.group(1)] = (item["url"], item["sha256"])
+    return urls
+
+
+def command_download(args):
+    """Fetch the pinned shards into a research runtime folder (Kaggle has no Modal volume)."""
+    import urllib.request
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    for shard, (url, sha) in sorted(shard_urls().items()):
+        target = args.out / f"ruslawod_{shard}.parquet"
+        if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == sha:
+            continue
+        request = urllib.request.Request(url, headers={"User-Agent": "privacyguard-evaluation"})
+        with urllib.request.urlopen(request, timeout=600) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != sha:
+            raise SystemExit(f"checksum mismatch for shard {shard}")
+        target.write_bytes(data)
+    print(f"shards={len(shard_urls())}")
+    return 0
+
+
 def command_select(args):
     reserve_pins, learning_pins = pins()
     counts = Counter()
@@ -268,37 +299,48 @@ def command_select(args):
     return 0
 
 
-def command_inventory(args):
-    out = annotation.local(args.out)
-    selection = json.loads(annotation.read(args.selection))
+def build_inventory(shards, selection, key="documents", texts=None):
+    """`human_documents_v1` inventory of the selected (`documents`) or extension (`extension`) acts.
+    With a `texts` dict, the original act bytes are collected there by source record."""
     reserve_pins, _ = pins()
     if selection.get("reserve_shards") != reserve_pins or selection.get("seed") != SEED:
         raise SystemExit("selection does not match the registered reserve")
-    wanted = {row["id"]: row for row in selection["documents"]}
+    wanted = {row["id"]: row for row in selection[key]}
     found = {}
     for shard, sha in sorted(reserve_pins.items()):
-        for row in shard_rows(args.shards / f"ruslawod_{shard}.parquet", sha):
+        for row in shard_rows(shards / f"ruslawod_{shard}.parquet", sha):
             if row.get("pravogovruNd") in wanted:
                 found[row["pravogovruNd"]] = row
     if found.keys() != wanted.keys():
         raise SystemExit("selected acts are missing from the reserve shards")
-    raw = out / "raw"
-    raw.mkdir(parents=True, exist_ok=False)
     documents = []
     for identifier in sorted(wanted, key=lambda key: (wanted[key]["family"], rank(key))):
         row, entry = found[identifier], wanted[identifier]
         data = row["textIPS"].encode("utf-8")
         record = f"ruslawod-{identifier}.txt"
-        annotation.publish_local(raw / record, data)
+        if texts is not None:
+            texts[record] = data
         segments = [line.rstrip() for line in _TAG.sub("", row["textIPS"]).splitlines() if line.strip()]
         documents.append({"document_id": f"rlod-{identifier}", "source_group": entry["source_group"],
                           "source_record": record, "source_sha256": annotation.digest(data),
                           "domain": entry["family"], "language": "ru", "segments": segments})
     inventory = {"format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"], "documents": documents}
+    annotation.inventory(annotation.encode(inventory))  # the annotation tool must accept it
+    return inventory
+
+
+def command_inventory(args):
+    out = annotation.local(args.out)
+    selection = json.loads(annotation.read(args.selection))
+    texts = {}
+    inventory = build_inventory(args.shards, selection, args.part, texts)
+    raw = out / "raw"
+    raw.mkdir(parents=True, exist_ok=False)
+    for record, text in sorted(texts.items()):
+        annotation.publish_local(raw / record, text)
     data = annotation.encode(inventory)
-    annotation.inventory(data)  # the annotation tool must accept it
     annotation.publish_local(out / "inventory.json", data)
-    print(f"documents={len(documents)} inventory_sha256={annotation.digest(data)}")
+    print(f"documents={len(inventory['documents'])} inventory_sha256={annotation.digest(data)}")
     return 0
 
 
@@ -312,8 +354,12 @@ def main():
     second.add_argument("--shards", type=Path, required=True)
     second.add_argument("--selection", type=Path, required=True)
     second.add_argument("--out", type=Path, required=True)
+    second.add_argument("--part", choices=("documents", "extension"), default="documents",
+                        help="the selected cohort (default) or its ranked extension")
+    third = sub.add_parser("download")
+    third.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    return command_select(args) if args.action == "select" else command_inventory(args)
+    return {"select": command_select, "inventory": command_inventory, "download": command_download}[args.action](args)
 
 
 if __name__ == "__main__":

@@ -95,7 +95,7 @@ Every element keeps a locator and its exact text; spans address that text. Unkno
 
 ## 7. Statistical recognition (hybrid architecture)
 
-Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle, Colab or Modal (D-20, D-22). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
+Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle, Colab or Modal (D-20, D-22); research corpora may be labelled by registered annotation models on Modal (D-23, `QR-15`). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
 
 ### 7.1 Capability map
 
@@ -189,6 +189,8 @@ Stages are proportional to the change (`QR-13`):
 | Candidate checkpoints (PyTorch, ONNX) | Persistent storage `models/checkpoints/<family>-<variant>-<digest prefix>/` and the private Kaggle job output |
 | Optuna studies | Kaggle retains SQLite in the job output. Colab exports a single-worker Optuna journal and aggregate study report after each trial. Persistent storage refuses SQLite (`SR-15`). |
 | Receipts | `docs/quality/` (Git) and persistent storage `experiments/` |
+| Annotation models (`annotation_models`, D-23) | Pinned Hugging Face revisions cached in the private Modal volume `privacyguard-annotation-models`; never in the repository or the product |
+| AI-verified private releases | Private Modal volume `privacyguard-runs/<job>/private/` and persistent storage `datasets/processed/<cohort>/`, pinned by SHA-256 in `datasets.json` `private_release` |
 
 Provenance (D-19): `prepare` writes the corpus record; `train`, `export`, quantization, operator fusion and `package` embed their input's record in `provenance.json` inside the artifact, bound by the SHA-256 of its other files, so the lineage moves with the directory and breaks when a file changes. `train_ner.py package` into `src/privacyguard/models/` and promotion in `models.json` (`provenance.py check`, run by the test suite) accept only a lineage whose datasets, teachers and base model are deployable in the current registers. Shipped models packaged before embedded records carry a registered record bound to their digest. `real_data.py` skips test parts in a model's lineage exposure and marks a result without known lineage as not independent.
 
@@ -278,6 +280,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-20 | Kaggle and Colab execute the same evaluation scripts. Colab exports hash-verified stage snapshots through the workstation. | Preserve completed stages and studies across Colab runtime lifetimes while limiting transfer to individual approved files. Dataset pins, provenance and qualification rules are shared. |
 | D-21 | Bound concurrent window connections and retained work (§12). Reject new jobs or review sessions when full and keep the newest downloads. | The window reviews one document at a time. Time-to-live alone allows queued work and documents to accumulate faster than they expire. Refusing new work leaves running jobs and open reviews intact. |
 | D-22 | Modal is a third private research runtime. `evaluation/modal_run.py` sends the same verified source bundle, fetches only register-pinned public files into a private volume and returns aggregate JSON, log and text files. | Maintainer decision of 2026-12-01. The same SR-16 payload limits apply; no user data, credentials or contractual documents. |
+| D-23 | Research corpora can be labelled by an ensemble of registered open-weight annotation models on Modal (`evaluation/modal_annotate.py`, `QR-15`): independent extraction, majority agreement, adjudication, repetition and omission checks, boundary validation and PERSON linking. The result is the `ai_documents_v1` release class with evidence R1, admitted for `training` and the new `reference` role, kept as a private release | Independent human annotators were unavailable for the Russian administrative cohort. A measured AI workflow makes the text usable for training and research measurement; separate evidence class, role and register fields keep it apart from human-verified E1 data and qualification |
 
 ## 14. Glossary
 
@@ -297,3 +300,5 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Verified text export | TXT built from verified elements; the only output for incomplete coverage |
 | Real / synthetic data | Original human-written source text / generated texts or fixtures |
 | Checkpoint | Trained model weights kept for further training or export; a candidate until qualified |
+| Annotation model | Registered open-weight language model that labels research corpora in a research runtime (`QR-15`); never part of the product |
+| AI-verified reference | Complete annotation produced and adjudicated by annotation models, role `reference`; its measurements are evidence R1, never E1 or qualification |

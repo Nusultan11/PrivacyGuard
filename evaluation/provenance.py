@@ -202,6 +202,12 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
                     reasons.append(f"dataset {entry['id']} is not deployable training data")
                 obligations.update(item.get("obligations", ()))
                 for teacher in item.get("teacher_models", ()):
+                    annotator = next((m for m in models.get("annotation_models", ()) if m["id"] == teacher), None)
+                    if annotator is not None:  # open-weight annotation model of an AI-verified corpus (QR-15)
+                        if annotator.get("deployable_teacher") is not True:
+                            reasons.append(f"teacher {teacher} output may not teach deployable weights")
+                        obligations.update(annotator.get("obligations", ()))
+                        continue
                     model = next((m for m in models["models"] if m["id"] == teacher), None)
                     record_of = model.get("provenance") if model else None
                     inherit({**record_of, "model": teacher} if record_of else None, f"teacher {teacher}")

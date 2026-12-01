@@ -94,7 +94,7 @@ def test_index(loaded) -> tuple[set[int], set[str]]:
     keys: set[str] = set()
     for item, samples, roles in loaded:
         for (text, _), role in zip(samples, roles):
-            if role in real_data.EVALUATION_ROLES:
+            if role in real_data.PROTECTED_ROLES:
                 shingles.update(real_data._shingles(real_data._words(text)))
                 keys.update(real_data.normalized(line) for line in [text, *text.split("\n")])
     keys.discard("")

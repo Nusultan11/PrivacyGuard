@@ -54,7 +54,7 @@ def load_registry() -> dict:
         if not annotation.slug(item.get("id")) or item["id"] in ids or item.get("format") not in PARSERS:
             raise SystemExit("dataset register contains an invalid or duplicate entry")
         ids.add(item["id"])
-        if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES | {"split"}:
+        if item.get("role") not in EVALUATION_ROLES | LEARNING_ROLES | REFERENCE_ROLES | {"split"}:
             raise SystemExit(f"dataset {item.get('id')} has no known role")
         check_admission(item)
     return registry
@@ -75,7 +75,8 @@ def check_admission(item):
     if (item.get("real") is not True or not item.get("licence") or not item.get("provenance")
             or not annotation.language(item.get("language"))
             or item.get("public_redistribution") is not True
-            or not all(annotation.https(item.get(key)) for key in ("url", "licence_url"))
+            or not (private_release(item) if "private_release" in item else annotation.https(item.get("url")))
+            or not annotation.https(item.get("licence_url"))
             or not isinstance(item.get("sha256"), str) or not annotation.SHA256.fullmatch(item["sha256"])
             or ("training" in roles and type(item.get("deployable_training")) is not bool)):
         raise SystemExit(f"dataset {item['id']} has incomplete source or rights admission")
@@ -88,7 +89,15 @@ def check_admission(item):
     if (not isinstance(labels, dict) or not isinstance(labels.get("method"), str) or not labels["method"].strip()
             or labels.get("coverage") not in {"complete", "partial", "unlabeled"}
             or type(labels.get("human_verified")) is not bool
-            or (roles - {"training"} and (labels["coverage"] != "complete" or not labels["human_verified"]))
+            or type(labels.get("ai_verified", False)) is not bool
+            or (roles - {"training"} - REFERENCE_ROLES and (labels["coverage"] != "complete"
+                                                             or not labels["human_verified"]))
+            or (roles & REFERENCE_ROLES and (labels["coverage"] != "complete" or not (
+                labels["human_verified"] or labels.get("ai_verified"))))
+            or (labels.get("ai_verified") and (item["format"] != annotation.AI_FORMAT
+                                               or not item.get("teacher_models")
+                                               or not isinstance(labels.get("quality_report"), str)))
+            or (item["format"] == annotation.AI_FORMAT and not labels.get("ai_verified"))
             or (item["format"] == annotation.RESEARCH_FORMAT and roles != {"training"})):
         raise SystemExit(f"dataset {item['id']} has annotations unsuitable for its roles")
     if item["format"] in annotation.DOCUMENT_FORMATS:
@@ -98,13 +107,25 @@ def check_admission(item):
 def check_document_entry(item):
     if (not item.get("provenance") or not annotation.language(item.get("language"))
             or not annotation.slug(item.get("domain"))
+            or not (private_release(item) if "private_release" in item else annotation.https(item.get("url")))
             or not all(annotation.https(item.get(key)) for key in
-                       ("url", "licence_url", "content_licence_url", "rights_review_url"))
+                       ("licence_url", "content_licence_url", "rights_review_url"))
             or item.get("public_redistribution") is not True
             or item.get("auxiliary_labels")
             or not isinstance(item.get("labels"), dict) or not item["labels"]
             or any(key != label or label not in annotation.TARGETS for key, label in item["labels"].items())):
         raise SystemExit(f"dataset {item['id']} has incomplete document admission")
+
+
+def private_release(item):
+    """Location of a document release kept in private research storage instead of a public URL
+    (QUALITY.md QR-15): the persistent-storage path and the private Modal volume path, both pinned
+    by the entry's SHA-256. Such a release is read only by the workstation and Modal jobs."""
+    location = item.get("private_release")
+    pattern = r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)+"
+    return (item.get("format") in annotation.DOCUMENT_FORMATS and "url" not in item and isinstance(location, dict)
+            and location.keys() == {"storage", "modal_volume"}
+            and all(isinstance(value, str) and re.fullmatch(pattern, value) for value in location.values()))
 
 
 def training_budget(limits: list[str] | None) -> dict[str, int]:
@@ -122,6 +143,8 @@ def training_budget(limits: list[str] | None) -> dict[str, int]:
 def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -> bytes:
     filename = f"{item['id']}-{item['sha256'][:12]}"
     expected = item["sha256"]
+    if private_release(item):
+        return private_fetch(item, storage)
     if storage is not None:
         cloud_path = storage.layout.datasets_raw / filename
         if cloud_path.is_file():
@@ -161,6 +184,25 @@ def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -
     elif manager is not None:
         manager.put(filename, data, expected_sha256=expected)
     return data
+
+
+def private_fetch(item: dict, storage: CloudStorage | None) -> bytes:
+    """A private release from persistent storage or, in a Modal job, from the mounted volume folder
+    named by PRIVACYGUARD_PRIVATE_RELEASES; never downloaded."""
+    location = item["private_release"]
+    candidates = []
+    if storage is not None:
+        candidates.append(storage.root / location["storage"])
+    folder = os.environ.get("PRIVACYGUARD_PRIVATE_RELEASES")
+    if folder:
+        candidates.append(Path(folder) / location["modal_volume"].split("/", 1)[1])
+    for path in candidates:
+        if path.is_file():
+            data = path.read_bytes()
+            if len(data) > annotation.MAX_BYTES or hashlib.sha256(data).hexdigest() != item["sha256"]:
+                raise SystemExit(f"checksum mismatch for {item['id']}")
+            return data
+    raise SystemExit(f"{item['id']} is a private release: configure persistent storage or run it on Modal")
 
 
 # Parsers: each yields (text, [(start, end, label)]) for one sample ----------------
@@ -499,9 +541,14 @@ PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "fact
            "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
            "wikigold": parse_wikigold,
            annotation.FORMAT: annotation.release_rows,
-           annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT)}
+           annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT),
+           annotation.AI_FORMAT: partial(annotation.release_rows, release_format=annotation.AI_FORMAT)}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
 LEARNING_ROLES = frozenset({"training", "development"})
+# AI-verified evaluation references (QR-15): research measurements, never E1 or qualification.
+REFERENCE_ROLES = frozenset({"reference"})
+# Parts whose text no learning part may contain.
+PROTECTED_ROLES = EVALUATION_ROLES | REFERENCE_ROLES
 # Shingles shared by more samples than this are boilerplate (greetings, court formulas); they
 # still exclude leaked training samples, but they do not join samples into one split group.
 GROUP_SHINGLE_LIMIT = 50
@@ -838,10 +885,12 @@ def test_parts(item: dict) -> list[str]:
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset(), *, prepared_development=None) -> dict:
-    if (part or item["role"]) not in EVALUATION_ROLES | {"development"}:
-        raise SystemExit("scoring requires a registered development or test part")
-    if item["annotation"]["coverage"] != "complete" or item["annotation"]["human_verified"] is not True:
-        raise SystemExit("scoring requires complete human-verified annotations")
+    role = part or item["role"]
+    if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development"}:
+        raise SystemExit("scoring requires a registered development, test or reference part")
+    if item["annotation"]["coverage"] != "complete" or not (item["annotation"]["human_verified"] is True or (
+            role in REFERENCE_ROLES and item["annotation"].get("ai_verified") is True)):
+        raise SystemExit("scoring requires complete human-verified annotations (AI-verified: reference only)")
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -966,7 +1015,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
         **({"per_sample": rows, "scored_positions_sha256": scored.hexdigest(),
-            "bootstrap_unit": "source_group" if item.get("format") == annotation.FORMAT else "sample"}
+            "bootstrap_unit": "source_group" if item.get("format") in annotation.LINKED_FORMATS else "sample"}
            if per_sample else {}),
         **({"unit": "document", "domain": item["domain"], "repeated_person": {
             "cross_segment_groups": repeated["groups"], "mentions": repeated["mentions"],
@@ -975,8 +1024,16 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
             "groups_all_protected_rate": _round(repeated["protected_groups"] / repeated["groups"])
             if repeated["groups"] else None,
         }, "source_groups": len(clusters), "status": "NOT_EVALUATED" if samples == 0 else "MEASURED"}
-           if item.get("format") == annotation.FORMAT else {}),
+           if item.get("format") in annotation.LINKED_FORMATS else {}),
+        "evidence": evidence(item),
     }
+
+
+def evidence(item: dict) -> str:
+    """Evidence class of a measurement on this entry (QUALITY.md §2, QR-15)."""
+    if item["annotation"]["human_verified"]:
+        return "E1 human-verified"
+    return "R1 AI-verified reference: research and development evidence, not E1 and never qualification"
 
 
 def document_findings(doc, detector, language, repeated):
@@ -1054,8 +1111,9 @@ def main() -> int:
                         help="Also archive the report under experiments/ in persistent storage")
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "quality" / "real-data.json")
     parser.add_argument("--only", nargs="*", help="dataset ids")
-    parser.add_argument("--split", choices=("test", "development"), default="test",
-                        help="test: held-out sets (quality evidence); development: candidate selection only")
+    parser.add_argument("--split", choices=("test", "development", "reference"), default="test",
+                        help="test: held-out sets (quality evidence); development: candidate selection only; "
+                             "reference: AI-verified reference parts (research evidence R1, QR-15)")
     parser.add_argument("--ner", default="packaged",
                         help="'packaged' (the shipped model), 'none' (rules only) or a candidate spaCy model directory")
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS),
@@ -1132,7 +1190,7 @@ def main() -> int:
     origin = lineage(args.ner, Path(args.ner) if args.ner not in ("packaged", "none") else None)
     exposure = set(origin["exposure"])
     shingles = repository_shingles()
-    learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split == "test"
+    learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split in {"test", "reference"}
                else frozenset())
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
                   if args.split == "test" and args.exclude_seen_by else {})
@@ -1143,9 +1201,10 @@ def main() -> int:
         if args.only and item["id"] not in args.only:
             continue
         # Training and development parts never produce quality evidence; test parts never select.
-        wanted = test_parts(item) if args.split == "test" else [r for r in parts(item) if r == "development"]
+        wanted = (test_parts(item) if args.split == "test" else
+                  [r for r in parts(item) if r == ("reference" if args.split == "reference" else "development")])
         for part in wanted:
-            if args.split == "test" and provenance.exposed(part, item["id"], exposure):
+            if args.split in {"test", "reference"} and provenance.exposed(part, item["id"], exposure):
                 skipped_exposed.append(f"{item['id']}/{part}")  # never an independent result for this lineage
                 continue
             data = fetch(item, cache_dir, storage=storage)

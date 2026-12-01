@@ -1,0 +1,268 @@
+"""AI-assisted annotation workflow and AI-verified corpus admission (QUALITY.md QR-15).
+
+Fixtures are synthetic sentences (E2); they test offsets, voting, adjudication, admission and
+evaluation gates, never recognition quality.
+"""
+
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "evaluation"))
+sys.path.insert(0, str(ROOT / "src"))
+
+import ai_annotation as ai  # noqa: E402
+import annotation  # noqa: E402
+import provenance  # noqa: E402
+import real_data  # noqa: E402
+
+LINE = "Назначить Петрова Олега Ивановича директором ООО «Звезда» (далее - Общество)."
+DOCUMENT = {"segments": [LINE, "Подписал: О.И. Петров", "Петрова О.И. уведомить; ООО «Звезда» уведомить."]}
+
+
+def test_entities_map_to_exact_word_bounded_offsets_and_wrong_lines_are_corrected():
+    counts = Counter()
+    found = ai.map_entities(DOCUMENT, [0, 1, 2], [
+        (0, "Петрова Олега Ивановича", "PERSON"), (0, 'ООО "Звезда"', "ORGANIZATION"),
+        (2, "О.И. Петров", "PERSON"), (0, "Нет такого", "PERSON"), (0, "етров", "PERSON")], counts)
+    surfaces = {(DOCUMENT["segments"][i][s:e], label) for i, s, e, label in found}
+    assert surfaces == {("Петрова Олега Ивановича", "PERSON"), ("ООО «Звезда»", "ORGANIZATION"),
+                        ("О.И. Петров", "PERSON")}
+    assert counts == {"line_corrected": 1, "unmapped": 2}
+
+
+def test_boundaries_are_trimmed_and_quotes_balanced():
+    assert ai.trim("ООО «Звезда» и", 0, 11) == (0, 12)
+    assert ai.trim("Петров О.И., ", 0, 13) == (0, 11)
+    assert ai.trim("«Звезда», ", 1, 8) == (1, 7)
+    assert ai.trim(" , ", 0, 3) == (3, 3) or ai.trim(" , ", 0, 3)[0] == ai.trim(" , ", 0, 3)[1]
+
+
+def test_majority_accepts_two_of_three_and_leaves_flat_clusters_for_adjudication():
+    person, short, org = (0, 10, 33, "PERSON"), (0, 10, 17, "PERSON"), (0, 45, 57, "ORGANIZATION")
+    accepted, clusters = ai.vote({"a": {person, org}, "b": {short, org}, "c": {person}})
+    assert accepted == {person, org} and clusters == []
+    accepted, clusters = ai.vote({"a": {short}, "b": {(0, 10, 33, "ORGANIZATION")}, "c": set()})
+    assert accepted == set() and clusters == [[short, (0, 10, 33, "ORGANIZATION")]]
+    assert ai.cluster_region(clusters[0]) == (0, 10, 33)
+
+
+def test_adjudication_keeps_only_entities_in_the_region_and_away_from_accepted_spans():
+    taken = {(0, 45, 57, "ORGANIZATION")}
+    result = ai.resolve(DOCUMENT, (0, 10, 33), [(None, "Петрова Олега Ивановича", "PERSON"),
+                                               (None, "ООО «Звезда»", "ORGANIZATION"),
+                                               (None, "Общество", "ORGANIZATION")], taken)
+    assert result == {(0, 10, 33, "PERSON")}
+
+
+def test_unlabeled_repetitions_become_candidates():
+    accepted = {(0, 45, 57, "ORGANIZATION")}
+    repeats = ai.unlabeled_repeats(DOCUMENT, accepted)
+    assert [(DOCUMENT["segments"][c[0][0]][c[0][1]:c[0][2]], c[0][3]) for c in repeats] == [
+        ("ООО «Звезда»", "ORGANIZATION")]
+
+
+def test_responses_are_parsed_after_reasoning_and_validated():
+    text = 'analysis {"entities": "no"} assistantfinal{"entities": [{"line": 1, "text": "X", "type": "PERSON"}, ' \
+           '{"line": 2, "text": "Y", "type": "LOCATION"}]}'
+    assert ai.entities(ai.response_json(text, "entities"), True) == [(1, "X", "PERSON")]
+    assert ai.response_json("no json", "entities") is None
+    assert ai.entities({"entities": [{"text": "X", "type": "PERSON"}]}, True) == []
+    assert ai.groups({"groups": [[1, 3], [2]]}, 3) == [[1, 3], [2]]
+    for broken in ({"groups": [[1]]}, {"groups": [[1, 1], [2]]}, {"groups": [[0, 1]]}, {"groups": [[1], [1, 2]]}):
+        assert ai.groups(broken, 2) is None
+
+
+def test_scores_and_agreement_count_exact_and_overlap_matches():
+    gold = {(0, 0, 5, "PERSON"), (0, 10, 20, "ORGANIZATION")}
+    predicted = {(0, 0, 5, "PERSON"), (0, 12, 20, "ORGANIZATION"), (1, 0, 3, "PERSON")}
+    result = ai.score(gold, predicted)
+    assert result["PERSON"]["exact"]["precision"] == 0.5 and result["PERSON"]["exact"]["recall"] == 1.0
+    assert result["ORGANIZATION"]["exact"]["recall"] == 0.0 and result["ORGANIZATION"]["overlap"]["recall"] == 1.0
+    assert ai.agreement(gold, predicted)["ORGANIZATION"] == {
+        "first": 1, "second": 1, "exact_agreement": 0, "exact_f1": 0.0, "overlap_f1": 1.0}
+
+
+def test_gold_samples_become_segment_documents_and_crossing_mentions_are_counted():
+    samples = [("Анна Ли\nООО «А»", [(0, 7, "PER"), (8, 15, "ORG"), (5, 10, "PER")]), ("x", None)]
+    documents, crossing = ai.gold_documents("fixture", samples, {"PER": "PERSON", "ORG": "ORGANIZATION"})
+    assert crossing == 1 and len(documents) == 1
+    assert documents[0]["gold"] == [(0, 0, 7, "PERSON"), (1, 0, 7, "ORGANIZATION")]
+
+
+def test_chunks_cover_every_non_empty_segment_once():
+    document = {"segments": ["a" * 2000, "", "b" * 2000, "c" * 10, "d" * 4000]}
+    parts = list(ai.chunks(document))
+    assert parts == [[0], [2, 3], [4]]
+    assert sorted(i for part in parts for i in part) == [0, 2, 3, 4]
+
+
+def _row():
+    return {"document_id": "fixture-1", "source_group": "series-1", "source_record": "original-1",
+            "source_sha256": annotation.digest(b"fixture"), "domain": "fixture", "language": "ru",
+            "segments": list(DOCUMENT["segments"])}
+
+
+def test_ai_release_requires_person_links_and_validates_offsets():
+    mentions = {(0, 10, 33, "PERSON"), (1, 10, 21, "PERSON"), (0, 45, 57, "ORGANIZATION")}
+    line = ai.release_line(_row(), mentions, {(0, 10, 33): 1, (1, 10, 21): 1}, annotation.AI_FORMAT)
+    [doc] = annotation.release_rows(annotation.encode(line), annotation.AI_FORMAT)
+    assert [m[3:] for m in doc.mentions] == [("PERSON", 1), ("ORGANIZATION", None), ("PERSON", 1)]
+    unlinked = ai.release_line(_row(), mentions, {}, annotation.AI_FORMAT)
+    with pytest.raises(annotation.AnnotationError, match="INVALID_ENTITY_LINK"):
+        list(annotation.release_rows(annotation.encode(unlinked), annotation.AI_FORMAT))
+    shifted = {**line, "mentions": [[0, 9, 33, "PERSON", 1]]}
+    with pytest.raises(annotation.AnnotationError, match="INVALID_BOUNDARY"):
+        list(annotation.release_rows(annotation.encode(shifted), annotation.AI_FORMAT))
+
+
+def _ai_item(**overrides):
+    return {"id": "fixture-ai", "format": annotation.AI_FORMAT,
+            "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+            "role": "reference", "language": "ru", "domain": "fixture", "sha256": "0" * 64, "real": True,
+            "licence": "fixture", "provenance": "fixture", "licence_url": "https://example.org/terms",
+            "content_licence_url": "https://example.org/text", "rights_review_url": "https://example.org/review",
+            "public_redistribution": True, "teacher_models": ["qwen3-32b"],
+            "private_release": {"storage": "datasets/processed/fixture/release.jsonl",
+                                "modal_volume": "privacyguard-runs/job/private/release.jsonl"},
+            "annotation": {"method": "QR-15 workflow", "coverage": "complete", "human_verified": False,
+                           "ai_verified": True, "quality_report": "docs/quality/fixture.json"}, **overrides}
+
+
+def test_ai_verified_releases_are_admitted_only_for_training_and_reference():
+    real_data.check_admission(_ai_item())
+    real_data.check_admission(_ai_item(role="training", deployable_training=False))
+    for role in ("development", "held_out", "reported_before"):
+        with pytest.raises(SystemExit, match="unsuitable"):
+            real_data.check_admission(_ai_item(role=role))
+    labels = _ai_item()["annotation"]
+    for change in ({"teacher_models": []}, {"format": annotation.FORMAT},
+                   {"annotation": {**labels, "quality_report": None}},
+                   {"annotation": {**labels, "coverage": "partial"}},
+                   {"annotation": {**labels, "ai_verified": False}},
+                   {"annotation": {**labels, "ai_verified": "yes"}}):
+        with pytest.raises(SystemExit, match="unsuitable"):
+            real_data.check_admission(_ai_item(**change))
+    for location in ({"storage": "../escape"}, {"storage": "a/b", "modal_volume": "/abs/path"}, None):
+        with pytest.raises(SystemExit, match="incomplete"):
+            real_data.check_admission(_ai_item(private_release=location))
+    with pytest.raises(SystemExit, match="incomplete"):  # a public URL and a private location are exclusive
+        real_data.check_admission(_ai_item(url="https://example.org/release.jsonl"))
+
+
+def test_reference_scoring_is_r1_and_never_qualification(monkeypatch, tmp_path):
+    item = _ai_item()
+    data = annotation.encode(ai.release_line(_row(), {(0, 10, 33, "PERSON")}, {(0, 10, 33): 1}, annotation.AI_FORMAT))
+    monkeypatch.setattr(real_data, "fetch", lambda *args, **kwargs: data)
+    detector = real_data.Detector(ner_model=None)
+    result = real_data.evaluate({**item, "sha256": annotation.digest(data)}, data, detector, set())
+    assert result["evidence"].startswith("R1") and result["part"] == "reference"
+    assert result["unit"] == "document" and result["metrics"]["PERSON"]["gold"] == 1
+    with pytest.raises(SystemExit, match="human-verified"):
+        real_data.evaluate({**item, "role": "held_out"}, data, detector, set())
+    assert real_data.test_parts(item) == [] and "reference" in real_data.PROTECTED_ROLES
+
+
+def test_private_release_is_read_from_the_volume_folder_and_pinned(monkeypatch, tmp_path):
+    data = b'{"x": 1}\n'
+    item = _ai_item(sha256=annotation.digest(data))
+    folder = tmp_path / "job" / "private"
+    folder.mkdir(parents=True)
+    (folder / "release.jsonl").write_bytes(data)
+    monkeypatch.setenv("PRIVACYGUARD_PRIVATE_RELEASES", str(tmp_path))
+    assert real_data.fetch(item, None) == data
+    (folder / "release.jsonl").write_bytes(b"changed\n")
+    with pytest.raises(SystemExit, match="checksum"):
+        real_data.fetch(item, None)
+    monkeypatch.delenv("PRIVACYGUARD_PRIVATE_RELEASES")
+    with pytest.raises(SystemExit, match="private release"):
+        real_data.fetch(item, None)
+
+
+def test_annotation_models_are_registered_pinned_and_gate_deployable_teaching():
+    models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
+    entries = models["annotation_models"]
+    assert {entry["id"] for entry in entries} >= {"gpt-oss-120b", "qwen3-32b", "qwen3-235b-a22b-instruct-2507-fp8"}
+    for entry in entries:
+        assert len(entry["revision"]) == 40 and entry["licence_url"].startswith("https://huggingface.co/")
+        runtime = entry["runtime"]
+        assert type(entry["deployable_teacher"]) is bool and runtime["profiles"]
+        assert set(runtime["profiles"]) <= {"modal", "kaggle"} and all(profile in runtime for profile in runtime["profiles"])
+        if "modal" in runtime:
+            assert all(gpu.split(":")[0] in {"H100", "H200", "B200", "A100-80GB"} for gpu in runtime["modal"]["gpu"])
+    record = {"schema": provenance.SCHEMA, "stage": "train", "corpus": {
+        "purpose": "deployment", "datasets": [{"id": "fixture-ai", "sha256": "0" * 64, "parts": {"training": 1}}]}}
+    datasets = {"fixture-ai": _ai_item(role="training", deployable_training=True, obligations=["attribution:x y"])}
+    assert provenance.assess(record, datasets=datasets, models=models)["deployable"] is True
+    blocked = {**models, "annotation_models": [{**entry, "deployable_teacher": False} for entry in entries]}
+    reasons = provenance.assess(record, datasets=datasets, models=blocked)["reasons"]
+    assert reasons == ["teacher qwen3-32b output may not teach deployable weights"]
+
+
+def test_disagreements_are_described_without_content():
+    line = "Назначить ООО «Звезда» и Петрова О.И."
+    kinds = [ai.disagreement(line, cluster) for cluster in (
+        [(0, 10, 22, "ORGANIZATION"), (0, 14, 22, "ORGANIZATION")],
+        [(0, 25, 32, "PERSON"), (0, 25, 37, "PERSON")],
+        [(0, 25, 32, "PERSON"), (0, 25, 32, "ORGANIZATION")],
+        [(0, 25, 32, "PERSON")])]
+    assert kinds == ["boundary: legal form included or not", "boundary: initials included or not",
+                     "same span, PERSON versus ORGANIZATION", "single proposal: PERSON one-capitalized-word"]
+    assert not any(word in kind for kind in kinds for word in ("Звезда", "Петров"))
+
+
+def _fake_backend(calls):
+    """A deterministic stand-in for an annotation model that knows two names (E2 fixture)."""
+    import re
+
+    known = [("Петров О.И.", "PERSON"), ("ООО «Звезда»", "ORGANIZATION")]
+
+    def call(conversations, max_tokens, temperature, seed):
+        calls.append(len(conversations))
+        texts = []
+        for conversation in conversations:
+            user = conversation[-1]["content"]
+            if "TARGET line:" in user:
+                target = user.split("TARGET line:", 1)[1].split("\n", 1)[0]
+                found = [{"text": t, "type": c} for t, c in known if t in target]
+                texts.append(json.dumps({"entities": found}, ensure_ascii=False))
+            elif conversation[0]["content"].startswith("These PERSON"):
+                count = len(re.findall(r"^\d+\. ", user, re.M))
+                texts.append(json.dumps({"groups": [list(range(1, count + 1))]}))
+            else:
+                lines = re.findall(r"^\[(\d+)\] (.*)$", user.split("Already annotated:")[0], re.M)
+                found = [] if "Already annotated:" in user else [
+                    {"line": int(n), "text": t, "type": c} for n, line in lines for t, c in known if t in line]
+                texts.append("reasoning... " + json.dumps({"entities": found}, ensure_ascii=False))
+        return {"device": "fixture", "texts": texts}
+
+    return lambda model: call
+
+
+def test_workflow_driver_labels_scores_and_reuses_cached_responses(tmp_path, monkeypatch):
+    import annotate_run
+
+    text = "Директор ООО «Звезда» Петров О.И.\nПетров О.И. уехал."
+    samples = [(text, [(9, 21, "Org"), (22, 33, "Person"), (34, 45, "Person")])]
+    monkeypatch.setattr(real_data, "fetch", lambda item, cache: b"")
+    monkeypatch.setattr(real_data, "dataset_samples", lambda item, data, part=None: samples)
+    specs = {m: {"repo": m, "revision": "0" * 40, "licence": "x"} for m in ("a", "b", "c")}
+    roles = {"extractors": ["a", "b", "c"], "adjudicator": "c", "verifier": "a"}
+    calls = []
+    report = annotate_run.execute("pilot", tmp_path / "one", specs, roles, _fake_backend(calls),
+                                  cache=tmp_path / "cache", data_cache=tmp_path / "data")
+    quality = report["quality_against_human"]["factrueval-development"]["workflow"]
+    assert quality["PERSON"]["gold"] == 2 and quality["PERSON"]["exact"]["recall"] == 1.0
+    assert quality["ORGANIZATION"]["exact"]["precision"] == 1.0
+    assert report["counts"]["majority"] == {"ORGANIZATION:3_of_3": 2, "PERSON:3_of_3": 4}
+    assert report["counts"]["linking"] == {"documents": 0, "unresolved": 0}
+    assert (tmp_path / "one" / "private" / "annotations.records").is_file()
+    assert "Петров" not in (tmp_path / "one" / "report.json").read_text(encoding="utf-8")
+    first = sum(calls)
+    annotate_run.execute("pilot", tmp_path / "two", specs, roles, _fake_backend(calls),
+                         cache=tmp_path / "cache", data_cache=tmp_path / "data")
+    assert sum(calls) == first  # every response came from the private cache
