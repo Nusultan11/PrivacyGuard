@@ -1,0 +1,28 @@
+{
+  "provider": "Google Colab",
+  "job": "v6b-s12",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "pip_freeze_sha256": "053ba8c0dd83bc61285212501bc919741cc170c218cccb8b0e9321dde8dffee3",
+  "source": {
+    "commit": "d41e5bd161e7bb908b9dbac0b8c7118ab8c7465f",
+    "src_modified": false,
+    "source_tree_sha256": "447893c8b52cf8927b1605e0eb3ba516f575e92ab58fae0346fd49eda2a9c6a1"
+  },
+  "command": [
+    "sh",
+    "-c",
+    "python3 evaluation/train_cycle.py --data @ROOT/v6b-s0/corpus --out @ROOT/v6b-s0/cycle --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --init-checkpoint /content/parent/e5-small-l6-v4-pytorch-7db8a1ee --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params '{\"learning_rate\": 5e-05, \"batch_size\": 32, \"epochs\": 3, \"warmup\": 0.0465, \"weight_decay\": 0.00114, \"dropout\": 0.0861, \"o_weight\": 1.2438, \"label_smoothing\": 0.0, \"partial_weight\": 0.25}' --seeds 1 2"
+  ],
+  "seconds": 5850.1,
+  "exit_code": 0,
+  "attempts": [
+    {
+      "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+      "seconds": 5850.1,
+      "exit_code": 0
+    }
+  ]
+}

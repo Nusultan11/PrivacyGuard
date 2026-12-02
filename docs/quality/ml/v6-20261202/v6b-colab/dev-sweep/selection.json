@@ -1,0 +1,37 @@
+{
+  "purpose": "development selection (QR-03); never quality evidence",
+  "pipeline": "document",
+  "parity": 0.9956,
+  "failures": {
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.8}": [
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.7769",
+      "wnut17-dev/ORGANIZATION/precision 0.4333"
+    ],
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.9}": [
+      "tab-echr-dev/PERSON/protected 0.9315->0.9142",
+      "uner-en-ewt-dev/PERSON/protected 0.8601->0.8455",
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.7769",
+      "wnut17-dev/ORGANIZATION/precision 0.4333"
+    ],
+    "{\"ORGANIZATION\": 0.95, \"PERSON\": 0.8}": [
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.7802"
+    ],
+    "{\"ORGANIZATION\": 0.95, \"PERSON\": 0.9}": [
+      "fewnerd-dev/PERSON/protected 0.8389->0.8273",
+      "tab-echr-dev/PERSON/protected 0.9315->0.9142",
+      "uner-en-ewt-dev/PERSON/protected 0.8601->0.8455",
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.7802"
+    ],
+    "{\"ORGANIZATION\": 0.98, \"PERSON\": 0.8}": [
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8393"
+    ],
+    "{\"ORGANIZATION\": 0.98, \"PERSON\": 0.9}": [
+      "fewnerd-dev/PERSON/protected 0.8389->0.826",
+      "tab-echr-dev/PERSON/protected 0.9315->0.9142",
+      "uner-en-ewt-dev/PERSON/protected 0.8601->0.8455",
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8393"
+    ]
+  },
+  "selected_thresholds": null,
+  "rule": "docs/quality/ml/v6-20261202/qualification-plan.json development_selection"
+}

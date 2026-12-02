@@ -1,0 +1,40 @@
+{
+  "provider": "Google Colab",
+  "job": "v6b-dev-sweep",
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "",
+  "pip_freeze_sha256": "7f9dbc1edb68dc1022586d7f5543a73eddedbefdf1845ce5bab5a12aa8b7cd52",
+  "source": {
+    "commit": "d41e5bd161e7bb908b9dbac0b8c7118ab8c7465f",
+    "src_modified": false,
+    "source_tree_sha256": "447893c8b52cf8927b1605e0eb3ba516f575e92ab58fae0346fd49eda2a9c6a1"
+  },
+  "command": [
+    "/usr/bin/python3",
+    "evaluation/dev_sweep.py",
+    "--candidate",
+    "/content/candidate/int8-embeddings-per-row-latin-cyrillic",
+    "--output",
+    "@OUT",
+    "--grid",
+    "PERSON=0.8,0.9/ORGANIZATION=0.9,0.95,0.98",
+    "--pipeline",
+    "document",
+    "--",
+    "--cache",
+    "@CACHE",
+    "--language-mode",
+    "mixed"
+  ],
+  "seconds": 4626.9,
+  "exit_code": 0,
+  "attempts": [
+    {
+      "gpu": "",
+      "seconds": 4626.9,
+      "exit_code": 0
+    }
+  ]
+}

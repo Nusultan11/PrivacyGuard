@@ -1,0 +1,19 @@
+
+=== attempt 2026-12-02T17:01:06Z: ['sh', '-c', 'python3 evaluation/train_cycle.py --data @ROOT/v6b-s0/corpus --out @ROOT/v6b-s0/cycle --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --init-checkpoint /content/parent/e5-small-l6-v4-pytorch-7db8a1ee --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params \'{"learning_rate": 5e-05, "batch_size": 32, "epochs": 3, "warmup": 0.0465, "weight_decay": 0.00114, "dropout": 0.0861, "o_weight": 1.2438, "label_smoothing": 0.0, "partial_weight": 0.25}\' --seeds 1 2']
+$ train --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --data /content/privacyguard-jobs/v6b-s0/corpus --out /content/privacyguard-jobs/v6b-s0/cycle/train/seed1 --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params {"learning_rate": 5e-05, "batch_size": 32, "epochs": 3, "warmup": 0.0465, "weight_decay": 0.00114, "dropout": 0.0861, "o_weight": 1.2438, "label_smoothing": 0.0, "partial_weight": 0.25} --seeds 1 --init-checkpoint /content/parent/e5-small-l6-v4-pytorch-7db8a1ee
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 3771.20it/s]
+{"epoch": 1, "train_loss": 0.0756, "objective": 0.7383, "seconds": 900}
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.84s/it]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.84s/it]
+{"epoch": 2, "train_loss": 0.0578, "objective": 0.7453, "seconds": 1827}
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.15s/it]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.15s/it]
+{"epoch": 3, "train_loss": 0.0453, "objective": 0.7524, "seconds": 2751}
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:16<00:00, 16.59s/it]Writing model shards: 100%|██████████| 1/1 [00:16<00:00, 16.59s/it]
+$ train --model intfloat/multilingual-e5-small@6 --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --data /content/privacyguard-jobs/v6b-s0/corpus --out /content/privacyguard-jobs/v6b-s0/cycle/train/seed2 --include-partial --partial-weight 0.25 --complete-ru-repeat 25 --max-partial-per-dataset 25000 --params {"learning_rate": 5e-05, "batch_size": 32, "epochs": 3, "warmup": 0.0465, "weight_decay": 0.00114, "dropout": 0.0861, "o_weight": 1.2438, "label_smoothing": 0.0, "partial_weight": 0.25} --seeds 2 --init-checkpoint /content/parent/e5-small-l6-v4-pytorch-7db8a1ee
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 3635.83it/s]
+{"epoch": 1, "train_loss": 0.0757, "objective": 0.7363, "seconds": 897}
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.30s/it]Writing model shards: 100%|██████████| 1/1 [00:11<00:00, 11.30s/it]
+{"epoch": 2, "train_loss": 0.0576, "objective": 0.7525, "seconds": 1820}
+Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:15<00:00, 15.70s/it]Writing model shards: 100%|██████████| 1/1 [00:15<00:00, 15.70s/it]
+{"epoch": 3, "train_loss": 0.0453, "objective": 0.747, "seconds": 2747}
+skip: /content/privacyguard-jobs/v6b-s0/cycle/export/export.json exists
+skip: /content/privacyguard-jobs/v6b-s0/cycle/parity/parity.json exists

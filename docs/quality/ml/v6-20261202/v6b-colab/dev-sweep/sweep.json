@@ -1,0 +1,23 @@
+{
+  "pipeline": "document",
+  "grid": {
+    "PERSON": [
+      0.8,
+      0.9
+    ],
+    "ORGANIZATION": [
+      0.9,
+      0.95,
+      0.98
+    ]
+  },
+  "reports": {
+    "shipped": "shipped.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.8}": "candidate-org0.9-per0.8.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.9}": "candidate-org0.9-per0.9.json",
+    "{\"ORGANIZATION\": 0.95, \"PERSON\": 0.8}": "candidate-org0.95-per0.8.json",
+    "{\"ORGANIZATION\": 0.95, \"PERSON\": 0.9}": "candidate-org0.95-per0.9.json",
+    "{\"ORGANIZATION\": 0.98, \"PERSON\": 0.8}": "candidate-org0.98-per0.8.json",
+    "{\"ORGANIZATION\": 0.98, \"PERSON\": 0.9}": "candidate-org0.98-per0.9.json"
+  }
+}

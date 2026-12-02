@@ -674,5 +674,94 @@ Both jobs were then killed for exceeding Kaggle CPU memory (`exit_code: 137`, 1,
 
 ### Open
 
-- The evaluation leakage index (`NearDuplicateIndex`, one Python set per 8-word shingle across every learning text) does not fit Kaggle CPU memory at the current registry scale. A compact index is needed before any test or development measurement can run, including measurements of D-25 and of the v6 corpus.
+- Resolved in [§24](#24-streamed-leakage-scan-and-v6-measurements-2026-12-02): the evaluation leakage index (`NearDuplicateIndex`, one Python set per 8-word shingle across every learning text) did not fit Kaggle CPU memory at the current registry scale.
 - The reselected cohort needs `QR-15` annotation (R1) or two-reviewer human annotation (E1).
+
+## 24. Streamed leakage scan and v6 measurements (2026-12-02)
+
+### Leakage scan at registry scale (D-26)
+
+`real_data.ContaminationScan` replaces the per-learning-text index. It indexes only the evaluated cohorts and streams every training, development and model-exposed part through the same checks once: exact, normalized, line-normalized, substantive and boilerplate 8-word shingles, lexical and short near duplicates, with unchanged thresholds. Each source records its SHA-256, text count, parse counts and time. An interrupted or failed source leaves the scan incomplete, and an incomplete scan stops the evaluation without a result. Decisions are written atomically to `contamination-<fingerprint>.json`. The fingerprint binds the scan version, thresholds, the code of `real_data.py` and `annotation.py`, every source digest and every evaluated sample key, so a stale receipt is never reused. Tests in `tests/test_provenance.py` check that the scan finds the same matches as the previous index on controlled cases, finds a near duplicate behind boilerplate, fails closed and refuses a stale receipt.
+
+On private Kaggle CPU (`privacyguard-v6-ba-test-20261202/2`, [receipt](ml/v6-20261202/v11-before-after/kaggle-receipt.json)) the full test scan checked 69,643 evaluated samples against 767,980 learning texts from 21 sources, including both kz-legal parts, in **950.9 s with 4,177.8 MiB peak RSS**. The same receipt was reused by the three later runs of that job. The previous index was killed at the Kaggle memory limit (`exit_code: 137`, [§23](#23-detectionv11-and-cohort-reselection-2026-12-02)). Matches: 5,849 exact, 149 normalized, 148 line-normalized, 1,210 substantive shingle, 1 boilerplate shingle, 60 Jaccard, 148 containment and 27 short near duplicates. Most come from Few-NERD (train and development share sentences with its test part) and BTC.
+
+All 127 TAB ECHR test documents were excluded (125 as duplicates, 123 of them by line-normalized matches with TAB training and development documents, and 2 as near duplicates): the documents repeat formulaic court lines of at least four words. Long legal documents therefore cannot be scored at document level under the current rule. The rule was not relaxed: a boilerplate exception for whole lines would need its own pre-registered decision.
+
+### Research runner fixes
+
+- Every Kaggle job archive is published as its own immutable private dataset `pg-src-<20 hex of the archive SHA-256>` and is never versioned, so jobs cannot mount each other's source ([§23](#23-detectionv11-and-cohort-reselection-2026-12-02)). Kernels install the product's pinned `onnxruntime` and `tokenizers`; without them the packaged models failed with `NER_MODEL_UNAVAILABLE`.
+- `kaggle_run.py --baseline REF` ships the `src/` tree of an earlier commit (without models, with its tree digest). `evaluation/before_after.py` scores both trees with the current harness, the same leakage receipt and paired bootstrap, and refuses runs whose leakage fingerprints differ. This separates recognition changes from parsing and filtering changes.
+- Modal `execute_gpu` (L4) runs GPU research when the weekly Kaggle GPU quota is spent; `evaluation/train_cycle.py` runs tune, train, export and parity and skips finished stages on resume.
+
+### Document pipeline and privacy metrics
+
+`real_data.py --pipeline document` scores the application path: the production text extractor, `analyze_document` with D-25 repeat propagation and the financial-analysis policy. Each part reports document leakage and zero-leakage rates, fully protected documents, residual mentions, false-negative rates, exact and overlap precision, recall and F1, false modifications of clean documents, false-positive density, over-protected characters, repeated-entity consistency and a failure taxonomy (missed or partial recognition, another category, policy, blocked elements or documents), with Wilson or bootstrap 95 % intervals. Text extraction and protection verification are not measured by this path; they are covered by `tests/test_product.py` and installed runs. QR-07 criterion 5 now requires the document metrics of a candidate ([QUALITY](../QUALITY.md#qr-07-statistical-model-qualification)).
+
+### detection.v10 → v11 under one harness
+
+[Summary](ml/v6-20261202/v11-before-after/before-after.json) · paired test results ([detector](ml/v6-20261202/v11-before-after/test-detector-paired.json), [document](ml/v6-20261202/v11-before-after/test-document-paired.json)) · development ([detector](ml/v6-20261202/v11-before-after/development-detector-paired.json), [document](ml/v6-20261202/v11-before-after/development-document-paired.json)). Baseline `b573ddf` (v10) and v11 at `0f2ad39`, same harness, same leakage receipt. Changes whose paired 95 % interval excludes zero or which moved a point estimate:
+
+| Part | Category | Metric | v10 | v11 | Paired 95 % CI of difference |
+| --- | --- | --- | ---: | ---: | --- |
+| `ener-sec-filings-test` (`held_out`) | ORGANIZATION | overlap recall | 12.04 % | 12.99 % | [+0.65, +1.29] pts |
+| `ener-sec-filings-test` | ORGANIZATION | overlap precision | 82.14 % | 83.26 % | [+0.72, +1.59] pts |
+| `ener-sec-filings-test` | PERSON | overlap precision | 80.28 % | 81.16 % | [+0.27, +1.59] pts |
+| `fewnerd-test` | ORGANIZATION | overlap precision | 85.71 % | 85.08 % | [−1.25, −0.13] pts |
+| `kaznerd-test` | PERSON | overlap precision | 95.40 % | 95.21 % | [−0.49, 0] pts |
+| `uner-ru-pud-test` | ORGANIZATION | overlap recall | 0.36 % | 1.09 % | [0, +1.88] pts |
+| `tab-echr-dev` (document pipeline) | PERSON | zero-leakage documents | 73.23 % | 75.59 % | [0, +5.51] pts |
+
+The test parts are sentences, so detector and document pipelines gave identical test results. On TAB development documents (127 documents, 3,182 mentions) D-25 added 4 propagated spans; inconsistently protected repeated entities fell from 8 to 5 of 436 groups and fully protected groups rose from 100 to 103 (23.62 %, 95 % CI 19.88–27.83 %). No TAB document was fully protected by either version: rules and the packaged models leave organization and other non-person mentions open. Russian and English organization recognition stays the main residual risk.
+
+Scoring the shipped detectors on `crossner-music-test` and `ener-sec-filings-test` informed no change: they stay `held_out` for the pre-registered v6 decision ([plan](ml/v6-20261202/qualification-plan.json)), which compares a candidate with the shipped detector on them once.
+
+### detection.v11 → v12
+
+[Summary](ml/v6-20261202/v12-before-after/before-after.json) · [test](ml/v6-20261202/v12-before-after/test-document-paired.json) · [development](ml/v6-20261202/v12-before-after/development-document-paired.json). The quoted-name propagation of v12 changed no result on any test or development part: the public cohorts contain no organization repeated without its quoted legal form within one document. The change is justified by privacy consistency (D-25) and verified by `test_quoted_organization_name_is_propagated_without_its_legal_form` and in the installed 1.8.0 window; its recognition effect is `NOT_EVALUATED`.
+
+### v6b corpus on Modal
+
+`train_ner.py prepare --positive-auxiliary-only` on Modal CPU (`v6b-prepare-20261202`, 1,202.3 s, [receipt](ml/v6-20261202/v6b-prepare/prepare-receipt.json), [provenance](ml/v6-20261202/v6b-prepare/provenance.json), [Modal receipt](ml/v6-20261202/v6b-prepare/modal-receipt.json)): 218,198 training samples (English 145,639, Kazakh 72,077, Russian complete 482), 34,118 development samples, about 343,000 positive-only auxiliary samples; 6.5 million auxiliary rows without a target mention were not used. kz-legal gave 38,073 Kazakh rows (42,414 organization mentions, 9,525 repeated copies dropped) and 101,325 Russian rows (113,297 mentions, 49,155 copies dropped). RusLawOD contributes almost only organizations. 11,123 TAB training lines were excluded for overlap with test or boilerplate.
+
+Imbalance: complete Russian labels remain 482 rows (0.22 % of training), there is no complete Russian or Kazakh business document corpus, and Russian organizations come only from distant labels. The training cycle up-weights complete Russian rows (`--complete-ru-repeat 25`) and down-weights partial rows (`--partial-weight 0.25`); unlabelled tokens of partial rows are ignored (label −100), never taught as non-entities.
+
+### Marginal value of distant labels
+
+`evaluation/distant_label_audit.py` (private Kaggle CPU, `18eeff9`, 14,732 s, [receipt](ml/v6-20261202/distant-label-audit/distant-label-audit.json), [Kaggle receipt](ml/v6-20261202/distant-label-audit/kaggle-receipt.json)) sampled up to 5,000 labelled rows of every partial training entry by text hash and counted which distant mentions the rules alone and the shipped detector hide. Partial labels are not complete, so unlabelled findings are not errors and these are not quality measurements.
+
+| Entry | Category | Distant mentions | Rules cover | Shipped detector covers |
+| --- | --- | ---: | ---: | ---: |
+| `wikiner-ru-wp3` | PERSON / ORGANIZATION | 2,295 / 1,130 | 16.2 % / 0.3 % | 84.7 % / 0.8 % |
+| `wikiann-ru-train` | PERSON / ORGANIZATION | 1,758 / 2,042 | 3.2 % / 0.2 % | 96.5 % / 2.1 % |
+| `openlit-pushkin-a001` | PERSON | 7,851 | 18.6 % | 88.7 % |
+| `ruslawod-09-business`, `-10`, `-11` | PERSON | 2,686–2,736 | 0.0 % | 100.0 % |
+| `ruslawod-09-business`, `-10`, `-11` | ORGANIZATION | 13,174–14,021 | 0.3–3.3 % | 0.3–3.4 % |
+| `kz-legal-corpus-ru` | ORGANIZATION | 5,517 | 17.6 % | 17.9 % |
+| `kz-legal-corpus-kk` | ORGANIZATION | 5,472 | 60.8 % | 62.3 % |
+| `wikiann-kk-train` | PERSON / ORGANIZATION | 340 / 362 | 29.1 % / 2.5 % | 71.8 % / 13.3 % |
+
+The shipped detector already hides almost every distant Russian PERSON mention, so Russian person labels mostly teach a model to imitate it. Russian organization labels (RusLawOD, kz-legal, WikiNER) are almost entirely missed and carry the new signal; Kazakh legal organizations are 62 % covered by rules. The shipped detector blocked 35–47 of 5,000 long RusLawOD rows with `DETECTION_TIMEOUT` (fail closed: the application refuses such a segment); rules alone blocked 4–7.
+
+### v6b candidate: training on Colab and development decision
+
+The Modal tuning run was stopped by the maintainer before its first complete study, and Modal is no longer used. Training moved to Google Colab through the Colab CLI (`colab_run.py job`, free T4 runtimes, 2 CPUs, 13 GB RAM). Preparation of the v6b corpus was killed twice by the out-of-memory killer while serializing the 343,000-row auxiliary spaCy DocBin. `train_ner.py prepare --jsonl-only` writes only the JSONL files a transformer reads. The three files were byte-identical to the Modal preparation (training `d3a471be…`, development `aeaf8918…`, auxiliary `4261e289…`), so the corpus is reproducible across providers. Receipts: [Colab environments](ml/v6-20261202/v6b-colab/environment-seed0.json) ([seeds 1–2](ml/v6-20261202/v6b-colab/environment-seeds12.json)) · [corpus](ml/v6-20261202/v6b-colab/prepare-receipt.json) · [export](ml/v6-20261202/v6b-colab/export.json) · [route parity](ml/v6-20261202/v6b-colab/parity.json).
+
+The configuration was fixed in the [plan](ml/v6-20261202/qualification-plan.json) before training: no Optuna, the tuned parameters of `e5-small-l6-v4-20261128` with partial weight 0.25 and no label smoothing, continued from its checkpoint, three seeds. Development objectives were 0.7516, 0.7524 and 0.7525 (spread 0.0009; [seed 0](ml/v6-20261202/v6b-colab/seed0/train.json), [1](ml/v6-20261202/v6b-colab/seed1/train.json), [2](ml/v6-20261202/v6b-colab/seed2/train.json)). The seed-0 ONNX export (101.4 MB) matched PyTorch on 99.56 % of development lines (33,969/34,118), and every inference route on 100 %.
+
+The pre-registered threshold grid ran on the application path beside the packaged models (`dev_sweep.py`, [selection](ml/v6-20261202/v6b-colab/dev-sweep/selection.json)). **No combination passed**, so the candidate is rejected and no test part was scored. The closest, ORGANIZATION 0.98 and PERSON 0.80, failed only one rule:
+
+| Development part | Category | Shipped P / R / fully protected | Candidate P / R / fully protected | Document leakage rate |
+| --- | --- | --- | --- | --- |
+| `uner-en-ewt-dev` | ORGANIZATION | 83.33 / 4.46 / 4.02 % | **83.93** / 20.98 / 20.98 % (56 predictions; rule ≥ 85 %) | 49.52 → 41.83 % |
+| `fewnerd-dev` | ORGANIZATION | 85.58 / 5.61 / 5.78 % | 91.90 / 22.89 / 22.76 % | 65.33 → 57.19 % |
+| `tab-echr-dev` | ORGANIZATION | 87.50 / 0.36 / 0.71 % | 97.80 / 51.93 / 48.58 % | 100 → 100 % |
+| `wnut17-dev` | PERSON | 94.94 / 48.09 / 45.32 % | 92.66 / 56.81 / 54.47 % | 65.35 → 56.28 % |
+| `kaznerd-valid` | ORGANIZATION | 83.26 / 71.15 / 69.57 % | 83.01 / 73.12 / 71.67 % | 16.81 → 16.15 % |
+
+PERSON at 0.90 lost more than one point of fully protected mentions on TAB and UNER EWT development. The grid was not widened after seeing these results (`QR-03`). `crossner-music-test` and `ener-sec-filings-test` stay unexposed to this lineage. The ONNX artifact and the seed-0 PyTorch checkpoint are in persistent storage (`models/checkpoints/e5-small-l6-v6b-onnx-ffa59ec2`, `e5-small-l6-v6b-pytorch-9b8c2cea`) and registered as rejected in [models.json](../../evaluation/models.json). A later cycle must pre-register its own rule before reusing them, for example an organization precision rule for web text or a replacement of `ner-multi`.
+
+### Open
+
+- Russian and Kazakh organization recognition has no admitted, unexposed human-annotated test part; it stays `NOT_EVALUATED`. The reselected Russian administrative cohort needs `QR-15` (R1) or two-reviewer human annotation (E1), and an Independent Blind Test remains an external dependency (`QR-04`).
+- Document-level scoring of long legal documents needs a pre-registered rule for formulaic court lines (TAB ECHR test is fully excluded).
+- A next organization candidate starts from `e5-small-l6-v6b-pytorch-9b8c2cea` only under a newly pre-registered rule; RusLawOD and kz-legal organization labels carry the new signal, Russian person labels mostly duplicate the shipped detector.

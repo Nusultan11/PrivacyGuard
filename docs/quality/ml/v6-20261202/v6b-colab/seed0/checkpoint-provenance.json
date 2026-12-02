@@ -1,0 +1,497 @@
+{
+  "artifact": {
+    "sha256": "9b8c2cea3a607fe1c892052dab802ad2233f564015c5ef20f7761bdd99c7d323"
+  },
+  "base_model": "intfloat/multilingual-e5-small",
+  "corpus": {
+    "datasets": [
+      {
+        "deployable_training": true,
+        "id": "btc-twitter",
+        "parts": {
+          "auxiliary": 0,
+          "development": 1370,
+          "training": 0
+        },
+        "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+      },
+      {
+        "deployable_training": true,
+        "id": "factrueval-2016",
+        "parts": {
+          "auxiliary": 0,
+          "development": 105,
+          "training": 482
+        },
+        "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+      },
+      {
+        "deployable_training": null,
+        "id": "fewnerd-dev",
+        "parts": {
+          "auxiliary": 0,
+          "development": 17812,
+          "training": 0
+        },
+        "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+      },
+      {
+        "deployable_training": true,
+        "id": "fewnerd-train",
+        "parts": {
+          "auxiliary": 0,
+          "development": 0,
+          "training": 116607
+        },
+        "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+      },
+      {
+        "deployable_training": true,
+        "id": "kaznerd-train",
+        "parts": {
+          "auxiliary": 0,
+          "development": 0,
+          "training": 72077
+        },
+        "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+      },
+      {
+        "deployable_training": null,
+        "id": "kaznerd-valid",
+        "parts": {
+          "auxiliary": 0,
+          "development": 10980,
+          "training": 0
+        },
+        "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+      },
+      {
+        "deployable_training": true,
+        "id": "kz-legal-corpus-kk",
+        "parts": {
+          "auxiliary": 38073,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727"
+      },
+      {
+        "deployable_training": true,
+        "id": "kz-legal-corpus-ru",
+        "parts": {
+          "auxiliary": 101325,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727"
+      },
+      {
+        "deployable_training": true,
+        "id": "openlit-pushkin-a001",
+        "parts": {
+          "auxiliary": 1080,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+      },
+      {
+        "deployable_training": true,
+        "id": "ruslawod-09-business",
+        "parts": {
+          "auxiliary": 46508,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+      },
+      {
+        "deployable_training": true,
+        "id": "ruslawod-10",
+        "parts": {
+          "auxiliary": 45725,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+      },
+      {
+        "deployable_training": true,
+        "id": "ruslawod-11",
+        "parts": {
+          "auxiliary": 17084,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+      },
+      {
+        "deployable_training": null,
+        "id": "tab-echr-dev",
+        "parts": {
+          "auxiliary": 0,
+          "development": 1009,
+          "training": 0
+        },
+        "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+      },
+      {
+        "deployable_training": true,
+        "id": "tab-echr-train",
+        "parts": {
+          "auxiliary": 0,
+          "development": 0,
+          "training": 14352
+        },
+        "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+      },
+      {
+        "deployable_training": null,
+        "id": "uner-en-ewt-dev",
+        "parts": {
+          "auxiliary": 0,
+          "development": 1840,
+          "training": 0
+        },
+        "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+      },
+      {
+        "deployable_training": true,
+        "id": "uner-en-ewt-train",
+        "parts": {
+          "auxiliary": 0,
+          "development": 0,
+          "training": 11418
+        },
+        "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+      },
+      {
+        "deployable_training": true,
+        "id": "wikiann-kk-train",
+        "parts": {
+          "auxiliary": 600,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+      },
+      {
+        "deployable_training": true,
+        "id": "wikiann-ru-train",
+        "parts": {
+          "auxiliary": 13007,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+      },
+      {
+        "deployable_training": true,
+        "id": "wikiner-ru-wp3",
+        "parts": {
+          "auxiliary": 79836,
+          "development": 0,
+          "training": 0
+        },
+        "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+      },
+      {
+        "deployable_training": null,
+        "id": "wnut17-dev",
+        "parts": {
+          "auxiliary": 0,
+          "development": 1002,
+          "training": 0
+        },
+        "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+      },
+      {
+        "deployable_training": true,
+        "id": "wnut17-train",
+        "parts": {
+          "auxiliary": 0,
+          "development": 0,
+          "training": 3262
+        },
+        "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+      }
+    ],
+    "files": {
+      "auxiliary.jsonl": "4261e289f265ca289bd7b927b3df0711a6151d99ba4320ae9029f5748dc4580c",
+      "development.jsonl": "aeaf8918c050b8e986d3ab8a0d1b1f68ff928f273e17de1b74b40f288024b662",
+      "training.jsonl": "d3a471beeb359fca42f4d4a62b67ea931e9770b906c34cc8c7bae5d60afa9882"
+    },
+    "leakage_audit": {
+      "checks": [
+        "exact",
+        "normalized",
+        "line_normalized",
+        "shingle_8",
+        "near_duplicate_jaccard",
+        "near_duplicate_containment",
+        "near_duplicate_short",
+        "repository_shingles",
+        "dev_vs_train_near_duplicate"
+      ],
+      "datasets_register_sha256": "1bb4e9fb0c8280bfcec2b17cf5cd7359073fa551e843c7a9f022cf2d050323bb",
+      "protected_datasets": [
+        "btc-twitter",
+        "crossner-ai-test",
+        "crossner-literature-test",
+        "crossner-music-test",
+        "crossner-politics-test",
+        "crossner-science-test",
+        "ener-sec-filings-test",
+        "factrueval-2016",
+        "fewnerd-test",
+        "kaznerd-test",
+        "kaznerd-train",
+        "tab-echr-test",
+        "uner-en-ewt-test",
+        "uner-en-pud-test",
+        "uner-ru-pud-test",
+        "wikigold-en-test",
+        "wnut17-test"
+      ],
+      "protected_fingerprint": "5c03d4363a5f458219bcf05fcd22a9558b77ffb4d9f6c0f61e6849928fead573"
+    },
+    "purpose": "deployment",
+    "schema": "privacyguard.provenance.v1",
+    "stage": "corpus"
+  },
+  "include_partial": true,
+  "schema": "privacyguard.provenance.v1",
+  "settings": {
+    "complete_ru_repeat": 25,
+    "max_partial_per_dataset": 25000,
+    "model": "intfloat/multilingual-e5-small@6",
+    "params": {
+      "batch_size": 32,
+      "dropout": 0.0861,
+      "epochs": 3,
+      "label_smoothing": 0.0,
+      "learning_rate": 5e-05,
+      "o_weight": 1.2438,
+      "partial_weight": 0.25,
+      "warmup": 0.0465,
+      "weight_decay": 0.00114
+    },
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "seed": 0
+  },
+  "source": {
+    "artifact": {
+      "sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
+    },
+    "base_model": "intfloat/multilingual-e5-small",
+    "corpus": {
+      "datasets": [
+        {
+          "deployable_training": true,
+          "id": "btc-twitter",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1373,
+            "training": 0
+          },
+          "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+        },
+        {
+          "deployable_training": true,
+          "id": "factrueval-2016",
+          "parts": {
+            "auxiliary": 0,
+            "development": 105,
+            "training": 482
+          },
+          "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+        },
+        {
+          "deployable_training": null,
+          "id": "fewnerd-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 17833,
+            "training": 0
+          },
+          "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+        },
+        {
+          "deployable_training": true,
+          "id": "fewnerd-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 20338
+          },
+          "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+        },
+        {
+          "deployable_training": true,
+          "id": "kaznerd-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 25000
+          },
+          "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+        },
+        {
+          "deployable_training": null,
+          "id": "kaznerd-valid",
+          "parts": {
+            "auxiliary": 0,
+            "development": 11026,
+            "training": 0
+          },
+          "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+        },
+        {
+          "deployable_training": true,
+          "id": "ruslawod-10",
+          "parts": {
+            "auxiliary": 1406902,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+        },
+        {
+          "deployable_training": true,
+          "id": "ruslawod-11",
+          "parts": {
+            "auxiliary": 505981,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+        },
+        {
+          "deployable_training": null,
+          "id": "tab-echr-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1077,
+            "training": 0
+          },
+          "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+        },
+        {
+          "deployable_training": true,
+          "id": "tab-echr-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 14957
+          },
+          "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+        },
+        {
+          "deployable_training": null,
+          "id": "uner-en-ewt-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1842,
+            "training": 0
+          },
+          "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+        },
+        {
+          "deployable_training": true,
+          "id": "uner-en-ewt-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 11437
+          },
+          "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiann-kk-train",
+          "parts": {
+            "auxiliary": 891,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiann-ru-train",
+          "parts": {
+            "auxiliary": 18288,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiner-ru-wp3",
+          "parts": {
+            "auxiliary": 199300,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+        },
+        {
+          "deployable_training": null,
+          "id": "wnut17-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1002,
+            "training": 0
+          },
+          "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+        },
+        {
+          "deployable_training": true,
+          "id": "wnut17-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 3268
+          },
+          "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+        }
+      ],
+      "files": {
+        "auxiliary.jsonl": "893506722197f7175466ebe287943a93fd7e0c33656666f2dc5e2e88573bab1d",
+        "auxiliary.spacy": "01a072db28fdfef820a273e5e667c8e68cf9b8c1dc4f7583dbaff33758628fb7",
+        "development.jsonl": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8",
+        "development.spacy": "cea443073f7193d37f054fac52c0c23de6bc8d28912bcf4bb9bccdf043d363c7",
+        "training.jsonl": "bfdba6f58e277bceced242148397718df1c862dc273b2f58566b45853936e83a",
+        "training.spacy": "2a5911062ec1f9e99c95d67789a67b93baeb4141ed46b6eeba923ff57f019f99"
+      },
+      "purpose": "deployment",
+      "schema": "privacyguard.provenance.v1",
+      "stage": "corpus"
+    },
+    "include_partial": true,
+    "schema": "privacyguard.provenance.v1",
+    "settings": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.0861,
+        "epochs": 3,
+        "label_smoothing": 0.0523,
+        "learning_rate": 5e-05,
+        "lr": 0.00010647,
+        "o_weight": 1.2438,
+        "partial_weight": 0.35,
+        "warmup": 0.0465,
+        "weight_decay": 0.00114
+      },
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "seed": 0
+    },
+    "source": null,
+    "stage": "train",
+    "unverified": []
+  },
+  "stage": "continue",
+  "unverified": []
+}

@@ -2437,6 +2437,65 @@
       "result": "Broad replacement failed development checks for PERSON and ORGANIZATION. Latin ORGANIZATION at 0.90 passed development and measured resource limits. Frozen QR-07 quality FAIL: CrossNER AI overlap precision 84.13% (106/126) vs 85.00% required. Literature passed. Russian business ORGANIZATION remains NOT_EVALUATED.",
       "reuse": "Research checkpoint and export preserved. The CrossNER AI and Literature results closed this configuration. Future claims need fresh eligible cohorts.",
       "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "e5-small-l6-v6b-20261202",
+      "family": "intfloat/multilingual-e5-small@6, continued from e5-small-l6-v4-20261128, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": "e5-small-l6-v4-20261128",
+      "status": "rejected",
+      "scope": "PERSON and ORGANIZATION, scope non_kazakh, beside the packaged models (--ner-beside-packaged)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "kaznerd-train/training",
+          "kz-legal-corpus-kk/training",
+          "kz-legal-corpus-ru/training",
+          "openlit-pushkin-a001/training",
+          "ruslawod-09-business/training",
+          "ruslawod-10",
+          "ruslawod-11",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiann-ru-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v6b-onnx-ffa59ec2",
+          "sha256": "ffa59ec29f3decdd622165958d5e49bdb17a8fa582fbf95d21bf730af20305e4"
+        },
+        {
+          "kind": "checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v6b-pytorch-9b8c2cea",
+          "sha256": "9b8c2cea3a607fe1c892052dab802ad2233f564015c5ef20f7761bdd99c7d323"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v6-20261202/qualification-plan.json",
+        "docs/quality/ml/v6-20261202/v6b-colab/dev-sweep/selection.json",
+        "docs/quality/ml/v6-20261202/v6b-colab/export.json",
+        "docs/quality/ml/v6-20261202/v6b-colab/parity.json"
+      ],
+      "result": "Rejected at development (pre-registered rule, docs/quality/ml/v6-20261202/qualification-plan.json): no threshold of the fixed grid passed. Closest, ORGANIZATION 0.98 / PERSON 0.80, failed only uner-en-ewt-dev ORGANIZATION overlap precision 83.93% (56 predictions) against 85%; it raised fewnerd-dev ORGANIZATION fully protected 5.78% -> 22.76% (precision 91.90%) and tab-echr-dev 0.71% -> 48.58% (precision 97.80%). Seeds 0-2 development objective 0.7516/0.7524/0.7525 (spread 0.0009); ONNX parity 99.56% (33,969/34,118), route parity 100%. No test part was scored; crossner-music-test and ener-sec-filings-test stay unexposed to this lineage. Trained on Google Colab T4 (QR-13).",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "reuse": "Starting checkpoint for a later cycle that pre-registers an organization precision rule for UNER EWT-like web text, or a replacement of ner-multi; the PyTorch checkpoint of seed 0 is kept in persistent storage."
     }
   ],
   "base_models": [
