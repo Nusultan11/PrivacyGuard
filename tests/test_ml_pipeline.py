@@ -248,7 +248,7 @@ def test_kaggle_corpus_bundle_omits_packaged_model_files():
 
 
 def test_kaggle_archive_can_ship_a_baseline_detector_without_models():
-    data, source = kaggle_run.build_archive(data_only=True, baseline="HEAD~1")
+    data, source = kaggle_run.build_archive(data_only=True, baseline="HEAD")  # a shallow CI checkout has no parent commit
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         names = archive.getnames()
         recorded = json.loads(archive.extractfile("baseline/BASELINE.json").read())
