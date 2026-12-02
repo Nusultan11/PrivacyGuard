@@ -4,6 +4,7 @@ Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
 
 import copy
+import hashlib
 import json
 import shutil
 import sys
@@ -586,19 +587,22 @@ def test_evaluate_multiline_duplicate_and_near_duplicate_exclusion():
         "sha256": "0" * 64, "labels": {"PER": "PERSON"},
         "annotation": {"method": "test", "coverage": "complete", "human_verified": True},
     }
-    learned = frozenset({real_data.normalized("Судья Иван Петров рассмотрел заявление компании Альфа в Алматы.")})
-    idx = real_data.NearDuplicateIndex()
-    idx.add("train", "Совсем другое короткое предложение для Ивана Сидорова тут.")
-    idx.finalize()
+    scan = real_data.ContaminationScan()
     samples = [
         (0, (doc_text, [(24, 35, "PER")])),
         (1, ("Совсем другое короткое предложение для Ивана Сидоров тут.", [(39, 52, "PER")])),
         (2, ("Независимый текст где упомянут Дмитрий Соколов без повторений.", [(31, 46, "PER")])),
     ]
-    # Monkeypatch dataset_samples via prepared_development? No, test evaluate with a tiny parser override:
+    for _, (text, _) in samples:
+        scan.add(text)
+    scan.scan("train", "Судья Иван Петров рассмотрел заявление компании Альфа в Алматы.")
+    scan.scan("train", "Совсем другое короткое предложение для Ивана Сидорова тут.")
+    with pytest.raises(SystemExit, match="did not complete"):
+        scan.decisions()  # an unfinished scan never yields decisions
+    scan.complete()
     res = real_data.evaluate(
         {**item, "role": "development"}, b"", Detector(ner_model=None), set(), part="development",
-        mode="mixed", learned=learned, prepared_development=samples, learned_index=idx,
+        mode="mixed", prepared_development=samples, contamination=scan.decisions(),
     )
     assert res["excluded_duplicate_of_learning_data"] == 1
     assert res["excluded_near_duplicate_of_learning_data"] == 1
@@ -684,3 +688,95 @@ def test_independent_blind_test_boundary_enforces_custody_freeze_quota_and_priva
     leaked_att["attestation_sha256"] = provenance.canonical_digest(leaked_att, exclude_keys=("attestation_sha256",))
     problems = provenance.verify_blind_attestation(leaked_att, submission, max_evaluations=1)
     assert any("forbidden item-level fields" in p for p in problems)
+
+
+def _scan_cases():
+    boilerplate = "В соответствии с федеральным законом российской федерации о порядке рассмотрения обращений граждан"
+    learning = [f"{boilerplate} пункт {i} статьи {10 + i}." for i in range(4)] + [
+        "Судья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня утром.",
+        "Short sentence with Elena Ivanova here.",
+    ]
+    evaluated = {
+        "Судья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня утром.": "exact",
+        "судья иван петров рассмотрел заявление компании альфа в городе алматы сегодня утром": "normalized",
+        "Преамбула документа.\nСудья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня "
+        "утром.\nЗаключение.": "line_normalized",
+        "Судья Иван Петров рассмотрел заявление компании Альфа в городе Астана вчера.": "shingle_8_substantive",
+        f"{boilerplate} дополнительное условие для новой статьи 99.": "shingle_8_boilerplate",
+        "Short sentence with Elena Ivanov here.": "near_duplicate_short",
+        "Совершенно независимый текст о погоде и маршруте автобуса в четверг.": None,
+    }
+    return learning, evaluated
+
+
+def test_streamed_contamination_scan_matches_the_learning_index_on_controlled_cases():
+    learning, evaluated = _scan_cases()
+    index = real_data.NearDuplicateIndex(boilerplate_df=3)
+    scan = real_data.ContaminationScan(boilerplate_df=3)
+    for text in learning:
+        index.add("train/training", text)
+    for text in evaluated:
+        scan.add(text)
+    for text in learning:
+        scan.scan("train/training", text)
+    decisions = scan.complete()
+    for text, expected in evaluated.items():
+        assert index.match(text) == expected, text
+        kind, owners = decisions.get(real_data.ContaminationScan.key(text), (None, []))
+        assert kind == expected, text
+        assert owners == (["train/training"] if expected else [])
+    containment = ("Судья Иван Петров быстро рассмотрел важное заявление компании Альфа в городе Алматы прямо "
+                   "сегодня утром полностью.")
+    late = real_data.ContaminationScan()
+    with pytest.raises(RuntimeError):  # samples cannot join a scan that already read learning text
+        late.scan("x", "text"), late.add(containment)
+
+
+def test_contamination_scan_finds_a_near_duplicate_behind_boilerplate_and_fails_closed():
+    formula = "в соответствии с федеральным законом российской федерации о порядке рассмотрения обращений граждан"
+    learning = [f"{formula} пункт {i}." for i in range(5)]
+    learning.append(f"{formula} заявитель Иван Петров из Алматы просит пересмотреть решение суда.")
+    evaluated = f"{formula} решение суда просит пересмотреть заявитель из Алматы Иван Петров."
+    index = real_data.NearDuplicateIndex(boilerplate_df=3)
+    for text in learning:
+        index.add("train/training", text)
+    scan = real_data.ContaminationScan(boilerplate_df=3)
+    scan.add(evaluated)
+    for text in learning:
+        scan.scan("train/training", text)
+    # The old index stopped at the boilerplate shingle; the scan still verifies the near duplicate.
+    assert index.match(evaluated) == "shingle_8_boilerplate"
+    assert scan.complete()[real_data.ContaminationScan.key(evaluated)] == ("near_duplicate_jaccard",
+                                                                           ["train/training"])
+
+
+def test_contamination_decisions_are_cached_by_fingerprint_and_never_reused_when_stale(tmp_path, monkeypatch):
+    rows = ["Иван Петров работает в компании Альфа уже много лет подряд.", "Совсем другой текст про погоду."]
+    data = "\n\n".join("\n".join(f"{w}\tO" for w in line.split()) for line in rows).encode("utf-8")
+    item = {"id": "fixture-train", "format": "conll", "role": "training", "language": "ru", "labels": {},
+            "sha256": hashlib.sha256(data).hexdigest()}
+    calls = []
+    monkeypatch.setattr(real_data, "fetch", lambda item, cache, storage=None: calls.append(item["id"]) or data)
+    evaluated = ["Иван Петров работает в компании Альфа уже много лет подряд .", "Независимая строка о другом."]
+    first, receipt = real_data.contamination_decisions({"datasets": [item]}, evaluated, None, store=tmp_path)
+    assert receipt["reused"] is False and receipt["status"] == "complete" and calls == ["fixture-train"]
+    assert receipt["decisions_by_kind"] == {"normalized": 1}
+    again, reused = real_data.contamination_decisions({"datasets": [item]}, evaluated, None, store=tmp_path)
+    assert reused["reused"] is True and again == first and calls == ["fixture-train"]
+    # A different evaluated cohort or learning artifact gives a new fingerprint and a fresh scan.
+    _, changed = real_data.contamination_decisions({"datasets": [{**item, "sha256": "0" * 64}]}, evaluated, None,
+                                                   store=tmp_path)
+    assert changed["reused"] is False and changed["fingerprint"] != receipt["fingerprint"]
+    # A truncated or tampered receipt is ignored, never trusted.
+    stored = tmp_path / f"contamination-{receipt['fingerprint'][:16]}.json"
+    stored.write_text(json.dumps({"status": "partial", "fingerprint": receipt["fingerprint"]}), encoding="utf-8")
+    _, rescanned = real_data.contamination_decisions({"datasets": [item]}, evaluated, None, store=tmp_path)
+    assert rescanned["reused"] is False
+
+    def broken(item, cache, storage=None):
+        raise SystemExit("checksum mismatch for fixture-train")
+
+    monkeypatch.setattr(real_data, "fetch", broken)
+    with pytest.raises(SystemExit, match="checksum"):
+        real_data.contamination_decisions({"datasets": [item]}, ["new cohort text here"], None, store=tmp_path)
+    assert not list(tmp_path.glob("*.partial"))

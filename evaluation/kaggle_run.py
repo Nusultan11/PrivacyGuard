@@ -30,8 +30,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CODE_DATASET = "privacyguard-ml-code"
-CORPUS_CODE_DATASET = "privacyguard-corpus-code"
+# Each source archive is its own immutable private dataset, e.g. pg-src-<20 hex of its SHA-256>.
+SOURCE_PREFIX = "pg-src-"
 # Not *.tar.gz: Kaggle unpacks uploaded archives, which would lose the SHA-256 check.
 ARCHIVE = "privacyguard-code.bin"
 # Detection packages pinned to the versions the product ships (installer/requirements.lock).
@@ -162,7 +162,25 @@ def _source_files() -> list[str]:
                   and not (ROOT / name).is_symlink() and (ROOT / name).resolve().is_relative_to(ROOT))
 
 
-def build_archive(*, data_only: bool = False) -> tuple[bytes, dict]:
+def _baseline_files(ref: str) -> tuple[dict[str, bytes], dict]:
+    """`src/` of a committed baseline (without packaged models, which must equal this checkout's)."""
+    commit = subprocess.run(["git", "rev-parse", "--verify", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True,
+                            text=True)
+    if commit.returncode != 0:
+        raise SystemExit(f"baseline {ref} is not a commit")
+    commit = commit.stdout.strip()
+    names = subprocess.run(["git", "ls-tree", "-r", "--name-only", commit, "src"], cwd=ROOT, capture_output=True,
+                           text=True, check=True).stdout.split()
+    files = {name: subprocess.run(["git", "show", f"{commit}:{name}"], cwd=ROOT, capture_output=True,
+                                  check=True).stdout
+             for name in names if not name.startswith("src/privacyguard/models/") and "__pycache__" not in name}
+    tree = hashlib.sha256()
+    for name in sorted(files):
+        tree.update(name.encode() + b"\0" + hashlib.sha256(files[name]).hexdigest().encode() + b"\n")
+    return files, {"commit": commit, "ref": ref, "src_tree_sha256": tree.hexdigest()}
+
+
+def build_archive(*, data_only: bool = False, baseline: str | None = None) -> tuple[bytes, dict]:
     files = _source_files()
     if data_only:
         files = [name for name in files if not name.startswith("src/privacyguard/models/")]
@@ -173,8 +191,17 @@ def build_archive(*, data_only: bool = False) -> tuple[bytes, dict]:
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "evaluation"], cwd=ROOT,
                                 capture_output=True, text=True).stdout.strip())
     source = {"commit": commit, "src_modified": dirty, "source_tree_sha256": tree.hexdigest()}
+    extra: dict[str, bytes] = {}
+    if baseline is not None:
+        baseline_files, source["baseline"] = _baseline_files(baseline)
+        extra = {f"baseline/{name}": data for name, data in baseline_files.items()}
+        extra["baseline/BASELINE.json"] = json.dumps(source["baseline"], indent=2).encode()
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name, data in sorted(extra.items()):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
         for name in files:
             info = archive.gettarinfo(str(ROOT / name), arcname=name)
             info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
@@ -198,29 +225,30 @@ def _pins() -> list[str]:
     return pins
 
 
-def upload_source(work: Path, user: str, data: bytes, dataset: str = CODE_DATASET) -> str:
+def source_dataset(expected: str) -> str:
+    """Slug of the immutable private dataset holding exactly one source archive (content-addressed)."""
+    return f"{SOURCE_PREFIX}{expected[:20]}"
+
+
+def upload_source(work: Path, user: str, data: bytes) -> str:
+    """Publish the archive as its own private dataset named by its SHA-256, or reuse that dataset.
+
+    One dataset per archive makes a job's source immutable: concurrent jobs never share a mutable
+    dataset, no local marker can go stale, and an identical source is uploaded once."""
     expected = hashlib.sha256(data).hexdigest()
-    reference = f"{user}/{dataset}"
-    # Always publish a new version: jobs share this dataset, so a local "last upload" marker can be
-    # stale after another job's push and the kernel would mount a foreign archive. Push jobs one at
-    # a time: a kernel mounts the dataset version that is current when it starts.
+    reference = f"{user}/{source_dataset(expected)}"
+    if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
+        return reference
     folder = work / "code"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
         old.unlink()
     (folder / ARCHIVE).write_bytes(data)
-    title = "PrivacyGuard corpus source" if dataset == CORPUS_CODE_DATASET else "PrivacyGuard ML source"
-    meta = {"title": title, "id": reference,
+    meta = {"title": f"PrivacyGuard source {expected[:12]}", "id": reference,
             "licenses": [{"name": "other"}], "isPrivate": True}
     (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    status_out = _kaggle("datasets", "status", reference, check=False).lower()
-    exists = any(tok in status_out for tok in ("ready", "pending", "error"))
-    if exists:
-        _kaggle("datasets", "version", "-p", str(folder), "-m", expected[:12], "-q")
-        time.sleep(15)  # allow Kaggle backend to register the new dataset version before polling
-    else:
-        _kaggle("datasets", "create", "-p", str(folder), "-q")
-    for _ in range(60):
+    _kaggle("datasets", "create", "-p", str(folder), "-q")
+    for _ in range(90):
         if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
             return reference
         time.sleep(10)
@@ -232,7 +260,8 @@ def _exists(kernel: str) -> bool:
 
 
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
-        work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False) -> Path:
+        work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False,
+        baseline: str | None = None) -> Path:
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
@@ -241,9 +270,9 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
         raise SystemExit(f"job {job} already exists: choose a new job name, or pass --replace after "
                          "its outputs are preserved (evaluation/models.json)")
     work = work_root / job
-    data, source = build_archive(data_only=data_only)
+    data, source = build_archive(data_only=data_only, baseline=baseline)
     expected = hashlib.sha256(data).hexdigest()
-    dataset = upload_source(work, user, data, CORPUS_CODE_DATASET if data_only else CODE_DATASET)
+    dataset = upload_source(work, user, data)
     kernel = work / "kernel"
     kernel.mkdir(parents=True, exist_ok=True)
     script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE)
@@ -263,7 +292,9 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     match = re.search(r"\bKernel version ([1-9][0-9]*) successfully\b", response)
     if match is None:
         raise SystemExit(f"job {job}: Kaggle did not report the pushed version")
-    pushed = {"job": job, "kernel": f"{user}/{slug}", "version": int(match[1]), "source": source,
+    # The account name stays out of records: collect() adds the configured user again.
+    pushed = {"job": job, "kernel": slug, "version": int(match[1]), "source": source,
+              "source_dataset": source_dataset(expected),
               "source_archive_sha256": expected,
               "gpu": gpu, "sources": sources, "started": time.time()}
     pushed_json = json.dumps(pushed, indent=2) + "\n"
@@ -283,6 +314,7 @@ def collect(job: str, fetch: str, work_root: Path, *, version: int | None = None
     if type(version) is not int or version < 1:
         raise SystemExit(f"job {job}: specify --version for an older submission without a recorded version")
     kernel = pushed.pop("kernel")
+    kernel = kernel if "/" in kernel else f"{_user()}/{kernel}"
     exact_kernel = f"{kernel}/{version}"
     started = pushed.pop("started")
     poll_wait = 15
@@ -329,6 +361,8 @@ def main() -> int:
     parser.add_argument("--gpu", action="store_true", help="NVIDIA T4 (transformer training only)")
     parser.add_argument("--data-only", action="store_true",
                         help="audit and preparation source bundle without packaged model files")
+    parser.add_argument("--baseline", default=None,
+                        help="also ship src/ of this commit as baseline/src (evaluation/before_after.py)")
     parser.add_argument("--source", nargs="*", default=[], help="earlier jobs whose output this job reads")
     parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
@@ -359,7 +393,8 @@ def main() -> int:
     if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
         parser.error("--pip takes exact pins name==version")
     run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
-        work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only)
+        work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only,
+        baseline=args.baseline)
     return 0
 
 

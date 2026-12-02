@@ -4,6 +4,7 @@ Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
 
 import bz2
+import hashlib
 import io
 import json
 import re
@@ -246,6 +247,41 @@ def test_kaggle_corpus_bundle_omits_packaged_model_files():
     assert not any(name.startswith("src/privacyguard/models/") for name in names)
 
 
+def test_kaggle_archive_can_ship_a_baseline_detector_without_models():
+    data, source = kaggle_run.build_archive(data_only=True, baseline="HEAD~1")
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        names = archive.getnames()
+        recorded = json.loads(archive.extractfile("baseline/BASELINE.json").read())
+    assert recorded == source["baseline"] and re.fullmatch("[0-9a-f]{40}", recorded["commit"])
+    assert "baseline/src/privacyguard/detection.py" in names
+    assert not any(name.startswith("baseline/src/privacyguard/models/") for name in names)
+    with pytest.raises(SystemExit, match="not a commit"):
+        kaggle_run.build_archive(baseline="no-such-ref")
+
+
+def test_kaggle_source_is_an_immutable_dataset_per_archive(monkeypatch, tmp_path):
+    calls = []
+    ready = set()
+
+    def kaggle(*args, check=True, timeout=900):
+        calls.append(args[:2])
+        if args[1] == "status":
+            return "ready" if args[2] in ready else "404 not found"
+        assert args[1] == "create"  # never a new version of a shared dataset
+        folder = Path(args[args.index("-p") + 1])
+        meta = json.loads((folder / "dataset-metadata.json").read_text(encoding="utf-8"))
+        ready.add(meta["id"])
+        return ""
+
+    monkeypatch.setattr(kaggle_run, "_kaggle", kaggle)
+    monkeypatch.setattr(kaggle_run.time, "sleep", lambda s: None)
+    first = kaggle_run.upload_source(tmp_path, "user", b"archive one")
+    assert first == f"user/{kaggle_run.source_dataset(hashlib.sha256(b'archive one').hexdigest())}"
+    assert kaggle_run.upload_source(tmp_path, "user", b"archive one") == first  # reused, not uploaded
+    assert calls.count(("datasets", "create")) == 1
+    assert kaggle_run.upload_source(tmp_path, "user", b"archive two") != first
+
+
 def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
     output = tmp_path / "packaged.json"
     monkeypatch.setattr(sys, "argv", ["real_data.py", "--split", "development", "--output", str(output)])
@@ -279,7 +315,7 @@ def test_kaggle_collection_binds_version_and_source(monkeypatch, tmp_path, match
     work = tmp_path / "example"
     work.mkdir()
     (work / "pushed.json").write_text(json.dumps({
-        "job": "example", "kernel": "user/privacyguard-example", "version": 2,
+        "job": "example", "kernel": "privacyguard-example", "version": 2,
         "started": 0, "source_archive_sha256": "a" * 64,
     }), encoding="utf-8")
 
@@ -300,6 +336,7 @@ def test_kaggle_collection_binds_version_and_source(monkeypatch, tmp_path, match
         return ""
 
     monkeypatch.setattr(kaggle_run, "_kaggle", kaggle)
+    monkeypatch.setattr(kaggle_run, "_user", lambda: "user")
     receipt = work / "output-v2" / "kaggle-receipt.json"
     if matching_source:
         assert kaggle_run.collect("example", r"metrics\.json$", tmp_path) == receipt.parent
@@ -625,10 +662,13 @@ def test_held_out_share_of_a_split_is_not_counted_as_seen_text(monkeypatch):
     roles = real_data.partition(item, samples)
     held = {real_data.normalized(text) for (text, _), role in zip(samples, roles) if role == "held_out"}
     assert held
-    seen = real_data.learning_texts({"datasets": [item]}, None)
-    assert not held & seen
-    assert held <= real_data.learning_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None,
-                                            digests=["m"])
+    held_texts = [text for (text, _), role in zip(samples, roles) if role == "held_out"]
+    decisions, receipt = real_data.contamination_decisions({"datasets": [item]}, held_texts, None)
+    assert receipt["status"] == "complete" and receipt["sources"][0]["owner"] == "fixture/training"
+    assert not any(kind in real_data.DUPLICATE_KINDS for kind, _ in decisions.values())
+    seen, _ = real_data.contamination_decisions({"datasets": [{**item, "contaminated_for": ["m"]}]}, held_texts,
+                                                None, digests=["m"])
+    assert {kind for kind, _ in seen.values()} == {"exact"} and len(seen) == len(set(held_texts))
     references = real_data.reference_texts({"datasets": [{**item, "contaminated_for": ["m"]}]}, None, digests=["m"])
     assert references == {"fixture": held}
 
@@ -1025,3 +1065,29 @@ def test_truncated_gzip_keeps_only_complete_lines():
     assert all(line.endswith("\n") for line in lines) and len(lines) <= 2
     counts = Counter()
     assert len(list(real_data._gzip_lines(whole, counts))) == 3 and not counts
+
+
+def test_document_pipeline_scores_the_application_path_with_repeat_consistency_and_utility():
+    from privacyguard.detection import Detector
+
+    text = "Генеральный директор Иван Петров подписал приказ.\nСогласовано: Иван Петров\nПочта: ivan@example.test"
+    first, second = text.index("Иван Петров"), text.rindex("Иван Петров")
+    rows = [(0, (text, [(first, first + 11, "PER"), (second, second + 11, "PER")]))]
+    item = {"id": "fixture", "language": "ru", "role": "development", "format": "conll", "sha256": "0" * 64,
+            "labels": {"PER": "PERSON"}, "annotation": {"method": "test", "coverage": "complete",
+                                                        "human_verified": True}}
+    detector = Detector()
+    results = {pipeline: real_data.evaluate(item, b"", detector, set(), mode="mixed", prepared_development=rows,
+                                            pipeline=pipeline) for pipeline in ("detector", "document")}
+    for pipeline, result in results.items():
+        privacy = result["document_privacy"]
+        assert result["pipeline"] == pipeline
+        assert result["metrics"]["PERSON"]["protected_fully"] == 1.0
+        assert privacy["repeated_entities"] == {"groups": 1, "all_protected": 1, "inconsistent": 0,
+                                                "all_protected_rate": 1.0, "all_protected_95ci": [0.2065, 1.0]}
+        # The e-mail is hidden but not annotated in this cohort: it counts as over-protection.
+        assert 0 < privacy["overprotected_character_rate"] < 0.5
+        assert privacy["failure_sources"]["recognition_missed_or_partial"] == 0
+    assert results["document"]["document_privacy"]["failure_sources"]["documents_blocked"] == 0
+    with pytest.raises(ValueError):
+        real_data.evaluate(item, b"", detector, set(), prepared_development=rows, pipeline="other")

@@ -769,12 +769,27 @@ def registered_parts(registry, cache, storage=None):
     return loaded
 
 
+def streamed_parts(registry, cache, storage=None):
+    """`registered_parts` for `document_leakage` without materializing legacy entries: document
+    releases are loaded whole, every other entry is parsed lazily when its samples are read."""
+    def lazy(item):
+        yield from iter_samples(item, fetch(item, cache, storage))
+
+    for item in registry["datasets"]:
+        if item["format"] in annotation.DOCUMENT_FORMATS:
+            samples = registered_samples(item, fetch(item, cache, storage))
+            yield item, samples, partition(item, samples)
+        else:
+            yield item, lazy(item), None
+
+
 def document_leakage(loaded):
     """Exclude conflicting document samples before training or scoring, even across register entries.
 
     Match past corpora conservatively, regardless of the recorded model exposure. Group identifiers
     link source families and revisions in the new format. Legacy samples only provide text.
     """
+    loaded = list(loaded)  # entries only: lazily parsed samples are read once, below
     if not any(item["format"] in annotation.DOCUMENT_FORMATS for item, _, _ in loaded):
         return set()
     document_keys = defaultdict(set)
@@ -1135,45 +1150,283 @@ def _contaminated(item: dict, digests) -> bool:
     return any(digest in item.get("contaminated_for", ()) for digest in digests)
 
 
-def learning_texts(registry: dict, cache, storage=None, digests=()) -> set[str]:
-    """Normalized samples the evaluated model may have seen (lines of long texts, as trained).
+def learning_parts(registry: dict, digests=()):
+    """(entry, part) of every text the evaluated model may have seen: all training and development
+    parts, and every part of an entry whose register record lists one of the detector's model digests
+    in `contaminated_for` (trained before the split; part None = the whole entry)."""
+    for item in registry["datasets"]:
+        contaminated = _contaminated(item, digests)
+        learning = [part for part in parts(item) if part in LEARNING_ROLES]
+        if not contaminated and not learning:
+            continue
+        for part in ([None] if contaminated or not item.get("split") else learning):
+            yield item, part
 
-    These are all training and development parts, and the test parts whose register entry
-    lists one of the detector's model digests in `contaminated_for` (trained before the split).
-    Short sentences escape the 8-word shingle check; a test sample equal to one of these is
-    excluded and counted, so a model is never scored on text it was trained or selected on.
+
+def iter_samples(item: dict, data: bytes, part: str | None = None):
+    """Stream the (text, spans) of one part. Unsplit entries (and whole entries) are parsed lazily,
+    so a multi-gigabyte learning source is never materialized; a split needs every sample to
+    assign its near-duplicate groups, and only small entries are split."""
+    if part is not None and item.get("split"):
+        yield from dataset_samples(item, data, part)
+    elif item["format"] in annotation.DOCUMENT_FORMATS:
+        yield from registered_samples(item, data)
+    else:
+        yield from PARSERS[item["format"]](data)
+
+
+SCAN_VERSION = "contamination-scan.v1"
+# Decision levels, strongest first. Each excludes a sample except the last, which is reported only:
+# an 8-word shingle shared by more than BOILERPLATE_SHINGLE_DF learning texts is a formula.
+SCAN_KINDS = ("exact", "normalized", "line_normalized", "shingle_8_substantive", "near_duplicate_jaccard",
+              "near_duplicate_containment", "near_duplicate_short", "shingle_8_boilerplate")
+DUPLICATE_KINDS = frozenset({"exact", "normalized", "line_normalized"})
+NEAR_DUPLICATE_KINDS = frozenset({"shingle_8_substantive", "near_duplicate_jaccard", "near_duplicate_containment",
+                                  "near_duplicate_short"})
+
+
+def _peak_rss_mib() -> float | None:
+    try:
+        import resource
+    except ImportError:  # Windows
+        return None
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+
+
+class ContaminationScan:
+    """Leakage decisions for evaluated samples against every learning text (QR-04, D-24).
+
+    The evaluated cohorts (thousands of samples) are indexed and each learning text streams through
+    the index once, so memory grows with the evaluated samples only, never with the learning corpus.
+    The levels and thresholds are those of `NearDuplicateIndex`: exact text, normalized text, any
+    normalized line, 8-word shingles split by their document frequency in the learning texts,
+    lexical Jaccard and containment verified on token sets, and character 4-gram Jaccard for
+    sentences of 4 to 8 words. Candidates come from every shared 5-word shingle (no posting
+    cap), and a sample whose 8-word overlap is boilerplate is still checked for near duplicates.
+
+    Decisions exist only after `complete()`: a scan interrupted by a corrupt source, a missing
+    file or resource exhaustion raises and leaves no decision, so it can never pass as verified.
     """
-    texts = set()
-    for item in registry["datasets"]:
-        contaminated = _contaminated(item, digests)
-        learning = [part for part in parts(item) if part in LEARNING_ROLES]
-        if not contaminated and not learning:
-            continue
-        wanted = [None] if contaminated or not item.get("split") else learning
-        data = fetch(item, cache, storage=storage)
-        for part in wanted:
-            for text, _ in dataset_samples(item, data, part):
-                texts.update(normalized(line) for line in text.split("\n") if line.strip())
-    return texts
+
+    def __init__(self, *, boilerplate_df: int = BOILERPLATE_SHINGLE_DF):
+        self.boilerplate_df = boilerplate_df
+        self._ids: dict[str, int] = {}
+        self._words: list[int] = []
+        self._tokens: list[frozenset[str]] = []
+        self._cgrams: list[frozenset[bytes] | None] = []
+        self._exact: dict[bytes, list[int]] = defaultdict(list)
+        self._whole: dict[str, list[int]] = defaultdict(list)
+        self._lines: dict[str, list[int]] = defaultdict(list)
+        self._sh8: dict[str, list[int]] = defaultdict(list)
+        self._sh5: dict[str, list[int]] = defaultdict(list)
+        self._short: dict[bytes, list[int]] = defaultdict(list)
+        self._sh8_df: Counter[str] = Counter()
+        self._sh8_owners: dict[str, set[str]] = defaultdict(set)
+        self._hits: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        self._best: dict[tuple[int, str], float] = {}
+        self.sources: list[dict] = []
+        self.learning_texts = 0
+        self.seconds = 0.0
+        self.state = "indexing"
+        self._decisions: dict[str, tuple[str, list[str]]] | None = None
+
+    @staticmethod
+    def key(text: str) -> str:
+        """Identity of an evaluated sample: decisions depend on its text only."""
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    def add(self, text: str) -> None:
+        if self.state != "indexing":
+            raise RuntimeError("evaluated samples are added before scanning")
+        key = self.key(text)
+        stripped = text.strip()
+        if key in self._ids or not stripped:
+            return
+        index = self._ids[key] = len(self._words)
+        norm = normalized(text)
+        words = norm.split()
+        self._words.append(len(words))
+        self._tokens.append(frozenset(words))
+        cgrams = frozenset(char_ngrams(norm, 4)) if 4 <= len(words) <= 8 else None
+        self._cgrams.append(cgrams)
+        self._exact[hashlib.sha256(stripped.encode("utf-8")).digest()].append(index)
+        if not norm:
+            return
+        self._whole[norm].append(index)
+        if "\n" in text:
+            for line in {normalized(line) for line in text.splitlines()}:
+                if line and line != norm and len(line.split()) >= MIN_LINE_MATCH_WORDS:
+                    self._lines[line].append(index)
+        for size, table in ((8, self._sh8), (5, self._sh5)):
+            for shingle in {" ".join(words[i:i + size]) for i in range(len(words) - size + 1)}:
+                table[shingle].append(index)
+        for gram in sorted(cgrams or ())[:16]:  # bottom-16 MinHash signature
+            self._short[gram].append(index)
+
+    def _mark(self, indices, kind: str, owner: str, score: float = 1.0) -> None:
+        for index in indices:
+            if score >= self._best.get((index, kind), 0.0):
+                if score > self._best.get((index, kind), 0.0):
+                    self._hits[index][kind].clear()
+                self._best[index, kind] = score
+                self._hits[index][kind].add(owner)
+
+    def scan(self, owner: str, text: str) -> None:
+        """Compare one learning text with every evaluated sample."""
+        if self.state == "indexing":
+            self.state = "scanning"
+        if self.state != "scanning":
+            raise RuntimeError("the scan is already complete")
+        stripped = text.strip()
+        if not stripped:
+            return
+        self.learning_texts += 1
+        hits = self._exact.get(hashlib.sha256(stripped.encode("utf-8")).digest())
+        if hits:
+            self._mark(hits, "exact", owner)
+        norm = normalized(text)
+        if not norm:
+            return
+        for table, kind in ((self._whole, "normalized"), (self._lines, "line_normalized")):
+            hits = table.get(norm)
+            if hits:
+                self._mark(hits, kind, owner)
+        if "\n" in text:
+            for line in {normalized(line) for line in text.splitlines()}:
+                if line and line != norm:
+                    for table in (self._whole, self._lines):
+                        hits = table.get(line)
+                        if hits:
+                            self._mark(hits, "line_normalized", owner)
+        words = norm.split()
+        count = len(words)
+        if count >= 8:
+            for shingle in {" ".join(words[i:i + 8]) for i in range(count - 7)} & self._sh8.keys():
+                self._sh8_df[shingle] += 1
+                self._sh8_owners[shingle].add(owner)
+        if count >= 5:
+            candidates: Counter[int] = Counter()
+            for shingle in {" ".join(words[i:i + 5]) for i in range(count - 4)} & self._sh5.keys():
+                candidates.update(self._sh5[shingle])
+            if candidates:
+                tokens = frozenset(words)
+                for index, shared in candidates.items():
+                    if shared < (1 if self._words[index] <= 9 else 2):
+                        continue
+                    other = self._tokens[index]
+                    inter = len(tokens & other)
+                    jaccard = inter / len(tokens | other)
+                    smaller = min(len(tokens), len(other))
+                    if jaccard >= NEAR_DUPLICATE_JACCARD:
+                        self._mark((index,), "near_duplicate_jaccard", owner, round(jaccard, 4))
+                    elif smaller >= 6 and inter / smaller >= NEAR_DUPLICATE_CONTAINMENT:
+                        self._mark((index,), "near_duplicate_containment", owner, round(inter / smaller, 4))
+        if 4 <= count <= 8 and self._short:
+            cgrams = frozenset(char_ngrams(norm, 4))
+            shared_grams: Counter[int] = Counter()
+            for gram in sorted(cgrams)[:16]:
+                shared_grams.update(self._short.get(gram, ()))
+            for index, shared in shared_grams.items():
+                other = self._cgrams[index]
+                if shared >= 3 and other is not None:
+                    jaccard = len(cgrams & other) / len(cgrams | other)
+                    if jaccard >= SHORT_CHAR_NGRAM_JACCARD:
+                        self._mark((index,), "near_duplicate_short", owner, round(jaccard, 4))
+
+    def scan_source(self, item: dict, part: str | None, data: bytes) -> None:
+        """Stream one registered learning part; its parse counts (e.g. a truncated stream) are kept."""
+        started = time.perf_counter()
+        owner = f"{item['id']}/{part or item['role']}"
+        PARSE_COUNTS.pop(item["format"], None)
+        texts = 0
+        for text, _ in iter_samples(item, data, part):
+            self.scan(owner, text)
+            texts += 1
+        counts = dict(PARSE_COUNTS.pop(item["format"], {}))
+        self.sources.append({"owner": owner, "sha256": item.get("sha256"), "texts": texts,
+                             "parse_counts": counts, "seconds": round(time.perf_counter() - started, 1)})
+        self.seconds += time.perf_counter() - started
+
+    def complete(self) -> dict[str, tuple[str, list[str]]]:
+        """Resolve every evaluated sample to its strongest level once all learning parts were read."""
+        if self.state == "complete":
+            return self._decisions
+        boilerplate = {shingle for shingle, df in self._sh8_df.items() if df > self.boilerplate_df}
+        for shingle, owners in self._sh8_owners.items():
+            kind = "shingle_8_boilerplate" if shingle in boilerplate else "shingle_8_substantive"
+            for index in self._sh8[shingle]:
+                self._hits[index][kind] |= owners
+        decisions = {}
+        for key, index in self._ids.items():
+            found = self._hits.get(index)
+            if found:
+                kind = next(kind for kind in SCAN_KINDS if found.get(kind))
+                decisions[key] = (kind, sorted(found[kind]))
+        self._decisions, self.state = decisions, "complete"
+        return decisions
+
+    def decisions(self) -> dict[str, tuple[str, list[str]]]:
+        if self.state != "complete":
+            raise SystemExit("the leakage scan did not complete: no evaluation result is produced")
+        return self._decisions
+
+    def receipt(self, fingerprint: str) -> dict:
+        decisions = self.decisions()
+        return {"version": SCAN_VERSION, "fingerprint": fingerprint, "status": "complete",
+                "evaluated_samples": len(self._ids), "learning_texts": self.learning_texts,
+                "sources": self.sources, "seconds": round(self.seconds, 1), "peak_rss_mib": _peak_rss_mib(),
+                "decisions_by_kind": dict(Counter(kind for kind, _ in decisions.values())),
+                "decisions": {key: list(value) for key, value in sorted(decisions.items())}}
 
 
-def learning_near_duplicate_index(registry: dict, cache, storage=None, digests=()) -> NearDuplicateIndex:
-    """Multi-level NearDuplicateIndex over all learning and model-contaminated partitions so CLI
-    evaluation enforces substantive 8-shingle and lexical near-duplicate exclusion (QR-04)."""
-    index = NearDuplicateIndex()
-    for item in registry["datasets"]:
-        contaminated = _contaminated(item, digests)
-        learning = [part for part in parts(item) if part in LEARNING_ROLES]
-        if not contaminated and not learning:
-            continue
-        wanted = [None] if contaminated or not item.get("split") else learning
+def scan_fingerprint(sample_keys, sources: list[tuple[str, str]], boilerplate_df: int = BOILERPLATE_SHINGLE_DF) -> str:
+    """Binds cached decisions to the evaluated texts, the learning parts with their SHA-256, the
+    parser and scan code, and the thresholds; any change gives a new fingerprint."""
+    digest = hashlib.sha256()
+    digest.update(f"{SCAN_VERSION}\0{boilerplate_df}\0{NEAR_DUPLICATE_JACCARD}\0{NEAR_DUPLICATE_CONTAINMENT}\0"
+                  f"{SHORT_CHAR_NGRAM_JACCARD}\0{MIN_LINE_MATCH_WORDS}\n".encode())
+    for path in (Path(__file__), ROOT / "evaluation" / "annotation.py"):
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    for owner, sha in sorted(sources):
+        digest.update(f"{owner}\0{sha}\n".encode())
+    for key in sorted(set(sample_keys)):
+        digest.update(key.encode() + b"\n")
+    return digest.hexdigest()
+
+
+def contamination_decisions(registry: dict, texts, cache, storage=None, digests=(), *,
+                            store: Path | None = None) -> tuple[dict, dict]:
+    """Leakage decisions of the evaluated `texts`, reused from `store` when the fingerprint matches.
+
+    A cached receipt is accepted only when complete and bound to the same fingerprint; it is
+    written atomically, so a killed job leaves either no receipt or a whole one."""
+    texts = list(texts)
+    sources = list(learning_parts(registry, digests))
+    named = [(f"{item['id']}/{part or item['role']}", item.get("sha256", "unpinned")) for item, part in sources]
+    fingerprint = scan_fingerprint(map(ContaminationScan.key, texts), named)
+    path = store / f"contamination-{fingerprint[:16]}.json" if store is not None else None
+    if path is not None and path.is_file():
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        if cached.get("status") == "complete" and cached.get("fingerprint") == fingerprint:
+            decisions = {key: (kind, owners) for key, (kind, owners) in cached["decisions"].items()}
+            return decisions, {**{k: v for k, v in cached.items() if k != "decisions"}, "reused": True}
+    scan = ContaminationScan()
+    for text in texts:
+        scan.add(text)
+    for item, part in sources:
         data = fetch(item, cache, storage=storage)
-        for part in wanted:
-            owner = f"{item['id']}/{part or item['role']}"
-            for text, _ in dataset_samples(item, data, part):
-                index.add(owner, text)
-    index.finalize()
-    return index
+        scan.scan_source(item, part, data)
+        del data
+        print(f"leakage scan: {item['id']}/{part or item['role']} read ({scan.learning_texts} texts, "
+              f"peak RSS {_peak_rss_mib()} MiB)", flush=True)
+    scan.complete()
+    receipt = scan.receipt(fingerprint)
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial_path = path.with_suffix(".partial")
+        partial_path.write_text(json.dumps(receipt, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        os.replace(partial_path, path)
+    return scan.decisions(), {**{k: v for k, v in receipt.items() if k != "decisions"}, "reused": False}
 
 
 def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str, set[str]]:
@@ -1275,7 +1528,7 @@ def test_parts(item: dict) -> list[str]:
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset(), *, prepared_development=None,
-             learned_index: NearDuplicateIndex | None = None) -> dict:
+             contamination: dict | None = None, pipeline: str = "detector") -> dict:
     role = part or item["role"]
     if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development", "blind_test"}:
         raise SystemExit("scoring requires a registered development, test, reference or blind_test part")
@@ -1299,6 +1552,15 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     # Per scored sample and category: [gold, predicted, overlap_found, overlap_correct,
     # covered, exact, doc_has_gold, doc_zero_leak]. Counts only, for paired bootstrap.
     rows: dict[str, list] = {target: [] for target in targets}
+    if pipeline not in {"detector", "document"}:
+        raise ValueError("pipeline is 'detector' or 'document'")
+    outcome: Counter = Counter()
+    engine = None
+    if pipeline == "document":
+        from privacyguard.policies import PolicyEngine
+
+        engine = PolicyEngine(detector)
+    gold_chars = covered_non_gold = non_gold_chars = 0
     started = time.perf_counter()
     if prepared_development is None:
         chosen = dataset_samples(item, data, part if role != "blind_test" else None, with_positions=True)
@@ -1326,19 +1588,19 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     k in learned for k in line_keys(text, min_words=MIN_LINE_MATCH_WORDS))):
                 duplicates += 1
                 continue
-        if learned_index is not None:
-            match_kind = learned_index.match(text, check_near=True)
-            if match_kind in {"exact", "normalized", "line_normalized"}:
+        if contamination is not None:
+            match_kind = contamination.get(ContaminationScan.key(text), (None,))[0]
+            if match_kind in DUPLICATE_KINDS:
                 duplicates += 1
                 continue
-            if match_kind in {"shingle_8_substantive", "near_duplicate_jaccard",
-                              "near_duplicate_containment", "near_duplicate_short"}:
+            if match_kind in NEAR_DUPLICATE_KINDS:
                 near_duplicates += 1
                 continue
         ready.append((index, sample))
     for chunk_start in range(0, len(ready), 256):
         chunk = ready[chunk_start:chunk_start + 256]
-        plain = [Segment("eval", sample[0]) for _, sample in chunk if not isinstance(sample, annotation.Document)]
+        plain = [Segment("eval", sample[0]) for _, sample in chunk
+                 if not isinstance(sample, annotation.Document) and pipeline == "detector"]
         if plain:
             detector.prefetch(plain)
         try:
@@ -1353,9 +1615,31 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 language = item["language"] if mode == "dataset" and item["language"] in {"kk", "ru", "en"} else "mixed"
                 if isinstance(sample, annotation.Document):
                     findings = document_findings(sample, detector, language, repeated)
+                elif pipeline == "document":
+                    findings = pipeline_findings(text, engine, language, outcome)
                 else:
                     findings = detector.detect(Segment("eval", text), language=language)
                 gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
+                # Utility: characters hidden outside every annotated mention (of any annotated label).
+                annotated = set()
+                for start, end, _ in spans:
+                    annotated.update(range(start, end))
+                hidden = set()
+                for f in findings:
+                    hidden.update(range(f.start, f.end))
+                gold_chars += len(annotated)
+                non_gold_chars += len(text) - len(annotated)
+                covered_non_gold += len(hidden - annotated)
+                # Repeated-entity consistency: equal surfaces of one category in one sample.
+                surfaces = defaultdict(list)
+                for start, end, target in gold:
+                    surfaces[target, normalized(text[start:end])].append(
+                        any(f.start <= start and end <= f.end for f in findings))
+                for flags in surfaces.values():
+                    if len(flags) > 1:
+                        outcome["repeat_groups"] += 1
+                        outcome["repeat_groups_all_protected"] += all(flags)
+                        outcome["repeat_groups_inconsistent"] += any(flags) and not all(flags)
                 total_words += len(_words(text))
                 target_findings = [f for f in findings if f.entity_type in targets]
                 if gold:
@@ -1464,10 +1748,29 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "total_words": total_words,
         "false_positives_total": total_fp,
         "false_positive_density_per_1k_words": round(total_fp * 1000.0 / total_words, 3) if total_words else None,
+        "overprotected_character_rate": _round(covered_non_gold / non_gold_chars) if non_gold_chars else None,
+        "repeated_entities": {
+            "groups": outcome["repeat_groups"], "all_protected": outcome["repeat_groups_all_protected"],
+            "inconsistent": outcome["repeat_groups_inconsistent"],
+            "all_protected_rate": _round(outcome["repeat_groups_all_protected"] / outcome["repeat_groups"])
+            if outcome["repeat_groups"] else None,
+            "all_protected_95ci": wilson(outcome["repeat_groups_all_protected"], outcome["repeat_groups"]),
+        },
+        "failure_sources": {
+            "recognition_missed_or_partial": sum(errors[t]["missed"] + errors[t]["partial"] for t in targets),
+            "protected_under_another_category": sum(errors[t]["other_category"] for t in targets),
+            "policy_spans_left_open": outcome["spans_allowed_by_policy"],
+            "elements_blocked": outcome["elements_blocked"], "documents_blocked": outcome["documents_blocked"],
+            "extraction": "not applicable: annotated text enters the production text extractor in-process",
+            "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs",
+        },
     }
+    if pipeline == "document":
+        document_privacy["repeat_propagation_spans"] = outcome["spans_from_repeat_propagation"]
     return {
         "dataset": item["id"], "language": item["language"], "role": item["role"], "sha256": item["sha256"],
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
+        "pipeline": pipeline,
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
         "excluded_duplicate_of_learning_data": duplicates,
         "excluded_near_duplicate_of_learning_data": near_duplicates,
@@ -1495,6 +1798,47 @@ def evidence(item: dict) -> str:
     if item["annotation"]["human_verified"]:
         return "E1 human-verified"
     return "R1 AI-verified reference: research and development evidence, not E1 and never qualification"
+
+
+def text_document(text: str):
+    """The DocumentIR the application builds for pasted text (`Workspace.analyze_text`): the
+    production text extractor and wire decoder, run in-process on trusted research text."""
+    from privacyguard._document_extract import Inventory
+    from privacyguard._extract_text import extract_text
+    from privacyguard.document_ir import DocumentFormat, decode_ir
+
+    inventory = Inventory()
+    extract_text(text.encode("utf-8"), [None], inventory)
+    return decode_ir(json.loads(json.dumps(inventory.wire())), "evaluation", 1, DocumentFormat.TEXT)
+
+
+def pipeline_findings(text: str, engine, language: str, outcome: Counter) -> list:
+    """Findings the application protects in `text`: line elements, `analyze_document` with the
+    Workspace profile (policy, structured cells, D-25 repeat propagation), spans whose action
+    hides the value. A blocked element releases nothing; its count is kept apart from misses."""
+    from privacyguard.ingestion import analyze_document
+    from privacyguard.policies import Action, Profile
+
+    document = text_document(text)
+    analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
+                                language=language, engine=engine)
+    if not analysis.decisions:
+        outcome["documents_blocked"] += 1
+        return []
+    findings = []
+    for element, (_, decision) in zip(document.elements, analysis.decisions, strict=True):
+        if decision.action is Action.BLOCK and decision.report is None:
+            outcome["elements_blocked"] += 1
+        offset = element.locator.source_range[0]
+        for span in decision.spans:
+            if span.action is Action.ALLOW:
+                outcome["spans_allowed_by_policy"] += 1
+                continue
+            if span.finding.rule_id.startswith("doc.repeat"):
+                outcome["spans_from_repeat_propagation"] += 1
+            findings.append(replace(span.finding, start=span.finding.start + offset,
+                                    end=span.finding.end + offset))
+    return findings
 
 
 def document_findings(doc, detector, language, repeated):
@@ -1721,6 +2065,12 @@ def main() -> int:
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
                         help="test: also exclude texts these reference models were trained on (paired systems)")
+    parser.add_argument("--pipeline", choices=("detector", "document"), default="detector",
+                        help="detector: Detector.detect on each sample; document: the application path (text "
+                             "extractor, analyze_document with policy and repeat propagation, protected spans)")
+    parser.add_argument("--contamination", type=Path, default=None,
+                        help="folder for leakage scan receipts: a complete receipt with the same fingerprint is "
+                             "reused, a new one is written atomically")
     parser.add_argument("--sample-limit", type=int, help="optional aggregate limit for this evaluation cohort")
     parser.add_argument("--require-independent", action="store_true",
                         help="fail closed if independent_qualification is False")
@@ -1824,13 +2174,9 @@ def main() -> int:
         return 0 if att["passed"] else 1
     exposure = set(origin["exposure"])
     shingles = repository_shingles()
-    learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split in {"test", "reference"}
-               else frozenset())
-    learned_index = (learning_near_duplicate_index(registry, cache_dir, storage, digests)
-                     if args.split in {"test", "reference"} else None)
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
                   if args.split == "test" and args.exclude_seen_by else {})
-    blocked = (document_leakage(registered_parts(registry, cache_dir, storage)) if
+    blocked = (document_leakage(streamed_parts(registry, cache_dir, storage)) if
                any(item["format"] in annotation.DOCUMENT_FORMATS for item in registry["datasets"]) else set())
     selected, skipped_contaminated, skipped_exposed = [], [], []
     for item in registry["datasets"]:
@@ -1845,6 +2191,14 @@ def main() -> int:
                 continue
             data = fetch(item, cache_dir, storage=storage)
             selected.append((item, part, data, len(dataset_samples(item, data, part if item.get("split") else None))))
+    # Leakage decisions for every evaluated sample, from one streamed pass over the learning parts.
+    contamination, scan_receipt = None, None
+    if args.split in {"test", "reference"}:
+        evaluated = (text for item, part, data, _ in selected
+                     for text, _ in dataset_samples(item, data, part if item.get("split") else None))
+        contamination, scan_receipt = contamination_decisions(registry, evaluated, cache_dir, storage, digests,
+                                                              store=args.contamination)
+        print(json.dumps({k: v for k, v in scan_receipt.items() if k != "sources"}), flush=True)
     # Optional sampling depends on the frozen cohort only, never on a model's results.
     limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},
                       {f"{item['id']}/{part}": item["language"] for item, part, _, _ in selected},
@@ -1854,12 +2208,12 @@ def main() -> int:
         if _contaminated(item, digests):
             skipped_contaminated.append(f"{item['id']}/{part}")
             continue
-        paired = learned.union(*(texts for name, texts in references.items() if name != item["id"]))
+        paired = frozenset().union(*(texts for name, texts in references.items() if name != item["id"]))
         limit = limits[f"{item['id']}/{part}"]
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
                           frozenset(paired), limit, per_sample=args.per_sample, blocked=blocked,
-                          learned_index=learned_index)
+                          contamination=contamination, pipeline=args.pipeline)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
@@ -1881,19 +2235,23 @@ def main() -> int:
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
-        "split": args.split, "ner": ner, "sample_limit": args.sample_limit,
+        "split": args.split, "ner": ner, "sample_limit": args.sample_limit, "pipeline": args.pipeline,
         "excluded_seen_by": list(args.exclude_seen_by or ()),
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
             "sampling": ("all eligible samples" if args.sample_limit is None else
                          "optional limit shared by language and dataset part; selected by normalized text hash"),
-            "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
-                                "whose normalized text or multi-line segment equals a training or development sample "
-                                "are excluded; composed packaged-model exposure is always enforced"),
+            "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; every "
+                                "evaluated sample is checked against every training, development and "
+                                "model-contaminated text by one streamed scan (exact, normalized, line, substantive "
+                                "8-word shingle, lexical and short near duplicates) and matches are excluded; "
+                                "composed packaged-model exposure is always enforced"),
             "training": ("statistical recognizer trained only on registered training splits "
                          "(evaluation/train_ner.py); rules and model were not changed while test numbers were produced"),
         },
+        "leakage_scan": ({k: v for k, v in scan_receipt.items()} if scan_receipt else
+                         {"status": "not_applicable", "reason": "development split: selection evidence only"}),
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
                     "blind_test_status": "NOT_BLIND_PUBLIC_COHORT",
