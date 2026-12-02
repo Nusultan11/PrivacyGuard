@@ -1,0 +1,44 @@
+{
+  "id": "v6-qualification-plan-20261202",
+  "fixed_before_any_test_measurement": true,
+  "written": "2026-12-02",
+  "candidate": "v6b-train-e5-20261202 (e5-small@6 continued from e5-small-l6-v4-20261128, v6b corpus)",
+  "corpus": {
+    "job": "Modal privacyguard-runs/v6b-prepare-20261202",
+    "provenance_sha256": "c044feb646157b181cd7a79c8af68b248ab5d439b9258b6cff91cecf220dfc05",
+    "partial_weight": 0.25,
+    "max_partial_per_dataset": 25000,
+    "complete_ru_repeat": 25
+  },
+  "development_selection": {
+    "composition": "--ner-beside-packaged, scope non_kazakh, language mode mixed, application path (--pipeline document) and detector path",
+    "threshold_grid": {
+      "PERSON": [
+        0.8,
+        0.9
+      ],
+      "ORGANIZATION": [
+        0.9,
+        0.95,
+        0.98
+      ]
+    },
+    "pass_if": [
+      "PERSON overlap F1 and fully protected rate within 1 point of the shipped detector on every non-Kazakh development part",
+      "ORGANIZATION overlap precision >= 0.85 on every non-Kazakh development part with >= 30 predictions (>= 0.80 on social media: btc-twitter, wnut17-dev)",
+      "ORGANIZATION fully protected rate improves on at least one non-Kazakh development part",
+      "document leakage rate (application path) does not rise by more than 1 point on any development part",
+      "ONNX parity >= 99% of development lines"
+    ],
+    "tie_break": "higher thresholds (fewer false positives)"
+  },
+  "test": {
+    "rule": "QUALITY.md QR-07 criteria 1-6, applied once to every admitted test part the candidate lineage is not exposed to",
+    "unexposed_held_out_parts": [
+      "crossner-music-test",
+      "ener-sec-filings-test"
+    ],
+    "russian_and_kazakh_organizations": "no unexposed admitted test part exists: NOT_EVALUATED regardless of development results; no Russian or Kazakh organization route may ship from this cycle"
+  },
+  "promotion": "only categories and languages that pass both stages; otherwise the shipped configuration stays and the rejection is registered in models.json"
+}
