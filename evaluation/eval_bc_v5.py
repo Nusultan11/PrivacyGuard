@@ -82,8 +82,18 @@ def _fetch_pinned(url: str, sha256: str, cache: Path, name: str) -> bytes:
     return data
 
 
+def _contract_group_key(title: str) -> str:
+    """Normalize contract titles so amendments and near-duplicate agreements of the same issuer
+    stay in one 70/15/15 split group."""
+    norm = real_data.normalized(title)
+    # Strip trailing amendment / exhibit numbers so related contract versions share a group key.
+    tokens = [t for t in norm.split() if not t.isdigit() and t not in {"amendment", "exhibit", "no", "number", "restated", "amended"}]
+    return " ".join(tokens[:6]) or norm
+
+
 def _contract_split(title: str) -> str:
-    b = int(hashlib.sha256(title.encode("utf-8")).hexdigest()[:8], 16) % 100
+    key = _contract_group_key(title)
+    b = int(hashlib.sha256(key.encode("utf-8")).hexdigest()[:8], 16) % 100
     if b < 70:
         return "training"
     if b < 85:
@@ -142,20 +152,19 @@ def evaluate_commercial_cuad(cache: Path, det: Detector) -> dict:
             for line in ctx.split("\n"):
                 end = cursor + len(line)
                 if 60 <= len(line.strip()) <= 500 and not any(cursor < pe and ps < end for ps, pe in pos_ranges):
-                    if neg_total < 5402:
-                        neg_total += 1
-                        split_counts[part]["controls"] += 1
-                        ml_data[part][0].append(line.strip())
-                        ml_data[part][1].append(0)
-                        nf = [f for f in det.detect(Segment("cuad-neg", line), language="en")
-                              if f.entity_type in COMMERCIAL_ENTITIES]
-                        if nf:
-                            neg_triggered += 1
-                            split_counts[part]["controls_hit"] += 1
-                            for f in nf:
-                                neg_rule_hits[f.rule_id] += 1
+                    neg_total += 1
+                    split_counts[part]["controls"] += 1
+                    ml_data[part][0].append(line.strip())
+                    ml_data[part][1].append(0)
+                    nf = [f for f in det.detect(Segment("cuad-neg", line), language="en")
+                          if f.entity_type in COMMERCIAL_ENTITIES]
+                    if nf:
+                        neg_triggered += 1
+                        split_counts[part]["controls_hit"] += 1
+                        for f in nf:
+                            neg_rule_hits[f.rule_id] += 1
                     local_negs += 1
-                    if local_negs >= 20:
+                    if local_negs >= 12:
                         break
                 cursor = end + 1
 

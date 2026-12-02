@@ -77,7 +77,7 @@ MUST NOT:
 | Area | Rule |
 | --- | --- |
 | Detection (`detection*.py`, `validation.py`, `policies.py`) | Behaviour change: tests for normal and adverse input, `POLICY_VERSION` bump (`PR-10`). Refactor: byte-identical findings with `evaluation/detection_snapshot.py` against the previous commit. Never change thresholds on evaluation data |
-| Models (`evaluation/train_*.py`, `data_audit.py`, `onnx_ner.py`, `src/privacyguard/models/`) | Only within task T1 (ARCHITECTURE §7.2). Start from a registered checkpoint when one fits (`QR-14`). Criteria fixed before the first test measurement. Record every model in `models.json`. A rejected candidate leaves no code in `src/` |
+| Models (`evaluation/train_*.py`, `data_audit.py`, `onnx_ner.py`, `src/privacyguard/models/`) | Only within task T1 (ARCHITECTURE §7.2). Start from a registered checkpoint when one fits (`QR-14`). Criteria fixed before the first test measurement. Record every model in `models.json`. Training, tuning, export, and qualification enforce fail-closed corpus/parent provenance, `protected_fingerprint` freshness, and Optuna `study_fingerprint` binding (`QR-04`); never treat dev-accessible cohorts as a Blind Test. A rejected candidate leaves no code in `src/` |
 | Protection, Vault, worker, formats | Fail closed: every error raises `ProtectionError` with a code and no content. Add a test for every new rejection |
 | Window server (`app/server.py`) | Every route checks token, Host, and Origin; every query and body field is validated with bounds; errors are plain language |
 | Window UI (`app/static/`) | Every control performs a real operation; irreversible actions are confirmed; keyboard access, visible focus, accessible names, 375 px without horizontal scroll, reduced motion |

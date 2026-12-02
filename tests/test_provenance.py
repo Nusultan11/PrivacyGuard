@@ -25,12 +25,17 @@ DATASETS = {item["id"]: item for item in real_data.load_registry()["datasets"]}
 MODELS = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
 
 
-def _corpus(purpose="deployment", datasets=("kaznerd-train",), partial=()):
+def _corpus(purpose="deployment", datasets=("kaznerd-train",), partial=(), *, leakage_audit="fresh"):
     entries = [{"id": name, "sha256": DATASETS[name]["sha256"], "deployable_training": True,
                 "parts": {"training": 5, "development": 0, "auxiliary": 0}} for name in datasets]
     entries += [{"id": name, "sha256": DATASETS[name]["sha256"], "deployable_training": True,
                  "parts": {"training": 0, "development": 0, "auxiliary": 5}} for name in partial]
-    return {"schema": provenance.SCHEMA, "stage": "corpus", "purpose": purpose, "files": {}, "datasets": entries}
+    record = {"schema": provenance.SCHEMA, "stage": "corpus", "purpose": purpose, "files": {}, "datasets": entries}
+    if leakage_audit == "fresh":
+        record["leakage_audit"] = {"protected_fingerprint": provenance.protected_partitions_fingerprint()}
+    elif leakage_audit is not None:
+        record["leakage_audit"] = leakage_audit
+    return record
 
 
 def _trained(**corpus):
@@ -259,8 +264,8 @@ def test_continued_training_from_a_packaged_model_resolves_its_registered_parent
     assert record["stage"] == "continue" and record["source"]["model"] == "spacy-ner-v2"
     assert provenance.assess(provenance.load(tmp_path / "out" / "output" / "model-best"))["deployable"]
     (data / "training.spacy").write_bytes(b"changed")
-    record = train_ner.train(tmp_path / "out2", data, 0, [], include_partial=False)
-    assert not provenance.assess(record)["deployable"]  # corpus changed after preparation
+    with pytest.raises(SystemExit, match="changed after preparation"):
+        train_ner.train(tmp_path / "out2", data, 0, [], include_partial=False)
 
 
 def test_transformer_checkpoint_records_corpus_base_model_and_partial_labels(tmp_path, monkeypatch):
@@ -359,4 +364,319 @@ def test_show_reports_a_stripped_artifact_as_not_deployable_in_valid_json(tmp_pa
     assert provenance.main() == 1
     report = json.loads(capsys.readouterr().out)
     assert report["record"] is None and report["assessment"]["reasons"] == ["provenance missing"]
-    assert provenance.assess(None)["exposure"] == {"training": [], "development": []}
+    assert provenance.assess(None)["exposure"] == {"training": [], "development": [], "test": []}
+
+
+# Comprehensive data leakage prevention & Blind Test boundary regression tests -------------
+
+def test_near_duplicate_index_separates_contamination_from_boilerplate():
+    idx = real_data.NearDuplicateIndex(boilerplate_df=3)
+    boilerplate = "В соответствии с федеральным законом российской федерации о порядке рассмотрения обращений граждан"
+    for i in range(4):
+        idx.add("test/held_out", f"{boilerplate} пункт {i} статьи {10 + i}.")
+    idx.add("test/held_out", "Судья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня утром.")
+    idx.add("test/held_out", "Short sentence with Elena Ivanova here.")
+    idx.finalize()
+    assert idx.match("Судья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня утром.") == "exact"
+    assert idx.match("судья иван петров рассмотрел заявление компании альфа в городе алматы сегодня утром") == "normalized"
+    # Multi-line document containing one test line is caught (prevents whole-doc bypass)
+    assert idx.match("Преамбула документа.\nСудья Иван Петров рассмотрел заявление компании Альфа в городе Алматы сегодня утром.\nЗаключение.") == "line_normalized"
+    # Substantive 8-word overlap vs high-DF boilerplate 8-word overlap
+    assert idx.match("Судья Иван Петров рассмотрел заявление компании Альфа в городе Астана вчера.") == "shingle_8_substantive"
+    assert idx.match(f"{boilerplate} дополнительное условие для новой статьи 99.") == "shingle_8_boilerplate"
+    # Short 1-character typo near-duplicate
+    assert idx.match("Short sentence with Elena Ivanov here.") == "near_duplicate_short"
+    # Partial document containment (>= 85% of shorter sample tokens, < 8 contiguous identical words)
+    assert idx.match("Судья Иван Петров быстро рассмотрел важное заявление компании Альфа в городе Алматы прямо сегодня утром полностью.") in {
+        "near_duplicate_containment", "near_duplicate_jaccard",
+    }
+    assert idx.match("Совершенно независимый текст о погоде и маршруте автобуса в четверг.") is None
+
+
+def test_semantic_diagnostics_distinguish_translation_boilerplate_recurring_entities_and_contamination():
+    import data_audit
+
+    boiler_phrase = "в соответствии с настоящим договором"
+    boiler_grams = real_data.stable_shingles(real_data._words(boiler_phrase), 4)
+    assert data_audit._semantic_diagnostics(
+        "The Prime Minister met reporters yesterday.", "Премьер-министр вчера встретился с журналистами.",
+        "en", "ru", 0.95, set()
+    ) == "cross_lingual_translation_or_parallel"
+    assert data_audit._semantic_diagnostics(
+        "Ivan Petrov visited Astana.", "Ivan Petrov arrived in Astana.",
+        "en", "en", 0.95, set()
+    ) == "short_sentence_or_recurring_entity"
+    assert data_audit._semantic_diagnostics(
+        f"Стороны действуют {boiler_phrase} в полном объёме и без оговорок по контракту.",
+        f"Участники обязуются действовать {boiler_phrase} в установленные законом сроки.",
+        "ru", "ru", 0.94, boiler_grams
+    ) == "boilerplate_or_legal_template"
+    assert data_audit._semantic_diagnostics(
+        "The court found that the applicant experienced unlawful detention for fourteen months in regional custody.",
+        "The tribunal concluded the claimant suffered illegal imprisonment lasting fourteen months under local custody.",
+        "en", "en", 0.96, set()
+    ) == "likely_semantic_contamination"
+
+
+def test_beside_packaged_propagates_shipped_exposure_and_digests(tmp_path):
+    candidate = _artifact(tmp_path / "cand")
+    provenance.stamp(candidate, _trained(datasets=("uner-en-ewt-train",)))
+    alone = real_data.lineage("cand", candidate, beside_packaged=False)
+    beside = real_data.lineage("cand", candidate, beside_packaged=True)
+    assert "spacy-ner-v2" not in alone["models"]
+    assert "spacy-ner-v2" in beside["models"] and "spacy-k50" in beside["models"]
+    assert provenance.exposed("held_out", "kaznerd-train", set(beside["exposure"]))
+    assert provenance.exposed("reported_before", "factrueval-2016", set(beside["exposure"]))
+    assert not provenance.exposed("held_out", "kaznerd-train", set(alone["exposure"]))
+
+
+def test_unauthorized_test_partition_in_corpus_is_confirmed_contaminated_and_blocked(tmp_path):
+    # Injecting a held_out/reported_before dataset into training or development must fail closed.
+    bad_corpus = {
+        "schema": provenance.SCHEMA, "stage": "corpus", "purpose": "deployment", "files": {},
+        "leakage_audit": {"protected_fingerprint": provenance.protected_partitions_fingerprint()},
+        "datasets": [{"id": "tab-echr-test", "sha256": DATASETS["tab-echr-test"]["sha256"],
+                      "deployable_training": False, "parts": {"training": 10, "development": 0, "auxiliary": 0}}],
+    }
+    res = provenance.assess(provenance.derive("train", source=None, corpus=bad_corpus))
+    assert not res["deployable"]
+    assert res["ancestry_status"] == "confirmed_contaminated"
+    assert any("prohibited non-training dataset tab-echr-test" in r for r in res["reasons"])
+
+    # Direct corpus file check on train_ner.train & train_transformer.screen/tune/train/export/parity
+    data = tmp_path / "bad_data"
+    data.mkdir()
+    for name in ("training.spacy", "development.spacy", "training.jsonl", "development.jsonl"):
+        (data / name).write_text("", encoding="utf-8")
+    bad_corpus["files"] = {n: provenance.file_sha256(data / n)
+                           for n in ("training.spacy", "development.spacy", "training.jsonl", "development.jsonl")}
+    (data / provenance.FILE).write_text(json.dumps(bad_corpus), encoding="utf-8")
+    with pytest.raises(SystemExit, match="prohibited non-training dataset"):
+        train_ner.train(tmp_path / "out_spacy", data, 0, [])
+    args = type("Args", (), {"data": data, "out": tmp_path / "out_tr", "include_partial": False,
+                             "models": ["intfloat/multilingual-e5-small@6"], "epochs": 1, "revision": None})()
+    with pytest.raises(SystemExit, match="prohibited non-training dataset"):
+        train_transformer.screen(args)
+
+
+def test_stale_leakage_verification_invalidates_corpus_and_blocks_training(tmp_path):
+    data = tmp_path / "stale_data"
+    data.mkdir()
+    for name in ("training.spacy", "development.spacy", "training.jsonl", "development.jsonl"):
+        (data / name).write_text("", encoding="utf-8")
+    stale_corpus = _corpus(leakage_audit={"protected_fingerprint": "0" * 64})
+    stale_corpus["files"] = {n: provenance.file_sha256(data / n)
+                             for n in ("training.spacy", "development.spacy", "training.jsonl", "development.jsonl")}
+    (data / provenance.FILE).write_text(json.dumps(stale_corpus), encoding="utf-8")
+    res = provenance.assess(stale_corpus)
+    assert not res["deployable"] and res["leakage_verification_status"] == "stale"
+    assert any("stale leakage verification" in r for r in res["reasons"])
+    with pytest.raises(SystemExit, match="stale leakage verification"):
+        train_ner.train(tmp_path / "out", data, 0, [])
+    args = type("Args", (), {"data": data, "out": tmp_path / "out_t", "include_partial": False,
+                             "params": "{}", "model": "intfloat/multilingual-e5-small@6", "seeds": [0]})()
+    with pytest.raises(SystemExit, match="stale leakage verification"):
+        train_transformer.train(args)
+
+
+def test_inherited_test_exposure_and_external_pretraining_ancestry_status():
+    # Continuing from a registered PyTorch checkpoint inherits parent test exposures even by artifact SHA-256.
+    v4 = next(m for m in MODELS["models"] if m["id"] == "e5-small-l6-v4-20261128")
+    res = provenance.assess({**v4["provenance"], "model": v4["id"]})
+    assert res["ancestry_status"] == "unverifiable_external_pretraining"
+    assert any("undisclosed external pretraining" in c for c in res["pretraining_caveats"])
+    assert "crossner-politics-test" in res["exposure"]["test"]
+    v5_test_exp = provenance.lineage_test_exposure("e5-small-l6-v5-continued-20261129")
+    assert "crossner-politics-test" in v5_test_exp and "tab-echr-test" in v5_test_exp
+    # From-scratch spaCy model has verified_independent_from_scratch status (no external pretrained weights).
+    spacy_v2 = next(m for m in MODELS["models"] if m["id"] == "spacy-ner-v2")
+    spacy_res = provenance.assess({**spacy_v2["provenance"], "model": spacy_v2["id"]})
+    assert spacy_res["ancestry_status"] == "verified_independent_from_scratch"
+    assert spacy_res["pretraining_caveats"] == []
+
+
+def test_contaminated_parent_checkpoint_blocks_continued_training_and_export(tmp_path):
+    data = tmp_path / "clean_data"
+    data.mkdir()
+    for name in ("training.jsonl", "development.jsonl"):
+        (data / name).write_text("", encoding="utf-8")
+    clean_corpus = _corpus()
+    clean_corpus["files"] = {n: provenance.file_sha256(data / n) for n in ("training.jsonl", "development.jsonl")}
+    (data / provenance.FILE).write_text(json.dumps(clean_corpus), encoding="utf-8")
+
+    bad_parent = _artifact(tmp_path / "bad_parent")
+    bad_corpus = {
+        "schema": provenance.SCHEMA, "stage": "corpus", "purpose": "deployment", "files": {},
+        "leakage_audit": {"protected_fingerprint": provenance.protected_partitions_fingerprint()},
+        "datasets": [{"id": "tab-echr-test", "sha256": DATASETS["tab-echr-test"]["sha256"],
+                      "deployable_training": False, "parts": {"training": 1, "development": 0, "auxiliary": 0}}],
+    }
+    provenance.stamp(bad_parent, provenance.derive("train", source=None, corpus=bad_corpus))
+    args = type("Args", (), {"data": data, "out": tmp_path / "out", "include_partial": False,
+                             "params": "{}", "model": "intfloat/multilingual-e5-small@6",
+                             "seeds": [0], "init_checkpoint": bad_parent})()
+    with pytest.raises(SystemExit, match="confirmed contamination"):
+        train_transformer.train(args)
+
+
+def test_optuna_resume_rejects_mismatched_corpus_or_configuration(tmp_path, monkeypatch):
+    import types
+
+    data = tmp_path / "data"
+    data.mkdir()
+    for name in ("training.jsonl", "development.jsonl"):
+        (data / name).write_text("", encoding="utf-8")
+    c = _corpus()
+    c["files"] = {n: provenance.file_sha256(data / n) for n in ("training.jsonl", "development.jsonl")}
+    (data / provenance.FILE).write_text(json.dumps(c), encoding="utf-8")
+
+    out = tmp_path / "tune_out"
+    out.mkdir()
+
+    class FakeStudy:
+        def __init__(self, attrs, trials=()):
+            self.user_attrs = dict(attrs)
+            self.trials = list(trials)
+
+        def set_user_attr(self, key, value):
+            self.user_attrs[key] = value
+
+    fake_study = FakeStudy({"study_fingerprint": "f" * 64})
+    fake_optuna = types.ModuleType("optuna")
+    fake_optuna.samplers = types.SimpleNamespace(TPESampler=lambda seed=0: None)
+    fake_optuna.pruners = types.SimpleNamespace(MedianPruner=lambda **k: None)
+    fake_optuna.create_study = lambda **k: fake_study
+
+    class DummyTok:
+        pad_token_id = 0
+
+        def __call__(self, *a, **k):
+            return {"input_ids": [], "offset_mapping": [], "special_tokens_mask": []}
+
+    fake_transformers = types.ModuleType("transformers")
+    fake_transformers.AutoTokenizer = types.SimpleNamespace(from_pretrained=lambda *a, **k: DummyTok())
+    monkeypatch.setitem(sys.modules, "optuna", fake_optuna)
+    monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
+
+    args = type("Args", (), {
+        "data": data, "out": out, "model": "intfloat/multilingual-e5-small@6", "revision": None,
+        "include_partial": False, "complete_ru_repeat": 1, "partial_weight": 1.0,
+        "max_partial_per_dataset": None, "objective_dataset": None, "no_label_smoothing": True,
+        "max_epochs": 2, "trials": 1, "timeout": None, "journal": False, "trial_chunk": None,
+    })()
+    with pytest.raises(SystemExit, match="fingerprint does not match"):
+        train_transformer.tune(args)
+    # Also reject legacy resumed study with existing trials but no bound fingerprint
+    fake_study.user_attrs.clear()
+    fake_study.trials = [object()]
+    with pytest.raises(SystemExit, match="lacks a bound corpus/configuration fingerprint"):
+        train_transformer.tune(args)
+
+
+def test_evaluate_multiline_duplicate_and_near_duplicate_exclusion():
+    from privacyguard.detection import Detector
+
+    doc_text = "Преамбула дела номер 1.\nСудья Иван Петров рассмотрел заявление компании Альфа в Алматы."
+    item = {
+        "id": "fixture", "language": "ru", "role": "held_out", "format": "conll",
+        "sha256": "0" * 64, "labels": {"PER": "PERSON"},
+        "annotation": {"method": "test", "coverage": "complete", "human_verified": True},
+    }
+    learned = frozenset({real_data.normalized("Судья Иван Петров рассмотрел заявление компании Альфа в Алматы.")})
+    idx = real_data.NearDuplicateIndex()
+    idx.add("train", "Совсем другое короткое предложение для Ивана Сидорова тут.")
+    idx.finalize()
+    samples = [
+        (0, (doc_text, [(24, 35, "PER")])),
+        (1, ("Совсем другое короткое предложение для Ивана Сидоров тут.", [(39, 52, "PER")])),
+        (2, ("Независимый текст где упомянут Дмитрий Соколов без повторений.", [(31, 46, "PER")])),
+    ]
+    # Monkeypatch dataset_samples via prepared_development? No, test evaluate with a tiny parser override:
+    res = real_data.evaluate(
+        {**item, "role": "development"}, b"", Detector(ner_model=None), set(), part="development",
+        mode="mixed", learned=learned, prepared_development=samples, learned_index=idx,
+    )
+    assert res["excluded_duplicate_of_learning_data"] == 1
+    assert res["excluded_near_duplicate_of_learning_data"] == 1
+    assert res["samples"] == 1
+
+
+def test_independent_blind_test_boundary_enforces_custody_freeze_quota_and_privacy(tmp_path, monkeypatch):
+    import annotation
+    from privacyguard.detection import Detector
+
+    monkeypatch.setattr(real_data, "repository_shingles", lambda: set())
+    dev_storage = tmp_path / "dev_storage"
+    dev_storage.mkdir()
+    external_custody = tmp_path / "external_evaluator_vault"
+    external_custody.mkdir()
+
+    # 1. Custody checks reject repo, dev storage, and ru-admin-heldout-20261201
+    assert provenance.check_blind_boundary(ROOT / "evaluation" / "datasets.json")
+    assert provenance.check_blind_boundary(dev_storage / "manifest.json", storage_root=dev_storage)
+    assert provenance.check_blind_boundary(external_custody / "ru-admin-heldout-20261201" / "manifest.json")
+    assert provenance.check_blind_boundary(external_custody / "manifest.json", storage_root=dev_storage) == []
+
+    # 2. Build a real-format external blind release & manifest
+    seg = "Директор Иванов И.И. подписал договор с ООО «Север»."
+    p_start = seg.index("Иванов И.И.")
+    o_start = seg.index("ООО «Север»")
+    doc = {
+        "document_id": "blind-doc-1", "source_group": "blind-grp-1",
+        "source_record": "blind-1.txt", "source_sha256": annotation.digest(seg.encode("utf-8")),
+        "domain": "administrative-corporate", "language": "ru", "segments": [seg],
+    }
+    release_bytes = annotation.encode({
+        "format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"],
+        "document": doc, "mentions": [[0, p_start, p_start + len("Иванов И.И."), "PERSON", 1],
+                                      [0, o_start, o_start + len("ООО «Север»"), "ORGANIZATION", None]],
+    })
+    release_path = external_custody / "blind-release.json"
+    release_path.write_bytes(release_bytes)
+    manifest_path = external_custody / "blind-manifest.json"
+    manifest_path.write_text(json.dumps({
+        "cohort_id": "independent-ru-blind-v1", "language": "ru", "domain": "administrative-corporate",
+        "real": True, "human_verified": True, "format": annotation.FORMAT,
+        "release_file": "blind-release.json", "sha256": annotation.digest(release_bytes),
+        "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+    }), encoding="utf-8")
+
+    # 3. Freeze submission on dev side using a deployable provenance record
+    det = Detector(ner_model=None)
+    spacy_v2 = next(m for m in MODELS["models"] if m["id"] == "spacy-ner-v2")
+    submission = provenance.build_blind_submission(
+        candidate_id="cand-v1", artifact_sha256="none", provenance_record={**spacy_v2["provenance"], "model": "spacy-ner-v2"},
+        policy=real_data.POLICY_VERSION, rule_inventory_sha256=real_data.rule_inventory(),
+        scope="all", thresholds=None, beside_packaged=False,
+        criteria={"PERSON": {"min_precision": 0.5, "min_f1": 0.5, "min_protected_fully": 0.5}},
+    )
+    sub_path = tmp_path / "submission.json"
+    sub_path.write_text(json.dumps(submission), encoding="utf-8")
+    ledger_path = external_custody / "blind-ledger.json"
+
+    origin = {"known": True, "deployable": True, "ancestry_status": "verified_independent_from_scratch",
+              "pretraining_caveats": []}
+    att = real_data.blind_evaluate(
+        sub_path, manifest_path, ledger_path, det,
+        ner_info={"model": "none", "sha256": "none"}, origin=origin,
+        storage_root=dev_storage, max_evaluations=1,
+    )
+    assert att["passed"] is True and att["attempt_number"] == 1
+    assert provenance.verify_blind_attestation(att, submission, max_evaluations=1) == []
+    # Privacy check: zero raw text or document IDs inside the attestation
+    att_text = json.dumps(att, ensure_ascii=False)
+    assert "Иванов" not in att_text and "blind-doc-1" not in att_text and "per_sample" not in att_text
+
+    # 4. Repeated evaluation of the same candidate is blocked fail-closed by the ledger quota
+    with pytest.raises(SystemExit, match="attempt quota exceeded"):
+        real_data.blind_evaluate(
+            sub_path, manifest_path, ledger_path, det,
+            ner_info={"model": "none", "sha256": "none"}, origin=origin,
+            storage_root=dev_storage, max_evaluations=1,
+        )
+
+    # 5. Tampered attestation or item-level leakage is rejected by verify_blind_attestation
+    leaked_att = {**att, "per_sample": [[1, 1, 1, 1, 1]]}
+    leaked_att["attestation_sha256"] = provenance.canonical_digest(leaked_att, exclude_keys=("attestation_sha256",))
+    problems = provenance.verify_blind_attestation(leaked_att, submission, max_evaluations=1)
+    assert any("forbidden item-level fields" in p for p in problems)

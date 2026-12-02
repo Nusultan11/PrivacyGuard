@@ -348,6 +348,34 @@ def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
     return training, read(directory / "development.jsonl")
 
 
+def _verify_corpus(directory: Path, *, include_partial: bool = False, need_train: bool = True) -> tuple[dict, str]:
+    """Fail-closed verification of corpus provenance, file hashes, and leakage freshness."""
+    required = (("training.jsonl",) if need_train else ()) + ("development.jsonl",) + (
+        ("auxiliary.jsonl",) if include_partial else ()
+    )
+    try:
+        return provenance.require_corpus_integrity(directory, allow_research=True, require_fresh=True,
+                                                   require_files=required)
+    except provenance.ProvenanceError as exc:
+        raise SystemExit(f"transformer pipeline blocked by leakage/provenance gate: {exc}") from None
+
+
+def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: float,
+                       max_partial: int | None) -> str:
+    payload = {
+        "corpus_provenance_sha256": corpus_prov_sha,
+        "model": args.model,
+        "revision": args.revision,
+        "include_partial": bool(args.include_partial),
+        "complete_ru_repeat": repeat,
+        "max_partial_per_dataset": max_partial,
+        "partial_weight": pweight,
+        "objective_dataset": getattr(args, "objective_dataset", None),
+        "no_label_smoothing": bool(getattr(args, "no_label_smoothing", False)),
+    }
+    return provenance.canonical_digest(payload)
+
+
 def _write(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -355,6 +383,7 @@ def _write(path: Path, value) -> None:
 
 def screen(args) -> None:
     """Each candidate encoder with the same default fine-tuning (controlled comparison)."""
+    _verify_corpus(args.data, include_partial=args.include_partial)
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
@@ -375,13 +404,16 @@ def tune(args) -> None:
     import optuna
     from transformers import AutoTokenizer
 
+    _, corpus_prov_sha = _verify_corpus(args.data, include_partial=args.include_partial)
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
+    fingerprint = _study_fingerprint(corpus_prov_sha, args, repeat=repeat, pweight=pweight, max_partial=max_partial)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
     base, _ = _base(args.model)
     tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
     cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
+    args.out.mkdir(parents=True, exist_ok=True)
     log = open(args.out / "tune.log", "a", encoding="utf-8")
 
     def run(trial):
@@ -415,6 +447,13 @@ def tune(args) -> None:
                                 pruner=optuna.pruners.MedianPruner(n_startup_trials=4, n_warmup_steps=1),
                                 study_name=f"privacyguard-{args.model.split('/')[-1]}",
                                 storage=storage, load_if_exists=True)
+    recorded_fp = study.user_attrs.get("study_fingerprint")
+    if recorded_fp is not None and recorded_fp != fingerprint:
+        raise SystemExit("resumed Optuna study fingerprint does not match current corpus or configuration")
+    if recorded_fp is None and study.trials:
+        raise SystemExit("resumed Optuna study lacks a bound corpus/configuration fingerprint")
+    study.set_user_attr("study_fingerprint", fingerprint)
+    study.set_user_attr("corpus_provenance_sha256", corpus_prov_sha)
     if args.journal:
         # A single worker owns a restored journal. An interrupted trial consumes budget
         # and remains in the record. Seed each sampling attempt by its ordinal on resume.
@@ -450,6 +489,7 @@ def tune(args) -> None:
 
 def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
+    corpus, _ = _verify_corpus(args.data, include_partial=args.include_partial)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
     raw_params = json.loads(args.params)
@@ -458,14 +498,12 @@ def train(args) -> None:
     params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **raw_params}
     revision = getattr(args, "revision", None)
     init_checkpoint = getattr(args, "init_checkpoint", None)
-    parent_record, parent_unverified = None, []
+    parent_record = None
     if init_checkpoint is not None:
         try:
-            parent_record = provenance.load(init_checkpoint)
+            parent_record = provenance.require_parent_integrity(init_checkpoint, allow_research=True)
         except provenance.ProvenanceError as exc:
-            parent_unverified.append(f"parent {exc}")
-        if parent_record is None and not parent_unverified:
-            parent_unverified.append("parent provenance missing")
+            raise SystemExit(f"continued training blocked by parent provenance gate: {exc}") from None
     cached = None
     try:
         from transformers import AutoTokenizer
@@ -477,7 +515,6 @@ def train(args) -> None:
     except ImportError:
         cached = None
     runs = {}
-    corpus, unverified = provenance.corpus_of(args.data)
     for seed in args.seeds:
         out = args.out / f"checkpoint-seed{seed}" if seed == args.seeds[0] else None
         runs[seed] = fit(args.model, train_rows, dev_rows, params, seed, out=out, revision=revision,
@@ -486,7 +523,7 @@ def train(args) -> None:
             provenance.stamp(out, provenance.derive(
                 "continue" if init_checkpoint is not None else "train",
                 source=parent_record, corpus=corpus, include_partial=args.include_partial,
-                base_model=_base(args.model)[0], unverified=unverified + parent_unverified,
+                base_model=_base(args.model)[0], unverified=[],
                 settings={"model": args.model, "revision": revision, "params": params, "seed": seed,
                           "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
                           "max_partial_per_dataset": max_partial}))
@@ -616,12 +653,14 @@ def export(args) -> None:
     from onnx_ner import OnnxNerModel
     from privacyguard.detection_ner import model_digest
 
+    _verify_corpus(args.data, need_train=False)
     try:
-        origin, unverified = provenance.load(args.checkpoint), []
+        origin = provenance.require_parent_integrity(args.checkpoint, allow_research=True)
     except provenance.ProvenanceError as exc:
-        origin, unverified = None, [str(exc)]
-    if origin is None and not unverified:
-        unverified = ["source provenance missing"]
+        raise SystemExit(f"export blocked by checkpoint provenance gate: {exc}") from None
+    if args.out.resolve().is_relative_to((provenance.ROOT / "src" / "privacyguard" / "models").resolve()):
+        provenance.require_deployable(origin)
+    unverified = []
     tokenizer = AutoTokenizer.from_pretrained(args.checkpoint)
     model = AutoModelForTokenClassification.from_pretrained(args.checkpoint).eval()
     work = args.out / "fp32-export"
@@ -728,11 +767,12 @@ def fuse_graph(source: Path, target: Path) -> Path:
     for name in ("tokenizer.json", "labels.json"):
         shutil.copyfile(source / name, target / name)
     try:
-        origin, unverified = provenance.load(source), []
+        origin = provenance.require_parent_integrity(source, allow_research=True)
     except provenance.ProvenanceError as exc:
-        origin, unverified = None, [str(exc)]
-    provenance.stamp(target, provenance.derive("fuse", source=origin, unverified=unverified or (
-        [] if origin else ["source provenance missing"]), settings={"opt_level": 0}))
+        raise SystemExit(f"graph fusion blocked by provenance gate: {exc}") from None
+    if target.resolve().is_relative_to((provenance.ROOT / "src" / "privacyguard" / "models").resolve()):
+        provenance.require_deployable(origin)
+    provenance.stamp(target, provenance.derive("fuse", source=origin, unverified=[], settings={"opt_level": 0}))
     return target
 
 
@@ -747,6 +787,8 @@ def parity(args) -> None:
     import onnx_ner
     from onnx_ner import LABELS as ALL, OnnxNerModel
     from privacyguard.detection_ner import model_digest
+
+    _verify_corpus(args.data, need_train=False)
 
     _, dev_rows = _data(args.data)
     texts = [row["text"] for row in dev_rows]

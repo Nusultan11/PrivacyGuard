@@ -218,6 +218,7 @@ def compare_prepared(corpus: Path, model_dirs: dict[str, Path], output: Path, *,
 
 def integrated_dev_sweep(corpus_dir: Path, model_dir: Path) -> dict:
     """Run integrated Detector (v9 rules + candidate ONNX + Kazakh spaCy) on development.jsonl."""
+    import provenance
     from privacyguard.detection import Detector
     from privacyguard.detection_ner import (
         MODEL_DIR, MODEL_LABELS, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
@@ -225,6 +226,12 @@ def integrated_dev_sweep(corpus_dir: Path, model_dir: Path) -> dict:
     )
     from privacyguard.segments import Segment
 
+    try:
+        provenance.require_corpus_integrity(corpus_dir, allow_research=True, require_fresh=False,
+                                            require_files=("development.jsonl",))
+        provenance.require_parent_integrity(model_dir, allow_research=True)
+    except provenance.ProvenanceError as exc:
+        raise SystemExit(f"integrated dev sweep blocked by provenance gate: {exc}") from None
     digest = model_digest(model_dir)
     # 1. Isolated header-word probe at threshold 0.0
     raw_model = OnnxNerModel(

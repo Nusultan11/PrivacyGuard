@@ -163,6 +163,25 @@ modal run --detach evaluation/modal_annotate.py --job <job> --stage smoke|pilot|
 3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` and `modal_volume` paths), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
 4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. Modal jobs read private releases from the mounted runs volume (`PRIVACYGUARD_PRIVATE_RELEASES`). The workstation reads them from persistent storage.
 
+### Leakage audit and Independent Blind Test (`QR-04`, `QR-14`)
+
+```powershell
+# Full cross-dataset, near-duplicate, semantic (GPU), historical-corpus, and RusLawOD audit on Kaggle
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --pip pyarrow==23.0.1 -- python evaluation/data_audit.py --leakage-audit --output @OUT --semantic-model intfloat/multilingual-e5-small --semantic-revision 614241f622f53c4eeff9890bdc4f31cfecc418b3
+
+# Fail-closed independent qualification gate
+.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --ner-beside-packaged --require-independent --output <out.json>
+
+# Development side: freeze candidate & acceptance criteria into a Blind Test submission bundle
+.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --blind-submit --candidate-id <id> --criteria '{"PERSON":{"min_precision":0.85,"min_f1":0.80,"min_protected_fully":0.80}}' --output submission.json
+
+# Independent evaluator side (external custody outside repository and PRIVACYGUARD_STORAGE_ROOT):
+.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --blind-evaluate --submission submission.json --blind-manifest <external>\blind-manifest.json --ledger <external>\blind-ledger.json --output attestation.json
+
+# Development side: verify aggregate-only attestation integrity and quota compliance
+.\.venv\Scripts\python.exe evaluation/provenance.py blind-verify --submission submission.json --attestation attestation.json
+```
+
 ## 6. Tests and verification
 
 Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.

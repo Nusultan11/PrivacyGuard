@@ -101,6 +101,17 @@ def test_index(loaded) -> tuple[set[int], set[str]]:
     return shingles, keys
 
 
+def protected_leakage_index(loaded) -> real_data.NearDuplicateIndex:
+    """Multi-level near-duplicate index over every protected test/reference part."""
+    index = real_data.NearDuplicateIndex()
+    for item, samples, roles in loaded:
+        for (text, _), role in zip(samples, roles):
+            if role in real_data.PROTECTED_ROLES:
+                index.add(f"{item['id']}/{role}", text)
+    index.finalize()
+    return index
+
+
 def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None,
             *, purpose: str = "deployment", training_datasets: list[str] | None = None,
             positive_auxiliary_only: bool = False) -> dict:
@@ -128,6 +139,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     nlp = spacy.blank("xx")
     loaded = load(cache or _cache())
     shingles, test_keys = test_index(loaded)
+    protected_index = protected_leakage_index(loaded)
     lines: dict[str, list] = {"training": [], "development": [], "auxiliary": []}
     blocked = real_data.document_leakage(loaded)
     receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked),
@@ -179,7 +191,14 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 elif real_data.normalized(chunk) in test_keys:
                     counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
                 else:
-                    lines[part].append((item, chunk, inner))
+                    near_hit = protected_index.match(chunk, check_near=True)
+                    if near_hit in {"exact", "normalized", "line_normalized"}:
+                        counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
+                    elif near_hit in {"shingle_8_substantive", "near_duplicate_jaccard",
+                                      "near_duplicate_containment", "near_duplicate_short"}:
+                        counts[f"{part}_excluded_near_duplicate_of_test"] += 1
+                    else:
+                        lines[part].append((item, chunk, inner))
     variants: dict[str, set] = defaultdict(set)
     for part, rows in lines.items():
         for _, chunk, inner in rows:
@@ -187,6 +206,10 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     dev_keys = {real_data.normalized(chunk) for _, chunk, _ in lines["development"]}
     dev_shingles = {shingle for _, chunk, _ in lines["development"]
                     for shingle in real_data._shingles(real_data._words(chunk))}
+    dev_near_index = real_data.NearDuplicateIndex()
+    for dev_item, dev_chunk, _ in lines["development"]:
+        dev_near_index.add(f"{dev_item['id']}/development", dev_chunk)
+    dev_near_index.finalize()
     supervised_keys = dev_keys | {real_data.normalized(chunk) for _, chunk, _ in lines["training"]}
     bins = {"training": DocBin(), "development": DocBin(), "auxiliary": DocBin()}
     for part, rows in lines.items():
@@ -195,7 +218,12 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         for item, chunk, inner in rows:
             counts = counters[item["id"]]
             key = real_data.normalized(chunk)
-            if part != "development" and (key in dev_keys or real_data.leaked(chunk, dev_shingles)):
+            if part != "development" and (
+                    key in dev_keys or real_data.leaked(chunk, dev_shingles)
+                    or dev_near_index.match(chunk, check_near=True) in {
+                        "exact", "normalized", "line_normalized", "shingle_8_substantive",
+                        "near_duplicate_jaccard", "near_duplicate_containment", "near_duplicate_short",
+                    }):
                 counts[f"{part}_excluded_overlap_with_development"] += 1
             elif part == "auxiliary" and key in supervised_keys:
                 counts["auxiliary_excluded_also_in_supervised"] += 1
@@ -263,9 +291,21 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                                                **dict(sorted(counters[item["id"]].items()))}
             print(item["id"], receipt["datasets"][item["id"]], flush=True)
     files = {f"{part}.{suffix}": receipt[f"{part}_{suffix}_sha256"] for part in bins for suffix in ("spacy", "jsonl")}
-    record = provenance.corpus_record(receipt, files, purpose=purpose)
+    leakage_audit = {
+        "datasets_register_sha256": provenance.file_sha256(ROOT / "evaluation" / "datasets.json"),
+        "protected_fingerprint": provenance.protected_partitions_fingerprint(),
+        "checks": [
+            "exact", "normalized", "line_normalized", "shingle_8", "near_duplicate_jaccard",
+            "near_duplicate_containment", "near_duplicate_short", "repository_shingles",
+            "dev_vs_train_near_duplicate",
+        ],
+        "protected_datasets": sorted({item["id"] for item, _, roles in loaded
+                                      if set(roles) & real_data.PROTECTED_ROLES}),
+    }
+    record = provenance.corpus_record(receipt, files, purpose=purpose, leakage_audit=leakage_audit)
     (work / provenance.FILE).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8",
                                         newline="\n")
+    receipt["leakage_audit"] = leakage_audit
     receipt["provenance_sha256"] = provenance.file_sha256(work / provenance.FILE)
     (work / "prepare-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     return receipt
@@ -273,20 +313,23 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
 
 def train(work: Path, data: Path, seed: int, overrides: list[str], init: Path | None = None,
           include_partial: bool = False) -> dict:
-    """spaCy training; both output pipelines get a provenance record of corpus, parent and settings.
+    """spaCy training; fails closed on missing, tampered, stale, or contaminated corpus/parent provenance.
 
     `include_partial` adds the auxiliary corpus, whose unannotated tokens are missing values."""
     config = ROOT / "evaluation" / "ner" / "config.cfg"
     work.mkdir(parents=True, exist_ok=True)
-    corpus, unverified = provenance.corpus_of(data)
+    required = ("training.spacy", "development.spacy") + (("auxiliary.spacy",) if include_partial else ())
+    try:
+        corpus, _ = provenance.require_corpus_integrity(data, allow_research=True, require_fresh=True,
+                                                        require_files=required)
+    except provenance.ProvenanceError as exc:
+        raise SystemExit(f"training blocked by leakage/provenance gate: {exc}") from None
     parent = None
     if init is not None:
         try:
-            parent = provenance.of_directory(init)
+            parent = provenance.require_parent_integrity(init, allow_research=True)
         except provenance.ProvenanceError as exc:
-            unverified.append(f"parent {exc}")
-        if parent is None:
-            unverified.append("parent provenance missing")
+            raise SystemExit(f"continued training blocked by parent provenance gate: {exc}") from None
         config = continued_config(config, init, work / "config-continued.cfg")
     train_path = data / "training.spacy"
     if include_partial:
@@ -301,7 +344,7 @@ def train(work: Path, data: Path, seed: int, overrides: list[str], init: Path | 
     ]
     subprocess.run(command, check=True)
     record = provenance.derive("continue" if init is not None else "train", source=parent, corpus=corpus,
-                               include_partial=include_partial, unverified=unverified,
+                               include_partial=include_partial, unverified=[],
                                settings={"config_sha256": provenance.file_sha256(config), "seed": seed,
                                          "overrides": overrides})
     for name in ("model-best", "model-last"):

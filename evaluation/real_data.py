@@ -85,6 +85,8 @@ def check_admission(item):
             isinstance(entry, str) and re.fullmatch(r"(attribution|licence):\S.{2,300}", entry) for entry in obligations)
             or not isinstance(item.get("teacher_models", []), list)):
         raise SystemExit(f"dataset {item['id']} has malformed obligations")
+    if "source_family" in item and not annotation.slug(item.get("source_family")):
+        raise SystemExit(f"dataset {item['id']} has malformed source_family")
     labels = item.get("annotation")
     if (not isinstance(labels, dict) or not isinstance(labels.get("method"), str) or not labels["method"].strip()
             or labels.get("coverage") not in {"complete", "partial", "unlabeled"}
@@ -800,6 +802,228 @@ def mention_signature(text, spans):
                         for start, end, label in spans))
 
 
+BOILERPLATE_SHINGLE_DF = GROUP_SHINGLE_LIMIT
+NEAR_DUPLICATE_JACCARD = 0.75
+NEAR_DUPLICATE_CONTAINMENT = 0.85
+SHORT_CHAR_NGRAM_JACCARD = 0.78
+MIN_LINE_MATCH_WORDS = 4
+
+
+def stable_shingles(words: list[str], k: int = 8) -> set[bytes]:
+    """Deterministic 8-byte digests of k-word shingles (process-independent)."""
+    if len(words) < k:
+        return set()
+    return {hashlib.blake2b(" ".join(words[i:i + k]).encode("utf-8"), digest_size=8).digest()
+            for i in range(len(words) - k + 1)}
+
+
+def char_ngrams(norm: str, n: int = 4) -> set[bytes]:
+    """Deterministic character n-grams over normalized text for short near-duplicate checks."""
+    if len(norm) < n:
+        return set()
+    return {hashlib.blake2b(norm[i:i + n].encode("utf-8"), digest_size=8).digest()
+            for i in range(len(norm) - n + 1)}
+
+
+def line_keys(text: str, *, min_words: int = 1) -> set[str]:
+    """Normalized whole text plus every non-empty line with at least `min_words` words."""
+    keys = set()
+    whole = normalized(text)
+    if whole and len(whole.split()) >= min_words:
+        keys.add(whole)
+    if "\n" in text:
+        for line in text.splitlines():
+            key = normalized(line)
+            if key and len(key.split()) >= min_words:
+                keys.add(key)
+    return keys
+
+
+class NearDuplicateIndex:
+    """Multi-level leakage index separating exact, normalized, line, substantive/boilerplate
+    8-word shingles, and lexical near-duplicates (Jaccard / partial containment / short edits)."""
+
+    def __init__(self, *, boilerplate_df: int = BOILERPLATE_SHINGLE_DF, max_posting_df: int = 25):
+        self.boilerplate_df = boilerplate_df
+        self.max_posting_df = max_posting_df
+        self.exact: dict[bytes, set[str]] = defaultdict(set)
+        self.normalized: dict[str, set[str]] = defaultdict(set)
+        self.line_normalized: dict[str, set[str]] = defaultdict(set)
+        self.shingle_8: dict[bytes, set[str]] = defaultdict(set)
+        self.shingle_8_df: Counter[bytes] = Counter()
+        self.shingle_5_postings: dict[bytes, list[int]] = defaultdict(list)
+        self.short_char_postings: dict[bytes, list[int]] = defaultdict(list)
+        self._records: list[tuple[str, frozenset[str], frozenset[bytes] | None]] = []
+        self._finalized = False
+        self._boilerplate_8: set[bytes] = set()
+
+    def add(self, owner: str, text: str) -> None:
+        stripped = text.strip()
+        if not stripped:
+            return
+        self._finalized = False
+        self.exact[hashlib.sha256(stripped.encode("utf-8")).digest()].add(owner)
+        norm = normalized(text)
+        if not norm:
+            return
+        self.normalized[norm].add(owner)
+        if "\n" in text:
+            for line in text.splitlines():
+                lkey = normalized(line)
+                if lkey and len(lkey.split()) >= MIN_LINE_MATCH_WORDS:
+                    self.line_normalized[lkey].add(owner)
+        words = norm.split()
+        if len(words) >= 8:
+            for sh in stable_shingles(words, 8):
+                self.shingle_8[sh].add(owner)
+                self.shingle_8_df[sh] += 1
+        idx = len(self._records)
+        token_set = frozenset(words)
+        cgrams = frozenset(char_ngrams(norm, 4)) if 4 <= len(words) <= 8 else None
+        self._records.append((owner, token_set, cgrams))
+        if len(words) >= 5:
+            for sh in stable_shingles(words, 5):
+                postings = self.shingle_5_postings[sh]
+                if len(postings) <= self.max_posting_df:
+                    postings.append(idx)
+        if cgrams:
+            # Bottom-16 MinHash signature over deterministic char 4-gram digests.
+            for gram in sorted(cgrams)[:16]:
+                postings = self.short_char_postings[gram]
+                if len(postings) <= self.max_posting_df:
+                    postings.append(idx)
+
+    def finalize(self) -> None:
+        if self._finalized:
+            return
+        self._boilerplate_8 = {sh for sh, df in self.shingle_8_df.items() if df > self.boilerplate_df}
+        for sh in [k for k, v in self.shingle_5_postings.items() if len(v) > self.max_posting_df]:
+            del self.shingle_5_postings[sh]
+        for gram in [k for k, v in self.short_char_postings.items() if len(v) > self.max_posting_df]:
+            del self.short_char_postings[gram]
+        self._finalized = True
+
+    def match_detail(self, text: str, *, exclude_owner: str | None = None,
+                     check_near: bool = True) -> tuple[str | None, set[str], float]:
+        """Return (match_kind, matched_owners, similarity_score) for the strongest match."""
+        self.finalize()
+        stripped = text.strip()
+        if not stripped:
+            return None, set(), 0.0
+
+        def _other(owners: set[str]) -> set[str]:
+            if exclude_owner is None:
+                return set(owners)
+            return {o for o in owners if o != exclude_owner}
+
+        eh = hashlib.sha256(stripped.encode("utf-8")).digest()
+        if eh in self.exact:
+            hit = _other(self.exact[eh])
+            if hit:
+                return "exact", hit, 1.0
+        norm = normalized(text)
+        if not norm:
+            return None, set(), 0.0
+        if norm in self.normalized:
+            hit = _other(self.normalized[norm])
+            if hit:
+                return "normalized", hit, 1.0
+        if norm in self.line_normalized:
+            hit = _other(self.line_normalized[norm])
+            if hit:
+                return "line_normalized", hit, 1.0
+        if "\n" in text:
+            line_hits: set[str] = set()
+            for line in text.splitlines():
+                lkey = normalized(line)
+                if lkey and len(lkey.split()) >= MIN_LINE_MATCH_WORDS:
+                    if lkey in self.normalized:
+                        line_hits |= _other(self.normalized[lkey])
+                    if lkey in self.line_normalized:
+                        line_hits |= _other(self.line_normalized[lkey])
+            if line_hits:
+                return "line_normalized", line_hits, 1.0
+        words = norm.split()
+        if len(words) >= 8:
+            substantive_hits: set[str] = set()
+            boilerplate_hits: set[str] = set()
+            for sh in stable_shingles(words, 8):
+                owners = self.shingle_8.get(sh)
+                if not owners:
+                    continue
+                hit = _other(owners)
+                if not hit:
+                    continue
+                if sh in self._boilerplate_8:
+                    boilerplate_hits |= hit
+                else:
+                    substantive_hits |= hit
+            if substantive_hits:
+                return "shingle_8_substantive", substantive_hits, 1.0
+            if boilerplate_hits:
+                return "shingle_8_boilerplate", boilerplate_hits, 1.0
+        if not check_near or len(words) < 4:
+            return None, set(), 0.0
+        # Near-duplicate lexical verification via rare 5-word shingles
+        candidates: Counter[int] = Counter()
+        if len(words) >= 5:
+            for sh in stable_shingles(words, 5):
+                for idx in self.shingle_5_postings.get(sh, ()):
+                    candidates[idx] += 1
+        token_set = frozenset(words)
+        best_kind: str | None = None
+        best_score = 0.0
+        best_owners: set[str] = set()
+        min_shared_shingles = 1 if len(words) <= 9 else 2
+        for idx, count in candidates.items():
+            if count < min_shared_shingles:
+                continue
+            owner, other_tokens, _ = self._records[idx]
+            if exclude_owner is not None and owner == exclude_owner:
+                continue
+            inter = len(token_set & other_tokens)
+            if not inter:
+                continue
+            union = len(token_set | other_tokens)
+            jacc = inter / union
+            min_len = min(len(token_set), len(other_tokens))
+            cont = inter / min_len
+            if jacc >= NEAR_DUPLICATE_JACCARD and jacc >= best_score:
+                best_kind, best_score = "near_duplicate_jaccard", jacc
+                best_owners.add(owner)
+            elif min_len >= 6 and cont >= NEAR_DUPLICATE_CONTAINMENT and cont > best_score:
+                best_kind, best_score = "near_duplicate_containment", cont
+                best_owners.add(owner)
+        if best_kind is not None:
+            return best_kind, best_owners, round(best_score, 4)
+        # Short sentences (4..8 words): catch 1-word typos/inflections via bottom-16 char 4-grams
+        if 4 <= len(words) <= 8:
+            cgrams = frozenset(char_ngrams(norm, 4))
+            if cgrams:
+                c_cand: Counter[int] = Counter()
+                for gram in sorted(cgrams)[:16]:
+                    for idx in self.short_char_postings.get(gram, ()):
+                        c_cand[idx] += 1
+                for idx, count in c_cand.items():
+                    if count < 3:
+                        continue
+                    owner, _, other_cgrams = self._records[idx]
+                    if other_cgrams is None or (exclude_owner is not None and owner == exclude_owner):
+                        continue
+                    inter = len(cgrams & other_cgrams)
+                    jacc = inter / len(cgrams | other_cgrams)
+                    if jacc >= SHORT_CHAR_NGRAM_JACCARD:
+                        best_owners.add(owner)
+                        best_score = max(best_score, jacc)
+                if best_owners:
+                    return "near_duplicate_short", best_owners, round(best_score, 4)
+        return None, set(), 0.0
+
+    def match(self, text: str, *, exclude_owner: str | None = None, check_near: bool = True) -> str | None:
+        kind, _, _ = self.match_detail(text, exclude_owner=exclude_owner, check_near=check_near)
+        return kind
+
+
 def _contaminated(item: dict, digests) -> bool:
     return any(digest in item.get("contaminated_for", ()) for digest in digests)
 
@@ -843,15 +1067,19 @@ def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str
     return texts
 
 
-def lineage(ner: str, path: Path | None = None) -> dict:
+def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False) -> dict:
     """Provenance of the evaluated models and the dataset parts their lineage is exposed to.
 
     The shipped models use their registered records; a candidate directory its embedded record
-    (or a registered one by digest). An unknown lineage can still be measured, but its results
-    are never an independent qualification (QR-14)."""
+    (or a registered one by digest). When `beside_packaged=True`, the composed shipped Kazakh
+    models (`spacy-ner-v2`, `spacy-k50`) are included in the lineage and exposure so their
+    training/test exposure can never be bypassed. An unknown lineage can still be measured,
+    but its results are never an independent qualification (QR-14)."""
     models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     if ner == "none":
-        return {"known": True, "models": [], "exposure": [], "deployable": None, "reasons": []}
+        return {"known": True, "models": [], "exposure": [], "test_exposure": [],
+                "deployable": None, "reasons": [], "ancestry_status": "rules_only",
+                "pretraining_caveats": [], "leakage_verification_status": "not_applicable"}
     if ner == "packaged":
         ids = [model["id"] for model in models["models"] if model["status"] == "production"]
         records = [{**next(m for m in models["models"] if m["id"] == i).get("provenance", {}), "model": i} for i in ids]
@@ -859,20 +1087,59 @@ def lineage(ner: str, path: Path | None = None) -> dict:
         try:
             record = provenance.of_directory(path)
         except provenance.ProvenanceError as exc:
-            return {"known": False, "models": [], "exposure": [], "deployable": False, "reasons": [str(exc)]}
+            return {"known": False, "models": [], "exposure": [], "test_exposure": [],
+                    "deployable": False, "reasons": [str(exc)],
+                    "ancestry_status": "unverifiable_ancestry", "pretraining_caveats": [],
+                    "leakage_verification_status": "missing"}
         records = [record] if record is not None else []
         ids = [record["model"]] if record and record.get("model") else []
+        if beside_packaged and records:
+            for packaged_digest in (MODEL_SHA256, ORG_MODEL_SHA256):
+                pkg = provenance.registered(packaged_digest, models)
+                if pkg is not None:
+                    records.append(pkg)
+                    if pkg.get("model") and pkg["model"] not in ids:
+                        ids.append(pkg["model"])
     exposure: set[str] = set()
+    test_exposure: set[str] = set()
     for model_id in ids:
         exposure |= provenance.lineage_exposure(model_id, models)
-    reasons = []
+        test_exposure |= provenance.lineage_test_exposure(model_id, models)
+    reasons: list[str] = []
+    caveats: set[str] = set()
+    ancestries: list[str] = []
+    lstatuses: list[str] = []
     for record in records:
         result = provenance.assess(record, models=models)
         exposure |= set(result["exposure"]["training"]) | set(result["exposure"]["development"])
+        test_exposure |= set(result["exposure"]["test"])
         reasons += result["reasons"]
+        caveats.update(result["pretraining_caveats"])
+        ancestries.append(result["ancestry_status"])
+        lstatuses.append(result["leakage_verification_status"])
     known = bool(records)
+    if not known or "unverifiable_ancestry" in ancestries:
+        ancestry = "unverifiable_ancestry"
+    elif "confirmed_contaminated" in ancestries:
+        ancestry = "confirmed_contaminated"
+    elif "unverifiable_external_pretraining" in ancestries:
+        ancestry = "unverifiable_external_pretraining"
+    else:
+        ancestry = "verified_independent_from_scratch"
+    if "stale" in lstatuses:
+        lstatus = "stale"
+    elif "missing" in lstatuses or not lstatuses:
+        lstatus = "missing"
+    elif "verified_by_receipt" in lstatuses:
+        lstatus = "verified_by_receipt"
+    else:
+        lstatus = "fresh"
     return {"known": known, "models": ids, "exposure": sorted(exposure),
-            "deployable": known and not reasons, "reasons": sorted(set(reasons)) if known else ["provenance missing"]}
+            "test_exposure": sorted(test_exposure),
+            "deployable": known and not reasons,
+            "reasons": sorted(set(reasons)) if known else ["provenance missing"],
+            "ancestry_status": ancestry, "pretraining_caveats": sorted(caveats),
+            "leakage_verification_status": lstatus}
 
 
 def test_parts(item: dict) -> list[str]:
@@ -884,10 +1151,11 @@ def test_parts(item: dict) -> list[str]:
 
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
-             per_sample: bool = False, blocked=frozenset(), *, prepared_development=None) -> dict:
+             per_sample: bool = False, blocked=frozenset(), *, prepared_development=None,
+             learned_index: NearDuplicateIndex | None = None) -> dict:
     role = part or item["role"]
-    if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development"}:
-        raise SystemExit("scoring requires a registered development, test or reference part")
+    if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development", "blind_test"}:
+        raise SystemExit("scoring requires a registered development, test, reference or blind_test part")
     if item["annotation"]["coverage"] != "complete" or not (item["annotation"]["human_verified"] is True or (
             role in REFERENCE_ROLES and item["annotation"].get("ai_verified") is True)):
         raise SystemExit("scoring requires complete human-verified annotations (AI-verified: reference only)")
@@ -896,7 +1164,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     counts = {target: Counter() for target in targets}
     errors = {target: Counter() for target in targets}
     false_rules: dict[str, Counter] = defaultdict(Counter)
-    samples = skipped = leaks = duplicates = characters = kazakh = 0
+    samples = skipped = leaks = duplicates = near_duplicates = characters = kazakh = 0
     protection = Counter()
     repeated = Counter()
     scored = hashlib.sha256()
@@ -906,7 +1174,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     rows: dict[str, list] = {target: [] for target in targets}
     started = time.perf_counter()
     if prepared_development is None:
-        chosen = dataset_samples(item, data, part, with_positions=True)
+        chosen = dataset_samples(item, data, part if role != "blind_test" else None, with_positions=True)
     else:
         if (part or item["role"]) != "development":
             raise ValueError("prepared development rows cannot supply test evidence")
@@ -925,9 +1193,21 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         if leaked(text, shingles):
             leaks += 1
             continue
-        if learned and normalized(text) in learned:
-            duplicates += 1
-            continue
+        if learned:
+            whole = normalized(text)
+            if whole in learned or ("\n" in text and any(
+                    k in learned for k in line_keys(text, min_words=MIN_LINE_MATCH_WORDS))):
+                duplicates += 1
+                continue
+        if learned_index is not None:
+            match_kind = learned_index.match(text, check_near=True)
+            if match_kind in {"exact", "normalized", "line_normalized"}:
+                duplicates += 1
+                continue
+            if match_kind in {"shingle_8_substantive", "near_duplicate_jaccard",
+                              "near_duplicate_containment", "near_duplicate_short"}:
+                near_duplicates += 1
+                continue
         ready.append((index, sample))
     for chunk_start in range(0, len(ready), 256):
         chunk = ready[chunk_start:chunk_start + 256]
@@ -1011,6 +1291,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
         "excluded_duplicate_of_learning_data": duplicates,
+        "excluded_near_duplicate_of_learning_data": near_duplicates,
         "excluded_document_leakage": excluded_documents,
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
@@ -1102,6 +1383,135 @@ def git_state() -> dict:
     return {"commit": commit, "src_modified": dirty}
 
 
+def blind_evaluate(submission_path: Path, manifest_path: Path, ledger_path: Path, detector: Detector,
+                   *, ner_info: dict, origin: dict, storage_root: Path | None = None,
+                   max_evaluations: int = 1, max_cohort_evaluations: int = 3) -> dict:
+    """Independent Blind Test evaluator (external custody only; outputs aggregate attestation only).
+
+    Enforces custody isolation (outside repository and dev storage), real human-verified release,
+    frozen submission binding, single-use / cohort-retirement ledger quota, and zero item-level
+    or raw-text leakage in the returned attestation."""
+    boundary_errors = provenance.check_blind_boundary(manifest_path, storage_root=storage_root)
+    if boundary_errors:
+        raise SystemExit("blind evaluation boundary violated: " + "; ".join(boundary_errors))
+    submission = json.loads(Path(submission_path).read_text(encoding="utf-8"))
+    if submission.get("schema") != provenance.BLIND_SUBMISSION_SCHEMA:
+        raise SystemExit("invalid blind submission schema")
+    if submission.get("submission_sha256") != provenance.canonical_digest(
+            submission, exclude_keys=("submission_sha256",)):
+        raise SystemExit("blind submission SHA-256 mismatch")
+    if not origin.get("known") or origin.get("deployable") is not True:
+        raise SystemExit("candidate is not deployable for blind evaluation: " + "; ".join(origin.get("reasons", ())))
+    if origin.get("ancestry_status") == "confirmed_contaminated":
+        raise SystemExit("contaminated candidate cannot run blind evaluation")
+    if ner_info.get("sha256") != submission.get("artifact_sha256"):
+        raise SystemExit("evaluated detector SHA-256 does not match the frozen blind submission")
+    if POLICY_VERSION != submission.get("policy") or rule_inventory() != submission.get("rule_inventory_sha256"):
+        raise SystemExit("policy or rule inventory changed since the frozen blind submission")
+
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    cohort_id = manifest.get("cohort_id", "")
+    if not annotation.slug(cohort_id) or cohort_id == "ru-admin-heldout-20261201":
+        raise SystemExit("blind manifest cohort_id is invalid or names a dev-accessible cohort")
+    if manifest.get("real") is not True or manifest.get("human_verified") is not True:
+        raise SystemExit("blind cohort must be real, human-verified data (QR-01, QR-02)")
+    if manifest.get("format") != annotation.FORMAT:
+        raise SystemExit(f"blind cohort requires {annotation.FORMAT} format")
+    release_path = (Path(manifest_path).parent / manifest["release_file"]).resolve()
+    release_boundary = provenance.check_blind_boundary(release_path, storage_root=storage_root)
+    if release_boundary or not release_path.is_file():
+        raise SystemExit("blind release file missing or violates custody boundary")
+    raw_release = release_path.read_bytes()
+    release_sha = hashlib.sha256(raw_release).hexdigest()
+    if release_sha != manifest.get("sha256"):
+        raise SystemExit("blind release SHA-256 mismatch")
+
+    # Enforce evaluator ledger quota (prevents repeated feedback turning Blind Test into dev set)
+    ledger_path = Path(ledger_path)
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.is_file() else {
+        "cohort_id": cohort_id, "cohort_sha256": release_sha, "evaluations": []
+    }
+    if ledger.get("cohort_sha256") != release_sha:
+        raise SystemExit("blind ledger cohort SHA-256 does not match manifest")
+    evals = ledger.get("evaluations", [])
+    if len(evals) >= max_cohort_evaluations:
+        raise SystemExit(f"blind cohort retired: reached maximum {max_cohort_evaluations} total evaluations")
+    candidate_id = submission["candidate_id"]
+    prior_for_candidate = sum(1 for e in evals if e.get("candidate_id") == candidate_id)
+    if prior_for_candidate >= max_evaluations:
+        raise SystemExit(f"blind attempt quota exceeded for candidate {candidate_id} ({prior_for_candidate}/{max_evaluations})")
+    attempt_number = prior_for_candidate + 1
+
+    item = {
+        "id": cohort_id, "language": manifest["language"], "domain": manifest["domain"],
+        "role": "blind_test", "format": annotation.FORMAT, "sha256": release_sha,
+        "labels": manifest["labels"],
+        "annotation": {"method": manifest.get("annotation_method", "independent human annotation"),
+                       "coverage": "complete", "human_verified": True},
+    }
+    scored = evaluate(item, raw_release, detector, repository_shingles(), part="blind_test",
+                      mode="mixed", per_sample=False)
+    # Strip any item/group details and check frozen acceptance criteria
+    criteria = submission["criteria"]
+    criteria_checks = {}
+    all_pass = scored["samples"] > 0
+    for cat, bounds in sorted(criteria.items()):
+        m = scored["metrics"].get(cat)
+        if not m or not m["gold"]:
+            criteria_checks[cat] = {"pass": False, "reason": "no_gold_mentions"}
+            all_pass = False
+            continue
+        p = m["overlap"]["precision"] or 0.0
+        f1 = m["overlap"]["f1"] or 0.0
+        pf = m["protected_fully"] or 0.0
+        ok = (p >= bounds.get("min_precision", 0.0) and f1 >= bounds.get("min_f1", 0.0)
+              and pf >= bounds.get("min_protected_fully", 0.0))
+        criteria_checks[cat] = {"pass": ok, "precision": p, "f1": f1, "protected_fully": pf, "bounds": bounds}
+        if not ok:
+            all_pass = False
+
+    # Update evaluator ledger atomically before returning attestation
+    evals.append({
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "candidate_id": candidate_id, "submission_sha256": submission["submission_sha256"],
+        "artifact_sha256": submission["artifact_sha256"], "attempt_number": attempt_number,
+        "passed": all_pass,
+    })
+    ledger["evaluations"] = evals
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_ledger = ledger_path.with_suffix(".pending")
+    tmp_ledger.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8", newline="\n")
+    tmp_ledger.replace(ledger_path)
+
+    attestation = {
+        "schema": provenance.BLIND_ATTESTATION_SCHEMA,
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cohort_id": cohort_id,
+        "cohort_sha256": release_sha,
+        "language": manifest["language"],
+        "domain": manifest["domain"],
+        "real": True,
+        "human_verified": True,
+        "custody_isolated": True,
+        "candidate_id": candidate_id,
+        "submission_sha256": submission["submission_sha256"],
+        "artifact_sha256": submission["artifact_sha256"],
+        "policy": POLICY_VERSION,
+        "rule_inventory_sha256": rule_inventory(),
+        "attempt_number": attempt_number,
+        "cohort_total_evaluations": len(evals),
+        "samples": scored["samples"],
+        "source_groups": scored.get("source_groups"),
+        "metrics": scored["metrics"],
+        "criteria_checks": criteria_checks,
+        "passed": all_pass,
+        "ancestry_status": origin["ancestry_status"],
+        "pretraining_caveats": origin["pretraining_caveats"],
+    }
+    attestation["attestation_sha256"] = provenance.canonical_digest(attestation)
+    return attestation
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     default_cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache" / "datasets"
@@ -1132,6 +1542,18 @@ def main() -> int:
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
                         help="test: also exclude texts these reference models were trained on (paired systems)")
     parser.add_argument("--sample-limit", type=int, help="optional aggregate limit for this evaluation cohort")
+    parser.add_argument("--require-independent", action="store_true",
+                        help="fail closed if independent_qualification is False")
+    parser.add_argument("--blind-submit", action="store_true",
+                        help="write a frozen Blind Test submission bundle for the candidate")
+    parser.add_argument("--blind-evaluate", action="store_true",
+                        help="evaluator-only: score a frozen submission against an external Blind Test cohort")
+    parser.add_argument("--submission", type=Path, default=None, help="blind-evaluate: frozen submission JSON")
+    parser.add_argument("--blind-manifest", type=Path, default=None, help="blind-evaluate: external blind manifest JSON")
+    parser.add_argument("--ledger", type=Path, default=None, help="blind-evaluate: external attempt ledger JSON")
+    parser.add_argument("--criteria", default=None, help="blind-submit: JSON dict of frozen acceptance bounds")
+    parser.add_argument("--candidate-id", default=None, help="blind-submit: unique candidate identifier")
+    parser.add_argument("--max-evaluations", type=int, default=1, help="blind-evaluate: max attempts per candidate")
     args = parser.parse_args()
     if args.sample_limit is not None and args.sample_limit <= 0:
         parser.error("--sample-limit must be positive")
@@ -1183,11 +1605,43 @@ def main() -> int:
             detector = Detector(ner_model=composed)
         else:
             detector = Detector(ner_model=model)
-        ner = {"model": path.name, "sha256": digest, "labels": labels, "scope": scope,
+        # Always include ALL composed model digests so packaged-model exposure/contamination is never bypassed.
+        ner = {"model": path.name, "sha256": detector.ner_model_sha256 or digest,
+               "candidate_sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": threshold,
                "beside_packaged": args.ner_beside_packaged}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
-    origin = lineage(args.ner, Path(args.ner) if args.ner not in ("packaged", "none") else None)
+    ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
+    origin = (lineage(args.ner, ner_path, beside_packaged=True) if args.ner_beside_packaged
+              else lineage(args.ner, ner_path))
+    if args.blind_submit:
+        if not args.criteria or not args.candidate_id:
+            parser.error("--blind-submit requires --candidate-id and --criteria")
+        prov_rec = (provenance.of_directory(Path(args.ner)) if args.ner not in ("packaged", "none")
+                    else provenance.registered(MULTI_MODEL_SHA256))
+        try:
+            bundle = provenance.build_blind_submission(
+                candidate_id=args.candidate_id, artifact_sha256=ner.get("sha256", ""),
+                provenance_record=prov_rec, policy=POLICY_VERSION, rule_inventory_sha256=rule_inventory(),
+                scope=ner.get("scope"), thresholds=ner.get("threshold"),
+                beside_packaged=args.ner_beside_packaged, criteria=json.loads(args.criteria),
+            )
+        except provenance.ProvenanceError as exc:
+            raise SystemExit(str(exc)) from None
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"written blind submission {args.output} sha256={bundle['submission_sha256']}")
+        return 0
+    if args.blind_evaluate:
+        if not args.submission or not args.blind_manifest or not args.ledger:
+            parser.error("--blind-evaluate requires --submission, --blind-manifest, and --ledger")
+        att = blind_evaluate(args.submission, args.blind_manifest, args.ledger, detector,
+                             ner_info=ner, origin=origin, storage_root=storage_root,
+                             max_evaluations=args.max_evaluations)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(att, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"written blind attestation {args.output} passed={att['passed']}")
+        return 0 if att["passed"] else 1
     exposure = set(origin["exposure"])
     shingles = repository_shingles()
     learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split in {"test", "reference"}
@@ -1226,6 +1680,20 @@ def main() -> int:
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
+    test_exp = set(origin.get("test_exposure", ()))
+    fresh_held_out = [
+        result for result in results
+        if result["part"] == "held_out" and result["samples"] > 0
+        and result.get("evidence") == "E1 human-verified"
+        and not provenance.exposed(result["part"], result["dataset"], test_exp)
+    ]
+    independent = (
+        args.split == "test"
+        and bool(origin["known"])
+        and origin.get("deployable") is not False
+        and origin.get("ancestry_status") != "confirmed_contaminated"
+        and bool(fresh_held_out)
+    )
     report = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
@@ -1238,14 +1706,15 @@ def main() -> int:
             "sampling": ("all eligible samples" if args.sample_limit is None else
                          "optional limit shared by language and dataset part; selected by normalized text hash"),
             "leakage_control": ("samples sharing any 8-word shingle with repository text are excluded; test samples "
-                                "whose normalized text equals a training or development sample are excluded"),
+                                "whose normalized text or multi-line segment equals a training or development sample "
+                                "are excluded; composed packaged-model exposure is always enforced"),
             "training": ("statistical recognizer trained only on registered training splits "
                          "(evaluation/train_ner.py); rules and model were not changed while test numbers were produced"),
         },
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
-                    "independent_qualification": origin["known"] and any(
-                        result["part"] == "held_out" and result["samples"] > 0 for result in results)},
+                    "blind_test_status": "NOT_BLIND_PUBLIC_COHORT",
+                    "independent_qualification": independent},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
@@ -1258,6 +1727,8 @@ def main() -> int:
         receipt = storage.put_bytes(rendered.encode("utf-8"), "experiments", f"real-data-{stamp}.json",
                                     overwrite=True)
         print(f"archived experiment {receipt['relative']}")
+    if args.require_independent and not independent:
+        raise SystemExit("evaluation failed --require-independent gate: no unexposed deployable held_out evidence")
     return 0
 
 

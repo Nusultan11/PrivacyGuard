@@ -24,24 +24,68 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "privacyguard.provenance.v1"
+BLIND_SUBMISSION_SCHEMA = "privacyguard.blind_submission.v1"
+BLIND_ATTESTATION_SCHEMA = "privacyguard.blind_attestation.v1"
 FILE = "provenance.json"
 TRAINED = frozenset({"train", "continue"})
 DERIVED = frozenset({"export", "quantize", "fuse", "package"})
 STAGES = frozenset({"corpus"}) | TRAINED | DERIVED
 LEARNED_PARTS = ("training", "auxiliary")
+PROTECTED_ROLES = frozenset({"held_out", "reported_before", "reference", "blind_test"})
+FORBIDDEN_BLIND_KEYS = frozenset({
+    "per_sample", "samples_text", "texts", "documents", "mentions", "spans",
+    "gold_spans", "predictions", "item_results", "document_ids",
+})
 
 
 class ProvenanceError(Exception):
     """A record that is missing, malformed or does not match its artifact. Message has no content."""
 
 
+def _registry() -> dict:
+    return json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
+
+
 def _datasets() -> dict:
-    registry = json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
-    return {item["id"]: item for item in registry["datasets"]}
+    return {item["id"]: item for item in _registry()["datasets"]}
 
 
 def _models() -> dict:
     return json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
+
+
+def _item_parts(item: dict) -> set[str]:
+    split = item.get("split")
+    return set(split) if isinstance(split, dict) else {item.get("role", "")}
+
+
+def protected_partitions_fingerprint(datasets: dict | None = None, registry: dict | None = None) -> str:
+    """Deterministic SHA-256 over all protected evaluation/reference datasets and reserved cohorts.
+    Any added, removed, or changed protected dataset invalidates stale corpus leakage evidence."""
+    reg = registry if registry is not None else _registry()
+    ds_map = datasets if datasets is not None else {item["id"]: item for item in reg["datasets"]}
+    candidates = reg.get("acquisition_candidates", ())
+    entries = []
+    for ds_id in sorted(ds_map):
+        item = ds_map[ds_id]
+        roles = _item_parts(item)
+        if roles & PROTECTED_ROLES:
+            entries.append({
+                "id": ds_id,
+                "sha256": item.get("sha256"),
+                "role": item.get("role"),
+                "split": item.get("split"),
+                "source_family": item.get("source_family"),
+            })
+    reserved = []
+    for cand in sorted(candidates, key=lambda c: c.get("id", "")):
+        if cand.get("reserve_shards"):
+            reserved.append({
+                "id": cand["id"],
+                "reserve_shards": {k: v.get("sha256") for k, v in sorted(cand["reserve_shards"].items())},
+            })
+    payload = json.dumps({"protected": entries, "reserved": reserved}, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def weights_digest(directory: Path) -> str:
@@ -66,9 +110,10 @@ def file_sha256(path: Path) -> str:
 
 # Records ---------------------------------------------------------------------------
 
-def corpus_record(receipt: dict, files: dict[str, str], *, purpose: str) -> dict:
+def corpus_record(receipt: dict, files: dict[str, str], *, purpose: str,
+                  leakage_audit: dict | None = None) -> dict:
     """Record of a prepared corpus: dataset versions, rights flags and per-part counts from the
-    preparation receipt, and the SHA-256 of every corpus file."""
+    preparation receipt, the SHA-256 of every corpus file, and bound leakage-audit evidence."""
     datasets = []
     for name, counts in sorted(receipt["datasets"].items()):
         used = {part: counts.get(f"{part}_samples", 0) for part in ("training", "development", "auxiliary")}
@@ -76,8 +121,11 @@ def corpus_record(receipt: dict, files: dict[str, str], *, purpose: str) -> dict
             continue
         datasets.append({"id": name, "sha256": counts["sha256"], "deployable_training": counts["deployable_training"],
                          "parts": used})
-    return {"schema": SCHEMA, "stage": "corpus", "purpose": purpose, "files": dict(sorted(files.items())),
-            "datasets": datasets}
+    record = {"schema": SCHEMA, "stage": "corpus", "purpose": purpose, "files": dict(sorted(files.items())),
+              "datasets": datasets}
+    if leakage_audit is not None:
+        record["leakage_audit"] = leakage_audit
+    return record
 
 
 def derive(stage: str, *, source: dict | None, corpus: dict | None = None, include_partial: bool = False,
@@ -140,77 +188,194 @@ def corpus_of(data: Path) -> tuple[dict | None, list[str]]:
     path = Path(data) / FILE
     if not path.is_file():
         return None, ["corpus provenance missing"]
-    record = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, ["unreadable corpus provenance record"]
+    if not isinstance(record, dict) or record.get("schema") != SCHEMA or record.get("stage") != "corpus":
+        return None, ["invalid corpus provenance schema or stage"]
     changed = [name for name, digest in record.get("files", {}).items()
                if not (Path(data) / name).is_file() or file_sha256(Path(data) / name) != digest]
     return record, [f"corpus file {name} changed after preparation" for name in changed]
 
 
+def _find_registered_model(record: dict, models: dict) -> dict | None:
+    """Match a provenance record to its registered entry by model ID or artifact digest."""
+    model_id = record.get("model")
+    if model_id:
+        found = next((m for m in models.get("models", ()) if m["id"] == model_id), None)
+        if found is not None:
+            return found
+    art_sha = record.get("artifact", {}).get("sha256") if isinstance(record.get("artifact"), dict) else None
+    if art_sha:
+        for model in models.get("models", ()):
+            digests = {a.get(k) for a in model.get("artifacts", ()) for k in ("digest", "sha256")}
+            prov_sha = (model.get("provenance") or {}).get("artifact", {}).get("sha256")
+            if prov_sha:
+                digests.add(prov_sha)
+            if art_sha in digests:
+                return model
+    return None
+
+
+def _validate_corpus_entries(corpus: dict, datasets: dict, *, include_partial: bool,
+                             reasons: list[str], exposure: dict[str, set[str]],
+                             obligations: set[str], require_fresh_leakage: bool,
+                             models: dict, inherit_fn) -> tuple[bool, str]:
+    """Validate every dataset entry and leakage audit inside a corpus record.
+    Returns (confirmed_contaminated, leakage_verification_status)."""
+    contaminated = False
+    for entry in corpus.get("datasets", ()):
+        ds_id = entry.get("id", "<missing>")
+        parts = entry.get("parts", {})
+        if not isinstance(parts, dict):
+            reasons.append(f"malformed dataset parts for {ds_id}")
+            contaminated = True
+            continue
+        # Prohibited protected partitions must NEVER appear inside a learning corpus.
+        for bad_part in ("held_out", "reported_before", "test", "reference", "blind_test"):
+            if parts.get(bad_part, 0) > 0:
+                reasons.append(f"prohibited protected partition {ds_id}/{bad_part} in corpus")
+                contaminated = True
+        has_train = parts.get("training", 0) > 0
+        has_aux = parts.get("auxiliary", 0) > 0
+        has_dev = parts.get("development", 0) > 0
+        learned = has_train or (include_partial and has_aux)
+        if has_dev:
+            exposure["development"].add(f"{ds_id}/development")
+        if learned:
+            exposure["training"].add(f"{ds_id}/training")
+        # Always verify registration, version hash, and authorized partition roles for ANY used part
+        # (including development-only datasets, not just learned ones).
+        if not (has_dev or learned):
+            continue
+        item = datasets.get(ds_id)
+        if item is None:
+            reasons.append(f"unregistered dataset {ds_id}")
+            continue
+        if item["sha256"] != entry.get("sha256"):
+            reasons.append(f"dataset {ds_id} version differs from the register")
+        allowed_parts = _item_parts(item)
+        if learned and "training" not in allowed_parts:
+            reasons.append(f"prohibited non-training dataset {ds_id} used in training")
+            contaminated = True
+        if has_dev and "development" not in allowed_parts:
+            reasons.append(f"prohibited non-development dataset {ds_id} used in development")
+            contaminated = True
+        if learned:
+            if item.get("deployable_training") is not True:
+                reasons.append(f"dataset {ds_id} is not deployable training data")
+            obligations.update(item.get("obligations", ()))
+            for teacher in item.get("teacher_models", ()):
+                annotator = next((m for m in models.get("annotation_models", ()) if m["id"] == teacher), None)
+                if annotator is not None:  # open-weight annotation model of an AI-verified corpus (QR-15)
+                    if annotator.get("deployable_teacher") is not True:
+                        reasons.append(f"teacher {teacher} output may not teach deployable weights")
+                    obligations.update(annotator.get("obligations", ()))
+                    continue
+                model = next((m for m in models["models"] if m["id"] == teacher), None)
+                record_of = model.get("provenance") if model else None
+                inherit_fn({**record_of, "model": teacher} if record_of else None, f"teacher {teacher}")
+    # Freshness check on bound leakage_audit evidence
+    audit = corpus.get("leakage_audit")
+    current_fp = protected_partitions_fingerprint(datasets=datasets)
+    if isinstance(audit, dict) and audit.get("protected_fingerprint"):
+        if audit["protected_fingerprint"] != current_fp:
+            reasons.append("stale leakage verification: protected datasets changed after corpus preparation")
+            return contaminated, "stale"
+        return contaminated, "fresh"
+    if require_fresh_leakage:
+        reasons.append("missing leakage verification evidence on corpus")
+    return contaminated, "missing"
+
+
 # Eligibility -----------------------------------------------------------------------
 
 def assess(record: dict | None, *, datasets: dict | None = None, models: dict | None = None,
-           _depth: int = 0) -> dict:
-    """Recompute deployability of a record from the current registers.
+           require_fresh_leakage: bool = False, _depth: int = 0) -> dict:
+    """Recompute deployability, ancestry status, and full exposure from the current registers.
 
-    Returns `deployable`, every `reason` against it, the union of dataset `obligations`, and
-    `exposure` (dataset parts learned or selected on, inherited through sources and teachers)."""
+    Returns `deployable`, every `reason` against it, the union of dataset `obligations`,
+    `exposure` (training, development, and test parts inherited through sources and teachers),
+    `ancestry_status` (verified_independent_from_scratch | unverifiable_external_pretraining |
+    confirmed_contaminated | unverifiable_ancestry), `pretraining_caveats`, and
+    `leakage_verification_status`."""
     datasets = datasets if datasets is not None else _datasets()
     models = models if models is not None else _models()
     reasons: list[str] = []
     obligations: set[str] = set()
-    exposure = {"training": set(), "development": set()}
+    pretraining_caveats: set[str] = set()
+    exposure = {"training": set(), "development": set(), "test": set()}
+    confirmed_contaminated = False
+    unverifiable_ancestry = False
+    leakage_status = "missing"
     if _depth > 32:
         return {"deployable": False, "reasons": ["lineage too deep"], "obligations": [],
-                "exposure": {"training": [], "development": []}}
+                "exposure": {"training": [], "development": [], "test": []},
+                "ancestry_status": "unverifiable_ancestry", "pretraining_caveats": [],
+                "leakage_verification_status": "missing"}
     if not isinstance(record, dict):
         return {"deployable": False, "reasons": ["provenance missing"], "obligations": [],
-                "exposure": {"training": [], "development": []}}
+                "exposure": {"training": [], "development": [], "test": []},
+                "ancestry_status": "unverifiable_ancestry", "pretraining_caveats": [],
+                "leakage_verification_status": "missing"}
     if record.get("schema") != SCHEMA or record.get("stage") not in STAGES:
         reasons.append("unknown provenance schema or stage")
-    reasons += [f"unverified: {item}" for item in record.get("unverified", ())]
+        unverifiable_ancestry = True
+    for item in record.get("unverified", ()):
+        reasons.append(f"unverified: {item}")
+        if "changed" in item or "contaminat" in item or "prohibited" in item:
+            confirmed_contaminated = True
+        else:
+            unverifiable_ancestry = True
     stage = record.get("stage")
 
     def inherit(child: dict | None, label: str) -> None:
-        result = assess(child, datasets=datasets, models=models, _depth=_depth + 1)
+        nonlocal confirmed_contaminated, unverifiable_ancestry, leakage_status
+        result = assess(child, datasets=datasets, models=models,
+                        require_fresh_leakage=require_fresh_leakage, _depth=_depth + 1)
         reasons.extend(f"{label}: {reason}" for reason in result["reasons"])
         obligations.update(result["obligations"])
+        pretraining_caveats.update(result["pretraining_caveats"])
         for part in exposure:
             exposure[part] |= set(result["exposure"][part])
+        if result["ancestry_status"] == "confirmed_contaminated":
+            confirmed_contaminated = True
+        elif result["ancestry_status"] == "unverifiable_ancestry":
+            unverifiable_ancestry = True
+        if leakage_status == "missing" and result["leakage_verification_status"] != "missing":
+            leakage_status = result["leakage_verification_status"]
+        elif result["leakage_verification_status"] == "stale":
+            leakage_status = "stale"
 
     if stage in TRAINED or record.get("legacy"):
         corpus = record.get("corpus")
         if not isinstance(corpus, dict):
             reasons.append("corpus provenance missing")
+            unverifiable_ancestry = True
         else:
             if corpus.get("purpose") != "deployment":
                 reasons.append("research-only corpus")
+            contam, lstatus = _validate_corpus_entries(
+                corpus, datasets, include_partial=bool(record.get("include_partial")),
+                reasons=reasons, exposure=exposure, obligations=obligations,
+                require_fresh_leakage=require_fresh_leakage and not record.get("legacy"),
+                models=models, inherit_fn=inherit,
+            )
+            confirmed_contaminated = confirmed_contaminated or contam
+            leakage_status = lstatus
+            # Track external pretraining caveats of AI annotation teachers
             for entry in corpus.get("datasets", ()):
                 parts = entry.get("parts", {})
-                learned = parts.get("training", 0) > 0 or (record.get("include_partial") and parts.get("auxiliary", 0) > 0)
-                if parts.get("development", 0) > 0:
-                    exposure["development"].add(f"{entry['id']}/development")
-                if not learned:
-                    continue
-                exposure["training"].add(f"{entry['id']}/training")
-                item = datasets.get(entry["id"])
-                if item is None:
-                    reasons.append(f"unregistered dataset {entry['id']}")
-                    continue
-                if item["sha256"] != entry.get("sha256"):
-                    reasons.append(f"dataset {entry['id']} version differs from the register")
-                if item.get("deployable_training") is not True:
-                    reasons.append(f"dataset {entry['id']} is not deployable training data")
-                obligations.update(item.get("obligations", ()))
-                for teacher in item.get("teacher_models", ()):
-                    annotator = next((m for m in models.get("annotation_models", ()) if m["id"] == teacher), None)
-                    if annotator is not None:  # open-weight annotation model of an AI-verified corpus (QR-15)
-                        if annotator.get("deployable_teacher") is not True:
-                            reasons.append(f"teacher {teacher} output may not teach deployable weights")
-                        obligations.update(annotator.get("obligations", ()))
-                        continue
-                    model = next((m for m in models["models"] if m["id"] == teacher), None)
-                    record_of = model.get("provenance") if model else None
-                    inherit({**record_of, "model": teacher} if record_of else None, f"teacher {teacher}")
+                if parts.get("training", 0) > 0 or (record.get("include_partial") and parts.get("auxiliary", 0) > 0):
+                    item = datasets.get(entry.get("id"))
+                    if item:
+                        for teacher in item.get("teacher_models", ()):
+                            ann = next((m for m in models.get("annotation_models", ()) if m["id"] == teacher), None)
+                            if ann is not None and ann.get("pretraining_disclosure") != "fully_disclosed_and_audited":
+                                pretraining_caveats.add(
+                                    f"teacher {teacher}: undisclosed external pretraining corpus cannot be verified contamination-free"
+                                )
         if stage == "continue" or record.get("source") is not None:
             inherit(record.get("source"), "parent")
     elif stage in DERIVED:
@@ -218,20 +383,58 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
     elif stage == "corpus":
         if record.get("purpose") != "deployment":
             reasons.append("research-only corpus")
+        contam, lstatus = _validate_corpus_entries(
+            record, datasets, include_partial=bool(record.get("include_partial")),
+            reasons=reasons, exposure=exposure, obligations=obligations,
+            require_fresh_leakage=require_fresh_leakage,
+            models=models, inherit_fn=inherit,
+        )
+        confirmed_contaminated = confirmed_contaminated or contam
+        leakage_status = lstatus
     base = record.get("base_model")
     if base is not None:
         entry = next((m for m in models.get("base_models", ()) if m["id"] == base), None)
         if entry is None:
             reasons.append(f"unregistered base model {base}")
+            unverifiable_ancestry = True
         elif entry.get("deployable") is not True:
             reasons.append(f"base model {base} is not deployable")
         else:
             obligations.update(entry.get("obligations", ()))
-    if record.get("model"):  # registered record: inherit the model's historical exposure
-        model = next((m for m in models["models"] if m["id"] == record["model"]), {})
-        exposure["training"] |= set(model.get("historical_exposure", ()))
-    return {"deployable": not reasons, "reasons": sorted(set(reasons)), "obligations": sorted(obligations),
-            "exposure": {part: sorted(values) for part, values in exposure.items()}}
+            if entry.get("pretraining_disclosure") != "fully_disclosed_and_audited":
+                pretraining_caveats.add(
+                    f"base model {base}: undisclosed external pretraining corpus cannot be verified contamination-free"
+                )
+    reg_model = _find_registered_model(record, models)
+    if reg_model is not None:
+        exposure["training"] |= set(reg_model.get("historical_exposure", ()))
+        exposure["test"] |= {p for p in reg_model.get("exposure", {}).get("test", ()) if not p.startswith("(")}
+        if reg_model.get("ancestry_status") == "confirmed_contaminated":
+            confirmed_contaminated = True
+            reasons.append(f"registered model {reg_model['id']} has confirmed training contamination")
+        lv = reg_model.get("leakage_verification")
+        if isinstance(lv, dict) and leakage_status == "missing":
+            if lv.get("protected_fingerprint") == protected_partitions_fingerprint(datasets=datasets):
+                leakage_status = "verified_by_receipt"
+            elif lv.get("protected_fingerprint"):
+                leakage_status = "stale"
+    if confirmed_contaminated:
+        ancestry_status = "confirmed_contaminated"
+    elif unverifiable_ancestry:
+        ancestry_status = "unverifiable_ancestry"
+    elif pretraining_caveats:
+        ancestry_status = "unverifiable_external_pretraining"
+    else:
+        ancestry_status = "verified_independent_from_scratch"
+    return {
+        "deployable": not reasons,
+        "reasons": sorted(set(reasons)),
+        "obligations": sorted(obligations),
+        "exposure": {part: sorted(values) for part, values in exposure.items()},
+        "ancestry_status": ancestry_status,
+        "pretraining_caveats": sorted(pretraining_caveats),
+        "leakage_verification_status": leakage_status,
+    }
 
 
 def require_deployable(record: dict | None) -> dict:
@@ -241,9 +444,46 @@ def require_deployable(record: dict | None) -> dict:
     return result
 
 
-def lineage_exposure(model_id: str, models: dict | None = None) -> set[str]:
+def require_corpus_integrity(data: Path, *, allow_research: bool = True, require_fresh: bool = True,
+                             require_files: tuple[str, ...] = (), datasets: dict | None = None,
+                             models: dict | None = None) -> tuple[dict, str]:
+    """Fail-closed gate for every training, tuning, screening, export, and parity entry point.
+    Verifies corpus provenance, file hashes, authorized partitions, and leakage-audit freshness."""
+    data = Path(data)
+    record, problems = corpus_of(data)
+    if record is None or problems:
+        raise ProvenanceError("; ".join(problems))
+    for name in require_files:
+        fpath = data / name
+        if not fpath.is_file():
+            raise ProvenanceError(f"required corpus file {name} missing")
+        if record.get("files") and name in record["files"] and file_sha256(fpath) != record["files"][name]:
+            raise ProvenanceError(f"required corpus file {name} changed after preparation")
+    result = assess(record, datasets=datasets, models=models, require_fresh_leakage=require_fresh)
+    blocking = [r for r in result["reasons"] if not (allow_research and r == "research-only corpus")]
+    if blocking:
+        raise ProvenanceError("corpus failed leakage/provenance gate: " + "; ".join(blocking))
+    return record, file_sha256(data / FILE)
+
+
+def require_parent_integrity(directory: Path, *, allow_research: bool = True,
+                             datasets: dict | None = None, models: dict | None = None) -> dict:
+    """Fail-closed gate for continued training, export, quantization, and evaluation of a checkpoint."""
+    record = of_directory(directory)
+    if record is None:
+        raise ProvenanceError("parent checkpoint provenance missing")
+    result = assess(record, datasets=datasets, models=models)
+    if result["ancestry_status"] == "confirmed_contaminated":
+        raise ProvenanceError("parent checkpoint has confirmed contamination: " + "; ".join(result["reasons"]))
+    if not allow_research and not result["deployable"]:
+        raise ProvenanceError("parent checkpoint is not eligible for production: " + "; ".join(result["reasons"]))
+    return record
+
+
+def lineage_exposure(model_id: str, models: dict | None = None, *, include_test: bool = False) -> set[str]:
     """Dataset parts a registered model and its ancestors learned from, were selected on, or
-    were historically exposed to (QR-14); a part `ID` without `/part` means the whole dataset."""
+    were historically exposed to (QR-14); a part `ID` without `/part` means the whole dataset.
+    When `include_test=True`, also includes test parts previously evaluated on this lineage."""
     models = models or _models()
     index = {model["id"]: model for model in models["models"]}
     parts: set[str] = set()
@@ -253,17 +493,140 @@ def lineage_exposure(model_id: str, models: dict | None = None) -> set[str]:
         seen.add(current["id"])
         parts.update(current["exposure"]["training"])
         parts.update(current["exposure"]["development"])
+        if include_test:
+            parts.update(current["exposure"].get("test", ()))
         parts.update(current.get("historical_exposure", ()))
         if current.get("provenance"):
             result = assess({**current["provenance"], "model": current["id"]}, models=models)
             parts.update(result["exposure"]["training"])
             parts.update(result["exposure"]["development"])
+            if include_test:
+                parts.update(result["exposure"]["test"])
+        current = index.get(current.get("parent"))
+    return {part for part in parts if not part.startswith("(")}
+
+
+def lineage_test_exposure(model_id: str, models: dict | None = None) -> set[str]:
+    """Test parts previously scored by this registered model or any of its ancestors."""
+    models = models or _models()
+    index = {model["id"]: model for model in models["models"]}
+    parts: set[str] = set()
+    seen: set[str] = set()
+    current = index.get(model_id)
+    while current is not None and current["id"] not in seen:
+        seen.add(current["id"])
+        parts.update(current["exposure"].get("test", ()))
+        if current.get("provenance"):
+            result = assess({**current["provenance"], "model": current["id"]}, models=models)
+            parts.update(result["exposure"]["test"])
         current = index.get(current.get("parent"))
     return {part for part in parts if not part.startswith("(")}
 
 
 def exposed(part: str, dataset_id: str, exposure: set[str]) -> bool:
     return dataset_id in exposure or f"{dataset_id}/{part}" in exposure
+
+
+# Independent Blind Test boundary ---------------------------------------------------
+
+def _contains_forbidden_keys(node, path: str = "") -> list[str]:
+    found = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            full = f"{path}.{key}" if path else key
+            if key in FORBIDDEN_BLIND_KEYS:
+                found.append(full)
+            found.extend(_contains_forbidden_keys(value, full))
+    elif isinstance(node, list):
+        for idx, item in enumerate(node):
+            found.extend(_contains_forbidden_keys(item, f"{path}[{idx}]"))
+    return found
+
+
+def check_blind_boundary(manifest_path: Path | None = None, *, storage_root: Path | None = None,
+                         registry: dict | None = None) -> list[str]:
+    """Enforce custody separation for an Independent Blind Test.
+    Rejects any blind test stored in the repository, in dev-accessible persistent storage,
+    or registered inside evaluation/datasets.json (such as ru-admin-heldout-20261201)."""
+    problems: list[str] = []
+    reg = registry if registry is not None else _registry()
+    for item in reg.get("datasets", ()):
+        if "blind_test" in _item_parts(item):
+            problems.append(f"dataset {item['id']} cannot be a blind_test inside evaluation/datasets.json")
+    for cand in reg.get("acquisition_candidates", ()):
+        if cand.get("blind_test") is True:
+            problems.append(f"acquisition candidate {cand['id']} cannot be classified as a blind_test")
+    if manifest_path is not None:
+        resolved = Path(manifest_path).resolve()
+        if resolved.is_relative_to(ROOT.resolve()):
+            problems.append("blind test manifest must live outside the repository")
+        if storage_root is not None and resolved.is_relative_to(Path(storage_root).resolve()):
+            problems.append("blind test manifest must live outside dev-accessible PRIVACYGUARD_STORAGE_ROOT")
+        if "ru-admin-heldout-20261201" in resolved.as_posix():
+            problems.append("ru-admin-heldout-20261201 is stored in dev-accessible storage and is not a Blind Test")
+    return problems
+
+
+def canonical_digest(payload: dict, *, exclude_keys: tuple[str, ...] = ()) -> str:
+    clean = {k: v for k, v in payload.items() if k not in exclude_keys}
+    raw = json.dumps(clean, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def build_blind_submission(*, candidate_id: str, artifact_sha256: str, provenance_record: dict | None,
+                           policy: str, rule_inventory_sha256: str, scope, thresholds,
+                           beside_packaged: bool, criteria: dict) -> dict:
+    """Create a frozen, hash-bound submission bundle for independent blind evaluation."""
+    assessment = assess(provenance_record)
+    if not assessment["deployable"]:
+        raise ProvenanceError("candidate not eligible for blind submission: " + "; ".join(assessment["reasons"]))
+    if assessment["ancestry_status"] == "confirmed_contaminated":
+        raise ProvenanceError("contaminated candidate cannot be submitted for blind evaluation")
+    if not isinstance(criteria, dict) or not criteria:
+        raise ProvenanceError("frozen acceptance criteria are required before blind submission")
+    bundle = {
+        "schema": BLIND_SUBMISSION_SCHEMA,
+        "candidate_id": candidate_id,
+        "artifact_sha256": artifact_sha256,
+        "beside_packaged": bool(beside_packaged),
+        "policy": policy,
+        "rule_inventory_sha256": rule_inventory_sha256,
+        "scope": scope,
+        "thresholds": thresholds,
+        "criteria": criteria,
+        "ancestry_status": assessment["ancestry_status"],
+        "pretraining_caveats": assessment["pretraining_caveats"],
+        "provenance_sha256": canonical_digest(provenance_record or {}),
+    }
+    bundle["submission_sha256"] = canonical_digest(bundle)
+    return bundle
+
+
+def verify_blind_attestation(attestation: dict, submission: dict, *, max_evaluations: int = 1) -> list[str]:
+    """Verify an aggregate-only blind evaluation attestation against its frozen submission."""
+    problems: list[str] = []
+    if not isinstance(attestation, dict) or attestation.get("schema") != BLIND_ATTESTATION_SCHEMA:
+        return ["invalid blind attestation schema"]
+    if attestation.get("submission_sha256") != submission.get("submission_sha256"):
+        problems.append("attestation does not match the frozen submission SHA-256")
+    if attestation.get("artifact_sha256") != submission.get("artifact_sha256"):
+        problems.append("attestation artifact SHA-256 differs from the frozen submission")
+    if attestation.get("custody_isolated") is not True:
+        problems.append("blind cohort custody isolation was not verified")
+    if attestation.get("human_verified") is not True or attestation.get("real") is not True:
+        problems.append("blind cohort must be real, human-verified data (QR-01, QR-02)")
+    if attestation.get("cohort_id") == "ru-admin-heldout-20261201":
+        problems.append("ru-admin-heldout-20261201 cannot serve as an independent Blind Test")
+    attempt = attestation.get("attempt_number")
+    if not isinstance(attempt, int) or attempt < 1 or attempt > max_evaluations:
+        problems.append(f"blind evaluation attempt quota exceeded ({attempt} > {max_evaluations})")
+    leaked_keys = _contains_forbidden_keys(attestation)
+    if leaked_keys:
+        problems.append("blind attestation contains forbidden item-level fields: " + ", ".join(leaked_keys[:5]))
+    expected_digest = canonical_digest(attestation, exclude_keys=("attestation_sha256",))
+    if attestation.get("attestation_sha256") != expected_digest:
+        problems.append("attestation SHA-256 integrity check failed")
+    return problems
 
 
 def check_production(models: dict | None = None, datasets: dict | None = None) -> list[str]:
@@ -300,6 +663,7 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
                 problems.append(f"{model['id']}: derived weights must be licensed {obligation[len('licence:'):]}")
             if obligation.startswith("attribution:") and obligation not in notices:
                 problems.append(f"{model['id']}: missing notice {obligation}")
+    problems.extend(check_blind_boundary())
     return problems
 
 
@@ -313,12 +677,23 @@ def _weights_or_none(directory: Path) -> str | None:
 def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=("show", "check"))
+    parser.add_argument("command", choices=("show", "check", "blind-verify"))
     parser.add_argument("directory", nargs="?", type=Path)
+    parser.add_argument("--submission", type=Path, default=None, help="blind-verify: frozen submission JSON")
+    parser.add_argument("--attestation", type=Path, default=None, help="blind-verify: evaluator attestation JSON")
+    parser.add_argument("--max-evaluations", type=int, default=1, help="blind-verify: max attempts per blind cohort")
     args = parser.parse_args()
     if args.command == "check":
         problems = check_production()
         print("\n".join(problems) or "production provenance: PASS")
+        return 1 if problems else 0
+    if args.command == "blind-verify":
+        if args.submission is None or args.attestation is None:
+            parser.error("blind-verify requires --submission and --attestation")
+        sub = json.loads(args.submission.read_text(encoding="utf-8"))
+        att = json.loads(args.attestation.read_text(encoding="utf-8"))
+        problems = verify_blind_attestation(att, sub, max_evaluations=args.max_evaluations)
+        print("\n".join(problems) or "blind attestation: PASS")
         return 1 if problems else 0
     if args.directory is None:
         parser.error("show needs an artifact directory")

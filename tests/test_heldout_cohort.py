@@ -42,6 +42,19 @@ def test_citation_keys_survive_unicode_normalization():
     assert heldout_cohort.act_key("01.02.2003", "10-Р") == "01.02.2003#10-р"
 
 
+def test_citation_keys_catch_russian_textual_month_dates():
+    keys = heldout_cohort.cited_keys({
+        "headingIPS": "О внесении изменений в постановление от 15 мая 2020 года № 123-ФЗ и от 3 января 1995 г. N 45"
+    })
+    assert keys == {"15.05.2020#123-фз", "03.01.1995#45"}
+    learning = [_act("1", "15.05.2020", "123-ФЗ", "О порядке", _words("а"))]
+    reserve = [_act("2", "01.06.2021", "55", "О внесении изменений в закон от 15 мая 2020 г. № 123-ФЗ", _words("б"))]
+    counts = Counter()
+    families, _ = heldout_cohort.select(reserve, learning, counts)
+    assert counts["excluded_family_in_learning"] == 1
+    assert not any(families.values())
+
+
 def test_selection_excludes_learning_families_private_subjects_and_learning_text():
     learning = [
         _act("1", "01.02.2003", "10", "О порядке", _words("а")),
@@ -90,6 +103,17 @@ def test_near_duplicates_inside_the_reserve_are_not_both_selected():
     families, _ = heldout_cohort.select(reserve, [], counts)
     assert sum(len(bucket) for bucket in families.values()) == 1
     assert counts["skipped_near_duplicate_in_reserve"] == 1
+
+
+def test_substantive_learning_shingle_overlap_above_20pct_is_excluded():
+    shared = _words("совп", 40)
+    learning = [_act("1", "01.01.2015", "1", "О порядке", shared + " " + _words("уч", 80))]
+    # 30% substantive overlap (< 50% raw threshold) must still be excluded
+    reserve = [_act("2", "02.02.2016", "2", "О другом", shared + " " + _words("рез", 80))]
+    counts = Counter()
+    families, _ = heldout_cohort.select(reserve, learning, counts)
+    assert counts["excluded_substantive_near_duplicate_of_learning_text"] == 1
+    assert not any(families.values())
 
 
 def test_reserve_shards_never_enter_learning_and_stay_selection_only():

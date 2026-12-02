@@ -13,7 +13,7 @@
       "url": "https://raw.githubusercontent.com/NorskRegnesentral/text-anonymization-benchmark/558e09e26d6b36f5f78440074e6a233946d98bd9/echr_test.json",
       "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
       "format": "tab",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "PERSON": "PERSON",
         "ORG": "ORGANIZATION"
@@ -23,7 +23,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-echr",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated 32 times across 1.2.0, 2b, 6/6c, rubert-tiny2, v3, and v4; preserved as a diagnostic benchmark, excluded from independent qualification (QR-03)."
     },
     {
       "id": "uner-en-ewt-test",
@@ -37,7 +39,7 @@
       "url": "https://raw.githubusercontent.com/UniversalNER/UNER_English-EWT/8ed072de2fd24022cc62458997fe96a8fe191ea4/en_ewt-ud-test.iob2",
       "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
       "format": "uner",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
@@ -47,7 +49,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-ewt",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated 32 times across 1.2.0, 2b, 6/6c, rubert-tiny2, v3, and v4; preserved as a diagnostic benchmark, excluded from independent qualification (QR-03)."
     },
     {
       "id": "uner-ru-pud-test",
@@ -72,7 +76,8 @@
         "coverage": "complete",
         "human_verified": true
       },
-      "note": "Held-out ORGANIZATION precision failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) confirmed dev-observed Russian ORG weakness and informed v4 scope restriction (QR-03)."
+      "note": "Held-out ORGANIZATION precision failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) confirmed dev-observed Russian ORG weakness and informed v4 scope restriction (QR-03).",
+      "source_family": "ud-pud-parallel"
     },
     {
       "id": "kaznerd-test",
@@ -96,7 +101,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "kk-kaznerd"
     },
     {
       "id": "kaznerd-train",
@@ -121,7 +127,7 @@
       },
       "split": {
         "training": 85,
-        "held_out": 15
+        "reported_before": 15
       },
       "contaminated_for": [
         "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
@@ -133,7 +139,8 @@
         "human_verified": true
       },
       "deployable_training": true,
-      "split_exception": "Preserve the historical 85/15 split of the official training file and its separate official development file."
+      "split_exception": "KazNERD already provides an official validation split (kaznerd-valid); the 15% reserve share keeps identical hash buckets and was evaluated 16 times across 1.3.0, rubert-tiny2, v3, and v4 (including contaminated scoring of spacy-ner-v2 in v4 test-cand-p.json), so it is reclassified from held_out to reported_before (2026-12-02 leakage audit, QR-03).",
+      "source_family": "kk-kaznerd"
     },
     {
       "id": "kaznerd-valid",
@@ -161,7 +168,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "kk-kaznerd"
     },
     {
       "id": "tab-echr-train",
@@ -189,7 +197,8 @@
         "coverage": "complete",
         "human_verified": true
       },
-      "deployable_training": true
+      "deployable_training": true,
+      "source_family": "en-echr"
     },
     {
       "id": "tab-echr-dev",
@@ -216,7 +225,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-echr"
     },
     {
       "id": "factrueval-2016",
@@ -255,7 +265,8 @@
         "human_verified": true
       },
       "deployable_training": true,
-      "split_exception": "Preserve the established 70/15/15 assignments and reserve the official testset as reported_before."
+      "split_exception": "Preserve the established 70/15/15 assignments and reserve the official testset as reported_before.",
+      "source_family": "ru-factrueval"
     },
     {
       "id": "uner-en-ewt-dev",
@@ -282,7 +293,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-ewt"
     },
     {
       "id": "uner-en-ewt-train",
@@ -316,7 +328,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-ewt"
     },
     {
       "id": "btc-twitter",
@@ -341,7 +354,7 @@
       "split": {
         "training": 70,
         "development": 15,
-        "held_out": 15
+        "reported_before": 15
       },
       "contaminated_for": [
         "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
@@ -352,7 +365,9 @@
         "coverage": "complete",
         "human_verified": true
       },
-      "deployable_training": true
+      "deployable_training": true,
+      "source_family": "en-twitter-btc",
+      "split_exception": "Same 70/15/15 hash buckets preserved; the 15% test share was evaluated 16 times across 1.3.0, rubert-tiny2, v3, and v4 and diagnosed BTC training-label poisoning in v3, so it is reclassified from held_out to reported_before (2026-12-02 leakage audit, QR-03)."
     },
     {
       "id": "wnut17-test",
@@ -378,7 +393,8 @@
         "coverage": "complete",
         "human_verified": true
       },
-      "note": "Held-out failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) exposed btc-twitter @handle training poisoning and informed v4 corpus curation (QR-03)."
+      "note": "Held-out failure of e5-small-l6-v3-20261128 (docs/quality/ml/v3-20261128/qualify/) exposed btc-twitter @handle training poisoning and informed v4 corpus curation (QR-03).",
+      "source_family": "en-wnut17"
     },
     {
       "id": "wnut17-train",
@@ -407,7 +423,8 @@
         "coverage": "complete",
         "human_verified": true
       },
-      "deployable_training": true
+      "deployable_training": true,
+      "source_family": "en-wnut17"
     },
     {
       "id": "wnut17-dev",
@@ -435,7 +452,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wnut17"
     },
     {
       "id": "wikiner-ru-wp3",
@@ -471,7 +489,8 @@
         "licence:CC BY-SA 4.0"
       ],
       "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
-      "rights_review": "Reviewed 2026-11-26 from the actual terms, not the release licence alone. Annotation: the Figshare record 5462500 (file 9446362, aij-wikiner-ru-wp3.bz2) is CC BY 4.0, attribution only. Text: Russian Wikipedia sentences under the Wikimedia Terms of Use (CC BY-SA, attribution by link to the source project). Whether trained weights adapt the text is unsettled; PrivacyGuard meets the stricter reading: a production model with this dataset in its lineage is distributed under CC BY-SA 4.0 (permitted for adaptations of 3.0 material by section 4(b) of the 3.0 legal code), carries both attributions, and contains no training text (string store and vocabulary reduced, QR-14). The licence applies to the model files only; the application is a separate work. Privacy: public encyclopedic text about public subjects; no text leaves Kaggle or enters a shipped artifact. Labels stay partial (O unknown) and never enter development or test parts. Previous status: research-only (2026-11-26, data policy)."
+      "rights_review": "Reviewed 2026-11-26 from the actual terms, not the release licence alone. Annotation: the Figshare record 5462500 (file 9446362, aij-wikiner-ru-wp3.bz2) is CC BY 4.0, attribution only. Text: Russian Wikipedia sentences under the Wikimedia Terms of Use (CC BY-SA, attribution by link to the source project). Whether trained weights adapt the text is unsettled; PrivacyGuard meets the stricter reading: a production model with this dataset in its lineage is distributed under CC BY-SA 4.0 (permitted for adaptations of 3.0 material by section 4(b) of the 3.0 legal code), carries both attributions, and contains no training text (string store and vocabulary reduced, QR-14). The licence applies to the model files only; the application is a separate work. Privacy: public encyclopedic text about public subjects; no text leaves Kaggle or enters a shipped artifact. Labels stay partial (O unknown) and never enter development or test parts. Previous status: research-only (2026-11-26, data policy).",
+      "source_family": "ru-wikipedia"
     },
     {
       "id": "ruslawod-11",
@@ -501,7 +520,8 @@
         "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body in any grammatical case as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
         "coverage": "partial",
         "human_verified": false
-      }
+      },
+      "source_family": "ru-ruslawod"
     },
     {
       "id": "ruslawod-10",
@@ -531,7 +551,8 @@
         "method": "distant supervision: publisher metadata projected onto the act text (evaluation/real_data.py ruslawod_samples)",
         "coverage": "partial",
         "human_verified": false
-      }
+      },
+      "source_family": "ru-ruslawod"
     },
     {
       "id": "ruslawod-09-business",
@@ -547,16 +568,22 @@
       "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
       "format": "ruslawod_company",
       "role": "training",
-      "labels": {"PER": "PERSON", "ORG": "ORGANIZATION"},
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
       "public_redistribution": true,
       "deployable_training": true,
-      "obligations": ["attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"
+      ],
       "rights_review": "2026-11-30: publisher terms and official-text basis match shards 10 and 11. Retains the private-subject exclusion. Positive labels name public signers, public bodies and quoted legal entities with a corporate legal-form prefix. No private-person labeling beyond the public signers and no exhaustive annotation claim.",
       "annotation": {
         "method": "Distant supervision from official acts: project signer and public-body metadata and mark explicit corporate legal form plus quoted name.",
         "coverage": "partial",
         "human_verified": false
-      }
+      },
+      "source_family": "ru-ruslawod"
     },
     {
       "id": "openlit-pushkin-a001",
@@ -572,8 +599,12 @@
       "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
       "format": "openlit",
       "role": "training",
-      "labels": {"PER": "PERSON"},
-      "auxiliary_labels": {"LOC": "LOCATION"},
+      "labels": {
+        "PER": "PERSON"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
       "public_redistribution": true,
       "deployable_training": true,
       "obligations": [],
@@ -582,7 +613,8 @@
         "method": "Publisher DeepPavlov preannotation with specialist revision and verification; outermost spans only.",
         "coverage": "partial",
         "human_verified": true
-      }
+      },
+      "source_family": "ru-openlit"
     },
     {
       "id": "uner-en-pud-test",
@@ -606,7 +638,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "ud-pud-parallel"
     },
     {
       "id": "wikigold-en-test",
@@ -620,7 +653,7 @@
       "url": "https://raw.githubusercontent.com/juand-r/entity-recognition-datasets/8522f4b39cf9ed323b77f2d8a5005628f8861908/data/wikigold/CONLL-format/data/wikigold.conll.txt",
       "sha256": "c797a64d0cf73ed058363f77671486bcfd413e70fda1726ad4a6ba624455225f",
       "format": "wikigold",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
@@ -630,7 +663,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated 9 times in v3 and v4 and shares the en-wikipedia source family with Few-NERD; excluded from independent qualification (QR-03)."
     },
     {
       "id": "fewnerd-train",
@@ -664,7 +699,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia"
     },
     {
       "id": "fewnerd-dev",
@@ -691,7 +727,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia"
     },
     {
       "id": "fewnerd-test",
@@ -705,7 +742,7 @@
       "url": "https://huggingface.co/datasets/DFKI-SLT/few-nerd/resolve/205f3e9c9f3577ea2561d43f2f62dc249ab92d5b/supervised/test-00000-of-00001.parquet",
       "sha256": "b7ad746fcbeb68fcc235ba7142d7c3723ea2dc39930089e947284defecf300c6",
       "format": "fewnerd",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "person": "PERSON",
         "organization": "ORGANIZATION"
@@ -715,7 +752,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated 9 times in v3 and v4; raw fewnerd-train has 3,769 exact matches and 1,367 annotation-conflict pairs with fewnerd-test (excluded during prepare/evaluate, but cohort is no longer independent held_out)."
     },
     {
       "id": "wikiann-ru-train",
@@ -750,7 +789,8 @@
         "method": "distant supervision from Wikipedia links and knowledge-base projection",
         "coverage": "partial",
         "human_verified": false
-      }
+      },
+      "source_family": "ru-wikipedia"
     },
     {
       "id": "wikiann-kk-train",
@@ -785,7 +825,8 @@
         "method": "distant supervision from Wikipedia links and knowledge-base projection",
         "coverage": "partial",
         "human_verified": false
-      }
+      },
+      "source_family": "kk-wikipedia"
     },
     {
       "id": "crossner-politics-test",
@@ -799,7 +840,7 @@
       "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/politics/test.txt",
       "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
       "format": "conll",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "person": "PERSON",
         "politician": "PERSON",
@@ -815,7 +856,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated in v4 (e5-small-l6-v4-20261128, 5 receipts) and shares the en-wikipedia source family; future candidates need fresh held_out cohorts (QR-03)."
     },
     {
       "id": "crossner-science-test",
@@ -829,7 +872,7 @@
       "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/science/test.txt",
       "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
       "format": "conll",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "person": "PERSON",
         "scientist": "PERSON",
@@ -845,7 +888,9 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia",
+      "exposure_note": "Reclassified to reported_before on 2026-12-02 leakage audit: evaluated in v4 (e5-small-l6-v4-20261128, 5 receipts) and shares the en-wikipedia source family; future candidates need fresh held_out cohorts (QR-03)."
     },
     {
       "id": "crossner-music-test",
@@ -861,11 +906,25 @@
       "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
       "format": "conll",
       "role": "held_out",
-      "labels": {"person": "PERSON", "musicalartist": "PERSON", "organisation": "ORGANIZATION", "band": "ORGANIZATION"},
-      "auxiliary_labels": {"location": "LOCATION", "country": "LOCATION"},
+      "labels": {
+        "person": "PERSON",
+        "musicalartist": "PERSON",
+        "organisation": "ORGANIZATION",
+        "band": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "location": "LOCATION",
+        "country": "LOCATION"
+      },
       "public_redistribution": true,
       "rights_review": "2026-11-30: same original MIT and Wikipedia terms as the other pinned CrossNER domains. Public encyclopedia text, no project data. Official test only; block learning overlap, including with Wikipedia-derived learning releases. Record pretraining exposure where known; Wikipedia pretraining cannot be ruled out.",
-      "annotation": {"method": "publisher human annotation", "coverage": "complete", "human_verified": true}
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "en-wikipedia",
+      "exposure_note": "Only remaining unexposed public held_out cohort (0 evaluations as of 2026-12-02). Shares source_family 'en-wikipedia' (16 substantive 8-shingle overlaps with raw fewnerd-train, 3 in legacy v4 corpus); public corpus, NOT an Independent Blind Test."
     },
     {
       "id": "crossner-ai-test",
@@ -895,7 +954,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia"
     },
     {
       "id": "crossner-literature-test",
@@ -924,7 +984,8 @@
         "method": "publisher human annotation",
         "coverage": "complete",
         "human_verified": true
-      }
+      },
+      "source_family": "en-wikipedia"
     }
   ],
   "acquisition_candidates": [
@@ -994,18 +1055,81 @@
       "content_terms": "https://github.com/irlcode/RusLawOD/blob/master/README.md#license",
       "status": "partly_admitted_training_reserve_for_human_annotation",
       "reserve_shards": {
-        "01": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_01.parquet", "sha256": "7415d241a585ded2ed8f1943e2020e9510ff4d31b1797ff31e76d536b0ce1bb0"},
-        "02": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_02.parquet", "sha256": "e7e33f7bbbdccc9d5069801f2141507a3f037ccaa033010a59625af5681d3fbf"},
-        "03": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_03.parquet", "sha256": "ef6c9cf38c2141675c35096fa71ee33ef2706e9f53a3605ba86e2759bfdd1e00"},
-        "04": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_04.parquet", "sha256": "66503b95ec6762897f0b393befa63c75a9c3781ffa59a917e3805b9574143552"},
-        "05": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_05.parquet", "sha256": "4e1b30080c824e8642c4f802cbe03d60bd60ea6a9c32ed6313e425389645dcd2"},
-        "06": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_06.parquet", "sha256": "9d4df38254d6b9aad12c582e7f8f5d7cd8a5dfa4eb24033e9695dc8ce260b4fe"},
-        "07": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_07.parquet", "sha256": "8d68a82fe58ba47963f43ed4cbdfcab4aed6fec207b49aab6835a9330be807c3"},
-        "08": {"url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_08.parquet", "sha256": "5279f14cb9914ad9ba8b88afb108f3be2900f96757649294e6d935ac6579165d"}
+        "01": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_01.parquet",
+          "sha256": "7415d241a585ded2ed8f1943e2020e9510ff4d31b1797ff31e76d536b0ce1bb0"
+        },
+        "02": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_02.parquet",
+          "sha256": "e7e33f7bbbdccc9d5069801f2141507a3f037ccaa033010a59625af5681d3fbf"
+        },
+        "03": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_03.parquet",
+          "sha256": "ef6c9cf38c2141675c35096fa71ee33ef2706e9f53a3605ba86e2759bfdd1e00"
+        },
+        "04": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_04.parquet",
+          "sha256": "66503b95ec6762897f0b393befa63c75a9c3781ffa59a917e3805b9574143552"
+        },
+        "05": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_05.parquet",
+          "sha256": "4e1b30080c824e8642c4f802cbe03d60bd60ea6a9c32ed6313e425389645dcd2"
+        },
+        "06": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_06.parquet",
+          "sha256": "9d4df38254d6b9aad12c582e7f8f5d7cd8a5dfa4eb24033e9695dc8ce260b4fe"
+        },
+        "07": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_07.parquet",
+          "sha256": "8d68a82fe58ba47963f43ed4cbdfcab4aed6fec207b49aab6835a9330be807c3"
+        },
+        "08": {
+          "url": "https://huggingface.co/datasets/irlspbru/RusLawOD/resolve/2e7fab2ae7f637f79a98b1a86503a44116e9d129/ruslawod_08.parquet",
+          "sha256": "5279f14cb9914ad9ba8b88afb108f3be2900f96757649294e6d935ac6579165d"
+        }
       },
       "approved_runtime_use": "Modal and Kaggle private runtimes may read the pinned reserve shards for evaluation/heldout_cohort.py select: eligibility, act-family and learning-overlap audit and seeded selection by publisher metadata. Modal may also rebuild the selected cohort and extension inventories and label them with the registered annotation models of evaluation/modal_annotate.py (QUALITY.md QR-15). No PrivacyGuard detector, model, training or tuning reads the unselected reserve; returned outputs are counts, public act identifiers and aggregate annotation reports.",
-      "heldout_cohort": {"id": "ru-admin-heldout-20261201", "status": "selected_ai_annotation_ready_pending_gpu_compute", "intended_role": "held_out", "language": "ru", "categories": ["PERSON", "ORGANIZATION"], "documents": 120, "source_groups": 120, "families": {"administrative-collegial": 30, "administrative-corporate": 30, "administrative-personnel": 30, "legal-regulatory": 30}, "selection_receipt": "docs/quality/ml/ru-admin-heldout-20261201/selection-receipt.json", "selection_sha256": "5ff76e068b7ebfb4828c4fbb719a33b25781b792e805a640491953ac5c929490", "inventory_sha256": "ed8dfac9fa13d119e403698fc7dccf3bf09234d8f0f3814f528b857756a11553", "private_storage": "datasets/processed/ru-admin-heldout-20261201/", "exposure": "No registered PrivacyGuard model, corpus or v5 decision used shards 01-08, and no PrivacyGuard detector or model has read the selected documents. Annotation models read the selected documents on Kaggle on 2026-12-01 (Mistral-Nemo-12B extraction; Qwen-AWQ produced no output); no label was kept for any use.", "admission_requires": "Either the QR-15 AI-assisted workflow (evaluation/annotate_run.py: frozen roles, three independent extraction passes, adjudication, repetition and omission checks, the 85 % reference gate on independent human parts) for training and R1 reference use, or two complete independent human reviews with adjudication for an E1 held_out release. Neither has produced labels yet: Modal GPU credit was exhausted on 2026-12-01 and Kaggle T4 ran only one usable model."},
-      "decision": "Shards 10 and 11 of commit 2e7fab2a are admitted as partial distant-supervision training data. Shards 01-09 remain the reserve for a human-annotated development or held_out cohort: select complete appointment, commission and institutional acts from series absent from shards 10 and 11, group amendments with the original act, exclude acts sharing an act family or an 8-word shingle with admitted training shards, and annotate exhaustively with two independent reviews before any evaluation role. Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating."
+      "heldout_cohort": {
+        "id": "ru-admin-heldout-20261201",
+        "status": "selected_ai_annotation_ready_pending_gpu_compute",
+        "intended_role": "held_out",
+        "language": "ru",
+        "categories": [
+          "PERSON",
+          "ORGANIZATION"
+        ],
+        "documents": 120,
+        "source_groups": 120,
+        "families": {
+          "administrative-collegial": 30,
+          "administrative-corporate": 30,
+          "administrative-personnel": 30,
+          "legal-regulatory": 30
+        },
+        "selection_receipt": "docs/quality/ml/ru-admin-heldout-20261201/selection-receipt.json",
+        "selection_sha256": "5ff76e068b7ebfb4828c4fbb719a33b25781b792e805a640491953ac5c929490",
+        "inventory_sha256": "ed8dfac9fa13d119e403698fc7dccf3bf09234d8f0f3814f528b857756a11553",
+        "private_storage": "datasets/processed/ru-admin-heldout-20261201/",
+        "exposure": "No registered PrivacyGuard model, corpus or v5 decision used shards 01-08, and no PrivacyGuard detector or model has read the selected documents. Annotation models read the selected documents on Kaggle on 2026-12-01 (Mistral-Nemo-12B extraction; Qwen-AWQ produced no output); no label was kept for any use.",
+        "admission_requires": "Either the QR-15 AI-assisted workflow (evaluation/annotate_run.py: frozen roles, three independent extraction passes, adjudication, repetition and omission checks, the 85 % reference gate on independent human parts) for training and R1 reference use, or two complete independent human reviews with adjudication for an E1 held_out release. Neither has produced labels yet: Modal GPU credit was exhausted on 2026-12-01 and Kaggle T4 ran only one usable model."
+      },
+      "decision": "Shards 10 and 11 of commit 2e7fab2a are admitted as partial distant-supervision training data. Shards 01-09 remain the reserve for a human-annotated development or held_out cohort: select complete appointment, commission and institutional acts from series absent from shards 10 and 11, group amendments with the original act, exclude acts sharing an act family or an 8-word shingle with admitted training shards, and annotate exhaustively with two independent reviews before any evaluation role. Use only original official acts. The publisher distinguishes public legal text and attributable official metadata from other project materials licensed CC BY-NC 4.0. The release's NLP layer is morphosyntax, not human named-entity annotation. Prefer complete appointment, commission, and institutional acts from distinct series, with some unselected ordinary acts as negatives. Group amendments with the original act; verify item-level rights and privacy before annotating.",
+      "blind_test": false,
+      "leakage_audit_20261202": {
+        "receipt": "docs/quality/ml/leakage-audit-20261202/leakage-audit.json",
+        "cohort": "ru-admin-heldout-20261201",
+        "status": "REQUIRES_RESELECTION_BEFORE_HUMAN_ANNOTATION",
+        "blind_test_eligible": false,
+        "findings": {
+          "relaxed_textual_month_heading_family_collisions_in_cohort_120": 9,
+          "relaxed_textual_month_heading_family_collisions_in_extension_240": 24,
+          "cohort_120_substantive_shingle_share_ge_0_20": 49,
+          "cohort_120_substantive_shingle_share_ge_0_35": 4,
+          "cohort_120_document_cosine_ge_0_97": 15,
+          "cohort_120_other_ru_dataset_overlaps": 7
+        },
+        "note": "Stored in dev-accessible persistent storage and previously read by mistral-nemo-12b on Kaggle; never classify as an Independent Blind Test. Reselect with hardened heldout_cohort.py (textual-month heading citations + 20% substantive low-DF shingle cap) before human annotation."
+      }
     },
     {
       "id": "wikisource-chekhov-original-letters",

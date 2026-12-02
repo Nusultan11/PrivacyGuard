@@ -1,0 +1,21 @@
+{
+  "job": "leakage-audit-20261202",
+  "version": 1,
+  "source": {
+    "commit": "25ad15334f8c46e2f681dc8bf8e615ca51296e56",
+    "src_modified": true,
+    "source_tree_sha256": "fe615af59bd790e73dc0027bfd9683206fc188e2eceee2b5ac5a29e8ad97b68f"
+  },
+  "source_archive_sha256": "bdc94f3a6ced58c0b18229c82df3edfee39248bbee72f331af92cef7395508a0",
+  "gpu": true,
+  "sources": [
+    "pg-prepare-v4-20261128",
+    "prepare-6c",
+    "t1-corpus-flat-20261130",
+    "ai-annot-select"
+  ],
+  "kernel": "privacyguard-leakage-audit-20261202",
+  "status": "privacyguard-leakage-audit-20261202/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 3847
+}

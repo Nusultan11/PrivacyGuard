@@ -43,6 +43,8 @@ PER_FAMILY = 30          # documents per document family in the cohort
 RESERVE_PER_FAMILY = 60  # further ranked documents kept for extension
 MIN_CHARS, MAX_CHARS = 300, 20_000
 NEAR_DUPLICATE = 0.5     # share of a document's eight-word shingles found in learning text
+SUBSTANTIVE_SHINGLE_DF = 10        # shingles appearing in <= 10 learning acts are non-boilerplate
+SUBSTANTIVE_NEAR_DUPLICATE = 0.20  # max share of substantive learning shingles allowed in a reserve act
 COLUMNS = ["pravogovruNd", "docdateIPS", "docNumberIPS", "doc_typeIPS", "headingIPS",
            "doc_author_normal_formIPS", "textIPS"]
 # Copied, not imported: real_data imports the detector. tests/test_ml_pipeline.py keeps them equal.
@@ -51,6 +53,14 @@ PRIVATE_SUBJECT_ACT = re.compile(
 _TAG = re.compile(r"<[^>]{1,200}>")
 _COMPANY = re.compile(r'(?<!\w)(?:ПАО|ОАО|ЗАО|АО|ООО|НАО)[ \t ]+(?:«[^«»\r\n]{1,160}»|"[^"\r\n]{1,160}")')
 _CITED = re.compile(r"от\s+(\d{1,2})[.\s]+(\d{1,2})[.\s]+(\d{4})\s*(?:г(?:ода|\.)?\s*)?(?:№|No\.?|N)\s*([0-9A-Za-zА-Яа-яЁё\-/]+)")
+_RU_MONTHS = {
+    "января": 1, "февраля": 2, "марта": 3, "апреля": 4, "мая": 5, "июня": 6,
+    "июля": 7, "августа": 8, "сентября": 9, "октября": 10, "ноября": 11, "декабря": 12,
+}
+_CITED_TEXT_MONTH = re.compile(
+    r"от\s+(\d{1,2})\s+(" + "|".join(_RU_MONTHS) + r")\s+(\d{4})\s*(?:г(?:ода|\.)?\s*)?(?:№|No\.?|N)\s*([0-9A-Za-zА-Яа-яЁё\-/]+)",
+    re.IGNORECASE,
+)
 FAMILIES = (  # document family, heading pattern; the first match wins, corporate is tested on the text
     ("administrative-personnel", re.compile(r"назнач|освобожд|кадров|должност", re.IGNORECASE)),
     ("administrative-collegial", re.compile(r"состав|комисси|совет|рабоч\w* групп|комитет|коллеги", re.IGNORECASE)),
@@ -70,13 +80,20 @@ def act_key(date, number):
 
 
 def cited_keys(row):
-    """Acts the heading cites by date and number (amended, repealed or approved acts). Legal bases
-    cited in the body are references, not revisions, and do not join families."""
+    """Acts the heading cites by date and number (numeric or Russian month name; amended,
+    repealed or approved acts). Legal bases cited in the body are references, not revisions."""
+    heading = unicodedata.normalize("NFKC", row.get("headingIPS") or "")
     keys = set()
-    for day, month, year, number in _CITED.findall(unicodedata.normalize("NFKC", row.get("headingIPS") or "")):
+    for day, month, year, number in _CITED.findall(heading):
         key = act_key(f"{day}.{month}.{year}", number.rstrip(".-/"))
         if key:
             keys.add(key)
+    for day, month_name, year, number in _CITED_TEXT_MONTH.findall(heading):
+        month = _RU_MONTHS.get(month_name.lower())
+        if month:
+            key = act_key(f"{day}.{month:02d}.{year}", number.rstrip(".-/"))
+            if key:
+                keys.add(key)
     return keys
 
 
@@ -126,7 +143,8 @@ class Families:
 def select(reserve, learning, counts=None):
     """reserve, learning: iterables of publisher rows. Returns the ranked selection by family."""
     counts = counts if counts is not None else Counter()
-    learning_keys, learning_ids, learning_texts, learning_shingles = set(), set(), set(), set()
+    learning_keys, learning_ids, learning_texts = set(), set(), set()
+    learning_shingle_df: Counter[bytes] = Counter()
     for row in learning:
         counts["learning_acts"] += 1
         learning_ids.add(row.get("pravogovruNd"))
@@ -134,7 +152,10 @@ def select(reserve, learning, counts=None):
         learning_keys |= cited_keys(row) | ({own} if own else set())
         text = _TAG.sub("", row.get("textIPS") or "")
         learning_texts.add(" ".join(words(text)))
-        learning_shingles |= shingles(text)
+        for sh in shingles(text):
+            learning_shingle_df[sh] += 1
+    learning_shingles = set(learning_shingle_df)
+    substantive_shingles = {sh for sh, df in learning_shingle_df.items() if df <= SUBSTANTIVE_SHINGLE_DF}
     families, candidates = Families(), []
     for row in reserve:
         counts["reserve_acts"] += 1
@@ -167,6 +188,9 @@ def select(reserve, learning, counts=None):
         own_shingles = shingles(text)
         if own_shingles and len(own_shingles & learning_shingles) / len(own_shingles) >= NEAR_DUPLICATE:
             counts["excluded_near_duplicate_of_learning_text"] += 1
+            continue
+        if own_shingles and len(own_shingles & substantive_shingles) / len(own_shingles) >= SUBSTANTIVE_NEAR_DUPLICATE:
+            counts["excluded_substantive_near_duplicate_of_learning_text"] += 1
             continue
         if own_shingles & learning_shingles:
             counts["eligible_with_some_learning_shingle"] += 1
