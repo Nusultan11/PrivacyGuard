@@ -581,7 +581,7 @@ The 120 documents come from 120 act families, span 1991–2026 (36, 31, 31 and 2
 
 The local `inventory` step verified the shard hashes and wrote the `human_documents_v1` inventory (SHA-256 `ed8dfac9…`, 6,205 segments) with the original act texts. The annotation tool accepted it. The two review templates are blank and show no detector output. The inventory, texts, templates and the identifier list are in private persistent storage (`datasets/processed/ru-admin-heldout-20261201/`, `experiments/ru-admin-heldout-20261201/`). Git holds only counts and SHA-256 commitments.
 
-Annotation status: no independent human reviewers were available in this cycle. Completed reviews, adjudications, gold mentions and admitted documents are all zero. The cohort is not in the dataset list, and Russian administrative and legal PERSON and ORGANIZATION quality remains `NOT_EVALUATED`. No machine labels were produced as a substitute. Detector and models are unchanged.
+Annotation status ([§21](#21-ai-assisted-annotation-of-the-russian-administrative-cohort) records the AI-assisted attempt): no independent human reviewers were available in this cycle. Completed reviews, adjudications, gold mentions and admitted documents are all zero. The cohort is not in the dataset list, and Russian administrative and legal PERSON and ORGANIZATION quality remains `NOT_EVALUATED`. No machine labels were produced as a substitute. Detector and models are unchanged.
 
 Limitations of the selection:
 - "Corporate" means official acts that name companies. Contracts, letters and company records are not represented.
@@ -591,3 +591,30 @@ Limitations of the selection:
 - Private persons named inside eligible acts (representatives, citizens mentioned in orders) remain in the private copy. Reviewers annotate them; committed records hold counts only.
 
 Frozen evaluation plan (fixed before any label exists): assemble the release from two complete reviews and adjudication, publish it immutably, register it as `held_out`, then run `real_data.py --only <id> --language-mode mixed --per-sample` once with `--ner none` and once with the packaged 1.6.1 models on Modal, and `paired_bootstrap.py` over source groups. Report exact and overlap precision, recall, F1, fully protected rate with Wilson 95 % intervals per category and family. The results become 1.6.1 reference evidence. No threshold, rule or candidate decision may use them. v5 decisions remain closed.
+
+## 21. AI-assisted annotation of the Russian administrative cohort
+
+The question was whether the 120-document cohort of [§20](#20-held-out-russian-administrative-and-legal-cohort) and its 240 ranked extension documents could be labelled for PERSON and ORGANIZATION without human annotators, at a measured quality that admits them for training and research reference use. [`QR-15`](../QUALITY.md#qr-15-ai-assisted-annotation) defines the workflow, the evidence class R1 and the admission gate. The gate was fixed before any measurement: workflow overlap precision and recall of at least 85 % per category on every independent human part with at least 50 gold mentions.
+
+**Workflow (D-23).** `evaluation/ai_annotation.py` holds the written guidelines (SHA-256 `26534c7e…`, identical in every run below), prompts, offset mapping, voting, adjudication, repetition and omission checks, boundary trimming and content-free disagreement classes. `evaluation/annotate_run.py` drives a stage on Modal (`evaluation/modal_annotate.py`) or Kaggle. Three or more independent extraction passes are accepted by majority on exact span and category. An adjudicator decides each non-majority cluster and each unlabeled repetition of an accepted surface. It then reviews every chunk for omissions, and an independent verifier must confirm each proposal. The adjudicator finally links PERSON mentions per document. Responses are cached privately, so an interrupted run resumes. Releases are validated by `annotation.release_rows` as `ai_documents_v1`. E2 tests cover the logic with a fixture backend (`tests/test_ai_annotation.py`).
+
+**Runs on 2026-12-01 and 2026-12-02** ([receipts](ml/ru-admin-ai-annotation-20261201/)):
+
+| Run | Provider | Result |
+| --- | --- | --- |
+| Smoke, four models (gpt-oss-120b, Mistral-Small-3.2-24B, Qwen3-235B-A22B FP8, Qwen3-32B) | Modal H100 | 4/4 models loaded and labelled the synthetic line (3 entities each) ([report](ml/ru-admin-ai-annotation-20261201/modal-smoke-report.json)) |
+| Pilot, same four models, FactRuEval development (18 documents, 199 gold mentions) | Modal H100 | Whole workflow ran, 0 failed chunks: 163 majority spans, 79 adjudicated clusters, 11 repetitions, 6 omission proposals (2 confirmed) ([counts](ml/ru-admin-ai-annotation-20261201/modal-pilot-counts.json)). The scores were computed with a key defect, fixed in `7819c04`, and are not reported. |
+| Further pilots | Modal | Not started: the workspace's monthly credit was exhausted ($28.72 metered; first attempts lost time to an incompatible transformers release, a too-small GPU for gpt-oss and H100 queues) |
+| Selection reproduction | Kaggle CPU | `heldout_cohort.py select` reproduced the registered selection exactly except the script hash field ([receipt](ml/ru-admin-ai-annotation-20261201/kaggle-selection-receipt.json)) |
+| Full stage: pilot, roles by rule, annotate (Mistral-Nemo-12B FP16, Qwen3-14B-AWQ, Qwen3-32B-AWQ) | Kaggle 2× T4 | Stopped at the 12-hour session limit. Both Qwen AWQ models returned no parsable response on T4, so the ensemble degenerated to one model and its output is discarded ([pilot](ml/ru-admin-ai-annotation-20261201/kaggle-pilot-report.json), [run log](ml/ru-admin-ai-annotation-20261201/kaggle-annotate-run.log)) |
+
+The only scored measurement is Mistral-Nemo-12B alone against the FactRuEval training part's human labels. PERSON overlap precision was 97.07 % and recall 53.39 % (gold 560, 307 predictions). ORGANIZATION overlap precision was 53.20 % and recall 51.17 % (gold 598, 547 predictions). On the development part, precision and recall were 94.23 % and 49.00 % for PERSON (gold 100) and 35.54 % and 47.47 % for ORGANIZATION (gold 99). A single small model is far below the gate. It needed 5.4 hours on two T4 GPUs for the 1,080 chunks of the annotation stage, so the three-model workflow does not fit Kaggle's T4 sessions and weekly quota.
+
+**Status.** No cohort or extension document has an admitted label. No AI-verified release exists, and nothing was registered as `training` or `reference`. Russian administrative PERSON and ORGANIZATION quality remains `NOT_EVALUATED`. Detector, models and external profile `BLOCK` are unchanged. The annotation models read the selected documents. No PrivacyGuard detector or model did, so the cohort remains eligible for a later human-reviewed `held_out` release ([`datasets.json`](../../evaluation/datasets.json) `heldout_cohort.exposure`).
+
+**Ready to run.** The Modal profile has a smoke-tested ensemble of three families, with the 235B model as adjudicator and gpt-oss-120b as verifier (`annotate_run.ROLES["modal"]`). Its pilot on the FactRuEval training and development parts decides whether those roles stand, before the cohort is labelled. Given GPU budget, the workflow runs unattended: `modal run --detach evaluation/modal_annotate.py --job <job> --stage pilot`, then `--stage annotate`. The Modal workspace credit renews monthly.
+
+Limitations:
+- Annotation-model pretraining may include FactRuEval, Universal NER and RusLawOD, so measured annotator accuracy may be optimistic (`QR-15`).
+- FactRuEval is news and its organization conventions (nested names, state bodies) differ from the flat guidelines, so exact-span scores understate agreement. Overlap scores are the gate.
+- R1 results will never qualify a model or support a user-facing claim. E1 Russian administrative quality still needs complete human review.

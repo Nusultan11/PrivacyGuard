@@ -1,0 +1,170 @@
+{
+ "note": "Modal pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part with four annotation models. The workflow ran end to end with 0 failed chunks; its quality_against_human and pairwise fields were computed with a key defect (fixed in 7819c04) and are omitted.",
+ "roles": {
+  "extractors": [
+   "gpt-oss-120b",
+   "qwen3-32b",
+   "qwen3-235b-a22b-instruct-2507-fp8"
+  ],
+  "adjudicator": "qwen3-235b-a22b-instruct-2507-fp8",
+  "verifier": "gpt-oss-120b"
+ },
+ "sets": {
+  "factrueval-development": {
+   "dataset": "factrueval-2016",
+   "part": "development",
+   "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+   "documents": 18,
+   "segments": 210,
+   "gold_mentions": 199,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 22,
+  "segments": 210,
+  "extract:gpt-oss-120b": {
+   "failed_chunks": 0,
+   "line_corrected": 2,
+   "unmapped": 1,
+   "mentions": 157
+  },
+  "extract:mistral-small-3.2-24b": {
+   "failed_chunks": 0,
+   "unmapped": 14,
+   "line_corrected": 4,
+   "mentions": 172
+  },
+  "extract:qwen3-235b-a22b-instruct-2507-fp8": {
+   "failed_chunks": 0,
+   "line_corrected": 1,
+   "unmapped": 6,
+   "mentions": 123
+  },
+  "extract:qwen3-32b": {
+   "failed_chunks": 0,
+   "unmapped": 42,
+   "line_corrected": 15,
+   "mentions": 139
+  },
+  "minority_resolved_by_majority": {
+   "boundary: bracketed abbreviation joined or separate": 2,
+   "boundary: nested or extended name": 15,
+   "boundary: nested or extended name, category also differs": 1
+  },
+  "majority": {
+   "ORGANIZATION:2_of_4": 36,
+   "ORGANIZATION:3_of_4": 16,
+   "ORGANIZATION:4_of_4": 24,
+   "PERSON:2_of_4": 25,
+   "PERSON:3_of_4": 23,
+   "PERSON:4_of_4": 39
+  },
+  "clusters": 79,
+  "adjudication": {
+   "unresolved": 0,
+   "kept_option": 33,
+   "rejected_all": 46,
+   "by_kind": {
+    "boundary: nested or extended name": {
+     "kept_option": 2
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "kept_option": 3,
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "kept_option": 10,
+     "rejected_all": 10
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 29,
+     "kept_option": 5
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "rejected_all": 4,
+     "kept_option": 1
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "kept_option": 2,
+     "rejected_all": 1
+    },
+    "single proposal: PERSON multiword-name": {
+     "kept_option": 5,
+     "rejected_all": 1
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "kept_option": 5
+    }
+   }
+  },
+  "repeat_candidates": 11,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "rejected_all": 6,
+   "kept_option": 5,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "kept_option": 3
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 2
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 4,
+     "kept_option": 1
+    },
+    "single proposal: PERSON multiword-name": {
+     "kept_option": 1
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 0,
+   "unmapped": 1,
+   "proposed": 6,
+   "verifier_unresolved": 0,
+   "confirmed": 2,
+   "rejected": 4
+  },
+  "linking": {
+   "documents": 12,
+   "unresolved": 0
+  },
+  "final_mentions": 199
+ },
+ "usage": {
+  "gpt-oss-120b": {
+   "calls": 28,
+   "seconds": 1014.5999999999999
+  },
+  "mistral-small-3.2-24b": {
+   "calls": 22,
+   "seconds": 126.9
+  },
+  "qwen3-235b-a22b-instruct-2507-fp8": {
+   "calls": 146,
+   "seconds": 2254.1000000000004
+  },
+  "qwen3-32b": {
+   "calls": 22,
+   "seconds": 187.1
+  }
+ },
+ "environment": {
+  "provider": "Modal",
+  "python": "3.12.16",
+  "vllm": [
+   "vllm==0.11.0",
+   "transformers==4.57.1"
+  ],
+  "source_sha256": "bd7cb06173f309ebf2ac8052ea06e4d3902eeb6a601071a99672954d2a01f593",
+  "seconds": 3592.4,
+  "gpus": {
+   "gpt-oss-120b": "H100:2",
+   "qwen3-235b-a22b-instruct-2507-fp8": "H100:4",
+   "qwen3-32b": "H100"
+  }
+ },
+ "guidelines_sha256": "26534c7eef3d4fd9b7414276624561dcc65934a16f4a00219284ab1907b07e6f"
+}

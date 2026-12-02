@@ -377,8 +377,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
 class Servers:
     """One local vLLM OpenAI-compatible server at a time, on all visible GPUs (Kaggle profile)."""
 
-    def __init__(self, specs, profile, port=8011):
-        self.specs, self.profile, self.port = specs, profile, port
+    def __init__(self, specs, profile, port=8011, logs=Path("/tmp")):
+        self.specs, self.profile, self.port, self.logs = specs, profile, port, logs
         self.model, self.process = None, None
 
     def __call__(self, model):
@@ -404,7 +404,8 @@ class Servers:
                    "--max-model-len", str(runtime.get("max_model_len", 8192))]
         for flag, value in runtime.get("server_args", {}).items():
             command += [f"--{flag}"] if value is True else [f"--{flag}", str(value)]
-        self.log = open(f"/tmp/vllm-{model}.log", "w", encoding="utf-8")
+        self.logs.mkdir(parents=True, exist_ok=True)
+        self.log = open(self.logs / f"vllm-{model}.records", "a", encoding="utf-8")  # private, never fetched
         self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT,
                                         env={**os.environ, "VLLM_NO_USAGE_STATS": "1", "DO_NOT_TRACK": "1"})
         deadline = time.time() + 3600
@@ -472,7 +473,7 @@ def main():
             subprocess.run(["cp", "-rn", f"{folder}/.", str(args.cache)], check=True) if args.cache.exists() else \
                 subprocess.run(["cp", "-r", str(folder), str(args.cache)], check=True)
     args.cache.mkdir(parents=True, exist_ok=True)
-    servers = Servers(specs, args.profile)
+    servers = Servers(specs, args.profile, logs=args.out / "server-logs")
     try:
         if args.stage != "full":
             execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,

@@ -1,0 +1,9 @@
+ 19504.8s mistral-nemo-12b entities attempt 0: 1075/1080 parsed, 0 cached
+ 20081.3s mistral-nemo-12b entities attempt 1: 2/5 parsed, 0 cached
+ 20617.6s qwen3-14b-awq entities attempt 0: 0/1080 parsed, 0 cached
+ 20958.2s qwen3-14b-awq entities attempt 1: 0/1080 parsed, 0 cached
+ 21568.5s qwen3-32b-awq entities attempt 0: 0/1080 parsed, 0 cached
+ 21909.1s qwen3-32b-awq entities attempt 1: 0/1080 parsed, 0 cached
+ 32580.8s mistral-nemo-12b entities attempt 0: 8987/8988 parsed, 0 cached
+ 32584.4s mistral-nemo-12b entities attempt 1: 0/1 parsed, 0 cached
+ 38328.2s mistral-nemo-12b entities attempt 0: 4215/4215 parsed, 57 cached

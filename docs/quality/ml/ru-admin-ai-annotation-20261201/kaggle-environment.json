@@ -1,0 +1,26 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+  "pip_freeze_sha256": "0fc7a820f109ebceb0737840f37250860586315e5d6c42135292b9d2b9ab60c1",
+  "packages": {
+    "torch": "2.8.0",
+    "transformers": "4.57.1",
+    "tokenizers": "0.22.2",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": null,
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "413313f28e9364476a2d7b27186efa0e0fd12173014eb09b9420714954e9fea8",
+  "command": [
+    "sh",
+    "-c",
+    "python evaluation/heldout_cohort.py download --out /kaggle/temp/shards && python evaluation/annotate_run.py full --out @OUT --shards /kaggle/temp/shards --selection @IN/ai-annot-select/selection.json"
+  ]
+}

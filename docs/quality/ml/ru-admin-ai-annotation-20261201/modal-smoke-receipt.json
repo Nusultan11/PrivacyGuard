@@ -1,0 +1,20 @@
+{
+  "provider": "Modal",
+  "app": "privacyguard-annotation",
+  "job": "ru-admin-ai-smoke-20261201b",
+  "stage": "smoke",
+  "source": {
+    "commit": "f3b69722f6f6c306f9f911ee91ca5a827eb7a6ff",
+    "src_modified": true,
+    "source_tree_sha256": "0f8181d98445837056aa9c6e88a7ee74891a9c2c9760b45d8485d902125b1a9d"
+  },
+  "source_archive_sha256": "bd7cb06173f309ebf2ac8052ea06e4d3902eeb6a601071a99672954d2a01f593",
+  "volumes": {
+    "runs": "privacyguard-runs/ru-admin-ai-smoke-20261201b",
+    "models": "privacyguard-annotation-models"
+  },
+  "fetched": {
+    "report.json": "e7a747081dad95bf5c46b3767d1e461f62e23e914e41c410594f285a51df288d",
+    "run.log": "beb20a0c8f3af0282df159dc0675ece288b116487f650655342f9aaf9df9ac6b"
+  }
+}

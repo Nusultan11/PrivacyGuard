@@ -1,0 +1,715 @@
+{
+ "stage": "pilot",
+ "protocol": "ai-annotation-v1",
+ "roles": {
+  "extractors": [
+   "mistral-nemo-12b",
+   "qwen3-14b-awq",
+   "qwen3-32b-awq"
+  ],
+  "adjudicator": "qwen3-32b-awq",
+  "verifier": "mistral-nemo-12b"
+ },
+ "guidelines_sha256": "26534c7eef3d4fd9b7414276624561dcc65934a16f4a00219284ab1907b07e6f",
+ "models": {
+  "mistral-nemo-12b": {
+   "repo": "mistralai/Mistral-Nemo-Instruct-2407",
+   "revision": "04d8a90549d23fc6bd7f642064003592df51e9b3",
+   "licence": "Apache-2.0"
+  },
+  "qwen3-14b-awq": {
+   "repo": "Qwen/Qwen3-14B-AWQ",
+   "revision": "31c69efc29464b6bb0aee1398b5a7b50a99340c3",
+   "licence": "Apache-2.0"
+  },
+  "qwen3-32b-awq": {
+   "repo": "Qwen/Qwen3-32B-AWQ",
+   "revision": "0499c3ac83fdef8810b907a23894ba91e95eddd8",
+   "licence": "Apache-2.0"
+  }
+ },
+ "sets": {
+  "factrueval-development": {
+   "dataset": "factrueval-2016",
+   "part": "development",
+   "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+   "documents": 18,
+   "segments": 210,
+   "gold_mentions": 199,
+   "mentions_crossing_lines_excluded": 0
+  },
+  "factrueval-training": {
+   "dataset": "factrueval-2016",
+   "part": "training",
+   "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+   "documents": 86,
+   "segments": 970,
+   "gold_mentions": 1158,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 116,
+  "segments": 1180,
+  "extract:mistral-nemo-12b": {
+   "failed_chunks": 0,
+   "line_corrected": 140,
+   "unmapped": 123,
+   "mentions": 1027
+  },
+  "extract:qwen3-14b-awq": {
+   "failed_chunks": 116,
+   "mentions": 0
+  },
+  "extract:qwen3-32b-awq": {
+   "failed_chunks": 116,
+   "mentions": 0
+  },
+  "minority_resolved_by_majority": {},
+  "majority": {},
+  "clusters": 1027,
+  "adjudication": {
+   "unresolved": 1027,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "unresolved": 95
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 186
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "unresolved": 328
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "unresolved": 35
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "unresolved": 24
+    },
+    "single proposal: PERSON initials-and-name": {
+     "unresolved": 1
+    },
+    "single proposal: PERSON multiword-name": {
+     "unresolved": 302
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "unresolved": 52
+    },
+    "single proposal: PERSON one-lowercase-word": {
+     "unresolved": 3
+    },
+    "single proposal: PERSON quoted-name": {
+     "unresolved": 1
+    }
+   }
+  },
+  "repeat_candidates": 0,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "by_kind": {}
+  },
+  "omission_review": {
+   "failed_chunks": 116,
+   "proposed": 0,
+   "verifier_unresolved": 0
+  },
+  "linking": {
+   "documents": 0,
+   "unresolved": 0
+  },
+  "final_mentions": 0
+ },
+ "quality_against_human": {
+  "factrueval-development": {
+   "workflow": {
+    "PERSON": {
+     "gold": 100,
+     "predicted": 0,
+     "exact": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "overlap": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "wilson_95ci": {
+      "exact_precision": null,
+      "exact_recall": [
+       0.0,
+       0.037
+      ],
+      "overlap_precision": null,
+      "overlap_recall": [
+       0.0,
+       0.037
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 99,
+     "predicted": 0,
+     "exact": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "overlap": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "wilson_95ci": {
+      "exact_precision": null,
+      "exact_recall": [
+       0.0,
+       0.0374
+      ],
+      "overlap_precision": null,
+      "overlap_recall": [
+       0.0,
+       0.0374
+      ]
+     }
+    }
+   },
+   "single_annotators": {
+    "mistral-nemo-12b": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 52,
+      "exact": {
+       "precision": 0.9231,
+       "recall": 0.48,
+       "f1": 0.6316
+      },
+      "overlap": {
+       "precision": 0.9423,
+       "recall": 0.49,
+       "f1": 0.6447
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.8183,
+        0.9697
+       ],
+       "exact_recall": [
+        0.3846,
+        0.5768
+       ],
+       "overlap_precision": [
+        0.8436,
+        0.9802
+       ],
+       "overlap_recall": [
+        0.3942,
+        0.5865
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 121,
+      "exact": {
+       "precision": 0.281,
+       "recall": 0.3434,
+       "f1": 0.3091
+      },
+      "overlap": {
+       "precision": 0.3554,
+       "recall": 0.4747,
+       "f1": 0.4065
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.2086,
+        0.3669
+       ],
+       "exact_recall": [
+        0.2573,
+        0.4412
+       ],
+       "overlap_precision": [
+        0.2757,
+        0.4439
+       ],
+       "overlap_recall": [
+        0.3792,
+        0.5722
+       ]
+      }
+     }
+    },
+    "qwen3-14b-awq": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.037
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.037
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0374
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0374
+       ]
+      }
+     }
+    },
+    "qwen3-32b-awq": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.037
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.037
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0374
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0374
+       ]
+      }
+     }
+    }
+   }
+  },
+  "factrueval-training": {
+   "workflow": {
+    "PERSON": {
+     "gold": 560,
+     "predicted": 0,
+     "exact": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "overlap": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "wilson_95ci": {
+      "exact_precision": null,
+      "exact_recall": [
+       0.0,
+       0.0068
+      ],
+      "overlap_precision": null,
+      "overlap_recall": [
+       0.0,
+       0.0068
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 598,
+     "predicted": 0,
+     "exact": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "overlap": {
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+     },
+     "wilson_95ci": {
+      "exact_precision": null,
+      "exact_recall": [
+       0.0,
+       0.0064
+      ],
+      "overlap_precision": null,
+      "overlap_recall": [
+       0.0,
+       0.0064
+      ]
+     }
+    }
+   },
+   "single_annotators": {
+    "mistral-nemo-12b": {
+     "PERSON": {
+      "gold": 560,
+      "predicted": 307,
+      "exact": {
+       "precision": 0.9349,
+       "recall": 0.5125,
+       "f1": 0.6621
+      },
+      "overlap": {
+       "precision": 0.9707,
+       "recall": 0.5339,
+       "f1": 0.6889
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.9015,
+        0.9574
+       ],
+       "exact_recall": [
+        0.4712,
+        0.5537
+       ],
+       "overlap_precision": [
+        0.9452,
+        0.9845
+       ],
+       "overlap_recall": [
+        0.4925,
+        0.5749
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 598,
+      "predicted": 547,
+      "exact": {
+       "precision": 0.4004,
+       "recall": 0.3662,
+       "f1": 0.3825
+      },
+      "overlap": {
+       "precision": 0.532,
+       "recall": 0.5117,
+       "f1": 0.5217
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.3601,
+        0.442
+       ],
+       "exact_recall": [
+        0.3286,
+        0.4056
+       ],
+       "overlap_precision": [
+        0.4901,
+        0.5734
+       ],
+       "overlap_recall": [
+        0.4717,
+        0.5516
+       ]
+      }
+     }
+    },
+    "qwen3-14b-awq": {
+     "PERSON": {
+      "gold": 560,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0068
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0068
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 598,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0064
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0064
+       ]
+      }
+     }
+    },
+    "qwen3-32b-awq": {
+     "PERSON": {
+      "gold": 560,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0068
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0068
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 598,
+      "predicted": 0,
+      "exact": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "overlap": {
+       "precision": null,
+       "recall": 0.0,
+       "f1": null
+      },
+      "wilson_95ci": {
+       "exact_precision": null,
+       "exact_recall": [
+        0.0,
+        0.0064
+       ],
+       "overlap_precision": null,
+       "overlap_recall": [
+        0.0,
+        0.0064
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "pairwise_agreement": {
+  "factrueval-development": {
+   "mistral-nemo-12b|qwen3-14b-awq": {
+    "PERSON": {
+     "first": 52,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    },
+    "ORGANIZATION": {
+     "first": 121,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    }
+   },
+   "mistral-nemo-12b|qwen3-32b-awq": {
+    "PERSON": {
+     "first": 52,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    },
+    "ORGANIZATION": {
+     "first": 121,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    }
+   },
+   "qwen3-14b-awq|qwen3-32b-awq": {
+    "PERSON": {
+     "first": 0,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": null,
+     "overlap_f1": null
+    },
+    "ORGANIZATION": {
+     "first": 0,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": null,
+     "overlap_f1": null
+    }
+   }
+  },
+  "factrueval-training": {
+   "mistral-nemo-12b|qwen3-14b-awq": {
+    "PERSON": {
+     "first": 307,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    },
+    "ORGANIZATION": {
+     "first": 547,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    }
+   },
+   "mistral-nemo-12b|qwen3-32b-awq": {
+    "PERSON": {
+     "first": 307,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    },
+    "ORGANIZATION": {
+     "first": 547,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": 0.0,
+     "overlap_f1": 0.0
+    }
+   },
+   "qwen3-14b-awq|qwen3-32b-awq": {
+    "PERSON": {
+     "first": 0,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": null,
+     "overlap_f1": null
+    },
+    "ORGANIZATION": {
+     "first": 0,
+     "second": 0,
+     "exact_agreement": 0,
+     "exact_f1": null,
+     "overlap_f1": null
+    }
+   }
+  }
+ },
+ "usage": {
+  "mistral-nemo-12b": {
+   "calls": 117,
+   "seconds": 2498.7,
+   "device": "2x Tesla T4",
+   "cached": 0
+  },
+  "qwen3-14b-awq": {
+   "calls": 232,
+   "seconds": 395.9,
+   "device": "2x Tesla T4",
+   "cached": 0
+  },
+  "qwen3-32b-awq": {
+   "calls": 2518,
+   "seconds": 1318.3,
+   "device": "2x Tesla T4",
+   "cached": 0
+  }
+ },
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 4266.0
+ }
+}

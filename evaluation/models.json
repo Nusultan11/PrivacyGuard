@@ -2464,7 +2464,8 @@
           ],
           "max_model_len": 16384
         }
-      }
+      },
+      "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label."
     },
     {
       "id": "qwen3-32b",
@@ -2492,7 +2493,8 @@
           ],
           "max_model_len": 16384
         }
-      }
+      },
+      "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label."
     },
     {
       "id": "qwen3-235b-a22b-instruct-2507-fp8",
@@ -2517,7 +2519,8 @@
           ],
           "max_model_len": 16384
         }
-      }
+      },
+      "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label."
     },
     {
       "id": "mistral-small-3.2-24b",
@@ -2547,7 +2550,8 @@
             "load_format": "mistral"
           }
         }
-      }
+      },
+      "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label."
     },
     {
       "id": "qwen3-32b-awq",
@@ -2575,7 +2579,8 @@
           }
         }
       },
-      "note": "Official 4-bit AWQ of Qwen3-32B for two T4 GPUs; thinking disabled."
+      "note": "Official 4-bit AWQ of Qwen3-32B for two T4 GPUs; thinking disabled.",
+      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 1,143 pilot and 2,160 corpus prompts; unusable on T4. The server log was not retained in that run (retained privately since). Never contributed a label."
     },
     {
       "id": "qwen3-14b-awq",
@@ -2603,7 +2608,8 @@
           }
         }
       },
-      "note": "Official 4-bit AWQ of Qwen3-14B; thinking disabled."
+      "note": "Official 4-bit AWQ of Qwen3-14B; thinking disabled.",
+      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 116 pilot and 1,080 corpus extraction prompts; unusable on T4. Never contributed a label."
     },
     {
       "id": "mistral-nemo-12b",
@@ -2631,7 +2637,8 @@
           "consolidated.safetensors"
         ]
       },
-      "note": "Mistral AI and NVIDIA 12B multilingual instruct model, FP16 over two T4 GPUs."
+      "note": "Mistral AI and NVIDIA 12B multilingual instruct model, FP16 over two T4 GPUs.",
+      "result": "Kaggle 2x T4, 2026-12-01 (job ai-annot-full): 116/116 pilot chunks parsed. Alone against FactRuEval training human labels: PERSON overlap precision 97.07%, recall 53.39% (gold 560); ORGANIZATION overlap precision 53.20%, recall 51.17% (gold 598). Far below the QR-15 gate; 5.4 h for 1,080 corpus chunks on T4. Its outputs are not used for any release."
     }
   ]
 }

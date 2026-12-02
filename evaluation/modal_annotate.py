@@ -77,7 +77,7 @@ class _Annotator:
 
 def _annotator(gpus):
     return app.cls(image=gpu_image, gpu=gpus, volumes={"/models": models_volume}, timeout=4 * 3600,
-                   scaledown_window=1500)
+                   scaledown_window=300)
 
 
 @_annotator(GPUS["gpt-oss-120b"])

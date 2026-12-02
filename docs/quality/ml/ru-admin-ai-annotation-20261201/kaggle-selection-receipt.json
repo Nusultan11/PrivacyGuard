@@ -1,0 +1,16 @@
+{
+  "job": "ai-annot-select",
+  "version": 1,
+  "source": {
+    "commit": "f3b69722f6f6c306f9f911ee91ca5a827eb7a6ff",
+    "src_modified": true,
+    "source_tree_sha256": "7d1400ade51462512ee96b3f96e1dc4958fb8a79710549ee0fb920b7239d0c71"
+  },
+  "source_archive_sha256": "e72055d2216d70706c6ab6259c24ef789365b819d5ecc1e3226e9009aeed8587",
+  "gpu": false,
+  "sources": [],
+  "kernel": "privacyguard-ai-annot-select",
+  "status": "privacyguard-ai-annot-select/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 988
+}
