@@ -10,7 +10,9 @@ by their URL and SHA-256, or the `reserve_shards` of an acquisition candidate wh
 `approved_runtime_use` names this route. A registered private release (QUALITY.md QR-15) is read
 from the mounted volume `privacyguard-runs` and verified against its register SHA-256. Files are cached in the private Modal volume
 `privacyguard-public-datasets` under their published file name. In COMMAND, `@DATA` is that
-folder and `@OUT` the job output folder in the private volume `privacyguard-runs`.
+folder, `@OUT` the job output folder in the private volume `privacyguard-runs` and `@RUNS/JOB` the
+output of an earlier job. `--gpu` runs on one NVIDIA L4 with the training packages of the verified
+Colab profile (transformer tuning, training and export).
 
 Only `*.json`, `*.log` and `*.txt` output files of at most 4 MiB return to the workstation,
 written to `--work` (default `%LOCALAPPDATA%/PrivacyGuard/research/modal/JOB`), never into the
@@ -36,13 +38,26 @@ app = modal.App("privacyguard-research")
 # The hash-locked Linux runtime (tests/requirements-linux.lock) lets evaluation/real_data.py run the detector.
 image = modal.Image.debian_slim(python_version="3.12").pip_install_from_requirements(
     str(ROOT / "tests" / "requirements-linux.lock")).pip_install(*PIP)
+# Training adds the research packages of the verified Colab profile (evaluation/colab-requirements.txt).
+TRAINING = ("torch==2.14.1", "transformers==5.22.1", "optuna==5.1.0", "onnx==1.23.2", "safetensors==0.8.0",
+            "huggingface-hub==1.33.0")
+gpu_image = image.pip_install(*TRAINING)
 data_volume = modal.Volume.from_name("privacyguard-public-datasets", create_if_missing=True)
 runs_volume = modal.Volume.from_name("privacyguard-runs", create_if_missing=True)
+VOLUMES = {"/data": data_volume, "/runs": runs_volume}
 
 
-@app.function(image=image, volumes={"/data": data_volume, "/runs": runs_volume}, cpu=4.0, memory=32768,
-              timeout=6 * 3600)
+@app.function(image=image, volumes=VOLUMES, cpu=4.0, memory=32768, timeout=6 * 3600)
 def execute(job: str, archive: bytes, expected: str, files: dict, command: list) -> dict:
+    return _execute(job, archive, expected, files, command, gpu="")
+
+
+@app.function(image=gpu_image, volumes=VOLUMES, gpu="L4", cpu=8.0, memory=49152, timeout=24 * 3600)
+def execute_gpu(job: str, archive: bytes, expected: str, files: dict, command: list) -> dict:
+    return _execute(job, archive, expected, files, command, gpu="L4")
+
+
+def _execute(job: str, archive: bytes, expected: str, files: dict, command: list, gpu: str) -> dict:
     import gzip
     import io
     import platform
@@ -70,9 +85,10 @@ def execute(job: str, archive: bytes, expected: str, files: dict, command: list)
             raise SystemExit(f"checksum mismatch for {name}")
         partial.replace(target)
         data_volume.commit()
+    runs_volume.reload()  # outputs of earlier jobs, read through @RUNS/JOB
     out = Path("/runs") / job
     out.mkdir(parents=True, exist_ok=False)
-    args = [arg.replace("@DATA", "/data").replace("@OUT", str(out)) for arg in command]
+    args = [arg.replace("@DATA", "/data").replace("@OUT", str(out)).replace("@RUNS", "/runs") for arg in command]
     started = time.time()
     with (out / "run.log").open("w", encoding="utf-8") as log:
         status = subprocess.run(args, cwd=code, stdout=log, stderr=subprocess.STDOUT,
@@ -80,7 +96,7 @@ def execute(job: str, archive: bytes, expected: str, files: dict, command: list)
                                      "PYTHONPATH": f"{code}/src:{code}/evaluation"}).returncode
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True).stdout
     environment = {"provider": "Modal", "python": platform.python_version(), "platform": platform.platform(),
-                   "cpus": os.cpu_count(), "memory_mib": 32768, "pip": list(PIP),
+                   "cpus": os.cpu_count(), "gpu": gpu, "pip": list(PIP) + (list(TRAINING) if gpu else []),
                    "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
                    "source_sha256": expected, "inputs": {name: sha for name, (_, sha) in files.items()},
                    "command": command, "seconds": round(time.time() - started, 1), "exit_code": status}
@@ -133,7 +149,7 @@ def inputs(names):
 
 
 @app.local_entrypoint()
-def main(job: str, datasets: str, command: str, work: str = "", with_models: bool = False):
+def main(job: str, datasets: str, command: str, work: str = "", with_models: bool = False, gpu: bool = False):
     sys.path.insert(0, str(ROOT / "evaluation"))
     import kaggle_run
 
@@ -145,7 +161,8 @@ def main(job: str, datasets: str, command: str, work: str = "", with_models: boo
         raise SystemExit("the work folder must be outside the repository")
     archive, source = kaggle_run.build_archive(data_only=not with_models)  # packaged models for --ner packaged
     files = inputs([name for name in datasets.split(",") if name])
-    results = execute.remote(job, archive, hashlib.sha256(archive).hexdigest(), files, shlex.split(command))
+    function = execute_gpu if gpu else execute
+    results = function.remote(job, archive, hashlib.sha256(archive).hexdigest(), files, shlex.split(command))
     target.mkdir(parents=True, exist_ok=False)
     for relative, data in results.items():
         if not FETCH.fullmatch(relative) or len(data) > MAX_FETCH:
