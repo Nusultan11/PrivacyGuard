@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import real_data  # noqa: E402
-from privacyguard.detection import Detector  # noqa: E402
+from privacyguard.detection import DetectionError, Detector  # noqa: E402
 from privacyguard.policies import POLICY_VERSION  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
 
@@ -46,7 +46,11 @@ def audit(item: dict, data: bytes, detectors: dict, limit: int) -> dict:
         detector.prefetch(segments)
         try:
             for segment, (_, text, gold) in zip(segments, rows):
-                findings = detector.detect(segment, language=item["language"])
+                try:
+                    findings = detector.detect(segment, language=item["language"])
+                except DetectionError as error:  # the application blocks such a segment (fail closed)
+                    counts[name]["blocked", error.code] += 1
+                    continue
                 for start, end, category in gold:
                     counts[name][category, "mentions"] += 1
                     if any(f.start <= start and end <= f.end for f in findings):
@@ -57,13 +61,15 @@ def audit(item: dict, data: bytes, detectors: dict, limit: int) -> dict:
             detector.release()
     result = {"dataset": item["id"], "language": item["language"], "rows": len(rows), "by_detector": {}}
     for name, counter in counts.items():
-        categories = sorted({category for category, _ in counter})
+        blocked = {code: n for (kind, code), n in counter.items() if kind == "blocked"}
+        categories = sorted({category for category, _ in counter if category != "blocked"})
         result["by_detector"][name] = {
             category: {"mentions": counter[category, "mentions"], "covered": counter[category, "covered"],
                        "covered_rate": round(counter[category, "covered"] / counter[category, "mentions"], 4),
                        "covered_95ci": real_data.wilson(counter[category, "covered"], counter[category, "mentions"]),
                        "partial": counter[category, "partial"]}
             for category in categories}
+        result["by_detector"][name]["blocked_rows"] = blocked
     return result
 
 

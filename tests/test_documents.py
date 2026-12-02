@@ -656,3 +656,14 @@ def test_pdf_structure_tree_is_covered_and_removed_on_write():
     assert after.complete and not any(item.kind == "structure" for item in after.coverage.inventory)
     assert b"ActualText" not in written and b"contact@example.test" not in written
     assert len(pymupdf.open(stream=written)[0].get_drawings()) == 1  # The redaction box.
+
+
+def test_quoted_organization_name_is_propagated_without_its_legal_form():
+    # detection.v12 (D-25): later mentions of «ТОО «Береке Агро»» usually drop the legal form.
+    text = "Поставщик ТОО «Береке Агро» обязуется поставить товар.\nОплату Береке Агро получает в срок.\nберекет агро"
+    ir = local(text.encode("utf-8"), "txt")
+    result = analyze_document(ir, access_granted=True)
+    found = {(element.segment.text[span.finding.start:span.finding.end], span.finding.rule_id)
+             for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans}
+    assert ("Береке Агро", "doc.repeat.v1") in found
+    assert not any(value.casefold().startswith("берекет") for value, _ in found)

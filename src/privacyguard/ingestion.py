@@ -1,6 +1,7 @@
 """Stable local interfaces for ingestion and document-level protection planning."""
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
@@ -305,6 +306,10 @@ def apply_review(
     return result
 
 
+# The name inside quotes of an organization value such as «ТОО «Береке Агро»».
+_QUOTED_CORE = re.compile(r"[«\"“„]([^«»\"“”„\r\n]{4,120})[»\"”“]")
+
+
 def _propagate_document_repeats(
     document: DocumentIR,
     planned: list[tuple[Path, PolicyDecision]],
@@ -312,9 +317,9 @@ def _propagate_document_repeats(
     profile: Profile,
     context: PolicyContext,
 ) -> list[tuple[Path, PolicyDecision]]:
-    """Propagate exact repeated occurrences of high-confidence multi-word PERSON/ORGANIZATION
-    surfaces found anywhere in the document to other segments where they were missed (e.g. mixed
-    language segments, table cells, or long paragraphs). Recorded as unconfirmed `doc.repeat.v1`
+    """Propagate exact repeated occurrences of multi-word PERSON/ORGANIZATION surfaces, and the
+    quoted name inside such an organization value (detection.v12), found anywhere in the document
+    to other segments where they were missed (e.g. mixed language segments, table cells, or long paragraphs). Recorded as unconfirmed `doc.repeat.v1`
     so the user still reviews them cleanly."""
     import re as _re
     from dataclasses import replace as _replace
@@ -334,6 +339,12 @@ def _propagate_document_repeats(
             val = text[span.finding.start:span.finding.end].strip()
             if len(val) >= 6 and len(val.split()) >= 2 and val not in surfaces:
                 surfaces[val] = ent
+            if ent == "ORGANIZATION":
+                # «Береке Агро» of «ТОО «Береке Агро»»: later mentions usually drop the legal form.
+                for core in _QUOTED_CORE.findall(val):
+                    core = core.strip()
+                    if len(core) >= 4 and any(char.isupper() for char in core) and len(core) < len(val):
+                        surfaces.setdefault(core, ent)
     if not surfaces:
         return planned
     ordered = sorted(surfaces, key=len, reverse=True)[:128]

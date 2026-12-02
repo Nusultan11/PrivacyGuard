@@ -27,8 +27,8 @@ SCREEN = {"fact": "fact", "wiki": "wiki", "law": "law", "minilm2": "full", "mini
           "distilbert": "full"}
 LABELS = '{"PERSON":"PERSON","ORGANIZATION":"ORGANIZATION"}'
 DEVELOPMENT = (FACT, "kaznerd-valid", "tab-echr-dev", "uner-en-ewt-dev", "btc-twitter", "wnut17-dev")
-GPU_STAGES = set(SCREEN) | {"tune", "seed0", "seed1", "seed2", "v5-parent"}
-STAGES = ("audit", "prepare", "baselines", "spacy", *SCREEN, "tune", "seed0", "seed1", "seed2", "export", "v5-parent")
+GPU_STAGES = set(SCREEN) | {"tune", "seed0", "seed1", "seed2"}
+STAGES = ("audit", "prepare", "baselines", "spacy", *SCREEN, "tune", "seed0", "seed1", "seed2", "export")
 
 
 def digest(path: Path) -> str:
@@ -107,11 +107,6 @@ def commands(stage: str, work: Path) -> list[list[str]]:
     result = ["--output", str(dest / "development.json")]
     development = ["real_data.py", *cache, "--split", "development", "--language-mode", "mixed",
                    "--only", *DEVELOPMENT]
-    if stage == "v5-parent":
-        inputs = work / "inputs"
-        return [["run_v5_gpu.py", "--data", str(work / "v5-corpus"), "--out", str(dest),
-                 "--v4-checkpoint", str(inputs / "v4-checkpoint"),
-                 "--score-v4-prepare-source", str(inputs / "v5-prepare-source.bin")]]
     if stage == "audit":
         return [["data_audit.py", *cache, "--output", str(dest)]]
     if stage == "prepare":
@@ -277,7 +272,7 @@ def run_stage(stage: str, work: Path, *, timeout: int) -> None:
     verify_work(work)
     dest = work / stage
     dest.mkdir(parents=True, exist_ok=True)
-    needs_corpus = stage not in ("audit", "prepare", "baselines", "v5-parent")
+    needs_corpus = stage not in ("audit", "prepare", "baselines")
     previous = {
         "prepare": ("audit",), "baselines": ("prepare",), "tune": tuple(SCREEN),
         "seed0": ("tune",), "seed1": ("tune",), "seed2": ("tune",), "export": ("spacy", "seed0", "seed1", "seed2"),
