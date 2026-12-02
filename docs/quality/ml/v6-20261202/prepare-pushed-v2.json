@@ -1,0 +1,14 @@
+{
+  "job": "v6-prepare-20261202",
+  "kernel": "nurs2005/privacyguard-v6-prepare-20261202",
+  "version": 2,
+  "source": {
+    "commit": "c78ebf32a1c702d0e29283e9b68528c0ba96821c",
+    "src_modified": false,
+    "source_tree_sha256": "5b29354c1227723cb24cbbd47746c3127f0d3a308efac51156c7dc77f3981181"
+  },
+  "source_archive_sha256": "b593c62659086bca30bf209d86bc937c478eaa4388d82419f539da85c9f2623b",
+  "gpu": false,
+  "sources": [],
+  "started": 1796186366.6106055
+}

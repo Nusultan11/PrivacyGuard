@@ -1,0 +1,16 @@
+{
+  "job": "ru-admin-reselect-20261202",
+  "version": 1,
+  "source": {
+    "commit": "b573ddfdb7b30c1ee76764f76fb53f9bfc2b6954",
+    "src_modified": true,
+    "source_tree_sha256": "9edc6b84c0c0f855f49194b4d0a4dfd13bce60104e96b20e05c2cf4b28d7abbd"
+  },
+  "source_archive_sha256": "6aec4d3998e9140f3c25691ca9e2412eacd904c80e44169fda3249c2ed3674a9",
+  "gpu": false,
+  "sources": [],
+  "kernel": "privacyguard-ru-admin-reselect-20261202",
+  "status": "privacyguard-ru-admin-reselect-20261202/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1374
+}

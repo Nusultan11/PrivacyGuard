@@ -640,3 +640,39 @@ A full-ecosystem data leakage audit and remediation ran across all 32 registered
 - Implemented fail-closed controls across `evaluation/provenance.py`, `real_data.py`, `train_ner.py`, `train_transformer.py`, `heldout_cohort.py`, `run_v5_gpu.py`, `eval_bc_v5.py`, and `data_audit.py` (D-24, `QR-04`, `QR-14`).
 - Implemented the Independent Blind Test boundary (`--blind-submit`, `--blind-evaluate`, `provenance.py blind-verify`), enforcing external custody outside the repository and `PRIVACYGUARD_STORAGE_ROOT`, real human-verified `human_documents_v1` data, frozen acceptance criteria, single-use/cohort-retirement attempt quotas, and zero item-level leakage.
 - **Unresolved external dependency:** provisioning an actual external-custody storage boundary inaccessible to development credentials/agents and completing two-reviewer independent human annotation of real KZ/RU/EN documents for the Blind Test requires maintainer action outside autonomous execution.
+
+## 23. detection.v11 and cohort reselection (2026-12-02)
+
+### Russian administrative cohort reselection
+
+`evaluation/heldout_cohort.py` (hardened in §22) reselected the RusLawOD reserve on private Kaggle CPU (`privacyguard-ru-admin-reselect-20261202/1`, 1,116.9 s, `exit_code: 0`; [selection](ml/ru-admin-reselect-20261202/selection.json) · [Kaggle receipt](ml/ru-admin-reselect-20261202/kaggle-receipt.json) · [environment](ml/ru-admin-reselect-20261202/environment.json)). From 240,000 reserve acts (shards 01–08) and 70,670 learning acts (shards 09–11), 50,795 were eligible; 50,096 were excluded for citing a learning act in their body, 20,539 for a shared family, 70,982 as near duplicates and 22,365 as substantive near duplicates of learning text, and 17,409 as acts about private subjects. The cohort is 120 documents, 30 in each family (`administrative-collegial`, `administrative-corporate`, `administrative-personnel`, `legal-regulatory`; 479,526 characters, 6,323 segments), with 240 extension documents. The source archive was built from `b573ddf` with uncommitted `src/` edits (`src_modified: true`); `heldout_cohort.py` itself was committed.
+
+The selection has **0 labels**. It lives in dev-accessible storage, so it is not an Independent Blind Test (`QR-04`). It can become an R1 reference after `QR-15` annotation, or E1 evidence after two-reviewer human annotation.
+
+### Kaggle runner defects
+
+- The pinned `kurumikz/kazakhstan_legal_corpus` object (811,879,589 bytes, SHA-256 `63c6b8c6…`, matching the Hub ETag) ends without a gzip end-of-stream marker, which stopped `v6-prepare-20261202/1` and `v6-baseline-20261202/1`. `real_data._gzip_lines` keeps complete lines and records `truncated_stream` in the parse counts.
+- Jobs share one Kaggle source dataset. Concurrent pushes, and a local last-upload marker that skipped uploads, let a kernel mount another job's archive (`v6-after-20261202/1` stopped with "source archive with the expected SHA-256 is not mounted yet"). `kaggle_run.py` now always publishes a new version and bounds every CLI call; jobs are pushed one at a time.
+
+### Before/after measurement of detection.v11
+
+The same `evaluation/eval_deterministic.py` (rules only, real human-annotated public cohorts) ran on `detection.v10` (`b573ddf` plus the kz-legal parser fix; `privacyguard-v6-before-20261202/1`) and on `detection.v11` (`c78ebf3` source with the runner fix of `c4a93d6`; `privacyguard-v6-after-20261202/2`). [v10](ml/v6-20261202/deterministic-v10.json) · [v11](ml/v6-20261202/deterministic-v11.json) · [before receipt](ml/v6-20261202/before-kaggle-receipt.json) · [after push record](ml/v6-20261202/after-pushed-v2.json) · environments ([before](ml/v6-20261202/before-environment.json), [after](ml/v6-20261202/after-environment.json)).
+
+| Suite (gold mentions, documents with gold) | Detector categories | v10 overlap recall | v11 overlap recall | Zero-leakage documents |
+| --- | --- | ---: | ---: | ---: |
+| KazNERD test `CONTACT` (20, 18) | phone, e-mail, address | 0.00% (2 predicted, 0 correct) | 0.00% (same) | 0 / 18 both |
+| KazNERD test `MONEY` (441, 421) | commercial amount | 0.00% (2 predicted, 0 correct) | 0.00% (same) | 0 / 421 both |
+| TAB ECHR test `CODE` (336, 127) | document number | 0.00% (0 predicted) | 0.00% (same) | 0 / 127 both |
+
+These suites are diagnostics with mismatched category definitions: KazNERD `CONTACT` is mostly web handles and URLs, `MONEY` covers any money mention while `COMMERCIAL_AMOUNT` needs a commercial context, and ECHR application numbers are not a `DOCUMENT_NUMBER` format. They show no regression and no measurable change. Recognition of formal identifiers, including the new Russian requisites, stays `NOT_EVALUATED`. No admitted real corpus annotates IIN, BIN, INN, OGRN, accounts or phones (ROADMAP 3).
+
+Both jobs were then killed for exceeding Kaggle CPU memory (`exit_code: 137`, 1,774 s and 1,766 s) in the next step, `real_data.py --split test` on E-NER. That step first collects every learning text for the leakage filter, and the two kz-legal parts expand into an unbounded set of paragraphs. The E-NER and development comparisons, and the effect of D-25 on real documents, were therefore not measured.
+
+### v6 corpus preparation
+
+`train_ner.py prepare` with 15 training registrations, including both kz-legal parts, completed on private Kaggle CPU (`privacyguard-v6-prepare-20261202/2`, `c78ebf3`, 3,470.6 s, `exit_code: 0`; [prepare receipt](ml/v6-20261202/prepare-receipt.json) · [provenance](ml/v6-20261202/prepare-provenance.json) · [corpus audit](ml/v6-20261202/corpus-audit.json) · [environment](ml/v6-20261202/prepare-environment.json) · [push record](ml/v6-20261202/prepare-pushed-v2.json)). It produced 218,198 training, 34,118 development and 3,552,288 positive-only auxiliary samples under all nine leakage checks against 17 protected cohorts (protected fingerprint `5c03d436…`). The kz-legal stream gave 82,743 records before its truncation. The Kazakh part contributed 38,073 auxiliary samples (42,414 organization mentions), and the Russian part 101,296 (113,268). Distant labels are partial, so these samples enter only the positive-only auxiliary role and never become negatives. The prepared corpus stays in the Kaggle job output. No model was trained on it in this cycle.
+
+### Open
+
+- The evaluation leakage index (`NearDuplicateIndex`, one Python set per 8-word shingle across every learning text) does not fit Kaggle CPU memory at the current registry scale. A compact index is needed before any test or development measurement can run, including measurements of D-25 and of the v6 corpus.
+- The reselected cohort needs `QR-15` annotation (R1) or two-reviewer human annotation (E1).

@@ -35,7 +35,7 @@ Regex timeout, missing/failing recognizer, or unrun required category/rule MUST 
 - In `Workspace`, a manual mark covers every non-overlapping exact occurrence in the document.
 
 ## PR-09 Locked categories
-Review MUST NOT keep these categories readable: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`, plus any unknown category (`locked=True` in `categories.py`).
+Review MUST NOT keep these categories readable: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `RU_INN`, `RU_OGRN`, `RU_BANK_ACCOUNT`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`, plus any unknown category (`locked=True` in `categories.py`).
 
 ## PR-10 Policy versions
 Current detection policy is `detection.v8` (strengthened formal-identifier, address, and commercial rules plus the multilingual ONNX `PERSON` recognizer `e5-small-l6-v4-20261128` on non-Kazakh segments beside the Kazakh spaCy `PERSON` and `ORGANIZATION` models). Decision behavior changes, including adding, replacing, or re-scoping a statistical recognizer, MUST increment the version. Older versions (`stage3.v1`, `detection.v2`–`detection.v7`) remain valid for authorized local restoration only.

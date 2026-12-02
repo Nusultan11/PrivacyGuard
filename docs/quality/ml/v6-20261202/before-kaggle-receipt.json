@@ -1,0 +1,16 @@
+{
+  "job": "v6-before-20261202",
+  "version": 1,
+  "source": {
+    "commit": "b573ddfdb7b30c1ee76764f76fb53f9bfc2b6954",
+    "src_modified": true,
+    "source_tree_sha256": "d508e9d279df5a2d2045b2b118c17dc094367df1563ed54aa7d041a15a4c13cf"
+  },
+  "source_archive_sha256": "a15c355514759dd11b7f069440c3231a0848efbf131a6cc712df19d8ca61639e",
+  "gpu": false,
+  "sources": [],
+  "kernel": "privacyguard-v6-before-20261202",
+  "status": "privacyguard-v6-before-20261202/1 has status \"kernelworkerstatus.error\"\nfailure message: \"your notebook tried to allocate more memory than is available.\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1839
+}

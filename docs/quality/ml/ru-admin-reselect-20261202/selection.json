@@ -1,0 +1,1964 @@
+{
+ "format": "ruslawod_reserve_selection_v1",
+ "seed": "privacyguard-ru-admin-heldout-20261201",
+ "candidate": "ruslawod-official-acts",
+ "reserve_shards": {
+  "01": "7415d241a585ded2ed8f1943e2020e9510ff4d31b1797ff31e76d536b0ce1bb0",
+  "02": "e7e33f7bbbdccc9d5069801f2141507a3f037ccaa033010a59625af5681d3fbf",
+  "03": "ef6c9cf38c2141675c35096fa71ee33ef2706e9f53a3605ba86e2759bfdd1e00",
+  "04": "66503b95ec6762897f0b393befa63c75a9c3781ffa59a917e3805b9574143552",
+  "05": "4e1b30080c824e8642c4f802cbe03d60bd60ea6a9c32ed6313e425389645dcd2",
+  "06": "9d4df38254d6b9aad12c582e7f8f5d7cd8a5dfa4eb24033e9695dc8ce260b4fe",
+  "07": "8d68a82fe58ba47963f43ed4cbdfcab4aed6fec207b49aab6835a9330be807c3",
+  "08": "5279f14cb9914ad9ba8b88afb108f3be2900f96757649294e6d935ac6579165d"
+ },
+ "learning_shards": {
+  "11": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+  "10": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+  "09": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+ },
+ "script_sha256": "3866b1b271df84b30bda6f56159186c47dfa0c9474b094d946b8e7356ac6fe06",
+ "bounds": {
+  "min_characters": 300,
+  "max_characters": 20000,
+  "per_family": 30,
+  "extension_per_family": 60,
+  "near_duplicate_share": 0.5,
+  "substantive_shingle_df": 10,
+  "substantive_near_duplicate_share": 0.2,
+  "exclude_body_citations": true
+ },
+ "counts": {
+  "eligible": 50795,
+  "eligible_with_some_learning_shingle": 50333,
+  "excluded_body_citation_in_learning": 50096,
+  "excluded_duplicate_of_learning_text": 1,
+  "excluded_family_in_learning": 20539,
+  "excluded_length_long": 5624,
+  "excluded_length_short": 1076,
+  "excluded_near_duplicate_of_learning_text": 70982,
+  "excluded_private_subject": 17409,
+  "excluded_substantive_near_duplicate_of_learning_text": 22365,
+  "excluded_without_text": 1113,
+  "learning_acts": 70670,
+  "reserve_acts": 240000,
+  "skipped_same_reserve_family": 46
+ },
+ "eligible_population_by_family": {
+  "administrative-collegial": 6422,
+  "administrative-corporate": 347,
+  "administrative-personnel": 5151,
+  "legal-regulatory": 38875
+ },
+ "cohort": {
+  "administrative-collegial": {
+   "documents": 30,
+   "characters": 97326,
+   "median_characters": 1765.0,
+   "segments": 884,
+   "lines_of_150_characters_or_more": 183,
+   "document_types": {
+    "Распоряжение": 15,
+    "Постановление": 11,
+    "Федеральный закон": 1,
+    "Приказ": 1,
+    "Определение": 1,
+    "Указ": 1
+   },
+   "decades": {
+    "1990s": 14,
+    "2000s": 7,
+    "2010s": 4,
+    "2020s": 5
+   }
+  },
+  "administrative-corporate": {
+   "documents": 30,
+   "characters": 200623,
+   "median_characters": 6682.5,
+   "segments": 1307,
+   "lines_of_150_characters_or_more": 339,
+   "document_types": {
+    "Распоряжение": 10,
+    "Приказ": 8,
+    "Определение": 8,
+    "Постановление": 2,
+    "Указание": 1,
+    "Письмо": 1
+   },
+   "decades": {
+    "1990s": 9,
+    "2000s": 15,
+    "2010s": 2,
+    "2020s": 4
+   }
+  },
+  "administrative-personnel": {
+   "documents": 30,
+   "characters": 82186,
+   "median_characters": 1280.5,
+   "segments": 1981,
+   "lines_of_150_characters_or_more": 47,
+   "document_types": {
+    "Распоряжение": 17,
+    "Указ": 11,
+    "Приказ": 1,
+    "Порядок": 1
+   },
+   "decades": {
+    "1990s": 8,
+    "2000s": 9,
+    "2010s": 9,
+    "2020s": 4
+   }
+  },
+  "legal-regulatory": {
+   "documents": 30,
+   "characters": 99391,
+   "median_characters": 1892.5,
+   "segments": 2151,
+   "lines_of_150_characters_or_more": 154,
+   "document_types": {
+    "Постановление": 12,
+    "Распоряжение": 10,
+    "Указ": 6,
+    "Приказ": 1,
+    "Федеральный закон": 1
+   },
+   "decades": {
+    "1990s": 14,
+    "2000s": 5,
+    "2010s": 8,
+    "2020s": 3
+   }
+  }
+ },
+ "cohort_total": {
+  "documents": 120,
+  "characters": 479526,
+  "median_characters": 2059.0,
+  "segments": 6323,
+  "lines_of_150_characters_or_more": 723,
+  "document_types": {
+   "Распоряжение": 52,
+   "Постановление": 25,
+   "Указ": 18,
+   "Приказ": 11,
+   "Определение": 9,
+   "Федеральный закон": 2,
+   "Указание": 1,
+   "Письмо": 1,
+   "Порядок": 1
+  },
+  "decades": {
+   "1990s": 45,
+   "2000s": 36,
+   "2010s": 23,
+   "2020s": 16
+  }
+ },
+ "documents": [
+  {
+   "id": "102077833",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-820920b9bb5c8479"
+  },
+  {
+   "id": "102132831",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5a3f6f9f3a6dc568"
+  },
+  {
+   "id": "608388071",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-8cda006a2a87115c"
+  },
+  {
+   "id": "606168116",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-cdafcbf6200d2f34"
+  },
+  {
+   "id": "102012847",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-662e8752cff9a736"
+  },
+  {
+   "id": "102109874",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-75bf4482bbfdfbc0"
+  },
+  {
+   "id": "605963615",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-1586b739c7d4f371"
+  },
+  {
+   "id": "102359727",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-4b77964363af9824"
+  },
+  {
+   "id": "102047567",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-ef175a5c280352eb"
+  },
+  {
+   "id": "102032484",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-b5c7e4b9b5b20360"
+  },
+  {
+   "id": "102094733",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-e2bdfa8e6065b72f"
+  },
+  {
+   "id": "102029861",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-621ab82f11144dba"
+  },
+  {
+   "id": "603138297",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-41923f2be2737cc9"
+  },
+  {
+   "id": "102145752",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-65fe1cb0d5dc102c"
+  },
+  {
+   "id": "102380474",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-6e67f5d09bb8aa59"
+  },
+  {
+   "id": "102118763",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-85293d9df7c227b6"
+  },
+  {
+   "id": "102013248",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-124e7d972df6aebc"
+  },
+  {
+   "id": "102035460",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-eb47b89542e89a8b"
+  },
+  {
+   "id": "603526520",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0d3954b05120a21d"
+  },
+  {
+   "id": "102125734",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-a184a0d2853d6e21"
+  },
+  {
+   "id": "102023912",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0df892916483c851"
+  },
+  {
+   "id": "102028277",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5d1d7195b7e5bb01"
+  },
+  {
+   "id": "102422879",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-99218c22645dbc30"
+  },
+  {
+   "id": "102084901",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-a2a897abae500c12"
+  },
+  {
+   "id": "102014067",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-6e6fd6ef76b9c9a8"
+  },
+  {
+   "id": "102024560",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5fe3b240e646d6ec"
+  },
+  {
+   "id": "102012420",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-c05e5193270eb30e"
+  },
+  {
+   "id": "102018521",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-b134456ed66a44b1"
+  },
+  {
+   "id": "102019943",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-02f072c3401def52"
+  },
+  {
+   "id": "102027092",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-4ea545fca5a6fe34"
+  },
+  {
+   "id": "102037260",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-441ebec4c2e0dd0a"
+  },
+  {
+   "id": "606375903",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-05ca0663fa1c731f"
+  },
+  {
+   "id": "102102317",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-61ea16faeceb3c91"
+  },
+  {
+   "id": "102074798",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b8b4d2bef9c29356"
+  },
+  {
+   "id": "102089396",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-89bef3118a83e46b"
+  },
+  {
+   "id": "102026505",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e0cefa672d4edd3b"
+  },
+  {
+   "id": "102101556",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-99688d1f80a2ca9c"
+  },
+  {
+   "id": "102128557",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-d82d10b838bacddf"
+  },
+  {
+   "id": "102042541",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-704a89bf5d59157c"
+  },
+  {
+   "id": "102104665",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-758d4541113c95ec"
+  },
+  {
+   "id": "102088615",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-9fc9a0fa1e56d821"
+  },
+  {
+   "id": "102047195",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-a38a86e601d95ba6"
+  },
+  {
+   "id": "102091502",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-78e1ced4530a49ca"
+  },
+  {
+   "id": "102025042",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-0d2f3987aeccdec2"
+  },
+  {
+   "id": "102047196",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-6ff1599562f33ce1"
+  },
+  {
+   "id": "602221816",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e7e006da4bade345"
+  },
+  {
+   "id": "102102328",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-c1fea5474af5fa1e"
+  },
+  {
+   "id": "102087810",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-da78074bd68d4f7a"
+  },
+  {
+   "id": "102102754",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-770cb6fedf6126b3"
+  },
+  {
+   "id": "102145197",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-18a1b7a73624c8fd"
+  },
+  {
+   "id": "102101909",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-9fcee1c75f403a77"
+  },
+  {
+   "id": "102102839",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-fe0278997dffbd09"
+  },
+  {
+   "id": "605504304",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-ed05e0d426986bdc"
+  },
+  {
+   "id": "102037794",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-960474731bb549a5"
+  },
+  {
+   "id": "102086269",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4078b2430d2dc71b"
+  },
+  {
+   "id": "607149971",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8751e70f40ba8ec7"
+  },
+  {
+   "id": "102611751",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-05dc0327f7e93ba3"
+  },
+  {
+   "id": "102080053",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-9bfedc5d66560bcc"
+  },
+  {
+   "id": "102078207",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b55210e834aef52d"
+  },
+  {
+   "id": "102102838",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-da4ab4893eb0c7d4"
+  },
+  {
+   "id": "102020281",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-dbdc042ab40e4dd0"
+  },
+  {
+   "id": "102163027",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-29118859c12b2818"
+  },
+  {
+   "id": "102130388",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f60745671123c36a"
+  },
+  {
+   "id": "102138802",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-6adaea19922e7ce8"
+  },
+  {
+   "id": "102060491",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-963c995211d541ee"
+  },
+  {
+   "id": "102025704",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-926f223409d01004"
+  },
+  {
+   "id": "605849707",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-ca94fcc8398b4cb9"
+  },
+  {
+   "id": "102158100",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-df48f89365b2aacc"
+  },
+  {
+   "id": "102049020",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f19181df7182cf10"
+  },
+  {
+   "id": "102070255",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-a8504b7d5177125d"
+  },
+  {
+   "id": "102390869",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-1d50ee5568f96026"
+  },
+  {
+   "id": "603153615",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f73c9b7b77473d5e"
+  },
+  {
+   "id": "102082799",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-47913ac22ebba3d6"
+  },
+  {
+   "id": "102115973",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4304bf404217847d"
+  },
+  {
+   "id": "603558293",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-7c64ce21e6a6d5b3"
+  },
+  {
+   "id": "102130877",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-93fa5a176d241b76"
+  },
+  {
+   "id": "102098460",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-1b04030a2f64b090"
+  },
+  {
+   "id": "102088441",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4733baf932a4cff4"
+  },
+  {
+   "id": "102106689",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-0220f4feadff775b"
+  },
+  {
+   "id": "102352715",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4ce7633a08f8b179"
+  },
+  {
+   "id": "102353592",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-d3460f1d760ed258"
+  },
+  {
+   "id": "102162226",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-b86e9b7c2ea42841"
+  },
+  {
+   "id": "609124531",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-c3fe771c352130c6"
+  },
+  {
+   "id": "102043589",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-a15317592a85d3c1"
+  },
+  {
+   "id": "102051398",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-3f13d4ca2e169df3"
+  },
+  {
+   "id": "102436235",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-81e447bed3f71d65"
+  },
+  {
+   "id": "102105813",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-7c2945b8a020fd9a"
+  },
+  {
+   "id": "102061185",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-7bf8583fe9634dac"
+  },
+  {
+   "id": "102378258",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-e8a8aba2efda23b1"
+  },
+  {
+   "id": "102132262",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-fe34ee4b0bb8eea4"
+  },
+  {
+   "id": "102050366",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-23ef43667f4ae3f5"
+  },
+  {
+   "id": "102031641",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-f8976c6edc538e52"
+  },
+  {
+   "id": "102063785",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-e1117902266fe7e1"
+  },
+  {
+   "id": "102011796",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8dbf79bd50995853"
+  },
+  {
+   "id": "602709799",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-04f5a0c21d9ee9b6"
+  },
+  {
+   "id": "102019907",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-83245832f3f29843"
+  },
+  {
+   "id": "102016410",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8192dd2d74e04468"
+  },
+  {
+   "id": "608665515",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-d32155d417df056d"
+  },
+  {
+   "id": "102061248",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5f5216382d4aed98"
+  },
+  {
+   "id": "102601041",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-1fe7d6ef4689031f"
+  },
+  {
+   "id": "102026194",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-c64cddec3547b0e7"
+  },
+  {
+   "id": "102040119",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-47a98a955393247c"
+  },
+  {
+   "id": "102095192",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-35849c8c32b37491"
+  },
+  {
+   "id": "102019616",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-296bbaca3d52bda8"
+  },
+  {
+   "id": "102144716",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-9cb9eed760f198f6"
+  },
+  {
+   "id": "102565864",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-43bcc9e67e9789cd"
+  },
+  {
+   "id": "102478560",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-44182759228dd21a"
+  },
+  {
+   "id": "102011183",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a63ce1852a5c41b4"
+  },
+  {
+   "id": "102118677",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-3096f73cf95f22de"
+  },
+  {
+   "id": "609234837",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8a09ccf0262f763e"
+  },
+  {
+   "id": "102153606",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a5616958898b8884"
+  },
+  {
+   "id": "102012408",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-fd9694b168cce743"
+  },
+  {
+   "id": "102064143",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-133d418104ec683a"
+  },
+  {
+   "id": "102696138",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-552342bae8a27207"
+  },
+  {
+   "id": "102022564",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-fbdd3950bebc07a3"
+  },
+  {
+   "id": "102394044",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-1d3c6c0ae221693b"
+  },
+  {
+   "id": "102608260",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a093f409f2169824"
+  },
+  {
+   "id": "102074972",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5902cf6ece5a09b0"
+  },
+  {
+   "id": "102087806",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-f017d95f0291138b"
+  },
+  {
+   "id": "102157882",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-07eeeb8decb6310a"
+  }
+ ],
+ "extension": [
+  {
+   "id": "102031231",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-9915f6f7a651a0d7"
+  },
+  {
+   "id": "102445831",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-89021c12edbcd00b"
+  },
+  {
+   "id": "102590699",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-a38050ea2224757d"
+  },
+  {
+   "id": "102015615",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-f09b29826b971c9d"
+  },
+  {
+   "id": "102437305",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-d3cab613e39ea4d5"
+  },
+  {
+   "id": "102028827",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-943da8749b11f87c"
+  },
+  {
+   "id": "102092980",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-12fe50621616a27f"
+  },
+  {
+   "id": "102668452",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-d41ab3b3dea703b6"
+  },
+  {
+   "id": "102100466",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-24b2e13e3ac30aa0"
+  },
+  {
+   "id": "102167573",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-29b614ac3fc171a5"
+  },
+  {
+   "id": "102023034",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-de9fd5fa6bca45c6"
+  },
+  {
+   "id": "102460860",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-2e94b049d59c6215"
+  },
+  {
+   "id": "102010377",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-1c6c7b9460ef357f"
+  },
+  {
+   "id": "102119124",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-f50cdbd269e8af65"
+  },
+  {
+   "id": "602188186",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5870187903dc5dbf"
+  },
+  {
+   "id": "102367817",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-c48edaa5eef224b5"
+  },
+  {
+   "id": "102158668",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0db6d0e6bce3c6db"
+  },
+  {
+   "id": "102034238",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-383fee537b235c4a"
+  },
+  {
+   "id": "102017800",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-6957568922a8cb9d"
+  },
+  {
+   "id": "102028802",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-c2d318105fbc3623"
+  },
+  {
+   "id": "102164203",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-e7ed081e701e50e9"
+  },
+  {
+   "id": "102059937",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-adb103c39abf79cc"
+  },
+  {
+   "id": "102032300",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5cad075fe2fc4ea6"
+  },
+  {
+   "id": "604410798",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0fbe7b35f8ea0bbb"
+  },
+  {
+   "id": "102123369",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0d09ba0809866424"
+  },
+  {
+   "id": "102058558",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-7775459741702c92"
+  },
+  {
+   "id": "102146352",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-ebb7f2a5bc71519a"
+  },
+  {
+   "id": "102012767",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-f82cb3d2c0a1f95b"
+  },
+  {
+   "id": "102776315",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-379bc44c13241684"
+  },
+  {
+   "id": "102477965",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-f3b3a66e9f1b4ecb"
+  },
+  {
+   "id": "102118177",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-534f92c64e0e5a2e"
+  },
+  {
+   "id": "102026925",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-ac5519245007261c"
+  },
+  {
+   "id": "102147378",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-193702445a028399"
+  },
+  {
+   "id": "102138029",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-9edf26922be5b274"
+  },
+  {
+   "id": "102056055",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-58daf5fd8647af8c"
+  },
+  {
+   "id": "102019630",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-6c51a3000d81f0e9"
+  },
+  {
+   "id": "102465441",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-3166b43be98ea13c"
+  },
+  {
+   "id": "102427601",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-4e69890b53688481"
+  },
+  {
+   "id": "102045388",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-a415ec61d4a18700"
+  },
+  {
+   "id": "102053016",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-886ae9459c95adfb"
+  },
+  {
+   "id": "102028513",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-9947152d8aeed001"
+  },
+  {
+   "id": "102052057",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-135cc4bb50558123"
+  },
+  {
+   "id": "102082489",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-17d1854417bb031d"
+  },
+  {
+   "id": "102019910",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-eef21e3c2412a5f5"
+  },
+  {
+   "id": "102020298",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-c7d52de332136278"
+  },
+  {
+   "id": "102091281",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-810e2cfde0a4deee"
+  },
+  {
+   "id": "102543756",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-bf828774024ae146"
+  },
+  {
+   "id": "102033788",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-21bb3e39b146ec62"
+  },
+  {
+   "id": "102521799",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-3de398c071b1b574"
+  },
+  {
+   "id": "102064159",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-0275bbd5b5eff09c"
+  },
+  {
+   "id": "102362000",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-aa8c5732ff398e3d"
+  },
+  {
+   "id": "102135263",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-01e13f3604f3039d"
+  },
+  {
+   "id": "102124573",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-72f48b3d8fc3f5f7"
+  },
+  {
+   "id": "102067376",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-d2ce00f871164eb1"
+  },
+  {
+   "id": "102106866",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-74a5c07cd344ae80"
+  },
+  {
+   "id": "102915689",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-9cba7fe37c65e8c7"
+  },
+  {
+   "id": "102055890",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-5a383a6476576446"
+  },
+  {
+   "id": "102483139",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-215e4a6e0bf9212f"
+  },
+  {
+   "id": "102037018",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-76853c5f2cc5e7e0"
+  },
+  {
+   "id": "603526457",
+   "family": "administrative-collegial",
+   "source_group": "rlod-family-1120deb4e73745b7"
+  },
+  {
+   "id": "102371393",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-66616ad1cc434f0c"
+  },
+  {
+   "id": "102522254",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-71462eda322ff11d"
+  },
+  {
+   "id": "102079229",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-22cc443b44ea6dd0"
+  },
+  {
+   "id": "607984520",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-ff97a8efbb385936"
+  },
+  {
+   "id": "102431673",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-5ca1263acd84690c"
+  },
+  {
+   "id": "102033162",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-ddff15620df74b74"
+  },
+  {
+   "id": "102023732",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-23f351d3ca965bc2"
+  },
+  {
+   "id": "102090017",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-800c06595ce9f011"
+  },
+  {
+   "id": "102087807",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4f638240c0b52fd5"
+  },
+  {
+   "id": "102077305",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b4f59ebcdeea3e7b"
+  },
+  {
+   "id": "102093865",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8993aae4643bf68e"
+  },
+  {
+   "id": "102034509",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4755f6840a814720"
+  },
+  {
+   "id": "102029847",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-2919a3a7b6af40f2"
+  },
+  {
+   "id": "102165459",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-fc31d9fce030d2cd"
+  },
+  {
+   "id": "102138585",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-41e27e4752d00e3f"
+  },
+  {
+   "id": "102085019",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-c10142844f737913"
+  },
+  {
+   "id": "102098290",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8d2b9dca58084513"
+  },
+  {
+   "id": "102083581",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-2ef5fc94a89ba9b4"
+  },
+  {
+   "id": "102070077",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e98a73fb80dd08e2"
+  },
+  {
+   "id": "102128609",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-d052ce544aad03b8"
+  },
+  {
+   "id": "102083877",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-68551ad688797a8f"
+  },
+  {
+   "id": "102385188",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-28e4ddda45467d78"
+  },
+  {
+   "id": "102077687",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-48b82289cec99504"
+  },
+  {
+   "id": "102075682",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-9fef8b8d0c72c003"
+  },
+  {
+   "id": "102077301",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-01e19fb975de80cd"
+  },
+  {
+   "id": "102056743",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-381c057edb6c4fc1"
+  },
+  {
+   "id": "102145435",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8bbb46425f724dfc"
+  },
+  {
+   "id": "102099291",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e894945e7a09c018"
+  },
+  {
+   "id": "102036161",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b66e761f51594719"
+  },
+  {
+   "id": "102036192",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-76e104ddcfebca43"
+  },
+  {
+   "id": "102031616",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-c2eb947b2325766a"
+  },
+  {
+   "id": "102413943",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e8a6eeeff4f6d1fa"
+  },
+  {
+   "id": "605443994",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-018621d4afb2ccd4"
+  },
+  {
+   "id": "102145949",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-957b993dadea5b2d"
+  },
+  {
+   "id": "603526284",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-7b128dc53ab2011d"
+  },
+  {
+   "id": "102022251",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-ed46ec53f752cb12"
+  },
+  {
+   "id": "102027304",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-074d88059020b0f4"
+  },
+  {
+   "id": "102130004",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-38f3dbe1d4c7331a"
+  },
+  {
+   "id": "102076410",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-34e04626c3fe5f9e"
+  },
+  {
+   "id": "602571030",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4f05abdafc56a56b"
+  },
+  {
+   "id": "102138208",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-22db323006abd7b4"
+  },
+  {
+   "id": "102155421",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-f95fa8a7faa0926a"
+  },
+  {
+   "id": "102125119",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-0fb23ba4c5b1b067"
+  },
+  {
+   "id": "102525063",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-3c01e4e90d946c09"
+  },
+  {
+   "id": "102102347",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-16f658f4783b9159"
+  },
+  {
+   "id": "102792563",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-cc0d7bd4499bd716"
+  },
+  {
+   "id": "102102557",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-e628aaf43a1f4dbf"
+  },
+  {
+   "id": "102078205",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-5f7b45a22d55b9df"
+  },
+  {
+   "id": "102087092",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-97c209b90288edf4"
+  },
+  {
+   "id": "102140733",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b5e4531532b123bf"
+  },
+  {
+   "id": "102085633",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8e074659832443b3"
+  },
+  {
+   "id": "102102039",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4127b80c63e32073"
+  },
+  {
+   "id": "102087812",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-039215cf8f285982"
+  },
+  {
+   "id": "102056597",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-b07b134634fc2eb1"
+  },
+  {
+   "id": "102032124",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-a62cf1863e5d7fb6"
+  },
+  {
+   "id": "102641828",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-72062e0d97cfa745"
+  },
+  {
+   "id": "102073232",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-4821ee057d0405a1"
+  },
+  {
+   "id": "102383634",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-8a1c172798ecdf7f"
+  },
+  {
+   "id": "102137663",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-6f2684cde6ae88aa"
+  },
+  {
+   "id": "102030982",
+   "family": "administrative-corporate",
+   "source_group": "rlod-family-abbc22a857392b4f"
+  },
+  {
+   "id": "102119183",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-e4a71475aa7996c4"
+  },
+  {
+   "id": "102371869",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-0d17c17348e2070e"
+  },
+  {
+   "id": "610573810",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-74ff6b41513912d4"
+  },
+  {
+   "id": "102067903",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-38e418f4b38b564f"
+  },
+  {
+   "id": "102844025",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-c79cccec91dc6503"
+  },
+  {
+   "id": "102117520",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-5ca2a4456ac62199"
+  },
+  {
+   "id": "102029092",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-c9dd53d106da73c1"
+  },
+  {
+   "id": "102081855",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-576595b708bb0467"
+  },
+  {
+   "id": "102056660",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4da553e9dcc6ae97"
+  },
+  {
+   "id": "102088985",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f8df7f0c5ed5f17f"
+  },
+  {
+   "id": "102016416",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-d7ffac35e5083ae7"
+  },
+  {
+   "id": "102049272",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-0040b5dec8a8b474"
+  },
+  {
+   "id": "102146972",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-9fc627b5050a72d5"
+  },
+  {
+   "id": "102054032",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f5a747ec152ae64c"
+  },
+  {
+   "id": "102123604",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-565e50c953f4bbf5"
+  },
+  {
+   "id": "610583523",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-65b6a09971f1671b"
+  },
+  {
+   "id": "102957722",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f193494b1b8dca14"
+  },
+  {
+   "id": "102108651",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-53463daa921eb7d1"
+  },
+  {
+   "id": "102085760",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-82380fb13c035d5a"
+  },
+  {
+   "id": "102049710",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-a9ff03c228534d73"
+  },
+  {
+   "id": "102454060",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-b6d408b12987d108"
+  },
+  {
+   "id": "102061594",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-ba4787312bf8fc3d"
+  },
+  {
+   "id": "102028745",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-056ba5a1a799d634"
+  },
+  {
+   "id": "102015692",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-01df6feacb06817f"
+  },
+  {
+   "id": "102165424",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-0a24d49bccd516e2"
+  },
+  {
+   "id": "102091630",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-1151c07a949fe01d"
+  },
+  {
+   "id": "102072032",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-98eb6ddbf242fc73"
+  },
+  {
+   "id": "102348610",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-63c4f07d347e89ea"
+  },
+  {
+   "id": "102084704",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-bcc5eed083ed51b5"
+  },
+  {
+   "id": "102098900",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-c794f4a0e509dab5"
+  },
+  {
+   "id": "102091225",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-93ff224053065dec"
+  },
+  {
+   "id": "102061270",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-01c071edb6bd4054"
+  },
+  {
+   "id": "102012921",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-072b7d315bfcedbe"
+  },
+  {
+   "id": "102080414",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-7dd7bbe28e9efccf"
+  },
+  {
+   "id": "605839063",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-b62988b6fbcda6af"
+  },
+  {
+   "id": "102396363",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4a3fb4257ce94cbb"
+  },
+  {
+   "id": "102139993",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-09c3e94a9487f0eb"
+  },
+  {
+   "id": "102153684",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-cb2bfa7b079b204f"
+  },
+  {
+   "id": "102018376",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-c7c73d890e8e6215"
+  },
+  {
+   "id": "102038408",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-0dcf4879bd2b4508"
+  },
+  {
+   "id": "102011869",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f58dc9042c056a46"
+  },
+  {
+   "id": "102057619",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-62a7319e2ffb2905"
+  },
+  {
+   "id": "102085279",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4ded711c24b5d74d"
+  },
+  {
+   "id": "102083718",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-e2704f8850774118"
+  },
+  {
+   "id": "102019805",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-5f9ca77df89329a4"
+  },
+  {
+   "id": "102075730",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-6529b230f6cc700b"
+  },
+  {
+   "id": "102135099",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-76f4631823145a98"
+  },
+  {
+   "id": "102026512",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-962b9a417fdf9da9"
+  },
+  {
+   "id": "102038516",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f769f3b4c83ac7db"
+  },
+  {
+   "id": "102072676",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-21a35cf28f09a3ed"
+  },
+  {
+   "id": "102066278",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-f12c730cf5330abb"
+  },
+  {
+   "id": "102113812",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-d067e27992da6f5e"
+  },
+  {
+   "id": "102020308",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-1983e5638e2d11c6"
+  },
+  {
+   "id": "610007107",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-7c5b29b19e649040"
+  },
+  {
+   "id": "102114887",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-04ab15b0e96613fa"
+  },
+  {
+   "id": "102131814",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-a65ed88d396b01a3"
+  },
+  {
+   "id": "102029157",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-70f3dde9301b9a78"
+  },
+  {
+   "id": "102064646",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-4694784c4e58f984"
+  },
+  {
+   "id": "102109778",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-32939e8b9a41b731"
+  },
+  {
+   "id": "102031797",
+   "family": "administrative-personnel",
+   "source_group": "rlod-family-8e4db8c8c9f0f9ec"
+  },
+  {
+   "id": "102386147",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-6d9a2adcf88a653a"
+  },
+  {
+   "id": "102016990",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-80332251d90225f7"
+  },
+  {
+   "id": "102018535",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-612f434e04986638"
+  },
+  {
+   "id": "102052582",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a04c8594c91b109d"
+  },
+  {
+   "id": "102111680",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-58ba835e2ee7ce0f"
+  },
+  {
+   "id": "102158062",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-37e18f0f82005858"
+  },
+  {
+   "id": "102096203",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-f0ff483da3caf7fd"
+  },
+  {
+   "id": "605786787",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-2c062e5e9405bee2"
+  },
+  {
+   "id": "102015456",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-6207ab95ecb69714"
+  },
+  {
+   "id": "102013208",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5ed2796233dfa45d"
+  },
+  {
+   "id": "102022696",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a6cca27b467ed811"
+  },
+  {
+   "id": "605329024",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-65454ca57058b834"
+  },
+  {
+   "id": "102106088",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-f4e9d95b0a867d4b"
+  },
+  {
+   "id": "102416351",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-2c114967fdc921c8"
+  },
+  {
+   "id": "102023692",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8e00d111eba484b9"
+  },
+  {
+   "id": "102052252",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8779d28d4019bcc2"
+  },
+  {
+   "id": "102057937",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-0a1706ae7f20ae0a"
+  },
+  {
+   "id": "102748082",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5ffa64a2a7ed24c5"
+  },
+  {
+   "id": "102142286",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-e3ac87dacff5149c"
+  },
+  {
+   "id": "102010568",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-387b5a039bd05a6b"
+  },
+  {
+   "id": "602169685",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-51ce831896515dd4"
+  },
+  {
+   "id": "102083151",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-b476f913c34cd658"
+  },
+  {
+   "id": "102022725",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-fd83b46b1394e2ff"
+  },
+  {
+   "id": "102010779",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-34560618426cf52c"
+  },
+  {
+   "id": "102159307",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-dd289a3c0d79f5aa"
+  },
+  {
+   "id": "102365708",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-4f9e606f41cb533c"
+  },
+  {
+   "id": "102164013",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-b64c53e7bf077cd0"
+  },
+  {
+   "id": "102128766",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-933f76b833321356"
+  },
+  {
+   "id": "102063804",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-056088b51a8a9115"
+  },
+  {
+   "id": "102489944",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5bd2b5b594477fc8"
+  },
+  {
+   "id": "606911163",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-739e2ff883d1d560"
+  },
+  {
+   "id": "102102972",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-6fed4856f8518818"
+  },
+  {
+   "id": "102056207",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-72efdf7d06688890"
+  },
+  {
+   "id": "102382312",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-2e003da52d7899b4"
+  },
+  {
+   "id": "102095718",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8353bb10e374b557"
+  },
+  {
+   "id": "102017748",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-2ee6398730d41b17"
+  },
+  {
+   "id": "102019957",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-044ac775efeff3fa"
+  },
+  {
+   "id": "102029227",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-4f8c88867d3f301d"
+  },
+  {
+   "id": "102058427",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-d75ce26c32fe7cfb"
+  },
+  {
+   "id": "102079124",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-626cd10286cf150e"
+  },
+  {
+   "id": "102021419",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-51ce9e7f7298a681"
+  },
+  {
+   "id": "102110427",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-0dfd8f1493b30020"
+  },
+  {
+   "id": "102095051",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-25f3dfc973514612"
+  },
+  {
+   "id": "102034710",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-a1138b98fc562291"
+  },
+  {
+   "id": "102078600",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-5709c5428177903f"
+  },
+  {
+   "id": "102059465",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-523130cfde8020fc"
+  },
+  {
+   "id": "604252055",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-9e73062fd003cd81"
+  },
+  {
+   "id": "102048459",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-eb677833aa371614"
+  },
+  {
+   "id": "102645447",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-7c7ecf09ea7237ab"
+  },
+  {
+   "id": "102140789",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-8441cde790b9ed6e"
+  },
+  {
+   "id": "603494266",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-d1bcca4d672bedc5"
+  },
+  {
+   "id": "102116213",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-06be105bec31c022"
+  },
+  {
+   "id": "102080006",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-0429e1fde7840b1c"
+  },
+  {
+   "id": "603138303",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-49619525f0ac8a96"
+  },
+  {
+   "id": "602260625",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-c0b37007cec57b35"
+  },
+  {
+   "id": "102483213",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-1f940e897585288c"
+  },
+  {
+   "id": "102058934",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-ac82c62d88dd9cb0"
+  },
+  {
+   "id": "102747947",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-4e5da0325810d6e9"
+  },
+  {
+   "id": "102049799",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-893f30f432cc329d"
+  },
+  {
+   "id": "102114466",
+   "family": "legal-regulatory",
+   "source_group": "rlod-family-421e4732d0172e7e"
+  }
+ ]
+}
