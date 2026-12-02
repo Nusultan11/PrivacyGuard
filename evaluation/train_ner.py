@@ -115,7 +115,7 @@ def protected_leakage_index(loaded) -> real_data.NearDuplicateIndex:
 
 def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | None = None,
             *, purpose: str = "deployment", training_datasets: list[str] | None = None,
-            positive_auxiliary_only: bool = False) -> dict:
+            positive_auxiliary_only: bool = False, jsonl_only: bool = False) -> dict:
     """Learning corpora from the training and development parts.
 
     Steps, each counted per dataset in the receipt (decisions: docs/quality/README.md §3):
@@ -145,7 +145,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     blocked = real_data.document_leakage(loaded)
     receipt: dict = {"datasets": {}, "excluded_document_leakage": len(blocked),
                      "purpose": purpose, "training_budget": budget, "training_datasets": training_datasets,
-                     "positive_auxiliary_only": positive_auxiliary_only}
+                     "positive_auxiliary_only": positive_auxiliary_only,
+                     **({"jsonl_only": True} if jsonl_only else {})}
     if set(training_datasets or ()) - {item["id"] for item, _, _ in loaded if "training" in real_data.parts(item)}:
         raise SystemExit("training dataset selection contains no such training entry")
     counters: dict[str, Counter] = {}
@@ -271,13 +272,15 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     counts["auxiliary_tokens"] += len(doc)
                     if kept:
                         doc.set_ents(kept, default="missing")
-                        bins[part].add(doc)
+                        if not jsonl_only:
+                            bins[part].add(doc)
                         counts["auxiliary_spacy_docs"] += 1
                         for span in kept:
                             counts[f"auxiliary_{span.label_}"] += 1
                     continue
                 doc.ents = kept
-                bins[part].add(doc)
+                if not jsonl_only:
+                    bins[part].add(doc)
                 # Character spans of the kept mentions on the original line (training-serving consistency).
                 char_spans = _original_spans(ents, kept)
                 handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
@@ -290,11 +293,13 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     del shingles, test_keys, protected_index, blocked
     loaded = [(item, None, set(roles)) for item, _, roles in loaded]  # the receipt needs only ids and roles
     gc.collect()
+    suffixes = ("jsonl",) if jsonl_only else ("spacy", "jsonl")
     for part in bins:
-        bins[part].to_disk(work / f"{part}.spacy")
+        if not jsonl_only:
+            bins[part].to_disk(work / f"{part}.spacy")
         bins[part] = None
         gc.collect()
-        for suffix in ("spacy", "jsonl"):
+        for suffix in suffixes:
             receipt[f"{part}_{suffix}_sha256"] = provenance.file_sha256(work / f"{part}.{suffix}")
     receipt["parse_counts"] = {name: dict(sorted(value.items())) for name, value in real_data.PARSE_COUNTS.items()}
     for item, _, _ in loaded:
@@ -304,7 +309,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                                                "deployable_training": item.get("deployable_training"),
                                                **dict(sorted(counters[item["id"]].items()))}
             print(item["id"], receipt["datasets"][item["id"]], flush=True)
-    files = {f"{part}.{suffix}": receipt[f"{part}_{suffix}_sha256"] for part in bins for suffix in ("spacy", "jsonl")}
+    files = {f"{part}.{suffix}": receipt[f"{part}_{suffix}_sha256"] for part in bins for suffix in suffixes}
     leakage_audit = {
         "datasets_register_sha256": provenance.file_sha256(ROOT / "evaluation" / "datasets.json"),
         "protected_fingerprint": provenance.protected_partitions_fingerprint(),
@@ -465,6 +470,8 @@ def main() -> int:
     parser.add_argument("--training-dataset", action="append", help="prepare: restrict training to listed dataset IDs")
     parser.add_argument("--positive-auxiliary-only", action="store_true",
                         help="prepare: keep only auxiliary lines with a PERSON or ORGANIZATION label")
+    parser.add_argument("--jsonl-only", action="store_true",
+                        help="prepare: write JSONL only (transformer training; no spaCy DocBins, bounded memory)")
     parser.add_argument("--purpose", choices=("deployment", "research"), default="deployment",
                         help="prepare: use research-only sources only for research")
     parser.add_argument("--include-partial", action="store_true",
@@ -475,7 +482,7 @@ def main() -> int:
     if args.command == "prepare":
         prepare(args.work, args.cache, args.training_budget,
                 purpose=args.purpose, training_datasets=args.training_dataset,
-                positive_auxiliary_only=args.positive_auxiliary_only)
+                positive_auxiliary_only=args.positive_auxiliary_only, jsonl_only=args.jsonl_only)
     elif args.command == "train":
         train(args.work, args.data or args.work, args.seed, args.override, args.init, args.include_partial)
     else:

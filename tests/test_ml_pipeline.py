@@ -1127,3 +1127,19 @@ def test_train_cycle_with_fixed_parameters_trains_each_seed_once_and_exports_the
     monkeypatch.setattr(sys, "argv", [*base, "--seeds", "0", "1", "2"])
     assert train_cycle.main() == 0
     assert calls == ["train", "train", "export", "parity", "train"]
+
+
+def test_jsonl_only_preparation_writes_the_same_jsonl_without_docbins(monkeypatch, tmp_path):
+    item = {"id": "ru-partial", "format": "conll", "language": "ru", "domain": "news", "role": "training",
+            "labels": {"PER": "PERSON"}, "sha256": "0" * 64, "licence": "fixture",
+            "annotation": {"coverage": "partial"}, "deployable_training": True}
+    samples = [("Алиса работает", [(0, 5, "PER")]), ("Борис пишет письмо", [(0, 5, "PER")])]
+    monkeypatch.setattr(train_ner, "load", lambda cache: [(item, samples, ["training"] * len(samples))])
+    full = train_ner.prepare(tmp_path / "full", positive_auxiliary_only=True)
+    light = train_ner.prepare(tmp_path / "light", positive_auxiliary_only=True, jsonl_only=True)
+    for part in ("training", "development", "auxiliary"):
+        assert light[f"{part}_jsonl_sha256"] == full[f"{part}_jsonl_sha256"]
+        assert not (tmp_path / "light" / f"{part}.spacy").exists() and f"{part}_spacy_sha256" not in light
+    assert light["jsonl_only"] is True and "jsonl_only" not in full
+    record = json.loads((tmp_path / "light" / "provenance.json").read_text(encoding="utf-8"))
+    assert set(record["files"]) == {"training.jsonl", "development.jsonl", "auxiliary.jsonl"}
