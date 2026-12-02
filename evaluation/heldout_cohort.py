@@ -79,21 +79,24 @@ def act_key(date, number):
     return f"{int(day):02d}.{int(month):02d}.{year}#{number}"
 
 
-def cited_keys(row):
-    """Acts the heading cites by date and number (numeric or Russian month name; amended,
-    repealed or approved acts). Legal bases cited in the body are references, not revisions."""
-    heading = unicodedata.normalize("NFKC", row.get("headingIPS") or "")
+def cited_keys(row, *, include_body: bool = False):
+    """Acts cited by date and number (numeric or Russian month name). When `include_body=True`,
+    scans both heading and act body so acts referencing learning acts anywhere are excluded."""
+    sources = [unicodedata.normalize("NFKC", row.get("headingIPS") or "")]
+    if include_body:
+        sources.append(unicodedata.normalize("NFKC", _TAG.sub("", row.get("textIPS") or "")))
     keys = set()
-    for day, month, year, number in _CITED.findall(heading):
-        key = act_key(f"{day}.{month}.{year}", number.rstrip(".-/"))
-        if key:
-            keys.add(key)
-    for day, month_name, year, number in _CITED_TEXT_MONTH.findall(heading):
-        month = _RU_MONTHS.get(month_name.lower())
-        if month:
-            key = act_key(f"{day}.{month:02d}.{year}", number.rstrip(".-/"))
+    for text in sources:
+        for day, month, year, number in _CITED.findall(text):
+            key = act_key(f"{day}.{month}.{year}", number.rstrip(".-/"))
             if key:
                 keys.add(key)
+        for day, month_name, year, number in _CITED_TEXT_MONTH.findall(text):
+            month = _RU_MONTHS.get(month_name.lower())
+            if month:
+                key = act_key(f"{day}.{month:02d}.{year}", number.rstrip(".-/"))
+                if key:
+                    keys.add(key)
     return keys
 
 
@@ -140,7 +143,8 @@ class Families:
                 self.parent[max(first, second)] = min(first, second)
 
 
-def select(reserve, learning, counts=None):
+def select(reserve, learning, counts=None, *, external_shingles: set[bytes] | None = None,
+           external_texts: set[str] | None = None, exclude_body_citations: bool = True):
     """reserve, learning: iterables of publisher rows. Returns the ranked selection by family."""
     counts = counts if counts is not None else Counter()
     learning_keys, learning_ids, learning_texts = set(), set(), set()
@@ -149,13 +153,15 @@ def select(reserve, learning, counts=None):
         counts["learning_acts"] += 1
         learning_ids.add(row.get("pravogovruNd"))
         own = act_key(row.get("docdateIPS"), row.get("docNumberIPS"))
-        learning_keys |= cited_keys(row) | ({own} if own else set())
+        learning_keys |= cited_keys(row, include_body=False) | ({own} if own else set())
         text = _TAG.sub("", row.get("textIPS") or "")
         learning_texts.add(" ".join(words(text)))
         for sh in shingles(text):
             learning_shingle_df[sh] += 1
     learning_shingles = set(learning_shingle_df)
     substantive_shingles = {sh for sh, df in learning_shingle_df.items() if df <= SUBSTANTIVE_SHINGLE_DF}
+    ext_shingles = external_shingles or set()
+    ext_texts = external_texts or set()
     families, candidates = Families(), []
     for row in reserve:
         counts["reserve_acts"] += 1
@@ -170,22 +176,32 @@ def select(reserve, learning, counts=None):
             counts["excluded_private_subject"] += 1
             continue
         own = act_key(row.get("docdateIPS"), row.get("docNumberIPS"))
-        keys = cited_keys(row) | {own or f"id#{identifier}", f"id#{identifier}"}
-        families.join(keys)
+        heading_keys = cited_keys(row, include_body=False) | {own or f"id#{identifier}", f"id#{identifier}"}
+        families.join(heading_keys)
         if identifier in learning_ids:
             counts["excluded_same_act_in_learning"] += 1
             continue
-        if keys & learning_keys:
+        if heading_keys & learning_keys:
             counts["excluded_family_in_learning"] += 1
+            continue
+        if exclude_body_citations and (cited_keys(row, include_body=True) & learning_keys):
+            counts["excluded_body_citation_in_learning"] += 1
             continue
         text = _TAG.sub("", raw)
         if not MIN_CHARS <= len(text) <= MAX_CHARS:
             counts["excluded_length_short" if len(text) < MIN_CHARS else "excluded_length_long"] += 1
             continue
-        if " ".join(words(text)) in learning_texts:
+        norm_text = " ".join(words(text))
+        if norm_text in learning_texts:
             counts["excluded_duplicate_of_learning_text"] += 1
             continue
+        if norm_text in ext_texts:
+            counts["excluded_external_ru_corpus_overlap"] += 1
+            continue
         own_shingles = shingles(text)
+        if ext_shingles and (own_shingles & ext_shingles):
+            counts["excluded_external_ru_corpus_overlap"] += 1
+            continue
         if own_shingles and len(own_shingles & learning_shingles) / len(own_shingles) >= NEAR_DUPLICATE:
             counts["excluded_near_duplicate_of_learning_text"] += 1
             continue
@@ -194,7 +210,7 @@ def select(reserve, learning, counts=None):
             continue
         if own_shingles & learning_shingles:
             counts["eligible_with_some_learning_shingle"] += 1
-        candidates.append({"id": identifier, "keys": sorted(keys), "family": family_of(row, text),
+        candidates.append({"id": identifier, "keys": sorted(heading_keys), "family": family_of(row, text),
                            "doc_type": row.get("doc_typeIPS") or "", "year": (row.get("docdateIPS") or "")[-4:],
                            "chars": len(text), "segments": sum(1 for line in text.splitlines() if line.strip()),
                            "long_lines": sum(1 for line in text.splitlines() if len(line) >= 150),
@@ -305,8 +321,13 @@ def command_select(args):
         "format": "ruslawod_reserve_selection_v1", "seed": SEED, "candidate": CANDIDATE,
         "reserve_shards": reserve_pins, "learning_shards": learning_pins,
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        "bounds": {"min_characters": MIN_CHARS, "max_characters": MAX_CHARS, "per_family": PER_FAMILY,
-                   "extension_per_family": RESERVE_PER_FAMILY, "near_duplicate_share": NEAR_DUPLICATE},
+        "bounds": {
+            "min_characters": MIN_CHARS, "max_characters": MAX_CHARS, "per_family": PER_FAMILY,
+            "extension_per_family": RESERVE_PER_FAMILY, "near_duplicate_share": NEAR_DUPLICATE,
+            "substantive_shingle_df": SUBSTANTIVE_SHINGLE_DF,
+            "substantive_near_duplicate_share": SUBSTANTIVE_NEAR_DUPLICATE,
+            "exclude_body_citations": True,
+        },
         "counts": dict(sorted(counts.items())),
         "eligible_population_by_family": dict(sorted(population.items())),
         "cohort": {name: describe(bucket) for name, bucket in sorted(cohort.items())},

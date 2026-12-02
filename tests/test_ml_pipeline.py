@@ -788,7 +788,9 @@ def test_document_scoring_preserves_segments_and_reports_repeated_protection():
     person = result["metrics"]["PERSON"]
     assert person["exact"] == {"precision": 1.0, "recall": .5, "f1": .6667}
     assert person["wilson_95ci"]["exact_recall"] == [.0945, .9055]
-    assert result["per_sample"]["PERSON"] == [[2, 1, 1, 1, 1]]
+    assert result["per_sample"]["PERSON"] == [[2, 1, 1, 1, 1, 1, 1, 0]]
+    assert result["document_privacy"]["document_zero_leakage_rate"] == 0.0
+    assert result["document_privacy"]["residual_confidential_mentions"] == 1
     assert result["bootstrap_unit"] == "source_group"
     assert "Qora" not in json.dumps(result)
 

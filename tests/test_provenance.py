@@ -271,9 +271,13 @@ def test_continued_training_from_a_packaged_model_resolves_its_registered_parent
 def test_transformer_checkpoint_records_corpus_base_model_and_partial_labels(tmp_path, monkeypatch):
     data = tmp_path / "data"
     data.mkdir()
+    files = {}
     for name in ("training.jsonl", "development.jsonl", "auxiliary.jsonl"):
         (data / name).write_text("", encoding="utf-8")
-    (data / provenance.FILE).write_text(json.dumps(_corpus(partial=("wikiner-ru-wp3",))), encoding="utf-8")
+        files[name] = provenance.file_sha256(data / name)
+    (data / provenance.FILE).write_text(
+        json.dumps({**_corpus(partial=("wikiner-ru-wp3",)), "files": files}), encoding="utf-8"
+    )
 
     def fake_fit(model_id, train_rows, dev_rows, params, seed, out=None, **kwargs):
         if out is not None:

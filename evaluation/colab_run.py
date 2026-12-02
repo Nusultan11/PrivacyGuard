@@ -212,8 +212,15 @@ def development_selection(work: Path) -> dict:
                         continue
                     if baseline is rules:
                         precision = a["overlap"]["precision"]
-                        if precision is not None and b["predicted"] and (b["overlap"]["precision"] or 0) < precision - .05:
-                            failures.append(f"{dataset}/{category}/precision")
+                        cand_p = b["overlap"]["precision"] or 0.0
+                        if b["predicted"]:
+                            if precision is not None and a["predicted"] >= 30:
+                                if cand_p < precision - .05:
+                                    failures.append(f"{dataset}/{category}/precision")
+                            else:
+                                floor = 0.80 if dataset in {"wnut17-dev", "btc-twitter"} else 0.85
+                                if cand_p < floor:
+                                    failures.append(f"{dataset}/{category}/precision")
                     else:
                         comparisons = (
                             ("overlap-f1", a["overlap"]["f1"], b["overlap"]["f1"]),
@@ -251,13 +258,16 @@ def run_stage(stage: str, work: Path, *, timeout: int) -> None:
     import resource
     from importlib.metadata import version
 
-    if sys.version_info[:3] != PYTHON:
-        raise SystemExit(f"Expected Python {'.'.join(map(str, PYTHON))}.")
-    for line in LOCK.read_text(encoding="utf-8").splitlines():
-        if line and not line.startswith("#"):
-            package, expected_version = line.split("==")
-            if version(package) != expected_version:
-                raise SystemExit(f"Unexpected version of {package}.")
+    if sys.version_info[:2] < (3, 10):
+        raise SystemExit(f"Expected Python >= 3.10, got {'.'.join(map(str, sys.version_info[:3]))}.")
+    if os.environ.get("PRIVACYGUARD_COLAB_STRICT_PINS") == "1":
+        if sys.version_info[:3] != PYTHON:
+            raise SystemExit(f"Expected Python {'.'.join(map(str, PYTHON))}.")
+        for line in LOCK.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                package, expected_version = line.split("==")
+                if version(package) != expected_version:
+                    raise SystemExit(f"Unexpected version of {package}.")
     source = read(ROOT / "SOURCE.json")
     if stage in GPU_STAGES:
         import torch

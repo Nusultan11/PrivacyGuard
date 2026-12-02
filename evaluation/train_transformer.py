@@ -199,18 +199,35 @@ def _r(value):
     return None if value is None else round(value, 4)
 
 
-def objective(metrics: dict) -> float:
-    """Macro F1 over development datasets and categories with gold mentions (no language dominates)."""
-    values = [m["f1"] or 0.0 for dataset, cats in metrics.items() if not dataset.startswith("_")
-              for m in cats.values() if m["gold"]]
-    return sum(values) / len(values)
+def objective(metrics: dict, *, precision_floor: float = 0.0, privacy_weight: float = 0.25) -> float:
+    """Language-balanced privacy-oriented development objective.
+    Averages per-category score across datasets (weighting overlap F1, exact F1, and
+    fully-protected rate) and penalizes overlap precision below `precision_floor`."""
+    values = []
+    for dataset, cats in metrics.items():
+        if dataset.startswith("_"):
+            continue
+        for m in cats.values():
+            if not m.get("gold"):
+                continue
+            f1 = m.get("f1") or 0.0
+            prot = m.get("protected_fully")
+            score_val = f1 if prot is None else (1.0 - privacy_weight) * f1 + privacy_weight * prot
+            prec = m.get("precision")
+            if precision_floor > 0.0 and prec is not None and prec < precision_floor:
+                score_val -= 2.0 * (precision_floor - prec)
+            values.append(score_val)
+    return sum(values) / len(values) if values else 0.0
 
 
 def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
         revision=None, encoded=None, init_checkpoint: Path | None = None):
     import optuna
     import torch
-    from transformers import AutoModelForTokenClassification, AutoTokenizer, get_linear_schedule_with_warmup
+    from transformers import (
+        AutoModelForTokenClassification, AutoTokenizer,
+        get_cosine_schedule_with_warmup, get_linear_schedule_with_warmup,
+    )
 
     _seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -233,9 +250,11 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
             **_dropout(base, params["dropout"], revision),
             **({"num_hidden_layers": layers} if layers else {})).to(device)
-    steps = math.ceil(len(train_features) / params["batch_size"]) * params["epochs"]
+    grad_accum = max(1, int(params.get("gradient_accumulation", 1)))
+    steps = math.ceil(math.ceil(len(train_features) / params["batch_size"]) / grad_accum) * params["epochs"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
-    schedule = get_linear_schedule_with_warmup(optimizer, int(params["warmup"] * steps), steps)
+    sched_fn = get_cosine_schedule_with_warmup if params.get("scheduler") == "cosine" else get_linear_schedule_with_warmup
+    schedule = sched_fn(optimizer, int(params["warmup"] * steps), max(1, steps))
     weights = torch.ones(len(LABELS), device=device)
     weights[0] = params["o_weight"]
     org_weight = float(params.get("org_weight", 1.0))
@@ -252,11 +271,17 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     generator = random.Random(seed)
-    history, best = [], (-1.0, None)
+    history, best = [], (-1e9, None)
+    patience = int(params.get("early_stopping_patience", 0))
+    no_improve = 0
+    precision_floor = float(params.get("precision_floor", 0.0))
+    privacy_weight = float(params.get("privacy_weight", 0.0))
     started = time.time()
     for epoch in range(params["epochs"]):
         total, batches = 0.0, 0
-        for batch in _batches(train_features, params["batch_size"], True, generator):
+        optimizer.zero_grad(set_to_none=True)
+        batch_list = list(_batches(train_features, params["batch_size"], True, generator))
+        for step_idx, batch in enumerate(batch_list, 1):
             ids, mask, tags = _tensors(batch, tokenizer.pad_token_id, device)
             with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
                 logits = model(input_ids=ids, attention_mask=mask).logits
@@ -271,26 +296,34 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
                 loss = (per_token * valid * row_scale).sum() / denom
             else:
                 loss = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1))
-            optimizer.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(optimizer)
-            scaler.update()
-            schedule.step()
+            scaler.scale(loss / grad_accum).backward()
+            if step_idx % grad_accum == 0 or step_idx == len(batch_list):
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                scale_before = scaler.get_scale() if device == "cuda" else 1.0
+                scaler.step(optimizer)
+                scaler.update()
+                optimizer.zero_grad(set_to_none=True)
+                # Only advance LR scheduler if optimizer actually stepped (not skipped by FP16 overflow).
+                if device != "cuda" or scaler.get_scale() >= scale_before:
+                    schedule.step()
             total, batches = total + loss.item(), batches + 1
         metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device,
                                           batch_size=128 if device == "cuda" else 64))
         selected_dataset = params.get("objective_dataset")
-        value = objective({selected_dataset: metrics[selected_dataset]} if selected_dataset else metrics)
-        history.append({"epoch": epoch + 1, "train_loss": round(total / batches, 4), "objective": round(value, 4),
-                        "seconds": round(time.time() - started)})
+        scoped = {selected_dataset: metrics[selected_dataset]} if selected_dataset else metrics
+        value = objective(scoped, precision_floor=precision_floor, privacy_weight=privacy_weight)
+        history.append({"epoch": epoch + 1, "train_loss": round(total / max(1, batches), 4),
+                        "objective": round(value, 4), "seconds": round(time.time() - started)})
         log(json.dumps(history[-1]))
         if value > best[0]:
             best = (value, metrics)
+            no_improve = 0
             if out is not None:
                 model.save_pretrained(out)
                 tokenizer.save_pretrained(out)
+        else:
+            no_improve += 1
         if trial is not None:
             trial.set_user_attr("history", history)
             trial.set_user_attr("cuda_peak_allocated_bytes",
@@ -298,6 +331,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             trial.report(value, epoch)
             if trial.should_prune():
                 raise optuna.TrialPruned()
+        if patience > 0 and no_improve >= patience:
+            break
     return {"objective": round(best[0], 4), "metrics": best[1], "history": history,
             "parameters": sum(p.numel() for p in model.parameters()), "train_windows": len(train_features),
             "seconds": round(time.time() - started),
@@ -355,7 +390,7 @@ def _verify_corpus(directory: Path, *, include_partial: bool = False, need_train
     )
     try:
         return provenance.require_corpus_integrity(directory, allow_research=True, require_fresh=True,
-                                                   require_files=required)
+                                                   require_files=required, include_partial=include_partial)
     except provenance.ProvenanceError as exc:
         raise SystemExit(f"transformer pipeline blocked by leakage/provenance gate: {exc}") from None
 
@@ -370,6 +405,7 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
         "complete_ru_repeat": repeat,
         "max_partial_per_dataset": max_partial,
         "partial_weight": pweight,
+        "max_epochs": getattr(args, "max_epochs", None),
         "objective_dataset": getattr(args, "objective_dataset", None),
         "no_label_smoothing": bool(getattr(args, "no_label_smoothing", False)),
     }

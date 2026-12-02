@@ -264,11 +264,16 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 counts["mentions_nested_dropped"] += len(ents) - len(kept)
                 if part == "auxiliary":
                     # Partial labels: tokens outside the known mentions are missing, never negative (QR-02).
-                    handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
+                    # Apply the same flat filter_spans output to JSONL and DocBin for training-serving consistency.
+                    char_spans = _original_spans(ents, kept)
+                    handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
+                    counts["auxiliary_tokens"] += len(doc)
                     if kept:
                         doc.set_ents(kept, default="missing")
                         bins[part].add(doc)
                         counts["auxiliary_spacy_docs"] += 1
+                        for span in kept:
+                            counts[f"auxiliary_{span.label_}"] += 1
                     continue
                 doc.ents = kept
                 bins[part].add(doc)

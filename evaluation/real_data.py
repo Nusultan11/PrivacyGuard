@@ -537,11 +537,93 @@ def parse_wikigold(data: bytes):
         tokens.append((token, label.strip()))
 
 
+def parse_ener_sec(data: bytes):
+    """E-NER US SEC EDGAR filings (terenceau1/E-NER-Dataset): IOB1 tokens grouped by -DOCSTART- filings.
+    Emits sentence samples (each joined cleanly) while preserving IOB1 entity boundaries."""
+    tokens: list[tuple[str, str]] = []
+    for raw_line in data.decode("utf-8", errors="strict").splitlines() + [""]:
+        line = raw_line.strip()
+        if line.startswith("-DOCSTART-"):
+            if tokens:
+                yield _align(" ".join(token for token, _ in tokens), tokens)
+                tokens = []
+            continue
+        if not line:
+            if tokens:
+                yield _align(" ".join(token for token, _ in tokens), tokens)
+                tokens = []
+            continue
+        parts_row = line.rsplit(None, 1)
+        if len(parts_row) == 2:
+            tokens.append((parts_row[0], parts_row[1]))
+
+
+_KZ_LEGAL_COMPANY_KK = re.compile(
+    r'(?:«[^«»\r\n]{2,140}»|"[^"\r\n]{2,140}")[ \t\u00a0]+(?:ЖШС|АҚ|ҚҚ|ӨК|МКК|КММ|РМҚК|ҰАҚ)\b'
+    r'|(?<!\w)(?:ЖШС|АҚ|ҚҚ|ӨК|МКК|КММ|РМҚК|ҰАҚ)[ \t\u00a0]+(?:«[^«»\r\n]{2,140}»|"[^"\r\n]{2,140}")'
+    r'|Қазақстан Республикасының[ \t\u00a0]+[А-ЯӘҒҚҢӨҰҮҺІа-яәғқңөұүһі\- ]{4,90}(?:министрлігі|агенттігі|комитеті|департаменті|банкі|соты|прокуратурасы|үкіметі)'
+)
+_KZ_LEGAL_COMPANY_RU = re.compile(
+    r'(?<!\w)(?:ТОО|АО|НАО|ПАО|ООО|ОАО|ЗАО|ГКП|ГККП|РГП|РГКП|КГУ|ГУ|ОФ|ЧУ)[ \t\u00a0]+(?:«[^«»\r\n]{2,140}»|"[^"\r\n]{2,140}")'
+    r'|Министерств[аоуе]\w*[ \t\u00a0]+[А-Яа-яЁё\- ,]{4,90}Республики Казахстан'
+    r'|Комитет[ауе]?\w*[ \t\u00a0]+[А-Яа-яЁё\- ,]{4,90}Министерства[ \t\u00a0]+[А-Яа-яЁё\- ]{4,70}'
+)
+
+
+def parse_kz_legal(data: bytes, *, lang: str = "kk"):
+    """Kazakhstan Legal Corpus (kurumikz/kazakhstan_legal_corpus, ODC-BY 1.0): official zan.gov.kz acts.
+    Distant-supervision extraction of explicit corporate and state-body organization spans (partial labels)."""
+    import gzip
+
+    pattern = _KZ_LEGAL_COMPANY_KK if lang == "kk" else _KZ_LEGAL_COMPANY_RU
+    field_candidates = ("kk", "kaz", "kazakh", "text_kk") if lang == "kk" else ("ru", "rus", "russian", "text_ru")
+    counts = PARSE_COUNTS[f"kz_legal_{lang}"] = Counter()
+    with gzip.open(io.BytesIO(data), "rt", encoding="utf-8", errors="replace") as source:
+        for line in source:
+            line = line.strip()
+            if not line:
+                continue
+            counts["records"] += 1
+            try:
+                row = json.loads(line)
+            except ValueError:
+                counts["invalid_json"] += 1
+                continue
+            text = ""
+            for key in field_candidates:
+                val = row.get(key)
+                if isinstance(val, str) and val.strip():
+                    text = val
+                    break
+            if not text:
+                counts["missing_text"] += 1
+                continue
+            if PRIVATE_SUBJECT_ACT.search(text[:400]):
+                counts["excluded_private_subject"] += 1
+                continue
+            chunks = [p.strip() for p in re.split(r"\n+|(?<=[.!?])\s+(?=[А-ЯЁӘҒҚҢӨҰҮҺІ«\"])", text) if p.strip()]
+            for para in chunks:
+                if not (40 <= len(para) <= 1500):
+                    continue
+                spans, taken = [], set()
+                for m in pattern.finditer(para):
+                    pos = set(range(*m.span()))
+                    if not (pos & taken):
+                        taken |= pos
+                        spans.append((m.start(), m.end(), "ORG"))
+                if spans:
+                    counts["paragraphs_labeled"] += 1
+                    counts["mentions_ORG"] += len(spans)
+                    yield para, sorted(spans)
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
            "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
-           "wikigold": parse_wikigold,
+           "wikigold": parse_wikigold, "ener_sec": parse_ener_sec,
+           "kz_legal_kk": partial(parse_kz_legal, lang="kk"),
+           "kz_legal_ru": partial(parse_kz_legal, lang="ru"),
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT),
            annotation.AI_FORMAT: partial(annotation.release_rows, release_format=annotation.AI_FORMAT)}
@@ -771,7 +853,7 @@ def budgeted(rows: list, limit: int, key=lambda row: row) -> list:
 # Leakage control ----------------------------------------------------------------
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"\w+", unicodedata.normalize("NFC", text).casefold())
+    return re.findall(r"\w+", unicodedata.normalize("NFKC", text).casefold())
 
 
 def _shingles(words: list[str]):
@@ -989,11 +1071,14 @@ class NearDuplicateIndex:
             min_len = min(len(token_set), len(other_tokens))
             cont = inter / min_len
             if jacc >= NEAR_DUPLICATE_JACCARD and jacc >= best_score:
+                if best_kind != "near_duplicate_jaccard" or jacc > best_score:
+                    best_owners = {owner}
+                else:
+                    best_owners.add(owner)
                 best_kind, best_score = "near_duplicate_jaccard", jacc
-                best_owners.add(owner)
             elif min_len >= 6 and cont >= NEAR_DUPLICATE_CONTAINMENT and cont > best_score:
                 best_kind, best_score = "near_duplicate_containment", cont
-                best_owners.add(owner)
+                best_owners = {owner}
         if best_kind is not None:
             return best_kind, best_owners, round(best_score, 4)
         # Short sentences (4..8 words): catch 1-word typos/inflections via bottom-16 char 4-grams
@@ -1042,15 +1127,31 @@ def learning_texts(registry: dict, cache, storage=None, digests=()) -> set[str]:
         learning = [part for part in parts(item) if part in LEARNING_ROLES]
         if not contaminated and not learning:
             continue
-        # Only the learning parts of a split: its held_out share is test data, not seen text
-        # (before 2026-11-26 the whole split was taken, which emptied every held_out share of
-        # one-line samples: KazNERD and BTC).
         wanted = [None] if contaminated or not item.get("split") else learning
         data = fetch(item, cache, storage=storage)
         for part in wanted:
             for text, _ in dataset_samples(item, data, part):
                 texts.update(normalized(line) for line in text.split("\n") if line.strip())
     return texts
+
+
+def learning_near_duplicate_index(registry: dict, cache, storage=None, digests=()) -> NearDuplicateIndex:
+    """Multi-level NearDuplicateIndex over all learning and model-contaminated partitions so CLI
+    evaluation enforces substantive 8-shingle and lexical near-duplicate exclusion (QR-04)."""
+    index = NearDuplicateIndex()
+    for item in registry["datasets"]:
+        contaminated = _contaminated(item, digests)
+        learning = [part for part in parts(item) if part in LEARNING_ROLES]
+        if not contaminated and not learning:
+            continue
+        wanted = [None] if contaminated or not item.get("split") else learning
+        data = fetch(item, cache, storage=storage)
+        for part in wanted:
+            owner = f"{item['id']}/{part or item['role']}"
+            for text, _ in dataset_samples(item, data, part):
+                index.add(owner, text)
+    index.finalize()
+    return index
 
 
 def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str, set[str]]:
@@ -1165,12 +1266,16 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     errors = {target: Counter() for target in targets}
     false_rules: dict[str, Counter] = defaultdict(Counter)
     samples = skipped = leaks = duplicates = near_duplicates = characters = kazakh = 0
+    total_words = docs_with_gold = docs_fully_protected = clean_docs = clean_docs_modified = total_fp = 0
+    total_gold_all = total_covered_all = 0
+    cat_docs_with_gold: Counter[str] = Counter()
+    cat_docs_zero_leak: Counter[str] = Counter()
     protection = Counter()
     repeated = Counter()
     scored = hashlib.sha256()
     clusters = {}
-    # Per scored sample and category: gold, predicted, gold found (overlap), predictions correct (overlap),
-    # gold fully hidden. Counts only, for paired comparisons of systems on the same samples.
+    # Per scored sample and category: [gold, predicted, overlap_found, overlap_correct,
+    # covered, exact, doc_has_gold, doc_zero_leak]. Counts only, for paired bootstrap.
     rows: dict[str, list] = {target: [] for target in targets}
     started = time.perf_counter()
     if prepared_development is None:
@@ -1229,23 +1334,47 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 else:
                     findings = detector.detect(Segment("eval", text), language=language)
                 gold = [(start, end, mapping[label]) for start, end, label in spans if label in mapping]
+                total_words += len(_words(text))
+                target_findings = [f for f in findings if f.entity_type in targets]
+                if gold:
+                    docs_with_gold += 1
+                    doc_covered = sum(1 for s, e, _ in gold if any(f.start <= s and e <= f.end for f in findings))
+                    total_gold_all += len(gold)
+                    total_covered_all += doc_covered
+                    if doc_covered == len(gold):
+                        docs_fully_protected += 1
+                else:
+                    clean_docs += 1
+                    if target_findings:
+                        clean_docs_modified += 1
                 for target in targets:
                     truth = {(s, e) for s, e, t in gold if t == target}
                     predicted = {(f.start, f.end) for f in findings if f.entity_type == target}
+                    exact_hits = len(truth & predicted)
+                    ov_found = sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
+                    ov_correct = sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
+                    cov_hits = sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))
                     counts[target]["gold"] += len(truth)
                     counts[target]["predicted"] += len(predicted)
-                    counts[target]["exact"] += len(truth & predicted)
-                    counts[target]["overlap_found"] += sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
-                    counts[target]["overlap_correct"] += sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
+                    counts[target]["exact"] += exact_hits
+                    counts[target]["overlap_found"] += ov_found
+                    counts[target]["overlap_correct"] += ov_correct
+                    doc_has_gold = 1 if truth else 0
+                    doc_zero_leak = 1 if (truth and cov_hits == len(truth)) else 0
+                    if doc_has_gold:
+                        cat_docs_with_gold[target] += 1
+                        cat_docs_zero_leak[target] += doc_zero_leak
                     if per_sample:
-                        values = [len(truth), len(predicted),
-                                  sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted)),
-                                  sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth)),
-                                  sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))]
+                        values = [len(truth), len(predicted), ov_found, ov_correct, cov_hits,
+                                  exact_hits, doc_has_gold, doc_zero_leak]
                         if row_index == len(rows[target]):
                             rows[target].append(values)
                         else:
-                            rows[target][row_index] = [a + b for a, b in zip(rows[target][row_index], values)]
+                            prev = rows[target][row_index]
+                            merged = [a + b for a, b in zip(prev[:6], values[:6])]
+                            merged_has_gold = 1 if (prev[6] or doc_has_gold) else 0
+                            merged_zero = 1 if (merged_has_gold and merged[4] == merged[0]) else 0
+                            rows[target][row_index] = [*merged, merged_has_gold, merged_zero]
                     for s, e in truth:
                         covering = [f for f in findings if f.start <= s and e <= f.end]
                         touching = [f for f in findings if f.start < e and s < f.end]
@@ -1260,6 +1389,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     for f in findings:
                         if f.entity_type == target and not any(f.start < e and s < f.end for s, e in truth):
                             false_rules[target][f.rule_id.split(".", 1)[0]] += 1
+                            total_fp += 1
         finally:
             if plain:
                 detector.release()
@@ -1271,11 +1401,21 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         recall = c["overlap_found"] / c["gold"] if c["gold"] else None
         exact_p = c["exact"] / c["predicted"] if c["predicted"] else None
         exact_r = c["exact"] / c["gold"] if c["gold"] else None
+        residual = c["gold"] - protection[target, "covered"]
+        doc_g = cat_docs_with_gold[target]
+        doc_z = cat_docs_zero_leak[target]
         metrics[target] = {
             "gold": c["gold"], "predicted": c["predicted"],
             "exact": {"precision": _round(exact_p), "recall": _round(exact_r), "f1": _round(_f1(exact_p, exact_r))},
             "overlap": {"precision": _round(precision), "recall": _round(recall), "f1": _round(_f1(precision, recall))},
             "protected_fully": _round(protection[target, "covered"] / c["gold"]) if c["gold"] else None,
+            "residual_mentions": residual,
+            "residual_rate": _round(residual / c["gold"]) if c["gold"] else None,
+            "false_negative_rate": _round(1.0 - recall) if recall is not None else None,
+            "exact_false_negative_rate": _round(1.0 - exact_r) if exact_r is not None else None,
+            "documents_with_gold": doc_g,
+            "document_zero_leakage_rate": _round(doc_z / doc_g) if doc_g else None,
+            "document_leakage_rate": _round(1.0 - doc_z / doc_g) if doc_g else None,
             "misses": dict(errors[target]),
             "false_positives_by_rule_family": dict(false_rules[target]),
             "wilson_95ci": {
@@ -1284,8 +1424,25 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 "overlap_precision": wilson(c["overlap_correct"], c["predicted"]),
                 "overlap_recall": wilson(c["overlap_found"], c["gold"]),
                 "protected_fully": wilson(protection[target, "covered"], c["gold"]),
+                "document_zero_leakage_rate": wilson(doc_z, doc_g),
             },
         }
+    document_privacy = {
+        "documents_with_gold": docs_with_gold,
+        "fully_protected_documents": docs_fully_protected,
+        "document_zero_leakage_rate": _round(docs_fully_protected / docs_with_gold) if docs_with_gold else None,
+        "document_zero_leakage_95ci": wilson(docs_fully_protected, docs_with_gold),
+        "document_leakage_rate": _round(1.0 - docs_fully_protected / docs_with_gold) if docs_with_gold else None,
+        "total_gold_mentions": total_gold_all,
+        "residual_confidential_mentions": total_gold_all - total_covered_all,
+        "residual_mention_rate": _round((total_gold_all - total_covered_all) / total_gold_all) if total_gold_all else None,
+        "clean_documents": clean_docs,
+        "clean_documents_falsely_modified": clean_docs_modified,
+        "clean_document_false_modification_rate": _round(clean_docs_modified / clean_docs) if clean_docs else None,
+        "total_words": total_words,
+        "false_positives_total": total_fp,
+        "false_positive_density_per_1k_words": round(total_fp * 1000.0 / total_words, 3) if total_words else None,
+    }
     return {
         "dataset": item["id"], "language": item["language"], "role": item["role"], "sha256": item["sha256"],
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
@@ -1295,6 +1452,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "excluded_document_leakage": excluded_documents,
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
+        "document_privacy": document_privacy,
         **({"per_sample": rows, "scored_positions_sha256": scored.hexdigest(),
             "bootstrap_unit": "source_group" if item.get("format") in annotation.LINKED_FORMATS else "sample"}
            if per_sample else {}),
@@ -1646,6 +1804,8 @@ def main() -> int:
     shingles = repository_shingles()
     learned = (frozenset(learning_texts(registry, cache_dir, storage, digests)) if args.split in {"test", "reference"}
                else frozenset())
+    learned_index = (learning_near_duplicate_index(registry, cache_dir, storage, digests)
+                     if args.split in {"test", "reference"} else None)
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
                   if args.split == "test" and args.exclude_seen_by else {})
     blocked = (document_leakage(registered_parts(registry, cache_dir, storage)) if
@@ -1676,7 +1836,8 @@ def main() -> int:
         limit = limits[f"{item['id']}/{part}"]
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
-                          frozenset(paired), limit, per_sample=args.per_sample, blocked=blocked)
+                          frozenset(paired), limit, per_sample=args.per_sample, blocked=blocked,
+                          learned_index=learned_index)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)

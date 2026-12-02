@@ -102,8 +102,18 @@ environment = {{"python": platform.python_version(), "platform": platform.platfo
 os.makedirs(OUT, exist_ok=True)
 json.dump(environment, open(OUT + "/environment.json", "w"), indent=2)
 started = time.time()
-code_status = subprocess.run(args, cwd=code, env={{**os.environ, "PYTHONHASHSEED": "0",
-                             "PYTHONPATH": code + "/src:" + code + "/evaluation"}}).returncode
+with open(OUT + "/run.log", "wb") as log_file:
+    proc = subprocess.Popen(
+        args, cwd=code,
+        env={{**os.environ, "PYTHONHASHSEED": "0", "PYTHONPATH": code + "/src:" + code + "/evaluation"}},
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    for chunk in iter(lambda: proc.stdout.read(4096), b""):
+        sys.stdout.buffer.write(chunk)
+        sys.stdout.buffer.flush()
+        log_file.write(chunk)
+        log_file.flush()
+    code_status = proc.wait()
 environment["seconds"] = round(time.time() - started, 1)
 environment["exit_code"] = code_status
 json.dump(environment, open(OUT + "/environment.json", "w"), indent=2)
@@ -111,8 +121,19 @@ raise SystemExit(code_status)
 '''
 
 
+def _kaggle_bin() -> str:
+    import shutil
+    found = shutil.which("kaggle")
+    if found:
+        return found
+    for candidate in (Path(sys.executable).parent / "kaggle.exe", Path(sys.executable).parent / "kaggle"):
+        if candidate.is_file():
+            return str(candidate)
+    return "kaggle"
+
+
 def _kaggle(*args: str, check: bool = True) -> str:
-    result = subprocess.run(["kaggle", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    result = subprocess.run([_kaggle_bin(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if check and result.returncode != 0:
         raise SystemExit(f"kaggle {args[0]} {args[1]} failed: {result.stdout[-400:]} {result.stderr[-400:]}")
     return result.stdout
@@ -174,30 +195,43 @@ def _pins() -> list[str]:
 
 
 def upload_source(work: Path, user: str, data: bytes, dataset: str = CODE_DATASET) -> str:
+    expected = hashlib.sha256(data).hexdigest()
+    reference = f"{user}/{dataset}"
+    cache_marker = work.parent / f".last-upload-{dataset}.json"
+    if cache_marker.is_file():
+        try:
+            prev = json.loads(cache_marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            prev = {}
+        if prev.get("sha256") == expected and "ready" in _kaggle("datasets", "status", reference, check=False).lower():
+            return reference
     folder = work / "code"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
         old.unlink()
     (folder / ARCHIVE).write_bytes(data)
     title = "PrivacyGuard corpus source" if dataset == CORPUS_CODE_DATASET else "PrivacyGuard ML source"
-    meta = {"title": title, "id": f"{user}/{dataset}",
+    meta = {"title": title, "id": reference,
             "licenses": [{"name": "other"}], "isPrivate": True}
     (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    reference = f"{user}/{dataset}"
-    exists = "ready" in _kaggle("datasets", "status", reference, check=False)
+    status_out = _kaggle("datasets", "status", reference, check=False).lower()
+    exists = any(tok in status_out for tok in ("ready", "pending", "error"))
     if exists:
-        _kaggle("datasets", "version", "-p", str(folder), "-m", hashlib.sha256(data).hexdigest()[:12], "-q")
+        _kaggle("datasets", "version", "-p", str(folder), "-m", expected[:12], "-q")
+        time.sleep(15)  # allow Kaggle backend to register the new dataset version before polling
     else:
         _kaggle("datasets", "create", "-p", str(folder), "-q")
     for _ in range(60):
-        if "ready" in _kaggle("datasets", "status", reference, check=False):
+        if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
+            cache_marker.parent.mkdir(parents=True, exist_ok=True)
+            cache_marker.write_text(json.dumps({"sha256": expected, "reference": reference}) + "\n", encoding="utf-8")
             return reference
         time.sleep(10)
     raise SystemExit("the source dataset did not become ready")
 
 
 def _exists(kernel: str) -> bool:
-    return subprocess.run(["kaggle", "kernels", "status", kernel], capture_output=True).returncode == 0
+    return subprocess.run([_kaggle_bin(), "kernels", "status", kernel], capture_output=True).returncode == 0
 
 
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
@@ -235,7 +269,9 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     pushed = {"job": job, "kernel": f"{user}/{slug}", "version": int(match[1]), "source": source,
               "source_archive_sha256": expected,
               "gpu": gpu, "sources": sources, "started": time.time()}
-    (work / "pushed.json").write_text(json.dumps(pushed, indent=2) + "\n", encoding="utf-8")
+    pushed_json = json.dumps(pushed, indent=2) + "\n"
+    (work / "pushed.json").write_text(pushed_json, encoding="utf-8")
+    (work / f"pushed-v{pushed['version']}.json").write_text(pushed_json, encoding="utf-8")
     return collect(job, fetch, work_root)
 
 
@@ -252,12 +288,14 @@ def collect(job: str, fetch: str, work_root: Path, *, version: int | None = None
     kernel = pushed.pop("kernel")
     exact_kernel = f"{kernel}/{version}"
     started = pushed.pop("started")
+    poll_wait = 15
     while True:
         status = _kaggle("kernels", "status", exact_kernel).strip().lower()
         print(f"{int(time.time() - started)} s: {status[-80:]}", flush=True)
         if finished(status):
             break
-        time.sleep(60)
+        time.sleep(poll_wait)
+        poll_wait = min(60, poll_wait * 2)
     complete = "complete" in status.rpartition("has status")[2]
     standard_layout = version == 1 and recorded == 1
     output = work / ("output" if standard_layout else f"output-v{version}")

@@ -84,7 +84,16 @@ def protected_partitions_fingerprint(datasets: dict | None = None, registry: dic
                 "id": cand["id"],
                 "reserve_shards": {k: v.get("sha256") for k, v in sorted(cand["reserve_shards"].items())},
             })
-    payload = json.dumps({"protected": entries, "reserved": reserved}, sort_keys=True, separators=(",", ":"))
+    payload = json.dumps({
+        "protected": entries,
+        "reserved": reserved,
+        "leakage_params": {
+            "min_line_match_words": 4,
+            "near_duplicate_jaccard": 0.75,
+            "near_duplicate_containment": 0.85,
+            "short_char_ngram_jaccard": 0.78,
+        },
+    }, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -194,7 +203,10 @@ def corpus_of(data: Path) -> tuple[dict | None, list[str]]:
         return None, ["unreadable corpus provenance record"]
     if not isinstance(record, dict) or record.get("schema") != SCHEMA or record.get("stage") != "corpus":
         return None, ["invalid corpus provenance schema or stage"]
-    changed = [name for name, digest in record.get("files", {}).items()
+    files = record.get("files")
+    if not isinstance(files, dict) or not files:
+        return record, ["corpus provenance has no recorded file hashes"]
+    changed = [name for name, digest in files.items()
                if not (Path(data) / name).is_file() or file_sha256(Path(data) / name) != digest]
     return record, [f"corpus file {name} changed after preparation" for name in changed]
 
@@ -245,9 +257,9 @@ def _validate_corpus_entries(corpus: dict, datasets: dict, *, include_partial: b
             exposure["development"].add(f"{ds_id}/development")
         if learned:
             exposure["training"].add(f"{ds_id}/training")
-        # Always verify registration, version hash, and authorized partition roles for ANY used part
-        # (including development-only datasets, not just learned ones).
-        if not (has_dev or learned):
+        # Always verify registration, version hash, and authorized partition roles for ANY present part
+        # (including development-only and auxiliary datasets, closing fail-open gaps).
+        if not (has_dev or has_train or has_aux):
             continue
         item = datasets.get(ds_id)
         if item is None:
@@ -256,7 +268,7 @@ def _validate_corpus_entries(corpus: dict, datasets: dict, *, include_partial: b
         if item["sha256"] != entry.get("sha256"):
             reasons.append(f"dataset {ds_id} version differs from the register")
         allowed_parts = _item_parts(item)
-        if learned and "training" not in allowed_parts:
+        if (has_train or has_aux) and "training" not in allowed_parts:
             reasons.append(f"prohibited non-training dataset {ds_id} used in training")
             contaminated = True
         if has_dev and "development" not in allowed_parts:
@@ -407,11 +419,20 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
                 )
     reg_model = _find_registered_model(record, models)
     if reg_model is not None:
-        exposure["training"] |= set(reg_model.get("historical_exposure", ()))
-        exposure["test"] |= {p for p in reg_model.get("exposure", {}).get("test", ()) if not p.startswith("(")}
-        if reg_model.get("ancestry_status") == "confirmed_contaminated":
-            confirmed_contaminated = True
-            reasons.append(f"registered model {reg_model['id']} has confirmed training contamination")
+        # Walk transitive parent chain in models.json so exposure and contamination are always inherited.
+        index = {m["id"]: m for m in models.get("models", ())}
+        seen_ids: set[str] = set()
+        cursor: dict | None = reg_model
+        while cursor is not None and cursor["id"] not in seen_ids:
+            seen_ids.add(cursor["id"])
+            exposure["training"] |= set(cursor.get("historical_exposure", ()))
+            exposure["training"] |= {p for p in cursor.get("exposure", {}).get("training", ()) if not p.startswith("(")}
+            exposure["development"] |= {p for p in cursor.get("exposure", {}).get("development", ()) if not p.startswith("(")}
+            exposure["test"] |= {p for p in cursor.get("exposure", {}).get("test", ()) if not p.startswith("(")}
+            if cursor.get("ancestry_status") == "confirmed_contaminated":
+                confirmed_contaminated = True
+                reasons.append(f"registered model {cursor['id']} has confirmed training contamination")
+            cursor = index.get(cursor.get("parent"))
         lv = reg_model.get("leakage_verification")
         if isinstance(lv, dict) and leakage_status == "missing":
             if lv.get("protected_fingerprint") == protected_partitions_fingerprint(datasets=datasets):
@@ -445,8 +466,8 @@ def require_deployable(record: dict | None) -> dict:
 
 
 def require_corpus_integrity(data: Path, *, allow_research: bool = True, require_fresh: bool = True,
-                             require_files: tuple[str, ...] = (), datasets: dict | None = None,
-                             models: dict | None = None) -> tuple[dict, str]:
+                             require_files: tuple[str, ...] = (), include_partial: bool = False,
+                             datasets: dict | None = None, models: dict | None = None) -> tuple[dict, str]:
     """Fail-closed gate for every training, tuning, screening, export, and parity entry point.
     Verifies corpus provenance, file hashes, authorized partitions, and leakage-audit freshness."""
     data = Path(data)
@@ -457,9 +478,10 @@ def require_corpus_integrity(data: Path, *, allow_research: bool = True, require
         fpath = data / name
         if not fpath.is_file():
             raise ProvenanceError(f"required corpus file {name} missing")
-        if record.get("files") and name in record["files"] and file_sha256(fpath) != record["files"][name]:
-            raise ProvenanceError(f"required corpus file {name} changed after preparation")
-    result = assess(record, datasets=datasets, models=models, require_fresh_leakage=require_fresh)
+        if name not in record.get("files", {}) or file_sha256(fpath) != record["files"][name]:
+            raise ProvenanceError(f"required corpus file {name} changed or unrecorded after preparation")
+    eval_record = {**record, "include_partial": True} if include_partial else record
+    result = assess(eval_record, datasets=datasets, models=models, require_fresh_leakage=require_fresh)
     blocking = [r for r in result["reasons"] if not (allow_research and r == "research-only corpus")]
     if blocking:
         raise ProvenanceError("corpus failed leakage/provenance gate: " + "; ".join(blocking))
@@ -564,6 +586,26 @@ def check_blind_boundary(manifest_path: Path | None = None, *, storage_root: Pat
             problems.append("blind test manifest must live outside dev-accessible PRIVACYGUARD_STORAGE_ROOT")
         if "ru-admin-heldout-20261201" in resolved.as_posix():
             problems.append("ru-admin-heldout-20261201 is stored in dev-accessible storage and is not a Blind Test")
+        if resolved.is_file():
+            try:
+                manifest_data = json.loads(resolved.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                manifest_data = None
+            if isinstance(manifest_data, dict):
+                known_dev_ids = {
+                    cand.get("heldout_cohort", {}).get("id")
+                    for cand in reg.get("acquisition_candidates", ())
+                    if isinstance(cand.get("heldout_cohort"), dict)
+                } - {None}
+                known_dev_hashes = {
+                    cand.get("heldout_cohort", {}).get("inventory_sha256")
+                    for cand in reg.get("acquisition_candidates", ())
+                    if isinstance(cand.get("heldout_cohort"), dict)
+                } - {None}
+                if manifest_data.get("cohort_id") in known_dev_ids or manifest_data.get("id") in known_dev_ids:
+                    problems.append("blind manifest matches a dev-accessible registered cohort ID")
+                if manifest_data.get("sha256") in known_dev_hashes or manifest_data.get("inventory_sha256") in known_dev_hashes:
+                    problems.append("blind manifest SHA-256 matches a dev-accessible registered cohort")
     return problems
 
 

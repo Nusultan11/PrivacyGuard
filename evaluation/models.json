@@ -816,7 +816,8 @@
         "docs/quality/ml/colab-ru-ner-20261126/screen-fact-stage.json"
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7325, ORGANIZATION 0.5081.",
-      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
+      "ancestry_status": "unverifiable_external_pretraining"
     },
     {
       "id": "colab-ru-screen-wiki",
@@ -849,7 +850,8 @@
         "docs/quality/ml/colab-ru-ner-20261126/screen-wiki-stage.json"
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7176, ORGANIZATION 0.5690.",
-      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
+      "ancestry_status": "unverifiable_external_pretraining"
     },
     {
       "id": "colab-ru-screen-law",
@@ -882,7 +884,8 @@
         "docs/quality/ml/colab-ru-ner-20261126/screen-law-stage.json"
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7504, ORGANIZATION 0.5422.",
-      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle."
+      "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
+      "ancestry_status": "unverifiable_external_pretraining"
     },
     {
       "id": "colab-ru-screen-minilm2",

@@ -986,6 +986,94 @@
         "human_verified": true
       },
       "source_family": "en-wikipedia"
+    },
+    {
+      "id": "ener-sec-filings-test",
+      "domain": "sec-corporate-filings",
+      "name": "E-NER US SEC EDGAR Corporate Filings (4-class, Au et al. 2022)",
+      "language": "en",
+      "real": true,
+      "provenance": "52 original US SEC EDGAR corporate filings hand-annotated for Person, Business, Government, Court (collapsed into Organization in edgar_all_4.csv), Location, and Misc (terenceau1/E-NER-Dataset, arXiv:2212.09306). Admitted strictly as a non-commercial corporate evaluation cohort (deployable_training: false).",
+      "licence": "CC BY-NC-SA 4.0",
+      "licence_url": "https://github.com/terenceau1/E-NER-Dataset/blob/4efb293384401081f166bb78c7da8148f2341929/LICENSE",
+      "url": "https://raw.githubusercontent.com/terenceau1/E-NER-Dataset/4efb293384401081f166bb78c7da8148f2341929/edgar_all_4.csv",
+      "sha256": "d8ba0d0cb143dbc36567707e7e74d0cf511708490232e2a02f2a1a5b80ae4ca4",
+      "format": "ener_sec",
+      "role": "held_out",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "en-sec-edgar",
+      "rights_review": "2026-12-02: CC BY-NC-SA 4.0 allows non-commercial evaluation; excluded from deployable training (deployable_training: false). Provides real corporate SEC filing PERSON and ORGANIZATION spans outside Wikipedia/news."
+    },
+    {
+      "id": "kz-legal-corpus-kk",
+      "domain": "public-administration-kz",
+      "name": "Kazakhstan Legal Corpus (zan.gov.kz, Kazakh acts, distant ORG supervision)",
+      "language": "kk",
+      "real": true,
+      "provenance": "Official Kazakhstan statutory and administrative acts from zan.gov.kz (kurumikz/kazakhstan_legal_corpus, commit 0af10cc9). Official acts are copyright-exempt under Art. 8 of Kazakhstan Copyright Law; compilation licensed ODC-BY 1.0. Partial distant supervision extracts explicit corporate legal forms (ЖШС/АҚ/etc.) and official ministries/committees; unlabeled spans remain unknown (QR-02).",
+      "licence": "ODC-BY 1.0",
+      "licence_url": "https://huggingface.co/datasets/kurumikz/kazakhstan_legal_corpus/blob/0af10cc914303272ce482c32a8e04673269c77a5/README.md",
+      "url": "https://huggingface.co/datasets/kurumikz/kazakhstan_legal_corpus/resolve/0af10cc914303272ce482c32a8e04673269c77a5/kz_legal_parallel.jsonl.gz",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "format": "kz_legal_kk",
+      "role": "training",
+      "labels": {
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Kazakhstan Legal Corpus (zan.gov.kz, ODC-BY 1.0)"
+      ],
+      "rights_review": "2026-12-02: Official Kazakhstan acts from zan.gov.kz are excluded from copyright under Art. 8 of Kazakhstan Copyright Law; compilation licensed ODC-BY 1.0 (requires attribution). Distant-supervision partial ORG labels only; private-subject acts excluded.",
+      "annotation": {
+        "method": "distant supervision from explicit Kazakh legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kz-zan-gov"
+    },
+    {
+      "id": "kz-legal-corpus-ru",
+      "domain": "public-administration-kz",
+      "name": "Kazakhstan Legal Corpus (zan.gov.kz, Russian acts, distant ORG supervision)",
+      "language": "ru",
+      "real": true,
+      "provenance": "Official Kazakhstan statutory and administrative acts in Russian from zan.gov.kz (kurumikz/kazakhstan_legal_corpus, commit 0af10cc9). Compilation licensed ODC-BY 1.0. Partial distant supervision extracts explicit Kazakhstan corporate legal forms (ТОО/АО/НАО/ГКП/РГП/КГУ) and ministries/committees; unlabeled spans remain unknown (QR-02).",
+      "licence": "ODC-BY 1.0",
+      "licence_url": "https://huggingface.co/datasets/kurumikz/kazakhstan_legal_corpus/blob/0af10cc914303272ce482c32a8e04673269c77a5/README.md",
+      "url": "https://huggingface.co/datasets/kurumikz/kazakhstan_legal_corpus/resolve/0af10cc914303272ce482c32a8e04673269c77a5/kz_legal_parallel.jsonl.gz",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "format": "kz_legal_ru",
+      "role": "training",
+      "labels": {
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Kazakhstan Legal Corpus (zan.gov.kz, ODC-BY 1.0)"
+      ],
+      "rights_review": "2026-12-02: Official Kazakhstan acts in Russian from zan.gov.kz are excluded from copyright under Art. 8 of Kazakhstan Copyright Law; compilation licensed ODC-BY 1.0 (requires attribution). Distant-supervision partial ORG labels only; private-subject acts excluded.",
+      "annotation": {
+        "method": "distant supervision from explicit KZ/RU legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kz-zan-gov"
     }
   ],
   "acquisition_candidates": [
@@ -1414,11 +1502,6 @@
       "id": "Open American National Corpus MASC 3.0.0",
       "reason": "English multigenre text distributed without restrictions. The NER layer was generated by GATE ANNIE, underwent manual correction, and included automated post-processing seeded by gazetteers (https://www.cs.vassar.edu/~ide/papers/handbook-masc.pdf, section 4.2). The released set does not identify a separately annotated-from-scratch NER layer (QR-02).",
       "current_review": "Reassessment: corrected automatic labels are training-eligible and the text is unrestricted; a candidate for English training after pinning, mapping and an annotation error audit."
-    },
-    {
-      "id": "terenceau1/E-NER-Dataset",
-      "reason": "52 US SEC filings hand-annotated for persons and organizations, CC BY-NC-SA 4.0 (https://github.com/terenceau1/E-NER-Dataset). Outside this cycle's permissive-licence search. The licence excludes training weights for shipping (QR-01).",
-      "current_review": "Reassessment: review noncommercial research use, public processing and share-alike obligations per role before admission."
     },
     {
       "id": "hmhamad/FIRE",

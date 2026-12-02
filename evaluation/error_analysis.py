@@ -53,18 +53,20 @@ def _detector(ner: str, scope: str | None, labels: dict,
 
         model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE, threshold=threshold)
         if beside_packaged:
-            by_cat = {next(iter(m.entities)): m for m in packaged_model()}
-            routed = []
-            for cat in ("PERSON", "ORGANIZATION"):
-                parts = []
-                if cat in by_cat:
-                    parts.append(by_cat[cat])
-                if cat in model.entities:
-                    parts.append(model)
-                if len(parts) == 2:
-                    routed.append(RoutedNerModel(cat, tuple(parts)))
-                elif len(parts) == 1:
-                    routed.append(parts[0])
+            from privacyguard.detection_ner import MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256
+
+            base_models = (
+                NerModel(MODEL_DIR, MODEL_SHA256),
+                NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
+            )
+            by_cat: dict[str, list] = {}
+            for m in (*base_models, model):
+                for cat in m.entities:
+                    by_cat.setdefault(cat, []).append(m)
+            routed = [
+                RoutedNerModel(cat, tuple(parts)) if len(parts) > 1 else parts[0]
+                for cat, parts in sorted(by_cat.items())
+            ]
             return Detector(ner_model=tuple(routed)), {
                 "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
                 "threshold": threshold, "beside_packaged": True,

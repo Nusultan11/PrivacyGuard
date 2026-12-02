@@ -108,17 +108,23 @@ def inputs(names):
     admitted = {item["id"]: item for item in registry["datasets"]}
     candidates = {item["id"]: item for item in registry["acquisition_candidates"]}
     files = {}
+    raw_entries: list[tuple[str, str, str]] = []
     for name in names:
         if name in admitted and admitted[name].get("private_release"):
             continue  # read from the mounted private runs volume and verified by real_data.private_fetch
         if name in admitted:
             item = admitted[name]
-            files[item["url"].rsplit("/", 1)[1]] = (item["url"], item["sha256"])
+            raw_entries.append((item["url"].rsplit("/", 1)[1], item["url"], item["sha256"]))
         elif name in candidates and "modal" in candidates[name].get("approved_runtime_use", "").casefold():
             for entry in candidates[name]["reserve_shards"].values():
-                files[entry["url"].rsplit("/", 1)[1]] = (entry["url"], entry["sha256"])
+                raw_entries.append((entry["url"].rsplit("/", 1)[1], entry["url"], entry["sha256"]))
         else:
             raise SystemExit(f"{name} is not approved for a research runtime")
+    from collections import Counter
+    counts = Counter(base for base, _, _ in raw_entries)
+    for base, url, sha in raw_entries:
+        key = f"{sha[:12]}-{base}" if counts[base] > 1 else base
+        files[key] = (url, sha)
     for filename, (url, sha) in files.items():
         if not re.fullmatch(r"[A-Za-z0-9._-]+", filename) or not url.startswith("https://") \
                 or not re.fullmatch(r"[0-9a-f]{64}", sha):
@@ -154,3 +160,8 @@ def main(job: str, datasets: str, command: str, work: str = "", with_models: boo
                "fetched": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(results.items())}}
     (target / "modal-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"work": str(target), "fetched": sorted(results)}, indent=1))
+    env_bytes = results.get("environment.json")
+    if env_bytes is not None:
+        env_doc = json.loads(env_bytes.decode("utf-8"))
+        if env_doc.get("exit_code", 0) != 0:
+            raise SystemExit(f"Modal job {job} exited with code {env_doc.get('exit_code')}")
