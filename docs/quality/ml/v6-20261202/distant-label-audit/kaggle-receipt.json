@@ -1,0 +1,17 @@
+{
+  "job": "v6-distant-audit-20261202",
+  "version": 3,
+  "source": {
+    "commit": "18eeff9db1268d2eb068fa68add0322eff8ea09f",
+    "src_modified": false,
+    "source_tree_sha256": "80940af2120fbffedf633f265d4f651598a357a9dd3358eee298523fb1edb3a7"
+  },
+  "source_dataset": "pg-src-7fa865775cad24a3c308",
+  "source_archive_sha256": "7fa865775cad24a3c308e433904890793368d141c1c0414d64dfaa7489286e16",
+  "gpu": false,
+  "sources": [],
+  "kernel": "privacyguard-v6-distant-audit-20261202",
+  "status": "privacyguard-v6-distant-audit-20261202/3 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 14732
+}
