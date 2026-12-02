@@ -1091,3 +1091,39 @@ def test_document_pipeline_scores_the_application_path_with_repeat_consistency_a
     assert results["document"]["document_privacy"]["failure_sources"]["documents_blocked"] == 0
     with pytest.raises(ValueError):
         real_data.evaluate(item, b"", detector, set(), prepared_development=rows, pipeline="other")
+
+
+def test_colab_job_refuses_unsafe_names_and_roots_outside_the_runtime(tmp_path, monkeypatch):
+    monkeypatch.setattr(colab_run, "hosted_colab", lambda: None)
+    with pytest.raises(SystemExit, match="lower-case job name"):
+        colab_run.run_job("../escape", Path("/content/jobs"), ["python", "-V"])
+    with pytest.raises(SystemExit, match="under /content"):
+        colab_run.run_job("v6b-train", tmp_path, ["python", "-V"])
+    with pytest.raises(SystemExit, match="under /content"):
+        colab_run.run_job("v6b-train", ROOT / "work", ["python", "-V"])
+
+
+def test_train_cycle_with_fixed_parameters_trains_each_seed_once_and_exports_the_chosen_seed(tmp_path, monkeypatch):
+    import train_cycle
+
+    calls = []
+
+    def fake_run(command, check):
+        calls.append(command[2])
+        out = Path(command[command.index("--out") + 1])
+        out.mkdir(parents=True, exist_ok=True)
+        receipt = {"train": "train.json", "export": "export.json", "parity": "parity.json"}[command[2]]
+        (out / receipt).write_text(json.dumps({"checkpoint": "checkpoint-seed" + command[-1]}), encoding="utf-8")
+
+    monkeypatch.setattr(train_cycle.subprocess, "run", fake_run)
+    base = ["train_cycle.py", "--data", "corpus", "--out", str(tmp_path), "--model", "m@6", "--revision", "r",
+            "--params", json.dumps({"learning_rate": 5e-5, "epochs": 3})]
+    monkeypatch.setattr(sys, "argv", [*base, "--seeds", "1"])
+    assert train_cycle.main() == 0
+    assert calls == ["train"] and not (tmp_path / "tune").exists() and not (tmp_path / "export").exists()
+    monkeypatch.setattr(sys, "argv", [*base, "--seeds", "0", "1"])
+    assert train_cycle.main() == 0
+    assert calls == ["train", "train", "export", "parity"]
+    monkeypatch.setattr(sys, "argv", [*base, "--seeds", "0", "1", "2"])
+    assert train_cycle.main() == 0
+    assert calls == ["train", "train", "export", "parity", "train"]

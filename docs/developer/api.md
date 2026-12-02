@@ -120,6 +120,15 @@ colab download <runtime-snapshot> .tmp-colab/stage.tar.gz -s <session>
 .\.venv\Scripts\python.exe evaluation/colab_run.py persist <stage> .tmp-colab/stage.tar.gz <sha256>
 ```
 
+Single research jobs use the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) (Linux or macOS; on Windows run it in WSL) instead of the notebook. Build the bundle as above, then:
+
+```bash
+colab new -s JOB [--gpu T4]
+colab upload -s JOB .tmp-colab/bundle/privacyguard-code.bin /content/privacyguard-code.bin
+```
+
+In the runtime verify the archive SHA-256, extract it to `/content/privacyguard`, install the bundle's pinned packages with `--no-deps` (Colab's CUDA PyTorch stays), and run `python evaluation/colab_run.py job NAME -- COMMAND` (`@OUT`, `@ROOT`, `@CACHE`; see the module docstring). `train_cycle.py --params JSON --seeds N` trains one seed per session within the runtime limits. Download `environment.json`, `run.log` and the stage receipts with `colab download`, then `colab stop`. Never mount Google Drive in the runtime: the CLI account and the storage account can differ, and the mount needs full Drive scope. Upload a parent checkpoint from persistent storage with `colab upload` after checking its directory digest.
+
 Use the restore cell on a replacement runtime. Stage recovery recreates the transient corpus and verifies its hashes. Optuna uses a JSONL journal with one trial per stage invocation. Persist it after every trial. Rerun a seed if its training process was interrupted before a completed stage was preserved. Raw datasets and unsanitized spaCy checkpoints stay in the runtime. The shared persistent dataset layout and pinned raw releases are described in [§7](#7-persistent-storage-and-source-backup).
 
 The frozen plan audits the register and each prepared corpus before training. It compares FactRuEval only, FactRuEval plus WikiNER, FactRuEval plus RusLawOD, and the full Russian mixture. Each arm uses the same capped non-Russian learning pool and the same development rows. spaCy, MiniLM at two depths, and multilingual DistilBERT provide resource and development comparisons. Existing checkpoints whose selection or training exposure overlaps FactRuEval provide historical context. Require a disjoint cohort for a scored checkpoint reuse comparison. The export stage checks lineage and ONNX parity and reports aggregate integrated development results. Shortlist by macro fully protected rate on FactRuEval after a Russian gain, at least 99% artifact parity, at most a five-point precision loss against rules and at most a one-point F1 or protection loss on parts comparable with the shipped system. Ties favor smaller artifacts. Promotion still requires the independent gates in `QR-07` and `QR-14`.

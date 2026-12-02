@@ -1,4 +1,13 @@
-"""Run the frozen Russian NER development plan in a hosted Colab runtime."""
+"""Run research jobs in a hosted Colab runtime (QR-13): the frozen Russian NER plan, or one job.
+
+    colab_run.py job NAME [--root /content/privacyguard-jobs] -- COMMAND ...
+
+`job` runs COMMAND from the verified source bundle in `/content`, with `@OUT` replaced by
+`ROOT/NAME`, `@ROOT` by ROOT (outputs of earlier jobs) and `@CACHE` by the dataset cache. An
+existing job folder is resumed (each attempt is logged and recorded); `environment.json`
+records the provider, Python, GPU, pip environment digest, source, command, time and exit code.
+The Colab CLI (`colab upload`, `colab exec`, `colab download`) moves the bundle and results.
+"""
 
 from __future__ import annotations
 
@@ -457,6 +466,41 @@ def persist(path: Path, stage: str, expected: str) -> None:
         print(relative)
 
 
+def run_job(name: str, root: Path, command: list[str]) -> int:
+    hosted_colab()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,62}", name):
+        raise SystemExit("Use a lower-case job name of letters, digits and hyphens.")
+    root = root.resolve()
+    if root.is_relative_to(ROOT) or not root.is_relative_to("/content"):
+        raise SystemExit("Use a job root under /content outside the source tree.")
+    if not command:
+        raise SystemExit("Give the command after --.")
+    out = root / name
+    out.mkdir(parents=True, exist_ok=True)
+    cache = root / "cache"
+    args = [part.replace("@OUT", str(out)).replace("@ROOT", str(root)).replace("@CACHE", str(cache))
+            for part in command]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, (ROOT / "src", ROOT / "evaluation"))),
+           "PYTHONHASHSEED": "0", "HF_HUB_DISABLE_TELEMETRY": "1", "XDG_CACHE_HOME": str(root / "xdg-cache")}
+    freeze = subprocess.check_output([sys.executable, "-m", "pip", "freeze"], text=True)
+    gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
+                         text=True, capture_output=True).stdout.strip() if Path("/usr/bin/nvidia-smi").exists() else ""
+    started = time.time()
+    with (out / "run.log").open("a", encoding="utf-8") as log:
+        log.write(f"\n=== attempt {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}: {command}\n")
+        log.flush()
+        status = subprocess.run(args, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+    record = {"provider": "Google Colab", "job": name, "python": platform.python_version(),
+              "platform": platform.platform(), "cpus": os.cpu_count(), "gpu": gpu,
+              "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
+              "source": read(ROOT / "SOURCE.json"), "command": command,
+              "seconds": round(time.time() - started, 1), "exit_code": status}
+    previous = read(out / "environment.json") if (out / "environment.json").is_file() else None
+    record["attempts"] = [*(previous or {}).get("attempts", []), {k: record[k] for k in ("gpu", "seconds", "exit_code")}]
+    write(out / "environment.json", record)
+    return status
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -474,6 +518,13 @@ def main() -> None:
             else:
                 action.add_argument("input", type=Path)
                 action.add_argument("sha256")
+    if len(sys.argv) > 1 and sys.argv[1] == "job":
+        job = argparse.ArgumentParser(prog="colab_run.py job")
+        job.add_argument("name")
+        job.add_argument("--root", type=Path, default=Path("/content/privacyguard-jobs"))
+        split = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
+        options = job.parse_args(sys.argv[2:split])
+        raise SystemExit(run_job(options.name, options.root, sys.argv[split + 1:]))
     args = parser.parse_args()
     if args.action == "bundle":
         prepare_bundle(args.directory)
