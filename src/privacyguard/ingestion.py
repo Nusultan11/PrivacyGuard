@@ -154,6 +154,7 @@ def analyze_document(
                 planned.append((path, decision))
     finally:
         policy.release()
+    planned = _propagate_document_repeats(document, planned, profile=Profile(profile), context=context)
     decisions = tuple(planned)
     if not complete:
         # An element-level block (detection timeout, failed recognizer) must stay visible:
@@ -302,3 +303,66 @@ def apply_review(
         object.__setattr__(result, "_verified", True)
         object.__setattr__(result, "profile", profile)
     return result
+
+
+def _propagate_document_repeats(
+    document: DocumentIR,
+    planned: list[tuple[Path, PolicyDecision]],
+    *,
+    profile: Profile,
+    context: PolicyContext,
+) -> list[tuple[Path, PolicyDecision]]:
+    """Propagate exact repeated occurrences of high-confidence multi-word PERSON/ORGANIZATION
+    surfaces found anywhere in the document to other segments where they were missed (e.g. mixed
+    language segments, table cells, or long paragraphs). Recorded as unconfirmed `doc.repeat.v1`
+    so the user still reviews them cleanly."""
+    import re as _re
+    from dataclasses import replace as _replace
+    from .policies import _decide_span
+
+    if len(planned) < 2:
+        return planned
+    surfaces: dict[str, str] = {}
+    for element, (_, decision) in zip(document.elements, planned, strict=True):
+        if decision.action is Action.BLOCK or decision.report is None:
+            continue
+        text = element.segment.text
+        for span in decision.spans:
+            ent = span.finding.entity_type
+            if ent not in ("PERSON", "ORGANIZATION"):
+                continue
+            val = text[span.finding.start:span.finding.end].strip()
+            if len(val) >= 6 and len(val.split()) >= 2 and val not in surfaces:
+                surfaces[val] = ent
+    if not surfaces:
+        return planned
+    ordered = sorted(surfaces, key=len, reverse=True)[:128]
+    pattern = _re.compile(r"(?<!\w)(?:" + "|".join(_re.escape(s) for s in ordered) + r")(?!\w)")
+    updated = list(planned)
+    for idx, (element, (path, decision)) in enumerate(zip(document.elements, planned, strict=True)):
+        if decision.action is Action.BLOCK or decision.report is None or element.locator.path[-1] == "formula_cache":
+            continue
+        if element.element_type is ElementType.METADATA:
+            continue
+        text = element.segment.text
+        if not text:
+            continue
+        occupied = [(sp.finding.start, sp.finding.end) for sp in decision.spans]
+        added_spans = []
+        for m in pattern.finditer(text):
+            s, e = m.start(), m.end()
+            if any(os_ < e and s < oe for os_, oe in occupied):
+                continue
+            ent = surfaces[m.group(0)]
+            ev = Evidence(ent, s, e, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+            finding = Finding(element.segment.segment_id, s, e, (ev,), False)
+            added_spans.append(_decide_span(finding, profile, context))
+            occupied.append((s, e))
+        if not added_spans:
+            continue
+        all_spans = tuple(sorted((*decision.spans, *added_spans), key=lambda sp: (sp.finding.start, sp.finding.end)))
+        action = max((sp.action for sp in all_spans), key=_ACTION_ORDER.index, default=decision.action)
+        reasons = tuple(sorted({*decision.reasons, *(r for sp in added_spans for r in sp.reasons)}))
+        report = _replace(decision.report, findings=tuple(sp.finding for sp in all_spans))
+        updated[idx] = (path, _replace(decision, action=action, reasons=reasons, report=report, spans=all_spans))
+    return updated

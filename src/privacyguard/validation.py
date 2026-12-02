@@ -47,48 +47,62 @@ def _id_checksum(value: str) -> bool:
     return check == digits[-1]
 
 
+_CYR_TO_LATIN_IBAN = str.maketrans({
+    "А": "A", "а": "A", "В": "B", "в": "B", "Е": "E", "е": "E",
+    "З": "Z", "з": "Z", "К": "K", "к": "K", "М": "M", "м": "M",
+    "Н": "H", "н": "H", "О": "O", "о": "O", "Р": "P", "р": "P",
+    "С": "C", "с": "C", "Т": "T", "т": "T", "Х": "X", "х": "X",
+})
+
+
 def validate_iin(value: str) -> Validation:
-    if re.fullmatch(
+    multiline = "\n" in value or "\r" in value
+    if multiline and not re.fullmatch(
         r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
         value,
     ):
-        return Validation.AMBIGUOUS
-    value = re.sub(r"[ \t\u00a0.-]", "", value)
-    if not re.fullmatch(r"[0-9]{12}", value) or value == "0" * 12:
         return Validation.INVALID
-    if not _id_checksum(value):
+    compact = re.sub(r"[ \t\u00a0\r\n.-]", "", value)
+    if not re.fullmatch(r"[0-9]{12}", compact) or compact == "0" * 12:
+        return Validation.INVALID
+    if not _id_checksum(compact):
         return Validation.CHECKSUM_INVALID
+    if multiline:
+        return Validation.AMBIGUOUS
     # The current formation rule does not require a birth-date prefix.
     # Use the historical structure as corroboration, never to reject a checksum hit.
-    century = int(value[6])
+    century = int(compact[6])
     if not 1 <= century <= 6:
         return Validation.AMBIGUOUS
     try:
-        date(1800 + 100 * ((century - 1) // 2) + int(value[:2]),
-             int(value[2:4]), int(value[4:6]))
+        date(1800 + 100 * ((century - 1) // 2) + int(compact[:2]),
+             int(compact[2:4]), int(compact[4:6]))
     except ValueError:
         return Validation.AMBIGUOUS
     return Validation.CHECKSUM_VALID
 
 
 def validate_bin(value: str) -> Validation:
-    if re.fullmatch(
+    multiline = "\n" in value or "\r" in value
+    if multiline and not re.fullmatch(
         r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
         value,
     ):
-        return Validation.AMBIGUOUS
-    value = re.sub(r"[ \t\u00a0.-]", "", value)
-    if not re.fullmatch(r"[0-9]{12}", value):
+        return Validation.INVALID
+    compact = re.sub(r"[ \t\u00a0\r\n.-]", "", value)
+    if not re.fullmatch(r"[0-9]{12}", compact) or compact == "0" * 12:
         return Validation.INVALID
     # Official KZ BIN structure: digits 3-4 month (01-12), digit 5 entity type (4=resident,
     # 5=non-resident, 6=joint IE/peasant farm), digit 6 attribute (0=head, 1=branch,
     # 2=representative, 3=joint peasant/farming enterprise when digit 5 is 6, 4=other subdivision).
-    allowed_sixth = "01234" if value[4] == "6" else "0124"
-    if not 1 <= int(value[2:4]) <= 12 or value[4] in "0123" or value[5] not in allowed_sixth:
+    allowed_sixth = "01234" if compact[4] == "6" else "0124"
+    if not 1 <= int(compact[2:4]) <= 12 or compact[4] in "0123" or compact[5] not in allowed_sixth:
         return Validation.INVALID
-    if not _id_checksum(value):
+    if not _id_checksum(compact):
         return Validation.CHECKSUM_INVALID
-    return Validation.AMBIGUOUS if value[4] in "789" else Validation.CHECKSUM_VALID
+    if multiline or compact[4] in "789":
+        return Validation.AMBIGUOUS
+    return Validation.CHECKSUM_VALID
 
 
 def validate_snils(value: str) -> Validation:
@@ -109,14 +123,16 @@ def validate_snils(value: str) -> Validation:
 
 
 def validate_iban(value: str) -> Validation:
-    if not value.replace("\u00a0", "").isascii():
+    folded = value.translate(_CYR_TO_LATIN_IBAN)
+    homoglyph = folded != value
+    if not folded.replace("\u00a0", "").isascii():
         return Validation.INVALID
-    multiline = "\n" in value or "\r" in value
-    if not multiline and re.search(r"[ \u00a0-]", value) and not re.fullmatch(
-        r"[A-Za-z0-9]{4}(?:[ \u00a0-][A-Za-z0-9]{4})*[ \u00a0-][A-Za-z0-9]{1,4}", value
+    multiline = "\n" in folded or "\r" in folded
+    if not multiline and re.search(r"[ \u00a0-]", folded) and not re.fullmatch(
+        r"[A-Za-z0-9]{4}(?:[ \u00a0-][A-Za-z0-9]{4})*[ \u00a0-][A-Za-z0-9]{1,4}", folded,
     ):
         return Validation.INVALID
-    compact = re.sub(r"[ \t\u00a0\r\n-]", "", value).upper()
+    compact = re.sub(r"[ \t\u00a0\r\n-]", "", folded).upper()
     if not compact.startswith("KZ"):
         return (
             Validation.AMBIGUOUS if re.fullmatch(r"[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}", compact)
@@ -130,8 +146,52 @@ def validate_iban(value: str) -> Validation:
     digits = "".join(c if c.isdigit() else str(ord(c) - ord("A") + 10) for c in rotated)
     if int(digits) % 97 != 1:
         return Validation.CHECKSUM_INVALID
-    return Validation.AMBIGUOUS if multiline else Validation.CHECKSUM_VALID
+    return Validation.AMBIGUOUS if (multiline or homoglyph) else Validation.CHECKSUM_VALID
 
+
+def validate_ru_inn(value: str) -> Validation:
+    """Validate Russian INN (10-digit organization or 12-digit individual tax ID, FNS mod-11 checksum)."""
+    digits = re.sub(r"[ \t\u00a0-]", "", value)
+    if not re.fullmatch(r"[0-9]{10}|[0-9]{12}", digits) or digits == "0" * len(digits):
+        return Validation.INVALID
+    nums = [int(c) for c in digits]
+    if len(nums) == 10:
+        w = (2, 4, 10, 3, 5, 9, 4, 6, 8)
+        check = sum(a * b for a, b in zip(nums[:9], w)) % 11 % 10
+        return Validation.CHECKSUM_VALID if check == nums[9] else Validation.CHECKSUM_INVALID
+    w1 = (7, 2, 4, 10, 3, 5, 9, 4, 6, 8)
+    w2 = (3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8)
+    c1 = sum(a * b for a, b in zip(nums[:10], w1)) % 11 % 10
+    c2 = sum(a * b for a, b in zip(nums[:11], w2)) % 11 % 10
+    return Validation.CHECKSUM_VALID if (c1 == nums[10] and c2 == nums[11]) else Validation.CHECKSUM_INVALID
+
+
+def validate_ru_ogrn(value: str) -> Validation:
+    """Validate Russian OGRN (13 digits, mod-11) or OGRNIP (15 digits, mod-13)."""
+    digits = re.sub(r"[ \t\u00a0-]", "", value)
+    if len(digits) == 13 and digits.isdecimal() and digits != "0" * 13:
+        expected = (int(digits[:12]) % 11) % 10
+        return Validation.CHECKSUM_VALID if expected == int(digits[12]) else Validation.CHECKSUM_INVALID
+    if len(digits) == 15 and digits.isdecimal() and digits != "0" * 15:
+        expected = (int(digits[:14]) % 13) % 10
+        return Validation.CHECKSUM_VALID if expected == int(digits[14]) else Validation.CHECKSUM_INVALID
+    return Validation.INVALID
+
+
+def validate_ru_bik(value: str) -> Validation:
+    """Validate Russian 9-digit bank BIK (prefix 04)."""
+    digits = re.sub(r"[ \t\u00a0-]", "", value)
+    if re.fullmatch(r"04[0-9]{7}", digits):
+        return Validation.STRUCTURE_VALID
+    return Validation.INVALID
+
+
+def validate_ru_bank_account(value: str) -> Validation:
+    """Validate Russian 20-digit settlement/correspondent bank account number."""
+    digits = re.sub(r"[ \t\u00a0.-]", "", value)
+    if re.fullmatch(r"(?:30[12]|40[1-9]|42[36]|474)[0-9]{17}", digits):
+        return Validation.STRUCTURE_VALID
+    return Validation.INVALID
 
 def validate_phone(value: str) -> Validation:
     if not re.fullmatch(

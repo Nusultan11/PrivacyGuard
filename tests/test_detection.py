@@ -96,7 +96,7 @@ def test_original_unicode_offsets_and_repeats(detector):
     ("en", "Call ", "＋1（202）555‑0111", "PHONE_NUMBER", Validation.STRUCTURE_VALID),
     ("en", "Mail ", "name＠xn--e1afmkfd．xn--p1ai", "EMAIL_ADDRESS", Validation.STRUCTURE_VALID),
     ("ru", "Доставка ", "e\u0301@cafe\u0301.test", "EMAIL_ADDRESS", Validation.STRUCTURE_VALID),
-    ("mixed", "IBAN: ", "КZ07 0000 0000 0000 0000", "IBAN_CODE", Validation.INVALID),
+    ("mixed", "IBAN: ", "КZ07 0000 0000 0000 0000", "IBAN_CODE", Validation.AMBIGUOUS),
     ("mixed", "Send to ", "contact@ex\u200bample.test", "EMAIL_ADDRESS", Validation.AMBIGUOUS),
     ("mixed", "IIN: ", "990101\u2060301208", "KZ_IIN", Validation.AMBIGUOUS),
 ])
@@ -584,3 +584,37 @@ def test_confidential_commercial_information(detector, language, text, entity, v
 def test_ordinary_numbers_and_clauses_are_not_commercial_confidential(detector, text):
     assert not [f for f in detector.detect(Segment("synthetic-comm-neg", text))
                 if f.entity_type in {"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", "ORGANIZATION", "PERSON"}]
+
+
+# detection.v11: Russian requisites (checksum/structure validated, label-anchored).
+@pytest.mark.parametrize(("text", "value", "entity", "status"), [
+    ("ИНН 7707083893", "7707083893", "RU_INN", Validation.CHECKSUM_VALID),
+    ("ИНН: 500100732259", "500100732259", "RU_INN", Validation.CHECKSUM_VALID),
+    ("ОГРН 1027700132195", "1027700132195", "RU_OGRN", Validation.CHECKSUM_VALID),
+    ("БИК 044525225", "044525225", "RU_BIK", Validation.STRUCTURE_VALID),
+    ("р/с 40702810938000012345", "40702810938000012345", "RU_BANK_ACCOUNT", Validation.STRUCTURE_VALID),
+])
+def test_russian_requisites_are_found_by_label(detector, text, value, entity, status):
+    found = [f for f in detector.detect(Segment("requisites", text), language="ru") if f.entity_type == entity]
+    assert [(text[f.start:f.end], f.validation) for f in found] == [(value, status)]
+
+
+def test_russian_requisite_validators_reject_bad_checksums_and_shapes():
+    from privacyguard.validation import validate_ru_bank_account, validate_ru_bik, validate_ru_inn, validate_ru_ogrn
+
+    assert validate_ru_inn("7707083894") is Validation.CHECKSUM_INVALID
+    assert validate_ru_inn("500100732250") is Validation.CHECKSUM_INVALID
+    assert validate_ru_inn("0000000000") is Validation.INVALID
+    assert validate_ru_inn("12345") is Validation.INVALID
+    assert validate_ru_ogrn("1027700132196") is Validation.CHECKSUM_INVALID
+    assert validate_ru_ogrn("123") is Validation.INVALID
+    assert validate_ru_bik("123456789") is Validation.INVALID
+    assert validate_ru_bank_account("12345678901234567890") is Validation.INVALID
+
+
+def test_cyrillic_homoglyph_iban_is_folded_but_never_trusted():
+    from privacyguard.validation import validate_iban
+
+    assert validate_iban("KZ07 0000 0000 0000 0000") is Validation.CHECKSUM_VALID
+    assert validate_iban("КZ07 0000 0000 0000 0000") is Validation.AMBIGUOUS  # Cyrillic К
+    assert validate_iban("КZ08 0000 0000 0000 0000") is Validation.CHECKSUM_INVALID

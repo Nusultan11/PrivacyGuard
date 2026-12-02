@@ -339,6 +339,9 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
         attribute_list = None
         try:
             desktop, desktop_name = _create_worker_desktop(kernel32, advapi32, sid)
+            if not desktop or not desktop_name:
+                # Fail closed (SR-02): never silently fall back to the user's interactive desktop.
+                raise OSError
             child_in, parent_in = _pipe(kernel32, child_reads=True)
             handles.extend((child_in, parent_in))
             parent_out, child_out = _pipe(kernel32, child_reads=False)

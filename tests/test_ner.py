@@ -405,15 +405,18 @@ def test_non_kazakh_scope_skips_structured_non_name_cells():
 def test_structured_elements_drop_model_names_on_one_word_lines(detector, structured):
     # On one word the multilingual model marked «Итого» 0.94, «Сальдо» 0.96 and "Max" 0.96 as names,
     # as confidently as «Иванов» 0.95 (Excel defined name «Итого», v5 run). In table structure such
-    # lines are dropped; running text keeps them (one-word signatures such as "John" are names).
+    # structure words are dropped; running text keeps them (one-word signatures such as "John" are
+    # names). A capitalised one-word surname in a cell is a name and stays (detection.v11).
     text = "\n".join(("Ответственный: Иванов", "Итого", "Сальдо", "Менеджер Айгерим Сапарова, телефон +7 701 555 01 19"))
     names = [text[f.start:f.end] for f in detector.detect(Segment("opaque-ner", text), structured=structured)
              if f.entity_type == "PERSON"]
     assert names[0] == "Иванов" and "Айгерим Сапарова" in names  # No comma inside the label.
     assert ("Итого" in names) is not structured
-    for single in ("Итого", "Сальдо", "Max", "Иванов"):
+    for single in ("Итого", "ИТОГО", "Сальдо", "Max"):
         found = detector.detect(Segment("opaque-ner", single), structured=True)
         assert not any(e.rule_id == "ner.person.v1" for f in found for e in f.evidence), single
+    found = detector.detect(Segment("opaque-ner", "Иванов"), structured=True)
+    assert any(e.rule_id == "ner.person.v1" for f in found for e in f.evidence)
 
 
 def test_one_word_line_counts_identifier_parts_as_words():

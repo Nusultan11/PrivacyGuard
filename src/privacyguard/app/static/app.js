@@ -56,7 +56,7 @@
     confirmKept: (n) => `${n} ${T.fragments(n)} ${plural(n, "останется", "останутся", "останутся")} в документе как есть. Убедитесь, что эти данные можно передавать.`,
     confirmKeptOk: "Да, оставить",
     confirmFinalTitle: "Удалить данные без возврата?",
-    confirmFinal: "Найденные данные будут заменены метками, но вернуть исходные значения будет нельзя.",
+    confirmFinal: "Найденные данные будут заменены метками, и вернуть исходные значения будет нельзя. Сами метки сохраняют тип данных и контекст документа.",
     confirmFinalOk: "Удалить без возврата",
     confirmPartialTitle: "Сохранить только проверенный текст?",
     confirmPartial: "Форматирование, картинки и непроверенные части в файл не войдут. Исходный документ не изменится.",
@@ -67,7 +67,7 @@
     resultNothing: "Скрывать было нечего: файл не изменён.",
     resultKept: (n) => `Оставлено открытым по вашему выбору: ${n}.`,
     resultMeta: "Удалены сведения об авторе: свойства файла, авторы примечаний, папка, где файл был сохранён.",
-    resultVerified: "Готовый файл открыт заново и проверен: скрытых значений в нём нет.",
+    resultVerified: "Готовый файл открыт заново и проверен: все отмеченные значения заменены. Перед передачей убедитесь, что не осталось пропусков или косвенных сведений.",
     resultPdf: "В PDF скрытый текст удалён из файла, на его месте чёрная полоса.",
     saveTextInstead: "Сохранить проверенный текст (TXT)",
     resultFormulas: "Сохранённые результаты формул удалены: Excel пересчитает их при открытии.",
@@ -96,7 +96,8 @@
     restoreCopied: "Текст скопирован",
     copyFailedTitle: "Не удалось скопировать текст",
     copyFailedAction: "Выделите текст мышью и нажмите Ctrl+C.",
-    restoreNotFoundAction: "Если файл изменяли после защиты, вставьте его текст справа и выберите документ из списка.",
+    restoreNotFoundAction: "Если файл изменяли после защиты, выберите нужный документ в списке «Запись истории» выше и загрузите файл снова.",
+    restoreAutoRecord: "Определить автоматически по файлу",
     restoreNoRecords: "Нет документов, которые можно восстановить",
     restoreChoose: "Выберите документ",
     restoreNeedRecord: "Выберите, из какого документа метки.",
@@ -129,17 +130,18 @@
   const date = (seconds, withTime = false) => new Date(seconds * 1000)
     .toLocaleString("ru-RU", withTime ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
   const FORMAT = { pdf: "PDF", docx: "DOCX", xlsx: "XLSX", pptx: "PPTX", csv: "CSV", text: "TXT" };
-  const LABEL = /\[[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ_]+-[0-9]+(?:#[0-9a-f]{4})?\]/g;
+  const LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\]/g;
 
   // Plumbing ------------------------------------------------------------------
 
+  // Hold launch token strictly in closure memory (never persisted to sessionStorage/disk).
   const token = (() => {
     const fromHash = location.hash.slice(1);
     if (fromHash) {
-      sessionStorage.setItem("pg-token", fromHash);
       history.replaceState(null, "", location.pathname);
+      return fromHash;
     }
-    return sessionStorage.getItem("pg-token") || "";
+    return "";
   })();
 
   const $ = (id) => document.getElementById(id);
@@ -207,6 +209,7 @@
   }
 
   function confirmDialog(title, text, ok, danger = false) {
+    const trigger = document.activeElement;
     const dialog = $("confirm");
     $("confirm-title").textContent = title;
     $("confirm-text").textContent = text;
@@ -217,7 +220,10 @@
     dialog.returnValue = "";
     dialog.showModal();
     button.focus();
-    return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true }));
+    return new Promise((resolve) => dialog.addEventListener("close", () => {
+      if (trigger && typeof trigger.focus === "function" && trigger.isConnected) trigger.focus();
+      resolve(dialog.returnValue === "ok");
+    }, { once: true }));
   }
 
   // Views ---------------------------------------------------------------------
@@ -601,15 +607,23 @@
   async function reloadAfterChange(data) {
     const session = data.session.session;
     if (state.session?.session !== session) return;
+    const loadedCount = state.nextPage || 120;
     state.session = data.session;
     for (const id of [...state.kept]) if (!itemById(id)) state.kept.delete(id);
     $("filter-wrap").hidden = state.session.items.length < 10;
     renderGroups();
     const sheet = $("sheet");
     const scroll = sheet.scrollTop;
-    const page = await api("GET", `/api/sessions/${session}/preview`);
-    if (state.session?.session !== session) return;
-    renderSheet(page, false);
+    let offset = 0;
+    let first = true;
+    while (offset < loadedCount) {
+      const page = await api("GET", `/api/sessions/${session}/preview?offset=${offset}`);
+      if (state.session?.session !== session) return;
+      renderSheet(page, !first);
+      first = false;
+      if (page.next == null) break;
+      offset = page.next;
+    }
     sheet.scrollTop = scroll;
   }
 
@@ -805,14 +819,23 @@
       const { records } = await api("GET", "/api/history");
       const active = records.filter((record) => record.active);
       const select = $("restore-record");
-      const options = active.map((record) => el("option", { value: record.id,
+      const fileSelect = $("restore-file-record");
+      const makeOptions = () => active.map((record) => el("option", { value: record.id,
         text: `${record.name || T.untitled}, ${date(record.created, true)}` }));
       select.replaceChildren(...(active.length
-        ? [el("option", { value: "", text: T.restoreChoose }), ...options]
+        ? [el("option", { value: "", text: T.restoreChoose }), ...makeOptions()]
         : [el("option", { value: "", text: T.restoreNoRecords })]));
       select.disabled = !active.length;
       if (selected) select.value = selected;
       else if (active.length === 1) select.value = active[0].id;
+      if (fileSelect) {
+        fileSelect.replaceChildren(
+          el("option", { value: "", text: T.restoreAutoRecord }),
+          ...makeOptions(),
+        );
+        fileSelect.disabled = !active.length;
+        if (selected) fileSelect.value = selected;
+      }
     } catch (error) { showError(error); }
   }
 
@@ -834,7 +857,10 @@
     if (!(await confirmDialog(T.restoreConfirmTitle, T.restoreConfirmFile, T.restoreOk))) return;
     try {
       const data = await file.arrayBuffer();
-      const result = await job(api("POST", "/api/restore", data, { "X-File-Name": encodeURIComponent(file.name) }), T.restoring(file.name));
+      const headers = { "X-File-Name": encodeURIComponent(file.name) };
+      const chosenRecord = $("restore-file-record")?.value;
+      if (chosenRecord) headers["X-Record"] = chosenRecord;
+      const result = await job(api("POST", "/api/restore", data, headers), T.restoring(file.name));
       show("restore");
       showRestored(T.restoreFileDone(result.summary.restored, result.name), "", null,
         { label: T.restoreSave, run: (event) => saveDownload(result.download, result.name, event.currentTarget, $("restore-output-note")) });

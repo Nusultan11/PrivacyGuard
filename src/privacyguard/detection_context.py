@@ -15,6 +15,10 @@ from .validation import (
     validate_iban,
     validate_iin,
     validate_phone,
+    validate_ru_bank_account,
+    validate_ru_bik,
+    validate_ru_inn,
+    validate_ru_ogrn,
     validate_snils,
 )
 
@@ -63,10 +67,12 @@ _END = rf"(?=\.?{_SPACE}*(?:[;\r\n]|\Z))"
 # Each entity lists explicit labels in application-language order (kk, ru, en).
 _CONTEXTUAL = {
     "PERSON": (
-        _NAME, (("аты-жөні", "толық аты", "қызметкердің аты", "тегі"),
+        _NAME, (("аты-жөні", "толық аты", "қызметкердің аты", "тегі", "клиент", "жауапты", "орындаушы"),
                 ("фио", "ф.и.о.", "полное имя", "имя сотрудника", "фамилия", "имя", "фамилия и имя",
-                 "фамилия имя отчество"),
-                ("full name", "employee name", "contact name", "surname", "last name", "first name")),
+                 "фамилия имя отчество", "клиент", "сотрудник", "менеджер", "исполнитель",
+                 "ответственный", "получатель", "директор", "руководитель"),
+                ("full name", "employee name", "contact name", "surname", "last name", "first name",
+                 "name", "client", "employee", "manager", "recipient", "owner")),
     ),
     "ADDRESS": (
         _ADDRESS, (("мекенжай", "мекенжайы", "тұрғылықты мекенжай", "пошта мекенжайы", "заңды мекенжай"),
@@ -74,9 +80,9 @@ _CONTEXTUAL = {
                    ("street address", "postal address", "home address", "mailing address", "billing address", "address")),
     ),
     "ORGANIZATION": (
-        _ORG, (("ұйым", "ұйым атауы", "компания атауы"),
-               ("организация", "компания", "название компании"),
-               ("organization", "organisation", "company", "company name")),
+        _ORG, (("ұйым", "ұйым атауы", "компания атауы", "жеткізуші", "тапсырыс беруші"),
+               ("организация", "компания", "название компании", "контрагент", "поставщик", "заказчик", "подрядчик"),
+               ("organization", "organisation", "company", "company name", "vendor", "supplier", "counterparty")),
     ),
     "COMMERCIAL_AMOUNT": (
         _AMOUNT, (("өзіндік құн", "бірлік бағасы", "маржа", "шарт сомасы", "жалақы", "еңбекақы", "несие лимиті"),
@@ -114,6 +120,10 @@ _FIELD_VALIDATORS: dict[str, Callable[[str], Validation]] = {
     "KZ_IIN": validate_iin,
     "KZ_BIN": validate_bin,
     "RU_SNILS": validate_snils,
+    "RU_INN": validate_ru_inn,
+    "RU_OGRN": validate_ru_ogrn,
+    "RU_BIK": validate_ru_bik,
+    "RU_BANK_ACCOUNT": validate_ru_bank_account,
     "IBAN_CODE": validate_iban,
     "PHONE_NUMBER": validate_phone,
     "EMAIL_ADDRESS": validate_email,
@@ -130,6 +140,11 @@ _FORMAL_ALIASES = {
                "бизнес-идентификационный номер"),
     "RU_SNILS": ("снилс", "snils", "ru_snils", "страховой номер индивидуального лицевого счета",
                  "страховой номер индивидуального лицевого счёта"),
+    "RU_INN": ("инн", "ru_inn"),
+    "RU_OGRN": ("огрн", "огрнип", "ru_ogrn"),
+    "RU_BIK": ("бик", "ru_bik"),
+    "RU_BANK_ACCOUNT": ("ru_bank_account", "корр. счет", "корр. счёт", "корреспондентский счет",
+                        "корреспондентский счёт", "к/с"),
     "IBAN_CODE": ("iban", "iban_code", "иик", "жск", "р/с", "расчетный счет", "расчётный счёт",
                   "банк шоты", "банковский счёт", "банковский счет", "bank account", "account number"),
     "PHONE_NUMBER": ("phone", "phone_number", "телефон", "байланыс телефоны", "телефон нөмірі",

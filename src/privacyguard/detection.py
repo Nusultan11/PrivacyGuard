@@ -13,7 +13,9 @@ from presidio_analyzer.predefined_recognizers import (
 )
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
-from .detection_ner import NER_RULES, NerModel, NerModelError, NerRecognizer, one_word_line, packaged_model
+from .detection_ner import (
+    NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, one_word_line, packaged_model,
+)
 from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
@@ -36,7 +38,8 @@ _UPPER = regex.compile(r"\p{Lu}")
 PACKAGED = object()
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
-    "KZ_IDENTIFIER", "RU_SNILS", "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
+    "KZ_IDENTIFIER", "RU_SNILS", "RU_INN", "RU_OGRN", "RU_BIK", "RU_BANK_ACCOUNT",
+    "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
 })
 # Presidio's predefined checksum recognizers cover international formats. The
 # PrivacyGuard rules keep the KZ/RU identifiers, Unicode handling and contexts.
@@ -537,9 +540,10 @@ class Detector:
                 ):
                     continue
                 item = recognizer.to_evidence(result, view)
-                if structured and name in self._ner_ids and one_word_line(segment.text, item.start, item.end):
+                if structured and name in self._ner_ids and is_structured_stopword(segment.text, item.start, item.end):
                     continue
-                if (name in {"email.spaced.v1", "phone.international.padded.v1"}
+                if (name in {"email.spaced.v1", "phone.international.padded.v1",
+                             "phone.national.label.v1", "kz.iban.label.v1"}
                         and item.validation is Validation.INVALID):
                     continue
                 if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"}

@@ -453,10 +453,10 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
         for info in source.infolist():
             if info.filename in dropped:
                 continue
-            entry = zipfile.ZipInfo(info.filename, info.date_time)
+            entry = zipfile.ZipInfo(info.filename, (2000, 1, 1, 0, 0, 0))
             entry.compress_type = info.compress_type
             entry.external_attr = info.external_attr
-            entry.create_system = info.create_system
+            entry.create_system = 0
             target.writestr(entry, changed.get(info.filename, inventory.files[info.filename]))
     return output.getvalue()
 

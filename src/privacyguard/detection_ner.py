@@ -123,10 +123,51 @@ def _edge(char: str) -> bool:
     return char.isspace() or unicodedata.category(char) == "Cf" or char in ",;:"
 
 
+# Common spreadsheet/table structure words and headers that neural NER models misclassify
+# as PERSON when appearing alone on a one-word line (without suppressing genuine surnames/names).
+_STRUCTURED_STOPWORDS = frozenset({
+    # Russian accounting / table structure
+    "итого", "всего", "сальдо", "ндс", "пеня", "пени", "акт", "дата", "сумма", "около", "выше",
+    "ниже", "там", "или", "макс", "мин", "прибыль", "выручка", "остаток", "расход", "доход",
+    "дебет", "кредит", "тариф", "ставка", "курс", "номер", "код", "тип", "вид", "статус",
+    "да", "нет", "шт", "ед", "руб", "тенге", "лист", "строка", "столбец", "итог", "баланс",
+    "аванс", "долг", "скидка", "наценка", "маржа", "процент", "доля", "квота", "лимит",
+    "январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь",
+    "октябрь", "ноябрь", "декабрь", "квартал", "полугодие", "год", "месяц", "неделя", "день",
+    # Kazakh accounting / table structure
+    "барлығы", "жиыны", "қорытынды", "сомасы", "күні", "нөмірі", "қалдық", "пайда", "шығын",
+    "кіріс", "бағасы", "саны", "мәртебесі", "иә", "жоқ", "парақ", "жол",
+    # English accounting / table structure
+    "max", "min", "sum", "avg", "mean", "total", "subtotal", "grand", "count", "tax", "vat",
+    "date", "amount", "price", "cost", "rate", "qty", "quantity", "unit", "units", "status",
+    "active", "inactive", "pending", "closed", "open", "yes", "no", "true", "false", "none",
+    "null", "empty", "other", "misc", "notes", "note", "sheet", "row", "column", "header",
+    "balance", "credit", "debit", "profit", "revenue", "margin", "discount", "fee", "january",
+    "february", "march", "april", "may", "june", "july", "august", "september", "october",
+    "november", "december",
+})
+
+
 def one_word_line(text: str, start: int, end: int) -> bool:
     """Whether the line holding `text[start:end]` has fewer than two words. The model reads each
     line on its own (`OnnxNerModel.predict`), so such a line gave it no context."""
     return _context_words(_line(text, start, end)) < 2
+
+
+def is_structured_stopword(text: str, start: int, end: int) -> bool:
+    """Whether a 1-word structured cell/defined-name finding is a table structure word rather than
+    a genuine personal or organization name. Preserves real single-word surnames/names/orgs
+    (e.g. «Иванов», «Айгерім», «Сбербанк») while filtering «Итого», «Сальдо», "Max", «Пеня»."""
+    if not one_word_line(text, start, end):
+        return False
+    span = text[start:end].strip()
+    if not span:
+        return True
+    # Lowercase-only single words in table cells are almost never proper names.
+    if not any(ch.isupper() for ch in span):
+        return True
+    key = re.sub(r"[^\w]+", "", span).casefold()
+    return key in _STRUCTURED_STOPWORDS
 
 
 def _line(text: str, start: int, end: int) -> str:
@@ -216,7 +257,10 @@ class _Entity:
 
 
 def _scope_matches(scope: str, text: str) -> bool:
-    """Deterministic script scope for routing."""
+    """Deterministic script scope for routing.
+    `non_kazakh` runs on non-Kazakh text AND on mixed segments that contain Kazakh letters
+    alongside Latin words (eliminating the blind spot where one Kazakh letter suppressed English
+    names in bilingual paragraphs)."""
     if scope == "kazakh":
         return not KAZAKH_LETTERS.isdisjoint(text)
     if scope == "cyrillic":
@@ -228,8 +272,12 @@ def _scope_matches(scope: str, text: str) -> bool:
             "A" <= char <= "Z" or "a" <= char <= "z" for char in text
         )
     if scope == "non_kazakh":
-        return (KAZAKH_LETTERS.isdisjoint(text) and any(char.isalpha() for char in text)
-                and _STRUCTURED_NON_NAME.match(text) is None)
+        if not any(char.isalpha() for char in text) or _STRUCTURED_NON_NAME.match(text) is not None:
+            return False
+        if KAZAKH_LETTERS.isdisjoint(text):
+            return True
+        # Mixed KZ + EN/Latin segment: allow multilingual model to read Latin names alongside Kazakh spaCy.
+        return any("A" <= char <= "Z" or "a" <= char <= "z" for char in text)
     return any(char.isalpha() for char in text)
 
 
@@ -547,10 +595,26 @@ class RoutedNerModel(NerModel):
             model.release()
 
     def artifacts(self, text: str):
-        for model in self._models:
-            if model.applies_to(text):
-                return model.artifacts(text)
-        return NlpArtifacts(entities=[], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
+        matched = [model for model in self._models if model.applies_to(text)]
+        if not matched:
+            return NlpArtifacts(entities=[], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
+        if len(matched) == 1:
+            return matched[0].artifacts(text)
+        # Merge entities across all applicable models (e.g. mixed KZ + EN paragraph where
+        # Kazakh spaCy covers Kazakh names and ner-multi covers English/Russian names).
+        combined = []
+        seen: set[tuple[str, int, int]] = set()
+        for model in matched:
+            art = model.artifacts(text)
+            if art is None or art.entities is None:
+                raise NerModelError("NER_ARTIFACTS_MISSING")
+            for ent in art.entities:
+                key = (ent.label_, ent.start_char, ent.end_char)
+                if key not in seen:
+                    seen.add(key)
+                    combined.append(_Entity(ent.label_, ent.start_char, ent.end_char))
+        combined.sort(key=lambda e: (e.start_char, -e.end_char))
+        return NlpArtifacts(entities=combined, tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
 
 
 _PACKAGED: tuple["NerModel", ...] | None = None

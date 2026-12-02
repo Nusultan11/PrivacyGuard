@@ -570,51 +570,73 @@ _KZ_LEGAL_COMPANY_RU = re.compile(
 )
 
 
+def _gzip_lines(data: bytes, counts: Counter):
+    """Lines of a gzip stream. The pinned kz-legal object (SHA-256 verified, 811,879,589 bytes) ends
+    without a gzip end-of-stream marker; complete lines before that point are kept and the
+    truncation is counted, so a partial final record is never parsed."""
+    import gzip
+
+    with gzip.open(io.BytesIO(data), "rt", encoding="utf-8", errors="replace") as source:
+        while True:
+            try:
+                line = source.readline()
+            except EOFError:
+                counts["truncated_stream"] += 1
+                return
+            if not line:
+                return
+            if not line.endswith("\n"):
+                # Final line without a newline: complete only when the stream closed cleanly.
+                try:
+                    source.read(1)
+                except EOFError:
+                    counts["truncated_stream"] += 1
+                    return
+            yield line
+
+
 def parse_kz_legal(data: bytes, *, lang: str = "kk"):
     """Kazakhstan Legal Corpus (kurumikz/kazakhstan_legal_corpus, ODC-BY 1.0): official zan.gov.kz acts.
     Distant-supervision extraction of explicit corporate and state-body organization spans (partial labels)."""
-    import gzip
-
     pattern = _KZ_LEGAL_COMPANY_KK if lang == "kk" else _KZ_LEGAL_COMPANY_RU
     field_candidates = ("kk", "kaz", "kazakh", "text_kk") if lang == "kk" else ("ru", "rus", "russian", "text_ru")
     counts = PARSE_COUNTS[f"kz_legal_{lang}"] = Counter()
-    with gzip.open(io.BytesIO(data), "rt", encoding="utf-8", errors="replace") as source:
-        for line in source:
-            line = line.strip()
-            if not line:
+    for line in _gzip_lines(data, counts):
+        line = line.strip()
+        if not line:
+            continue
+        counts["records"] += 1
+        try:
+            row = json.loads(line)
+        except ValueError:
+            counts["invalid_json"] += 1
+            continue
+        text = ""
+        for key in field_candidates:
+            val = row.get(key)
+            if isinstance(val, str) and val.strip():
+                text = val
+                break
+        if not text:
+            counts["missing_text"] += 1
+            continue
+        if PRIVATE_SUBJECT_ACT.search(text[:400]):
+            counts["excluded_private_subject"] += 1
+            continue
+        chunks = [p.strip() for p in re.split(r"\n+|(?<=[.!?])\s+(?=[А-ЯЁӘҒҚҢӨҰҮҺІ«\"])", text) if p.strip()]
+        for para in chunks:
+            if not (40 <= len(para) <= 1500):
                 continue
-            counts["records"] += 1
-            try:
-                row = json.loads(line)
-            except ValueError:
-                counts["invalid_json"] += 1
-                continue
-            text = ""
-            for key in field_candidates:
-                val = row.get(key)
-                if isinstance(val, str) and val.strip():
-                    text = val
-                    break
-            if not text:
-                counts["missing_text"] += 1
-                continue
-            if PRIVATE_SUBJECT_ACT.search(text[:400]):
-                counts["excluded_private_subject"] += 1
-                continue
-            chunks = [p.strip() for p in re.split(r"\n+|(?<=[.!?])\s+(?=[А-ЯЁӘҒҚҢӨҰҮҺІ«\"])", text) if p.strip()]
-            for para in chunks:
-                if not (40 <= len(para) <= 1500):
-                    continue
-                spans, taken = [], set()
-                for m in pattern.finditer(para):
-                    pos = set(range(*m.span()))
-                    if not (pos & taken):
-                        taken |= pos
-                        spans.append((m.start(), m.end(), "ORG"))
-                if spans:
-                    counts["paragraphs_labeled"] += 1
-                    counts["mentions_ORG"] += len(spans)
-                    yield para, sorted(spans)
+            spans, taken = [], set()
+            for m in pattern.finditer(para):
+                pos = set(range(*m.span()))
+                if not (pos & taken):
+                    taken |= pos
+                    spans.append((m.start(), m.end(), "ORG"))
+            if spans:
+                counts["paragraphs_labeled"] += 1
+                counts["mentions_ORG"] += len(spans)
+                yield para, sorted(spans)
 
 
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,

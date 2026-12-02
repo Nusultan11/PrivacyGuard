@@ -150,17 +150,19 @@ def build_committed_release(out_dir: Path, signed_from: Path | None = None) -> d
         return build_release(out_dir, root=source, commit=commit, version=version, tree=tree, signed_from=signed_from)
 
 
-def keygen(private_path: Path, public_path: Path) -> str:
-    """Generate an Ed25519 release signing keypair (PKCS8 unencrypted PEM + SubjectPublicKeyInfo PEM)."""
+def keygen(private_path: Path, public_path: Path, *, password: bytes | None = None) -> str:
+    """Generate an Ed25519 release signing keypair (encrypted PKCS8 PEM when password is given)."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     priv = Ed25519PrivateKey.generate()
     pub = priv.public_key()
+    encryption = (serialization.BestAvailableEncryption(password) if password
+                  else serialization.NoEncryption())
     priv_pem = priv.private_bytes(
         serialization.Encoding.PEM,
         serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
+        encryption,
     )
     pub_pem = pub.public_bytes(
         serialization.Encoding.PEM,

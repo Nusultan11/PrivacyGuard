@@ -1036,3 +1036,14 @@ def test_commercial_review_hints_explain_detected_clauses(server):
     assert hints.get("COMMERCIAL_AMOUNT") == "цена или сумма"
     all_hints = {item["hint"] for item in view["items"] if item["hint"]}
     assert {"лимит ответственности", "эксклюзивность", "цена или сумма"} <= all_hints
+
+
+def test_repeated_name_is_protected_in_every_segment(workspace):
+    # detection.v11: a multi-word name found once is propagated to exact repeats the
+    # recognizers missed elsewhere in the document (here: a bare table cell).
+    blob = "роль;кто\r\nменеджер;Айгерим Сапарова\r\nответственный;Айгерим Сапарова\r\n".encode("utf-8")
+    session = workspace.analyze("repeat.csv", blob)
+    output = workspace.protect(session.session_id)
+    assert "Айгерим Сапарова" not in output.content.decode("utf-8")
+    assert workspace.restore(output.name, output.content).content == blob
+

@@ -15,6 +15,10 @@ from .validation import (
     validate_iban,
     validate_iin,
     validate_phone,
+    validate_ru_bank_account,
+    validate_ru_bik,
+    validate_ru_inn,
+    validate_ru_ogrn,
     validate_snils,
     validate_spaced_email,
 )
@@ -223,5 +227,27 @@ BASE_RULES = (
         r"[KК][ZЗ][0-9]{2}[ \t\u00a0-]?[\p{Latin}\p{Cyrillic}0-9]{4,12}[ \t]*\r?\n[ \t]*[\p{Latin}\p{Cyrillic}0-9]{4,12})"
         r"(?!\w|[ \t-][0-9])",
         0.7, priority=9, validator=validate_iban,
+    ),
+    Rule(
+        "ru.inn.label.v1", "RU_INN",
+        r"\bИНН(?:/КПП)?\b" + _LABEL_GAP + r"(?P<value>(?<!\w)(?:[0-9]{12}|[0-9]{10})(?!\w))",
+        0.8, priority=10, languages=("ru",), validator=validate_ru_inn,
+    ),
+    Rule(
+        "ru.ogrn.label.v1", "RU_OGRN",
+        r"\bОГРН(?:ИП)?\b" + _LABEL_GAP + r"(?P<value>(?<!\w)(?:[0-9]{15}|[0-9]{13})(?!\w))",
+        0.8, priority=10, languages=("ru",), validator=validate_ru_ogrn,
+    ),
+    Rule(
+        "ru.bik.label.v1", "RU_BIK",
+        r"\bБИК\b" + _LABEL_GAP + r"(?P<value>(?<!\w)04[0-9]{7}(?!\w))",
+        0.75, priority=9, languages=("ru",), validator=validate_ru_bik,
+    ),
+    Rule(
+        "ru.bank_account.label.v1", "RU_BANK_ACCOUNT",
+        r"\b(?:р/с(?:ч)?\.?|к/с(?:ч)?\.?|расч[её]тный сч[её]т|корр(?:еспондентский|\.)? сч[её]т|"
+        r"лицевой сч[её]т|банковский сч[её]т)\b" + _LABEL_GAP
+        + r"(?P<value>(?<!\w)(?:30[12]|40[1-9]|42[36]|474)[0-9]{17}(?!\w))",
+        0.8, priority=10, languages=("ru",), validator=validate_ru_bank_account,
     ),
 )

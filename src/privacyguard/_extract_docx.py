@@ -105,10 +105,20 @@ class Word:
         chunks = []
         offsets = []
         position = 0
+        _BENIGN_P_MARKERS = {
+            q(W, "proofErr"), q(W, "bookmarkStart"), q(W, "bookmarkEnd"),
+            q(W, "lastRenderedPageBreak"),
+        }
         for index, child in enumerate(node, 1):
             at = (*path, f"item.{index}")
             if child.tag == q(W, "pPr"):
                 self.layout(child, at)
+                continue
+            if child.tag in _BENIGN_P_MARKERS:
+                if list(child) or (child.text and child.text.strip()):
+                    unsupported(self.inventory, at)
+                else:
+                    self.inventory.add(at, "word_marker")
                 continue
             if child.tag != q(W, "r"):
                 unsupported(self.inventory, at)

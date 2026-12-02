@@ -44,9 +44,10 @@ def open_window(url: str, profile: Path) -> None:
     edge = _edge()
     if edge:
         profile.mkdir(parents=True, exist_ok=True)
-        subprocess.Popen([edge, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run",
-                          "--no-default-browser-check", "--disable-sync", "--disable-features=Translate",
-                          "--window-size=1280,860"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        subprocess.Popen([edge, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check", "--disable-sync",
+                          "--disable-background-networking", "--disable-component-update",
+                          "--disable-features=Translate", "--window-size=1280,860"],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, close_fds=True)
     else:
         webbrowser.open(url)

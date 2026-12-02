@@ -55,9 +55,34 @@ internal static class Setup
             using (Stream payload = assembly.GetManifestResourceStream("PrivacyGuard.Payload"))
             using (ZipArchive archive = new ZipArchive(payload, ZipArchiveMode.Read))
             {
-                archive.ExtractToDirectory(staging);
+                string stagingFull = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    string destination = Path.GetFullPath(Path.Combine(staging, entry.FullName));
+                    if (!destination.StartsWith(stagingFull, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException("Archive entry escapes staging directory.");
+                    }
+                    if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
+                    {
+                        Directory.CreateDirectory(destination);
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(destination));
+                        entry.ExtractToFile(destination, true);
+                    }
+                }
             }
-            const string install = VerifySignature + @"
+            const string install = @"
+                $ErrorActionPreference = 'Stop'
+                $helper = Join-Path (Split-Path -Parent $env:PRIVACYGUARD_SETUP_FILE) 'lifecycle.ps1'
+                foreach ($script in @($env:PRIVACYGUARD_SETUP_FILE, $helper)) {
+                    $signature = Get-AuthenticodeSignature -LiteralPath $script
+                    if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate -or
+                        $signature.SignerCertificate.Thumbprint -ne $env:PRIVACYGUARD_SETUP_SIGNER -or
+                        $signature.SignerCertificate.Subject -eq $signature.SignerCertificate.Issuer) { exit 1 }
+                }
                 if (-not (Get-ExecutionPolicy -List | Where-Object ExecutionPolicy -ne Undefined)) {
                     Set-ExecutionPolicy -Scope Process AllSigned -Force
                 }

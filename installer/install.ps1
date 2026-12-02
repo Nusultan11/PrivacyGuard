@@ -27,7 +27,7 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.6.1'
+$Version = '1.7.0'
 $Source = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'lifecycle.ps1')
 $PythonFile = 'python-3.12.10-embed-amd64.zip'
@@ -80,11 +80,13 @@ if ([Environment]::OSVersion.Version.Major -lt 10) {
 if (-not (Test-Path (Join-Path $Source 'src\privacyguard\__init__.py'))) {
     Stop-Install 'Не найдены файлы программы рядом с установщиком.' 'Распакуйте архив PrivacyGuard полностью и запустите «Установить PrivacyGuard» из распакованной папки.'
 }
-$drive = (Get-Item $env:LOCALAPPDATA).PSDrive
+$InstallDir = Resolve-InstallPath $InstallDir
+$targetRoot = [IO.Path]::GetPathRoot($InstallDir).TrimEnd('\').TrimEnd(':')
+$drive = Get-PSDrive -Name $targetRoot -ErrorAction SilentlyContinue
+if (-not $drive) { $drive = (Get-Item $env:LOCALAPPDATA).PSDrive }
 if ($drive.Free -lt 800MB) {
     Stop-Install 'На диске меньше 800 МБ свободного места.' 'Освободите место на диске и запустите установку ещё раз.'
 }
-$InstallDir = Resolve-InstallPath $InstallDir
 $mutex = Enter-Lifecycle
 try {
     if (-not $NoShortcuts -and (Get-RegisteredInstall) -and (Get-RegisteredInstall) -ne $InstallDir) {
@@ -133,14 +135,16 @@ try {
             '--only-binary=:all:', '--no-deps', '--no-compile', '--target', $packages, '-r', $lock)
         if ($WheelDir) { $arguments += @('--no-index', '--find-links', $WheelDir) }
         $bootstrap = "import os, sys; os.environ['PIP_CONFIG_FILE'] = os.devnull; sys.path.insert(0, sys.argv.pop(1)); from pip._internal.cli.main import main; sys.exit(main(sys.argv[1:]))"
-        & $python -I -c $bootstrap $pip @arguments | Out-Null
+        $pipOut = & $python -I -c $bootstrap $pip @arguments 2>&1
         if ($LASTEXITCODE -ne 0) {
+            Write-Host (($pipOut | Select-Object -Last 10) -join "`n")
             Stop-Install 'Не удалось установить компоненты.' 'Проверьте подключение к интернету и запустите установку ещё раз.'
         }
 
         # 4. Program ----------------------------------------------------------------------
         Write-Step 'Копируем PrivacyGuard'
         Copy-Item (Join-Path $Source 'src\privacyguard') $packages -Recurse -Force
+        Remove-Item (Join-Path $packages 'privacyguard\storage.py') -Force -ErrorAction SilentlyContinue
         Get-ChildItem $packages -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
         Copy-Item (Join-Path $PSScriptRoot 'uninstall.ps1') $stage
         Copy-Item (Join-Path $PSScriptRoot 'lifecycle.ps1') $stage

@@ -86,8 +86,8 @@ _EN_LOCALITY_CI = (
     rf"(?:,{_S}*|{_S}+){_UK_POSTCODE}(?!\w)|"
     rf"(?:,{_S}*|{_S}+){_CA_REGION}{_S}+{_CA_POSTCODE}(?!\w)))"
 )
-_ASCII_LEGAL = r"(?:LLC|LLP|Ltd\.?|Inc\.?|Corp\.?|PLC|GmbH|Cooperative)"
-_CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НКО|РМК|КМК|МКҚК)"
+_ASCII_LEGAL = r"(?:LLC|L\.L\.C\.|LLP|L\.L\.P\.|LP|L\.P\.|Ltd\.?|Pty\.?\s+Ltd\.?|Inc\.?|Corp\.?|Co\.|PLC|GmbH|AG|SA|S\.A\.|BV|B\.V\.|NV|N\.V\.|SARL|Cooperative)"
+_CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ҚҚ|ӨК|ҰАҚ|МКК|КММ|РМҚК|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НАО|НКО|РМК|КМК|МКҚК|ИП|КХ|ПК|ГКП|ГККП|РГП|РГКП|ГУ|КГУ|ФГУП|МУП|ФГБУ|ОФ|ЧУ|ТСЖ)"
 _QUOTED = r'(?:«[^«»;\r\n]{1,99}»|"[^";\r\n]{1,99}"|“[^“”;\r\n]{1,99}”)'
 _ORG_WORD = (
     r"(?!(?:Орындаушы|Тапсырыс беруші|Жеткізуші|Исполнитель|Заказчик|Поставщик|"
@@ -241,7 +241,7 @@ PROSE_RULES = (
     ),
     _prose(
         "address.ru", "ADDRESS",
-        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:{_RU_ROAD}{_S}+{_STREET_NAME_CI}|{_STREET_NAME_CI}{_S}+{_RU_ROAD})"
+        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:{_RU_ROAD}{_S}+(?:{_STREET_NAME_CI}|[0-9]{{1,3}}(?:-[йя])?)|{_STREET_NAME_CI}{_S}+{_RU_ROAD})"
         rf"(?:,{_S}*|{_S}+){_HOUSE_MARK}{_HOUSE}{_UNIT}{_RU_POST}", "ru",
     ),
     _prose(
@@ -251,7 +251,7 @@ PROSE_RULES = (
     ),
     _prose(
         "address.kk", "ADDRESS",
-        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:{_STREET_NAME_CI}{_S}+{_KK_ROAD}|{_KK_ROAD}{_S}+{_STREET_NAME_CI})"
+        rf"(?<!\w)(?:{_PLACE}|{_POSTAL_PREFIX})?(?:(?:{_STREET_NAME_CI}|[0-9]{{1,3}}(?:-ші)?){_S}+{_KK_ROAD}|{_KK_ROAD}{_S}+(?:{_STREET_NAME_CI}|[0-9]{{1,3}}))"
         rf"(?:,{_S}*|{_S}+){_KK_HOUSE}{_UNIT}{_RU_POST}", "kk",
     ),
     _prose(
@@ -281,7 +281,9 @@ PROSE_RULES = (
     ),
     _prose(
         "org.institution.ru", "ORGANIZATION",
-        rf"(?<!\w)(?:банк|фонд|госкорпорация|медцентр|издательство){_S}+"
+        rf"(?<!\w)(?:банк|фонд|госкорпорация|корпорация|медцентр|клиника|больница|издательство|"
+        rf"университет|институт|академия|министерство|комитет|департамент|агентство|акимат|"
+        rf"администрация|казначейство|биржа|группа компаний|торговый дом|страховая компания){_S}+"
         rf"(?:{_QUOTED}|{_COMPOUND_ORG})(?!\w)", "ru",
     ),
     _prose(
@@ -316,6 +318,12 @@ PROSE_RULES = (
         r"должностной оклад|оклад|зарплата|заработная плата|премия|вознаграждение|гонорар|"
         r"кредитный лимит|чистая прибыль|валовая прибыль|выручка|бюджет проекта|размер скидки)"
         rf"{_S}+(?:(?:состав(?:ил[аи]?|ляет)|равн[ао]|в размере){_S}+)?(?P<value>{_AMOUNT})(?!\w|[.,][0-9])", "ru",
+    ),
+    _prose(
+        "amount.ru.inverted", "COMMERCIAL_AMOUNT",
+        rf"(?P<value>{_AMOUNT}){_S}*(?:[—–-]|,){_S}*"
+        r"(?:сумма договора|стоимость (?:договора|контракта)|цена (?:договора|контракта)|"
+        r"должностной оклад|оклад|зарплата|вознаграждение|бюджет проекта|кредитный лимит)\b", "ru",
     ),
     _prose(
         "amount.en", "COMMERCIAL_AMOUNT",

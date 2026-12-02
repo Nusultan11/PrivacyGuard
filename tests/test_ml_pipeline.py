@@ -1010,3 +1010,18 @@ def test_wikigold_parser_aligns_iob1_tokens():
     ]
 
 
+
+
+def test_truncated_gzip_keeps_only_complete_lines():
+    import gzip
+    from collections import Counter
+
+    from evaluation import real_data
+
+    whole = gzip.compress(b'{"a": 1}\n{"a": 2}\n{"a": 3, "partial": true}\n')
+    counts = Counter()
+    lines = list(real_data._gzip_lines(whole[:-12], counts))  # drop CRC/size trailer and some data
+    assert counts["truncated_stream"] == 1
+    assert all(line.endswith("\n") for line in lines) and len(lines) <= 2
+    counts = Counter()
+    assert len(list(real_data._gzip_lines(whole, counts))) == 3 and not counts

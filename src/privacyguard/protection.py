@@ -62,18 +62,22 @@ _MEDIA = {
 }
 _CONTENT = frozenset({
     ElementType.PDF_BLOCK, ElementType.WORD_PARAGRAPH, ElementType.WORD_HEADING,
-    ElementType.CELL, ElementType.COMMENT,
+    ElementType.CELL, ElementType.COMMENT, ElementType.HEADER, ElementType.FOOTER,
 })
-# Author fields, comment authors and the folder a workbook was saved from are cleared from
-# Office files even when nothing was detected in them.
+# Author fields, comment authors, descriptive metadata and the folder a workbook was saved from
+# are cleared from Office files even when nothing was detected in them.
 _PML = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+_SML = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _MODERN = "{http://schemas.microsoft.com/office/powerpoint/2018/8/main}"
+_DC = "{http://purl.org/dc/elements/1.1/}"
+_CP = "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}"
+_EP = "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}"
 _AUTHOR_FIELDS = frozenset({
-    "{http://purl.org/dc/elements/1.1/}creator",
-    "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}lastModifiedBy",
-    "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Company",
-    "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}Manager",
+    f"{_DC}creator", f"{_DC}title", f"{_DC}subject", f"{_DC}description",
+    f"{_CP}lastModifiedBy", f"{_CP}keywords",
+    f"{_EP}Company", f"{_EP}Manager", f"{_EP}Template",
     "{http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac}absPath@url",
+    f"{_SML}author",
     f"{_PML}cmAuthor@name", f"{_PML}cmAuthor@initials",
     *(f"{_MODERN}author@{name}" for name in ("name", "initials", "userId", "providerId")),
 })
@@ -189,6 +193,10 @@ class _History:
         try:
             db = sqlite3.connect(self._path, timeout=5, isolation_level="IMMEDIATE")
             try:
+                db.execute("PRAGMA secure_delete=ON")
+                db.execute("PRAGMA synchronous=EXTRA")
+                db.execute("PRAGMA journal_mode=DELETE")
+                db.execute("PRAGMA temp_store=MEMORY")
                 with db:
                     yield db
             finally:
@@ -291,7 +299,8 @@ class Workspace:
 
         def checkpoint() -> None:
             done[0] += 1
-            if done[0] % 200 == 0:
+            step = 25 if total <= 500 else 100
+            if done[0] % step == 0 or done[0] == total:
                 progress("Ищем конфиденциальные данные", 0.2 + 0.75 * done[0] / total)
 
         analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
@@ -704,14 +713,19 @@ class Workspace:
                 page = element.locator.path[0]
                 kept_by_page[page] = kept_by_page.get(page, "") + "".join(
                     LABEL.sub("", expected[element.locator.path]).split())
+        # Verify by exact occurrence count per page (not mere substring membership):
+        # if a redacted string also appears once kept (or inside a longer kept word),
+        # the post-redaction count MUST NOT exceed the expected kept count.
         for element in session.document.elements:
             path = element.locator.path
             if element.locator.bbox is None or expected[path] == element.segment.text:
                 continue
             page = path[0]
+            page_after = text_by_page.get(page, "")
+            page_kept = kept_by_page.get(page, "")
             for span in _changed(element.segment.text, expected[path]):
                 needle = "".join(span.split())
-                if needle and needle in text_by_page.get(page, "") and needle not in kept_by_page.get(page, ""):
+                if needle and page_after.count(needle) > page_kept.count(needle):
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
     @staticmethod
@@ -891,23 +905,28 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
     for item in items.values():
         for path, start, end in item.occurrences:
             found.setdefault(path, []).append((item, start, end))
+    header_row: dict[tuple, int] = {}
     headers: dict[tuple, str] = {}
-    cells = []
+    all_cells = []
     for element in document.elements:
         path = element.locator.path
         if len(path) < 2 or not path[-1].startswith("cell.") or not path[-2].startswith("row."):
             continue
         table, row, column = path[:-2], int(path[-2][4:]), path[-1]
         text = element.segment.text.strip()
-        if row == 1:
+        if 1 <= row <= 10 and (table not in header_row or header_row[table] == row):
             try:
                 entities = context_entities(DetectionContext(header=text)) if 0 < len(text) <= 120 else ()
             except ValueError:
                 entities = ()
             if len(entities) == 1:
+                header_row[table] = row
                 headers[(table, column)] = entities[0]
-        elif text and element.kind in (ValueKind.TEXT, ValueKind.NUMBER):
-            cells.append((table, column, element))
+                continue
+        if text and element.kind in (ValueKind.TEXT, ValueKind.NUMBER):
+            all_cells.append((table, row, column, element))
+    cells = [(table, column, element) for table, row, column, element in all_cells
+             if row > header_row.get(table, 1)]
     grouped: dict[tuple[str, str], Item] = {}
     for table, column, element in cells:
         entity = headers.get((table, column))
@@ -1035,6 +1054,11 @@ def _where(path: tuple[str, ...], format: DocumentFormat, element) -> str:
 
 def default_home() -> Path:
     base = os.environ.get("LOCALAPPDATA")
-    if not base:
-        raise ProtectionError("VAULT_UNAVAILABLE")
-    return Path(base) / "PrivacyGuard" / "data"
+    if base:
+        return Path(base) / "PrivacyGuard" / "data"
+    if os.name != "nt":
+        xdg = os.environ.get("XDG_DATA_HOME")
+        if xdg:
+            return Path(xdg) / "PrivacyGuard" / "data"
+        return Path.home() / ".local" / "share" / "PrivacyGuard" / "data"
+    raise ProtectionError("VAULT_UNAVAILABLE")

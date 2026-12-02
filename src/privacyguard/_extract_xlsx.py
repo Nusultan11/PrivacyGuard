@@ -28,7 +28,9 @@ _STYLE = frozenset("""
 _SHEET_LAYOUT = frozenset("""
     sheetPr tabColor outlinePr pageSetUpPr dimension sheetViews sheetView pane selection
     sheetFormatPr pageMargins pageSetup printOptions mergeCells mergeCell sheetProtection
-    rowBreaks colBreaks brk sheetCalcPr
+    rowBreaks colBreaks brk sheetCalcPr autoFilter filterColumn sortState sortCondition
+    conditionalFormatting cfRule dataValidations dataValidation ignoredErrors ignoredError
+    phoneticPr
 """.split())
 _BOOK_LAYOUT = frozenset("""
     bookViews workbookView workbookPr fileVersion workbookProtection

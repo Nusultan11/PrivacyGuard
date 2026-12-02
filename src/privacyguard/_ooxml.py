@@ -186,6 +186,26 @@ def _padding(extra: bytes) -> bool:
     return True
 
 
+def _allowed_extra(extra: bytes) -> bool:
+    """Accept only benign standard ZIP extra headers: MS Office growth-hint padding (0xA220),
+    Extended Timestamp (0x5455), and Info-ZIP Unix UID/GID (0x7875)."""
+    position = 0
+    while position < len(extra):
+        if len(extra) - position < 4:
+            return False
+        ident, size = struct.unpack_from("<HH", extra, position)
+        data = extra[position + 4:position + 4 + size]
+        if len(data) != size:
+            return False
+        if ident == 0xA220:
+            if size < 4 or data[:2] != b"\x28\xa0" or data[4:].strip(b"\0"):
+                return False
+        elif ident not in (0x5455, 0x7875):
+            return False
+        position += 4 + size
+    return True
+
+
 def _contents(blob: bytes) -> dict[str, bytes]:
     if blob.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
         raise IngestionError(Issue.OFFICE_ENCRYPTED_OR_LEGACY)
@@ -226,7 +246,7 @@ def _contents(blob: bytes) -> dict[str, bytes]:
             if not flags & 8 and blob[offset + 14:offset + 26] != expected:
                 raise invalid()
             boundary = offset
-            if info.comment or info.extra or not _padding(blob[offset + 30 + name_size:offset + 30 + name_size + extra_size]):
+            if info.comment or not _allowed_extra(info.extra) or not _allowed_extra(blob[offset + 30 + name_size:offset + 30 + name_size + extra_size]):
                 raise invalid()
             body = blob[end - info.compress_size:end]
             if info.compress_type == zipfile.ZIP_DEFLATED:
