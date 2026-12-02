@@ -2,13 +2,13 @@
   "id": "v6-qualification-plan-20261202",
   "fixed_before_any_test_measurement": true,
   "written": "2026-12-02",
-  "candidate": "v6b-train-e5-20261202 (e5-small@6 continued from e5-small-l6-v4-20261128, v6b corpus)",
+  "candidate": "v6b-train-e5-20261202 (e5-small@6 continued from e5-small-l6-v4-20261128, v6b corpus), trained on Google Colab",
   "corpus": {
-    "job": "Modal privacyguard-runs/v6b-prepare-20261202",
-    "provenance_sha256": "c044feb646157b181cd7a79c8af68b248ab5d439b9258b6cff91cecf220dfc05",
+    "job": "Google Colab v6b-prepare (the same command as Modal v6b-prepare-20261202; Modal is no longer used)",
     "partial_weight": 0.25,
     "max_partial_per_dataset": 25000,
-    "complete_ru_repeat": 25
+    "complete_ru_repeat": 25,
+    "expected_provenance_sha256": "c044feb646157b181cd7a79c8af68b248ab5d439b9258b6cff91cecf220dfc05"
   },
   "development_selection": {
     "composition": "--ner-beside-packaged, scope non_kazakh, language mode mixed, application path (--pipeline document) and detector path",
@@ -40,5 +40,29 @@
     ],
     "russian_and_kazakh_organizations": "no unexposed admitted test part exists: NOT_EVALUATED regardless of development results; no Russian or Kazakh organization route may ship from this cycle"
   },
-  "promotion": "only categories and languages that pass both stages; otherwise the shipped configuration stays and the rejection is registered in models.json"
+  "promotion": "only categories and languages that pass both stages; otherwise the shipped configuration stays and the rejection is registered in models.json",
+  "training": {
+    "revised": "2026-12-02, before any training result of this candidate was read",
+    "reason": "the Modal tuning run was stopped by the maintainer before its first complete study; Colab free T4 sessions cannot hold six Optuna trials and three seeds in one runtime",
+    "optuna": "not used (QUALITY.md §3: Optuna is optional)",
+    "params": {
+      "learning_rate": 5e-05,
+      "batch_size": 32,
+      "epochs": 3,
+      "warmup": 0.0465,
+      "weight_decay": 0.00114,
+      "dropout": 0.0861,
+      "o_weight": 1.2438,
+      "label_smoothing": 0.0,
+      "partial_weight": 0.25
+    },
+    "params_source": "the tuned configuration of e5-small-l6-v4-20261128 (docs/quality/ml/v4-20261128/e5-l6/train.json), with partial_weight 0.25 of this plan and label_smoothing 0.0 to keep probabilities calibrated for the threshold grid",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "exported_seed": 0,
+    "init_checkpoint": "e5-small-l6-v4-pytorch-7db8a1ee (persistent storage), weights digest 7db8a1ee"
+  }
 }
