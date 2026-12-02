@@ -287,6 +287,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     # Serializing a DocBin copies it several times: release the row and index structures first and
     # each DocBin once written, so the peak fits a 13 GB research runtime (the output is unchanged).
     del lines, variants, dev_keys, dev_shingles, dev_near_index, supervised_keys, emitted, clean, chosen
+    del shingles, test_keys, protected_index, blocked
+    loaded = [(item, None, set(roles)) for item, _, roles in loaded]  # the receipt needs only ids and roles
     gc.collect()
     for part in bins:
         bins[part].to_disk(work / f"{part}.spacy")
