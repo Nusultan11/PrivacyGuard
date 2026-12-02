@@ -1143,3 +1143,39 @@ def test_jsonl_only_preparation_writes_the_same_jsonl_without_docbins(monkeypatc
     assert light["jsonl_only"] is True and "jsonl_only" not in full
     record = json.loads((tmp_path / "light" / "provenance.json").read_text(encoding="utf-8"))
     assert set(record["files"]) == {"training.jsonl", "development.jsonl", "auxiliary.jsonl"}
+
+
+def test_dev_sweep_selection_applies_the_preregistered_rule_and_prefers_higher_thresholds(tmp_path):
+    import dev_sweep
+
+    def row(name, language, person, org, leak=0.5):
+        metric = lambda f1, protected, precision, predicted: {"gold": 100, "predicted": predicted,
+                                                              "overlap": {"f1": f1, "precision": precision},
+                                                              "protected_fully": protected}
+        return {"dataset": name, "language": language, "samples": 10,
+                "document_privacy": {"document_leakage_rate": leak},
+                "metrics": {"PERSON": metric(*person), "ORGANIZATION": metric(*org)}}
+
+    shipped = {"results": [row("kaznerd-valid", "kk", (0.9, 0.9, 0.9, 50), (0.8, 0.7, 0.8, 50)),
+                           row("fewnerd-dev", "en", (0.9, 0.9, 0.9, 50), (0.1, 0.05, 0.85, 50)),
+                           row("wnut17-dev", "en", (0.5, 0.5, 0.9, 50), (0.0, 0.0, 0.0, 0))]}
+    good = {"results": [shipped["results"][0], row("fewnerd-dev", "en", (0.9, 0.9, 0.9, 50), (0.5, 0.4, 0.9, 80)),
+                        row("wnut17-dev", "en", (0.5, 0.5, 0.9, 50), (0.1, 0.1, 0.82, 40))]}
+    noisy = {"results": [shipped["results"][0], row("fewnerd-dev", "en", (0.9, 0.9, 0.9, 50), (0.6, 0.5, 0.80, 90)),
+                         shipped["results"][2]]}
+    leaky = {"results": [shipped["results"][0], row("fewnerd-dev", "en", (0.85, 0.9, 0.9, 50), (0.5, 0.4, 0.9, 80), 0.6),
+                         shipped["results"][2]]}
+    reports = {"shipped": shipped, '{"ORGANIZATION": 0.9, "PERSON": 0.8}': noisy,
+               '{"ORGANIZATION": 0.95, "PERSON": 0.8}': good, '{"ORGANIZATION": 0.95, "PERSON": 0.9}': good,
+               '{"ORGANIZATION": 0.98, "PERSON": 0.9}': leaky}
+    names = {}
+    for index, (key, report) in enumerate(reports.items()):
+        names[key] = f"r{index}.json"
+        (tmp_path / names[key]).write_text(json.dumps(report), encoding="utf-8")
+    (tmp_path / "sweep.json").write_text(json.dumps({"pipeline": "document", "reports": names}), encoding="utf-8")
+    result = dev_sweep.select(tmp_path, 0.995)
+    assert result["selected_thresholds"] == {"ORGANIZATION": 0.95, "PERSON": 0.9}
+    assert any("precision" in f for f in result["failures"]['{"ORGANIZATION": 0.9, "PERSON": 0.8}'])
+    leaky_failures = result["failures"]['{"ORGANIZATION": 0.98, "PERSON": 0.9}']
+    assert any("document-leakage" in f for f in leaky_failures) and any("overlap-f1" in f for f in leaky_failures)
+    assert all("onnx-parity" in f[0] for f in dev_sweep.select(tmp_path, 0.98)["failures"].values())
