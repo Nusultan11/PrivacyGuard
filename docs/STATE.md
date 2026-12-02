@@ -172,11 +172,11 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `ru-admin-heldout-20261201` |
-| Commit | `d9ff41d52cc747cca03df5117f05add0ab2450fa` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The stored 115,699,995-byte archive passed SHA-256 verification (`68ff53d32a4a90a735245520588e83eb585f486586003873a263c2e22c3c8d14`). Both `backup-source` and the independently restored copy re-indexed to Git tree `e0dbb02f4d4614f1a3ab3cdf3099ff624ff31c18`. |
+| Identifier | `ru-admin-ai-annotation-20261202` |
+| Commit | `90f58227434dd79bb47e602bc7f1a78b607533c4` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | The stored 115,747,205-byte archive passed SHA-256 verification (`6f465ef4520f38c59d000546c22884552c79b124e3c759cb5bcfcd1d071b75a0`). Both `backup-source` and the independently restored copy re-indexed to Git tree `9e879c63cac474233368b83f968154b8cf9ab91a`. A restore into a destination given with mixed path separators from Git Bash was refused as an unsafe path; a native Windows path succeeded. |
 
-Earlier source backups `t1-corpus-20261130` (commit `b7b276864523a804cadd39cd6a64f08ab7a70ef4`), `v5-qualification-20261130` (commit `874b9b0de035ed9d8133eb431d552799fa4ad8c0`), `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
+Earlier source backups `ru-admin-heldout-20261201` (commit `d9ff41d52cc747cca03df5117f05add0ab2450fa`), `t1-corpus-20261130` (commit `b7b276864523a804cadd39cd6a64f08ab7a70ef4`), `v5-qualification-20261130` (commit `874b9b0de035ed9d8133eb431d552799fa4ad8c0`), `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
 
 The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
