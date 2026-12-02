@@ -132,8 +132,12 @@ def _kaggle_bin() -> str:
     return "kaggle"
 
 
-def _kaggle(*args: str, check: bool = True) -> str:
-    result = subprocess.run([_kaggle_bin(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+def _kaggle(*args: str, check: bool = True, timeout: int = 900) -> str:
+    try:
+        result = subprocess.run([_kaggle_bin(), *args], capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise SystemExit(f"kaggle {args[0]} {args[1]} did not finish in {timeout} s") from None
     if check and result.returncode != 0:
         raise SystemExit(f"kaggle {args[0]} {args[1]} failed: {result.stdout[-400:]} {result.stderr[-400:]}")
     return result.stdout
@@ -197,14 +201,9 @@ def _pins() -> list[str]:
 def upload_source(work: Path, user: str, data: bytes, dataset: str = CODE_DATASET) -> str:
     expected = hashlib.sha256(data).hexdigest()
     reference = f"{user}/{dataset}"
-    cache_marker = work.parent / f".last-upload-{dataset}.json"
-    if cache_marker.is_file():
-        try:
-            prev = json.loads(cache_marker.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            prev = {}
-        if prev.get("sha256") == expected and "ready" in _kaggle("datasets", "status", reference, check=False).lower():
-            return reference
+    # Always publish a new version: jobs share this dataset, so a local "last upload" marker can be
+    # stale after another job's push and the kernel would mount a foreign archive. Push jobs one at
+    # a time: a kernel mounts the dataset version that is current when it starts.
     folder = work / "code"
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.iterdir():
@@ -223,8 +222,6 @@ def upload_source(work: Path, user: str, data: bytes, dataset: str = CODE_DATASE
         _kaggle("datasets", "create", "-p", str(folder), "-q")
     for _ in range(60):
         if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
-            cache_marker.parent.mkdir(parents=True, exist_ok=True)
-            cache_marker.write_text(json.dumps({"sha256": expected, "reference": reference}) + "\n", encoding="utf-8")
             return reference
         time.sleep(10)
     raise SystemExit("the source dataset did not become ready")
