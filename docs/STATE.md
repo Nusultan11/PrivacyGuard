@@ -190,7 +190,7 @@ Engineering:
 | --- | --- |
 | Identifier | `v6-cycle-20261202` |
 | Commit | `cc9da949af553192fa94c2212d583c6379ca1840` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | The stored 116,232,575-byte archive passed SHA-256 verification (`43a5c6cb1fb69f7bc195467c73a004deb22595efb2eac7c7c92ebea3ab9dc802`). `backup-source` verified Git tree `eb3badf03c46143de79d8d70e64f5e6b3fe5ecac` against `HEAD^{tree}`, and `restore-source` extracted and verified the archive into a scratch directory, which was then removed. |
 
 Earlier source backups `detection-v11-20261202` (commit `79c4a1f616fc59ceb9bacfb76278dc82fe29f601`), `leakage-audit-20261202` (commit `1e6f18953354405718c6ca4ec4ff08dfa25e9519`), `ru-admin-ai-annotation-20261202b` (commit `b94041fe8e5e56ee4e736e20e937e6ed3266f9ed`), `ru-admin-ai-annotation-20261202` (commit `90f58227434dd79bb47e602bc7f1a78b607533c4`), `ru-admin-heldout-20261201` (commit `d9ff41d52cc747cca03df5117f05add0ab2450fa`), `t1-corpus-20261130` (commit `b7b276864523a804cadd39cd6a64f08ab7a70ef4`), `v5-qualification-20261130` (commit `874b9b0de035ed9d8133eb431d552799fa4ad8c0`), `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
