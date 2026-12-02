@@ -1,0 +1,22 @@
+{
+  "provider": "Modal",
+  "app": "privacyguard-research",
+  "job": "v6b-prepare-20261202",
+  "source": {
+    "commit": "b3d6a0f3cd43683a29688a7f36b2253a410ecc19",
+    "src_modified": false,
+    "source_tree_sha256": "8cd9e368d22942c20ad72181e00661a2c4f93f076a397564d34009d5e84a3f62"
+  },
+  "source_archive_sha256": "1a9d85d5cc827c0336f6fb88fc5135b9d9df68563b068bdb9f5109dde54cc7c3",
+  "inputs": {},
+  "volumes": {
+    "data": "privacyguard-public-datasets",
+    "runs": "privacyguard-runs/v6b-prepare-20261202"
+  },
+  "fetched": {
+    "corpus/prepare-receipt.json": "d77222893c2ff920a5d82cb2ee73242c5108737a69aa55cb6f30571df54e7788",
+    "corpus/provenance.json": "c044feb646157b181cd7a79c8af68b248ab5d439b9258b6cff91cecf220dfc05",
+    "environment.json": "7c5e7c472446e2ef2c00254c0b9685564904473273caf27d4ffa1723a618a9e7",
+    "run.log": "5acd13296ad4af965d05da5c6cf867e328d6aa7aadd918de754a7046d4c36a85"
+  }
+}

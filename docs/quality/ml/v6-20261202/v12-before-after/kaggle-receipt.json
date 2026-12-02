@@ -1,0 +1,22 @@
+{
+  "job": "v12-ba-20261202",
+  "version": 1,
+  "source": {
+    "commit": "8f2fb329983b7c859a494bc8e48c9d6265c965f0",
+    "src_modified": false,
+    "source_tree_sha256": "39db663f7f2915f6e7809595dff00db3a5b58fcee6328acb63e2820384901344",
+    "baseline": {
+      "commit": "0f2ad39aa63d18e8a5ab0a9daaff8abbe025fe19",
+      "ref": "0f2ad39",
+      "src_tree_sha256": "2f051c2ac5b1e124a0e03b2a1de7ae054d4e7c47719c7721152ee5fcf1c7aa9d"
+    }
+  },
+  "source_dataset": "pg-src-834565d55758bb578f71",
+  "source_archive_sha256": "834565d55758bb578f71deed904e291574a29d59ad943ff81766517783450718",
+  "gpu": false,
+  "sources": [],
+  "kernel": "privacyguard-v12-ba-20261202",
+  "status": "privacyguard-v12-ba-20261202/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 6522
+}
