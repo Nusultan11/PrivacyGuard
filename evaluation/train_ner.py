@@ -14,6 +14,7 @@ Every corpus and trained pipeline carries a provenance record (evaluation/proven
 """
 
 import argparse
+import gc
 import json
 import os
 import shutil
@@ -283,8 +284,14 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 counts[f"{part}_tokens"] += len(doc)
                 for span in kept:
                     counts[f"{part}_{span.label_}"] += 1
-    for part, docbin in bins.items():
-        docbin.to_disk(work / f"{part}.spacy")
+    # Serializing a DocBin copies it several times: release the row and index structures first and
+    # each DocBin once written, so the peak fits a 13 GB research runtime (the output is unchanged).
+    del lines, variants, dev_keys, dev_shingles, dev_near_index, supervised_keys, emitted, clean, chosen
+    gc.collect()
+    for part in bins:
+        bins[part].to_disk(work / f"{part}.spacy")
+        bins[part] = None
+        gc.collect()
         for suffix in ("spacy", "jsonl"):
             receipt[f"{part}_{suffix}_sha256"] = provenance.file_sha256(work / f"{part}.{suffix}")
     receipt["parse_counts"] = {name: dict(sorted(value.items())) for name, value in real_data.PARSE_COUNTS.items()}
