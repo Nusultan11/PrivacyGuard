@@ -35,7 +35,8 @@ SOURCE_PREFIX = "pg-src-"
 # Not *.tar.gz: Kaggle unpacks uploaded archives, which would lose the SHA-256 check.
 ARCHIVE = "privacyguard-code.bin"
 # Detection packages pinned to the versions the product ships (installer/requirements.lock).
-PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenumbers", "regex", "tldextract")
+PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenumbers", "regex", "tldextract",
+          "onnxruntime", "tokenizers")
 # Matched against the lower-cased CLI answer, e.g. "... has status "KernelWorkerStatus.COMPLETE"".
 TERMINAL = ("complete", "error", "cancel")
 
