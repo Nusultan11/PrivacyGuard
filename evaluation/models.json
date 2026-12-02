@@ -2580,7 +2580,7 @@
         }
       },
       "note": "Official 4-bit AWQ of Qwen3-32B for two T4 GPUs; thinking disabled.",
-      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 1,143 pilot and 2,160 corpus prompts; unusable on T4. The server log was not retained in that run (retained privately since). Never contributed a label."
+      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 1,143 pilot and 2,160 corpus prompts in the server path. The server log was not retained in that run (retained privately since). Never contributed a label. An in-process vLLM smoke (job ai-annot-t4-smoke, same 2x T4, max_model_len 8192) answered correctly with Qwen3-14B-AWQ in 307 s, so the failure lies in the OpenAI-server path of annotate_run (server log now retained privately), not in T4 support."
     },
     {
       "id": "qwen3-14b-awq",
@@ -2609,7 +2609,7 @@
         }
       },
       "note": "Official 4-bit AWQ of Qwen3-14B; thinking disabled.",
-      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 116 pilot and 1,080 corpus extraction prompts; unusable on T4. Never contributed a label."
+      "result": "Kaggle 2x T4, vLLM 0.11.0, FP16 activations, 2026-12-01 (job ai-annot-full): 0 parsable responses of 116 pilot and 1,080 corpus extraction prompts in the server path. Never contributed a label. An in-process vLLM smoke (job ai-annot-t4-smoke, same 2x T4, max_model_len 8192) answered correctly with Qwen3-14B-AWQ in 307 s, so the failure lies in the OpenAI-server path of annotate_run (server log now retained privately), not in T4 support."
     },
     {
       "id": "mistral-nemo-12b",
