@@ -123,7 +123,7 @@ Engineering:
 | --- | --- |
 | Identifier | `window-1.10.0-20261203` |
 | Commit | `ca576460b738bfb2404b9480d1c587b474b95dc3` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | The 115,997,668-byte archive (SHA-256 `04c5828904ce49d2326b8d2fec6964afdf81b3aa1b3bdd60bacaa009f5889428`) verified Git tree `37ed3132ffe62865099f404720ea5f580c91d924` against `HEAD^{tree}`; `restore-source` extracted and verified it into a scratch directory, which was then removed. |
 
 `window-1.9.0-20261203` (commit `df0544d70dba44624b2de36d3034d72ebf1cde2a`) is the previous backup and `annotation-package-20261203` (commit `9dbbb241ad0bebbef9ab7f620221faef4adc6b50`) the one before it; `v6-cycle-20261203` (commit `781a338556931e44ab321528e92a2320db7e6fb1`) is the last backup holding the removed `docs/history/` archive and stays with the release backups (`release-1.5.0-20261129`, `release-1.6.0-20261129`, `release-1.6.1-20261129`, `release-1.6.1-distribution-20261129`). Older cycle backups, whose commits are all on `origin/main`, were removed on 2026-12-03 with the maintainer's approval (folder 2.1 GB → 663 MB). The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`).
