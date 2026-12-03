@@ -24,7 +24,6 @@ Each fact has one owner; other documents link to it. On conflict the higher rank
 | — | [developer/api.md](docs/developer/api.md) | Commands: setup, API, ML jobs, tests, storage, MCP setup |
 | — | [quality/README.md](docs/quality/README.md), `docs/quality/**/*.json` | Research records and measurement receipts |
 | — | [README](README.md), [user guide](docs/user/guide.md) ([RU](docs/user/guide.ru.md)), [admin/deployment.md](docs/admin/deployment.md) | User and administrator documentation |
-| — | [docs/history/](docs/history/README.md) | Frozen archive: never a requirement; edit only to repair links |
 
 Ranks 1–4 are normative: code that violates them is a defect. Ranks 5–7 describe facts: correct them when wrong.
 
@@ -37,7 +36,7 @@ MUST:
 - Keep Presidio as the core: `RecognizerRegistry` recognizers for detection, `AnonymizerEngine` for rendering; never `AnalyzerEngine.analyze`, Presidio Structured, or Image Redactor (D-09).
 - Ship a model only under `QR-07` and `QR-14`: in the program folder, SHA-256 pinned, never downloaded at run time (`SR-13`, `SR-16`, `SR-17`).
 - Claim recognition quality only from real, human-annotated, licensed data (`QR-01`–`QR-05`); otherwise `NOT_EVALUATED`. AI-verified annotation (`QR-15`) makes real text usable for training and R1 research measurement without human annotators; R1 is never E1, qualification or a user-facing quality claim.
-- Run ML research computation in an authorized private Kaggle, hosted Google Colab or private Modal runtime using the maintained entry points (`QR-13`). Record provider and runtime blockers. Keep ML research computation outside the workstation.
+- Run ML research computation in an authorized private Kaggle or hosted Google Colab runtime using the maintained entry points (`QR-13`); Modal is not used. Record provider and runtime blockers. Keep ML research computation outside the workstation.
 - Mark a visible function `VERIFIED` only after exercising it in a program installed by `installer/install.ps1` (`QR-09`).
 - Write UI text in plain Russian without error codes or jargon, never hiding a quality or security limit; dynamic strings go into the `T` table in `app.js`.
 - Keep the window framework-free and self-contained: no external resources, CSP `'self'` (D-10).
@@ -91,10 +90,10 @@ MUST NOT:
 - [ ] Anything not exercised is `NOT_VERIFIED` with the reason.
 
 ### 4.5 Close-out
-- [ ] STATE: version, function table with evidence, test runs, limitations. ROADMAP: narrow or close the item. Specifications: each fact once, linked.
+- [ ] STATE: version, function table with evidence, limitations, and only the test runs that verify the current tree (replace older rows; Git keeps them). Research narrative goes to `docs/quality/README.md` as decisions and decisive numbers with receipt links. ROADMAP: narrow or close the item. Specifications: each fact once, linked.
 - [ ] README and both user guides match the window wording; every relative link and anchor resolves.
 - [ ] Review `git diff --cached --stat` for secrets and stray files; commit to `main` as `type(scope): summary`.
-- [ ] Verified source backup ([api.md §7](docs/developer/api.md#source-backup)); record ID, commit, and tree check in STATE; commit `docs(state): record … backup`.
+- [ ] Verified source backup ([api.md §7](docs/developer/api.md#source-backup)); record ID, commit, and tree check in STATE; commit `docs(state): record … backup`. Keep the latest backup and release backups; older ones may be removed once their commits are verified on `origin/main`.
 - [ ] Remove temporary worktrees, scratch installs, and containers you started.
 
 ### Engineering rules

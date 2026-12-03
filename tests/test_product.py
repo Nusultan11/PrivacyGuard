@@ -20,7 +20,7 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from conftest import P, R, S, W, make_package, make_pptx, relationships
+from conftest import R, S, W, make_package, make_pptx, relationships
 from privacyguard import ingestion
 from privacyguard._write_document import write_document as worker_write
 from privacyguard.categories import CATEGORIES

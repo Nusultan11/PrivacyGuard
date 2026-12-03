@@ -2601,22 +2601,11 @@
       "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
       "note": "OpenAI open-weight mixture-of-experts reasoning model (MXFP4); default reasoning effort. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
       "runtime": {
-        "profiles": [
-          "modal"
-        ],
+        "profiles": [],
         "ignore_patterns": [
           "original/*",
           "metal/*"
-        ],
-        "modal": {
-          "gpu": [
-            "H100:2",
-            "H200",
-            "B200",
-            "A100-80GB:2"
-          ],
-          "max_model_len": 16384
-        }
+        ]
       },
       "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -2633,20 +2622,9 @@
       "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
       "note": "Alibaba Qwen3 dense model, BF16, thinking disabled. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
       "runtime": {
-        "profiles": [
-          "modal"
-        ],
+        "profiles": [],
         "chat_kwargs": {
           "enable_thinking": false
-        },
-        "modal": {
-          "gpu": [
-            "H100",
-            "H200",
-            "A100-80GB",
-            "B200"
-          ],
-          "max_model_len": 16384
         }
       },
       "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label.",
@@ -2664,18 +2642,7 @@
       "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
       "note": "Alibaba Qwen3 mixture-of-experts instruct model, FP8, non-thinking. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
       "runtime": {
-        "profiles": [
-          "modal"
-        ],
-        "modal": {
-          "gpu": [
-            "H100:4",
-            "H200:4",
-            "B200:2",
-            "A100-80GB:4"
-          ],
-          "max_model_len": 16384
-        }
+        "profiles": []
       },
       "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -2692,23 +2659,7 @@
       "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
       "note": "Mistral AI dense instruct model, BF16, Mistral tokenizer. Smoke-tested on Modal on 2026-12-01; the Modal credit ran out before the pilot finished.",
       "runtime": {
-        "profiles": [
-          "modal"
-        ],
-        "modal": {
-          "gpu": [
-            "H100",
-            "H200",
-            "A100-80GB",
-            "B200"
-          ],
-          "max_model_len": 16384,
-          "vllm_kwargs": {
-            "tokenizer_mode": "mistral",
-            "config_format": "mistral",
-            "load_format": "mistral"
-          }
-        }
+        "profiles": []
       },
       "result": "Modal 2026-12-01: smoke 1/1 synthetic line with 3 entities; pilot ru-admin-ai-pilot-20261201c on the FactRuEval development part ran the whole workflow with 0 failed chunks (its scores were lost to a fixed key defect). The Modal credit was exhausted before a scored pilot completed. Never contributed a released label.",
       "pretraining_disclosure": "undisclosed_external_corpus",

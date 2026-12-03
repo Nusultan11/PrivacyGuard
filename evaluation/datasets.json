@@ -1176,7 +1176,7 @@
           "sha256": "5279f14cb9914ad9ba8b88afb108f3be2900f96757649294e6d935ac6579165d"
         }
       },
-      "approved_runtime_use": "Modal and Kaggle private runtimes may read the pinned reserve shards for evaluation/heldout_cohort.py select: eligibility, act-family and learning-overlap audit and seeded selection by publisher metadata. Modal may also rebuild the selected cohort and extension inventories and label them with the registered annotation models of evaluation/modal_annotate.py (QUALITY.md QR-15). No PrivacyGuard detector, model, training or tuning reads the unselected reserve; returned outputs are counts, public act identifiers and aggregate annotation reports.",
+      "approved_runtime_use": "Kaggle and Colab private runtimes may read the pinned reserve shards for evaluation/heldout_cohort.py select: eligibility, act-family and learning-overlap audit and seeded selection by publisher metadata. They may also rebuild the selected cohort and extension inventories and label them with the registered annotation models of evaluation/annotate_run.py (QUALITY.md QR-15). No PrivacyGuard detector, model, training or tuning reads the unselected reserve; returned outputs are counts, public act identifiers and aggregate annotation reports.",
       "heldout_cohort": {
         "id": "ru-admin-heldout-20261201",
         "status": "selected_ai_annotation_ready_pending_gpu_compute",

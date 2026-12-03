@@ -23,14 +23,14 @@ Every claim has evidence of the right class; every release is reproducible, pinn
 ## Requirements
 - Release gate `QR-12`, plus an upgrade over the previous version and an uninstall.
 - Installer and image follow `SR-13`; version bumped in three files together.
-- Research-pipeline E2 fixtures verify admission, role separation, leakage and stage recovery contracts. Hosted execution evidence names the provider and actual runtime (QR-13). E1 requires independent cohorts. Status uses the [QUALITY §1](../../../docs/QUALITY.md#1-status-vocabulary) vocabulary with its evidence.
+- Research-pipeline E2 fixtures verify admission, role separation, leakage and job-runner contracts. Hosted execution evidence names the provider and actual runtime (QR-13). E1 requires independent cohorts. Status uses the [QUALITY §1](../../../docs/QUALITY.md#1-status-vocabulary) vocabulary with its evidence.
 
 ## Prohibited
 - A flaky test, an assertion on incidental text, or a weakened assertion to pass.
 - An optimization that weakens a check, limit, or fail-closed path, or changes findings.
 - Comparing timings across hosts or isolation profiles; verifying in the source tree what only the installed program proves.
-- An unpinned or run-time-downloaded package; editing `docs/history/`.
+- An unpinned or run-time-downloaded package.
 
 ## Verification
 - Use `--require-no-skips` with both Docker and AppContainer for the release gate. Record unavailable checks as `NOT_VERIFIED` in STATE. The [CI matrix](../../../docs/developer/api.md#6-tests-and-verification) assigns each integration test to its own platform.
-- Every relative link and anchor resolves; STATE records test runs and the verified backup.
+- Every relative link and anchor resolves; STATE records the runs that verify the current tree and the verified backup.

@@ -71,7 +71,7 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detection.PRESIDIO_RULES`:
 1. Register the category in `categories.py` (`test_every_detected_category_has_a_plain_name` enforces this) and decide its `locked` flag (`PR-09`).
 2. Add E2 tests for form and checksum (`QR-02`).
-3. Measure on admitted datasets with `evaluation/real_data.py` in an authorized cloud runtime. Update `docs/quality/README.md` and STATE. Increment `POLICY_VERSION` on decision changes (`PR-10`).
+3. Measure on admitted datasets with `evaluation/real_data.py` in an authorized cloud runtime (rules-only diagnostics on non-name categories: `evaluation/eval_deterministic.py`; commercial clauses: `evaluation/eval_commercial_cuad.py`). Update `docs/quality/README.md` and STATE. Increment `POLICY_VERSION` on decision changes (`PR-10`).
 
 ### ML jobs (Kaggle, `QR-13`)
 
@@ -100,41 +100,21 @@ Test and reference scoring (`real_data.py --split test|reference`) checks every 
 
 A registered checkpoint ([models.json](../../evaluation/models.json)) is mounted on Kaggle through the job output that produced it (`--source JOB`). If that output is gone, upload the copy from persistent storage as a private Kaggle dataset and mount it the same way.
 
-### ML jobs (Modal, `QR-13`)
-
-`modal run evaluation/modal_run.py --job JOB --datasets ID[,ID...] --command "COMMAND"` packs the same source bundle as `kaggle_run.py --data-only` and runs COMMAND in the private Modal app `privacyguard-research` (4 CPUs, 32 GiB). The container verifies the bundle's SHA-256 and downloads only the files pinned for the named register entries: an admitted dataset's `url` and `sha256`, or an acquisition candidate's `reserve_shards` when its `approved_runtime_use` names Modal. Inputs are cached in the private volume `privacyguard-public-datasets`. `@DATA` is that folder and `@OUT` is `privacyguard-runs/JOB`, which must be new. Only `*.json`, `*.log` and `*.txt` files of at most 4 MiB are returned to `%LOCALAPPDATA%\PrivacyGuard\research\modal\JOB` with `modal-receipt.json` (source commit, bundle and input hashes, returned file hashes). `@RUNS/JOB` reads the output of an earlier job in that volume. `--gpu` runs on one NVIDIA L4 with the training packages of the verified Colab profile (transformer tuning, training, export); use it when Kaggle's weekly GPU quota is exhausted. The Modal CLI must be authenticated. Run it from PowerShell (pass `--datasets ","` for none: Windows PowerShell drops an empty argument), or prefix `MSYS_NO_PATHCONV=1` in Git Bash.
-
 ### ML jobs (Google Colab, `QR-13`)
 
-Open [the private Colab notebook](../../evaluation/colab_ru_ner.ipynb) on a hosted GPU runtime. On the workstation create the source bundle from a clean checkout. Use the checkout named by the bundle for the entire run.
+Use Colab when Kaggle's weekly GPU quota is spent. Single jobs use the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) (Linux or macOS; on Windows run it in WSL). Build the source bundle from a clean checkout on the workstation:
 
 ```powershell
 .\.venv\Scripts\python.exe evaluation/colab_run.py bundle .tmp-colab/bundle
 Get-FileHash .tmp-colab/bundle/privacyguard-code.bin, .tmp-colab/bundle/bundle.json
 ```
 
-Set both SHA-256 values in the first code cell. Transfer only the indicated source bundle and manifest to the private runtime using notebook upload or the official Colab CLI. The notebook checks both hashes and verifies the Python version and pinned dependency closure in [colab-requirements.txt](../../evaluation/colab-requirements.txt). It expects Colab's CUDA-enabled PyTorch wheel. The dataset register and upstream model revisions are inside the hashed source bundle. Stage receipts record the Python version, NVIDIA device and driver, pip environment digest, commands, exit status, timings and artifact hashes. Private source transfer requires approval for the actual payload. [SR-16](../security-model.md#sr-16-ml-research-computation-development-only), [Colab resource limits](https://research.google.com/colaboratory/faq.html).
-
-After each stage or trial, transfer the printed snapshot file to the workstation and archive it under the existing PrivacyGuard storage root. Record its printed SHA-256 before download. This uses `CloudStorage` for verified writes to `experiments/colab-ru-ner/<commit>/`. Keep the most recent snapshot per stage available for recovery and retain older receipts as evidence.
-
-```powershell
-colab download <runtime-snapshot> .tmp-colab/stage.tar.gz -s <session>
-.\.venv\Scripts\python.exe evaluation/colab_run.py persist <stage> .tmp-colab/stage.tar.gz <sha256>
-```
-
-Single research jobs use the [Google Colab CLI](https://github.com/googlecolab/google-colab-cli) (Linux or macOS; on Windows run it in WSL) instead of the notebook. Build the bundle as above, then:
-
 ```bash
 colab new -s JOB [--gpu T4]
 colab upload -s JOB .tmp-colab/bundle/privacyguard-code.bin /content/privacyguard-code.bin
 ```
 
-In the runtime verify the archive SHA-256, extract it to `/content/privacyguard`, install the bundle's pinned packages with `--no-deps` (Colab's CUDA PyTorch stays), and run `python evaluation/colab_run.py job NAME -- COMMAND` (`@OUT`, `@ROOT`, `@CACHE`; see the module docstring). `train_cycle.py --params JSON --seeds N` trains one seed per session within the runtime limits. Download `environment.json`, `run.log` and the stage receipts with `colab download`, then `colab stop`. Never mount Google Drive in the runtime: the CLI account and the storage account can differ, and the mount needs full Drive scope. Upload a parent checkpoint from persistent storage with `colab upload` after checking its directory digest.
-
-Use the restore cell on a replacement runtime. Stage recovery recreates the transient corpus and verifies its hashes. Optuna uses a JSONL journal with one trial per stage invocation. Persist it after every trial. Rerun a seed if its training process was interrupted before a completed stage was preserved. Raw datasets and unsanitized spaCy checkpoints stay in the runtime. The shared persistent dataset layout and pinned raw releases are described in [§7](#7-persistent-storage-and-source-backup).
-
-The frozen plan audits the register and each prepared corpus before training. It compares FactRuEval only, FactRuEval plus WikiNER, FactRuEval plus RusLawOD, and the full Russian mixture. Each arm uses the same capped non-Russian learning pool and the same development rows. spaCy, MiniLM at two depths, and multilingual DistilBERT provide resource and development comparisons. Existing checkpoints whose selection or training exposure overlaps FactRuEval provide historical context. Require a disjoint cohort for a scored checkpoint reuse comparison. The export stage checks lineage and ONNX parity and reports aggregate integrated development results. Shortlist by macro fully protected rate on FactRuEval after a Russian gain, at least 99% artifact parity, at most a five-point precision loss against rules and at most a one-point F1 or protection loss on parts comparable with the shipped system. Ties favor smaller artifacts. Promotion still requires the independent gates in `QR-07` and `QR-14`.
-
+In the runtime verify the archive SHA-256, extract it to `/content/privacyguard`, install the pinned packages of [colab-requirements.txt](../../evaluation/colab-requirements.txt) with `--no-deps` (Colab's CUDA PyTorch stays), and run `python evaluation/colab_run.py job NAME -- COMMAND` (`@OUT`, `@ROOT`, `@CACHE`; see the module docstring). Free runtimes have 2 CPUs and 13 GB RAM and lose their state when they stop: prepare the corpus in the session with `train_ner.py prepare --jsonl-only` and train one or two seeds per session (`train_cycle.py --params JSON --seeds N`). Download `environment.json`, `run.log` and the stage receipts with `colab download`, then `colab stop`. Never mount Google Drive in the runtime (`SR-16`); upload a parent checkpoint from persistent storage with `colab upload` after checking its directory digest. Archive kept checkpoints with `python -m privacyguard.storage migrate` ([§7](#7-persistent-storage-and-source-backup)).
 
 Packaging and load:
 - Provenance (D-19): every prepared corpus and every trained, exported, quantized, fused or packaged artifact holds `provenance.json`, bound to its files. `python evaluation/provenance.py show <dir>` prints the verified lineage and recomputed eligibility (exit 1 when not deployable); `python evaluation/provenance.py check` verifies every production entry of `models.json` (also run by `tests/test_provenance.py`). Register a promoted model with the record of its package, `artifact_licence` and `notices` its obligations require. Moving or renaming an artifact keeps its record; changing any file invalidates it; a missing record means not deployable.
@@ -165,17 +145,16 @@ Omit `--adjudication` if the two complete reviews agree. Use an existing local d
 
 ### AI-assisted annotation (`QR-15`)
 
-When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSON and ORGANIZATION in approved public research documents with the registered annotation models (`evaluation/models.json` `annotation_models`). Each model lists the runtime profiles it runs in. `modal` uses `evaluation/modal_annotate.py` (one GPU class per model with fallback GPU types; weights are fetched on CPU into the private volume first). `kaggle` runs one local vLLM server at a time on the kernel's two T4 GPUs. Roles are frozen per profile in `annotate_run.ROLES`. Stage new scripts with `git add` first: both runners bundle tracked files only.
+When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSON and ORGANIZATION in approved public research documents with the registered annotation models (`evaluation/models.json` `annotation_models`). Each model lists the runtime profiles it runs in; the `kaggle` profile runs one local vLLM server at a time on the kernel's two T4 GPUs. Roles are frozen per profile in `annotate_run.ROLES`. Stage new scripts with `git add` first: the runner bundles tracked files only.
 
 ```powershell
-modal run --detach evaluation/modal_annotate.py --job <job> --stage smoke|pilot|annotate
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --pip vllm==0.11.0 transformers==4.57.1 -- python evaluation/annotate_run.py pilot --out /kaggle/working
 ```
 
 1. **Smoke and pilot:** `smoke` loads every model of the profile on one synthetic line. `pilot` runs every model alone and the whole workflow on the FactRuEval training and development parts against their human labels. Choose the extractors, adjudicator and verifier from this result and freeze them with the guidelines before any target corpus is labelled.
 2. **Annotate:** rebuild the cohort and extension inventories from the pinned shards (`heldout_cohort.py download` on Kaggle) and the registered selection. The selection content and the cohort inventory must match their registered SHA-256 commitments. On Kaggle, `heldout_cohort.py select` reproduces the selection; mount that job with `--source`. One run labels both corpora and the independent human parts (FactRuEval `reported_before`, Universal NER Russian PUD) with the same roles. It performs three independent extraction passes, majority agreement, adjudication of non-majority clusters and of unlabeled repetitions, an omission review confirmed by the verifier, boundary trimming, flat spans and PERSON linking. Releases (`ai_documents_v1`) are validated by `annotation.release_rows`. They stay in the private job output (`private/*.jsonl`) with the response cache (`*.resp`). Only `report.json`, `run.log` and receipts return. Rerun with the previous job as `--source` and `--resume <cache>` to reuse completed responses.
-3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` and `modal_volume` paths), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
-4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. Modal jobs read private releases from the mounted runs volume (`PRIVACYGUARD_PRIVATE_RELEASES`). The workstation reads them from persistent storage.
+3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` path), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
+4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
 
 ### Leakage audit and Independent Blind Test (`QR-04`, `QR-14`)
 

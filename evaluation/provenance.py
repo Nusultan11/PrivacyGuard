@@ -30,7 +30,6 @@ FILE = "provenance.json"
 TRAINED = frozenset({"train", "continue"})
 DERIVED = frozenset({"export", "quantize", "fuse", "package"})
 STAGES = frozenset({"corpus"}) | TRAINED | DERIVED
-LEARNED_PARTS = ("training", "auxiliary")
 PROTECTED_ROLES = frozenset({"held_out", "reported_before", "reference", "blind_test"})
 FORBIDDEN_BLIND_KEYS = frozenset({
     "per_sample", "samples_text", "texts", "documents", "mentions", "spans",

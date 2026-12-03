@@ -172,20 +172,6 @@ def _valid_name(name: str) -> bool:
     )
 
 
-def _padding(extra: bytes) -> bool:
-    """Accept only Microsoft Office growth-hint padding (0xA220, signature 0xA028, zeros) in a local header."""
-    position = 0
-    while position < len(extra):
-        if len(extra) - position < 8:
-            return False
-        ident, size = struct.unpack_from("<HH", extra, position)
-        data = extra[position + 4:position + 4 + size]
-        if ident != 0xA220 or len(data) != size or size < 4 or data[:2] != b"\x28\xa0" or data[4:].strip(b"\0"):
-            return False
-        position += 4 + size
-    return True
-
-
 def _allowed_extra(extra: bytes) -> bool:
     """Accept only benign standard ZIP extra headers: MS Office growth-hint padding (0xA220),
     Extended Timestamp (0x5455), and Info-ZIP Unix UID/GID (0x7875)."""

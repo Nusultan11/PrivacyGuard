@@ -287,7 +287,7 @@ def shard_urls():
 
 
 def command_download(args):
-    """Fetch the pinned shards into a research runtime folder (Kaggle has no Modal volume)."""
+    """Fetch the pinned shards into a research runtime folder."""
     import urllib.request
 
     args.out.mkdir(parents=True, exist_ok=True)

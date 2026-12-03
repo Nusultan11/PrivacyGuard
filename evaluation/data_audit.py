@@ -19,7 +19,6 @@ dataset and language, with the register budget, so the effect of preprocessing i
 """
 
 import argparse
-import hashlib
 import json
 import re
 import statistics

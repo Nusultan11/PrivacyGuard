@@ -5,8 +5,7 @@ language_servers:
 - python
 encoding: "utf-8"
 ignore_all_files_in_gitignore: true
-ignored_paths:
-- "docs/history/**"
+ignored_paths: []
 read_only: true
 agent_interface: tools
 excluded_tools:

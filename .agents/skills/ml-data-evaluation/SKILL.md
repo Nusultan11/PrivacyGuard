@@ -9,7 +9,7 @@ description: Admit, audit, explore, split, prepare, and measure real data for Pr
 Quality evidence comes only from admitted real data, through leakage-safe parts, measured once and reported honestly.
 
 ## Activate when
-- Dataset and recognition-quality work uses `QR-01`–`QR-05`, `QR-11`, `QR-13`. Use private Kaggle, hosted Colab or private Modal: [api.md §5](../../../docs/developer/api.md#5-extending-detection-and-ml).
+- Dataset and recognition-quality work uses `QR-01`–`QR-05`, `QR-11`, `QR-13`. Use private Kaggle or hosted Colab: [api.md §5](../../../docs/developer/api.md#5-extending-detection-and-ml).
 
 ## Decision rules
 1. Admission: search public catalogues by public names; pin URL and SHA-256; record applicable rights, provenance, annotation method and coverage, roles, label mapping and known exposure. A definition that differs from a PrivacyGuard category narrows the claim.
@@ -20,7 +20,7 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 6. Decide scale and mix from fixed development cohorts, learning curves and resources.
 7. Measurement: freeze commit, rules, model digest, threshold, and policy; fix `QR-07` criteria first; run the test parts once; baselines are rules-only and the shipped configuration on the same parts and host.
 8. Error analysis on development parts after every experiment: miss, boundary, type, annotation, offset, domain, seen versus unseen; per language and category.
-9. No human annotators: label with `QR-15` (`evaluation/modal_annotate.py`), never ask the maintainer to annotate; admit `ai_documents_v1` for `training` and, past the gate, `reference` (R1).
+9. No human annotators: label with `QR-15` (`evaluation/annotate_run.py`), never ask the maintainer to annotate; admit `ai_documents_v1` for `training` and, past the gate, `reference` (R1).
 
 ## Requirements
 - Fully protected rate is the privacy metric; report exact and overlap per dataset, language, category, with Wilson intervals; bootstrap system differences.

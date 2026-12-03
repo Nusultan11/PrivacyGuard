@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 sys.path.insert(0, str(ROOT / "src"))
 
 import ai_annotation as ai  # noqa: E402
+import annotate_run  # noqa: E402
 import annotation  # noqa: E402
 import provenance  # noqa: E402
 import real_data  # noqa: E402
@@ -127,8 +128,7 @@ def _ai_item(**overrides):
             "licence": "fixture", "provenance": "fixture", "licence_url": "https://example.org/terms",
             "content_licence_url": "https://example.org/text", "rights_review_url": "https://example.org/review",
             "public_redistribution": True, "teacher_models": ["qwen3-32b"],
-            "private_release": {"storage": "datasets/processed/fixture/release.jsonl",
-                                "modal_volume": "privacyguard-runs/job/private/release.jsonl"},
+            "private_release": {"storage": "datasets/processed/fixture/release.jsonl"},
             "annotation": {"method": "QR-15 workflow", "coverage": "complete", "human_verified": False,
                            "ai_verified": True, "quality_report": "docs/quality/fixture.json"}, **overrides}
 
@@ -147,7 +147,7 @@ def test_ai_verified_releases_are_admitted_only_for_training_and_reference():
                    {"annotation": {**labels, "ai_verified": "yes"}}):
         with pytest.raises(SystemExit, match="unsuitable"):
             real_data.check_admission(_ai_item(**change))
-    for location in ({"storage": "../escape"}, {"storage": "a/b", "modal_volume": "/abs/path"}, None):
+    for location in ({"storage": "../escape"}, {"storage": "/abs/path"}, {"storage": "a/b", "extra": "c/d"}, None):
         with pytest.raises(SystemExit, match="incomplete"):
             real_data.check_admission(_ai_item(private_release=location))
     with pytest.raises(SystemExit, match="incomplete"):  # a public URL and a private location are exclusive
@@ -167,10 +167,10 @@ def test_reference_scoring_is_r1_and_never_qualification(monkeypatch, tmp_path):
     assert real_data.test_parts(item) == [] and "reference" in real_data.PROTECTED_ROLES
 
 
-def test_private_release_is_read_from_the_volume_folder_and_pinned(monkeypatch, tmp_path):
+def test_private_release_is_read_from_the_runtime_folder_and_pinned(monkeypatch, tmp_path):
     data = b'{"x": 1}\n'
     item = _ai_item(sha256=annotation.digest(data))
-    folder = tmp_path / "job" / "private"
+    folder = tmp_path / "datasets" / "processed" / "fixture"
     folder.mkdir(parents=True)
     (folder / "release.jsonl").write_bytes(data)
     monkeypatch.setenv("PRIVACYGUARD_PRIVATE_RELEASES", str(tmp_path))
@@ -190,10 +190,8 @@ def test_annotation_models_are_registered_pinned_and_gate_deployable_teaching():
     for entry in entries:
         assert len(entry["revision"]) == 40 and entry["licence_url"].startswith("https://huggingface.co/")
         runtime = entry["runtime"]
-        assert type(entry["deployable_teacher"]) is bool and runtime["profiles"]
-        assert set(runtime["profiles"]) <= {"modal", "kaggle"} and all(profile in runtime for profile in runtime["profiles"])
-        if "modal" in runtime:
-            assert all(gpu.split(":")[0] in {"H100", "H200", "B200", "A100-80GB"} for gpu in runtime["modal"]["gpu"])
+        assert type(entry["deployable_teacher"]) is bool
+        assert set(runtime["profiles"]) <= set(annotate_run.ROLES) and all(profile in runtime for profile in runtime["profiles"])
     record = {"schema": provenance.SCHEMA, "stage": "train", "corpus": {
         "purpose": "deployment", "datasets": [{"id": "fixture-ai", "sha256": "0" * 64, "parts": {"training": 1}}]}}
     datasets = {"fixture-ai": _ai_item(role="training", deployable_training=True, obligations=["attribution:x y"])}

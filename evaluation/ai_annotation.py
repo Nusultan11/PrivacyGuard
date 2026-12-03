@@ -16,8 +16,8 @@ The workflow labels the original text with several registered open-weight annota
 6. Boundaries: deterministic trimming and quote balancing, then a flat set per segment.
 7. Linking: the adjudicator groups PERSON mentions of one document by person.
 
-The functions here are pure and run anywhere; `evaluation/modal_annotate.py` runs the models in
-a private Modal app (QR-13, SR-16). Annotation records never leave the research runtime and the
+The functions here are pure and run anywhere; `evaluation/annotate_run.py` runs the models in a
+private research runtime (QR-13, SR-16). Annotation records never leave the research runtime and the
 private storage; reports contain counts only (QR-04).
 """
 
@@ -229,7 +229,6 @@ def groups(value, count):
 # Offsets and boundaries ----------------------------------------------------------
 
 _QUOTES = "\"'«»„“”‘’`"
-_OPEN_CLOSE = {"«": "»", "„": "“", "“": "”", "\"": "\""}
 
 
 def _word(char):

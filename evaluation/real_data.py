@@ -121,12 +121,12 @@ def check_document_entry(item):
 
 def private_release(item):
     """Location of a document release kept in private research storage instead of a public URL
-    (QUALITY.md QR-15): the persistent-storage path and the private Modal volume path, both pinned
-    by the entry's SHA-256. Such a release is read only by the workstation and Modal jobs."""
+    (QUALITY.md QR-15): its persistent-storage path, pinned by the entry's SHA-256. Such a release is
+    read only on the workstation and in an authorized research runtime that received it."""
     location = item.get("private_release")
     pattern = r"[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)+"
     return (item.get("format") in annotation.DOCUMENT_FORMATS and "url" not in item and isinstance(location, dict)
-            and location.keys() == {"storage", "modal_volume"}
+            and location.keys() == {"storage"}
             and all(isinstance(value, str) and re.fullmatch(pattern, value) for value in location.values()))
 
 
@@ -189,22 +189,22 @@ def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -
 
 
 def private_fetch(item: dict, storage: CloudStorage | None) -> bytes:
-    """A private release from persistent storage or, in a Modal job, from the mounted volume folder
-    named by PRIVACYGUARD_PRIVATE_RELEASES; never downloaded."""
+    """A private release from persistent storage or, in a research runtime, from the folder named by
+    PRIVACYGUARD_PRIVATE_RELEASES that mirrors the storage layout; never downloaded."""
     location = item["private_release"]
     candidates = []
     if storage is not None:
         candidates.append(storage.root / location["storage"])
     folder = os.environ.get("PRIVACYGUARD_PRIVATE_RELEASES")
     if folder:
-        candidates.append(Path(folder) / location["modal_volume"].split("/", 1)[1])
+        candidates.append(Path(folder) / location["storage"])
     for path in candidates:
         if path.is_file():
             data = path.read_bytes()
             if len(data) > annotation.MAX_BYTES or hashlib.sha256(data).hexdigest() != item["sha256"]:
                 raise SystemExit(f"checksum mismatch for {item['id']}")
             return data
-    raise SystemExit(f"{item['id']} is a private release: configure persistent storage or run it on Modal")
+    raise SystemExit(f"{item['id']} is a private release: configure persistent storage or PRIVACYGUARD_PRIVATE_RELEASES")
 
 
 # Parsers: each yields (text, [(start, end, label)]) for one sample ----------------

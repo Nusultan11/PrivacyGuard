@@ -25,7 +25,7 @@ Keep the system small, bounded, and correct under failure; find root causes.
 ## Requirements
 - Bound every wait, buffer, queue, and loop ([limits](../../../docs/ARCHITECTURE.md#12-resource-limits)). Check admission and idle cleanup separately. Avoid quadratic scans over cells or segments.
 - Start-up recovery is idempotent (verify the Vault, purge expired scopes); jobs finish before shutdown.
-- Delete dead code in the same change. Scope research resource limits to the operation or run. Share evaluation code across research providers and verify stage artifacts on recovery (D-20). Dataset eligibility belongs to QUALITY.md.
+- Delete dead code in the same change. Scope research resource limits to the operation or run. Share evaluation code across research providers (D-20). Dataset eligibility belongs to QUALITY.md.
 
 ## Prohibited
 - A parallel path beside an existing one.

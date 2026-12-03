@@ -3,8 +3,7 @@
     python evaluation/annotate_run.py smoke|pilot|annotate --out DIR --profile kaggle [--shards DIR]
         [--selection FILE] [--cache DIR] [--source DIR ...]
 
-`evaluation/modal_annotate.py` calls `execute` with remote Modal GPU classes. On Kaggle the same
-`execute` runs with `Servers`: one local vLLM OpenAI-compatible server per model, started on demand
+On Kaggle `execute` runs with `Servers`: one local vLLM OpenAI-compatible server per model, started on demand
 on the kernel's GPUs and stopped before the next model loads.
 
 Stages:
@@ -51,8 +50,6 @@ def selection_content(data):
                                      ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 # Frozen roles per runtime profile, chosen from that profile's pilot (docs/quality/README.md §21).
 ROLES = {
-    "modal": {"extractors": ["gpt-oss-120b", "qwen3-32b", "qwen3-235b-a22b-instruct-2507-fp8"],
-              "adjudicator": "qwen3-235b-a22b-instruct-2507-fp8", "verifier": "gpt-oss-120b"},
     "kaggle": {"extractors": ["mistral-nemo-12b", "qwen3-14b-awq", "qwen3-32b-awq"],
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
 }

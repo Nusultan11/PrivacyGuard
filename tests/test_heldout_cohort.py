@@ -1,4 +1,4 @@
-"""Held-out reserve selection and the Modal research runner (E2 only).
+"""Held-out reserve selection (E2 only).
 
 Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
@@ -8,7 +8,6 @@ import sys
 import types
 from collections import Counter
 from pathlib import Path
-from unittest import mock
 
 import pytest
 
@@ -126,7 +125,7 @@ def test_reserve_shards_never_enter_learning_and_stay_selection_only():
                for shard, entry in candidate["reserve_shards"].items())
     use = candidate["approved_runtime_use"]
     assert "No PrivacyGuard detector, model, training or tuning reads the unselected reserve" in use
-    assert "registered annotation models of evaluation/modal_annotate.py" in use
+    assert "registered annotation models of evaluation/annotate_run.py" in use
 
 
 def test_inventory_from_selection_is_accepted_by_the_annotation_tool(tmp_path, monkeypatch):
@@ -156,32 +155,3 @@ def test_inventory_from_selection_is_accepted_by_the_annotation_tool(tmp_path, m
     texts = {}
     inventory = heldout_cohort.build_inventory(tmp_path, extension, "extension", texts)
     assert [row["document_id"] for row in inventory["documents"]] == ["rlod-41"] and list(texts) == ["ruslawod-41.txt"]
-
-
-def _modal_runner(monkeypatch):
-    fake = mock.MagicMock()
-    fake.App.return_value.function.return_value = lambda function: function
-    fake.App.return_value.local_entrypoint.return_value = lambda function: function
-    monkeypatch.setitem(sys.modules, "modal", fake)
-    monkeypatch.delitem(sys.modules, "modal_run", raising=False)
-    import modal_run
-    return modal_run
-
-
-def test_modal_runner_fetches_only_register_pinned_public_files(monkeypatch):
-    modal_run = _modal_runner(monkeypatch)
-    files = modal_run.inputs(["ruslawod-official-acts", "ruslawod-11"])
-    assert set(files) == {f"ruslawod_{index:02d}.parquet" for index in (*range(1, 9), 11)}
-    assert all(url.startswith("https://huggingface.co/") and len(sha) == 64 for url, sha in files.values())
-    for name in ("cuad-v1-commercial-confidentiality", "unknown-dataset"):
-        with pytest.raises(SystemExit):
-            modal_run.inputs([name])
-
-
-def test_modal_runner_returns_only_small_aggregate_file_types(monkeypatch):
-    modal_run = _modal_runner(monkeypatch)
-    assert modal_run.FETCH.fullmatch("selection.json") and modal_run.FETCH.fullmatch("run.log")
-    for name in ("corpus/train.jsonl", "model.onnx", "raw/ruslawod-1.parquet", "../selection.json"):
-        assert not modal_run.FETCH.fullmatch(name)
-    with pytest.raises(SystemExit):
-        modal_run.main("Bad_Job", "ruslawod-11", "python -V", work=str(ROOT / "scratch"))
