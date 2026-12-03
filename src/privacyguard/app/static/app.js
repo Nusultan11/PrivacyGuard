@@ -13,9 +13,6 @@
     tooBigTitle: "Документ слишком большой",
     tooBigDetail: "Предел — 16 МБ.",
     tooBigAction: "Разделите документ на несколько частей.",
-    kindCheck: "Проверка",
-    kindProtect: "Защита",
-    kindRestore: "Восстановление",
     checkingFile: (name) => `Проверяем «${name}»`,
     checkingText: "Проверяем текст",
     protecting: (name) => `Защищаем «${name}»`,
@@ -25,18 +22,16 @@
     cancelling: "Отменяем…",
     cancelled: "Проверка отменена",
     waitJob: "Дождитесь окончания операции: она займёт несколько секунд.",
-    chars: (n) => `${n.toLocaleString("ru-RU")} ${plural(n, "символ", "символа", "символов")}`,
     fragments: (n) => plural(n, "фрагмент", "фрагмента", "фрагментов"),
     tally: (hidden, total) => total
       ? `из ${num(total)} ${plural(total, "найденного", "найденных", "найденных")} будет скрыто`
       : "ничего не найдено",
-    summaryFound: (hidden, total) => `Будет скрыто ${num(hidden)} ${T.fragments(hidden)} из ${num(total)}`,
     moreItems: (n) => `Показать ещё ${num(n)}`,
-    summaryNone: "Автоматический поиск ничего не нашёл. Просмотрите документ и отметьте вручную то, что нужно скрыть.",
-    nothingMarked: "Пока ничего не отмечено. Выделите фрагмент в документе мышью, чтобы скрыть его.",
-    nothingMatches: "Ничего не нашлось по этому запросу.",
+    nothingFound: "Автопоиск ничего не нашёл. Выделите в документе то, что нужно скрыть.",
+    nothingMatches: "Ничего не нашлось.",
     reason: { high: "точно", medium: "вероятно", low: "возможно", column: "по столбцу", manual: "добавлено вами" },
-    alwaysHidden: "скрывается всегда",
+    alwaysHidden: "всегда",
+    alwaysHiddenTitle: "Такие данные скрываются всегда",
     remove: "Убрать отметку",
     hideAll: (label) => `Скрыть все: ${label}`,
     hideOne: (value) => `Скрыть: ${value}`,
@@ -49,50 +44,52 @@
     showMore: "Показать дальше",
     noText: "В документе нет текста, который можно проверить.",
     incompleteTitle: "Документ проверен не полностью",
-    incompleteDetail: "Эти части PrivacyGuard не умеет надёжно читать, поэтому не выдаст документ в исходном формате:",
-    incompleteAction: "Можно сохранить проверенный текст без форматирования. Нечитаемые части в него не войдут.",
+    incompleteDetail: "Эти части программа надёжно прочитать не может, поэтому исходный формат не выдаётся:",
+    incompleteAction: "Можно сохранить проверенный текст без форматирования.",
     notesTitle: "Обратите внимание",
     notes: {
       ENCODING_CP1251: "Текст прочитан в кодировке Windows-1251.",
       DELIMITER_GUESSED: "Разделитель столбцов определён по первой строке. Проверьте, что столбцы показаны правильно.",
     },
-    modePdf: "В PDF скрытые данные удаляются из файла, поэтому вернуть их нельзя.",
-    modePartial: "Для документа, проверенного не полностью, доступно только удаление без возврата.",
-    protect: "Защитить документ",
+    modeReversible: "Вернуть данные можно на этом компьютере в течение 365 дней.",
+    modeFinal: "Исходные данные нигде не сохраняются.",
+    modePdf: "В PDF данные удаляются из файла — вернуть их нельзя.",
+    modePartial: "Документ проверен не полностью — только без возврата.",
+    protect: "Защитить",
+    protectCount: (n) => `Защитить · скрыть ${num(n)}`,
     protectText: "Сохранить проверенный текст",
     leaveTitle: "Закрыть документ?",
-    leaveText: "Ваши изменения в отметках не сохранятся. Документ закроется, и его нужно будет выбрать заново.",
+    leaveText: "Ваши изменения в отметках не сохранятся.",
     leaveOk: "Закрыть документ",
     confirmKeptTitle: "Оставить данные открытыми?",
-    confirmKept: (n) => `${num(n)} ${T.fragments(n)} ${plural(n, "останется", "останутся", "останутся")} в документе как есть. Убедитесь, что эти данные можно передавать.`,
+    confirmKept: (n) => `${num(n)} ${T.fragments(n)} ${plural(n, "останется", "останутся", "останутся")} в документе как есть. Убедитесь, что их можно передавать.`,
     confirmKeptOk: "Да, оставить",
-    confirmFinalTitle: "Удалить данные без возврата?",
-    confirmFinal: "Найденные данные будут заменены метками, и вернуть исходные значения будет нельзя. Метки сохраняют тип данных и смысл документа.",
-    confirmFinalOk: "Удалить без возврата",
+    confirmFinalTitle: "Защитить без возврата?",
+    confirmFinal: "Данные будут заменены метками, а исходные значения нигде не сохранятся. Вернуть их будет нельзя.",
+    confirmFinalOk: "Без возврата",
     confirmPartialTitle: "Сохранить только проверенный текст?",
     confirmPartial: "Форматирование, картинки и непроверенные части в файл не войдут. Исходный документ не изменится.",
     confirmPartialOk: "Сохранить текст",
     resultDone: "Документ защищён",
     resultText: "Проверенный текст готов",
-    resultHidden: (total, parts) => `Скрыто ${num(total)} ${T.fragments(total)}: ${parts}.`,
     resultNothing: "Скрывать было нечего: содержимое не изменилось.",
-    resultKept: (n) => `Оставлено открытым по вашему выбору: ${num(n)}.`,
-    resultMeta: "Удалены сведения об авторе: свойства файла, авторы примечаний, папка, где файл был сохранён.",
-    resultVerified: "Готовый файл открыт заново и проверен: все отмеченные значения заменены. Перед передачей убедитесь, что не осталось пропусков или косвенных сведений.",
-    resultPdf: "В PDF скрытый текст удалён из файла, на его месте чёрная полоса.",
+    resultKept: (n) => `Оставлено открытым по вашему выбору: ${num(n)}`,
+    resultMeta: "Сведения об авторе удалены",
+    resultVerified: "Проверено после записи: все отмеченные значения заменены",
+    resultPdf: "Текст удалён из PDF, на его месте чёрные полосы",
     saveTextInstead: "Сохранить проверенный текст (TXT)",
-    resultFormulas: "Сохранённые результаты формул удалены: Excel пересчитает их при открытии.",
-    resultReversible: "Метки можно заменить обратно на исходные данные в разделе «Восстановить».",
-    resultFinal: "Вернуть скрытые данные нельзя.",
-    resultTextOnly: "Сохраняется только текст без форматирования. Непроверенные части в него не вошли.",
-    resultExpiry: "Файл хранится в памяти и доступен для скачивания 15 минут.",
+    resultFormulas: "Результаты формул удалены: Excel пересчитает их при открытии",
+    resultReversible: "Можно восстановить на этом компьютере в течение 365 дней",
+    resultFinal: "Без возврата: исходные значения не сохранены",
+    resultTextOnly: "Только текст: форматирование и непроверенные части не вошли",
     compareBefore: "Было",
     compareAfter: "Стало",
     compareNone: "Текст не изменился.",
     compareMore: (shown, total) => `Показаны первые ${shown} из ${total} изменённых фрагментов. В файле изменены все.`,
-    download: "Скачать защищённый файл",
-    downloadText: "Скачать проверенный текст",
-    saved: (name) => `Файл «${name}» сохранён в папку загрузок`,
+    download: "Скачать",
+    downloadText: "Скачать текст",
+    left: (minutes) => `Доступно для скачивания ещё ${minutes} мин`,
+    saved: (name) => `«${name}» сохранён в «Загрузки»`,
     expiredTitle: "Файл больше недоступен",
     expiredAction: "Защитите документ ещё раз.",
     reviewExpired: { title: "Документ больше не открыт", detail: "Документ закрыт после 30 минут без действий.", action: "Выберите документ заново." },
@@ -101,37 +98,36 @@
     restoreConfirmText: "Метки будут заменены исходными значениями прямо на экране.",
     restoreOk: "Восстановить",
     restoreShow: "Показать",
-    restoreFileDone: (n) => `Восстановлено ${n} ${plural(n, "значение", "значения", "значений")}`,
-    restoreFileReady: (name) => `Файл «${name}» готов к скачиванию 15 минут.`,
-    restoreTextDone: (n) => `Восстановлено ${n} ${plural(n, "значение", "значения", "значений")}`,
-    restoreMissing: (n) => `Для ${n} ${plural(n, "метки", "меток", "меток")} нет ключей в этой записи: они оставлены как есть.`,
-    restoreSave: "Скачать файл",
+    restoreDone: (n) => `Восстановлено ${n} ${plural(n, "значение", "значения", "значений")}`,
+    restoreFileReady: "Файл доступен для скачивания 15 минут.",
+    restoreMissing: (n) => `${n} ${plural(n, "метка оставлена", "метки оставлены", "меток оставлены")} как есть: в этой записи для них нет ключей.`,
+    restoreSave: "Скачать",
     restoreCopy: "Копировать",
     restoreCopied: "Текст скопирован",
     copyFailedTitle: "Не удалось скопировать текст",
     copyFailedAction: "Выделите текст мышью и нажмите Ctrl+C.",
-    restoreNotFoundAction: "Если файл изменяли после защиты, выберите документ в списке «Документ в истории» и загрузите файл снова.",
+    restoreNotFoundAction: "Если файл изменяли после защиты, выберите документ в списке «Метки из документа» и загрузите файл снова.",
     restoreAutoRecord: "Определить по файлу",
     restoreNoRecords: "Нет документов, которые можно восстановить",
     restoreChoose: "Выберите документ",
     restoreNeedRecord: "Выберите, из какого документа метки.",
     restoreNeedText: "Вставьте текст с метками.",
-    historyEmpty: "Здесь появятся документы, защищённые способом «Заменить метками». Из них можно будет вернуть исходные данные.",
+    historyEmpty: "Здесь появятся документы, защищённые «С возвратом».",
     historyEmptyAction: "Защитить документ",
     historyActive: (date) => `до ${date}`,
     historyExpired: "срок истёк",
     historyValues: (n) => `${n} ${plural(n, "значение", "значения", "значений")}`,
-    historyProtected: (date) => `Защищён ${date}`,
-    historyCount: (n) => `${num(n)} ${plural(n, "документ", "документа", "документов")}`,
-    historyRestore: "Восстановить текст",
-    historyDelete: "Удалить ключи",
+    historyCount: (n) => num(n),
+    historyRestore: "Восстановить",
+    historyRestoreName: (name) => `Восстановить: ${name}`,
+    historyDelete: (name) => `Удалить ключи: ${name}`,
     historyDeleteTitle: "Удалить ключи восстановления?",
-    historyDeleteText: (name) => `Метки в файле «${name}» и его копиях больше нельзя будет заменить исходными данными. Это действие нельзя отменить.`,
+    historyDeleteText: (name) => `Метки в «${name}» и его копиях больше нельзя будет заменить исходными данными. Это действие нельзя отменить.`,
     historyDeleteOk: "Удалить",
     historyDeleted: "Ключи удалены",
     historyClearTitle: "Удалить все ключи восстановления?",
     historyFor: (n) => `${num(n)} ${plural(n, "документа", "документов", "документов")}`,
-    historyClearText: (n) => `Для ${T.historyFor(n)} больше нельзя будет вернуть исходные данные. Защищённые файлы останутся безопасными, но восстановить их будет нельзя. Это действие нельзя отменить.`,
+    historyClearText: (n) => `Для ${T.historyFor(n)} больше нельзя будет вернуть исходные данные. Защищённые файлы останутся безопасными. Это действие нельзя отменить.`,
     historyClearOk: "Удалить все",
     historyCleared: (n) => `Удалены ключи для ${T.historyFor(n)}`,
     historyNoMatch: "Нет документов с таким названием.",
@@ -144,7 +140,7 @@
       docker: "В изолированном контейнере без доступа к сети",
       none: "Изолированная среда недоступна, поэтому документы не обрабатываются",
     },
-    version: (v) => `Версия ${v}`,
+    version: (v) => `PrivacyGuard ${v} · поиск на основе Microsoft Presidio и локальных моделей`,
   };
   const num = (n) => n.toLocaleString("ru-RU");
   const plural = (n, one, few, many) => {
@@ -159,6 +155,7 @@
   const LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\]/g;
   const REVIEW_IDLE_MS = 30 * 60 * 1000;
   const RESULT_MS = 15 * 60 * 1000;
+  const SLOW_MS = 8000;
 
   // Plumbing ------------------------------------------------------------------
 
@@ -223,39 +220,46 @@
   const CANCELLED = { cancelled: true };
   let activeJob = null;
 
-  async function job(start, { kind, title, cancellable = false }) {
+  async function job(start, { title, cancellable = false }) {
     show("progress");
-    $("progress-kind").textContent = kind;
     $("progress-title").textContent = title;
     setProgress(0.02, T.preparing);
     const cancel = $("progress-cancel");
+    const slow = $("progress-slow");
     cancel.hidden = true;
-    const { job: id } = await start;
-    const ticket = { id, cancellable, cancelled: false };
-    activeJob = ticket;
-    if (cancellable) {
-      cancel.hidden = false;
-      cancel.removeAttribute("aria-busy");
-      cancel.onclick = () => cancelJob(ticket);
-    }
+    slow.hidden = true;
+    // The note about long work appears only when the work is actually long.
+    const slowTimer = setTimeout(() => { slow.hidden = false; }, SLOW_MS);
     try {
-      for (;;) {
-        await sleep(300);
-        if (ticket.cancelled) throw CANCELLED;
-        const status = await api("GET", `/api/jobs/${id}`);
-        if (ticket.cancelled) {
-          // The result arrived together with the cancellation: release it, never show it.
-          if (status.state === "done" && status.result && status.result.session) closeSessionById(status.result.session);
-          throw CANCELLED;
+      const { job: id } = await start;
+      const ticket = { id, cancellable, cancelled: false };
+      activeJob = ticket;
+      if (cancellable) {
+        cancel.hidden = false;
+        cancel.removeAttribute("aria-busy");
+        cancel.onclick = () => cancelJob(ticket);
+      }
+      try {
+        for (;;) {
+          await sleep(300);
+          if (ticket.cancelled) throw CANCELLED;
+          const status = await api("GET", `/api/jobs/${id}`);
+          if (ticket.cancelled) {
+            // The result arrived together with the cancellation: release it, never show it.
+            if (status.state === "done" && status.result && status.result.session) closeSessionById(status.result.session);
+            throw CANCELLED;
+          }
+          setProgress(status.progress, status.stage);
+          if (status.state === "done") return status.result;
+          if (status.state === "failed") throw status.error;
         }
-        setProgress(status.progress, status.stage);
-        if (status.state === "done") return status.result;
-        if (status.state === "failed") throw status.error;
+      } finally {
+        if (activeJob === ticket) activeJob = null;
       }
     } finally {
+      clearTimeout(slowTimer);
       cancel.hidden = true;
       cancel.onclick = null;
-      if (activeJob === ticket) activeJob = null;
     }
   }
 
@@ -308,7 +312,7 @@
   const state = {
     session: null, kept: new Set(), dirty: false, categories: [], marks: [], marksById: new Map(), markIndex: -1,
     nextPage: null, collapsed: new Set(), filter: "", result: null, reviewActivity: 0, view: "start", settings: {},
-    pendingRecord: null, items: new Map(), groupLimit: new Map(), groupBoxes: new Map(),
+    pendingRecord: null, showRecords: false, items: new Map(), groupLimit: new Map(), groupBoxes: new Map(),
   };
   const NAV = { progress: "start", review: "start", result: "start" };
 
@@ -316,7 +320,7 @@
     if (state.view === "review" && view !== "review" && view !== "progress") closeSession();
     if (state.result && view !== "result") {
       state.result = null;
-      for (const id of ["compare", "result-list", "result-lead", "save-note"]) $(id).replaceChildren();
+      for (const id of ["compare", "result-list", "result-cats", "result-lead", "save-note"]) $(id).replaceChildren();
     }
     if (!$("restore-output").hidden) clearRestored();
     for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== `view-${view}`;
@@ -330,8 +334,9 @@
     $("pick").hidden = true;
     if (view === "history") loadHistory();
     if (view === "restore") {
-      loadRecords(state.pendingRecord);
+      loadRecords(state.pendingRecord, state.showRecords);
       state.pendingRecord = null;
+      state.showRecords = false;
     }
     window.scrollTo({ top: 0 });
   }
@@ -373,7 +378,7 @@
     const box = $("error");
     const current = document.querySelector(".view:not([hidden])");
     if (current) {
-      const anchor = current.querySelector(".page-head, .workbar");
+      const anchor = current.querySelector(".page-bar, .workbar");
       anchor ? anchor.after(box) : current.prepend(box);
     }
     renderNotice(box, error || {});
@@ -381,6 +386,30 @@
     box.scrollIntoView({ block: "nearest" });
   }
   function hideError() { $("error").hidden = true; }
+
+  // Intake (start and restore share one pattern: a drop zone, text on demand) ---
+
+  // Switches an intake between its file pane and its text form.
+  function textMode(filePane, form, on, focus = true) {
+    filePane.hidden = on;
+    form.hidden = !on;
+    if (focus) (on ? form.querySelector("textarea") : filePane.querySelector(".drop input")).focus();
+  }
+
+  function setupDrop(zone, input, handler) {
+    input.addEventListener("change", () => { const file = input.files[0]; input.value = ""; handler(file); });
+    for (const type of ["dragenter", "dragover"]) zone.addEventListener(type, (event) => { event.preventDefault(); zone.classList.add("is-over"); });
+    for (const type of ["dragleave", "drop"]) zone.addEventListener(type, () => zone.classList.remove("is-over"));
+    zone.addEventListener("drop", (event) => { event.preventDefault(); handler(event.dataTransfer.files[0]); });
+    // A file dropped anywhere on the view is taken as well.
+    const view = zone.closest(".view");
+    view.addEventListener("dragover", (event) => event.preventDefault());
+    view.addEventListener("drop", (event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      handler(event.dataTransfer.files[0]);
+    });
+  }
 
   // Start ---------------------------------------------------------------------
 
@@ -393,7 +422,7 @@
     try {
       const data = await file.arrayBuffer();
       const view = await job(api("POST", "/api/analyze", data, { "X-File-Name": encodeURIComponent(file.name) }),
-        { kind: T.kindCheck, title: T.checkingFile(file.name), cancellable: true });
+        { title: T.checkingFile(file.name), cancellable: true });
       await openReview(view);
     } catch (error) {
       showError(error, "start");
@@ -406,56 +435,51 @@
     const text = input.value;
     if (!text.trim()) { input.focus(); return; }
     try {
-      const view = await job(api("POST", "/api/analyze-text", { text }),
-        { kind: T.kindCheck, title: T.checkingText, cancellable: true });
+      const view = await job(api("POST", "/api/analyze-text", { text }), { title: T.checkingText, cancellable: true });
       if (input.value === text) {
         input.value = "";
-        $("text-count").textContent = T.chars(0);
+        textMode($("start-file"), $("text-form"), false, false);
       }
       await openReview(view);
     } catch (error) { showError(error, "start"); }
   }
 
-  function setupDrop(zone, input, handler) {
-    input.addEventListener("change", () => { const file = input.files[0]; input.value = ""; handler(file); });
-    for (const type of ["dragenter", "dragover"]) zone.addEventListener(type, (event) => { event.preventDefault(); zone.classList.add("is-over"); });
-    for (const type of ["dragleave", "drop"]) zone.addEventListener(type, () => zone.classList.remove("is-over"));
-    zone.addEventListener("drop", (event) => { event.preventDefault(); handler(event.dataTransfer.files[0]); });
-  }
-
   function setupIntake() {
-    const tabs = [$("tab-file"), $("tab-text")];
-    const select = (tab, focus) => {
-      for (const item of tabs) {
-        const on = item === tab;
-        item.setAttribute("aria-selected", String(on));
-        item.tabIndex = on ? 0 : -1;
-        $(item.getAttribute("aria-controls")).hidden = !on;
-      }
-      if (focus) tab.focus();
-      if (tab.id === "tab-text" && !focus) $("text-input").focus();
-    };
-    for (const tab of tabs) {
-      tab.addEventListener("click", () => select(tab));
-      tab.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-          select(tabs[(tabs.indexOf(tab) + 1) % 2], true);
-          event.preventDefault();
-        }
-      });
-    }
-    // A file dropped anywhere on the start view goes to the drop zone.
-    const start = $("view-start");
-    start.addEventListener("dragover", (event) => event.preventDefault());
-    start.addEventListener("drop", (event) => {
-      if (event.defaultPrevented) return;
-      event.preventDefault();
-      analyzeFile(event.dataTransfer.files[0]);
+    const pane = $("start-file"), form = $("text-form");
+    $("text-open").addEventListener("click", () => textMode(pane, form, true));
+    $("text-cancel").addEventListener("click", () => { $("text-input").value = ""; textMode(pane, form, false); });
+    form.addEventListener("submit", analyzeText);
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
     });
-    const input = $("text-input");
-    input.addEventListener("input", () => { $("text-count").textContent = T.chars(input.value.length); });
-    $("text-form").addEventListener("submit", analyzeText);
     setupDrop($("drop"), $("file"), analyzeFile);
+
+    const restorePane = $("restore-file-pane"), restoreForm = $("restore-text-form");
+    $("restore-text-open").addEventListener("click", () => textMode(restorePane, restoreForm, true));
+    $("restore-text-cancel").addEventListener("click", () => { $("restore-text").value = ""; textMode(restorePane, restoreForm, false); });
+    restoreForm.addEventListener("submit", restoreText);
+    setupDrop($("restore-drop"), $("restore-file"), restoreFile);
+
+    // Ctrl+V outside a text field: a copied file is opened, copied text goes to the text form.
+    document.addEventListener("paste", (event) => {
+      const target = event.target;
+      if (target.closest && target.closest("input, textarea, select, dialog")) return;
+      const data = event.clipboardData;
+      if (!data || (state.view !== "start" && state.view !== "restore")) return;
+      const file = data.files && data.files[0];
+      const text = data.getData("text/plain");
+      if (!file && !text.trim()) return;
+      event.preventDefault();
+      if (state.view === "start") {
+        if (file) { analyzeFile(file); return; }
+        $("text-input").value = text;
+        textMode(pane, form, true);
+      } else {
+        if (file) { restoreFile(file); return; }
+        $("restore-text").value = text;
+        textMode(restorePane, restoreForm, true);
+      }
+    });
   }
 
   // Review --------------------------------------------------------------------
@@ -483,13 +507,10 @@
     for (const radio of document.querySelectorAll('input[name="mode"]')) {
       if (radio.value === "reversible") {
         radio.disabled = !reversible;
-        radio.closest(".choice").classList.toggle("is-disabled", !reversible);
         radio.checked = reversible;
       } else radio.checked = !reversible;
     }
-    $("mode-note").hidden = reversible;
-    $("mode-note").textContent = view.format === "pdf" ? T.modePdf : T.modePartial;
-    $("protect").textContent = view.complete ? T.protect : T.protectText;
+    renderMode();
     $("filter-wrap").hidden = view.items.length < 8;
     renderGroups();
     show("review");
@@ -502,6 +523,18 @@
     }
   }
 
+  // The note under the protection choice describes only the choice that is selected.
+  function renderMode() {
+    const view = state.session;
+    if (!view) return;
+    const note = $("mode-note");
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const forced = !view.reversible_available;
+    note.textContent = forced ? (view.complete ? T.modePdf : T.modePartial)
+      : mode === "reversible" ? T.modeReversible : T.modeFinal;
+    note.classList.toggle("is-warn", forced || mode === "final");
+  }
+
   const itemById = (id) => state.items.get(id);
   const GROUP_PAGE = 100;
   const occurrences = (items) => items.reduce((sum, item) => sum + item.count, 0);
@@ -512,7 +545,7 @@
     const hidden = occurrences(view.items.filter((item) => !state.kept.has(item.id)));
     $("tally-text").replaceChildren(el("strong", { text: num(hidden) }), T.tally(hidden, total));
     $("tally-fill").style.width = total ? `${Math.round((hidden / total) * 100)}%` : "0";
-    $("review-summary").textContent = total ? T.summaryFound(hidden, total) : T.summaryNone;
+    $("protect").textContent = !view.complete ? T.protectText : hidden ? T.protectCount(hidden) : T.protect;
   }
 
   function reasonOf(item) {
@@ -551,9 +584,10 @@
         const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked, "aria-label": T.hideOne(item.value) });
         box.addEventListener("change", () => setKept(item.id, !box.checked));
         const meta = item.locked
-          ? el("span", { class: "lock" }, icon("lock"), T.alwaysHidden)
+          ? el("span", { class: "lock", title: T.alwaysHiddenTitle }, icon("lock"), T.alwaysHidden)
           : el("span", { class: `meta${item.confidence === "low" && item.source === "detector" ? " is-low" : ""}`, text: reasonOf(item) });
-        const row = el("li", { class: kept ? "is-kept" : "", "data-item": item.id,
+        const classes = [kept ? "is-kept" : "", item.manual ? "is-manual" : ""].filter(Boolean).join(" ");
+        const row = el("li", { class: classes || null, "data-item": item.id,
           onmouseenter: () => focusItem(item.id), onmouseleave: () => focusItem(null) },
         el("label", {}, box, el("span", { class: "value", text: item.value })), meta);
         if (item.manual) row.append(el("button", { type: "button", class: "button quiet small unmark", text: T.remove, onclick: () => unmark(item.id) }));
@@ -576,7 +610,7 @@
           el("label", { title: description || null }, groupBox, el("span", { text: group.label })),
           el("span", { class: "group-count", text: num(occurrences(group.items)) })), list));
     }
-    if (!nodes.length) nodes.push(el("p", { class: "empty", text: query ? T.nothingMatches : T.nothingMarked }));
+    if (!nodes.length) nodes.push(el("p", { class: "empty", text: query ? T.nothingMatches : T.nothingFound }));
     $("groups").replaceChildren(...nodes);
     renderSummary();
   }
@@ -856,6 +890,7 @@
       if (!text) { $("manual-text").focus(); return; }
       if (await markManual(text, $("manual-category").value)) $("manual-text").value = "";
     });
+    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", renderMode);
     $("protect").addEventListener("click", protect);
     $("review-back").addEventListener("click", () => go("start"));
   }
@@ -875,7 +910,7 @@
     try {
       const result = await job(api("POST", `/api/sessions/${view.session}/protect`, {
         kept: [...state.kept], reversible, text_only: textOnly,
-      }), { kind: T.kindProtect, title: T.protecting(view.name) });
+      }), { title: T.protecting(view.name) });
       openResult(result);
     } catch (error) {
       showError(error, "review");
@@ -916,29 +951,35 @@
 
   const fact = (text, warning = false) => el("li", { class: warning ? "is-warning" : null }, icon(warning ? "alert" : "check"), el("span", { text }));
 
+  function renderExpiry() {
+    if (!state.result || state.result.saved) return;
+    const minutes = Math.max(1, Math.ceil((state.result.expires - Date.now()) / 60000));
+    $("save-note").textContent = T.left(minutes);
+  }
+
   function openResult(result) {
     const summary = result.summary;
     const pdf = state.session && state.session.format === "pdf";
     closeSession();
-    state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS };
+    state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, saved: false };
     $("result-title").textContent = summary.text_only ? T.resultText : T.resultDone;
     $("result-mark").classList.toggle("is-text", Boolean(summary.text_only));
     $("result-lead").textContent = result.name;
-    const lower = (label) => (label.length > 1 && label[1] === label[1].toLowerCase() ? label[0].toLowerCase() + label.slice(1) : label);
-    const parts = Object.entries(summary.protected).map(([label, count]) => `${lower(label)} (${count})`).join(", ");
-    const facts = [fact(summary.total ? T.resultHidden(summary.total, parts) : T.resultNothing)];
+    $("result-cats").replaceChildren(...Object.entries(summary.protected)
+      .map(([label, count]) => el("li", {}, label, el("b", { text: num(count) }))));
+    const facts = [];
+    if (!summary.total) facts.push(fact(T.resultNothing));
     if (summary.kept) facts.push(fact(T.resultKept(summary.kept), true));
-    if (summary.metadata_cleared) facts.push(fact(T.resultMeta));
-    if (summary.formulas_recalculated) facts.push(fact(T.resultFormulas));
     if (!summary.text_only && summary.total) facts.push(fact(T.resultVerified));
     if (pdf && !summary.text_only && summary.total) facts.push(fact(T.resultPdf));
+    if (summary.metadata_cleared) facts.push(fact(T.resultMeta));
+    if (summary.formulas_recalculated) facts.push(fact(T.resultFormulas));
     if (summary.total) facts.push(summary.reversible ? fact(T.resultReversible) : fact(T.resultFinal, true));
     if (summary.text_only) facts.push(fact(T.resultTextOnly, true));
-    facts.push(fact(T.resultExpiry));
     $("result-list").replaceChildren(...facts);
     $("save-label").textContent = summary.text_only ? T.downloadText : T.download;
     $("save").removeAttribute("aria-busy");
-    $("save-note").textContent = "";
+    renderExpiry();
 
     const changes = summary.changes || { items: [], total: 0 };
     const rows = changes.items.map((item) => el("div", { class: "compare-row" },
@@ -955,7 +996,7 @@
     $("save").focus({ preventScroll: true });
   }
 
-  async function saveDownload(id, name, button, note) {
+  async function saveDownload(id, name, button) {
     if (button) button.setAttribute("aria-busy", "true");
     try {
       let response;
@@ -972,10 +1013,11 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      if (note) note.textContent = T.saved(name);
       toast(T.saved(name));
+      return true;
     } catch (error) {
       showError(error);
+      return false;
     } finally {
       if (button) button.removeAttribute("aria-busy");
     }
@@ -983,7 +1025,7 @@
 
   // Restore -------------------------------------------------------------------
 
-  async function loadRecords(selected) {
+  async function loadRecords(selected, showChoice = false) {
     try {
       const { records } = await api("GET", "/api/history");
       const active = records.filter((record) => record.active);
@@ -999,7 +1041,9 @@
       const fileSelect = $("restore-file-record");
       fileSelect.replaceChildren(el("option", { value: "", text: active.length ? T.restoreAutoRecord : T.restoreNoRecords }), ...options());
       fileSelect.disabled = !active.length;
-      if (selected) fileSelect.value = selected;
+      fileSelect.value = selected || "";
+      // A record chosen in «История», or needed after a miss, stays visible next to the drop zone.
+      $("restore-record-box").open = Boolean(selected) || showChoice;
     } catch (error) { showError(error); }
   }
 
@@ -1032,14 +1076,19 @@
       const data = await file.arrayBuffer();
       const headers = { "X-File-Name": encodeURIComponent(file.name) };
       if (chosen) headers["X-Record"] = chosen;
-      const result = await job(api("POST", "/api/restore", data, headers), { kind: T.kindRestore, title: T.restoring(file.name) });
+      const result = await job(api("POST", "/api/restore", data, headers), { title: T.restoring(file.name) });
+      state.pendingRecord = chosen || null;
       show("restore");
-      const notes = [T.restoreFileReady(result.name)];
+      textMode($("restore-file-pane"), $("restore-text-form"), false, false);
+      const notes = [T.restoreFileReady];
       if (result.summary.missing) notes.push(T.restoreMissing(result.summary.missing));
-      showRestored(T.restoreFileDone(result.summary.restored), notes.join(" "), null,
-        { icon: "download", label: T.restoreSave, run: (event) => saveDownload(result.download, result.name, event.currentTarget, null) });
+      showRestored(T.restoreDone(result.summary.restored), `${result.name}. ${notes.join(" ")}`, null,
+        { icon: "download", label: T.restoreSave, run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
     } catch (error) {
-      if (error && error.code === "RESTORE_NOT_FOUND") error.action = T.restoreNotFoundAction;
+      const missed = Boolean(error && error.code === "RESTORE_NOT_FOUND");
+      if (missed) error.action = T.restoreNotFoundAction;
+      state.pendingRecord = chosen || null;
+      state.showRecords = missed;
       showError(error, "restore");
     }
   }
@@ -1055,7 +1104,7 @@
       const result = await api("POST", "/api/restore-text", { text, record });
       hideError();
       const missing = [...text.matchAll(LABEL)].length - result.count;
-      showRestored(T.restoreTextDone(result.count), missing > 0 ? T.restoreMissing(missing) : "", result.text, {
+      showRestored(T.restoreDone(result.count), missing > 0 ? T.restoreMissing(missing) : "", result.text, {
         icon: "copy",
         label: T.restoreCopy,
         run: async () => {
@@ -1078,7 +1127,7 @@
       const { records } = await api("GET", "/api/history");
       historyRecords = records;
       $("history-tools").hidden = !records.length;
-      $("history-count").textContent = T.historyCount(records.length);
+      $("history-count").textContent = records.length ? T.historyCount(records.length) : "";
       renderHistory();
     } catch (error) { showError(error); }
   }
@@ -1093,22 +1142,24 @@
     const query = $("history-filter").value.trim().toLocaleLowerCase("ru-RU");
     const records = historyRecords.filter((record) => !query || (record.name || "").toLocaleLowerCase("ru-RU").includes(query));
     if (!records.length) { target.replaceChildren(el("div", { class: "records-empty" }, el("p", { text: T.historyNoMatch }))); return; }
-    target.replaceChildren(...records.map((record) => el("div", { class: "record" },
-      el("span", { class: "format", "aria-hidden": "true", text: FORMAT[record.format] || "" }),
-      el("div", {},
-        el("div", { class: "record-name", text: record.name || T.untitled }),
-        el("div", { class: "record-meta", text: `${T.historyProtected(date(record.created, true))} · ${T.historyValues(record.count)}` })),
-      el("span", { class: `status${record.active ? "" : " off"}`, text: record.active ? T.historyActive(date(record.expires)) : T.historyExpired }),
-      el("div", { class: "record-actions" },
-        record.active ? el("button", { type: "button", class: "button small", text: T.historyRestore, onclick: async () => {
-          state.pendingRecord = record.id;
-          await go("restore");
-          $("restore-text").focus();
-        } }) : null,
-        el("button", { type: "button", class: "button quiet small danger-text", text: T.historyDelete, onclick: async () => {
-          if (!(await confirmDialog(T.historyDeleteTitle, T.historyDeleteText(record.name || T.untitled), T.historyDeleteOk, true))) return;
-          try { await api("DELETE", `/api/history/${record.id}`); toast(T.historyDeleted); loadHistory(); } catch (error) { showError(error); }
-        } })))));
+    target.replaceChildren(...records.map((record) => {
+      const name = record.name || T.untitled;
+      return el("div", { class: "record" },
+        el("span", { class: "format", "aria-hidden": "true", text: FORMAT[record.format] || "" }),
+        el("div", {},
+          el("div", { class: "record-name", text: name }),
+          el("div", { class: "record-meta", text: `${date(record.created, true)} · ${T.historyValues(record.count)}` })),
+        el("span", { class: `status${record.active ? "" : " off"}`, text: record.active ? T.historyActive(date(record.expires)) : T.historyExpired }),
+        el("div", { class: "record-actions" },
+          record.active ? el("button", { type: "button", class: "button small", "aria-label": T.historyRestoreName(name), onclick: async () => {
+            state.pendingRecord = record.id;
+            await go("restore");
+          } }, icon("restore"), T.historyRestore) : null,
+          el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": T.historyDelete(name), title: T.historyDelete(name), onclick: async () => {
+            if (!(await confirmDialog(T.historyDeleteTitle, T.historyDeleteText(name), T.historyDeleteOk, true))) return;
+            try { await api("DELETE", `/api/history/${record.id}`); toast(T.historyDeleted); loadHistory(); } catch (error) { showError(error); }
+          } }, icon("trash"))));
+    }));
   }
 
   async function clearHistory(event) {
@@ -1191,6 +1242,7 @@
     if (moreObserver) { moreObserver.disconnect(); moreObserver = null; }
     for (const id of ["sheet", "groups", "review-title", "review-warning"]) $(id).replaceChildren();
     for (const id of ["filter", "manual-text"]) $(id).value = "";
+    $("manual").open = false;
     delete $("pick").dataset.text;
     delete $("sheet").dataset.lastWhere;
     window.getSelection()?.removeAllRanges();
@@ -1215,6 +1267,7 @@
       if (state.result && Date.now() >= state.result.expires) {
         showError({ title: T.expiredTitle, action: T.expiredAction }, "start");
       }
+      renderExpiry();
       const session = state.session && state.view === "review" && active ? state.session.session : null;
       active = false;
       try {
@@ -1235,11 +1288,14 @@
     applyTheme(document.documentElement.dataset.theme || "system");
     setupIntake();
     setupReview();
-    setupDrop($("restore-drop"), $("restore-file"), restoreFile);
-    $("restore-text-form").addEventListener("submit", restoreText);
     $("result-again").addEventListener("click", () => go("start"));
-    $("save").addEventListener("click", (event) => {
-      if (state.result) saveDownload(state.result.download, state.result.name, event.currentTarget, $("save-note"));
+    $("save").addEventListener("click", async (event) => {
+      const result = state.result;
+      if (!result) return;
+      if (await saveDownload(result.download, result.name, event.currentTarget) && state.result === result) {
+        result.saved = true;
+        $("save-note").textContent = T.saved(result.name);
+      }
     });
     $("history-filter").addEventListener("input", renderHistory);
     $("history-clear").addEventListener("click", clearHistory);

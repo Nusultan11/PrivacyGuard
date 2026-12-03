@@ -30,16 +30,16 @@ A **PrivacyGuard** shortcut appears on the desktop, and the program opens by its
 ## Protect your first document
 
 1. Open PrivacyGuard with the desktop shortcut.
-2. Drag a document into the window or click **«Выбрать файл»** (Choose file). You can also paste text into the text box.
-3. Look through the document. Yellow marks show what will be hidden. The list on the right shows what was found, by type, and how many fragments will be hidden.
+2. Drag a document into the window or click **«Выбрать файл»** (Choose file). To check text, press Ctrl+V in the window or click «Вставить текст» (Paste text).
+3. Look through the document. Yellow marks show what will be hidden. The list on the right shows what was found, by type, marked the same way, and how many fragments will be hidden.
 4. To keep something readable, click its highlight or untick it in the list; it gets a dashed outline. Document numbers, IIN, BIN, INN, OGRN, accounts, and cards are always hidden.
 5. If the program missed something, select that text with the mouse and click **«Скрыть везде»** (Hide everywhere). It is hidden everywhere in the document.
-6. Under «Способ защиты» (Protection method) choose **«Заменить метками»** (Replace with labels — you can bring the data back later) or **«Удалить без возврата»** (Delete without a way back).
-7. Click **«Защитить документ»** (Protect document). Compare «Было» (Before) and «Стало» (After), then click **«Скачать защищённый файл»** (Download protected file). A copy marked «защищено» (protected) goes to your downloads folder. Your original file does not change.
+6. Choose **«С возвратом»** (Reversible — you can bring the data back later on this computer) or **«Без возврата»** (Irreversible).
+7. Click **«Защитить»** (Protect). Compare «Было» (Before) and «Стало» (After), then click **«Скачать»** (Download). A copy marked «защищено» (protected) goes to your downloads folder. Your original file does not change.
 
 ## Bring the original data back
 
-Open **«Восстановить»** (Restore) in the left panel and choose the protected file. You can also paste text that contains labels, for example a reply someone sent you about the protected document, and pick the document it belongs to. Restoring works only on the computer and in the Windows account where the document was protected. Restoring is not available for PDF, because the hidden text is cut out of the file.
+Open **«Восстановить»** (Restore) at the top of the window and drop the protected file there. You can also paste text that contains labels, for example a reply someone sent you about the protected document, and pick the document it belongs to. Restoring works only on the computer and in the Windows account where the document was protected. Restoring is not available for PDF, because the hidden text is cut out of the file.
 
 ## Is my data safe
 
@@ -69,7 +69,7 @@ Detailed measurements are in the [quality report](docs/quality/README.md).
 
 | Situation | What to do |
 | --- | --- |
-| The program did not recognize a name or number | Select the text in the document and click «Скрыть везде» (Hide everywhere), or use «Скрыть то, что не нашлось» (Hide what was not found) in the right panel |
+| The program did not recognize a name or number | Select the text in the document and click «Скрыть везде» (Hide everywhere), or use «Скрыть другой фрагмент» (Hide another fragment) in the right panel |
 | «Документ проверен не полностью» (Document not fully checked) | The file has pictures, charts, formulas with links to other files, or other parts the program cannot read. Save the checked text, or remove those parts in the original program |
 | «Защищённая среда обработки недоступна» (Protected processing environment unavailable) | Open «Настройки» (Settings) → «Проверить» (Check). If the problem stays, run the installer again |
 | Restoring does not work | Restoring works only in the Windows account where the document was protected, and only while its record is in «История» (History) |

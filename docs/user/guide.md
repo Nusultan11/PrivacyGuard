@@ -18,22 +18,24 @@ To update, download the new version and run the installer again. Your history an
 
 ## Work with a document
 
+The top of the window has three sections: «Защитить» (Protect), «Восстановить» (Restore), and «История» (History). On the right are «Справка» (Help, the «?» icon) and «Настройки» (Settings). «Без интернета» (No internet) reminds you that documents are processed only on this computer.
+
 ### 1. Choose a document or paste text
 
-In the «Защитить» (Protect) section of the left panel, drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, switch to «Текст» (Text), paste it, and click «Проверить текст» (Check text).
+In «Защитить» (Protect), drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, click «Вставить текст» (Paste text) or simply press Ctrl+V in the window, then click «Проверить» (Check) or press Ctrl+Enter. A file copied in File Explorer can also be pasted with Ctrl+V.
 
 Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program does not read text in images, so it cannot promise that nothing personal is left on them.
 
-The document is opened in an isolated Windows environment that has no access to the internet or to your folders. A large table takes a few minutes; the progress is shown on screen, and «Отменить» (Cancel) stops a check you no longer need.
+The document is opened in an isolated Windows environment that has no access to the internet or to your folders. The progress is shown on screen; when a check takes long, a note says that large documents take a few minutes. «Отменить» (Cancel) stops a check you no longer need.
 
 If you see «Слишком много открытых проверок» (Too many open reviews), let the current operation finish or close a review and try again.
 After 30 minutes without activity, the review clears and shows «Документ больше не открыт» (Document closed).
 
 ### 2. Check what will be hidden
 
-The document is on the left. Data that will be hidden is highlighted in yellow, values you keep readable get a dashed outline, and fragments you marked yourself are violet; the legend above the document shows all three. Tables are shown as tables. A long document loads further parts as you scroll (or click «Показать дальше» (Show more)). The arrow buttons above the document, or Alt+↑ and Alt+↓, jump from one highlight to the next.
+The document is on the left. Above it are samples of the three marks: yellow «скрыть» (hide), a dashed outline «оставить» (keep), and violet «добавлено» (added by you). Tables are shown as tables. A long document loads further parts as you scroll (or click «Показать дальше» (Show more)). The arrow buttons above the document, or Alt+↑ and Alt+↓, jump from one highlight to the next.
 
-On the right you see how many fragments will be hidden and the found data grouped by type. Each entry shows how sure the program is:
+On the right you see how many fragments will be hidden and the found data grouped by type; each value in the list is marked the same way as in the document. Each entry shows how sure the program is:
 
 - «точно» (certain) — the value passed a format or checksum check, for example IIN, IBAN, or a card number;
 - «вероятно» (likely) — the value looks like data of this type, or it follows a label such as «ФИО:»;
@@ -41,51 +43,51 @@ On the right you see how many fragments will be hidden and the found data groupe
 - «по столбцу» (by column) — the cell is in a table column with a header such as «ФИО», «Фамилия», «Телефон», or «ИИН»;
 - «добавлено вами» (added by you) — you marked this fragment yourself.
 
-To keep a value readable, click its highlight in the document (or press Enter on it) or untick it in the list; the highlight becomes a dashed outline. Click again to hide it. Document numbers, IIN, BIN, Russian INN and OGRN, SNILS, bank accounts, cards, and crypto wallets are always hidden; they are marked «скрывается всегда» (always hidden).
+To keep a value readable, click its highlight in the document (or press Enter on it) or untick it in the list; the highlight becomes a dashed outline. Click again to hide it. Document numbers, IIN, BIN, Russian INN and OGRN, SNILS, bank accounts, cards, and crypto wallets are always hidden; they show a lock and «всегда» (always).
 
 ### 3. Mark what the program missed
 
-Automatic search does not find everything. People's names in Kazakh, Russian, and English text are searched by trained local models (they find most names in formal, news, and web text, while short informal messages have more misses). In a table cell, sheet name, or Excel range name, a single capitalised word that the model marks as a name (for example a surname alone) is offered for hiding; common table words such as «Итого» or "Total" are not. Name columns are also offered as a whole when their header is «ФИО», «Фамилия», or «Имя». A full name found once is offered wherever it repeats in the document; for an organization found with its legal form, such as «ТОО «Береке Агро»», the name in quotes («Береке Агро») is offered wherever it repeats too. The full and the short form get different labels. Organization names in Kazakh text (with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) are also searched by a trained model (about seven in ten found, rare names missed more often), whereas organization names and postal addresses in ordinary Russian and English text use rules only and are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть то, что не нашлось» (Hide what was not found) in the right panel and type the fragment.
+Automatic search does not find everything; the line «Автопоиск может пропустить данные» (Automatic search can miss data) in the right panel says so. People's names in Kazakh, Russian, and English text are searched by trained local models (they find most names in formal, news, and web text, while short informal messages have more misses). In a table cell, sheet name, or Excel range name, a single capitalised word that the model marks as a name (for example a surname alone) is offered for hiding; common table words such as «Итого» or "Total" are not. Name columns are also offered as a whole when their header is «ФИО», «Фамилия», or «Имя». A full name found once is offered wherever it repeats in the document; for an organization found with its legal form, such as «ТОО «Береке Агро»», the name in quotes («Береке Агро») is offered wherever it repeats too. The full and the short form get different labels. Organization names in Kazakh text (with the letters ә, ғ, қ, ң, ө, ұ, ү, һ, і) are also searched by a trained model (about seven in ten found, rare names missed more often), whereas organization names and postal addresses in ordinary Russian and English text use rules only and are missed more often. Select the missed fragment with the mouse, choose what it is, and click «Скрыть везде» (Hide everywhere). The fragment is hidden everywhere in the document. You can also open «Скрыть другой фрагмент» (Hide another fragment) in the right panel and type the fragment.
 
-If you leave the document after changing marks, for example with «Другой документ» (Another document) or another section, the program asks «Закрыть документ?» (Close the document?), because your choices are not kept.
+If you leave the document after changing marks, with the «Закрыть документ» (Close document) arrow left of its name or another section, the program asks «Закрыть документ?» (Close the document?), because your choices are not kept.
 
 ### 4. Choose how to hide
 
-Under «Способ защиты» (Protection method):
+Below the list is the protection switch; one line under it says what the selected choice means:
 
-- **«Заменить метками»** (Replace with labels). Data is replaced with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-1]`. Equal values get equal labels, so the text stays understandable. The original values are stored encrypted on this computer and can be brought back.
-- **«Удалить без возврата»** (Delete without a way back). The labels are the same, but the original values are not stored anywhere. The program asks you to confirm.
+- **«С возвратом»** (Reversible). Data is replaced with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-1]`. Equal values get equal labels, so the text stays understandable. The original values are stored encrypted on this computer and can be brought back for 365 days.
+- **«Без возврата»** (Irreversible). The labels are the same, but the original values are not stored anywhere. The program asks you to confirm («Защитить без возврата?»).
 
-For PDF only deletion without a way back is available: the hidden text is cut out of the file and a black bar marks its place. Text that was covered by a shape in the original PDF is still in the file; the program shows it in grey, so check it too. If you leave some found values readable, the program asks you to confirm that too.
+For PDF only irreversible protection is available: the hidden text is cut out of the file and a black bar marks its place. Text that was covered by a shape in the original PDF is still in the file; the program shows it in grey, so check it too. If you leave some found values readable, the program asks you to confirm that too.
 
 ### 5. Compare and download
 
-Click «Защитить документ» (Protect document). The result screen shows every changed fragment side by side: «Было» (Before) with the hidden values highlighted and «Стало» (After) with the labels. Click «Скачать защищённый файл» (Download protected file); a copy with «защищено» (protected) in its name goes to your downloads folder. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change. The author and company are removed from Word, Excel, and PowerPoint file properties, together with comment authors and the folder an Excel file was saved from. In Excel, text found inside a formula is replaced only within its quotation marks; stored formula results are removed, and Excel recalculates them when you open the file. The small preview picture of the first slide is not kept. Your original file does not change. The protected file is kept in memory and can be downloaded for 15 minutes.
+Click «Защитить» (Protect); the button shows how many fragments will be hidden. The result screen shows every changed fragment side by side: «Было» (Before) with the hidden values highlighted and «Стало» (After) with the labels; on the right, what was hidden by type and what was done to the file. Click «Скачать» (Download); a copy with «защищено» (protected) in its name goes to your downloads folder. Before you get the file, PrivacyGuard opens it again and checks that no hidden value remains and that the rest of the text did not change («Проверено после записи», checked after writing). The author and company are removed from Word, Excel, and PowerPoint file properties, together with comment authors and the folder an Excel file was saved from. In Excel, text found inside a formula is replaced only within its quotation marks; stored formula results are removed, and Excel recalculates them when you open the file. The small preview picture of the first slide is not kept. Your original file does not change. The protected file is kept in memory; the line under the button shows how many of its 15 minutes are left. «Новый документ» (New document) returns to choosing a file.
 
 If the document was not checked completely, for example because it contains pictures, charts, or formulas with links to other files, the program warns you and offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
 
 ## Restore
 
-On the «Восстановить» (Restore) tab:
+«Восстановить» (Restore) works like «Защитить» (Protect):
 
-- **File.** Choose a protected DOCX, XLSX, PPTX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, choose its document under «Документ в истории» (Document in history) and choose the file again, or paste its text into the text field.
-- **Text.** Choose the document under «Из какого документа метки» (Which document the labels come from), paste text with labels, for example an answer from a colleague, and click «Показать исходный текст» (Show original text). «Копировать» (Copy) copies the result.
+- **File.** Drag or choose a protected DOCX, XLSX, PPTX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, open «Файл изменяли после защиты?» (Was the file changed after protection?), choose its document under «Метки из документа» (Labels from document), and choose the file again — or paste its text.
+- **Text.** Click «Вставить текст с метками» (Paste text with labels) or press Ctrl+V in the window, choose the document under «Метки из документа» (Labels from document), adjust the text if needed, for example an answer from a colleague, and click «Восстановить» (Restore). «Копировать» (Copy) copies the result.
 
 The program asks «Показать исходные данные?» (Show original data?) before it shows the original values. Restoring works only in the Windows account where the document was protected.
 
 ## History
 
-The «История» (History) tab lists documents protected with labels: name, date, number of hidden values, and until when they can be restored. Restore keys are kept for 365 days. «Восстановить текст» (Restore text) opens the restore form for that document. «Удалить ключи» (Delete keys) permanently removes the possibility to restore that document, and «Удалить все ключи» (Delete all keys) does so for every listed document; the program asks you to confirm.
+«История» (History) lists documents protected «С возвратом» (Reversible): name, date, number of hidden values, and until when they can be restored. Only the restore keys are kept, for 365 days; the documents themselves are not stored. «Восстановить» (Restore) opens the restore section with that document already chosen. The bin button permanently deletes that document's keys, and «Удалить все» (Delete all) does so for every listed document; the program asks you to confirm.
 
 ## Settings
 
-Open «Настройки» (Settings) at the bottom of the left panel:
+Open «Настройки» (Settings, the icon at the top right):
 
 - «Оформление» (Appearance): «Как в Windows» (Same as Windows), «Светлое» (Light), or «Тёмное» (Dark). The choice is saved on this computer.
-- «Проверка системы» (System check): click «Проверить» (Check). The program checks data search, the name recognition models, the isolated environment, and the restore key store, and tells you what to do if something is wrong.
-- «Где и сколько хранятся данные» (Where and how long data is kept) lists how long open documents, finished files, and restore keys are kept.
+- «Проверка программы» (Program check): click «Проверить» (Check). The program checks data search, the name recognition models, the isolated environment, and the restore key store, and tells you what to do if something is wrong.
+- «Хранение данных» (Data storage) says where documents are processed and how long open documents, finished files, and restore keys are kept.
 
-«Справка» (Help) answers common questions.
+«Справка» (Help, the «?» icon) answers common questions.
 
 ## Messages
 
@@ -115,11 +117,11 @@ Open «Настройки» (Settings) at the bottom of the left panel:
 | «В файле нет меток PrivacyGuard» (No PrivacyGuard labels in the file) | The file contains no labels such as `[ИМЯ-1]` | Choose a file that PrivacyGuard protected |
 | «Восстановление больше недоступно» (Restoring is no longer available) | The 365-day term expired or the keys were deleted | Use the original document |
 | «Ключ защиты недоступен» (Protection key unavailable) | Keys belong to another Windows account | Sign in to Windows with the same account |
-| «Хранилище PrivacyGuard недоступно» (PrivacyGuard storage unavailable) | Storage files are damaged or not accessible | Run «Проверка системы» in «Настройки» |
+| «Хранилище PrivacyGuard недоступно» (PrivacyGuard storage unavailable) | Storage files are damaged or not accessible | «Настройки» (Settings) → «Проверить» (Check) |
 | «Окно не связано с программой» (The window is not connected to the program) | The window was reloaded or not opened from the PrivacyGuard shortcut | Close the window and start PrivacyGuard again from the desktop |
 | «PrivacyGuard закрыт» (PrivacyGuard is closed) | The program stopped while the window was open | Start PrivacyGuard again from the desktop |
 | «Не удалось сохранить настройку» (The setting could not be saved) | The data folder is not writable at the moment | The appearance applies until the window closes; try again later |
-| «Не удалось завершить операцию» (The operation could not be completed) | PrivacyGuard stopped so as not to give out an unchecked result | Try again; if it repeats, run the system check |
+| «Не удалось завершить операцию» (The operation could not be completed) | PrivacyGuard stopped so as not to give out an unchecked result | Try again; if it repeats, «Настройки» (Settings) → «Проверить» (Check) |
 
 ## Uninstall
 
