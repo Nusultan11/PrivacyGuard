@@ -20,15 +20,15 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 6. Decide scale and mix from fixed development cohorts, learning curves and resources.
 7. Measurement: freeze commit, rules, model digest, threshold, and policy; fix `QR-07` criteria first; run the test parts once; baselines are rules-only and the shipped configuration on the same parts and host.
 8. Error analysis on development parts after every experiment: miss, boundary, type, annotation, offset, domain, seen versus unseen; per language and category.
-9. No human annotators: label with `QR-15` (`evaluation/annotate_run.py`), never ask the maintainer to annotate; admit `ai_documents_v1` for `training` and, past the gate, `reference` (R1).
+9. No human annotators: use `QR-15` — multi-model `annotate_run.py` (`ai_documents_v1`, R1) or two-pass single-agent self-verification (`annotation.py assemble-agent`, `agent_documents_v1`, R2 `reference` diagnostic only). Never ask the maintainer to annotate.
 
 ## Requirements
-- Fully protected rate is the privacy metric; report exact and overlap per dataset, language, category, with Wilson intervals; bootstrap system differences.
-- Exposure of every measured model is in `evaluation/models.json` (`QR-14`), corrected splits as `historical_exposure`.
+- Fully protected rate is the privacy metric; report exact/overlap per dataset, language, category with Wilson intervals; bootstrap differences.
+- Model exposure is in `evaluation/models.json` (`QR-14`), corrected splits as `historical_exposure`.
 - Rights: `obligations` and `rights_review` from actual text and annotation terms.
 
 ## Prohibited
-- Generated or machine-translated source text for learning or evidence. Development and test require complete human verification; AI-verified labels never give E1 or qualification, and model agreement is never accuracy.
+- Generated or machine-translated text. Development and test need human verification; R1/R2 never give E1 or qualification; model agreement is not accuracy; self-verification is not independent.
 - Reading test texts, labels, or errors to design anything; tuning or selecting on a test part.
 - Random sentence splits; best-of-N runs; a macro average hiding a failing language.
 - Dataset text or mention surfaces in any committed file (`QR-04`).

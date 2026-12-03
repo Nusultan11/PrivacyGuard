@@ -39,7 +39,7 @@ def _texts(count: int) -> list[tuple[str, list]]:
 def test_register_parts_are_valid_and_split_entries_name_their_roles():
     registry = real_data.load_registry()
     for item in registry["datasets"]:
-        assert set(real_data.parts(item)) <= real_data.EVALUATION_ROLES | real_data.LEARNING_ROLES
+        assert set(real_data.parts(item)) <= real_data.EVALUATION_ROLES | real_data.LEARNING_ROLES | real_data.REFERENCE_ROLES
         if item["role"] == "split":
             assert sum(item["split"].values()) == 100
         for digest in item.get("contaminated_for", ()):

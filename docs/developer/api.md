@@ -167,7 +167,23 @@ When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSO
 1. **Smoke and pilot:** `smoke` loads every model of the profile on one synthetic line. `pilot` runs every model alone and the whole workflow on the FactRuEval training and development parts against their human labels. Choose the extractors, adjudicator and verifier from this result and freeze them with the guidelines before any target corpus is labelled.
 2. **Annotate:** rebuild the cohort and extension inventories from the pinned shards (`heldout_cohort.py download` on Kaggle) and the registered selection. The selection content and the cohort inventory must match their registered SHA-256 commitments. On Kaggle, `heldout_cohort.py select` reproduces the selection; mount that job with `--source`. One run labels both corpora and the independent human parts (FactRuEval `reported_before`, Universal NER Russian PUD) with the same roles. It performs three independent extraction passes, majority agreement, adjudication of non-majority clusters and of unlabeled repetitions, an omission review confirmed by the verifier, boundary trimming, flat spans and PERSON linking. Releases (`ai_documents_v1`) are validated by `annotation.release_rows`. They stay in the private job output (`private/*.jsonl`) with the response cache (`*.resp`). Only `report.json`, `run.log` and receipts return. Rerun with the previous job as `--source` and `--resume <cache>` to reuse completed responses.
 3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` path), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
-4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
+4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1 or R2, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
+
+#### Direct single-agent self-verified annotation (R2, `QR-15`)
+
+When producing an R2 diagnostic reference directly on approved public research documents without external annotation models or human reviewers:
+
+```powershell
+# Round-trip verify Pass 2 plain-text sheets and assemble a raw-hash-verified R2 release
+.\.venv\Scripts\python.exe evaluation/annotation.py <inventory> import-sheets <sheets-pass2> --reviewer <slug> --output <review-pass2.json>
+.\.venv\Scripts\python.exe evaluation/annotation.py <inventory> assemble-agent <review-pass2.json> <cohort.agent.jsonl> --raw <raw-folder>
+
+# Score the registered R2 reference (diagnostic evidence R2 only) and run content-free error analysis
+.\.venv\Scripts\python.exe evaluation/real_data.py --split reference --only <cohort-id> --language-mode mixed --ner packaged --pipeline document --output <out.json>
+.\.venv\Scripts\python.exe evaluation/error_analysis.py --release <cohort.agent.jsonl> --release-format agent_documents_v1 --ner packaged --output <errors.json>
+```
+
+Register the pinned release in `evaluation/datasets.json` with `format: "agent_documents_v1"`, `role: "reference"`, `private_release.storage`, `annotation.self_verified: true`, `human_verified: false`, `ai_verified: false`, `annotator`, and `quality_report` linking the blind human-benchmark validation and self-verification receipt. R2 releases are restricted to `reference` diagnostics only (`real_data.py` and `provenance.py` refuse them for training, development, held-out, or qualification).
 
 ### Leakage audit and Independent Blind Test (`QR-04`, `QR-14`)
 

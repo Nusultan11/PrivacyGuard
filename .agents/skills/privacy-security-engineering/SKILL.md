@@ -23,7 +23,7 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 ## Requirements
 - Worker output validated (`SR-03`); defences against decompression bombs, entity expansion, path traversal.
 - Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, no debug route (`SR-06`).
-- Persistent storage holds public data only (`SR-15`); Kaggle and Colab receive explicitly approved source and model artifacts and pinned public releases for the job (`SR-16`). Annotation models run only in a private research runtime on approved public text; documents, responses and releases stay in the private job output and persistent storage, and only counts return (`QR-15`). Never send research document text to a hosted chat model or an MCP server. Exchange Colab files through the PrivacyGuard subtree without a general Drive mount.
+- Persistent storage holds public data only (`SR-15`); Kaggle and Colab receive explicitly approved source and model artifacts and pinned public releases for the job (`SR-16`). Multi-model annotation runs only in a private research runtime on approved public text; direct single-agent R2 annotation (`QR-15`) reads only approved public research documents in persistent storage. Raw documents, sheets, responses and private releases stay outside Git and MCP, and only aggregate counts enter committed receipts (`QR-04`). Never expose user documents, confidential product data, Vault contents, keys, or results to any external model, runtime, or MCP server. Exchange Colab files through the PrivacyGuard subtree without a general Drive mount.
 
 ## Prohibited
 - Document content in UI errors, logs, codes, or exceptions (`SR-11`).

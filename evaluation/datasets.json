@@ -1074,6 +1074,49 @@
         "human_verified": false
       },
       "source_family": "kz-zan-gov"
+    },
+    {
+      "id": "ru-admin-reselect-20261202",
+      "name": "Russian administrative acts cohort (RusLawOD reserve shards 01-08, direct single-agent R2 reference)",
+      "language": "ru",
+      "real": true,
+      "domain": "public-administration",
+      "domains": [
+        "administrative-collegial",
+        "administrative-corporate",
+        "administrative-personnel",
+        "legal-regulatory"
+      ],
+      "provenance": "120 original Russian federal administrative acts (30 per family: administrative-collegial, administrative-corporate, administrative-personnel, legal-regulatory; 6,323 segments, 468,996 chars) selected from RusLawOD reserve shards 01-08 (commit 2e7fab2a) with hardened leakage screening (docs/quality/ml/ru-admin-reselect-20261202/selection.json). Annotated directly by a single coding agent in two passes (Pass 1 full annotation + Pass 2 deterministic consistency audit and full document-by-document self-verification) following docs/developer/annotation-guide.ru.md. Diagnostic research reference (R2) only: not human-verified (E1), not independently cross-checked, not R1, and never eligible for qualification or training.",
+      "licence": "CC BY 4.0 (RusLawOD compilation and metadata); act texts are official documents of state bodies (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "licence_url": "https://huggingface.co/datasets/irlspbru/RusLawOD/blob/2e7fab2ae7f637f79a98b1a86503a44116e9d129/README.md",
+      "content_licence_url": "https://www.consultant.ru/document/cons_doc_LAW_64629/be05678dc42ddc67aae5be9ba9beebd367fb9a3f/",
+      "rights_review_url": "https://huggingface.co/datasets/irlspbru/RusLawOD/blob/2e7fab2ae7f637f79a98b1a86503a44116e9d129/README.md",
+      "private_release": {
+        "storage": "datasets/processed/ru-admin-reselect-20261202/ru-admin-reselect-20261202.agent.jsonl"
+      },
+      "sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD"
+      ],
+      "rights_review": "2026-12-03: Same public Russian official acts basis as ruslawod-09/10/11 (art. 1259(6)(1); private-subject acts excluded before selection). Kept in private persistent storage only; aggregate receipts contain zero document text (QR-04). Single-agent self-verified annotations carry R2 diagnostic reference status only (QR-15).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification following docs/developer/annotation-guide.ru.md (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261203",
+        "quality_report": "docs/quality/ml/ru-admin-reselect-20261202/agent-validation.json"
+      },
+      "source_family": "ru-ruslawod-reserve-reselect"
     }
   ],
   "acquisition_candidates": [
@@ -1225,8 +1268,10 @@
       },
       "reselected_cohort": {
         "id": "ru-admin-reselect-20261202",
-        "status": "annotation_package_ready_pending_human_reviewers",
+        "status": "registered_r2_single_agent_reference_pending_human_e1",
         "intended_role": "held_out",
+        "current_registered_role": "reference",
+        "current_evidence_class": "R2",
         "blind_test": false,
         "language": "ru",
         "categories": [
@@ -1245,9 +1290,12 @@
         "selection_sha256": "c9324792e17c9eca8f1fa9ad84552e3919925f4fbe0a8a654e263a9d571db9d9",
         "inventory_sha256": "aa3ae96152a18a1e6de32d6bc68f458dadad237fe50ececac53a88deb786322d",
         "private_storage": "datasets/processed/ru-admin-reselect-20261202/",
+        "r2_release": "datasets/processed/ru-admin-reselect-20261202/ru-admin-reselect-20261202.agent.jsonl",
+        "r2_release_sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+        "r2_validation": "docs/quality/ml/ru-admin-reselect-20261202/agent-validation.json",
         "evaluation_plan": "docs/quality/ml/ru-admin-reselect-20261202/evaluation-plan.json",
-        "exposure": "No PrivacyGuard detector, model or annotation model has read the selected documents.",
-        "admission_requires": "Two independent complete human reviews, adjudication of every disputed document by a third person, and an approved rights record (annotation_terms, review_record); then assemble and register the release as held_out per the evaluation plan."
+        "exposure": "Read and annotated directly by a single coding agent (2026-12-03, R2 diagnostic reference) and evaluated by shipped PrivacyGuard detectors (packaged and rules-only) for diagnostic research; never used for training, tuning, or E1 qualification.",
+        "admission_requires": "Registered as R2 single-agent self-verified diagnostic reference only (QR-15). Upgrading to E1 held_out still requires two independent complete human reviews, third-party adjudication, and an approved rights record — and a separate unexposed cohort is required for any independent Blind Test."
       }
     },
     {

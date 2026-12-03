@@ -20,8 +20,9 @@ from privacyguard.segments import Segment  # noqa: E402
 FORMAT = "human_documents_v1"
 RESEARCH_FORMAT = "research_documents_v1"
 AI_FORMAT = "ai_documents_v1"  # complete AI-adjudicated labels with PERSON links (QUALITY.md QR-15)
-DOCUMENT_FORMATS = {FORMAT, RESEARCH_FORMAT, AI_FORMAT}
-LINKED_FORMATS = {FORMAT, AI_FORMAT}
+AGENT_FORMAT = "agent_documents_v1"  # complete single-agent self-verified labels with PERSON links (R2, QR-15)
+DOCUMENT_FORMATS = {FORMAT, RESEARCH_FORMAT, AI_FORMAT, AGENT_FORMAT}
+LINKED_FORMATS = {FORMAT, AI_FORMAT, AGENT_FORMAT}
 MAX_BYTES = 32 * 1024 * 1024
 SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,95}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -209,18 +210,22 @@ def release_rows(data, release_format=FORMAT):
                                 require_links=release_format in LINKED_FORMATS))
 
 
-def verify_sources(records, source_hash, rights_path, raw_path):
-    rights = decode(read(rights_path))
-    fields(rights, "inventory_sha256 status content_terms annotation_terms review_record", "RIGHTS_REQUIRED")
-    require(rights["inventory_sha256"] == source_hash and rights["status"] == "approved_public_redistribution"
-            and all(https(rights[key]) for key in ("content_terms", "annotation_terms", "review_record")),
-            "RIGHTS_REQUIRED")
+def verify_raw_sources(records, raw_path):
     raw = local(raw_path)
     verified_sources = {}
     for doc, _ in records.values():
         if doc.source_record not in verified_sources:
             verified_sources[doc.source_record] = digest(read(raw / doc.source_record))
         require(verified_sources[doc.source_record] == doc.source_sha256, "SOURCE_CHECKSUM_MISMATCH")
+
+
+def verify_sources(records, source_hash, rights_path, raw_path):
+    rights = decode(read(rights_path))
+    fields(rights, "inventory_sha256 status content_terms annotation_terms review_record", "RIGHTS_REQUIRED")
+    require(rights["inventory_sha256"] == source_hash and rights["status"] == "approved_public_redistribution"
+            and all(https(rights[key]) for key in ("content_terms", "annotation_terms", "review_record")),
+            "RIGHTS_REQUIRED")
+    verify_raw_sources(records, raw_path)
 
 
 # Review sheets: one plain-text file per document for reviewers who do not edit JSON. Each
@@ -370,7 +375,22 @@ def publish_local(path, data):
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.link(candidate, path)
+        try:
+            os.link(candidate, path)
+        except FileExistsError:
+            raise
+        except OSError:
+            # Cloud/virtual drives may reject hard links; O_CREAT | O_EXCL preserves non-overwrite atomicity.
+            flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+            fd = os.open(path, flags, 0o600)
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+            except BaseException:
+                path.unlink(missing_ok=True)
+                raise
 
 
 def main():
@@ -401,6 +421,10 @@ def main():
     learning.add_argument("output", type=Path)
     learning.add_argument("--rights", required=True, type=Path)
     learning.add_argument("--raw", required=True, type=Path)
+    agent = sub.add_parser("assemble-agent", help="assemble a complete single-agent self-verified R2 release")
+    agent.add_argument("review", type=Path)
+    agent.add_argument("output", type=Path)
+    agent.add_argument("--raw", type=Path, help="verify source file SHA-256s in this directory")
     for action in ("compare", "assemble"):
         command = sub.add_parser(action)
         command.add_argument("primary", type=Path)
@@ -480,6 +504,17 @@ def main():
                                for key, (doc, row) in sorted(records.items()))
             publish_local(args.output, release)
             print(f"documents={len(records)} sha256={digest(release)}")
+            return 0
+        if args.action == "assemble-agent":
+            _, reviewed = review(records, source_hash, read(args.review), records.keys())
+            if args.raw is not None:
+                verify_raw_sources(records, args.raw)
+            release = b"".join(encode({"format": AGENT_FORMAT, "categories": sorted(records[key][0].targets),
+                                      "document": records[key][1], "mentions": reviewed[key]})
+                               for key in sorted(records))
+            publish_local(args.output, release)
+            total = sum(len(v) for v in reviewed.values())
+            print(f"documents={len(records)} mentions={total} sha256={digest(release)}")
             return 0
         first, primary = review(records, source_hash, read(args.primary), records.keys())
         second, secondary = review(records, source_hash, read(args.secondary), records.keys())

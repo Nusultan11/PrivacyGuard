@@ -1,0 +1,246 @@
+{
+  "evidence_class": "R2",
+  "evidence_note": "Direct single-agent self-verified annotation: diagnostic research reference only. Not human-verified (E1), not independently cross-checked, not equivalent to multi-model R1, and never usable for user-facing quality claims, QR-06/QR-07 qualification, or deployable model training.",
+  "generated": "2026-12-03",
+  "annotator": "direct-single-agent-20261203",
+  "cohort": {
+    "id": "ru-admin-reselect-20261202",
+    "format": "agent_documents_v1",
+    "role": "reference",
+    "language": "ru",
+    "inventory_sha256": "aa3ae96152a18a1e6de32d6bc68f458dadad237fe50ececac53a88deb786322d",
+    "release_sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+    "release_bytes": 1033768,
+    "raw_sources_verified": 120,
+    "sheet_roundtrip_verified": true,
+    "overall": {
+      "documents": 120,
+      "segments": 6323,
+      "chars": 468996,
+      "person_mentions": 1756,
+      "org_mentions": 2780,
+      "total_mentions": 4536,
+      "person_entities": 1428,
+      "person_cross_segment_groups": 246,
+      "docs_with_person": 118,
+      "docs_with_org": 116,
+      "docs_with_any": 120
+    },
+    "by_family": {
+      "administrative-collegial": {
+        "documents": 30,
+        "segments": 884,
+        "chars": 95610,
+        "person_mentions": 192,
+        "org_mentions": 440,
+        "person_entities": 171,
+        "person_cross_segment_groups": 17,
+        "docs_with_person": 30,
+        "docs_with_org": 30,
+        "docs_with_any": 30
+      },
+      "administrative-corporate": {
+        "documents": 30,
+        "segments": 1307,
+        "chars": 198007,
+        "person_mentions": 362,
+        "org_mentions": 1115,
+        "person_entities": 247,
+        "person_cross_segment_groups": 37,
+        "docs_with_person": 30,
+        "docs_with_org": 30,
+        "docs_with_any": 30
+      },
+      "administrative-personnel": {
+        "documents": 30,
+        "segments": 1981,
+        "chars": 78892,
+        "person_mentions": 717,
+        "org_mentions": 745,
+        "person_entities": 716,
+        "person_cross_segment_groups": 1,
+        "docs_with_person": 29,
+        "docs_with_org": 29,
+        "docs_with_any": 30
+      },
+      "legal-regulatory": {
+        "documents": 30,
+        "segments": 2151,
+        "chars": 96487,
+        "person_mentions": 485,
+        "org_mentions": 480,
+        "person_entities": 294,
+        "person_cross_segment_groups": 191,
+        "docs_with_person": 29,
+        "docs_with_org": 27,
+        "docs_with_any": 30
+      }
+    }
+  },
+  "self_verification_pass": {
+    "method": "Two full sequential passes by the same agent over all 120 original documents: Pass 1 complete initial annotation, followed by deterministic global consistency audit (unlabeled repeats, uncovered initials/abbreviations/org heads, quote balance, title-in-PERSON, multi-line split consistency, PERSON surname-stem coreference) and Pass 2 document-by-document re-reading of all 120 marked documents. Self-verification is not independent cross-checking.",
+    "summary": {
+      "documents": 120,
+      "documents_modified": 6
+    },
+    "by_category": {
+      "PERSON": {
+        "pass1_total": 1756,
+        "pass2_total": 1756,
+        "unchanged_exact": 1756,
+        "added_missed": 0,
+        "removed_false_positive": 0,
+        "boundary_adjusted": 0
+      },
+      "ORGANIZATION": {
+        "pass1_total": 2733,
+        "pass2_total": 2780,
+        "unchanged_exact": 2731,
+        "added_missed": 48,
+        "removed_false_positive": 1,
+        "boundary_adjusted": 1
+      }
+    },
+    "by_family": {
+      "administrative-collegial": {
+        "documents": 30,
+        "documents_modified": 3,
+        "PERSON_pass1": 192,
+        "PERSON_pass2": 192,
+        "ORGANIZATION_pass1": 436,
+        "ORGANIZATION_pass2": 440
+      },
+      "administrative-corporate": {
+        "documents": 30,
+        "documents_modified": 2,
+        "PERSON_pass1": 362,
+        "PERSON_pass2": 362,
+        "ORGANIZATION_pass1": 1073,
+        "ORGANIZATION_pass2": 1115
+      },
+      "administrative-personnel": {
+        "documents": 30,
+        "documents_modified": 1,
+        "PERSON_pass1": 717,
+        "PERSON_pass2": 717,
+        "ORGANIZATION_pass1": 744,
+        "ORGANIZATION_pass2": 745
+      },
+      "legal-regulatory": {
+        "documents": 30,
+        "documents_modified": 0,
+        "PERSON_pass1": 485,
+        "PERSON_pass2": 485,
+        "ORGANIZATION_pass1": 480,
+        "ORGANIZATION_pass2": 480
+      }
+    }
+  },
+  "human_benchmark_validation": {
+    "protocol": "Blind annotation of unmodified text without viewing gold labels until scoring; scored once against human gold without post-hoc re-annotation or re-scoring.",
+    "benchmarks": [
+      {
+        "dataset": "factrueval-2016",
+        "part": "development",
+        "pass": "pass2_blind",
+        "documents": 18,
+        "crossing_dropped": 0,
+        "metrics": {
+          "PERSON": {
+            "gold": 100,
+            "predicted": 94,
+            "exact": {"precision": 0.9894, "recall": 0.93, "f1": 0.9588},
+            "overlap": {"precision": 1.0, "recall": 0.95, "f1": 0.9744},
+            "wilson_95ci": {
+              "exact_precision": [0.9422, 0.9981],
+              "exact_recall": [0.8625, 0.9657],
+              "overlap_precision": [0.9607, 1.0],
+              "overlap_recall": [0.8882, 0.9785]
+            }
+          },
+          "ORGANIZATION": {
+            "gold": 99,
+            "predicted": 80,
+            "exact": {"precision": 0.875, "recall": 0.7071, "f1": 0.7821},
+            "overlap": {"precision": 0.975, "recall": 0.8687, "f1": 0.9188},
+            "wilson_95ci": {
+              "exact_precision": [0.785, 0.9307],
+              "exact_recall": [0.611, 0.7876],
+              "overlap_precision": [0.9134, 0.9931],
+              "overlap_recall": [0.7882, 0.9216]
+            }
+          }
+        },
+        "diagnostics": {
+          "PERSON": {
+            "exact": 93,
+            "overlap_only": 2,
+            "missed": 5,
+            "false_positives": 0,
+            "boundary_kinds": {"predicted_wider": 2}
+          },
+          "ORGANIZATION": {
+            "exact": 70,
+            "overlap_only": 16,
+            "missed": 13,
+            "false_positives": 2,
+            "boundary_kinds": {"predicted_wider": 12, "predicted_narrower": 4}
+          }
+        }
+      },
+      {
+        "dataset": "uner-ru-pud-test",
+        "part": "reported_before",
+        "pass": "pass1_blind",
+        "documents": 1000,
+        "crossing_dropped": 0,
+        "schema_mismatch_note": "UNER Russian-PUD labels metonymic country/state/empire/city/demonym GPE mentions as ORG, whereas PrivacyGuard annotation-guide.ru.md and FactRuEval exclude GPEs. Aggregate post-scoring diagnostic found 114 of 152 missed/type-confused gold ORG spans (75.0%) are GPE/state/city/demonym tokens; raw unadjusted scores are reported as measured.",
+        "metrics": {
+          "PERSON": {
+            "gold": 414,
+            "predicted": 411,
+            "exact": {"precision": 0.9148, "recall": 0.9082, "f1": 0.9115},
+            "overlap": {"precision": 0.9367, "recall": 0.9275, "f1": 0.9321},
+            "wilson_95ci": {
+              "exact_precision": [0.8839, 0.9381],
+              "exact_recall": [0.8765, 0.9324],
+              "overlap_precision": [0.9089, 0.9565],
+              "overlap_recall": [0.8984, 0.9488]
+            }
+          },
+          "ORGANIZATION": {
+            "gold": 276,
+            "predicted": 169,
+            "exact": {"precision": 0.5503, "recall": 0.337, "f1": 0.418},
+            "overlap": {"precision": 0.7101, "recall": 0.4493, "f1": 0.5503},
+            "wilson_95ci": {
+              "exact_precision": [0.475, 0.6234],
+              "exact_recall": [0.2838, 0.3946],
+              "overlap_precision": [0.6376, 0.7732],
+              "overlap_recall": [0.3917, 0.5083]
+            }
+          }
+        },
+        "diagnostics": {
+          "PERSON": {
+            "exact": 376,
+            "overlap_only": 8,
+            "type_confusion": 1,
+            "missed": 29,
+            "false_positives": 26,
+            "boundary_kinds": {"predicted_narrower": 8}
+          },
+          "ORGANIZATION": {
+            "exact": 93,
+            "overlap_only": 31,
+            "type_confusion": 1,
+            "missed": 151,
+            "false_positives": 49,
+            "boundary_kinds": {"predicted_wider": 28, "predicted_narrower": 3},
+            "missed_gpe_schema_mismatch_count": 114
+          }
+        }
+      }
+    ]
+  }
+}

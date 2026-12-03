@@ -279,3 +279,78 @@ def test_roles_follow_the_fixed_pilot_rule():
     roles = annotate_run.choose_roles(pilot, specs)
     assert roles["extractors"] == ["m", "q-large", "q-small"]
     assert (roles["adjudicator"], roles["verifier"]) == ("q-large", "m")
+
+
+def _agent_item(**overrides):
+    return {"id": "fixture-agent", "format": annotation.AGENT_FORMAT,
+            "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+            "role": "reference", "language": "ru", "domain": "fixture", "sha256": "0" * 64, "real": True,
+            "licence": "fixture", "provenance": "fixture", "licence_url": "https://example.org/terms",
+            "content_licence_url": "https://example.org/text", "rights_review_url": "https://example.org/review",
+            "public_redistribution": True,
+            "private_release": {"storage": "datasets/processed/fixture/release.agent.jsonl"},
+            "annotation": {"method": "direct single-agent two-pass annotation and self-verification",
+                           "coverage": "complete", "human_verified": False, "ai_verified": False,
+                           "self_verified": True, "annotator": "direct-agent-fixture",
+                           "quality_report": "docs/quality/fixture-agent.json"}, **overrides}
+
+
+def test_agent_r2_release_admission_is_strictly_reference_only_and_never_training_or_e1(tmp_path):
+    real_data.check_admission(_agent_item())
+    for role in ("training", "development", "held_out", "reported_before"):
+        extra = {"deployable_training": False} if role == "training" else {}
+        with pytest.raises(SystemExit, match="unsuitable"):
+            real_data.check_admission(_agent_item(role=role, **extra))
+    labels = _agent_item()["annotation"]
+    for change in ({"format": annotation.FORMAT},
+                   {"format": annotation.AI_FORMAT},
+                   {"annotation": {**labels, "self_verified": False}},
+                   {"annotation": {**labels, "human_verified": True}},
+                   {"annotation": {**labels, "ai_verified": True}},
+                   {"annotation": {**labels, "coverage": "partial"}},
+                   {"annotation": {**labels, "annotator": ""}},
+                   {"annotation": {**labels, "quality_report": ""}}):
+        with pytest.raises(SystemExit, match="unsuitable"):
+            real_data.check_admission(_agent_item(**change))
+    # Assemble-agent validates raw source hashes, surfaces, offsets, and PERSON links
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    raw_bytes = b"fixture"
+    (raw_dir / "original-1").write_bytes(raw_bytes)
+    inv_path = tmp_path / "inventory.json"
+    inv_bytes = annotation.encode({"format": annotation.FORMAT, "categories": ["PERSON", "ORGANIZATION"],
+                                   "documents": [_row()]})
+    inv_path.write_bytes(inv_bytes)
+    review_path = tmp_path / "review.json"
+    review_path.write_bytes(annotation.encode({
+        "inventory_sha256": annotation.digest(inv_bytes),
+        "reviewer": "direct-agent-pass2",
+        "documents": {"fixture-1": {"complete": True, "mentions": [
+            [0, 10, 33, "PERSON", 1, "Петрова Олега Ивановича"],
+            [0, 45, 57, "ORGANIZATION", None, "ООО «Звезда»"],
+            [1, 10, 21, "PERSON", 1, "О.И. Петров"],
+        ]}},
+    }))
+    out_path = tmp_path / "release.agent.jsonl"
+    monkey = pytest.MonkeyPatch()
+    monkey.setattr(sys, "argv", ["annotation.py", str(inv_path), "assemble-agent",
+                                 str(review_path), str(out_path), "--raw", str(raw_dir)])
+    try:
+        assert annotation.main() == 0
+    finally:
+        monkey.undo()
+    data = out_path.read_bytes()
+    [doc] = annotation.release_rows(data, annotation.AGENT_FORMAT)
+    assert [m[3:] for m in doc.mentions] == [("PERSON", 1), ("ORGANIZATION", None), ("PERSON", 1)]
+    detector = real_data.Detector(ner_model=None)
+    result = real_data.evaluate({**_agent_item(), "sha256": annotation.digest(data)}, data, detector, set())
+    assert result["evidence"].startswith("R2") and "not independent" in result["evidence"]
+    assert result["part"] == "reference" and result["unit"] == "document"
+    with pytest.raises(SystemExit, match="human-verified"):
+        real_data.evaluate({**_agent_item(), "role": "held_out"}, data, detector, set())
+    # Content-free document error analysis supports agent_documents_v1 without leaking text
+    import error_analysis
+    report = error_analysis.analyze_documents(out_path, detector, release_format=annotation.AGENT_FORMAT)
+    assert report["documents"] == 1 and report["overall"]["PERSON"]["gold"] == 2
+    assert "Петрова" not in json.dumps(report, ensure_ascii=False)
+    assert "Звезда" not in json.dumps(report, ensure_ascii=False)

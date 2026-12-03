@@ -92,14 +92,27 @@ def check_admission(item):
             or labels.get("coverage") not in {"complete", "partial", "unlabeled"}
             or type(labels.get("human_verified")) is not bool
             or type(labels.get("ai_verified", False)) is not bool
+            or type(labels.get("self_verified", False)) is not bool
             or (roles - {"training"} - REFERENCE_ROLES and (labels["coverage"] != "complete"
                                                              or not labels["human_verified"]))
             or (roles & REFERENCE_ROLES and (labels["coverage"] != "complete" or not (
-                labels["human_verified"] or labels.get("ai_verified"))))
+                labels["human_verified"] or labels.get("ai_verified") or labels.get("self_verified"))))
             or (labels.get("ai_verified") and (item["format"] != annotation.AI_FORMAT
                                                or not item.get("teacher_models")
-                                               or not isinstance(labels.get("quality_report"), str)))
+                                               or not isinstance(labels.get("quality_report"), str)
+                                               or labels["human_verified"]
+                                               or labels.get("self_verified")))
             or (item["format"] == annotation.AI_FORMAT and not labels.get("ai_verified"))
+            or (labels.get("self_verified") and (item["format"] != annotation.AGENT_FORMAT
+                                                 or roles != {"reference"}
+                                                 or labels["coverage"] != "complete"
+                                                 or labels["human_verified"]
+                                                 or labels.get("ai_verified")
+                                                 or not isinstance(labels.get("annotator"), str)
+                                                 or not labels["annotator"].strip()
+                                                 or not isinstance(labels.get("quality_report"), str)
+                                                 or not labels["quality_report"].strip()))
+            or (item["format"] == annotation.AGENT_FORMAT and not labels.get("self_verified"))
             or (item["format"] == annotation.RESEARCH_FORMAT and roles != {"training"})):
         raise SystemExit(f"dataset {item['id']} has annotations unsuitable for its roles")
     if item["format"] in annotation.DOCUMENT_FORMATS:
@@ -650,10 +663,11 @@ PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "fact
            "kz_legal_ru": partial(parse_kz_legal, lang="ru"),
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT),
-           annotation.AI_FORMAT: partial(annotation.release_rows, release_format=annotation.AI_FORMAT)}
+           annotation.AI_FORMAT: partial(annotation.release_rows, release_format=annotation.AI_FORMAT),
+           annotation.AGENT_FORMAT: partial(annotation.release_rows, release_format=annotation.AGENT_FORMAT)}
 EVALUATION_ROLES = frozenset({"held_out", "reported_before"})
 LEARNING_ROLES = frozenset({"training", "development"})
-# AI-verified evaluation references (QR-15): research measurements, never E1 or qualification.
+# AI-verified (R1) and single-agent self-verified (R2) references (QR-15): research evidence, never E1 or qualification.
 REFERENCE_ROLES = frozenset({"reference"})
 # Parts whose text no learning part may contain.
 PROTECTED_ROLES = EVALUATION_ROLES | REFERENCE_ROLES
@@ -1535,8 +1549,9 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development", "blind_test"}:
         raise SystemExit("scoring requires a registered development, test, reference or blind_test part")
     if item["annotation"]["coverage"] != "complete" or not (item["annotation"]["human_verified"] is True or (
-            role in REFERENCE_ROLES and item["annotation"].get("ai_verified") is True)):
-        raise SystemExit("scoring requires complete human-verified annotations (AI-verified: reference only)")
+            role in REFERENCE_ROLES and (item["annotation"].get("ai_verified") is True
+                                         or item["annotation"].get("self_verified") is True))):
+        raise SystemExit("scoring requires complete human-verified annotations (AI/self-verified: reference only)")
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -1837,6 +1852,9 @@ def evidence(item: dict) -> str:
     """Evidence class of a measurement on this entry (QUALITY.md §2, QR-15)."""
     if item["annotation"]["human_verified"]:
         return "E1 human-verified"
+    if item["annotation"].get("self_verified"):
+        return ("R2 single-agent self-verified reference: diagnostic research evidence only, "
+                "not independent, not R1, not E1 and never qualification")
     return "R1 AI-verified reference: research and development evidence, not E1 and never qualification"
 
 
@@ -2124,7 +2142,7 @@ def main() -> int:
     parser.add_argument("--only", nargs="*", help="dataset ids")
     parser.add_argument("--split", choices=("test", "development", "reference"), default="test",
                         help="test: held-out sets (quality evidence); development: candidate selection only; "
-                             "reference: AI-verified reference parts (research evidence R1, QR-15)")
+                             "reference: AI-verified (R1) or single-agent self-verified (R2) references (QR-15)")
     parser.add_argument("--ner", default="packaged",
                         help="'packaged' (the shipped model), 'none' (rules only) or a candidate spaCy model directory")
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS),
