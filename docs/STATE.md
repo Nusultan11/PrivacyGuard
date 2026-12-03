@@ -119,7 +119,7 @@ Engineering:
 | --- | --- |
 | Identifier | `cleanup-20261203` |
 | Commit | `63693737cf12e7c9cd9929b8e9221be6b586e2a4` |
-| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
 | Restoration check | The 115,970,234-byte archive (SHA-256 `a13b6ba871fc6dbace759593124c33b2461decbe7b85801d2ed362720e49fdee`) verified Git tree `be7c7c6be5be542f6e337606167f7fecfdc5d333` against `HEAD^{tree}`; `restore-source` extracted and verified it into a scratch directory, which was then removed. |
 
 `v6-cycle-20261203` (commit `781a338556931e44ab321528e92a2320db7e6fb1`) is the last backup holding the removed `docs/history/` archive and stays with the release backups (`release-1.5.0-20261129`, `release-1.6.0-20261129`, `release-1.6.1-20261129`, `release-1.6.1-distribution-20261129`). The folder also holds 38 older cycle backups (about 1.5 GB) whose commits are all on `origin/main`; under AGENTS.md §4.5 they may be removed, which was not done in this cycle. The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`).
