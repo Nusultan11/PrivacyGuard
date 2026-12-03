@@ -121,9 +121,9 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `annotation-package-20261203` |
-| Commit | `9dbbb241ad0bebbef9ab7f620221faef4adc6b50` |
+| Identifier | `window-1.9.0-20261203` |
+| Commit | `df0544d70dba44624b2de36d3034d72ebf1cde2a` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The 115,984,292-byte archive (SHA-256 `ac10ec971f43c4d3d003daa5e2511105c4379f46f3bbb969db4518d3807502ac`) verified Git tree `f4a42a7ab030f5ca3b9c8c7df11e26e3eaa96df2` against `HEAD^{tree}`; `restore-source` extracted and verified it into a scratch directory, which was then removed. |
+| Restoration check | The 115,997,759-byte archive (SHA-256 `b94530c550811a0444e74e730c8e9b8a8e3580bdef9be4719fe1d621a40894aa`) verified Git tree `051f6cd3982425cac70656f47e1039e1f51ad9b3` against `HEAD^{tree}`; `restore-source` extracted and verified it into a scratch directory, which was then removed. |
 
-`cleanup-20261203` (commit `63693737cf12e7c9cd9929b8e9221be6b586e2a4`) is the previous backup; `v6-cycle-20261203` (commit `781a338556931e44ab321528e92a2320db7e6fb1`) is the last backup holding the removed `docs/history/` archive and stays with the release backups (`release-1.5.0-20261129`, `release-1.6.0-20261129`, `release-1.6.1-20261129`, `release-1.6.1-distribution-20261129`). Older cycle backups, whose commits are all on `origin/main`, were removed on 2026-12-03 with the maintainer's approval (folder 2.1 GB → 663 MB). The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`).
+`annotation-package-20261203` (commit `9dbbb241ad0bebbef9ab7f620221faef4adc6b50`) is the previous backup and `cleanup-20261203` (commit `63693737cf12e7c9cd9929b8e9221be6b586e2a4`) the one before it; `v6-cycle-20261203` (commit `781a338556931e44ab321528e92a2320db7e6fb1`) is the last backup holding the removed `docs/history/` archive and stays with the release backups (`release-1.5.0-20261129`, `release-1.6.0-20261129`, `release-1.6.1-20261129`, `release-1.6.1-distribution-20261129`). Older cycle backups, whose commits are all on `origin/main`, were removed on 2026-12-03 with the maintainer's approval (folder 2.1 GB → 663 MB). The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`).
