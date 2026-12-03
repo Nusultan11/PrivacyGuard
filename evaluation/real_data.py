@@ -109,6 +109,8 @@ def check_admission(item):
 def check_document_entry(item):
     if (not item.get("provenance") or not annotation.language(item.get("language"))
             or not annotation.slug(item.get("domain"))
+            or not (isinstance(item.get("domains", []), list)
+                    and all(annotation.slug(value) for value in item.get("domains", [])))
             or not (private_release(item) if "private_release" in item else annotation.https(item.get("url")))
             or not all(annotation.https(item.get(key)) for key in
                        ("licence_url", "content_licence_url", "rights_review_url"))
@@ -750,7 +752,7 @@ def registered_samples(item, data):
             for doc in samples:
                 annotation.require(doc.targets == item["labels"].keys(), "UNDECLARED_CATEGORY")
                 annotation.require(doc.language == item["language"], "UNDECLARED_LANGUAGE")
-                annotation.require(doc.domain == item["domain"], "UNDECLARED_DOMAIN")
+                annotation.require(doc.domain in item.get("domains", [item["domain"]]), "UNDECLARED_DOMAIN")
                 if item["annotation"]["coverage"] == "unlabeled":
                     annotation.require(not doc.mentions, "UNEXPECTED_ANNOTATION")
         return samples
@@ -1547,6 +1549,9 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     cat_docs_zero_leak: Counter[str] = Counter()
     protection = Counter()
     repeated = Counter()
+    # Document releases: detection against protection, and every count per document family.
+    split = Counter()
+    families: dict[str, Counter] = defaultdict(Counter)
     scored = hashlib.sha256()
     clusters = {}
     # Per scored sample and category: [gold, predicted, overlap_found, overlap_correct,
@@ -1613,8 +1618,12 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 characters += len(text)
                 kazakh += not KAZAKH_LETTERS.isdisjoint(text)  # what a Kazakh-scope model reads
                 language = item["language"] if mode == "dataset" and item["language"] in {"kk", "ru", "en"} else "mixed"
+                family = None
                 if isinstance(sample, annotation.Document):
-                    findings = document_findings(sample, detector, language, repeated)
+                    family = families[sample.domain]
+                    detected = document_findings(sample, detector, language, repeated)
+                    findings = pipeline_findings(text, engine, language, outcome) if pipeline == "document" \
+                        else detected
                 elif pipeline == "document":
                     findings = pipeline_findings(text, engine, language, outcome)
                 else:
@@ -1653,6 +1662,21 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     clean_docs += 1
                     if target_findings:
                         clean_docs_modified += 1
+                if family is not None:
+                    family["documents"] += 1
+                    if gold:
+                        family["documents_with_gold"] += 1
+                        family["documents_fully_protected"] += doc_covered == len(gold)
+                        not_detected = [(s, e) for s, e, _ in gold
+                                        if not any(f.start <= s and e <= f.end for f in detected)]
+                        untouched = [(s, e) for s, e in not_detected if not any(f.start < e and s < f.end for f in detected)]
+                        open_after = [(s, e) for s, e, _ in gold if not any(f.start <= s and e <= f.end for f in findings)]
+                        family["documents_with_detection_miss"] += bool(not_detected)
+                        family["documents_with_completely_missed_entity"] += bool(untouched)
+                        split["mentions_not_fully_detected"] += len(not_detected)
+                        split["mentions_completely_missed"] += len(untouched)
+                        split["mentions_detected_but_left_open"] += len(set(open_after) - set(not_detected))
+                        split["mentions_open_after_protection"] += len(open_after)
                 for target in targets:
                     truth = {(s, e) for s, e, t in gold if t == target}
                     predicted = {(f.start, f.end) for f in findings if f.entity_type == target}
@@ -1665,6 +1689,12 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     counts[target]["exact"] += exact_hits
                     counts[target]["overlap_found"] += ov_found
                     counts[target]["overlap_correct"] += ov_correct
+                    if family is not None:
+                        for name, value in (("gold", len(truth)), ("predicted", len(predicted)), ("exact", exact_hits),
+                                            ("overlap_found", ov_found), ("overlap_correct", ov_correct),
+                                            ("covered", cov_hits), ("documents_with_gold", bool(truth)),
+                                            ("documents_zero_leak", bool(truth) and cov_hits == len(truth))):
+                            family[target, name] += value
                     doc_has_gold = 1 if truth else 0
                     doc_zero_leak = 1 if (truth and cov_hits == len(truth)) else 0
                     if doc_has_gold:
@@ -1767,6 +1797,16 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     }
     if pipeline == "document":
         document_privacy["repeat_propagation_spans"] = outcome["spans_from_repeat_propagation"]
+    if families:
+        document_privacy["detection_and_protection"] = {
+            "definition": "detection: detector findings of any category (Detector.detect per segment); "
+                          "protection: spans the scored pipeline hides; a mention is missed unless one finding "
+                          "covers it completely",
+            **dict(split),
+            **document_rates(sum(families.values(), Counter())),
+        }
+        document_privacy["by_family"] = {name: {**document_rates(counter), "metrics": {
+            target: family_metrics(counter, target) for target in targets}} for name, counter in sorted(families.items())}
     return {
         "dataset": item["id"], "language": item["language"], "role": item["role"], "sha256": item["sha256"],
         "language_mode": item["language"] if mode == "dataset" else "mixed", "part": part or item["role"],
@@ -1862,6 +1902,43 @@ def document_findings(doc, detector, language, repeated):
             repeated["protected_mentions"] += sum(hidden for _, hidden in mentions)
             repeated["protected_groups"] += all(hidden for _, hidden in mentions)
     return findings
+
+
+def document_rates(counter):
+    """Document-level rates of one family (or all) with Wilson 95 % intervals."""
+    gold = counter["documents_with_gold"]
+    rates = {"documents": counter["documents"], "documents_with_gold": gold}
+    for name in ("documents_with_detection_miss", "documents_with_completely_missed_entity"):
+        rates[name] = counter[name]
+        rates[name.replace("documents_with_", "") + "_document_rate"] = _round(counter[name] / gold) if gold else None
+        rates[name.replace("documents_with_", "") + "_document_rate_95ci"] = wilson(counter[name], gold)
+    leaked = gold - counter["documents_fully_protected"]
+    rates["documents_with_open_mention"] = leaked
+    rates["document_leakage_rate"] = _round(leaked / gold) if gold else None
+    rates["document_leakage_rate_95ci"] = wilson(leaked, gold)
+    return rates
+
+
+def family_metrics(counter, target):
+    c = {name: counter[target, name] for name in ("gold", "predicted", "exact", "overlap_found", "overlap_correct",
+                                                   "covered", "documents_with_gold", "documents_zero_leak")}
+    precision = c["overlap_correct"] / c["predicted"] if c["predicted"] else None
+    recall = c["overlap_found"] / c["gold"] if c["gold"] else None
+    exact_p = c["exact"] / c["predicted"] if c["predicted"] else None
+    exact_r = c["exact"] / c["gold"] if c["gold"] else None
+    return {
+        "gold": c["gold"], "predicted": c["predicted"],
+        "exact": {"precision": _round(exact_p), "recall": _round(exact_r), "f1": _round(_f1(exact_p, exact_r)),
+                  "precision_95ci": wilson(c["exact"], c["predicted"]), "recall_95ci": wilson(c["exact"], c["gold"])},
+        "overlap": {"precision": _round(precision), "recall": _round(recall), "f1": _round(_f1(precision, recall)),
+                    "precision_95ci": wilson(c["overlap_correct"], c["predicted"]),
+                    "recall_95ci": wilson(c["overlap_found"], c["gold"])},
+        "protected_fully": _round(c["covered"] / c["gold"]) if c["gold"] else None,
+        "protected_fully_95ci": wilson(c["covered"], c["gold"]),
+        "documents_with_gold": c["documents_with_gold"],
+        "document_leakage_rate": _round(1 - c["documents_zero_leak"] / c["documents_with_gold"])
+        if c["documents_with_gold"] else None,
+    }
 
 
 def wilson(successes, total):

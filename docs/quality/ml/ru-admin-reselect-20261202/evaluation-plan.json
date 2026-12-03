@@ -1,0 +1,66 @@
+{
+  "format": "privacyguard_evaluation_plan_v1",
+  "frozen": "2026-12-03, before any human label, adjudication or detector output on this cohort was produced or examined",
+  "question": "How often does the shipped PrivacyGuard detector miss, and the application leave readable, a PERSON or ORGANIZATION mention in real Russian federal administrative and legal acts?",
+  "cohort": {
+    "id": "ru-admin-reselect-20261202",
+    "selection": "docs/quality/ml/ru-admin-reselect-20261202/selection.json",
+    "selection_sha256": "c9324792e17c9eca8f1fa9ad84552e3919925f4fbe0a8a654e263a9d571db9d9",
+    "inventory_sha256": "aa3ae96152a18a1e6de32d6bc68f458dadad237fe50ececac53a88deb786322d",
+    "inventory_check": "rebuilt on 2026-12-03 from the eight pinned reserve shards (SHA-256 verified against evaluation/datasets.json); documents, families, source groups, segments (884/1,307/1,981/2,151) and tag-stripped characters (97,326/200,623/82,186/99,391) equal the selection receipt",
+    "documents": 120,
+    "families": {"administrative-collegial": 30, "administrative-corporate": 30, "administrative-personnel": 30, "legal-regulatory": 30},
+    "eligible_population_by_family": {"administrative-collegial": 6422, "administrative-corporate": 347, "administrative-personnel": 5151, "legal-regulatory": 38875},
+    "private_storage": "datasets/processed/ru-admin-reselect-20261202/ (inventory.json, raw/, package/)",
+    "rights": "RusLawOD compilation CC BY 4.0 (publisher); official acts are not objects of copyright (Civil Code of the Russian Federation art. 1259(6)); acts about awards, pardons, citizenship and honours were excluded at selection",
+    "independence": "No PrivacyGuard detector, model or annotation model has read the selected documents. The cohort lives in dev-accessible storage, so it is held_out evidence for the shipped detector and never an Independent Blind Test (QR-04)."
+  },
+  "annotation": {
+    "categories": ["PERSON", "ORGANIZATION"],
+    "guide": "docs/developer/annotation-guide.ru.md",
+    "guide_sha256": "5064033bead63a36eff501e9738af48cd99fab10988ef2d0e3afef22e6eda8d5",
+    "tool": "evaluation/annotation.py (sheets, import-sheets, compare, adjudication-sheets, assemble)",
+    "package_manifest_sha256": "3debd30de7431203bbfbca5fb38a8ba03637823fe378553adcf6f94761bf3441",
+    "protocol": "Two people review every document independently and completely from blank sheets (no detector output, no other review, no AI labelling). A third person adjudicates every disputed document from the adjudication sheets. assemble verifies offsets, surfaces, source SHA-256 and the rights record and writes the human_documents_v1 release.",
+    "agreement_report": "Before adjudication, per category and family: documents disputed, mentions in A only, B only and both (exact span), as counts.",
+    "status": "PENDING: reviewers, adjudicator and the rights record (annotation_terms, review_record) are external dependencies"
+  },
+  "registration": {
+    "intended_entry": {"id": "ru-admin-reselect-20261202", "format": "human_documents_v1", "role": "held_out", "language": "ru", "domain": "public-administration", "domains": ["administrative-collegial", "administrative-corporate", "administrative-personnel", "legal-regulatory"], "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}, "annotation": {"method": "two independent complete human reviews with adjudication (annotation.py)", "coverage": "complete", "human_verified": true}, "blind_test": false},
+    "release_location": "the HTTPS URL of the immutable published release when publication is approved; otherwise private_release.storage and the private route below"
+  },
+  "systems": {
+    "measured": "PrivacyGuard 1.8.0, POLICY_VERSION detection.v12, src/ tree 9e60c1994862f1184dfed70365bef8c8cc6cc6bc, models spacy-ner-v2 1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07, spacy-k50 7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14, e5-small-l6-v4-20261128 0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+    "baseline": "the same source with --ner none (rules only)",
+    "source_change_rule": "If src/ differs from the tree above at measurement time, the receipt names the measured tree and both trees are scored with evaluation/before_after.py under one harness."
+  },
+  "commands": [
+    "python evaluation/real_data.py --only ru-admin-reselect-20261202 --language-mode mixed --ner packaged --pipeline detector --per-sample --output @OUT/detector-packaged.json",
+    "python evaluation/real_data.py --only ru-admin-reselect-20261202 --language-mode mixed --ner packaged --pipeline document --per-sample --output @OUT/document-packaged.json",
+    "python evaluation/real_data.py --only ru-admin-reselect-20261202 --language-mode mixed --ner none --pipeline document --per-sample --output @OUT/document-none.json",
+    "python evaluation/paired_bootstrap.py @OUT/document-none.json @OUT/document-packaged.json --output @OUT/bootstrap.json"
+  ],
+  "execution": "One private Kaggle CPU job through kaggle_run.py on the public release (QR-13); without approved publication the same commands run on the workstation from private_release.storage with aggregate output only, recorded in the receipt. Each command runs once; a failed run is repeated only for an infrastructure fault, recorded.",
+  "metrics": {
+    "unit": "document; bootstrap over source groups (one act family per document)",
+    "primary": {
+      "detection_miss_document_rate": "documents with at least one gold mention not completely covered by one detector finding of any category / documents with gold, Wilson 95 % interval, overall and per family (pipeline detector, packaged)",
+      "document_leakage_rate": "documents with at least one gold mention not completely covered by a span the application hides (Workspace profile, D-25 propagation, no human review) / documents with gold, Wilson 95 % interval, overall and per family (pipeline document, packaged)"
+    },
+    "secondary": [
+      "completely_missed_entity_document_rate (no detector finding overlaps the mention)",
+      "per category: exact and overlap precision, recall, F1 with Wilson intervals on precision and recall; protected_fully; per family",
+      "mentions_not_fully_detected, mentions_detected_but_left_open, mentions_open_after_protection; documents and elements blocked",
+      "repeated PERSON across segments: groups fully protected",
+      "clean-document false modification rate and false-positive density",
+      "population-weighted overall rates using eligible_population_by_family, beside the unweighted rates",
+      "paired difference packaged minus rules only (bootstrap 95 % interval)"
+    ],
+    "separation": "A detection miss is a gold mention without a completely covering detector finding. A protection failure is a mention the detector covered that the application path leaves readable. A blocked document or element releases nothing and is counted apart from both."
+  },
+  "decision_rules": [
+    "This is a measurement of the shipped detector, not a qualification: no acceptance threshold applies and no threshold, rule, model or candidate decision may use these results. After the single run the cohort becomes reported_before.",
+    "Claims are limited to PERSON and ORGANIZATION in Russian federal administrative and legal acts of 1991-2026 in the four families; contracts, letters, company records and other categories stay NOT_EVALUATED.",
+    "The guide and these definitions do not change after labels or detector output are seen; a later change is a new plan with a new cohort."
+  ]
+}

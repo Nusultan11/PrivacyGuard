@@ -223,6 +223,130 @@ def verify_sources(records, source_hash, rights_path, raw_path):
         require(verified_sources[doc.source_record] == doc.source_sha256, "SOURCE_CHECKSUM_MISMATCH")
 
 
+# Review sheets: one plain-text file per document for reviewers who do not edit JSON. Each
+# segment is one line "NNNN| text"; a reviewer only inserts marks [[ИМЯ-n:surface]] (PERSON with
+# its document-local person number) or [[ОРГ:surface]] (ORGANIZATION) and sets the status line.
+# Lines starting with "#" are instructions or adjudication context and are ignored on import.
+SHEET_MARK = re.compile(r"\[\[(?:ИМЯ-(?P<entity>[1-9][0-9]{0,4})|(?P<org>ОРГ(?:АНИЗАЦИЯ)?)):(?P<surface>.+?)\]\]")
+SHEET_LINE = re.compile(r"(?P<index>[0-9]{4,5})\| ?(?P<text>.*)\Z")
+SHEET_DONE = "# Статус: ГОТОВО"
+SHEET_TODO = "# Статус: НЕ ГОТОВО"
+SHEET_HELP = ("# Не меняйте текст и строки с «#», кроме строки статуса. Добавляйте только пометки "
+              "[[ИМЯ-1:Фамилия И.О.]] и [[ОРГ:название]]. Правила: annotation-guide.ru.md")
+
+
+def sheet_name(number, document_id):
+    return f"{number:03d}-{document_id}.txt"
+
+
+def marked(segment, mentions):
+    """One segment with its mentions written as sheet marks (mentions do not overlap)."""
+    text, parts, position = segment.text, [], 0
+    for start, end, label, entity in sorted(mentions):
+        require(start >= position, "OVERLAPPING_MENTIONS")
+        tag = f"ИМЯ-{entity}" if label == "PERSON" else "ОРГ"
+        parts += [text[position:start], f"[[{tag}:{text[start:end]}]]"]
+        position = end
+    return "".join(parts) + text[position:]
+
+
+def by_segment(doc, values):
+    lines = {}
+    for i, start, end, label, entity in values:
+        lines.setdefault(i, []).append((start, end, label, entity))
+    return lines
+
+
+def render_sheet(doc, values=(), complete=False, context=None):
+    """A review sheet; `context` maps a segment index to comment lines shown above it."""
+    require(all("[[" not in segment.text and "]]" not in segment.text for segment in doc.segments),
+            "SHEET_MARKUP_IN_SOURCE")
+    lines = by_segment(doc, values)
+    out = [f"# Документ: {doc.document_id}", f"# Тип документа: {doc.domain}",
+           SHEET_DONE if complete else SHEET_TODO, SHEET_HELP]
+    for i, segment in enumerate(doc.segments):
+        out += (context or {}).get(i, [])
+        out.append(f"{i + 1:04d}| {marked(segment, lines.get(i, []))}")
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+def parse_sheet(doc, data):
+    """Mentions and completion of one sheet. The text without marks must equal the inventory
+    exactly, so any accidental edit is refused instead of shifting offsets."""
+    text = data.decode("utf-8-sig") if data.startswith(b"\xef\xbb\xbf") else data.decode("utf-8")
+    complete, seen, values = False, set(), []
+    for number, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1):
+        if not line.strip():
+            continue
+        if line.startswith("#"):
+            if line.strip().startswith("# Статус:"):
+                complete = line.strip() == SHEET_DONE
+            continue
+        row = SHEET_LINE.match(line.rstrip())
+        if row is None:
+            raise AnnotationError(f"SHEET_LINE_CHANGED {doc.document_id}:{number}")
+        i = int(row["index"]) - 1
+        if not 0 <= i < len(doc.segments) or i in seen:
+            raise AnnotationError(f"SHEET_LINE_CHANGED {doc.document_id}:{number}")
+        seen.add(i)
+        source, plain, position = row["text"], [], 0
+        for mark in SHEET_MARK.finditer(source):
+            plain.append(source[position:mark.start()])
+            start = sum(map(len, plain))
+            surface = mark["surface"].strip(" ")  # "[[ОРГ: X]]" is read as "[[ОРГ:X]]"
+            plain.append(surface)
+            label = "ORGANIZATION" if mark["org"] else "PERSON"
+            values.append([i, start, start + len(surface), label,
+                           int(mark["entity"]) if mark["entity"] else None, surface])
+            position = mark.end()
+        plain.append(source[position:])
+        joined = "".join(plain)
+        if "[[" in joined or "]]" in joined:
+            raise AnnotationError(f"SHEET_MARK_MALFORMED {doc.document_id}:{number}")
+        if joined != doc.segments[i].text.rstrip():
+            raise AnnotationError(f"SHEET_TEXT_CHANGED {doc.document_id}:{number}")
+    if seen != set(range(len(doc.segments))):
+        raise AnnotationError(f"SHEET_LINE_MISSING {doc.document_id}")
+    try:
+        mentions(doc, values, with_surface=True)
+    except AnnotationError as exc:
+        raise AnnotationError(f"{exc} {doc.document_id}") from None
+    return complete, values
+
+
+def sheet_documents(records, only):
+    """Documents of a sheet set: all, or those listed in a `compare` output."""
+    if only is None:
+        return sorted(records)
+    value = decode(read(only))
+    fields(value, "inventory_sha256 reviewer documents", "INVALID_REVIEW")
+    require(isinstance(value["documents"], dict) and value["documents"].keys() <= records.keys(), "INVALID_REVIEW")
+    return sorted(value["documents"])
+
+
+def sheet_files(folder, records, keys):
+    order = {key: number for number, key in enumerate(sorted(records), 1)}
+    return {key: local(folder) / sheet_name(order[key], key) for key in keys}
+
+
+
+def agreement(records, primary, secondary, disputed):
+    """Counts only: exact-span agreement of two reviews per document family and category."""
+    report = {}
+    for key, (doc, _) in records.items():
+        family = report.setdefault(doc.domain, {"documents": 0, "disputed": 0})
+        family["documents"] += 1
+        family["disputed"] += key in disputed
+        first = {mention[:4] for mention in primary[key]}
+        second = {mention[:4] for mention in secondary[key]}
+        for label in sorted(doc.targets):
+            counts = family.setdefault(label, {"both": 0, "first_only": 0, "second_only": 0})
+            counts["both"] += sum(1 for m in first & second if m[3] == label)
+            counts["first_only"] += sum(1 for m in first - second if m[3] == label)
+            counts["second_only"] += sum(1 for m in second - first if m[3] == label)
+    return report
+
+
 def local(path):
     resolved = path.resolve()
     require(not resolved.is_relative_to(ROOT) and not str(resolved).startswith("\\\\"), "OUTSIDE_REPOSITORY_REQUIRED")
@@ -259,6 +383,19 @@ def main():
     locate = sub.add_parser("locate", help="read one exact surface from stdin and print its offsets")
     locate.add_argument("document")
     locate.add_argument("segment", type=int)
+    sheets = sub.add_parser("sheets", help="write one plain-text review sheet per document")
+    sheets.add_argument("folder", type=Path)
+    sheets.add_argument("--only", type=Path, help="a compare output: sheets of the disputed documents only")
+    adjudicate = sub.add_parser("adjudication-sheets", help="disputed documents with both reviews as comments")
+    adjudicate.add_argument("primary", type=Path)
+    adjudicate.add_argument("secondary", type=Path)
+    adjudicate.add_argument("disputed", type=Path)
+    adjudicate.add_argument("folder", type=Path)
+    imported = sub.add_parser("import-sheets", help="check sheets; with an output, write the review JSON")
+    imported.add_argument("folder", type=Path)
+    imported.add_argument("--reviewer", required=True)
+    imported.add_argument("--only", type=Path, help="the compare output an adjudication answers")
+    imported.add_argument("--output", type=Path)
     learning = sub.add_parser("assemble-learning")
     learning.add_argument("annotations", type=Path)
     learning.add_argument("output", type=Path)
@@ -296,6 +433,41 @@ def main():
                 key: {"complete": False, "mentions": []} for key in records}}
             publish_local(args.output, encode(result))
             return 0
+        if args.action == "sheets":
+            folder = local(args.folder)
+            folder.mkdir(parents=False, exist_ok=False)
+            for key, path in sheet_files(folder, records, sheet_documents(records, args.only)).items():
+                publish_local(path, render_sheet(records[key][0]))
+            return 0
+        if args.action == "adjudication-sheets":
+            first, primary = review(records, source_hash, read(args.primary), records.keys())
+            second, secondary = review(records, source_hash, read(args.secondary), records.keys())
+            folder = local(args.folder)
+            folder.mkdir(parents=False, exist_ok=False)
+            for key, path in sheet_files(folder, records, sheet_documents(records, args.disputed)).items():
+                doc = records[key][0]
+                a, b = by_segment(doc, primary[key]), by_segment(doc, secondary[key])
+                context = {i: [f"# A: {marked(doc.segments[i], a.get(i, []))}",
+                               f"# Б: {marked(doc.segments[i], b.get(i, []))}"]
+                           for i in range(len(doc.segments)) if a.get(i, []) != b.get(i, [])}
+                agreed = [m for m in primary[key] if not context.get(m[0])]
+                publish_local(path, render_sheet(doc, agreed, context=context))
+            return 0
+        if args.action == "import-sheets":
+            require(slug(args.reviewer), "INVALID_REVIEWER")
+            keys = sheet_documents(records, args.only)
+            documents, total = {}, 0
+            for key, path in sheet_files(args.folder, records, keys).items():
+                require(path.is_file(), f"SHEET_MISSING {key}")
+                complete, values = parse_sheet(records[key][0], read(path))
+                documents[key] = {"complete": complete, "mentions": values}
+                total += len(values)
+            done = sum(result["complete"] for result in documents.values())
+            if args.output is not None:
+                publish_local(args.output, encode({"inventory_sha256": source_hash, "reviewer": args.reviewer,
+                                                   "documents": documents}))
+            print(f"documents={len(documents)} complete={done} mentions={total}")
+            return 0
         if args.action == "assemble-learning":
             value = decode(read(args.annotations))
             fields(value, "inventory_sha256 documents", "INVALID_ANNOTATIONS")
@@ -317,6 +489,7 @@ def main():
             result = {"inventory_sha256": source_hash, "reviewer": None, "documents": {
                 key: {"complete": False, "mentions": []} for key in disputed}}
             publish_local(args.output, encode(result))
+            print(json.dumps(agreement(records, primary, secondary, disputed), ensure_ascii=False, sort_keys=True))
             return 0
         if disputed or args.adjudication:
             require(args.adjudication is not None, "ADJUDICATION_REQUIRED")

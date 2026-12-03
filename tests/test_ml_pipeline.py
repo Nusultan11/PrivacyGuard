@@ -1099,3 +1099,150 @@ def test_dev_sweep_selection_applies_the_preregistered_rule_and_prefers_higher_t
     leaky_failures = result["failures"]['{"ORGANIZATION": 0.98, "PERSON": 0.9}']
     assert any("document-leakage" in f for f in leaky_failures) and any("overlap-f1" in f for f in leaky_failures)
     assert all("onnx-parity" in f[0] for f in dev_sweep.select(tmp_path, 0.98)["failures"].values())
+
+
+def _ru_cohort(tmp_path):
+    texts = {"rlod-1": ["РАСПОРЯЖЕНИЕ", "Назначить Петрова Ивана Сергеевича директором ООО «Проверка».",
+                        "Контроль возложить на И.С. Петрова."],
+             "rlod-2": ["ПОСТАНОВЛЕНИЕ", "Утвердить положение о комиссии."]}
+    docs = []
+    for number, (key, segments) in enumerate(texts.items(), 1):
+        raw = tmp_path / f"ruslawod-{number}.txt"
+        raw.write_bytes("\n".join(segments).encode("utf-8"))
+        docs.append(_document(document_id=key, source_group=f"rlod-family-{number}", source_record=raw.name,
+                              source_sha256=annotation.digest(raw.read_bytes()), language="ru",
+                              domain="administrative-personnel" if number == 1 else "legal-regulatory",
+                              segments=segments))
+    inventory = tmp_path / "inventory.json"
+    inventory.write_bytes(annotation.encode({"format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"],
+                                             "documents": docs}))
+    return inventory, docs
+
+
+def test_review_sheets_round_trip_through_compare_adjudication_and_assembly(monkeypatch, tmp_path, capsys):
+    inventory, docs = _ru_cohort(tmp_path)
+    source_hash = annotation.digest(inventory.read_bytes())
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["annotation.py", str(inventory), *(str(arg) for arg in args)])
+        return annotation.main()
+
+    def mark(folder, key, replacements, done=True):
+        path, = folder.glob(f"*-{key}.txt")
+        text = path.read_text(encoding="utf-8")
+        for old, new in replacements:
+            text = text.replace(old, new)
+        if done:
+            text = text.replace(annotation.SHEET_TODO, annotation.SHEET_DONE)
+        # Windows Notepad: byte-order mark and CRLF line ends.
+        path.write_bytes(b"\xef\xbb\xbf" + text.replace("\n", "\r\n").encode("utf-8"))
+
+    a, b, c = tmp_path / "sheets-a", tmp_path / "sheets-b", tmp_path / "sheets-c"
+    assert run("sheets", a) == 0 and run("sheets", b) == 0
+    assert sorted(path.name for path in a.iterdir()) == ["001-rlod-1.txt", "002-rlod-2.txt"]
+    blank = (a / "001-rlod-1.txt").read_text(encoding="utf-8")
+    assert "[[" not in blank.replace(annotation.SHEET_HELP, "") and "0002| Назначить" in blank
+    person = [("Петрова Ивана Сергеевича", "[[ИМЯ-1:Петрова Ивана Сергеевича]]"),
+              ("И.С. Петрова", "[[ИМЯ-1:И.С. Петрова]]")]
+    mark(a, "rlod-1", [*person, ("ООО «Проверка»", "[[ОРГ: ООО «Проверка»]]")])
+    mark(b, "rlod-1", person)  # reviewer B omits the organization
+    mark(a, "rlod-2", [])
+    assert run("import-sheets", a, "--reviewer", "reviewer-a") == 0
+    assert capsys.readouterr().out.strip() == "documents=2 complete=2 mentions=3"
+    assert run("import-sheets", b, "--reviewer", "reviewer-b") == 0
+    assert "complete=1" in capsys.readouterr().out
+    mark(b, "rlod-2", [])
+    review_a, review_b, disputed = tmp_path / "review-a.json", tmp_path / "review-b.json", tmp_path / "disputed.json"
+    assert run("import-sheets", a, "--reviewer", "reviewer-a", "--output", review_a) == 0
+    assert run("import-sheets", b, "--reviewer", "reviewer-b", "--output", review_b) == 0
+    record = json.loads(review_a.read_bytes())
+    assert record["inventory_sha256"] == source_hash
+    segment = docs[0]["segments"][1]
+    assert record["documents"]["rlod-1"]["mentions"][0] == [
+        1, segment.index("Петрова"), segment.index("Петрова") + len("Петрова Ивана Сергеевича"), "PERSON", 1,
+        "Петрова Ивана Сергеевича"]
+    capsys.readouterr()
+    assert run("compare", review_a, review_b, disputed) == 0
+    assert set(json.loads(disputed.read_bytes())["documents"]) == {"rlod-1"}
+    report = json.loads(capsys.readouterr().out)
+    assert report["administrative-personnel"] == {"documents": 1, "disputed": 1,
+                                                  "ORGANIZATION": {"both": 0, "first_only": 1, "second_only": 0},
+                                                  "PERSON": {"both": 2, "first_only": 0, "second_only": 0}}
+    assert report["legal-regulatory"]["disputed"] == 0
+    assert run("adjudication-sheets", review_a, review_b, disputed, c) == 0
+    sheet, = c.iterdir()
+    context = sheet.read_text(encoding="utf-8")
+    assert "# A: Назначить [[ИМЯ-1:Петрова Ивана Сергеевича]] директором [[ОРГ:ООО «Проверка»]]." in context
+    assert "# Б: Назначить [[ИМЯ-1:Петрова Ивана Сергеевича]] директором ООО «Проверка»." in context
+    assert "0003| Контроль возложить на [[ИМЯ-1:И.С. Петрова]]." in context  # agreed lines stay marked
+    mark(c, "rlod-1", [("0002| Назначить Петрова Ивана Сергеевича директором ООО «Проверка».",
+                        "0002| Назначить [[ИМЯ-1:Петрова Ивана Сергеевича]] директором [[ОРГ:ООО «Проверка»]].")])
+    adjudication = tmp_path / "adjudication.json"
+    assert run("import-sheets", c, "--reviewer", "reviewer-c", "--only", disputed, "--output", adjudication) == 0
+    rights, release = tmp_path / "rights.json", tmp_path / "release.jsonl"
+    rights.write_bytes(annotation.encode({
+        "inventory_sha256": source_hash, "status": "approved_public_redistribution",
+        "content_terms": "https://example.org/text", "annotation_terms": "https://example.org/annotations",
+        "review_record": "https://example.org/decision"}))
+    assert run("assemble", review_a, review_b, release, "--adjudication", adjudication,
+               "--rights", rights, "--raw", tmp_path) == 0
+    rows = list(annotation.release_rows(release.read_bytes()))
+    assert [len(row.mentions) for row in rows] == [3, 0]
+    assert {row.mentions[0][4] for row in rows[:1]} == {1}
+
+
+@pytest.mark.parametrize("edit, error", [
+    (("директором", "директоромм"), "SHEET_TEXT_CHANGED rlod-1:6"),
+    (("0003| ", "0009| "), "SHEET_LINE_CHANGED rlod-1:7"),
+    (("ООО «Проверка»", "[[ОРГ ООО «Проверка»]]"), "SHEET_MARK_MALFORMED rlod-1:6"),
+    (("ООО «Проверка»", "[[ИМЯ-0:ООО «Проверка»]]"), "SHEET_MARK_MALFORMED rlod-1:6"),
+    (("директором ООО", "директором[[ОРГ: ООО"), "SHEET_MARK_MALFORMED rlod-1:6"),
+    (("0003| Контроль возложить на И.С. Петрова.\n", ""), "SHEET_LINE_MISSING rlod-1"),
+])
+def test_review_sheet_edits_outside_marks_are_refused_without_text(monkeypatch, tmp_path, capsys, edit, error):
+    inventory, _ = _ru_cohort(tmp_path)
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["annotation.py", str(inventory), *(str(arg) for arg in args)])
+        return annotation.main()
+
+    folder = tmp_path / "sheets"
+    assert run("sheets", folder) == 0
+    path = folder / "001-rlod-1.txt"
+    path.write_text(path.read_text(encoding="utf-8").replace(*edit), encoding="utf-8", newline="\n")
+    assert run("import-sheets", folder, "--reviewer", "reviewer-a") == 2
+    assert capsys.readouterr().err.strip() == error
+
+
+def test_document_pipeline_separates_detection_misses_from_protection_by_family(tmp_path):
+    _, docs = _ru_cohort(tmp_path)
+    segment = docs[0]["segments"][1]
+    company = segment.index("ООО")
+    person = segment.index("Петрова")
+    mentions = [[1, person, person + len("Петрова Ивана Сергеевича"), "PERSON", 1],
+                [1, company, company + len("ООО «Проверка»"), "ORGANIZATION", None]]
+    release = b"".join(annotation.encode({"format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"],
+                                          "document": doc, "mentions": rows})
+                       for doc, rows in ((docs[0], mentions), (docs[1], [])))
+    item = _document_item(language="ru", labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+                          domain="public-administration", domains=["administrative-personnel", "legal-regulatory"],
+                          sha256=annotation.digest(release))
+    with pytest.raises(SystemExit, match="invalid document release"):
+        real_data.registered_samples({**item, "domains": ["legal-regulatory"]}, release)
+    detector = real_data.Detector(ner_model=None)
+    results = {pipeline: real_data.evaluate(item, release, detector, set(), pipeline=pipeline)
+               for pipeline in ("detector", "document")}
+    for result in results.values():
+        privacy = result["document_privacy"]
+        split = privacy["detection_and_protection"]
+        assert split["documents_with_gold"] == 1 and split["documents"] == 2
+        assert split["mentions_open_after_protection"] == (
+            split["mentions_not_fully_detected"] + split["mentions_detected_but_left_open"])
+        family = privacy["by_family"]["administrative-personnel"]
+        assert family["metrics"]["ORGANIZATION"]["gold"] == 1 and family["metrics"]["PERSON"]["gold"] == 1
+        assert privacy["by_family"]["legal-regulatory"]["documents_with_gold"] == 0
+        assert {"exact", "overlap", "protected_fully_95ci"} <= family["metrics"]["PERSON"].keys()
+        assert family["detection_miss_document_rate_95ci"] is not None
+    # The organization rule finds the legal form; the application path hides what the detector found.
+    assert results["document"]["metrics"]["ORGANIZATION"]["protected_fully"] == 1.0
+    assert results["detector"]["document_privacy"]["detection_and_protection"]["mentions_detected_but_left_open"] == 0

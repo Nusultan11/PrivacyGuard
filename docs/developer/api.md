@@ -141,6 +141,18 @@ python evaluation/annotation.py <inventory> assemble-learning <annotations.json>
 
 For the held-out Russian administrative and legal reserve, `evaluation/heldout_cohort.py select --shards @DATA --out @OUT` runs in a research runtime with the datasets `ruslawod-official-acts,ruslawod-09-business,ruslawod-10,ruslawod-11`. It selects documents by publisher metadata, headings and the corporate legal-form pattern, never by a detector. It returns `selection.json` with counts and public act identifiers. On the workstation, `python evaluation/heldout_cohort.py inventory --shards <verified shard folder> --selection selection.json --out <empty folder>` writes `inventory.json` and `raw/` for the two reviews above. Keep the reviewers' files, the adjudication and the inventory outside Git. Neither the detector nor its output may be shown to reviewers.
 
+Reviewers without JSON skills work on plain-text sheets ([reviewer guide, RU](annotation-guide.ru.md)): one file per document, one numbered line per segment, marks `[[ИМЯ-n:…]]` (PERSON with its document-local person number) and `[[ОРГ:…]]`, and a status line. `import-sheets` refuses any change to the text or line structure (it names the document and line, never the text) and, with `--output`, writes the review JSON; without it, it reports progress. `compare` also prints exact-span agreement counts per family and category. `adjudication-sheets` gives the adjudicator each disputed document with agreed marks applied and both versions of every disputed line as `# A:` / `# Б:` comments.
+
+```powershell
+python evaluation/annotation.py <inventory> sheets <sheets-a>
+python evaluation/annotation.py <inventory> import-sheets <sheets-a> --reviewer reviewer-a --output <review-a>
+python evaluation/annotation.py <inventory> compare <review-a> <review-b> <disputed>
+python evaluation/annotation.py <inventory> adjudication-sheets <review-a> <review-b> <disputed> <sheets-c>
+python evaluation/annotation.py <inventory> import-sheets <sheets-c> --reviewer reviewer-c --only <disputed> --output <adjudication>
+```
+
+A document release may span several document families: the register entry then lists them in `domains` beside its `domain`, and `real_data.py` reports `document_privacy.by_family` and `detection_and_protection` (detection misses, mentions the application path leaves open, blocked documents) for it. The prepared Russian administrative package and its frozen measurement are described in [the evaluation plan](../quality/ml/ru-admin-reselect-20261202/evaluation-plan.json).
+
 Omit `--adjudication` if the two complete reviews agree. Use an existing local directory on a hard-link-capable filesystem (NTFS on Windows). The tool refuses to overwrite output. These commands assemble and validate annotation releases. Split exceptionally large document releases into independently pinned artifacts. Contractual data remains outside the register, persistent storage and cloud research pending [ROADMAP item 3](../ROADMAP.md).
 
 ### AI-assisted annotation (`QR-15`)

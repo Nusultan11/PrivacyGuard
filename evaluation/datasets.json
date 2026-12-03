@@ -1222,6 +1222,32 @@
           "selection": "docs/quality/ml/ru-admin-reselect-20261202/selection.json",
           "note": "Reselected with hardened heldout_cohort.py: 120 documents (30 per family) and 240 extension documents. Do not reselect again. The new selection has 0 labels, lives in dev-accessible storage and is not an Independent Blind Test; it needs QR-15 or two-reviewer human annotation."
         }
+      },
+      "reselected_cohort": {
+        "id": "ru-admin-reselect-20261202",
+        "status": "annotation_package_ready_pending_human_reviewers",
+        "intended_role": "held_out",
+        "blind_test": false,
+        "language": "ru",
+        "categories": [
+          "PERSON",
+          "ORGANIZATION"
+        ],
+        "documents": 120,
+        "source_groups": 120,
+        "families": {
+          "administrative-collegial": 30,
+          "administrative-corporate": 30,
+          "administrative-personnel": 30,
+          "legal-regulatory": 30
+        },
+        "selection_receipt": "docs/quality/ml/ru-admin-reselect-20261202/selection.json",
+        "selection_sha256": "c9324792e17c9eca8f1fa9ad84552e3919925f4fbe0a8a654e263a9d571db9d9",
+        "inventory_sha256": "aa3ae96152a18a1e6de32d6bc68f458dadad237fe50ececac53a88deb786322d",
+        "private_storage": "datasets/processed/ru-admin-reselect-20261202/",
+        "evaluation_plan": "docs/quality/ml/ru-admin-reselect-20261202/evaluation-plan.json",
+        "exposure": "No PrivacyGuard detector, model or annotation model has read the selected documents.",
+        "admission_requires": "Two independent complete human reviews, adjudication of every disputed document by a third person, and an approved rights record (annotation_terms, review_record); then assemble and register the release as held_out per the evaluation plan."
       }
     },
     {
