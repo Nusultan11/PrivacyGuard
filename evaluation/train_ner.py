@@ -139,6 +139,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     work.mkdir(parents=True, exist_ok=True)
     nlp = spacy.blank("xx")
     loaded = load(cache or _cache())
+    # Every source, protected ones included, must have parsed completely: a truncated test part
+    # would leave its texts out of the leakage index (fail closed; quarantined learning-only
+    # sources are reported and never train).
+    for item, samples, _ in loaded:
+        real_data.require_complete_source(item, real_data.PARSE_COUNTS.get(item["id"], {}), len(samples), 1)
     repo_shingles = real_data.repository_shingles()
     protected_index = protected_leakage_index(loaded)
     lines: dict[str, list] = {"training": [], "development": [], "auxiliary": []}
@@ -157,9 +162,6 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
         coverage = item["annotation"]["coverage"]
-        # Fail closed if an included learning source had fatal parse corruption (e.g. truncated_stream).
-        src_parse = real_data.PARSE_COUNTS.get(item["id"], {})
-        fatal_parse = {k: v for k, v in src_parse.items() if k in real_data.FATAL_PARSE_COUNTS and v > 0}
         for (text, spans), part in zip(samples, roles):
             if part not in real_data.LEARNING_ROLES:
                 continue
@@ -171,8 +173,6 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     continue
                 if coverage != "complete":
                     part = "auxiliary"
-            if fatal_parse:
-                raise SystemExit(f"corpus preparation blocked: corrupt/incomplete source {item['id']} ({fatal_parse})")
             mapped_labels = labels
             if item["format"] in real_data.annotation.DOCUMENT_FORMATS and part != "auxiliary":
                 mapped_labels = {label: mapped for label, mapped in labels.items() if mapped in LABELS}
@@ -197,10 +197,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 elif real_data.leaked(chunk, repo_shingles):
                     counts[f"{part}_excluded_shingle_overlap_with_test_or_repository"] += 1
                 else:
+                    # Learning side (v3): any substantive shared line or shingle excludes the line.
                     near_hit = protected_index.match(chunk, check_near=True)
                     if near_hit in real_data.DUPLICATE_KINDS:
                         counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
-                    elif near_hit in real_data.NEAR_DUPLICATE_KINDS:
+                    elif real_data.excludes(near_hit):  # near duplicates and any unknown kind
                         counts[f"{part}_excluded_near_duplicate_of_test"] += 1
                     else:
                         if near_hit in real_data.BOILERPLATE_KINDS:
@@ -227,10 +228,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
             key = real_data.normalized(chunk)
             if part != "development" and (
                     key in dev_keys or real_data.leaked(chunk, dev_shingles)
-                    or dev_near_index.match(chunk, check_near=True) in {
-                        "exact", "normalized", "line_normalized", "shingle_8_substantive",
-                        "near_duplicate_jaccard", "near_duplicate_containment", "near_duplicate_short",
-                    }):
+                    or real_data.excludes(dev_near_index.match(chunk, check_near=True))):
                 counts[f"{part}_excluded_overlap_with_development"] += 1
             elif part == "auxiliary" and key in supervised_keys:
                 counts["auxiliary_excluded_also_in_supervised"] += 1

@@ -52,8 +52,20 @@ def finished(status: str) -> bool:
 
 RUNNER = r'''
 import glob, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, time
-EXPECTED, COMMAND, PIP = {expected!r}, {command!r}, {pip!r}
+EXPECTED, COMMAND, PIP, PRIVATE = {expected!r}, {command!r}, {pip!r}, {private!r}
 OUT = "/kaggle/working"
+# Registered private releases (SR-16): mirrored under the storage layout after a SHA-256 check.
+MIRROR = "/kaggle/temp/private-releases"
+for storage_path, digest in PRIVATE.items():
+    for path in glob.glob("/kaggle/input/**/" + os.path.basename(storage_path), recursive=True):
+        if hashlib.sha256(open(path, "rb").read()).hexdigest() == digest:
+            os.makedirs(os.path.dirname(os.path.join(MIRROR, storage_path)), exist_ok=True)
+            shutil.copyfile(path, os.path.join(MIRROR, storage_path))
+            break
+    else:
+        raise SystemExit("private release " + storage_path + " with the expected SHA-256 is not mounted")
+if PRIVATE:
+    os.environ["PRIVACYGUARD_PRIVATE_RELEASES"] = MIRROR
 archives = glob.glob("/kaggle/input/**/{archive}", recursive=True)
 code = "/kaggle/temp/privacyguard"
 os.makedirs(code, exist_ok=True)
@@ -256,13 +268,56 @@ def upload_source(work: Path, user: str, data: bytes) -> str:
     raise SystemExit("the source dataset did not become ready")
 
 
+def upload_private_releases(work: Path, user: str, ids: list[str]) -> tuple[list[str], dict[str, str]]:
+    """Upload registered private releases (evaluation/datasets.json `private_release`) from persistent
+    storage, each as its own private dataset named by its SHA-256 (SR-16: derived from approved public
+    text, kept in the private runtime). Returns the dataset references and {storage path: SHA-256}."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from privacyguard.storage import resolve_storage_root  # noqa: PLC0415
+
+    registry = {item["id"]: item for item in json.loads(
+        (ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))["datasets"]}
+    root = resolve_storage_root(None, repo_root=ROOT)
+    references, mirror = [], {}
+    for dataset_id in ids:
+        item = registry.get(dataset_id)
+        if item is None or "private_release" not in item:
+            raise SystemExit(f"{dataset_id} is not a registered private release")
+        if root is None:
+            raise SystemExit("persistent storage is not configured (PRIVACYGUARD_STORAGE_ROOT)")
+        storage_path = item["private_release"]["storage"]
+        data = (root / storage_path).read_bytes()
+        if hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise SystemExit(f"{dataset_id}: private release differs from its registered SHA-256")
+        reference = f"{user}/pg-rel-{item['sha256'][:20]}"
+        if "ready" not in _kaggle("datasets", "status", reference, check=False).lower():
+            folder = work / f"release-{item['sha256'][:12]}"
+            folder.mkdir(parents=True, exist_ok=True)
+            for old in folder.iterdir():
+                old.unlink()
+            (folder / Path(storage_path).name).write_bytes(data)
+            meta = {"title": f"PrivacyGuard release {item['sha256'][:12]}", "id": reference,
+                    "licenses": [{"name": "other"}], "isPrivate": True}
+            (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+            _kaggle("datasets", "create", "-p", str(folder), "-q")
+            for _ in range(90):
+                if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
+                    break
+                time.sleep(10)
+            else:
+                raise SystemExit(f"{dataset_id}: the private release dataset did not become ready")
+        references.append(reference)
+        mirror[storage_path] = item["sha256"]
+    return references, mirror
+
+
 def _exists(kernel: str) -> bool:
     return subprocess.run([_kaggle_bin(), "kernels", "status", kernel], capture_output=True).returncode == 0
 
 
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
         work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False,
-        baseline: str | None = None) -> Path:
+        baseline: str | None = None, private_releases: list[str] | None = None) -> Path:
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
@@ -274,14 +329,16 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     data, source = build_archive(data_only=data_only, baseline=baseline)
     expected = hashlib.sha256(data).hexdigest()
     dataset = upload_source(work, user, data)
+    releases, mirror = upload_private_releases(work, user, private_releases or [])
     kernel = work / "kernel"
     kernel.mkdir(parents=True, exist_ok=True)
-    script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE)
+    script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE,
+                           private=mirror)
     (kernel / "run.py").write_text(script, encoding="utf-8", newline="\n")
     slug = f"privacyguard-{job}"
     meta = {"id": f"{user}/{slug}", "title": f"privacyguard-{job}", "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
-            "enable_internet": True, "dataset_sources": [dataset],
+            "enable_internet": True, "dataset_sources": [dataset, *releases],
             "kernel_sources": [f"{user}/privacyguard-{name}" for name in sources],
             "competition_sources": [], "model_sources": []}
     if gpu:
@@ -297,7 +354,8 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     pushed = {"job": job, "kernel": slug, "version": int(match[1]), "source": source,
               "source_dataset": source_dataset(expected),
               "source_archive_sha256": expected,
-              "gpu": gpu, "sources": sources, "started": time.time()}
+              "gpu": gpu, "sources": sources, "private_releases": sorted(mirror.values()),
+              "started": time.time()}
     pushed_json = json.dumps(pushed, indent=2) + "\n"
     (work / "pushed.json").write_text(pushed_json, encoding="utf-8")
     (work / f"pushed-v{pushed['version']}.json").write_text(pushed_json, encoding="utf-8")
@@ -367,6 +425,8 @@ def main() -> int:
     parser.add_argument("--source", nargs="*", default=[], help="earlier jobs whose output this job reads")
     parser.add_argument("--timeout", type=int, default=None, help="seconds; Kaggle's own limit applies anyway")
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
+    parser.add_argument("--private-release", nargs="*", default=[], metavar="DATASET",
+                        help="registered private releases to mount (SHA-256 checked, SR-16)")
     parser.add_argument("--replace", action="store_true", help="push over an existing job and replace its output")
     parser.add_argument("--fetch", default=FETCH,
                         help="regex of output files to download (never prepared corpora or trained pipelines)")
@@ -395,7 +455,7 @@ def main() -> int:
         parser.error("--pip takes exact pins name==version")
     run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
         work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only,
-        baseline=args.baseline)
+        baseline=args.baseline, private_releases=args.private_release)
     return 0
 
 

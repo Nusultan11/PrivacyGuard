@@ -1,0 +1,826 @@
+{
+  "format": "privacyguard_lineage_inventory_v1",
+  "models_register_sha256": "464dd0c9ef6181da82fdd7d0b883d525998f564c7ad13582438552c687cfc34b",
+  "datasets_register_sha256": "75025fb93eef77baa0e9c74f2240a53298c64e05d6c61e2b5968a6ef393a9812",
+  "protected_fingerprint": "63c8d20d988d98c32a327f95485e314746df95ce3f534b2f6dfcae3532fa75a2",
+  "models": [
+    {
+      "id": "spacy-ner-v2",
+      "status": "production",
+      "parent": null,
+      "registered_ancestry_status": "verified_independent_from_scratch",
+      "recomputed_ancestry_status": "verified_independent_from_scratch",
+      "deployable": true,
+      "reasons": 0,
+      "learned_protected_parts": [
+        "factrueval-2016/reported_before"
+      ],
+      "test_exposure": 7,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "verified_by_receipt",
+      "storage_artifacts": []
+    },
+    {
+      "id": "spacy-k10",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "spacy-k30",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "spacy-k50",
+      "status": "production",
+      "parent": null,
+      "registered_ancestry_status": "verified_independent_from_scratch",
+      "recomputed_ancestry_status": "verified_independent_from_scratch",
+      "deployable": true,
+      "reasons": 0,
+      "learned_protected_parts": [
+        "factrueval-2016/reported_before"
+      ],
+      "test_exposure": 11,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "verified_by_receipt",
+      "storage_artifacts": [
+        "models/checkpoints/spacy-k50-packaged-7cc5b442"
+      ]
+    },
+    {
+      "id": "spacy-k50-init",
+      "status": "rejected",
+      "parent": "spacy-ner-v2",
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "minilm-l12-ft",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/minilm-l12-pytorch-seed0-1153ab9b",
+        "models/checkpoints/minilm-l12-int8-embeddings-per-row-3e5b4367",
+        "models/checkpoints/minilm-l12-int8-embeddings-per-row-latin-cyrillic-154545b4"
+      ]
+    },
+    {
+      "id": "minilm-l12-k3-ft",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/minilm-l12-layers3-pytorch-seed0-2a8d7f99",
+        "models/checkpoints/minilm-l12-layers3-int8-embeddings-per-row-latin-cyrillic-4666cada"
+      ]
+    },
+    {
+      "id": "minilm-l12-k2-ft",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/minilm-l12-layers2-pytorch-seed0-91aafef6",
+        "models/checkpoints/minilm-l12-layers2-int8-embeddings-per-row-latin-cyrillic-7696db1d"
+      ]
+    },
+    {
+      "id": "screened-only",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "en-core-web-sm-3.8.0",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "spacy-provenance-smoke",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "minilm-k3-lineage-smoke",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-fact",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-wiki",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-law",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-minilm2",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-minilm3",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-screen-distilbert",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "spacy-colab-ru-full",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "verified_independent_from_scratch",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/spacy-colab-ru-fe7bb94b"
+      ]
+    },
+    {
+      "id": "colab-ru-distilbert-tune-0",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-tune-1",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-tune-2",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-tune-3",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-tune-4",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-tune-5",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "colab-ru-distilbert-seed0",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/distilbert-colab-ru-seed0-70b8e56f/seed0.tar.gz"
+      ]
+    },
+    {
+      "id": "colab-ru-distilbert-seed1",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/distilbert-colab-ru-seed1-a78aba99/seed1.tar.gz"
+      ]
+    },
+    {
+      "id": "colab-ru-distilbert-seed2",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/distilbert-colab-ru-seed2-a2c4e5ce/seed2.tar.gz"
+      ]
+    },
+    {
+      "id": "colab-ru-distilbert-int8",
+      "status": "rejected",
+      "parent": "colab-ru-distilbert-seed0",
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/distilbert-colab-ru-export-214f33db/export.tar.gz"
+      ]
+    },
+    {
+      "id": "colab-ru-distilbert-per-row-latin-cyrillic",
+      "status": "rejected",
+      "parent": "colab-ru-distilbert-seed0",
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "rubert-tiny-turbo-v2",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "rubert-tiny2-ru-en",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "rubert-tiny2-v2-int8-per-row-latin-cyrillic",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/rubert-tiny2-v2-int8-per-row-latin-cyrillic-f0293d52"
+      ]
+    },
+    {
+      "id": "e5-small-l6-v3-20261128",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "reasons": 0,
+      "learned_protected_parts": [],
+      "test_exposure": 11,
+      "pretraining_caveats": 1,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/e5-small-l6-v3-20261128"
+      ]
+    },
+    {
+      "id": "e5-small-l6-v4-20261128",
+      "status": "production",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "reasons": 0,
+      "learned_protected_parts": [],
+      "test_exposure": 16,
+      "pretraining_caveats": 1,
+      "leakage_verification_status": "verified_by_receipt",
+      "storage_artifacts": [
+        "models/checkpoints/e5-small-l6-v4-20261128",
+        "models/checkpoints/e5-small-l6-v4-pytorch-7db8a1ee"
+      ]
+    },
+    {
+      "id": "e5-small-l6-v5-optuna-20261129",
+      "status": "not_preserved",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_ancestry",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": []
+    },
+    {
+      "id": "e5-small-l6-v5-continued-20261129",
+      "status": "rejected",
+      "parent": "e5-small-l6-v4-20261128",
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/e5-small-l6-v5-continued-checkpoint-617be630",
+        "models/checkpoints/e5-small-l6-v5-continued-onnx-58f38082"
+      ]
+    },
+    {
+      "id": "e5-small-l6-v5-pretrained-20261129",
+      "status": "rejected",
+      "parent": null,
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/e5-small-l6-v5-pretrained-checkpoint-4b2cde2a",
+        "models/checkpoints/e5-small-l6-v5-pretrained-onnx-d3b797aa"
+      ]
+    },
+    {
+      "id": "e5-small-l6-v6b-20261202",
+      "status": "rejected",
+      "parent": "e5-small-l6-v4-20261128",
+      "registered_ancestry_status": "unverifiable_external_pretraining",
+      "recomputed_ancestry_status": "unverifiable_ancestry",
+      "deployable": false,
+      "reasons": 1,
+      "learned_protected_parts": [],
+      "test_exposure": 0,
+      "pretraining_caveats": 0,
+      "leakage_verification_status": "missing",
+      "storage_artifacts": [
+        "models/checkpoints/e5-small-l6-v6b-onnx-ffa59ec2",
+        "models/checkpoints/e5-small-l6-v6b-pytorch-9b8c2cea"
+      ]
+    }
+  ],
+  "checkpoints": [
+    {
+      "directory": "distilbert-colab-ru-export-214f33db",
+      "files": 1,
+      "bytes": 588897696,
+      "registered_model": null,
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "distilbert-colab-ru-seed0-70b8e56f",
+      "files": 1,
+      "bytes": 500646167,
+      "registered_model": null,
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "distilbert-colab-ru-seed1-a78aba99",
+      "files": 1,
+      "bytes": 500648887,
+      "registered_model": null,
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "distilbert-colab-ru-seed2-a2c4e5ce",
+      "files": 1,
+      "bytes": 500647573,
+      "registered_model": null,
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "e5-small-l6-v3-20261128",
+      "files": 4,
+      "bytes": 106318696,
+      "registered_model": "e5-small-l6-v3-20261128",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "missing"
+    },
+    {
+      "directory": "e5-small-l6-v4-20261128",
+      "files": 4,
+      "bytes": 106318609,
+      "registered_model": "e5-small-l6-v4-20261128",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "verified_by_receipt"
+    },
+    {
+      "directory": "e5-small-l6-v4-pytorch-7db8a1ee",
+      "files": 5,
+      "bytes": 444549933,
+      "registered_model": "e5-small-l6-v4-20261128",
+      "embedded_record": "verified",
+      "stage": "train",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "verified_by_receipt"
+    },
+    {
+      "directory": "e5-small-l6-v5-continued-checkpoint-617be630",
+      "files": 5,
+      "bytes": 444556717,
+      "registered_model": "e5-small-l6-v5-continued-20261129",
+      "embedded_record": "verified",
+      "stage": "continue",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "verified_by_receipt"
+    },
+    {
+      "directory": "e5-small-l6-v5-continued-onnx-58f38082",
+      "files": 4,
+      "bytes": 106325745,
+      "registered_model": "e5-small-l6-v5-continued-20261129",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "verified_by_receipt"
+    },
+    {
+      "directory": "e5-small-l6-v5-pretrained-checkpoint-4b2cde2a",
+      "files": 5,
+      "bytes": 444549960,
+      "registered_model": "e5-small-l6-v5-pretrained-20261129",
+      "embedded_record": "verified",
+      "stage": "train",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "missing"
+    },
+    {
+      "directory": "e5-small-l6-v5-pretrained-onnx-d3b797aa",
+      "files": 4,
+      "bytes": 106318672,
+      "registered_model": "e5-small-l6-v5-pretrained-20261129",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "missing"
+    },
+    {
+      "directory": "e5-small-l6-v6b-onnx-ffa59ec2",
+      "files": 4,
+      "bytes": 106327797,
+      "registered_model": "e5-small-l6-v6b-20261202",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "stale"
+    },
+    {
+      "directory": "e5-small-l6-v6b-pytorch-9b8c2cea",
+      "files": 5,
+      "bytes": 444558633,
+      "registered_model": "e5-small-l6-v6b-20261202",
+      "embedded_record": "verified",
+      "stage": "continue",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "stale"
+    },
+    {
+      "directory": "minilm-l12-int8-embeddings-per-row-3e5b4367",
+      "files": 3,
+      "bytes": 200331815,
+      "registered_model": "minilm-l12-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-int8-embeddings-per-row-latin-cyrillic-154545b4",
+      "files": 3,
+      "bytes": 149016328,
+      "registered_model": "minilm-l12-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-layers2-int8-embeddings-per-row-latin-cyrillic-7696db1d",
+      "files": 3,
+      "bytes": 77857482,
+      "registered_model": "minilm-l12-k2-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-layers2-pytorch-seed0-91aafef6",
+      "files": 4,
+      "bytes": 416160115,
+      "registered_model": "minilm-l12-k2-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-layers3-int8-embeddings-per-row-latin-cyrillic-4666cada",
+      "files": 3,
+      "bytes": 84973292,
+      "registered_model": "minilm-l12-k3-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-layers3-pytorch-seed0-2a8d7f99",
+      "files": 4,
+      "bytes": 423259861,
+      "registered_model": "minilm-l12-k3-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "minilm-l12-pytorch-seed0-1153ab9b",
+      "files": 4,
+      "bytes": 487157538,
+      "registered_model": "minilm-l12-ft",
+      "embedded_record": "absent"
+    },
+    {
+      "directory": "rubert-tiny2-v2-int8-per-row-latin-cyrillic-f0293d52",
+      "files": 4,
+      "bytes": 40244826,
+      "registered_model": "rubert-tiny2-v2-int8-per-row-latin-cyrillic",
+      "embedded_record": "verified",
+      "stage": "quantize",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "missing"
+    },
+    {
+      "directory": "spacy-colab-ru-fe7bb94b",
+      "files": 14,
+      "bytes": 9641565,
+      "registered_model": "spacy-colab-ru-full",
+      "embedded_record": "verified",
+      "stage": "package",
+      "ancestry_status": "verified_independent_from_scratch",
+      "deployable": true,
+      "learned_protected_parts": [],
+      "leakage_verification_status": "missing"
+    },
+    {
+      "directory": "spacy-k50-packaged-7cc5b442",
+      "files": 13,
+      "bytes": 9636686,
+      "registered_model": "spacy-k50",
+      "embedded_record": "absent"
+    }
+  ],
+  "optuna_journals": [
+    {
+      "path": "experiments/v5-20261129/pg-tune-e5-l6-v5-r2-20261129/version-1/tune/optuna.jsonl",
+      "records": 56,
+      "sha256": "5cf766dce3faea5228920ee7802d92a14c7c3b45c4d842c94b2b02630126a1c6"
+    },
+    {
+      "path": "experiments/v5-20261129/pg-tune-e5-l6-v5-resume-20261129/version-1/tune/optuna.jsonl",
+      "records": 107,
+      "sha256": "05337f38928c0b0f903547eff9876919b77aca591b7d1775512257f3bee27ffd"
+    }
+  ]
+}

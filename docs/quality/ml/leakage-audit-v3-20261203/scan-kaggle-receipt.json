@@ -1,0 +1,20 @@
+{
+  "job": "scan-v3b-20261203",
+  "version": 2,
+  "source": {
+    "commit": "360858a4e55fb207ecae22c792c41d5d19bdef7f",
+    "src_modified": true,
+    "source_tree_sha256": "3db0fd2b84835571bf4ce57e9f9eff582485f75d045fa15f3d741267264761e7"
+  },
+  "source_dataset": "pg-src-ad5e08fa0838d6d4f77d",
+  "source_archive_sha256": "ad5e08fa0838d6d4f77ddba09942e7119dace56acc90ea9b552f58838d5196bb",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-scan-v3b-20261203",
+  "status": "privacyguard-scan-v3b-20261203/2 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 2226
+}

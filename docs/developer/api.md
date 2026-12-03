@@ -191,6 +191,13 @@ Register the pinned release in `evaluation/datasets.json` with `format: "agent_d
 # Full cross-dataset, near-duplicate, semantic (GPU), historical-corpus, and RusLawOD audit on Kaggle
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --pip pyarrow==23.0.1 -- python evaluation/data_audit.py --leakage-audit --output @OUT --semantic-model intfloat/multilingual-e5-small --semantic-revision 614241f622f53c4eeff9890bdc4f31cfecc418b3
 
+# Model-independent scan of every protected part (inventory with parsed counts, exclusions by kind,
+# eligible counts under the current and previous policy); the R2 release is mounted SHA-256-checked
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --data-only --private-release ru-admin-reselect-20261202 -- python evaluation/real_data.py --scan-only --cache /kaggle/temp/cache --output @OUT/scan-audit.json
+
+# Lineage of every registered model and storage checkpoint (reads records and hashes on the workstation)
+.\.venv\Scripts\python.exe evaluation/provenance.py inventory --output <lineage-inventory.json>
+
 # Fail-closed independent qualification gate
 .\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --ner-beside-packaged --require-independent --output <out.json>
 

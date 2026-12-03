@@ -151,12 +151,16 @@
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
         "audit_date": "2026-12-03",
-        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
-        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
-        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
+        "receipt": "docs/quality/ml/leakage-audit-v3-20261203/scan-audit.json",
+        "receipt_sha256": "141e445c0747039ebdeb5daec2bed67549f5251188b2d39ae794b96f005b9b65",
+        "corpus_receipt": "docs/quality/ml/leakage-audit-v3-20261203/corpus-leakage-audit.json",
+        "corpus_receipt_sha256": "264c83c2c3922e8cf013e373b5e04e777294b6d36e4848f363525cdd8fda5295",
+        "protected_fingerprint": "63c8d20d988d98c32a327f95485e314746df95ce3f534b2f6dfcae3532fa75a2",
+        "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Trained from blank spaCy weights; never trained on quarantined kz-legal-corpus; historical exposure on factrueval-2016/reported_before and 306 short KazNERD duplicates documented and excluded; Kazakh PERSON scope remains valid."
-      }
+        "note": "contamination-scan.v3 (Kaggle scan-v3b-20261203): Kazakh PERSON scope unchanged; kaznerd-test 10,774/11,307 and kaznerd-train/reported_before 11,041/13,543 eligible after exclusions (identical to v2). Learned factrueval-2016/reported_before (historical exposure): never an independent result there. Corpus of 1.2.0 not preserved (strict learning-side re-audit not possible)."
+      },
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-k10",
@@ -199,7 +203,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "verified_independent_from_scratch"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-k30",
@@ -242,7 +247,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "verified_independent_from_scratch"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-k50",
@@ -438,12 +444,16 @@
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
         "audit_date": "2026-12-03",
-        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
-        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
-        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
+        "receipt": "docs/quality/ml/leakage-audit-v3-20261203/scan-audit.json",
+        "receipt_sha256": "141e445c0747039ebdeb5daec2bed67549f5251188b2d39ae794b96f005b9b65",
+        "corpus_receipt": "docs/quality/ml/leakage-audit-v3-20261203/corpus-leakage-audit.json",
+        "corpus_receipt_sha256": "264c83c2c3922e8cf013e373b5e04e777294b6d36e4848f363525cdd8fda5295",
+        "protected_fingerprint": "63c8d20d988d98c32a327f95485e314746df95ce3f534b2f6dfcae3532fa75a2",
+        "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Audited actual prepare-6c/corpus-k50000: 0 exact/normalized/8-shingle overlaps on Kazakh test parts; never trained on quarantined kz-legal-corpus; 608 train + 202 dev line matches on factrueval-2016/reported_before (already in historical_exposure, outside Kazakh ORGANIZATION scope). Remains valid within Kazakh TV-news scope."
-      }
+        "note": "contamination-scan.v3 strict learning-side re-audit of prepare-6c/corpus-k50000 (leakage-audit-v3-20261203): unchanged from v2 (608 training + 202 development line matches on factrueval-2016/reported_before, already historical exposure; near-duplicate kaznerd matches excluded at scoring). Kazakh ORGANIZATION scope remains valid."
+      },
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-k50-init",
@@ -487,7 +497,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "verified_independent_from_scratch"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "minilm-l12-ft",
@@ -545,7 +556,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "minilm-l12-k3-ft",
@@ -596,7 +608,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "minilm-l12-k2-ft",
@@ -653,7 +666,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "screened-only",
@@ -680,7 +694,8 @@
         "factrueval-2016/reported_before"
       ],
       "historical_exposure_note": "Official FactRuEval testset documents and formerly held_out demo groups were in the historical mixed split used for training and development before commit ca8eda3; the part reported_before is exposed.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "en-core-web-sm-3.8.0",
@@ -703,7 +718,8 @@
       ],
       "result": "precision -10 to -32 points on development; training data not an admitted, leakage-checkable split (D-02)",
       "reuse": "none",
-      "ancestry_status": "unverifiable_ancestry"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-provenance-smoke",
@@ -744,7 +760,8 @@
       ],
       "result": "lineage checks only, never scored: the deployment package assesses deployable with the WikiNER share-alike and attribution obligations; the moved research checkpoint and its repackaged copy are refused for the product folder",
       "reuse": "none; not a candidate (300 steps)",
-      "ancestry_status": "verified_independent_from_scratch"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "minilm-k3-lineage-smoke",
@@ -790,7 +807,8 @@
       ],
       "result": "lineage checks only, never selected or scored on test parts: the int8 and fused artifacts of the renamed checkpoint assess deployable; the artifact trained on a changed corpus and the artifact without its record do not",
       "reuse": "none; not a candidate",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-fact",
@@ -823,7 +841,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7325, ORGANIZATION 0.5081.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-wiki",
@@ -857,7 +876,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7176, ORGANIZATION 0.5690.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-law",
@@ -891,7 +911,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7504, ORGANIZATION 0.5422.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-minilm2",
@@ -926,7 +947,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.6226, ORGANIZATION 0.4784.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-minilm3",
@@ -961,7 +983,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.7134, ORGANIZATION 0.5385.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-screen-distilbert",
@@ -996,7 +1019,8 @@
       ],
       "result": "FactRuEval development overlap F1: PERSON 0.8610, ORGANIZATION 0.7268.",
       "reuse": "Development comparison only. Reproduce with the pinned Colab source bundle.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "spacy-colab-ru-full",
@@ -1042,7 +1066,8 @@
       ],
       "result": "Developable lineage. FactRuEval development precision loss exceeds the predeclared screen for both categories. Independent qualification NOT_EVALUATED.",
       "reuse": "Research baseline. See the source and annotation notices in its lineage. WikiNER requires CC BY-SA 4.0 and the registered attributions for production distribution.",
-      "ancestry_status": "verified_independent_from_scratch"
+      "ancestry_status": "verified_independent_from_scratch",
+      "ancestry_evidence": "embedded:models/checkpoints/spacy-colab-ru-fe7bb94b"
     },
     {
       "id": "colab-ru-distilbert-tune-0",
@@ -1077,7 +1102,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7612. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-tune-1",
@@ -1112,7 +1138,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7911. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-tune-2",
@@ -1147,7 +1174,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7829. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-tune-3",
@@ -1182,7 +1210,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7515. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-tune-4",
@@ -1217,7 +1246,8 @@
       ],
       "result": "Pruned at 0.6213 FactRuEval development macro overlap F1. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-tune-5",
@@ -1252,7 +1282,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7635. Independent qualification NOT_EVALUATED.",
       "reuse": "Hyperparameter selection evidence. The trial weights were not retained.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-seed0",
@@ -1296,7 +1327,8 @@
       ],
       "result": "Deployable lineage. FactRuEval development macro overlap F1: 0.7935 (PERSON 0.9057, ORGANIZATION 0.6814); seed spread across seeds 0-2 is 0.0430. Exported fp32 (542.0 MB) exceeds QR-07 size budget; exported int8 fails parity and development screen. Independent qualification NOT_EVALUATED.",
       "reuse": "Research checkpoint for future Russian NER experiments (e.g., per-row embedding quantization, Russian-only routing alongside Kazakh spaCy, or negative LOCATION supervision). WikiNER requires CC BY-SA 4.0 and registered attributions for production distribution.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-seed1",
@@ -1339,7 +1371,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7631 (PERSON 0.8496, ORGANIZATION 0.6767). Confirmation seed only; independent qualification NOT_EVALUATED.",
       "reuse": "Seed stability evidence.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-seed2",
@@ -1382,7 +1415,8 @@
       ],
       "result": "FactRuEval development macro overlap F1: 0.7505 (PERSON 0.8649, ORGANIZATION 0.6360). Confirmation seed only; independent qualification NOT_EVALUATED.",
       "reuse": "Seed stability evidence.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-int8",
@@ -1430,7 +1464,8 @@
       ],
       "result": "Deployable lineage (138.1 MB, 4,399 chars/s on 1 CPU thread). Rejected by development screen: runtime parity 90.95% (<99%), FactRuEval precision loss vs rules (PERSON 83.33%, ORGANIZATION 61.96% vs 100%), and KazNERD F1/protection regressions vs shipped spaCy. Independent qualification NOT_EVALUATED.",
       "reuse": "Diagnostic evidence for quantization parity loss and partial-label LOCATION confusion. Production retains shipped spaCy models.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "colab-ru-distilbert-per-row-latin-cyrillic",
@@ -1465,7 +1500,8 @@
       ],
       "result": "Solved DistilBERT parity (90.95% -> 99.77%, 16,388/16,425) and shrank artifact (542.0 -> 237.9 MB), passing PERSON precision on all 5 non-Kazakh dev cohorts at t=0.98 (FactRuEval 96.55%/86.73% R). Rejected on QR-07 criterion 4 resources (~300 MB installed growth with onnxruntime+tokenizers > 250 MB; 1,490 chars/s on 1 CPU thread). Hybrid MatMul int8 quantization dropped parity to 65.65%.",
       "reuse": "Proof that WordPiece pruning + per-row int8 embeddings preserves >99% parity while dynamic MatMul int8 degrades token-classification logits.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "rubert-tiny-turbo-v2",
@@ -1507,7 +1543,8 @@
       ],
       "result": "40.24 MB, 99.46% parity (16,336/16,425), 30,639 chars/s on 1 CPU thread, dev objective 0.6673. Outperformed on dev by cointegrated/rubert-tiny2 (0.6755); not selected for held-out test.",
       "reuse": "Compact MIT architecture comparison baseline.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "rubert-tiny2-ru-en",
@@ -1548,7 +1585,8 @@
       ],
       "result": "40.24 MB, 29,575 chars/s; stronger RU/EN dev F1 than multilingual rubert-tiny2-v2, but global 16,425-row parity dropped to 93.83% (<99%) due to untrained Kazakh dev rows. Not selected.",
       "reuse": "Ablation showing RU+EN specialization improves RU/EN F1; requires Kazakh regularization or scoped parity.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "rubert-tiny2-v2-int8-per-row-latin-cyrillic",
@@ -1615,7 +1653,8 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "invalidated_claims": [
         "Historical --ner-beside-packaged test receipt scored spacy-ner-v2 on kaznerd-train/held_out and 35 extra memorized kaznerd-test sentences; those Kazakh rows are invalid (non-Kazakh rejection outcomes stand)."
-      ]
+      ],
+      "ancestry_evidence": "embedded:models/checkpoints/rubert-tiny2-v2-int8-per-row-latin-cyrillic-f0293d52"
     },
     {
       "id": "e5-small-l6-v3-20261128",
@@ -1913,7 +1952,8 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "invalidated_claims": [
         "Historical --ner-beside-packaged test receipt scored spacy-ner-v2 on kaznerd-train/held_out and 35 extra memorized kaznerd-test sentences; those Kazakh rows are invalid (non-Kazakh rejection outcomes stand)."
-      ]
+      ],
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v3-20261128"
     },
     {
       "id": "e5-small-l6-v4-20261128",
@@ -2253,16 +2293,20 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "leakage_verification": {
         "audit_date": "2026-12-03",
-        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
-        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
-        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
-        "verdict": "TRAINING_CORPUS_CLEAN_KAZAKH_TEST_CLAIMS_INVALIDATED",
-        "note": "Audited actual pg-prepare-v4-20261128 corpus: 0 exact, 0 normalized, 0 line-normalized, and 0 8-word shingle matches against all 13 evaluated test cohorts (0 lexical and 0 semantic>=0.94 overlaps on crossner-politics-test and crossner-science-test); never trained on quarantined kz-legal-corpus. Pretrained base intfloat/multilingual-e5-small has undisclosed external pretraining. Historical Kazakh claims in v4 test-cand-p.json were contaminated by the --ner-beside-packaged bug and are invalidated below."
+        "receipt": "docs/quality/ml/leakage-audit-v3-20261203/scan-audit.json",
+        "receipt_sha256": "141e445c0747039ebdeb5daec2bed67549f5251188b2d39ae794b96f005b9b65",
+        "corpus_receipt": "docs/quality/ml/leakage-audit-v3-20261203/corpus-leakage-audit.json",
+        "corpus_receipt_sha256": "264c83c2c3922e8cf013e373b5e04e777294b6d36e4848f363525cdd8fda5295",
+        "protected_fingerprint": "63c8d20d988d98c32a327f95485e314746df95ce3f534b2f6dfcae3532fa75a2",
+        "scan_version": "contamination-scan.v3",
+        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
+        "note": "contamination-scan.v3 strict learning-side re-audit of pg-prepare-v4-20261128 (leakage-audit-v3-20261203): 15 training lines share a substantive 8-word shingle with cohorts registered after the corpus (ener-sec-filings-test 10, crossner-music/ai/literature-test 5) and 1 normalized line with ener-sec-filings-test; those test samples are excluded at scoring. Entity-context rule: 126/127 tab-echr-test judgments and 115/120 ru-admin-reselect-20261202 acts share rare name-bearing context with learning text (tab-echr-train/dev, ruslawod-10/11), so the 1.5.0 tab-echr-test row and the R2 diagnostic numbers are not generalization evidence. Pretrained base has undisclosed external pretraining."
       },
       "invalidated_claims": [
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-test PERSON F1 94.81% (+0.19 vs 1.4.0) is INVALID (35 extra memorized spacy-ner-v2 sentences were scored: n=10,989 vs paired n=10,954; ner-multi has scope=non_kazakh and never runs on Kazakh text; true Kazakh PERSON F1 remains 94.62%)."
-      ]
+      ],
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v4-20261128,models/checkpoints/e5-small-l6-v4-pytorch-7db8a1ee"
     },
     {
       "id": "e5-small-l6-v5-optuna-20261129",
@@ -2304,7 +2348,8 @@
       ],
       "result": "The time-limited original Kaggle job finished three trials. Resuming the exact journal finished the six-trial budget with four COMPLETE and two PRUNED. Trial 0 remained best at model-level development macro overlap F1 0.7967. Tuning did not write weights. Production qualification NOT_EVALUATED.",
       "reuse": "Trial 0 supplies the fixed recipe for the controlled comparison. Reuse the archived full journal and qualified production v4 as the checkpoint parent.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     },
     {
       "id": "e5-small-l6-v5-continued-20261129",
@@ -2372,7 +2417,8 @@
       "result": "Development precision screen FAIL at PERSON 0.80 and ORGANIZATION 0.95. PERSON: BTC Twitter 91.30% vs minimum 95.00%. ORGANIZATION: FactRuEval 78.87% vs 85.00%, UNER EWT 83.75% vs 85.00%, WNUT17 66.67% vs 80.00%. Independent QR-07 NOT_EVALUATED. ONNX parity 34,132/34,258.",
       "reuse": "Preserved and hash-verified for research. Requalification needs evidence supporting a materially different candidate or route and fresh eligible cohorts.",
       "ancestry_status": "unverifiable_external_pretraining",
-      "inherited_test_exposure_note": "Inherits all 13 test exposures of parent e5-small-l6-v4-20261128 (now enforced via provenance.py artifact-SHA256 resolution and lineage_test_exposure)."
+      "inherited_test_exposure_note": "Inherits all 13 test exposures of parent e5-small-l6-v4-20261128 (now enforced via provenance.py artifact-SHA256 resolution and lineage_test_exposure).",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v5-continued-checkpoint-617be630,models/checkpoints/e5-small-l6-v5-continued-onnx-58f38082"
     },
     {
       "id": "e5-small-l6-v5-pretrained-20261129",
@@ -2445,7 +2491,8 @@
       ],
       "result": "Broad replacement failed development checks for PERSON and ORGANIZATION. Latin ORGANIZATION at 0.90 passed development and measured resource limits. Frozen QR-07 quality FAIL: CrossNER AI overlap precision 84.13% (106/126) vs 85.00% required. Literature passed. Russian business ORGANIZATION remains NOT_EVALUATED.",
       "reuse": "Research checkpoint and export preserved. The CrossNER AI and Literature results closed this configuration. Future claims need fresh eligible cohorts.",
-      "ancestry_status": "unverifiable_external_pretraining"
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v5-pretrained-checkpoint-4b2cde2a,models/checkpoints/e5-small-l6-v5-pretrained-onnx-d3b797aa"
     },
     {
       "id": "e5-small-l6-v6b-20261202",
@@ -2505,7 +2552,8 @@
       "result": "Rejected at development (pre-registered rule, docs/quality/ml/v6-20261202/qualification-plan.json): no threshold of the fixed grid passed. Closest, ORGANIZATION 0.98 / PERSON 0.80, failed only uner-en-ewt-dev ORGANIZATION overlap precision 83.93% (56 predictions) against 85%; it raised fewnerd-dev ORGANIZATION fully protected 5.78% -> 22.76% (precision 91.90%) and tab-echr-dev 0.71% -> 48.58% (precision 97.80%). Seeds 0-2 development objective 0.7516/0.7524/0.7525 (spread 0.0009); ONNX parity 99.56% (33,969/34,118), route parity 100%. No test part was scored directly on v6b, but its parent e5-small-l6-v4-20261128 was evaluated on crossner-music-test and ener-sec-filings-test in v11/v12 before-after runs (both now reported_before). Trained on Google Colab T4 (QR-13).",
       "ancestry_status": "unverifiable_external_pretraining",
       "quarantine_note": "Quarantined from production deployment on 2026-12-03 audit: trained on kz-legal-corpus-kk/ru whose pinned upstream gzip stream is truncated mid-record (truncated_stream=1, deployable_training=false, quarantined_corrupt_source=true) and whose corpus protected_fingerprint is stale. Kept as a rejected research reference only.",
-      "reuse": "Research reference only; not eligible for production deployment without retraining on clean, uncorrupted sources with fresh leakage verification."
+      "reuse": "Research reference only; not eligible for production deployment without retraining on clean, uncorrupted sources with fresh leakage verification.",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v6b-onnx-ffa59ec2,models/checkpoints/e5-small-l6-v6b-pytorch-9b8c2cea"
     }
   ],
   "base_models": [

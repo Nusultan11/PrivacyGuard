@@ -303,8 +303,8 @@ def test_partial_training_labels_become_missing_spacy_tokens_and_the_corpus_reco
     from spacy.tokens import DocBin
     import spacy
 
-    partial = {**DATASETS["wikiner-ru-wp3"], "id": "partial-fixture"}
-    held = {**DATASETS["uner-ru-pud-test"]}
+    partial = {**DATASETS["wikiner-ru-wp3"], "id": "partial-fixture", "parsed_samples": None}
+    held = {**DATASETS["uner-ru-pud-test"], "parsed_samples": None}
     monkeypatch.setattr(train_ner, "load", lambda cache: [
         (partial, [("Мона Ли пришла домой", [(0, 7, "PER")])], ["training"]),
         (held, [("Совсем другое предложение тут", [])], ["held_out"])])
@@ -987,7 +987,259 @@ def test_prepare_blocks_corrupt_truncated_source(tmp_path, monkeypatch):
 
     monkeypatch.setattr(train_ner, "load", fake_load)
     try:
-        with pytest.raises(SystemExit, match="corrupt/incomplete source corrupt-train"):
+        with pytest.raises(SystemExit, match="corrupt-train: incomplete or corrupt source"):
             train_ner.prepare(tmp_path / "work", jsonl_only=True)
     finally:
         real_data.PARSE_COUNTS.pop("corrupt-train", None)
+
+
+# contamination-scan.v3 controls ------------------------------------------------------------------
+
+def _words_doc(prefix: str, count: int) -> str:
+    return " ".join(f"{prefix}{k}" for k in range(count))
+
+
+def _entity_doc():
+    """A 300-word evaluated document whose 30-word middle sentence names a person (10 % of its words)."""
+    before, after = _words_doc("evbefore", 135), _words_doc("evafter", 135)
+    shared = "the applicant Ivor Quellstrom testified " + _words_doc("sharedfact", 25)
+    text = f"{before}\n{shared}\n{after}"
+    start = text.index("Ivor Quellstrom")
+    return text, [(start, start + len("Ivor Quellstrom"), "PERSON")], shared
+
+
+def test_entity_context_overlap_excludes_a_long_document_below_the_share_threshold():
+    """Positive control: a verbatim name-bearing sentence hidden in a long document (<20 % overlap)."""
+    text, spans, shared = _entity_doc()
+    learning = f"{_words_doc('trainonly', 200)}\n{shared}\n{_words_doc('trainmore', 50)}"
+    with_spans = real_data.ContaminationScan()
+    with_spans.add(text, spans)
+    with_spans.scan("train/training", learning)
+    assert with_spans.complete()[real_data.ContaminationScan.key(text)][0] == "entity_context"
+    assert real_data.excludes("entity_context")
+    # The v2 policy kept it: the same overlap without the mention is reported as boilerplate only.
+    without = real_data.ContaminationScan()
+    without.add(text)
+    without.scan("train/training", learning)
+    assert without.complete()[real_data.ContaminationScan.key(text)][0] in real_data.BOILERPLATE_KINDS
+
+
+def test_standard_language_without_mentions_and_recurring_formulas_stay_eligible():
+    """Negative controls: independent documents sharing standard language are kept."""
+    text, spans, _ = _entity_doc()
+    standard = "the court reiterates that the requirements of article six apply in such proceedings " \
+               "and the applicant must exhaust domestic remedies"
+    long_text = f"{standard}\n{text}"
+    long_spans = [(start + len(standard) + 1, end + len(standard) + 1, label) for start, end, label in spans]
+    scan = real_data.ContaminationScan()
+    scan.add(long_text, long_spans)
+    scan.scan("train/training", f"{_words_doc('otherdoc', 120)}\n{standard}")
+    decision = scan.complete()[real_data.ContaminationScan.key(long_text)][0]
+    assert decision in real_data.BOILERPLATE_KINDS and not real_data.excludes(decision)
+    # A name-bearing formula repeated in more than BOILERPLATE_SHINGLE_DF learning texts is a
+    # recurring entity in a template (e.g. a Government agent), not a leaked document.
+    _, _, shared = _entity_doc()
+    formula = real_data.ContaminationScan()
+    formula.add(text, spans)
+    for index in range(real_data.BOILERPLATE_SHINGLE_DF + 1):
+        formula.scan(f"train{index}/training", f"{_words_doc(f'judgment{index}x', 120)}\n{shared}")
+    assert not real_data.excludes(formula.complete()[real_data.ContaminationScan.key(text)][0])
+    # A name-bearing sentence shared by three learning texts is a recurring entity, not one related document.
+    recurring = real_data.ContaminationScan()
+    recurring.add(text, spans)
+    for index in range(real_data.ENTITY_CONTEXT_MAX_DF + 1):
+        recurring.scan(f"case{index}/training", f"{_words_doc(f'case{index}x', 120)}\n{shared}")
+    assert not real_data.excludes(recurring.complete()[real_data.ContaminationScan.key(text)][0])
+    # Dates, places and other annotated types are not evaluated categories.
+    assert real_data.target_spans({"labels": {"PERSON": "PERSON"}}, [(0, 3, "DATETIME"), (4, 9, "PERSON")]) == [
+        (4, 9, "PERSON")]
+
+
+def test_whole_document_duplicate_is_never_masked_by_boilerplate():
+    text, spans, _ = _entity_doc()
+    scan = real_data.ContaminationScan()
+    scan.add(text, spans)
+    for index in range(real_data.BOILERPLATE_SHINGLE_DF + 1):
+        scan.scan(f"noise{index}/training", f"{_words_doc(f'n{index}x', 20)}\n{text.splitlines()[0]}")
+    scan.scan("copy/training", text.upper())
+    assert scan.complete()[real_data.ContaminationScan.key(text)][0] == "normalized"
+
+
+def test_learning_side_is_strict_while_evaluated_documents_get_the_share_rule():
+    """A 30-word protected sentence inside a 300-word learning line leaves the corpus (v3)."""
+    protected, _, shared = _entity_doc()
+    index = real_data.NearDuplicateIndex()
+    index.add("tab-echr-test/reported_before", protected)
+    learning_line = f"{_words_doc('learnpre', 150)} {shared} {_words_doc('learnpost', 120)}"
+    assert real_data.excludes(index.match(learning_line))
+    assert not real_data.excludes(index.match(learning_line, relax_long_documents=True))
+
+
+def test_unknown_leakage_kinds_fail_closed():
+    assert real_data.excludes("a_kind_added_later")
+    assert not real_data.excludes(None)
+    assert not any(real_data.excludes(kind) for kind in real_data.BOILERPLATE_KINDS)
+    assert set(real_data.SCAN_KINDS) == (real_data.DUPLICATE_KINDS | real_data.NEAR_DUPLICATE_KINDS
+                                         | real_data.CONTEXT_KINDS | real_data.BOILERPLATE_KINDS | {"exact"})
+
+
+def test_leakage_policy_has_one_owner_and_any_change_invalidates_verification(monkeypatch):
+    policy = provenance.LEAKAGE_POLICY
+    assert real_data.SCAN_VERSION == policy["scan_version"]
+    assert real_data.BOILERPLATE_SHINGLE_DF == policy["boilerplate_shingle_df"]
+    assert real_data.DOCUMENT_LINE_OVERLAP_SHARE == policy["document_line_overlap_share"]
+    assert real_data.NEAR_DUPLICATE_JACCARD == policy["near_duplicate_jaccard"]
+    current = provenance.protected_partitions_fingerprint()
+    monkeypatch.setitem(provenance.LEAKAGE_POLICY, "document_line_overlap_share", 0.30)
+    assert provenance.protected_partitions_fingerprint() != current
+    monkeypatch.setitem(provenance.LEAKAGE_POLICY, "document_line_overlap_share", 0.20)
+    assert provenance.protected_partitions_fingerprint() == current
+    # The matching and parsing code is bound too; a listed definition that vanishes fails closed.
+    provenance.leakage_code_digest.cache_clear()
+    monkeypatch.setitem(provenance.LEAKAGE_CODE, "real_data.py", ("definition_that_does_not_exist",))
+    with pytest.raises(provenance.ProvenanceError, match="definition_that_does_not_exist"):
+        provenance.leakage_code_digest()
+    monkeypatch.undo()
+    provenance.leakage_code_digest.cache_clear()
+    assert provenance.protected_partitions_fingerprint() == current
+
+
+def test_leakage_code_digest_follows_the_matching_code(tmp_path, monkeypatch):
+    evaluation = tmp_path / "evaluation"
+    evaluation.mkdir()
+    for name in ("real_data.py", "annotation.py"):
+        shutil.copyfile(ROOT / "evaluation" / name, evaluation / name)
+    monkeypatch.setattr(provenance, "ROOT", tmp_path)
+    provenance.leakage_code_digest.cache_clear()
+    before = provenance.leakage_code_digest()
+    source = (evaluation / "real_data.py").read_text(encoding="utf-8")
+    (evaluation / "real_data.py").write_text(source + "\n\ndef unrelated_helper():\n    return 1\n", encoding="utf-8")
+    provenance.leakage_code_digest.cache_clear()
+    assert provenance.leakage_code_digest() == before  # unrelated edits do not invalidate
+    (evaluation / "real_data.py").write_text(
+        source.replace("NEAR_DUPLICATE_CONTAINMENT:", "NEAR_DUPLICATE_CONTAINMENT * 1.0:", 1), encoding="utf-8")
+    provenance.leakage_code_digest.cache_clear()
+    assert provenance.leakage_code_digest() != before
+    monkeypatch.undo()
+    provenance.leakage_code_digest.cache_clear()
+
+
+def test_incomplete_or_partially_parsed_sources_fail_closed():
+    protected = {**DATASETS["uner-ru-pud-test"]}
+    with pytest.raises(SystemExit, match="truncated_stream=1"):
+        real_data.require_complete_source(protected, {"truncated_stream": 1}, 10, 100)
+    with pytest.raises(SystemExit, match="zero_samples_from_non_empty_source"):
+        real_data.require_complete_source(protected, {}, 0, 100)
+    with pytest.raises(SystemExit, match="parsed_samples=999!=1000"):
+        real_data.require_complete_source({**protected, "parsed_samples": 1000}, {}, 999, 100)
+    quarantined = DATASETS["kz-legal-corpus-kk"]
+    assert real_data.require_complete_source(quarantined, {"truncated_stream": 1}, quarantined["parsed_samples"],
+                                             100) == ["truncated_stream=1"]
+    with pytest.raises(SystemExit, match="cannot hold protected parts"):
+        real_data.require_complete_source({**quarantined, "role": "reported_before"}, {}, 5, 100)
+    # A parser that silently yields fewer samples than pinned stops every caller of registered_samples.
+    item = {**DATASETS["wnut17-test"], "parsed_samples": 3}
+    data = "a O\nb O\n\nc O\n\n".encode("utf-8")
+    with pytest.raises(SystemExit, match="parsed_samples=2!=3"):
+        real_data.registered_samples(item, data)
+
+
+def test_every_registered_dataset_pins_its_parsed_sample_count():
+    for item in DATASETS.values():
+        assert isinstance(item.get("parsed_samples"), int) and item["parsed_samples"] > 0, item["id"]
+
+
+def test_document_leakage_blocks_a_mention_shared_with_legacy_text_below_the_share_threshold():
+    import annotation
+
+    text, spans, shared = _entity_doc()
+    lines = text.split("\n")
+    start = text.index("Ivor Quellstrom") - len(lines[0]) - 1
+    doc = annotation.Document(
+        document_id="ctx-1", source_group="grp-ctx-1", source_record="ctx-1.txt", source_sha256="0" * 64,
+        domain="public-administration", language="ru",
+        segments=tuple(annotation.Segment(str(i), line) for i, line in enumerate(lines)),
+        targets=frozenset({"PERSON"}),
+        mentions=((1, start, start + len("Ivor Quellstrom"), "PERSON", None),))
+    assert tuple(doc)[1] == spans
+    item = {"id": "ru-ref", "format": annotation.AGENT_FORMAT, "role": "reference", "labels": {"PERSON": "PERSON"}}
+    legacy = ({"id": "legacy", "format": "ruslawod", "role": "training"},
+              [(f"{_words_doc('legacyonly', 150)}\n{shared}", [])], ["training"])
+    assert real_data.document_leakage([(item, [doc], ["reference"]), legacy]) == {("ru-ref", "reference", "ctx-1")}
+    assert real_data.document_leakage([(item, [doc], ["reference"]), legacy], entity_context=False) == set()
+
+
+def test_scan_audit_reports_inventory_before_and_after_and_no_text(monkeypatch):
+    def conll(lines):
+        return "\n\n".join("\n".join(f"{w}\t{t}" for w, t in line) for line in lines).encode("utf-8")
+
+    _, _, shared = _entity_doc()
+    leaked = [(w, "O") for w in shared.split()]
+    leaked[2:4] = [("Ivor", "B-PER"), ("Quellstrom", "I-PER")]
+    long_test = [(w, "O") for w in _words_doc("fresh", 120).split()] + leaked + \
+        [(w, "O") for w in _words_doc("tail", 140).split()]
+    test_data = conll([long_test, [(w, "O") for w in "a short clean test sentence here".split()]])
+    train_data = conll([[(w, "O") for w in (_words_doc("trainonly", 150) + " " + shared).split()]])
+    test = {"id": "fixture-test", "format": "conll", "role": "reported_before", "language": "en",
+            "labels": {"PER": "PERSON"}, "sha256": hashlib.sha256(test_data).hexdigest(),
+            "annotation": {"method": "fixture", "coverage": "complete", "human_verified": True}}
+    train = {**test, "id": "fixture-train", "role": "training", "sha256": hashlib.sha256(train_data).hexdigest()}
+    monkeypatch.setattr(real_data, "fetch", lambda item, cache, storage=None:
+                        test_data if item["id"] == "fixture-test" else train_data)
+    receipt = real_data.scan_audit({"datasets": [test, train]}, None)
+    row = receipt["parts"]["fixture-test/reported_before"]
+    # conll lines carry no newline, so the 300-word test text is one line: its shared shingles hold
+    # the mention, and only the v3 entity-context rule excludes it.
+    assert row["samples"] == 2 and row["excluded_entity_context"] == 1 and row["clean"] == 1
+    assert row["eligible"] == 1 and row["eligible_v2_policy"] == 2
+    assert {entry["id"]: entry["parsed_samples"] for entry in receipt["inventory"]} == {
+        "fixture-test": 2, "fixture-train": 1}
+    assert receipt["scan_version"] == "contamination-scan.v3" and receipt["scan"]["status"] == "complete"
+    assert "Quellstrom" not in json.dumps(receipt, ensure_ascii=False)
+
+
+def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_learning(tmp_path):
+    checkpoints = tmp_path / "models" / "checkpoints"
+    clean = _artifact(checkpoints / "clean-run")
+    provenance.stamp(clean, _trained())
+    tampered = _artifact(checkpoints / "tampered-run")
+    provenance.stamp(tampered, _trained())
+    (tampered / "model.bin").write_bytes(b"changed")
+    contaminated = _artifact(checkpoints / "contaminated-run")
+    corpus = _corpus()
+    corpus["datasets"].append({"id": "kaznerd-test", "sha256": DATASETS["kaznerd-test"]["sha256"],
+                               "deployable_training": False,
+                               "parts": {"training": 3, "development": 0, "auxiliary": 0}})
+    provenance.stamp(contaminated, provenance.derive("train", source=None, corpus=corpus))
+    _artifact(checkpoints / "no-record")
+    journal = tmp_path / "experiments" / "study" / "optuna.jsonl"
+    journal.parent.mkdir(parents=True)
+    journal.write_text('{"op": 0}\n{"op": 1}\n', encoding="utf-8")
+    receipt = provenance.inventory(tmp_path)
+    rows = {row["directory"]: row for row in receipt["checkpoints"]}
+    assert rows["clean-run"]["embedded_record"] == "verified" and rows["clean-run"]["learned_protected_parts"] == []
+    assert rows["tampered-run"]["embedded_record"].startswith("invalid")
+    assert rows["no-record"]["embedded_record"] == "absent"
+    assert rows["contaminated-run"]["ancestry_status"] == "confirmed_contaminated"
+    assert rows["contaminated-run"]["learned_protected_parts"] == ["kaznerd-test/training"]
+    assert rows["contaminated-run"]["deployable"] is False
+    assert receipt["optuna_journals"][0]["records"] == 2
+    production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
+    assert set(production) == {"spacy-ner-v2", "spacy-k50", "e5-small-l6-v4-20261128"}
+
+
+def test_registered_ancestry_never_claims_more_than_the_evidence():
+    """A registered ancestry status is either recomputed from the register or read from a verified
+    embedded record in persistent storage (`provenance.py inventory`); never asserted by hand."""
+    receipt = provenance.inventory(None)
+    recomputed = {row["id"]: row["recomputed_ancestry_status"] for row in receipt["models"]}
+    for model in MODELS["models"]:
+        assert model["ancestry_evidence"] == "register" or model["ancestry_evidence"].startswith(
+            "embedded:models/checkpoints/"), model["id"]
+        if model["ancestry_evidence"] == "register":
+            assert model["ancestry_status"] == recomputed[model["id"]], model["id"]
+    production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
+    # The Kazakh spaCy models learned FactRuEval's reported_before share (disclosed historical
+    # exposure): they may never give an independent result on it, and the inventory says so.
+    assert production["spacy-ner-v2"]["learned_protected_parts"] == ["factrueval-2016/reported_before"]
+    assert production["e5-small-l6-v4-20261128"]["learned_protected_parts"] == []

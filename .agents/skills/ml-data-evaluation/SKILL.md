@@ -16,6 +16,7 @@ Quality evidence comes only from admitted real data, through leakage-safe parts,
 2. Assign roles before any result; keep official splits; otherwise `split` 70/15/15 by near-duplicate group.
 3. Audit before preprocessing: integrity and leakage on every part; exploration on learning parts only (`data_audit.py`). Check offsets; padded, nested, line-crossing spans; NFC, homoglyphs (Kazakh `і`/Latin `i`), invisible characters; duplicates and conflicts.
 4. Each preprocessing step cites an audit count. Correct gold only through a versioned patch fixed before measurement.
+4a. Rescan leakage (`real_data.py --scan-only`); pin `parsed_samples`.
 5. Validate after preprocessing: `data_audit.py --corpus` on the prepared corpus; the receipt shows each step's effect and the realized dataset and language mix.
 6. Decide scale and mix from fixed development cohorts, learning curves and resources.
 7. Measurement: freeze commit, rules, model digest, threshold, and policy; fix `QR-07` criteria first; run the test parts once; baselines are rules-only and the shipped configuration on the same parts and host.

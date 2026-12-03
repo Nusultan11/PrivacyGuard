@@ -70,6 +70,7 @@ def test_official_split_keeps_its_role():
 
 def test_factrueval_keeps_original_test_and_near_duplicates_out_of_learning():
     item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "factrueval-2016")
+    item = {key: value for key, value in item.items() if key != "parsed_samples"}  # fixture bytes
     demo_text = next(text for text, _ in _texts(50) if real_data.partition(SPLIT, [(text, [])]) == ["training"])
     shared = "one two three four five six seven eight nine ten"
     payload = io.BytesIO()
@@ -897,6 +898,7 @@ def test_prepared_development_rows_use_the_same_metrics_and_cannot_be_test_evide
     from privacyguard.detection import Detector
 
     item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "uner-en-ewt-dev")
+    item = {key: value for key, value in item.items() if key != "parsed_samples"}  # fixture bytes
     data = b"# text = John Smith\n1\tJohn\tB-PER\n2\tSmith\tI-PER\n"
     rows = [(0, ("John Smith", [(0, 10, "PERSON")]))]
     detector = Detector(ner_model=None)

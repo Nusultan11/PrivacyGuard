@@ -17,6 +17,7 @@ Records hold identifiers, hashes and counts, never dataset text (QR-04).
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import sys
@@ -31,6 +32,41 @@ TRAINED = frozenset({"train", "continue"})
 DERIVED = frozenset({"export", "quantize", "fuse", "package"})
 STAGES = frozenset({"corpus"}) | TRAINED | DERIVED
 PROTECTED_ROLES = frozenset({"held_out", "reported_before", "reference", "blind_test"})
+# The one owner of the leakage-matching policy (QR-04). `real_data.py` reads its thresholds from
+# here, and `protected_partitions_fingerprint` binds the whole policy plus a digest of the matching
+# and parsing code, so changing a threshold, a rule or a parser invalidates every corpus audit and
+# production `leakage_verification` that was made under the previous policy.
+LEAKAGE_POLICY = {
+    "scan_version": "contamination-scan.v3",
+    "boilerplate_shingle_df": 50,
+    "min_line_match_words": 4,
+    "document_min_words": 100,
+    "document_line_overlap_share": 0.20,
+    "document_shingle_overlap_share": 0.20,
+    "document_rare_line_min_words": 40,
+    "document_rare_line_max_df": 2,
+    "near_duplicate_jaccard": 0.75,
+    "near_duplicate_containment": 0.85,
+    "short_char_ngram_jaccard": 0.78,
+    # v3: on a long evaluated document a rare shared line or 8-word shingle (in at most this many
+    # learning texts: a related document, not a recurring formula) that covers an annotated mention
+    # of an evaluated category excludes the document whatever its overlap share.
+    "entity_context_overlap": True,
+    "entity_context_max_df": 2,
+    # v3: learning text admitted into a corpus loses any substantive shared line or 8-word shingle
+    # with protected text; the long-document share relaxation applies to evaluated documents only.
+    "learning_side": "strict_substantive",
+}
+# Definitions whose source is bound into the protected fingerprint (`leakage_code_digest`): every
+# parser (`parse_*`, `_parse_*`) plus the normalization, partitioning, matching and scan code.
+PARSER_PREFIXES = ("parse_", "_parse_")
+LEAKAGE_CODE = {
+    "real_data.py": ("_words", "normalized", "_align", "_gzip_lines", "ruslawod_samples", "partition",
+                     "registered_samples", "require_complete_source", "_source_issues", "iter_samples",
+                     "learning_parts", "document_leakage", "target_spans", "mention_words", "entity_context_keys",
+                     "excludes",                     "stable_shingles", "char_ngrams", "NearDuplicateIndex", "ContaminationScan"),
+    "annotation.py": ("release_rows",),
+}
 FORBIDDEN_BLIND_KEYS = frozenset({
     "per_sample", "samples_text", "texts", "documents", "mentions", "spans",
     "gold_spans", "predictions", "item_results", "document_ids",
@@ -86,21 +122,32 @@ def protected_partitions_fingerprint(datasets: dict | None = None, registry: dic
     payload = json.dumps({
         "protected": entries,
         "reserved": reserved,
-        "leakage_params": {
-            "scan_version": "contamination-scan.v2",
-            "boilerplate_shingle_df": 50,
-            "min_line_match_words": 4,
-            "document_min_words": 100,
-            "document_line_overlap_share": 0.20,
-            "document_shingle_overlap_share": 0.20,
-            "document_rare_line_min_words": 40,
-            "document_rare_line_max_df": 2,
-            "near_duplicate_jaccard": 0.75,
-            "near_duplicate_containment": 0.85,
-            "short_char_ngram_jaccard": 0.78,
-        },
+        "leakage_params": LEAKAGE_POLICY,
+        "leakage_code_sha256": leakage_code_digest(),
     }, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+@functools.lru_cache(maxsize=1)
+def leakage_code_digest() -> str:
+    """SHA-256 of the source of every function that parses protected and learning texts or decides
+    leakage (`real_data.py` parsers, normalization, partitioning, indexes and scans, and the
+    document-release reader). Read with `ast`, without importing the modules; edits elsewhere in
+    those files leave it unchanged, and a listed definition that disappears fails closed."""
+    import ast  # noqa: PLC0415
+
+    digest = hashlib.sha256()
+    for filename, names in LEAKAGE_CODE.items():
+        source = (ROOT / "evaluation" / filename).read_text(encoding="utf-8")
+        found = {node.name: ast.get_source_segment(source, node) for node in ast.parse(source).body
+                 if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+        wanted = sorted({name for name in found if name.startswith(PARSER_PREFIXES)} | set(names))
+        for name in wanted:
+            if name not in found:
+                raise ProvenanceError(f"leakage code definition {filename}:{name} is missing")
+            digest.update(f"{filename}:{name}\n".encode())
+            digest.update(found[name].encode("utf-8"))
+    return digest.hexdigest()
 
 
 def weights_digest(directory: Path) -> str:
@@ -728,6 +775,72 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
     return problems
 
 
+def inventory(storage_root: Path | None, models: dict | None = None, datasets: dict | None = None) -> dict:
+    """Lineage inventory of every registered model and every checkpoint directory in persistent
+    storage (QR-04, QR-14): embedded record verified against the files, eligibility, ancestry and
+    exposure recomputed from the current registers, and Optuna journals found in storage.
+    Identifiers, hashes and counts only."""
+    models = models or _models()
+    datasets = datasets if datasets is not None else _datasets()
+
+    def protected_learned(result: dict) -> list[str]:
+        """Learned parts that are protected: a protected part, or any part of a test-only entry."""
+        found = []
+        for name in set(result["exposure"]["training"]) | set(result["exposure"]["development"]):
+            dataset_id, _, part = name.partition("/")
+            item = datasets.get(dataset_id)
+            if item and (part in PROTECTED_ROLES or not _item_parts(item) & {"training", "development"}):
+                found.append(name)
+        return sorted(found)
+
+    rows = []
+    for model in models["models"]:
+        record = model.get("provenance")
+        result = assess({**record, "model": model["id"]} if record else None, datasets=datasets, models=models)
+        rows.append({
+            "id": model["id"], "status": model["status"], "parent": model.get("parent"),
+            "registered_ancestry_status": model.get("ancestry_status"),
+            "recomputed_ancestry_status": result["ancestry_status"],
+            "deployable": result["deployable"], "reasons": len(result["reasons"]),
+            "learned_protected_parts": protected_learned(result),
+            "test_exposure": len(result["exposure"]["test"]),
+            "pretraining_caveats": len(result["pretraining_caveats"]),
+            "leakage_verification_status": result["leakage_verification_status"],
+            "storage_artifacts": [artifact.get("path") for artifact in model.get("artifacts", ())
+                                  if artifact.get("location") == "persistent storage"]})
+    checkpoints, studies = [], []
+    if storage_root is not None and (Path(storage_root) / "models" / "checkpoints").is_dir():
+        known = {Path(path).name: row["id"] for row in rows for path in row["storage_artifacts"] if path}
+        for directory in sorted((Path(storage_root) / "models" / "checkpoints").iterdir()):
+            if not directory.is_dir():
+                continue
+            files = [path for path in directory.rglob("*") if path.is_file()]
+            entry = {"directory": directory.name, "files": len(files),
+                     "bytes": sum(path.stat().st_size for path in files),
+                     "registered_model": known.get(directory.name)}
+            try:
+                record = load(directory)
+                entry["embedded_record"] = "verified" if record is not None else "absent"
+            except ProvenanceError as exc:
+                record, entry["embedded_record"] = None, f"invalid: {exc}"
+            if record is not None:
+                result = assess(record, datasets=datasets, models=models)
+                entry.update({"stage": record.get("stage"), "ancestry_status": result["ancestry_status"],
+                              "deployable": result["deployable"],
+                              "learned_protected_parts": protected_learned(result),
+                              "leakage_verification_status": result["leakage_verification_status"]})
+            checkpoints.append(entry)
+        for journal in sorted(Path(storage_root).rglob("optuna*.jsonl")):
+            lines = journal.read_text(encoding="utf-8", errors="replace").splitlines()
+            studies.append({"path": journal.relative_to(storage_root).as_posix(), "records": len(lines),
+                            "sha256": file_sha256(journal)})
+    return {"format": "privacyguard_lineage_inventory_v1",
+            "models_register_sha256": file_sha256(ROOT / "evaluation" / "models.json"),
+            "datasets_register_sha256": file_sha256(ROOT / "evaluation" / "datasets.json"),
+            "protected_fingerprint": protected_partitions_fingerprint(datasets=datasets),
+            "models": rows, "checkpoints": checkpoints, "optuna_journals": studies}
+
+
 def _weights_or_none(directory: Path) -> str | None:
     try:
         return weights_digest(directory)
@@ -738,12 +851,23 @@ def _weights_or_none(directory: Path) -> str | None:
 def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=("show", "check", "blind-verify"))
+    parser.add_argument("command", choices=("show", "check", "blind-verify", "inventory"))
     parser.add_argument("directory", nargs="?", type=Path)
     parser.add_argument("--submission", type=Path, default=None, help="blind-verify: frozen submission JSON")
     parser.add_argument("--attestation", type=Path, default=None, help="blind-verify: evaluator attestation JSON")
     parser.add_argument("--max-evaluations", type=int, default=1, help="blind-verify: max attempts per blind cohort")
+    parser.add_argument("--output", type=Path, default=None, help="inventory: receipt path")
     args = parser.parse_args()
+    if args.command == "inventory":
+        from privacyguard.storage import resolve_storage_root  # noqa: PLC0415
+
+        receipt = inventory(resolve_storage_root(None, repo_root=ROOT))
+        text = json.dumps(receipt, ensure_ascii=False, indent=2) + "\n"
+        if args.output is None:
+            print(text)
+        else:
+            args.output.write_text(text, encoding="utf-8", newline="\n")
+        return 0
     if args.command == "check":
         problems = check_production()
         print("\n".join(problems) or "production provenance: PASS")
