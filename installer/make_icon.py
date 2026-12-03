@@ -5,7 +5,7 @@ import zlib
 from pathlib import Path
 
 # The favicon on a 32-unit grid: a rounded tile, white label brackets and the hidden-value bar.
-_TILE, _BRACKET, _BAR = (28, 106, 80, 255), (255, 255, 255, 255), (255, 211, 77, 255)
+_TILE, _BRACKET, _BAR = (12, 86, 77, 255), (255, 255, 255, 255), (255, 216, 74, 255)
 
 
 def _in_tile(x: float, y: float) -> bool:
@@ -18,12 +18,12 @@ def _in_tile(x: float, y: float) -> bool:
 
 
 def _in_brackets(x: float, y: float) -> bool:
-    half = 1.3  # stroke-width 2.6
-    for stem, end in ((8.5, 12.5), (23.5, 19.5)):
-        outer = stem - half if end > stem else stem + half
-        if abs(x - stem) <= half and 8.5 - half <= y <= 23.5 + half:
+    half = 1.2  # stroke-width 2.4, square caps
+    top, bottom = 9 - half, 23 + half
+    for stem, end in ((9, 12.5), (23, 19.5)):
+        if abs(x - stem) <= half and top <= y <= bottom:
             return True
-        if min(outer, end) <= x <= max(outer, end) and (abs(y - 8.5) <= half or abs(y - 23.5) <= half):
+        if min(stem, end) - half <= x <= max(stem, end) + half and (abs(y - 9) <= half or abs(y - 23) <= half):
             return True
     return False
 
@@ -31,7 +31,7 @@ def _in_brackets(x: float, y: float) -> bool:
 def _pixel(x: float, y: float) -> tuple[int, int, int, int]:
     if not _in_tile(x, y):
         return 0, 0, 0, 0
-    if 12 <= x <= 20 and 13.5 <= y <= 18.5:
+    if 12.5 <= x <= 19.5 and 13.75 <= y <= 18.25:
         return _BAR
     if _in_brackets(x, y):
         return _BRACKET

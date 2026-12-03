@@ -497,6 +497,7 @@
     $("filter").value = "";
     $("review-title").textContent = view.name;
     $("review-format").textContent = FORMAT[view.format] || view.format.toUpperCase();
+    $("review-format").dataset.format = view.format;
     const warning = $("review-warning");
     if (!view.complete) {
       renderNotice(warning, { title: T.incompleteTitle, detail: T.incompleteDetail, items: view.issues, action: T.incompleteAction });
@@ -1145,7 +1146,7 @@
     target.replaceChildren(...records.map((record) => {
       const name = record.name || T.untitled;
       return el("div", { class: "record" },
-        el("span", { class: "format", "aria-hidden": "true", text: FORMAT[record.format] || "" }),
+        el("span", { class: "format", "aria-hidden": "true", "data-format": record.format, text: FORMAT[record.format] || "" }),
         el("div", {},
           el("div", { class: "record-name", text: name }),
           el("div", { class: "record-meta", text: `${date(record.created, true)} · ${T.historyValues(record.count)}` })),
@@ -1188,6 +1189,13 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === theme;
+    paintTitleBar();
+  }
+
+  // The Edge app window colours its title bar from theme-color: keep it the colour of the top bar.
+  function paintTitleBar() {
+    const chrome = getComputedStyle(document.documentElement).getPropertyValue("--chrome").trim();
+    if (chrome) document.querySelector('meta[name="theme-color"]').setAttribute("content", chrome);
   }
 
   async function saveTheme(event) {
@@ -1302,6 +1310,7 @@
     for (const radio of document.querySelectorAll('input[name="theme"]')) radio.addEventListener("change", saveTheme);
     $("selfcheck").addEventListener("click", selfcheck);
     startPing();
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTitleBar);
     window.addEventListener("pagehide", closeSession);
     // Reloading would drop the launch token and the open review: keep the window on its page.
     document.addEventListener("keydown", (event) => {
