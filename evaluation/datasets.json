@@ -1216,7 +1216,12 @@
           "cohort_120_document_cosine_ge_0_97": 15,
           "cohort_120_other_ru_dataset_overlaps": 7
         },
-        "note": "Stored in dev-accessible persistent storage and previously read by mistral-nemo-12b on Kaggle; never classify as an Independent Blind Test. Reselect with hardened heldout_cohort.py (textual-month heading citations + 20% substantive low-DF shingle cap) before human annotation."
+        "note": "Stored in dev-accessible persistent storage and previously read by mistral-nemo-12b on Kaggle; never classify as an Independent Blind Test. Reselect with hardened heldout_cohort.py (textual-month heading citations + 20% substantive low-DF shingle cap) before human annotation.",
+        "resolution": {
+          "date": "2026-12-02",
+          "selection": "docs/quality/ml/ru-admin-reselect-20261202/selection.json",
+          "note": "Reselected with hardened heldout_cohort.py: 120 documents (30 per family) and 240 extension documents. Do not reselect again. The new selection has 0 labels, lives in dev-accessible storage and is not an Independent Blind Test; it needs QR-15 or two-reviewer human annotation."
+        }
       }
     },
     {
