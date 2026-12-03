@@ -905,7 +905,7 @@
       "url": "https://raw.githubusercontent.com/zliucr/CrossNER/2e7ba2a7798c961e3f29fbc51252c5a8d40224bf/ner_data/music/test.txt",
       "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
       "format": "conll",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "person": "PERSON",
         "musicalartist": "PERSON",
@@ -924,7 +924,7 @@
         "human_verified": true
       },
       "source_family": "en-wikipedia",
-      "exposure_note": "Only remaining unexposed public held_out cohort (0 evaluations as of 2026-12-02). Shares source_family 'en-wikipedia' (16 substantive 8-shingle overlaps with raw fewnerd-train, 3 in legacy v4 corpus); public corpus, NOT an Independent Blind Test."
+      "exposure_note": "Reclassified to reported_before on 2026-12-03 leakage audit: evaluated 6 times in docs/quality/ml/v6-20261202/v11-before-after/ and v12-before-after/ on packaged models (452 eligible samples after excluding 12 fewnerd-train/dev en-wikipedia shingle overlaps and 1 wikiann-ru containment match); excluded from fresh independent qualification (QR-03)."
     },
     {
       "id": "crossner-ai-test",
@@ -999,7 +999,7 @@
       "url": "https://raw.githubusercontent.com/terenceau1/E-NER-Dataset/4efb293384401081f166bb78c7da8148f2341929/edgar_all_4.csv",
       "sha256": "d8ba0d0cb143dbc36567707e7e74d0cf511708490232e2a02f2a1a5b80ae4ca4",
       "format": "ener_sec",
-      "role": "held_out",
+      "role": "reported_before",
       "labels": {
         "PER": "PERSON",
         "ORG": "ORGANIZATION"
@@ -1015,7 +1015,8 @@
         "human_verified": true
       },
       "source_family": "en-sec-edgar",
-      "rights_review": "2026-12-02: CC BY-NC-SA 4.0 allows non-commercial evaluation; excluded from deployable training (deployable_training: false). Provides real corporate SEC filing PERSON and ORGANIZATION spans outside Wikipedia/news."
+      "rights_review": "2026-12-02: CC BY-NC-SA 4.0 allows non-commercial evaluation; excluded from deployable training (deployable_training: false). Provides real corporate SEC filing PERSON and ORGANIZATION spans outside Wikipedia/news.",
+      "exposure_note": "Reclassified to reported_before on 2026-12-03 leakage audit: evaluated 6 times in docs/quality/ml/v6-20261202/v11-before-after/ and v12-before-after/ on packaged models (11,591 eligible samples after excluding 48 overlaps with learning corpora); excluded from fresh independent qualification (QR-03)."
     },
     {
       "id": "kz-legal-corpus-kk",
@@ -1034,7 +1035,10 @@
         "ORG": "ORGANIZATION"
       },
       "public_redistribution": true,
-      "deployable_training": true,
+      "deployable_training": false,
+      "quarantined_corrupt_source": true,
+      "stream_integrity": "upstream_truncated_unverified",
+      "quarantine_note": "Quarantined on 2026-12-03 leakage audit: pinned upstream kz_legal_parallel.jsonl.gz (811,879,589 bytes, SHA-256 63c6b8c6...) lacks the gzip EOF/CRC32 trailer and truncates mid-UTF-8-record after 82,743 complete lines (truncated_stream=1). Excluded from deployable training and corpus preparation until an uncorrupted upstream release is pinned; no production model trained on it.",
       "obligations": [
         "attribution:Kazakhstan Legal Corpus (zan.gov.kz, ODC-BY 1.0)"
       ],
@@ -1063,7 +1067,10 @@
         "ORG": "ORGANIZATION"
       },
       "public_redistribution": true,
-      "deployable_training": true,
+      "deployable_training": false,
+      "quarantined_corrupt_source": true,
+      "stream_integrity": "upstream_truncated_unverified",
+      "quarantine_note": "Quarantined on 2026-12-03 leakage audit: pinned upstream kz_legal_parallel.jsonl.gz (811,879,589 bytes, SHA-256 63c6b8c6...) lacks the gzip EOF/CRC32 trailer and truncates mid-UTF-8-record after 82,743 complete lines (truncated_stream=1). Excluded from deployable training and corpus preparation until an uncorrupted upstream release is pinned; no production model trained on it.",
       "obligations": [
         "attribution:Kazakhstan Legal Corpus (zan.gov.kz, ODC-BY 1.0)"
       ],

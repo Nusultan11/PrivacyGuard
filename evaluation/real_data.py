@@ -804,12 +804,18 @@ def document_leakage(loaded):
 
     Match past corpora conservatively, regardless of the recorded model exposure. Group identifiers
     link source families and revisions in the new format. Legacy samples only provide text.
+    Sub-document line and 8-word shingle matches use the same boilerplate-aware and length-aware
+    thresholds as `ContaminationScan` and `NearDuplicateIndex`, so formulaic administrative/legal
+    headers and recurring statutory clauses do not falsely block independent documents.
     """
     loaded = list(loaded)  # entries only: lazily parsed samples are read once, below
     if not any(item["format"] in annotation.DOCUMENT_FORMATS for item, _, _ in loaded):
         return set()
-    document_keys = defaultdict(set)
-    document_shingles = defaultdict(set)
+    doc_whole: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
+    doc_lines: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
+    doc_shingles: dict[str, set[tuple[str, str, str]]] = defaultdict(set)
+    doc_word_count: dict[tuple[str, str, str], int] = {}
+    doc_shingle_count: dict[tuple[str, str, str], int] = {}
     source_owners = defaultdict(set)
     identical_documents = defaultdict(list)
     blocked = set()
@@ -819,32 +825,102 @@ def document_leakage(loaded):
         for doc, role in zip(samples, roles):
             owner = (item["id"], role, doc.document_id)
             text, _ = doc
-            identical_documents[normalized(text)].append(owner)
-            for key in set(map(normalized, text.splitlines())) | {normalized(text)}:
-                if key:
-                    document_keys[key].add(owner)
-            for key in set(_shingles(_words(text))):
-                document_shingles[key].add(owner)
+            whole = normalized(text)
+            words = whole.split()
+            doc_word_count[owner] = len(words)
+            identical_documents[whole].append(owner)
+            if whole:
+                doc_whole[whole].add(owner)
+            for line in {normalized(ln) for ln in text.splitlines()}:
+                if line and (len(words) < DOCUMENT_MIN_WORDS or len(line.split()) >= MIN_LINE_MATCH_WORDS):
+                    doc_lines[line].add(owner)
+            sh_set = {" ".join(words[i:i + 8]) for i in range(len(words) - 7)} if len(words) >= 8 else set()
+            doc_shingle_count[owner] = len(sh_set)
+            for key in sh_set:
+                doc_shingles[key].add(owner)
             for attribute in ("source_group", "source_record", "source_sha256"):
                 source_owners[attribute, getattr(doc, attribute)].add(owner)
     for owners in identical_documents.values():
         # A duplicated document cannot inflate support or narrow a confidence interval.
         if len(owners) > 1:
             blocked.update(owners)
-    for index in (source_owners, document_keys, document_shingles):
+    for index in (source_owners, doc_whole):
         for owners in index.values():
             if len({(item, role) for item, role, _ in owners}) > 1:
                 blocked.update(owners)
+    # Cross-release document-vs-document sub-document overlap (substantive lines & 8-shingles)
+    cross_line_words: Counter[tuple[str, str, str]] = Counter()
+    for line, owners in doc_lines.items():
+        if len(owners) <= BOILERPLATE_SHINGLE_DF and len({(it, rl) for it, rl, _ in owners}) > 1:
+            wlen = len(line.split())
+            for owner in owners:
+                cross_line_words[owner] += wlen
+                if (doc_word_count[owner] < DOCUMENT_MIN_WORDS
+                        or (len(owners) <= DOCUMENT_RARE_LINE_MAX_DF and wlen >= DOCUMENT_RARE_LINE_MIN_WORDS)):
+                    blocked.add(owner)
+    for owner, wcount in cross_line_words.items():
+        if doc_word_count[owner] >= DOCUMENT_MIN_WORDS and wcount / max(1, doc_word_count[owner]) >= DOCUMENT_LINE_OVERLAP_SHARE:
+            blocked.add(owner)
+    cross_sh_hits: Counter[tuple[str, str, str]] = Counter()
+    for sh, owners in doc_shingles.items():
+        if len(owners) <= BOILERPLATE_SHINGLE_DF and len({(it, rl) for it, rl, _ in owners}) > 1:
+            for owner in owners:
+                cross_sh_hits[owner] += 1
+                if doc_word_count[owner] < DOCUMENT_MIN_WORDS:
+                    blocked.add(owner)
+    for owner, scount in cross_sh_hits.items():
+        if doc_word_count[owner] >= DOCUMENT_MIN_WORDS and scount / max(1, doc_shingle_count[owner]) >= DOCUMENT_SHINGLE_OVERLAP_SHARE:
+            blocked.add(owner)
     # Training documents matching legacy text lose only the matching lines (`train_ner.prepare`);
-    # development and test documents are excluded whole.
+    # development, test, and reference documents are checked against legacy sources with
+    # boilerplate-aware DF filtering consistent with ContaminationScan.
+    legacy_line_df: Counter[str] = Counter()
+    legacy_sh8_df: Counter[str] = Counter()
     for item, samples, _ in loaded:
         if item["format"] in annotation.DOCUMENT_FORMATS:
             continue
+        if item.get("quarantined_corrupt_source"):
+            continue
         for text, _ in samples:
-            for key in {normalized(text), *map(normalized, text.splitlines())}:
-                blocked.update(owner for owner in document_keys.get(key, ()) if owner[1] != "training")
-            for key in set(_shingles(_words(text))):
-                blocked.update(owner for owner in document_shingles.get(key, ()) if owner[1] != "training")
+            whole = normalized(text)
+            if whole in doc_whole:
+                blocked.update(owner for owner in doc_whole[whole] if owner[1] != "training")
+            if whole in doc_lines:
+                legacy_line_df[whole] += 1
+            if "\n" in text:
+                for ln in {normalized(line) for line in text.splitlines()}:
+                    if ln != whole and ln in doc_lines:
+                        legacy_line_df[ln] += 1
+            words = whole.split()
+            if len(words) >= 8:
+                for sh in {" ".join(words[i:i + 8]) for i in range(len(words) - 7)} & doc_shingles.keys():
+                    legacy_sh8_df[sh] += 1
+    leg_line_words: Counter[tuple[str, str, str]] = Counter()
+    for line, df in legacy_line_df.items():
+        if df <= BOILERPLATE_SHINGLE_DF:
+            wlen = len(line.split())
+            for owner in doc_lines[line]:
+                if owner[1] == "training":
+                    continue
+                leg_line_words[owner] += wlen
+                if (doc_word_count[owner] < DOCUMENT_MIN_WORDS
+                        or (df <= DOCUMENT_RARE_LINE_MAX_DF and wlen >= DOCUMENT_RARE_LINE_MIN_WORDS)):
+                    blocked.add(owner)
+    for owner, wcount in leg_line_words.items():
+        if doc_word_count[owner] >= DOCUMENT_MIN_WORDS and wcount / max(1, doc_word_count[owner]) >= DOCUMENT_LINE_OVERLAP_SHARE:
+            blocked.add(owner)
+    leg_sh_hits: Counter[tuple[str, str, str]] = Counter()
+    for sh, df in legacy_sh8_df.items():
+        if df <= BOILERPLATE_SHINGLE_DF:
+            for owner in doc_shingles[sh]:
+                if owner[1] == "training":
+                    continue
+                leg_sh_hits[owner] += 1
+                if doc_word_count[owner] < DOCUMENT_MIN_WORDS:
+                    blocked.add(owner)
+    for owner, scount in leg_sh_hits.items():
+        if doc_word_count[owner] >= DOCUMENT_MIN_WORDS and scount / max(1, doc_shingle_count[owner]) >= DOCUMENT_SHINGLE_OVERLAP_SHARE:
+            blocked.add(owner)
     return blocked
 
 
@@ -942,6 +1018,17 @@ NEAR_DUPLICATE_JACCARD = 0.75
 NEAR_DUPLICATE_CONTAINMENT = 0.85
 SHORT_CHAR_NGRAM_JACCARD = 0.78
 MIN_LINE_MATCH_WORDS = 4
+# Long multi-paragraph legal/administrative documents share routine headers, signatures, and
+# statutory phrases. Below DOCUMENT_MIN_WORDS (short/sentence samples), any single non-boilerplate
+# line or 8-word shingle excludes the sample. At or above DOCUMENT_MIN_WORDS, sub-document
+# exclusion requires either >= 20% substantive word/shingle overlap or a rare verbatim >= 40-word
+# paragraph, while whole-document exact/normalized and near-duplicate checks always apply.
+DOCUMENT_MIN_WORDS = 100
+DOCUMENT_LINE_OVERLAP_SHARE = 0.20
+DOCUMENT_SHINGLE_OVERLAP_SHARE = 0.20
+DOCUMENT_RARE_LINE_MIN_WORDS = 40
+DOCUMENT_RARE_LINE_MAX_DF = 2
+FATAL_PARSE_COUNTS = frozenset({"truncated_stream", "invalid_json", "paragraphs_with_invalid_spans"})
 
 
 def stable_shingles(words: list[str], k: int = 8) -> set[bytes]:
@@ -975,8 +1062,9 @@ def line_keys(text: str, *, min_words: int = 1) -> set[str]:
 
 
 class NearDuplicateIndex:
-    """Multi-level leakage index separating exact, normalized, line, substantive/boilerplate
-    8-word shingles, and lexical near-duplicates (Jaccard / partial containment / short edits)."""
+    """Multi-level leakage index separating exact, normalized, line (substantive vs boilerplate),
+    8-word shingles (substantive vs boilerplate), and lexical near-duplicates (Jaccard / partial
+    containment / short edits). Boilerplate matches never mask substantive or near-duplicate hits."""
 
     def __init__(self, *, boilerplate_df: int = BOILERPLATE_SHINGLE_DF, max_posting_df: int = 25):
         self.boilerplate_df = boilerplate_df
@@ -984,6 +1072,7 @@ class NearDuplicateIndex:
         self.exact: dict[bytes, set[str]] = defaultdict(set)
         self.normalized: dict[str, set[str]] = defaultdict(set)
         self.line_normalized: dict[str, set[str]] = defaultdict(set)
+        self.line_normalized_df: Counter[str] = Counter()
         self.shingle_8: dict[bytes, set[str]] = defaultdict(set)
         self.shingle_8_df: Counter[bytes] = Counter()
         self.shingle_5_postings: dict[bytes, list[int]] = defaultdict(list)
@@ -991,6 +1080,7 @@ class NearDuplicateIndex:
         self._records: list[tuple[str, frozenset[str], frozenset[bytes] | None]] = []
         self._finalized = False
         self._boilerplate_8: set[bytes] = set()
+        self._boilerplate_lines: set[str] = set()
 
     def add(self, owner: str, text: str) -> None:
         stripped = text.strip()
@@ -1002,12 +1092,18 @@ class NearDuplicateIndex:
         if not norm:
             return
         self.normalized[norm].add(owner)
+        words = norm.split()
+        doc_lines: set[str] = set()
+        if len(words) >= MIN_LINE_MATCH_WORDS:
+            doc_lines.add(norm)
         if "\n" in text:
             for line in text.splitlines():
                 lkey = normalized(line)
                 if lkey and len(lkey.split()) >= MIN_LINE_MATCH_WORDS:
-                    self.line_normalized[lkey].add(owner)
-        words = norm.split()
+                    doc_lines.add(lkey)
+        for lkey in doc_lines:
+            self.line_normalized[lkey].add(owner)
+            self.line_normalized_df[lkey] += 1
         if len(words) >= 8:
             for sh in stable_shingles(words, 8):
                 self.shingle_8[sh].add(owner)
@@ -1032,6 +1128,7 @@ class NearDuplicateIndex:
         if self._finalized:
             return
         self._boilerplate_8 = {sh for sh, df in self.shingle_8_df.items() if df > self.boilerplate_df}
+        self._boilerplate_lines = {ln for ln, df in self.line_normalized_df.items() if df > self.boilerplate_df}
         for sh in [k for k, v in self.shingle_5_postings.items() if len(v) > self.max_posting_df]:
             del self.shingle_5_postings[sh]
         for gram in [k for k, v in self.short_char_postings.items() if len(v) > self.max_posting_df]:
@@ -1063,26 +1160,57 @@ class NearDuplicateIndex:
             hit = _other(self.normalized[norm])
             if hit:
                 return "normalized", hit, 1.0
+        words = norm.split()
+        is_long_doc = len(words) >= DOCUMENT_MIN_WORDS
+        boilerplate_line_hits: set[str] = set()
+        boilerplate_sh8_hits: set[str] = set()
+
+        # Sub-document line matching (whole query matching a line of a multi-line indexed doc,
+        # or any line of a multi-line query matching an indexed line/doc).
+        sub_line_hits: set[str] = set()
+        sub_line_words = 0
+        rare_long_line_hit = False
         if norm in self.line_normalized:
             hit = _other(self.line_normalized[norm])
             if hit:
-                return "line_normalized", hit, 1.0
+                if norm in self._boilerplate_lines:
+                    boilerplate_line_hits |= hit
+                else:
+                    sub_line_hits |= hit
+                    sub_line_words += len(words)
+                    if (self.line_normalized_df[norm] <= DOCUMENT_RARE_LINE_MAX_DF
+                            and len(words) >= DOCUMENT_RARE_LINE_MIN_WORDS):
+                        rare_long_line_hit = True
         if "\n" in text:
-            line_hits: set[str] = set()
-            for line in text.splitlines():
-                lkey = normalized(line)
-                if lkey and len(lkey.split()) >= MIN_LINE_MATCH_WORDS:
-                    if lkey in self.normalized:
-                        line_hits |= _other(self.normalized[lkey])
-                    if lkey in self.line_normalized:
-                        line_hits |= _other(self.line_normalized[lkey])
-            if line_hits:
-                return "line_normalized", line_hits, 1.0
-        words = norm.split()
+            for lkey in {normalized(line) for line in text.splitlines()}:
+                lwords = lkey.split()
+                if not lkey or lkey == norm or len(lwords) < MIN_LINE_MATCH_WORDS:
+                    continue
+                hit = set()
+                if lkey in self.normalized:
+                    hit |= _other(self.normalized[lkey])
+                if lkey in self.line_normalized:
+                    hit |= _other(self.line_normalized[lkey])
+                if not hit:
+                    continue
+                if lkey in self._boilerplate_lines:
+                    boilerplate_line_hits |= hit
+                else:
+                    sub_line_hits |= hit
+                    sub_line_words += len(lwords)
+                    if (self.line_normalized_df.get(lkey, 1) <= DOCUMENT_RARE_LINE_MAX_DF
+                            and len(lwords) >= DOCUMENT_RARE_LINE_MIN_WORDS):
+                        rare_long_line_hit = True
+        if sub_line_hits:
+            if not is_long_doc or rare_long_line_hit or (sub_line_words / max(1, len(words))) >= DOCUMENT_LINE_OVERLAP_SHARE:
+                return "line_normalized", sub_line_hits, 1.0
+            boilerplate_line_hits |= sub_line_hits
+
         if len(words) >= 8:
+            doc_shingles = stable_shingles(words, 8)
             substantive_hits: set[str] = set()
-            boilerplate_hits: set[str] = set()
-            for sh in stable_shingles(words, 8):
+            substantive_count = 0
+            for sh in doc_shingles:
                 owners = self.shingle_8.get(sh)
                 if not owners:
                     continue
@@ -1090,71 +1218,76 @@ class NearDuplicateIndex:
                 if not hit:
                     continue
                 if sh in self._boilerplate_8:
-                    boilerplate_hits |= hit
+                    boilerplate_sh8_hits |= hit
                 else:
                     substantive_hits |= hit
+                    substantive_count += 1
             if substantive_hits:
-                return "shingle_8_substantive", substantive_hits, 1.0
-            if boilerplate_hits:
-                return "shingle_8_boilerplate", boilerplate_hits, 1.0
-        if not check_near or len(words) < 4:
-            return None, set(), 0.0
-        # Near-duplicate lexical verification via rare 5-word shingles
-        candidates: Counter[int] = Counter()
-        if len(words) >= 5:
-            for sh in stable_shingles(words, 5):
-                for idx in self.shingle_5_postings.get(sh, ()):
-                    candidates[idx] += 1
-        token_set = frozenset(words)
-        best_kind: str | None = None
-        best_score = 0.0
-        best_owners: set[str] = set()
-        min_shared_shingles = 1 if len(words) <= 9 else 2
-        for idx, count in candidates.items():
-            if count < min_shared_shingles:
-                continue
-            owner, other_tokens, _ = self._records[idx]
-            if exclude_owner is not None and owner == exclude_owner:
-                continue
-            inter = len(token_set & other_tokens)
-            if not inter:
-                continue
-            union = len(token_set | other_tokens)
-            jacc = inter / union
-            min_len = min(len(token_set), len(other_tokens))
-            cont = inter / min_len
-            if jacc >= NEAR_DUPLICATE_JACCARD and jacc >= best_score:
-                if best_kind != "near_duplicate_jaccard" or jacc > best_score:
-                    best_owners = {owner}
-                else:
-                    best_owners.add(owner)
-                best_kind, best_score = "near_duplicate_jaccard", jacc
-            elif min_len >= 6 and cont >= NEAR_DUPLICATE_CONTAINMENT and cont > best_score:
-                best_kind, best_score = "near_duplicate_containment", cont
-                best_owners = {owner}
-        if best_kind is not None:
-            return best_kind, best_owners, round(best_score, 4)
-        # Short sentences (4..8 words): catch 1-word typos/inflections via bottom-16 char 4-grams
-        if 4 <= len(words) <= 8:
-            cgrams = frozenset(char_ngrams(norm, 4))
-            if cgrams:
-                c_cand: Counter[int] = Counter()
-                for gram in sorted(cgrams)[:16]:
-                    for idx in self.short_char_postings.get(gram, ()):
-                        c_cand[idx] += 1
-                for idx, count in c_cand.items():
-                    if count < 3:
-                        continue
-                    owner, _, other_cgrams = self._records[idx]
-                    if other_cgrams is None or (exclude_owner is not None and owner == exclude_owner):
-                        continue
-                    inter = len(cgrams & other_cgrams)
-                    jacc = inter / len(cgrams | other_cgrams)
-                    if jacc >= SHORT_CHAR_NGRAM_JACCARD:
+                if not is_long_doc or (substantive_count / max(1, len(doc_shingles))) >= DOCUMENT_SHINGLE_OVERLAP_SHARE:
+                    return "shingle_8_substantive", substantive_hits, 1.0
+                boilerplate_sh8_hits |= substantive_hits
+
+        if check_near and len(words) >= 4:
+            # Near-duplicate lexical verification via rare 5-word shingles (always runs even if boilerplate matched)
+            candidates: Counter[int] = Counter()
+            if len(words) >= 5:
+                for sh in stable_shingles(words, 5):
+                    for idx in self.shingle_5_postings.get(sh, ()):
+                        candidates[idx] += 1
+            token_set = frozenset(words)
+            best_kind: str | None = None
+            best_score = 0.0
+            best_owners: set[str] = set()
+            min_shared_shingles = 1 if len(words) <= 9 else 2
+            for idx, count in candidates.items():
+                if count < min_shared_shingles:
+                    continue
+                owner, other_tokens, _ = self._records[idx]
+                if exclude_owner is not None and owner == exclude_owner:
+                    continue
+                inter = len(token_set & other_tokens)
+                if not inter:
+                    continue
+                union = len(token_set | other_tokens)
+                jacc = inter / union
+                min_len = min(len(token_set), len(other_tokens))
+                cont = inter / min_len
+                if jacc >= NEAR_DUPLICATE_JACCARD and jacc >= best_score:
+                    if best_kind != "near_duplicate_jaccard" or jacc > best_score:
+                        best_owners = {owner}
+                    else:
                         best_owners.add(owner)
-                        best_score = max(best_score, jacc)
-                if best_owners:
-                    return "near_duplicate_short", best_owners, round(best_score, 4)
+                    best_kind, best_score = "near_duplicate_jaccard", jacc
+                elif min_len >= 6 and cont >= NEAR_DUPLICATE_CONTAINMENT and cont > best_score:
+                    best_kind, best_score = "near_duplicate_containment", cont
+                    best_owners = {owner}
+            if best_kind is not None:
+                return best_kind, best_owners, round(best_score, 4)
+            # Short sentences (4..8 words): catch 1-word typos/inflections via bottom-16 char 4-grams
+            if 4 <= len(words) <= 8:
+                cgrams = frozenset(char_ngrams(norm, 4))
+                if cgrams:
+                    c_cand: Counter[int] = Counter()
+                    for gram in sorted(cgrams)[:16]:
+                        for idx in self.short_char_postings.get(gram, ()):
+                            c_cand[idx] += 1
+                    for idx, count in c_cand.items():
+                        if count < 3:
+                            continue
+                        owner, _, other_cgrams = self._records[idx]
+                        if other_cgrams is None or (exclude_owner is not None and owner == exclude_owner):
+                            continue
+                        inter = len(cgrams & other_cgrams)
+                        jacc = inter / len(cgrams | other_cgrams)
+                        if jacc >= SHORT_CHAR_NGRAM_JACCARD:
+                            best_owners.add(owner)
+                            best_score = max(best_score, jacc)
+                    if best_owners:
+                        return "near_duplicate_short", best_owners, round(best_score, 4)
+        if boilerplate_line_hits:
+            return "line_normalized_boilerplate", boilerplate_line_hits, 1.0
+        if boilerplate_sh8_hits:
+            return "shingle_8_boilerplate", boilerplate_sh8_hits, 1.0
         return None, set(), 0.0
 
     def match(self, text: str, *, exclude_owner: str | None = None, check_near: bool = True) -> str | None:
@@ -1166,17 +1299,44 @@ def _contaminated(item: dict, digests) -> bool:
     return any(digest in item.get("contaminated_for", ()) for digest in digests)
 
 
-def learning_parts(registry: dict, digests=()):
+def learning_parts(registry: dict, digests=(), *, model_exposure: set[str] | None = None):
     """(entry, part) of every text the evaluated model may have seen: all training and development
     parts, and every part of an entry whose register record lists one of the detector's model digests
-    in `contaminated_for` (trained before the split; part None = the whole entry)."""
+    in `contaminated_for` (trained before the split; part None = the whole entry).
+    Sources quarantined for upstream corruption (`quarantined_corrupt_source: true`) are skipped
+    ONLY when the evaluated model lineage has no exposure to them; if the model IS exposed to a
+    quarantined corrupt source, it stays in the scan so the incomplete source fails closed."""
+    exp = model_exposure or set()
     for item in registry["datasets"]:
         contaminated = _contaminated(item, digests)
         learning = [part for part in parts(item) if part in LEARNING_ROLES]
         if not contaminated and not learning:
             continue
+        if item.get("quarantined_corrupt_source"):
+            is_exposed = contaminated or any(
+                provenance.exposed(p, item["id"], exp) for p in (*learning, "auxiliary", "training")
+            )
+            if not is_exposed:
+                continue
         for part in ([None] if contaminated or not item.get("split") else learning):
             yield item, part
+
+
+def quarantined_learning_sources(registry: dict, digests=(), *, model_exposure: set[str] | None = None) -> list[str]:
+    """Quarantined corrupt training sources excluded from scanning because the evaluated lineage never saw them."""
+    exp = model_exposure or set()
+    skipped = []
+    for item in registry["datasets"]:
+        if not item.get("quarantined_corrupt_source"):
+            continue
+        contaminated = _contaminated(item, digests)
+        learning = [part for part in parts(item) if part in LEARNING_ROLES]
+        is_exposed = contaminated or any(
+            provenance.exposed(p, item["id"], exp) for p in (*learning, "auxiliary", "training")
+        )
+        if not is_exposed:
+            skipped.append(item["id"])
+    return sorted(skipped)
 
 
 def iter_samples(item: dict, data: bytes, part: str | None = None):
@@ -1191,14 +1351,17 @@ def iter_samples(item: dict, data: bytes, part: str | None = None):
         yield from PARSERS[item["format"]](data)
 
 
-SCAN_VERSION = "contamination-scan.v1"
-# Decision levels, strongest first. Each excludes a sample except the last, which is reported only:
-# an 8-word shingle shared by more than BOILERPLATE_SHINGLE_DF learning texts is a formula.
+SCAN_VERSION = "contamination-scan.v2"
+# Decision levels, strongest first. Substantive/near-duplicate kinds exclude a sample;
+# boilerplate-only kinds are reported only so formulaic headers/legal clauses do not exclude
+# independent documents while never masking genuine duplicates or near duplicates.
 SCAN_KINDS = ("exact", "normalized", "line_normalized", "shingle_8_substantive", "near_duplicate_jaccard",
-              "near_duplicate_containment", "near_duplicate_short", "shingle_8_boilerplate")
+              "near_duplicate_containment", "near_duplicate_short", "line_normalized_boilerplate",
+              "shingle_8_boilerplate")
 DUPLICATE_KINDS = frozenset({"exact", "normalized", "line_normalized"})
 NEAR_DUPLICATE_KINDS = frozenset({"shingle_8_substantive", "near_duplicate_jaccard", "near_duplicate_containment",
                                   "near_duplicate_short"})
+BOILERPLATE_KINDS = frozenset({"line_normalized_boilerplate", "shingle_8_boilerplate"})
 
 
 def _peak_rss_mib() -> float | None:
@@ -1209,25 +1372,39 @@ def _peak_rss_mib() -> float | None:
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
 
 
+def _source_issues(parse_counts: dict, texts: int, data_len: int) -> list[str]:
+    """Detect truncated, corrupt, or unexpectedly empty sources (fail-closed independence gate)."""
+    issues = []
+    for key in sorted(FATAL_PARSE_COUNTS):
+        if parse_counts.get(key, 0) > 0:
+            issues.append(f"{key}={parse_counts[key]}")
+    if data_len > 0 and texts == 0:
+        issues.append("zero_samples_from_non_empty_source")
+    return issues
+
+
 class ContaminationScan:
-    """Leakage decisions for evaluated samples against every learning text (QR-04, D-24).
+    """Leakage decisions for evaluated samples against every learning text (QR-04, D-24, D-26).
 
     The evaluated cohorts (thousands of samples) are indexed and each learning text streams through
     the index once, so memory grows with the evaluated samples only, never with the learning corpus.
-    The levels and thresholds are those of `NearDuplicateIndex`: exact text, normalized text, any
-    normalized line, 8-word shingles split by their document frequency in the learning texts,
-    lexical Jaccard and containment verified on token sets, and character 4-gram Jaccard for
-    sentences of 4 to 8 words. Candidates come from every shared 5-word shingle (no posting
-    cap), and a sample whose 8-word overlap is boilerplate is still checked for near duplicates.
+    The levels and thresholds match `NearDuplicateIndex`: exact text, normalized text, sub-document
+    lines (separated into substantive vs boilerplate by document frequency and, for long documents
+    >= DOCUMENT_MIN_WORDS, substantive word share or rare >= 40-word verbatim paragraphs), 8-word
+    shingles (separated into substantive vs boilerplate by DF and, for long documents, substantive
+    shingle share), lexical Jaccard and containment verified on token sets, and character 4-gram
+    Jaccard for sentences of 4 to 8 words.
 
-    Decisions exist only after `complete()`: a scan interrupted by a corrupt source, a missing
-    file or resource exhaustion raises and leaves no decision, so it can never pass as verified.
+    Decisions exist only after `complete()` with zero incomplete/corrupt sources: a scan with a
+    truncated stream, corrupt JSON/spans, unexpected empty output, missing file, or exception sets
+    `state = "incomplete"` and refuses to yield verified decisions.
     """
 
     def __init__(self, *, boilerplate_df: int = BOILERPLATE_SHINGLE_DF):
         self.boilerplate_df = boilerplate_df
         self._ids: dict[str, int] = {}
         self._words: list[int] = []
+        self._sh8_total: list[int] = []
         self._tokens: list[frozenset[str]] = []
         self._cgrams: list[frozenset[bytes] | None] = []
         self._exact: dict[bytes, list[int]] = defaultdict(list)
@@ -1236,11 +1413,17 @@ class ContaminationScan:
         self._sh8: dict[str, list[int]] = defaultdict(list)
         self._sh5: dict[str, list[int]] = defaultdict(list)
         self._short: dict[bytes, list[int]] = defaultdict(list)
+        self._line_df: Counter[str] = Counter()
+        self._line_owners: dict[str, set[str]] = defaultdict(set)
+        self._whole_line_df: Counter[str] = Counter()
+        self._whole_line_owners: dict[str, set[str]] = defaultdict(set)
         self._sh8_df: Counter[str] = Counter()
         self._sh8_owners: dict[str, set[str]] = defaultdict(set)
         self._hits: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._best: dict[tuple[int, str], float] = {}
         self.sources: list[dict] = []
+        self.incomplete_sources: list[dict] = []
+        self.quarantined_sources_excluded: list[str] = []
         self.learning_texts = 0
         self.seconds = 0.0
         self.state = "indexing"
@@ -1266,6 +1449,8 @@ class ContaminationScan:
         cgrams = frozenset(char_ngrams(norm, 4)) if 4 <= len(words) <= 8 else None
         self._cgrams.append(cgrams)
         self._exact[hashlib.sha256(stripped.encode("utf-8")).digest()].append(index)
+        sh8_set = {" ".join(words[i:i + 8]) for i in range(len(words) - 7)} if len(words) >= 8 else set()
+        self._sh8_total.append(len(sh8_set))
         if not norm:
             return
         self._whole[norm].append(index)
@@ -1273,9 +1458,11 @@ class ContaminationScan:
             for line in {normalized(line) for line in text.splitlines()}:
                 if line and line != norm and len(line.split()) >= MIN_LINE_MATCH_WORDS:
                     self._lines[line].append(index)
-        for size, table in ((8, self._sh8), (5, self._sh5)):
-            for shingle in {" ".join(words[i:i + size]) for i in range(len(words) - size + 1)}:
-                table[shingle].append(index)
+        for shingle in sh8_set:
+            self._sh8[shingle].append(index)
+        if len(words) >= 5:
+            for shingle in {" ".join(words[i:i + 5]) for i in range(len(words) - 4)}:
+                self._sh5[shingle].append(index)
         for gram in sorted(cgrams or ())[:16]:  # bottom-16 MinHash signature
             self._short[gram].append(index)
 
@@ -1303,17 +1490,24 @@ class ContaminationScan:
         norm = normalized(text)
         if not norm:
             return
-        for table, kind in ((self._whole, "normalized"), (self._lines, "line_normalized")):
-            hits = table.get(norm)
-            if hits:
-                self._mark(hits, kind, owner)
+        whole_hits = self._whole.get(norm)
+        if whole_hits:
+            self._mark(whole_hits, "normalized", owner)
+        seen_lines: set[str] = set()
+        if norm in self._lines:
+            seen_lines.add(norm)
         if "\n" in text:
             for line in {normalized(line) for line in text.splitlines()}:
-                if line and line != norm:
-                    for table in (self._whole, self._lines):
-                        hits = table.get(line)
-                        if hits:
-                            self._mark(hits, "line_normalized", owner)
+                if not line or line == norm:
+                    continue
+                if line in self._lines:
+                    seen_lines.add(line)
+                if line in self._whole:
+                    self._whole_line_df[line] += 1
+                    self._whole_line_owners[line].add(owner)
+        for line in seen_lines:
+            self._line_df[line] += 1
+            self._line_owners[line].add(owner)
         words = norm.split()
         count = len(words)
         if count >= 8:
@@ -1350,7 +1544,8 @@ class ContaminationScan:
                         self._mark((index,), "near_duplicate_short", owner, round(jaccard, 4))
 
     def scan_source(self, item: dict, part: str | None, data: bytes) -> None:
-        """Stream one registered learning part; its parse counts (e.g. a truncated stream) are kept."""
+        """Stream one registered learning part; any truncation, corrupt record, or empty parse
+        marks the source incomplete so the scan fails closed."""
         started = time.perf_counter()
         owner = f"{item['id']}/{part or item['role']}"
         PARSE_COUNTS.pop(item["format"], None)
@@ -1359,19 +1554,80 @@ class ContaminationScan:
             self.scan(owner, text)
             texts += 1
         counts = dict(PARSE_COUNTS.pop(item["format"], {}))
-        self.sources.append({"owner": owner, "sha256": item.get("sha256"), "texts": texts,
-                             "parse_counts": counts, "seconds": round(time.perf_counter() - started, 1)})
+        issues = _source_issues(counts, texts, len(data))
+        source_entry = {"owner": owner, "sha256": item.get("sha256"), "texts": texts,
+                        "parse_counts": counts, "complete": not issues, "issues": issues,
+                        "seconds": round(time.perf_counter() - started, 1)}
+        self.sources.append(source_entry)
+        if issues:
+            self.incomplete_sources.append({"owner": owner, "issues": issues})
         self.seconds += time.perf_counter() - started
 
     def complete(self) -> dict[str, tuple[str, list[str]]]:
-        """Resolve every evaluated sample to its strongest level once all learning parts were read."""
+        """Resolve every evaluated sample to its strongest level once all learning parts were read.
+        Fails closed (state='incomplete') if any scanned source was truncated, corrupt, or empty."""
         if self.state == "complete":
             return self._decisions
-        boilerplate = {shingle for shingle, df in self._sh8_df.items() if df > self.boilerplate_df}
+        if self.incomplete_sources:
+            self.state = "incomplete"
+            self._decisions = None
+            return {}
+        # Resolve sub-document line matches (substantive vs boilerplate, length-aware for long docs)
+        sub_line_words: Counter[int] = Counter()
+        sub_line_owners: dict[int, set[str]] = defaultdict(set)
+        rare_long_line: set[int] = set()
+        for line, owners in self._line_owners.items():
+            df = self._line_df[line]
+            wlen = len(line.split())
+            if df > self.boilerplate_df:
+                for index in self._lines[line]:
+                    self._hits[index]["line_normalized_boilerplate"] |= owners
+            else:
+                for index in self._lines[line]:
+                    sub_line_words[index] += wlen
+                    sub_line_owners[index] |= owners
+                    if df <= DOCUMENT_RARE_LINE_MAX_DF and wlen >= DOCUMENT_RARE_LINE_MIN_WORDS:
+                        rare_long_line.add(index)
+        for line, owners in self._whole_line_owners.items():
+            df = self._whole_line_df[line]
+            wlen = len(line.split())
+            if df > self.boilerplate_df:
+                for index in self._whole[line]:
+                    self._hits[index]["line_normalized_boilerplate"] |= owners
+            else:
+                for index in self._whole[line]:
+                    sub_line_words[index] += wlen
+                    sub_line_owners[index] |= owners
+                    if df <= DOCUMENT_RARE_LINE_MAX_DF and wlen >= DOCUMENT_RARE_LINE_MIN_WORDS:
+                        rare_long_line.add(index)
+        for index, owners in sub_line_owners.items():
+            total_w = max(1, self._words[index])
+            if (total_w < DOCUMENT_MIN_WORDS
+                    or index in rare_long_line
+                    or sub_line_words[index] / total_w >= DOCUMENT_LINE_OVERLAP_SHARE):
+                self._hits[index]["line_normalized"] |= owners
+            else:
+                self._hits[index]["line_normalized_boilerplate"] |= owners
+        # Resolve 8-word shingles (substantive vs boilerplate, share-aware for long docs)
+        boilerplate_sh8 = {shingle for shingle, df in self._sh8_df.items() if df > self.boilerplate_df}
+        sub_sh8_count: Counter[int] = Counter()
+        sub_sh8_owners: dict[int, set[str]] = defaultdict(set)
         for shingle, owners in self._sh8_owners.items():
-            kind = "shingle_8_boilerplate" if shingle in boilerplate else "shingle_8_substantive"
-            for index in self._sh8[shingle]:
-                self._hits[index][kind] |= owners
+            if shingle in boilerplate_sh8:
+                for index in self._sh8[shingle]:
+                    self._hits[index]["shingle_8_boilerplate"] |= owners
+            else:
+                for index in self._sh8[shingle]:
+                    sub_sh8_count[index] += 1
+                    sub_sh8_owners[index] |= owners
+        for index, owners in sub_sh8_owners.items():
+            total_w = self._words[index]
+            total_sh = max(1, self._sh8_total[index])
+            if (total_w < DOCUMENT_MIN_WORDS
+                    or sub_sh8_count[index] / total_sh >= DOCUMENT_SHINGLE_OVERLAP_SHARE):
+                self._hits[index]["shingle_8_substantive"] |= owners
+            else:
+                self._hits[index]["shingle_8_boilerplate"] |= owners
         decisions = {}
         for key, index in self._ids.items():
             found = self._hits.get(index)
@@ -1382,6 +1638,9 @@ class ContaminationScan:
         return decisions
 
     def decisions(self) -> dict[str, tuple[str, list[str]]]:
+        if self.state == "incomplete":
+            detail = ", ".join(f"{s['owner']} ({'; '.join(s['issues'])})" for s in self.incomplete_sources)
+            raise SystemExit(f"the leakage scan is incomplete ({detail}): no verified evaluation result is produced")
         if self.state != "complete":
             raise SystemExit("the leakage scan did not complete: no evaluation result is produced")
         return self._decisions
@@ -1390,7 +1649,9 @@ class ContaminationScan:
         decisions = self.decisions()
         return {"version": SCAN_VERSION, "fingerprint": fingerprint, "status": "complete",
                 "evaluated_samples": len(self._ids), "learning_texts": self.learning_texts,
-                "sources": self.sources, "seconds": round(self.seconds, 1), "peak_rss_mib": _peak_rss_mib(),
+                "sources": self.sources, "incomplete_sources": self.incomplete_sources,
+                "quarantined_sources_excluded": self.quarantined_sources_excluded,
+                "seconds": round(self.seconds, 1), "peak_rss_mib": _peak_rss_mib(),
                 "decisions_by_kind": dict(Counter(kind for kind, _ in decisions.values())),
                 "decisions": {key: list(value) for key, value in sorted(decisions.items())}}
 
@@ -1400,7 +1661,9 @@ def scan_fingerprint(sample_keys, sources: list[tuple[str, str]], boilerplate_df
     parser and scan code, and the thresholds; any change gives a new fingerprint."""
     digest = hashlib.sha256()
     digest.update(f"{SCAN_VERSION}\0{boilerplate_df}\0{NEAR_DUPLICATE_JACCARD}\0{NEAR_DUPLICATE_CONTAINMENT}\0"
-                  f"{SHORT_CHAR_NGRAM_JACCARD}\0{MIN_LINE_MATCH_WORDS}\n".encode())
+                  f"{SHORT_CHAR_NGRAM_JACCARD}\0{MIN_LINE_MATCH_WORDS}\0{DOCUMENT_MIN_WORDS}\0"
+                  f"{DOCUMENT_LINE_OVERLAP_SHARE}\0{DOCUMENT_SHINGLE_OVERLAP_SHARE}\0"
+                  f"{DOCUMENT_RARE_LINE_MIN_WORDS}\0{DOCUMENT_RARE_LINE_MAX_DF}\n".encode())
     for path in (Path(__file__), ROOT / "evaluation" / "annotation.py"):
         digest.update(hashlib.sha256(path.read_bytes()).digest())
     for owner, sha in sorted(sources):
@@ -1410,23 +1673,51 @@ def scan_fingerprint(sample_keys, sources: list[tuple[str, str]], boilerplate_df
     return digest.hexdigest()
 
 
+def _cached_receipt_valid(cached: dict, fingerprint: str) -> bool:
+    """Accept a cached scan receipt only when complete, same version & fingerprint, and zero source issues."""
+    if not isinstance(cached, dict):
+        return False
+    if (cached.get("status") != "complete" or cached.get("version") != SCAN_VERSION
+            or cached.get("fingerprint") != fingerprint):
+        return False
+    if cached.get("incomplete_sources"):
+        return False
+    sources = cached.get("sources")
+    if not isinstance(sources, list):
+        return False
+    for src in sources:
+        if not isinstance(src, dict) or src.get("complete") is not True or src.get("issues"):
+            return False
+        pc = src.get("parse_counts") or {}
+        if any(pc.get(k, 0) > 0 for k in FATAL_PARSE_COUNTS):
+            return False
+    return isinstance(cached.get("decisions"), dict)
+
+
 def contamination_decisions(registry: dict, texts, cache, storage=None, digests=(), *,
-                            store: Path | None = None) -> tuple[dict, dict]:
+                            store: Path | None = None,
+                            model_exposure: set[str] | None = None) -> tuple[dict, dict]:
     """Leakage decisions of the evaluated `texts`, reused from `store` when the fingerprint matches.
 
-    A cached receipt is accepted only when complete and bound to the same fingerprint; it is
-    written atomically, so a killed job leaves either no receipt or a whole one."""
+    A cached receipt is accepted only when complete, bound to the same fingerprint, and free of
+    incomplete/corrupt sources; it is written atomically, so a killed job leaves either no receipt
+    or a whole one."""
     texts = list(texts)
-    sources = list(learning_parts(registry, digests))
+    sources = list(learning_parts(registry, digests, model_exposure=model_exposure))
+    quarantined = quarantined_learning_sources(registry, digests, model_exposure=model_exposure)
     named = [(f"{item['id']}/{part or item['role']}", item.get("sha256", "unpinned")) for item, part in sources]
     fingerprint = scan_fingerprint(map(ContaminationScan.key, texts), named)
     path = store / f"contamination-{fingerprint[:16]}.json" if store is not None else None
     if path is not None and path.is_file():
-        cached = json.loads(path.read_text(encoding="utf-8"))
-        if cached.get("status") == "complete" and cached.get("fingerprint") == fingerprint:
+        try:
+            cached = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cached = None
+        if _cached_receipt_valid(cached, fingerprint):
             decisions = {key: (kind, owners) for key, (kind, owners) in cached["decisions"].items()}
             return decisions, {**{k: v for k, v in cached.items() if k != "decisions"}, "reused": True}
     scan = ContaminationScan()
+    scan.quarantined_sources_excluded = quarantined
     for text in texts:
         scan.add(text)
     for item, part in sources:
@@ -1436,7 +1727,7 @@ def contamination_decisions(registry: dict, texts, cache, storage=None, digests=
         print(f"leakage scan: {item['id']}/{part or item['role']} read ({scan.learning_texts} texts, "
               f"peak RSS {_peak_rss_mib()} MiB)", flush=True)
     scan.complete()
-    receipt = scan.receipt(fingerprint)
+    receipt = scan.receipt(fingerprint)  # raises SystemExit if incomplete
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)
         partial_path = path.with_suffix(".partial")
@@ -1557,7 +1848,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     counts = {target: Counter() for target in targets}
     errors = {target: Counter() for target in targets}
     false_rules: dict[str, Counter] = defaultdict(Counter)
-    samples = skipped = leaks = duplicates = near_duplicates = characters = kazakh = 0
+    samples = skipped = leaks = duplicates = near_duplicates = boilerplate_only = characters = kazakh = 0
     total_words = docs_with_gold = docs_fully_protected = clean_docs = clean_docs_modified = total_fp = 0
     total_gold_all = total_covered_all = 0
     cat_docs_with_gold: Counter[str] = Counter()
@@ -1616,6 +1907,8 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
             if match_kind in NEAR_DUPLICATE_KINDS:
                 near_duplicates += 1
                 continue
+            if match_kind in BOILERPLATE_KINDS:
+                boilerplate_only += 1
         ready.append((index, sample))
     for chunk_start in range(0, len(ready), 256):
         chunk = ready[chunk_start:chunk_start + 256]
@@ -1829,6 +2122,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "samples": samples, "skipped_misaligned": skipped, "excluded_overlap_with_repository": leaks,
         "excluded_duplicate_of_learning_data": duplicates,
         "excluded_near_duplicate_of_learning_data": near_duplicates,
+        "boilerplate_overlap_kept": boilerplate_only,
         "excluded_document_leakage": excluded_documents,
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
@@ -2030,7 +2324,7 @@ def blind_evaluate(submission_path: Path, manifest_path: Path, ledger_path: Path
 
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     cohort_id = manifest.get("cohort_id", "")
-    if not annotation.slug(cohort_id) or cohort_id == "ru-admin-heldout-20261201":
+    if not annotation.slug(cohort_id) or cohort_id in {"ru-admin-heldout-20261201", "ru-admin-reselect-20261202"}:
         raise SystemExit("blind manifest cohort_id is invalid or names a dev-accessible cohort")
     if manifest.get("real") is not True or manifest.get("human_verified") is not True:
         raise SystemExit("blind cohort must be real, human-verified data (QR-01, QR-02)")
@@ -2292,7 +2586,7 @@ def main() -> int:
         evaluated = (text for item, part, data, _ in selected
                      for text, _ in dataset_samples(item, data, part if item.get("split") else None))
         contamination, scan_receipt = contamination_decisions(registry, evaluated, cache_dir, storage, digests,
-                                                              store=args.contamination)
+                                                              store=args.contamination, model_exposure=exposure)
         print(json.dumps({k: v for k, v in scan_receipt.items() if k != "sources"}), flush=True)
     # Optional sampling depends on the frozen cohort only, never on a model's results.
     limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},

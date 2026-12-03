@@ -139,7 +139,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     work.mkdir(parents=True, exist_ok=True)
     nlp = spacy.blank("xx")
     loaded = load(cache or _cache())
-    shingles, test_keys = test_index(loaded)
+    repo_shingles = real_data.repository_shingles()
     protected_index = protected_leakage_index(loaded)
     lines: dict[str, list] = {"training": [], "development": [], "auxiliary": []}
     blocked = real_data.document_leakage(loaded)
@@ -157,16 +157,22 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         # Auxiliary LOCATION mentions teach the model what is not a name or an organization.
         labels = {**item.get("auxiliary_labels", {}), **item["labels"]}
         coverage = item["annotation"]["coverage"]
+        # Fail closed if an included learning source had fatal parse corruption (e.g. truncated_stream).
+        src_parse = real_data.PARSE_COUNTS.get(item["id"], {})
+        fatal_parse = {k: v for k, v in src_parse.items() if k in real_data.FATAL_PARSE_COUNTS and v > 0}
         for (text, spans), part in zip(samples, roles):
             if part not in real_data.LEARNING_ROLES:
                 continue
             if part == "training":
                 if (training_datasets is not None and item["id"] not in training_datasets
-                        or purpose == "deployment" and item.get("deployable_training") is not True):
+                        or purpose == "deployment" and item.get("deployable_training") is not True
+                        or item.get("quarantined_corrupt_source")):
                     counts["training_excluded_by_scope"] += 1
                     continue
                 if coverage != "complete":
                     part = "auxiliary"
+            if fatal_parse:
+                raise SystemExit(f"corpus preparation blocked: corrupt/incomplete source {item['id']} ({fatal_parse})")
             mapped_labels = labels
             if item["format"] in real_data.annotation.DOCUMENT_FORMATS and part != "auxiliary":
                 mapped_labels = {label: mapped for label, mapped in labels.items() if mapped in LABELS}
@@ -188,18 +194,17 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
             for chunk, inner in chunks:
                 if positive_auxiliary_only and part == "auxiliary" and not any(label in LABELS for *_, label in inner):
                     counts["auxiliary_excluded_without_target_mentions"] += 1
-                elif real_data.leaked(chunk, shingles):
+                elif real_data.leaked(chunk, repo_shingles):
                     counts[f"{part}_excluded_shingle_overlap_with_test_or_repository"] += 1
-                elif real_data.normalized(chunk) in test_keys:
-                    counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
                 else:
                     near_hit = protected_index.match(chunk, check_near=True)
-                    if near_hit in {"exact", "normalized", "line_normalized"}:
+                    if near_hit in real_data.DUPLICATE_KINDS:
                         counts[f"{part}_excluded_normalized_duplicate_of_test"] += 1
-                    elif near_hit in {"shingle_8_substantive", "near_duplicate_jaccard",
-                                      "near_duplicate_containment", "near_duplicate_short"}:
+                    elif near_hit in real_data.NEAR_DUPLICATE_KINDS:
                         counts[f"{part}_excluded_near_duplicate_of_test"] += 1
                     else:
+                        if near_hit in real_data.BOILERPLATE_KINDS:
+                            counts[f"{part}_boilerplate_overlap_kept"] += 1
                         lines[part].append((item, chunk, inner))
     variants: dict[str, set] = defaultdict(set)
     for part, rows in lines.items():
@@ -290,7 +295,7 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
     # Serializing a DocBin copies it several times: release the row and index structures first and
     # each DocBin once written, so the peak fits a 13 GB research runtime (the output is unchanged).
     del lines, variants, dev_keys, dev_shingles, dev_near_index, supervised_keys, emitted, clean, chosen
-    del shingles, test_keys, protected_index, blocked
+    del repo_shingles, protected_index, blocked
     loaded = [(item, None, set(roles)) for item, _, roles in loaded]  # the receipt needs only ids and roles
     gc.collect()
     suffixes = ("jsonl",) if jsonl_only else ("spacy", "jsonl")
@@ -311,10 +316,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
             print(item["id"], receipt["datasets"][item["id"]], flush=True)
     files = {f"{part}.{suffix}": receipt[f"{part}_{suffix}_sha256"] for part in bins for suffix in suffixes}
     leakage_audit = {
+        "scan_version": real_data.SCAN_VERSION,
         "datasets_register_sha256": provenance.file_sha256(ROOT / "evaluation" / "datasets.json"),
         "protected_fingerprint": provenance.protected_partitions_fingerprint(),
         "checks": [
-            "exact", "normalized", "line_normalized", "shingle_8", "near_duplicate_jaccard",
+            "exact", "normalized", "line_normalized", "shingle_8_substantive", "near_duplicate_jaccard",
             "near_duplicate_containment", "near_duplicate_short", "repository_shingles",
             "dev_vs_train_near_duplicate",
         ],

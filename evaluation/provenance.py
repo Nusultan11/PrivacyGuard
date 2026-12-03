@@ -87,7 +87,14 @@ def protected_partitions_fingerprint(datasets: dict | None = None, registry: dic
         "protected": entries,
         "reserved": reserved,
         "leakage_params": {
+            "scan_version": "contamination-scan.v2",
+            "boilerplate_shingle_df": 50,
             "min_line_match_words": 4,
+            "document_min_words": 100,
+            "document_line_overlap_share": 0.20,
+            "document_shingle_overlap_share": 0.20,
+            "document_rare_line_min_words": 40,
+            "document_rare_line_max_df": 2,
             "near_duplicate_jaccard": 0.75,
             "near_duplicate_containment": 0.85,
             "short_char_ngram_jaccard": 0.78,
@@ -545,7 +552,15 @@ def lineage_test_exposure(model_id: str, models: dict | None = None) -> set[str]
 
 
 def exposed(part: str, dataset_id: str, exposure: set[str]) -> bool:
-    return dataset_id in exposure or f"{dataset_id}/{part}" in exposure
+    if dataset_id in exposure or f"{dataset_id}/{part}" in exposure:
+        return True
+    # A reclassified split test share (held_out <-> reported_before) remains exposed to any lineage
+    # that saw it under its previous role name.
+    if part == "reported_before" and f"{dataset_id}/held_out" in exposure:
+        return True
+    if part == "held_out" and f"{dataset_id}/reported_before" in exposure:
+        return True
+    return False
 
 
 # Independent Blind Test boundary ---------------------------------------------------
@@ -583,24 +598,25 @@ def check_blind_boundary(manifest_path: Path | None = None, *, storage_root: Pat
             problems.append("blind test manifest must live outside the repository")
         if storage_root is not None and resolved.is_relative_to(Path(storage_root).resolve()):
             problems.append("blind test manifest must live outside dev-accessible PRIVACYGUARD_STORAGE_ROOT")
-        if "ru-admin-heldout-20261201" in resolved.as_posix():
-            problems.append("ru-admin-heldout-20261201 is stored in dev-accessible storage and is not a Blind Test")
+        if "ru-admin-heldout-20261201" in resolved.as_posix() or "ru-admin-reselect-20261202" in resolved.as_posix():
+            problems.append("dev-accessible Russian administrative cohort is stored in dev storage and is not a Blind Test")
         if resolved.is_file():
             try:
                 manifest_data = json.loads(resolved.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 manifest_data = None
             if isinstance(manifest_data, dict):
-                known_dev_ids = {
-                    cand.get("heldout_cohort", {}).get("id")
-                    for cand in reg.get("acquisition_candidates", ())
-                    if isinstance(cand.get("heldout_cohort"), dict)
-                } - {None}
-                known_dev_hashes = {
-                    cand.get("heldout_cohort", {}).get("inventory_sha256")
-                    for cand in reg.get("acquisition_candidates", ())
-                    if isinstance(cand.get("heldout_cohort"), dict)
-                } - {None}
+                known_dev_ids = {item["id"] for item in reg.get("datasets", ()) if "id" in item}
+                known_dev_hashes = {item["sha256"] for item in reg.get("datasets", ()) if item.get("sha256")}
+                for cand in reg.get("acquisition_candidates", ()):
+                    for key in ("heldout_cohort", "reselected_cohort"):
+                        cohort = cand.get(key)
+                        if isinstance(cohort, dict):
+                            if cohort.get("id"):
+                                known_dev_ids.add(cohort["id"])
+                            for hkey in ("inventory_sha256", "r2_release_sha256", "selection_sha256"):
+                                if cohort.get(hkey):
+                                    known_dev_hashes.add(cohort[hkey])
                 if manifest_data.get("cohort_id") in known_dev_ids or manifest_data.get("id") in known_dev_ids:
                     problems.append("blind manifest matches a dev-accessible registered cohort ID")
                 if manifest_data.get("sha256") in known_dev_hashes or manifest_data.get("inventory_sha256") in known_dev_hashes:
@@ -656,8 +672,8 @@ def verify_blind_attestation(attestation: dict, submission: dict, *, max_evaluat
         problems.append("blind cohort custody isolation was not verified")
     if attestation.get("human_verified") is not True or attestation.get("real") is not True:
         problems.append("blind cohort must be real, human-verified data (QR-01, QR-02)")
-    if attestation.get("cohort_id") == "ru-admin-heldout-20261201":
-        problems.append("ru-admin-heldout-20261201 cannot serve as an independent Blind Test")
+    if attestation.get("cohort_id") in {"ru-admin-heldout-20261201", "ru-admin-reselect-20261202"}:
+        problems.append("dev-accessible Russian administrative cohort cannot serve as an independent Blind Test")
     attempt = attestation.get("attempt_number")
     if not isinstance(attempt, int) or attempt < 1 or attempt > max_evaluations:
         problems.append(f"blind evaluation attempt quota exceeded ({attempt} > {max_evaluations})")
@@ -683,6 +699,10 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
         record = model.get("provenance")
         result = assess({**record, "model": model["id"]} if record else None, datasets=datasets, models=models)
         problems += [f"{model['id']}: {reason}" for reason in result["reasons"]]
+        if result["leakage_verification_status"] == "stale":
+            problems.append(f"{model['id']}: stale leakage verification against current protected datasets")
+        elif result["leakage_verification_status"] == "missing":
+            problems.append(f"{model['id']}: missing leakage verification against current protected datasets")
         repository = [artifact for artifact in model["artifacts"] if artifact["location"] == "repository"]
         for artifact in repository:
             directory = ROOT / artifact["path"]

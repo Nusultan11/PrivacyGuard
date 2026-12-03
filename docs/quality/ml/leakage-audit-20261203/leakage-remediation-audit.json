@@ -1,0 +1,420 @@
+{
+  "purpose": "2026-12-03 Data Leakage Audit and Remediation verification receipt. Aggregate counts and hashes only; zero document text or mention surfaces.",
+  "generated": "2026-12-03T14:06:55Z",
+  "scan_version": "contamination-scan.v2",
+  "datasets_register_sha256": "186b43be47454fe7531074c214a849512ab6b003e87f86e29544914182df8afc",
+  "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
+  "before_vs_after": {
+    "tab-echr-test": {
+      "before_v1": {
+        "receipt": "docs/quality/ml/v6-20261202/v11-before-after/test-detector-after.json",
+        "total_samples": 127,
+        "eligible_after_scan": 0,
+        "excluded": 127,
+        "cause": "Unfiltered line_normalized and 1-shingle threshold on long multi-paragraph ECHR judgments"
+      },
+      "after_v2": {
+        "part": "reported_before",
+        "total_samples": 127,
+        "eligible_after_scan": 78,
+        "clean_no_overlap": 0,
+        "boilerplate_overlap_kept": 78,
+        "excluded_duplicate": 18,
+        "excluded_near_duplicate": 31,
+        "decisions_by_kind": {
+          "line_normalized": 18,
+          "line_normalized_boilerplate": 76,
+          "near_duplicate_containment": 1,
+          "shingle_8_boilerplate": 2,
+          "shingle_8_substantive": 30
+        },
+        "decisions_by_owner": {
+          "fewnerd-train/training": {
+            "near_duplicate_containment": 1
+          },
+          "tab-echr-dev/development": {
+            "line_normalized": 14,
+            "line_normalized_boilerplate": 76,
+            "shingle_8_boilerplate": 2,
+            "shingle_8_substantive": 30
+          },
+          "tab-echr-train/training": {
+            "line_normalized": 11,
+            "line_normalized_boilerplate": 76,
+            "shingle_8_boilerplate": 2,
+            "shingle_8_substantive": 30
+          }
+        }
+      }
+    },
+    "ru-admin-reselect-20261202": {
+      "before_v1": {
+        "receipt": "docs/quality/ml/ru-admin-reselect-20261202/r2-strict-leakage-scan.json",
+        "total_samples": 120,
+        "eligible_after_scan": 0,
+        "excluded_document_leakage": 120,
+        "scan_decisions_by_kind": {
+          "line_normalized": 117,
+          "shingle_8_substantive": 3
+        },
+        "cause": "document_leakage matched 1-word lines/boilerplate shingles and ContaminationScan v1 had no line DF or document-length share awareness"
+      },
+      "after_v2": {
+        "part": "reference",
+        "total_samples": 120,
+        "eligible_after_scan": 58,
+        "clean_no_overlap": 0,
+        "boilerplate_overlap_kept": 58,
+        "excluded_duplicate": 18,
+        "excluded_near_duplicate": 44,
+        "decisions_by_kind": {
+          "line_normalized": 18,
+          "line_normalized_boilerplate": 55,
+          "near_duplicate_containment": 2,
+          "shingle_8_boilerplate": 3,
+          "shingle_8_substantive": 42
+        },
+        "decisions_by_owner": {
+          "ruslawod-09-business/training": {
+            "line_normalized": 17,
+            "line_normalized_boilerplate": 55,
+            "shingle_8_boilerplate": 3,
+            "shingle_8_substantive": 41
+          },
+          "ruslawod-10/training": {
+            "line_normalized": 18,
+            "line_normalized_boilerplate": 55,
+            "shingle_8_boilerplate": 3,
+            "shingle_8_substantive": 42
+          },
+          "ruslawod-11/training": {
+            "line_normalized": 17,
+            "line_normalized_boilerplate": 55,
+            "near_duplicate_containment": 1,
+            "shingle_8_boilerplate": 3,
+            "shingle_8_substantive": 41
+          },
+          "wikiann-ru-train/training": {
+            "near_duplicate_containment": 1
+          }
+        },
+        "excluded_document_leakage": 60
+      }
+    },
+    "crossner-music-test": {
+      "reclassified_role": "reported_before",
+      "prior_evaluations": 6,
+      "after_v2": {
+        "part": "reported_before",
+        "total_samples": 465,
+        "eligible_after_scan": 452,
+        "clean_no_overlap": 452,
+        "boilerplate_overlap_kept": 0,
+        "excluded_duplicate": 0,
+        "excluded_near_duplicate": 13,
+        "decisions_by_kind": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 12
+        },
+        "decisions_by_owner": {
+          "fewnerd-dev/development": {
+            "shingle_8_substantive": 1
+          },
+          "fewnerd-train/training": {
+            "shingle_8_substantive": 12
+          },
+          "wikiann-ru-train/training": {
+            "near_duplicate_containment": 1
+          }
+        }
+      }
+    },
+    "ener-sec-filings-test": {
+      "reclassified_role": "reported_before",
+      "prior_evaluations": 6,
+      "after_v2": {
+        "part": "reported_before",
+        "total_samples": 11640,
+        "eligible_after_scan": 11592,
+        "clean_no_overlap": 11591,
+        "boilerplate_overlap_kept": 1,
+        "excluded_duplicate": 9,
+        "excluded_near_duplicate": 39,
+        "decisions_by_kind": {
+          "near_duplicate_containment": 7,
+          "normalized": 9,
+          "shingle_8_boilerplate": 1,
+          "shingle_8_substantive": 32
+        },
+        "decisions_by_owner": {
+          "btc-twitter/split": {
+            "normalized": 1
+          },
+          "fewnerd-dev/development": {
+            "shingle_8_substantive": 11
+          },
+          "fewnerd-train/training": {
+            "normalized": 2,
+            "shingle_8_substantive": 26
+          },
+          "ruslawod-09-business/training": {
+            "shingle_8_substantive": 1
+          },
+          "ruslawod-10/training": {
+            "shingle_8_substantive": 1
+          },
+          "tab-echr-train/training": {
+            "near_duplicate_containment": 7,
+            "shingle_8_boilerplate": 1,
+            "shingle_8_substantive": 6
+          },
+          "uner-en-ewt-dev/development": {
+            "normalized": 2
+          },
+          "uner-en-ewt-train/training": {
+            "normalized": 9,
+            "shingle_8_substantive": 2
+          },
+          "wikiner-ru-wp3/training": {
+            "normalized": 2
+          }
+        }
+      }
+    },
+    "kz_legal_corpus_truncation_defect": {
+      "datasets": [
+        "kz-legal-corpus-kk",
+        "kz-legal-corpus-ru"
+      ],
+      "pinned_sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "file_bytes": 811879589,
+      "zlib_eof": false,
+      "complete_records_before_truncation": 82743,
+      "trailing_fragment_status": "corrupt_non_utf8_partial_json",
+      "before_v1": "truncated_stream=1 recorded in parse_counts while overall scan still reported status='complete'",
+      "after_v2": "ContaminationScan fails closed (state='incomplete', SystemExit on decisions()) on any truncated_stream/invalid_json/empty source; kz-legal-corpus-kk/ru quarantined (deployable_training=false, quarantined_corrupt_source=true) until an uncorrupted upstream archive is pinned; 0 production models trained on it"
+    }
+  },
+  "leakage_scan": {
+    "version": "contamination-scan.v2",
+    "fingerprint": "08b5a153dfe7a6848751f5566759a7387008ef08ef0101eac384b66aa8d91aa1",
+    "status": "complete",
+    "evaluated_samples": 11077,
+    "learning_texts": 569562,
+    "sources": [
+      {
+        "owner": "kaznerd-train/split",
+        "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+        "texts": 90228,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 3.9
+      },
+      {
+        "owner": "kaznerd-valid/development",
+        "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+        "texts": 11167,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.5
+      },
+      {
+        "owner": "tab-echr-train/training",
+        "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+        "texts": 1014,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 6.5
+      },
+      {
+        "owner": "tab-echr-dev/development",
+        "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+        "texts": 127,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.7
+      },
+      {
+        "owner": "factrueval-2016/split",
+        "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+        "texts": 254,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.2
+      },
+      {
+        "owner": "uner-en-ewt-dev/development",
+        "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+        "texts": 2001,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.1
+      },
+      {
+        "owner": "uner-en-ewt-train/training",
+        "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+        "texts": 12543,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.6
+      },
+      {
+        "owner": "btc-twitter/split",
+        "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+        "texts": 9340,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.4
+      },
+      {
+        "owner": "wnut17-train/training",
+        "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+        "texts": 3394,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.1
+      },
+      {
+        "owner": "wnut17-dev/development",
+        "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+        "texts": 1009,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.0
+      },
+      {
+        "owner": "wikiner-ru-wp3/training",
+        "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+        "texts": 203287,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 15.0
+      },
+      {
+        "owner": "ruslawod-11/training",
+        "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+        "texts": 9338,
+        "parse_counts": {
+          "acts": 10670,
+          "acts_labeled": 9338,
+          "mentions_PER": 5105,
+          "mentions_ORG": 28349,
+          "acts_without_text": 55,
+          "acts_excluded_private_subject": 788,
+          "acts_without_projected_mentions": 489
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 33.9
+      },
+      {
+        "owner": "ruslawod-10/training",
+        "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+        "texts": 26321,
+        "parse_counts": {
+          "acts": 30000,
+          "acts_labeled": 26321,
+          "mentions_PER": 14514,
+          "mentions_ORG": 78799,
+          "acts_excluded_private_subject": 2093,
+          "acts_without_projected_mentions": 1422,
+          "acts_without_text": 164
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 104.1
+      },
+      {
+        "owner": "ruslawod-09-business/training",
+        "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+        "texts": 26382,
+        "parse_counts": {
+          "acts": 30000,
+          "acts_labeled": 26382,
+          "mentions_PER": 14479,
+          "mentions_ORG": 81134,
+          "acts_excluded_private_subject": 2089,
+          "acts_without_projected_mentions": 1369,
+          "company_mentions_projected": 2590,
+          "acts_without_text": 160
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 110.3
+      },
+      {
+        "owner": "openlit-pushkin-a001/training",
+        "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+        "texts": 1567,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "fewnerd-train/training",
+        "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+        "texts": 131767,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 9.5
+      },
+      {
+        "owner": "fewnerd-dev/development",
+        "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+        "texts": 18824,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 1.4
+      },
+      {
+        "owner": "wikiann-ru-train/training",
+        "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+        "texts": 20000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.8
+      },
+      {
+        "owner": "wikiann-kk-train/training",
+        "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+        "texts": 1000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.0
+      }
+    ],
+    "incomplete_sources": [],
+    "quarantined_sources_excluded": [
+      "kz-legal-corpus-kk",
+      "kz-legal-corpus-ru"
+    ],
+    "seconds": 288.4,
+    "peak_rss_mib": null,
+    "decisions_by_kind": {
+      "line_normalized_boilerplate": 131,
+      "line_normalized": 36,
+      "shingle_8_substantive": 116,
+      "near_duplicate_containment": 11,
+      "shingle_8_boilerplate": 6,
+      "normalized": 4
+    },
+    "reused": false
+  },
+  "seconds": 510.1
+}

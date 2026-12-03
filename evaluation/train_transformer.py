@@ -825,8 +825,14 @@ def parity(args) -> None:
     from privacyguard.detection_ner import model_digest
 
     _verify_corpus(args.data, need_train=False)
+    directories = list(args.checkpoint_dirs)
+    for directory in directories:
+        try:
+            provenance.require_parent_integrity(directory, allow_research=True)
+        except provenance.ProvenanceError as exc:
+            raise SystemExit(f"parity blocked by checkpoint provenance gate: {exc}") from None
 
-    _, dev_rows = _data(args.data)
+    dev_rows = read(args.data / "development.jsonl")
     texts = [row["text"] for row in dev_rows]
     labels = {label[2:]: label[2:] for label in ALL if label != "O"}
     unfused = {}
@@ -852,7 +858,6 @@ def parity(args) -> None:
             found.append([(e.label_, e.start_char, e.end_char, score) for e, score in zip(made.entities, made.scores)])
         return found
 
-    directories = list(args.checkpoint_dirs)
     if args.fuse:
         directories += [fuse_graph(directory, args.out / "fused" / f"{directory.name}-fused") for directory in directories]
     for directory in directories:

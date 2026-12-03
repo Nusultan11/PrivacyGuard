@@ -744,8 +744,8 @@ def test_contamination_scan_finds_a_near_duplicate_behind_boilerplate_and_fails_
     scan.add(evaluated)
     for text in learning:
         scan.scan("train/training", text)
-    # The old index stopped at the boilerplate shingle; the scan still verifies the near duplicate.
-    assert index.match(evaluated) == "shingle_8_boilerplate"
+    # Both NearDuplicateIndex and ContaminationScan must catch the near duplicate behind boilerplate.
+    assert index.match(evaluated) == "near_duplicate_jaccard"
     assert scan.complete()[real_data.ContaminationScan.key(evaluated)] == ("near_duplicate_jaccard",
                                                                            ["train/training"])
 
@@ -780,3 +780,214 @@ def test_contamination_decisions_are_cached_by_fingerprint_and_never_reused_when
     with pytest.raises(SystemExit, match="checksum"):
         real_data.contamination_decisions({"datasets": [item]}, ["new cohort text here"], None, store=tmp_path)
     assert not list(tmp_path.glob("*.partial"))
+
+
+def test_boilerplate_lines_and_long_document_thresholds_separate_templates_from_contamination():
+    from privacyguard.detection import Detector
+
+    header = "ПРАВИТЕЛЬСТВО РОССИЙСКОЙ ФЕДЕРАЦИИ ПОСТАНОВЛЕНИЕ ОТ ДВАДЦАТОГО МАЯ"
+    signature = "ПРЕДСЕДАТЕЛЬ ПРАВИТЕЛЬСТВА РОССИЙСКОЙ ФЕДЕРАЦИИ МИХАИЛ МИШУСТИН МОСКВА"
+    clause = "в соответствии с федеральным законом российской федерации о порядке рассмотрения обращений граждан"
+    # Build 5 learning acts sharing standard header, signature, and clause (DF=5 > boilerplate_df=3)
+    learning = [
+        f"{header}\n{clause} номер {i} и уникальное содержание акта " + " ".join(f"уч{i}слово{k}" for k in range(110))
+        + f"\n{signature}"
+        for i in range(5)
+    ]
+    # Add one learning act with a unique 45-word substantive paragraph
+    copied_para = " ".join(f"редкийпараграфслово{k}" for k in range(45))
+    learning.append(f"{header}\n{copied_para}\n" + " ".join(f"хвост{k}" for k in range(80)) + f"\n{signature}")
+
+    # Negative control 1: independent long document (>=100 words) sharing boilerplate header/signature/clause
+    indep_long = (
+        f"{header}\n{clause} дополнительное правило для нового ведомства "
+        + " ".join(f"независимоеслово{k}" for k in range(110))
+        + f"\n{signature}"
+    )
+    # Positive control 1: long document hiding a verbatim 45-word rare paragraph (DF=1) behind boilerplate
+    hidden_para_doc = (
+        f"{header}\n{copied_para}\n"
+        + " ".join(f"другойостаток{k}" for k in range(110))
+        + f"\n{signature}"
+    )
+    # Positive control 2: long document sharing >=25% substantive 8-word shingles with learning[0] behind boilerplate
+    shared_body = " ".join(f"уч0слово{k}" for k in range(40))
+    subst_shingle_doc = (
+        f"{header}\n{shared_body}\n"
+        + " ".join(f"свежийтекст{k}" for k in range(70))
+        + f"\n{signature}"
+    )
+    # Negative control 2: completely independent document sharing only a recurring entity name
+    recurring_entity_doc = "Иван Петров обратился в Правительство Российской Федерации по вопросу расписания автобусов."
+
+    index = real_data.NearDuplicateIndex(boilerplate_df=3)
+    scan = real_data.ContaminationScan(boilerplate_df=3)
+    for text in learning:
+        index.add("ruslawod/training", text)
+    for text in (indep_long, hidden_para_doc, subst_shingle_doc, recurring_entity_doc):
+        scan.add(text)
+    for text in learning:
+        scan.scan("ruslawod/training", text)
+    decisions = scan.complete()
+
+    # Both NearDuplicateIndex and ContaminationScan must agree on every positive & negative control
+    assert index.match(indep_long) in real_data.BOILERPLATE_KINDS
+    assert decisions[real_data.ContaminationScan.key(indep_long)][0] in real_data.BOILERPLATE_KINDS
+    assert index.match(hidden_para_doc) == "line_normalized"
+    assert decisions[real_data.ContaminationScan.key(hidden_para_doc)][0] == "line_normalized"
+    assert index.match(subst_shingle_doc) == "shingle_8_substantive"
+    assert decisions[real_data.ContaminationScan.key(subst_shingle_doc)][0] == "shingle_8_substantive"
+    assert index.match(recurring_entity_doc) is None
+    assert real_data.ContaminationScan.key(recurring_entity_doc) not in decisions
+
+    # In evaluate(), boilerplate-only documents are KEPT and counted; substantive/rare-paragraph ones are EXCLUDED
+    item = {
+        "id": "fixture", "language": "ru", "role": "development", "format": "conll",
+        "sha256": "0" * 64, "labels": {"PER": "PERSON"},
+        "annotation": {"method": "test", "coverage": "complete", "human_verified": True},
+    }
+    samples = [(i, (t, [])) for i, t in enumerate((indep_long, hidden_para_doc, subst_shingle_doc, recurring_entity_doc))]
+    res = real_data.evaluate(item, b"", Detector(ner_model=None), set(), part="development",
+                             mode="mixed", prepared_development=samples, contamination=decisions)
+    assert res["samples"] == 2  # indep_long + recurring_entity_doc kept
+    assert res["boilerplate_overlap_kept"] == 1
+    assert res["excluded_duplicate_of_learning_data"] == 1  # hidden_para_doc
+    assert res["excluded_near_duplicate_of_learning_data"] == 1  # subst_shingle_doc
+
+
+def test_incomplete_truncated_or_empty_source_fails_closed_in_contamination_scan(tmp_path):
+    import gzip
+
+    # 1. Truncated gzip stream (kz_legal_ru) MUST fail closed (never report status="complete")
+    rec = json.dumps({"ru": 'ТОО «Альфа» заключило официальный договор на поставку оборудования в городе Алматы.' * 2}) + "\n"
+    whole = gzip.compress((rec * 3).encode("utf-8"))
+    truncated = whole[:-12]
+    kz_item = {"id": "kz-trunc", "format": "kz_legal_ru", "role": "training", "language": "ru",
+               "sha256": hashlib.sha256(truncated).hexdigest()}
+    scan = real_data.ContaminationScan()
+    scan.add("Независимый текст для проверки сканирования на утечки.")
+    scan.scan_source(kz_item, None, truncated)
+    scan.complete()
+    assert scan.state == "incomplete"
+    assert len(scan.incomplete_sources) == 1
+    assert any("truncated_stream=1" in issue for issue in scan.incomplete_sources[0]["issues"])
+    with pytest.raises(SystemExit, match="incomplete"):
+        scan.decisions()
+
+    # 2. Non-empty source yielding zero samples MUST fail closed
+    empty_item = {"id": "empty-conll", "format": "conll", "role": "training", "language": "en", "sha256": "0" * 64}
+    scan2 = real_data.ContaminationScan()
+    scan2.add("Independent test sentence.")
+    scan2.scan_source(empty_item, None, b"\n\n   \n")
+    scan2.complete()
+    assert scan2.state == "incomplete"
+    with pytest.raises(SystemExit, match="zero_samples_from_non_empty_source"):
+        scan2.decisions()
+
+    # 3. Cached receipt with truncated_stream or old scan version is rejected and never reused
+    bad_cached = {
+        "version": real_data.SCAN_VERSION, "fingerprint": "abc", "status": "complete",
+        "sources": [{"owner": "kz/training", "complete": True, "issues": [], "parse_counts": {"truncated_stream": 1}}],
+        "incomplete_sources": [], "decisions": {},
+    }
+    assert not real_data._cached_receipt_valid(bad_cached, "abc")
+    old_v1 = {
+        "version": "contamination-scan.v1", "fingerprint": "abc", "status": "complete",
+        "sources": [{"owner": "x/training", "complete": True, "issues": [], "parse_counts": {}}],
+        "incomplete_sources": [], "decisions": {},
+    }
+    assert not real_data._cached_receipt_valid(old_v1, "abc")
+
+
+def test_blind_boundary_rejects_reselected_cohort_and_registered_datasets(tmp_path):
+    ext = tmp_path / "external_vault"
+    ext.mkdir()
+    assert provenance.check_blind_boundary(ext / "ru-admin-reselect-20261202" / "manifest.json")
+    manifest = ext / "manifest.json"
+    manifest.write_text(json.dumps({"cohort_id": "ru-admin-reselect-20261202", "sha256": "0" * 64}), encoding="utf-8")
+    assert any("dev-accessible registered cohort ID" in p for p in provenance.check_blind_boundary(manifest))
+    manifest.write_text(json.dumps({"cohort_id": "fresh-id", "sha256": DATASETS["tab-echr-test"]["sha256"]}), encoding="utf-8")
+    assert any("SHA-256 matches a dev-accessible registered cohort" in p for p in provenance.check_blind_boundary(manifest))
+
+
+def test_exposed_handles_reclassified_held_out_and_reported_before_aliases():
+    assert provenance.exposed("reported_before", "btc-twitter", {"btc-twitter/held_out"})
+    assert provenance.exposed("held_out", "btc-twitter", {"btc-twitter/reported_before"})
+    assert not provenance.exposed("development", "btc-twitter", {"btc-twitter/held_out"})
+
+
+def test_check_production_fails_on_stale_or_missing_leakage_verification():
+    models = copy.deepcopy(MODELS)
+    prod = next(m for m in models["models"] if m["id"] == "spacy-k50")
+    prod["leakage_verification"]["protected_fingerprint"] = "0" * 64
+    problems = provenance.check_production(models)
+    assert any("spacy-k50" in p and "stale leakage verification" in p for p in problems)
+    del prod["leakage_verification"]
+    problems2 = provenance.check_production(models)
+    assert any("spacy-k50" in p and "missing leakage verification" in p for p in problems2)
+
+
+def test_parity_blocks_unverified_or_contaminated_checkpoint(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "development.jsonl").write_text("", encoding="utf-8")
+    c = _corpus()
+    c["files"] = {"development.jsonl": provenance.file_sha256(data / "development.jsonl")}
+    (data / provenance.FILE).write_text(json.dumps(c), encoding="utf-8")
+    unverified_ckpt = _artifact(tmp_path / "unverified_onnx")
+    args = type("Args", (), {"data": data, "out": tmp_path / "out", "checkpoint_dirs": [unverified_ckpt], "fuse": False})()
+    with pytest.raises(SystemExit, match="parity blocked by checkpoint provenance gate"):
+        train_transformer.parity(args)
+
+
+def test_document_leakage_separates_boilerplate_headers_from_substantive_overlap():
+    import annotation
+
+    header = "ПРАВИТЕЛЬСТВО РОССИЙСКОЙ ФЕДЕРАЦИИ ПОСТАНОВЛЕНИЕ ОТ ДВАДЦАТОГО МАЯ"
+    # 55 legacy docs sharing the same boilerplate header (> BOILERPLATE_SHINGLE_DF=50)
+    legacy_samples = [
+        (f"{header}\n" + " ".join(f"уч{i}слово{k}" for k in range(110)), [])
+        for i in range(55)
+    ]
+    # Add one legacy doc with a unique 45-word paragraph
+    unique_para = " ".join(f"уникальныйабзац{k}" for k in range(45))
+    legacy_samples.append((f"{header}\n{unique_para}\n" + " ".join(f"конец{k}" for k in range(80)), []))
+
+    def _doc(doc_id, segs):
+        return annotation.Document(
+            document_id=doc_id, source_group=f"grp-{doc_id}", source_record=f"{doc_id}.txt",
+            source_sha256="0" * 64, domain="public-administration", language="ru",
+            segments=tuple(annotation.Segment(str(i), s) for i, s in enumerate(segs)),
+            targets=frozenset({"PERSON", "ORGANIZATION"}), mentions=(),
+        )
+
+    indep_doc = _doc("indep-1", [header, " ".join(f"свежееслово{k}" for k in range(110))])
+    leaked_doc = _doc("leaked-1", [header, unique_para, " ".join(f"остаток{k}" for k in range(80))])
+    doc_item = {"id": "ru-ref", "format": annotation.AGENT_FORMAT, "role": "reference"}
+    legacy_item = {"id": "ruslawod-11", "format": "ruslawod", "role": "training"}
+
+    blocked = real_data.document_leakage([
+        (doc_item, [indep_doc, leaked_doc], ["reference", "reference"]),
+        (legacy_item, legacy_samples, ["training"] * len(legacy_samples)),
+    ])
+    assert ("ru-ref", "reference", "indep-1") not in blocked
+    assert ("ru-ref", "reference", "leaked-1") in blocked
+
+
+def test_prepare_blocks_corrupt_truncated_source(tmp_path, monkeypatch):
+    bad_item = {**DATASETS["kaznerd-train"], "id": "corrupt-train", "role": "training", "split": None}
+    held = {**DATASETS["uner-ru-pud-test"]}
+
+    def fake_load(cache):
+        real_data.PARSE_COUNTS["corrupt-train"] = Counter({"truncated_stream": 1})
+        return [
+            (bad_item, [("Иван Петров приехал в город сегодня утром.", [(0, 11, "PERSON")])], ["training"]),
+            (held, [("Независимый тестовый текст без совпадений.", [])], ["reported_before"]),
+        ]
+
+    monkeypatch.setattr(train_ner, "load", fake_load)
+    try:
+        with pytest.raises(SystemExit, match="corrupt/incomplete source corrupt-train"):
+            train_ner.prepare(tmp_path / "work", jsonl_only=True)
+    finally:
+        real_data.PARSE_COUNTS.pop("corrupt-train", None)

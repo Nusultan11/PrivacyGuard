@@ -26,7 +26,10 @@
           "kaznerd-test",
           "tab-echr-test",
           "uner-en-ewt-test",
-          "uner-ru-pud-test"
+          "uner-ru-pud-test",
+          "crossner-music-test",
+          "ener-sec-filings-test",
+          "ru-admin-reselect-20261202/reference"
         ]
       },
       "artifacts": [
@@ -147,12 +150,12 @@
       },
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
-        "audit_date": "2026-12-02",
-        "receipt": "docs/quality/ml/leakage-audit-20261202/leakage-audit.json",
-        "receipt_sha256": "625514b37aebe82c72e560cdd8a4ded4a18dfb4f7d96abca42fc09b0086228fc",
-        "protected_fingerprint": "2ca8ad38fee5c2e6b45a304c9bd74a48a8726ee7b2c114fa0c74dd3befb1e735",
+        "audit_date": "2026-12-03",
+        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
+        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
+        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Trained from blank spaCy weights; historical exposure on factrueval-2016/reported_before and 306 short KazNERD duplicates documented and excluded; Kazakh PERSON scope remains valid."
+        "note": "Trained from blank spaCy weights; never trained on quarantined kz-legal-corpus; historical exposure on factrueval-2016/reported_before and 306 short KazNERD duplicates documented and excluded; Kazakh PERSON scope remains valid."
       }
     },
     {
@@ -272,7 +275,10 @@
           "tab-echr-test",
           "uner-en-ewt-test",
           "uner-ru-pud-test",
-          "wnut17-test"
+          "wnut17-test",
+          "crossner-music-test",
+          "ener-sec-filings-test",
+          "ru-admin-reselect-20261202/reference"
         ]
       },
       "artifacts": [
@@ -431,12 +437,12 @@
       },
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
-        "audit_date": "2026-12-02",
-        "receipt": "docs/quality/ml/leakage-audit-20261202/leakage-audit.json",
-        "receipt_sha256": "625514b37aebe82c72e560cdd8a4ded4a18dfb4f7d96abca42fc09b0086228fc",
-        "protected_fingerprint": "2ca8ad38fee5c2e6b45a304c9bd74a48a8726ee7b2c114fa0c74dd3befb1e735",
+        "audit_date": "2026-12-03",
+        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
+        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
+        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Audited actual prepare-6c/corpus-k50000: 0 exact/normalized/8-shingle overlaps on Kazakh test parts; 608 train + 202 dev line matches on factrueval-2016/reported_before (already in historical_exposure, outside Kazakh ORGANIZATION scope). Remains valid within Kazakh TV-news scope."
+        "note": "Audited actual prepare-6c/corpus-k50000: 0 exact/normalized/8-shingle overlaps on Kazakh test parts; never trained on quarantined kz-legal-corpus; 608 train + 202 dev line matches on factrueval-2016/reported_before (already in historical_exposure, outside Kazakh ORGANIZATION scope). Remains valid within Kazakh TV-news scope."
       }
     },
     {
@@ -1958,12 +1964,15 @@
           "fewnerd-test",
           "crossner-politics-test",
           "crossner-science-test",
+          "crossner-music-test",
+          "ener-sec-filings-test",
           "btc-twitter/held_out",
           "wnut17-test",
           "uner-ru-pud-test",
           "factrueval-2016/reported_before",
           "kaznerd-test",
-          "kaznerd-train/held_out"
+          "kaznerd-train/held_out",
+          "ru-admin-reselect-20261202/reference"
         ]
       },
       "artifacts": [
@@ -2243,12 +2252,12 @@
       },
       "ancestry_status": "unverifiable_external_pretraining",
       "leakage_verification": {
-        "audit_date": "2026-12-02",
-        "receipt": "docs/quality/ml/leakage-audit-20261202/leakage-audit.json",
-        "receipt_sha256": "625514b37aebe82c72e560cdd8a4ded4a18dfb4f7d96abca42fc09b0086228fc",
-        "protected_fingerprint": "2ca8ad38fee5c2e6b45a304c9bd74a48a8726ee7b2c114fa0c74dd3befb1e735",
+        "audit_date": "2026-12-03",
+        "receipt": "docs/quality/ml/leakage-audit-20261203/leakage-remediation-audit.json",
+        "receipt_sha256": "bc17a68c1bd03176f7f238f25803ad10119d9aa3fe45dae6aa324c8a9a8ef7de",
+        "protected_fingerprint": "9c1cb7573ceb0e0142d7b256396d8d1352197e2da448d9cff22f1897c3afc252",
         "verdict": "TRAINING_CORPUS_CLEAN_KAZAKH_TEST_CLAIMS_INVALIDATED",
-        "note": "Audited actual pg-prepare-v4-20261128 corpus: 0 exact, 0 normalized, 0 line-normalized, and 0 8-word shingle matches against all 13 evaluated test cohorts (0 lexical and 0 semantic>=0.94 overlaps on crossner-politics-test and crossner-science-test). Pretrained base intfloat/multilingual-e5-small has undisclosed external pretraining. Historical Kazakh claims in v4 test-cand-p.json were contaminated by the --ner-beside-packaged bug and are invalidated below."
+        "note": "Audited actual pg-prepare-v4-20261128 corpus: 0 exact, 0 normalized, 0 line-normalized, and 0 8-word shingle matches against all 13 evaluated test cohorts (0 lexical and 0 semantic>=0.94 overlaps on crossner-politics-test and crossner-science-test); never trained on quarantined kz-legal-corpus. Pretrained base intfloat/multilingual-e5-small has undisclosed external pretraining. Historical Kazakh claims in v4 test-cand-p.json were contaminated by the --ner-beside-packaged bug and are invalidated below."
       },
       "invalidated_claims": [
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
@@ -2493,9 +2502,10 @@
         "docs/quality/ml/v6-20261202/v6b-colab/export.json",
         "docs/quality/ml/v6-20261202/v6b-colab/parity.json"
       ],
-      "result": "Rejected at development (pre-registered rule, docs/quality/ml/v6-20261202/qualification-plan.json): no threshold of the fixed grid passed. Closest, ORGANIZATION 0.98 / PERSON 0.80, failed only uner-en-ewt-dev ORGANIZATION overlap precision 83.93% (56 predictions) against 85%; it raised fewnerd-dev ORGANIZATION fully protected 5.78% -> 22.76% (precision 91.90%) and tab-echr-dev 0.71% -> 48.58% (precision 97.80%). Seeds 0-2 development objective 0.7516/0.7524/0.7525 (spread 0.0009); ONNX parity 99.56% (33,969/34,118), route parity 100%. No test part was scored; crossner-music-test and ener-sec-filings-test stay unexposed to this lineage. Trained on Google Colab T4 (QR-13).",
+      "result": "Rejected at development (pre-registered rule, docs/quality/ml/v6-20261202/qualification-plan.json): no threshold of the fixed grid passed. Closest, ORGANIZATION 0.98 / PERSON 0.80, failed only uner-en-ewt-dev ORGANIZATION overlap precision 83.93% (56 predictions) against 85%; it raised fewnerd-dev ORGANIZATION fully protected 5.78% -> 22.76% (precision 91.90%) and tab-echr-dev 0.71% -> 48.58% (precision 97.80%). Seeds 0-2 development objective 0.7516/0.7524/0.7525 (spread 0.0009); ONNX parity 99.56% (33,969/34,118), route parity 100%. No test part was scored directly on v6b, but its parent e5-small-l6-v4-20261128 was evaluated on crossner-music-test and ener-sec-filings-test in v11/v12 before-after runs (both now reported_before). Trained on Google Colab T4 (QR-13).",
       "ancestry_status": "unverifiable_external_pretraining",
-      "reuse": "Starting checkpoint for a later cycle that pre-registers an organization precision rule for UNER EWT-like web text, or a replacement of ner-multi; the PyTorch checkpoint of seed 0 is kept in persistent storage."
+      "quarantine_note": "Quarantined from production deployment on 2026-12-03 audit: trained on kz-legal-corpus-kk/ru whose pinned upstream gzip stream is truncated mid-record (truncated_stream=1, deployable_training=false, quarantined_corrupt_source=true) and whose corpus protected_fingerprint is stale. Kept as a rejected research reference only.",
+      "reuse": "Research reference only; not eligible for production deployment without retraining on clean, uncorrupted sources with fresh leakage verification."
     }
   ],
   "base_models": [
