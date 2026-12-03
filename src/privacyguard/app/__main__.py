@@ -17,9 +17,9 @@ def main() -> int:
     args = parser.parse_args()
     from ..protection import ProtectionError, Workspace, default_home
 
-    workspace, label, error = None, "none", None
+    workspace, label, error, home = None, "none", None, args.home
     try:
-        home = args.home or default_home()
+        home = home or default_home()
         sandbox, label = find_sandbox()
         workspace = Workspace(home, sandbox, session_limit=8)
     except LookupError:
@@ -28,7 +28,7 @@ def main() -> int:
         error = failure.code
     except Exception:
         error = "VAULT_UNAVAILABLE"
-    state = AppState(workspace, label, error)
+    state = AppState(workspace, label, error, None if home is None else home / "settings.json")
     server = make_server(state, args.port)
     url = f"http://127.0.0.1:{server.server_address[1]}/#{state.token}"
     if args.no_window:

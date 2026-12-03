@@ -60,8 +60,9 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 
 `python -m privacyguard.app [--no-window] [--port N] [--home DIR]` binds `127.0.0.1` and requires `X-PrivacyGuard-Token` on all `/api/*` routes (`SR-06`):
 - `GET /api/status`, `GET /api/categories`, `POST /api/selfcheck`
+- `GET /api/settings`, `POST /api/settings` (`{"theme": "system" | "light" | "dark"}`, saved in `<home>/settings.json`; the served page carries the saved theme)
 - `POST /api/ping` (optional body `{"session": id}`, sent only after keyboard or mouse activity in the review; answers `"session": "active"` or `"expired"` with a plain-language error)
-- `POST /api/analyze` (`X-File-Name`), `POST /api/analyze-text`, `GET /api/jobs/<id>`
+- `POST /api/analyze` (`X-File-Name`), `POST /api/analyze-text`, `GET /api/jobs/<id>`, `POST /api/jobs/<id>/cancel` (analysis only; a result that still arrives closes its session)
 - `GET /api/sessions/<id>/preview[?offset=N]`, `POST /api/sessions/<id>/{protect,manual,unmark,close}`
 - `POST /api/restore` (`X-File-Name`, optional `X-Record`), `POST /api/restore-text`
 - `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>` (downloads and unfetched job results expire after 15 minutes)

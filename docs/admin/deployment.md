@@ -36,6 +36,7 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 | `%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` | Python, packages, PrivacyGuard, `privacyguard-runtime.json` | User; AppContainer RX only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\vault` | `authority.db`, `data.db` (AES-256-GCM), `keys\*.dpapi` | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` | File SHA-256, dates, DPAPI-sealed name and label map | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\settings.json` | Window appearance (`system`, `light` or `dark`); no document data | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\cache` | Bounded ephemeral local cache (auto-pruned, max 256 MiB / 7 days) | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\window` | Edge app profile (no cached responses) | User only |
 
@@ -58,7 +59,7 @@ For a verified offline archive update, use `installer\update.ps1 -PackageDir <di
 
 ## Diagnostics and removal
 
-- UI: «Справка» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).
+- UI: «Настройки» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).
 - Launch options: `python -m privacyguard.app [--no-window] [--port N] [--home DIR]`.
 - Uninstall through Windows Settings → Apps → PrivacyGuard or the installed `uninstall.ps1 [-RemoveData | -KeepData]`. The registered installation owns the shortcuts, uninstall registration, and per-user AppContainer profile. `-KeepData` preserves the per-user PrivacyGuard folder. `-RemoveData` deletes it after explicit approval. An unregistered scratch install removes only its program files.
 

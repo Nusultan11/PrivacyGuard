@@ -4,7 +4,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         maintainer = person "Maintainer" "Develops, evaluates, backs up, and verifies PrivacyGuard."
 
         privacyguard = softwareSystem "PrivacyGuard" "Local Windows desktop application and Python library for document privacy protection." {
-            window = container "Application Window" "Local web application UI (HTML/CSS/JS) in a Microsoft Edge app window or the default browser: paged review, before/after comparison, restore, history (Russian UI, no external resources)." "HTML/JS"
+            window = container "Application Window" "Local web application UI (HTML/CSS/JS) in a Microsoft Edge app window or the default browser: paged review, before/after comparison, restore, history, settings with light and dark themes (Russian UI, no external resources)." "HTML/JS"
             core = container "Trusted Core Process" "Bounded loopback connections, jobs and review state (D-21), Workspace, Presidio detection/anonymization, policies, and Vault." "Python 3.12" {
                 registry = component "Detection Registry" "Presidio RecognizerRegistry and Detector: fixed execution plan per language mode, deterministic script route for the statistical recognizer, fail-closed passes, union overlap merge (PR-05)." "presidio-analyzer"
                 rules = component "Deterministic Recognizers" "Checksum and structure validators (IIN, BIN, IBAN, SNILS, documents, phones, e-mail), Presidio checksum recognizers, labeled-field context rules and prose grammars, 2 s timeout per pass (D-14)." "Python regex"
@@ -13,7 +13,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
                 anonymizer = component "Anonymizer" "Presidio AnonymizerEngine renders labels; Vault tokenization and restoration." "presidio-anonymizer"
             }
             worker = container "Isolated Document Worker" "Single-use extractor and format-preserving writer for PDF, DOCX, XLSX, PPTX, CSV, TXT with closed inventories (Excel formula grammar D-15, PDF graphics profile D-16, PresentationML walk D-17); no network or user-file access." "Windows AppContainer / Linux Docker"
-            localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db) and DPAPI key envelopes (keys/*.dpapi). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
+            localStore = container "Local Active Store" "Active SQLite databases (authority.db, data.db, history.db), DPAPI key envelopes (keys/*.dpapi) and the window appearance setting (settings.json, D-27). Never copied to persistent storage." "NTFS + SQLite + DPAPI"
             tools = container "Maintainer Tools" "Tests, offline annotation intake (D-18), Kaggle and Colab research entry points (D-20), AI-assisted annotation of research corpora (D-23), model packaging with provenance and eligibility checks (D-19), load tools and persistent storage CLI." "Python 3.12"
         }
 

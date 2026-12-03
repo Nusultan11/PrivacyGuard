@@ -712,6 +712,66 @@ def test_window_ping_keeps_an_active_review(server):
         assert status == 400 and json.loads(body)["error"]["code"] == "RESTORE_NOT_FOUND"
 
 
+def test_window_theme_is_validated_persisted_and_applied_before_paint(server, tmp_path):
+    from privacyguard.app.server import AppState
+
+    base, state = server
+    path = tmp_path / "data" / "settings.json"
+    state.settings_path = path
+    assert json.loads(call(base, "GET", "/api/settings", token=state.token)[2]) == {"theme": "system"}
+    for payload in (b'{"theme":"neon"}', b'{"theme":"dark","extra":1}', b'{"theme":1}', b"[]"):
+        status, _, body = call(base, "POST", "/api/settings", payload, state.token)
+        assert status == 400 and json.loads(body)["error"]["code"] == "INPUT_INVALID"
+    assert not path.exists()
+    status, _, body = call(base, "POST", "/api/settings", b'{"theme":"dark"}', state.token)
+    assert status == 200 and json.loads(body) == {"theme": "dark"}
+    assert json.loads(path.read_text(encoding="utf-8")) == {"theme": "dark"}
+    assert b'<html lang="ru" data-theme="dark">' in call(base, "GET", "/")[2]
+    assert AppState(None, "none", "SANDBOX_UNAVAILABLE", path).settings == {"theme": "dark"}
+    path.write_bytes(b"\xff not json")
+    assert AppState(None, "none", None, path).settings == {"theme": "system"}
+    path.write_text('{"theme": "' + "x" * 5000 + '"}', encoding="utf-8")
+    assert AppState(None, "none", None, path).settings == {"theme": "system"}
+
+
+def test_window_cancelled_analysis_releases_its_session(server):
+    base, state = server
+    token = state.token
+    started, release = threading.Event(), threading.Event()
+
+    def slow(progress):
+        started.set()
+        release.wait(10)
+        progress("Ищем конфиденциальные данные", 0.5)
+        return {"session": "never-shown"}
+
+    discarded = []
+    job = state.submit(slow, discard=discarded.append)
+    assert started.wait(5)
+    assert call(base, "POST", f"/api/jobs/{job}/cancel", b"", token)[0] == 200
+    release.set()
+    for _ in range(200):
+        if job not in state.jobs:
+            break
+        time.sleep(0.02)
+    assert job not in state.jobs and not discarded  # stopped at the next progress step
+    # An analysis that finishes before or after the cancellation never leaves its session open.
+    status, _, body = call(base, "POST", "/api/analyze-text", json.dumps({"text": TEXT}).encode(), token)
+    analysis = json.loads(body)["job"]
+    assert call(base, "POST", f"/api/jobs/{analysis}/cancel", b"", token)[0] in (200, 404)
+    for _ in range(400):
+        if analysis not in state.jobs and not state.workspace._sessions:
+            break
+        time.sleep(0.05)
+    assert analysis not in state.jobs and not state.workspace._sessions
+    status, _, body = call(base, "POST", f"/api/jobs/{analysis}/cancel", b"", token)
+    assert status == 404 and json.loads(body)["error"]["code"] == "JOB_NOT_FOUND"
+    check = state.submit(lambda _progress: {"checks": []})
+    status, _, body = call(base, "POST", f"/api/jobs/{check}/cancel", b"", token)
+    assert status == 400 and json.loads(body)["error"]["code"] == "INPUT_INVALID"
+    assert wait(base, token, check)["state"] == "done"
+
+
 def test_self_check_never_touches_persistent_storage(workspace, monkeypatch, tmp_path):
     from privacyguard.doctor import run_checks
 

@@ -6,12 +6,14 @@ Security properties:
   the server sees (the window reads it from the URL fragment);
 - cross-origin requests are rejected; responses are never cached;
 - logs contain no paths, names or document content;
-- documents and results live only in memory and expire.
+- documents and results live only in memory and expire;
+- the only file the window writes is its theme choice (no document data).
 """
 
 import hmac
 import json
 import mimetypes
+import os
 import secrets
 import socket
 import threading
@@ -20,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from pathlib import Path
 from urllib.parse import parse_qsl, quote, unquote
 from uuid import uuid4
 
@@ -42,6 +45,12 @@ _MAX_DOWNLOADS = 8
 _MAX_CONNECTIONS = 16
 _CONNECTION_SECONDS = 30
 _RESOURCE_ID_LENGTH = 64
+_THEMES = ("system", "light", "dark")
+_SETTINGS_BYTES = 4096
+
+
+class _Cancelled(Exception):
+    """Raised from a progress callback after the person cancelled the job."""
 
 
 def _identifier(value: object) -> bool:
@@ -69,6 +78,9 @@ class _Job:
     result: dict | None = field(default=None, repr=False)
     error: dict | None = None
     finished: float = 0.0
+    discard: object = field(default=None, repr=False)
+    """Releases what a finished result holds (an open session) when nobody will fetch it."""
+    cancelled: bool = False
 
 
 @dataclass
@@ -77,11 +89,29 @@ class _Download:
     created: float
 
 
+def _load_settings(path: Path | None) -> dict:
+    """Read the window settings; anything unreadable or unknown falls back to the default."""
+    settings = {"theme": "system"}
+    if path is None:
+        return settings
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw.decode("utf-8")) if len(raw) <= _SETTINGS_BYTES else None
+    except (OSError, ValueError):
+        return settings
+    if type(data) is dict and data.get("theme") in _THEMES:
+        settings["theme"] = data["theme"]
+    return settings
+
+
 class AppState:
-    def __init__(self, workspace: Workspace | None, sandbox_label: str, startup_error: str | None = None) -> None:
+    def __init__(self, workspace: Workspace | None, sandbox_label: str, startup_error: str | None = None,
+                 settings_path: Path | None = None) -> None:
         self.workspace = workspace
         self.sandbox_label = sandbox_label
         self.startup_error = startup_error
+        self.settings_path = settings_path
+        self.settings = _load_settings(settings_path)
         self.token = secrets.token_urlsafe(32)
         self.jobs: dict[str, _Job] = {}
         self.downloads: dict[str, _Download] = {}
@@ -112,12 +142,30 @@ class AppState:
             item = self.downloads.get(download_id)
         return None if item is None else item.output
 
-    def submit(self, work) -> str:
+    def save_settings(self, changes: dict) -> dict:
+        """Persist the window settings atomically next to the user's data (no document content)."""
+        with self.lock:
+            settings = {**self.settings, **changes}
+            if self.settings_path is not None:
+                temporary = self.settings_path.with_name(self.settings_path.name + ".tmp")
+                try:
+                    self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+                    temporary.write_text(json.dumps(settings), encoding="utf-8", newline="\n")
+                    os.replace(temporary, self.settings_path)
+                except OSError:
+                    raise ProtectionError("SETTINGS_UNAVAILABLE") from None
+            self.settings = settings
+            return dict(settings)
+
+    def submit(self, work, *, discard=None) -> str:
+        """Run `work(progress)` on a job thread. With `discard` the job can be cancelled."""
         job_id = uuid4().hex
-        job = _Job()
+        job = _Job(discard=discard)
 
         def progress(stage: str, value: float) -> None:
             with self.lock:
+                if job.cancelled:
+                    raise _Cancelled
                 job.stage, job.progress = stage, max(job.progress, min(1.0, value))
 
         def run() -> None:
@@ -131,6 +179,11 @@ class AppState:
             with self.lock:
                 job.result, job.error, job.finished = result, error_body, time.monotonic()
                 job.state = "failed" if error_body is not None else "done"
+                abandoned = job.cancelled
+                if abandoned:
+                    self.jobs.pop(job_id, None)
+            if abandoned and result is not None:
+                discard(result)
 
         with self.lock:
             self._expire_results()
@@ -143,6 +196,21 @@ class AppState:
                 del self.jobs[job_id]
                 raise ProtectionError("APP_BUSY") from None
         return job_id
+
+    def cancel(self, job_id: str) -> None:
+        """Stop waiting for a cancellable job; its result, if any, is released, never shown."""
+        with self.lock:
+            job = self.jobs.get(job_id)
+            if job is None:
+                raise ProtectionError("JOB_NOT_FOUND")
+            if job.discard is None:
+                raise ProtectionError("INPUT_INVALID")
+            job.cancelled = True
+            finished = job.state != "running"
+            if finished:
+                del self.jobs[job_id]
+        if finished and job.result is not None:
+            job.discard(job.result)
 
     def keep(self, output: Output) -> dict:
         download_id = uuid4().hex
@@ -296,6 +364,11 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _static(self, name: str) -> None:
         data = resources.files("privacyguard.app").joinpath("static", name).read_bytes()
+        if name == "index.html":
+            # The saved theme is applied before the first paint, so a dark window never flashes light.
+            with self.state.lock:
+                theme = self.state.settings["theme"]
+            data = data.replace(b'data-theme="system"', f'data-theme="{theme}"'.encode(), 1)
         kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
         if kind.startswith("text/") or kind in ("application/javascript", "image/svg+xml"):
             kind += "; charset=utf-8"
@@ -325,7 +398,20 @@ class _Handler(BaseHTTPRequestHandler):
                     self._ping()
                 case ("GET", "categories"):
                     self._json(200, [{"id": item.entity_type, "label": item.label,
-                                     "description": item.description} for item in CATEGORIES.values()])
+                                     "description": item.description, "locked": item.locked}
+                                     for item in CATEGORIES.values()])
+                case ("GET", "settings"):
+                    with state.lock:
+                        self._json(200, dict(state.settings))
+                case ("POST", "settings"):
+                    theme = self._json_body("theme", limit=256).get("theme")
+                    if theme not in _THEMES:
+                        raise ProtectionError("INPUT_INVALID")
+                    self._json(200, state.save_settings({"theme": theme}))
+                case ("POST", "jobs", job_id, "cancel") if _identifier(job_id):
+                    self._require_empty_body()
+                    state.cancel(job_id)
+                    self._json(200, {"ok": True})
                 case _ if workspace is None:
                     self._fail(503, state.startup_error or "SANDBOX_UNAVAILABLE")
                 case ("POST", "analyze"):
@@ -366,7 +452,8 @@ class _Handler(BaseHTTPRequestHandler):
                 case _:
                     self._fail(404, "NOT_FOUND")
         except ProtectionError as error:
-            status = {"APP_BUSY": 503, "RESOURCE_LIMIT": 413}.get(error.code, 400)
+            status = {"APP_BUSY": 503, "RESOURCE_LIMIT": 413, "JOB_NOT_FOUND": 404,
+                      "SETTINGS_UNAVAILABLE": 500}.get(error.code, 400)
             self._json(status, {"error": _error(error.code, error.details)})
         except (ConnectionError, TimeoutError):
             self.close_connection = True
@@ -424,7 +511,8 @@ class _Handler(BaseHTTPRequestHandler):
             session = workspace.analyze(name, blob, progress=progress)
             return _session_view(session, workspace.review_items(session))
 
-        self._json(202, {"job": self.state.submit(work)})
+        # A cancelled analysis that still finishes closes its session instead of showing it.
+        self._json(202, {"job": self.state.submit(work, discard=lambda view: workspace.close(view["session"]))})
 
     def _session_action(self, session_id: str, action: str) -> None:
         state, workspace = self.state, self.state.workspace

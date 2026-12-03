@@ -1,0 +1,15 @@
+{
+  "receipt": "window-1.9.0",
+  "date": "2026-12-03",
+  "purpose": "Responsiveness of a review choice in a large table after the 1.9.0 window redesign (AGENTS.md section 4.3, performance row)",
+  "host": "Maintainer Windows 11 workstation, built-in Edge (Chromium) browser pane, viewport 1280x860",
+  "runtime": "Source tree 1.9.0 window server with the AppContainer worker of a scratch 1.9.0 install",
+  "input": "Synthetic CSV generated in the window: 4,000 rows (name, phone, e-mail, amount); 13,613 findings in 12,004 items; first preview page 2,000 elements (500 rows, 1,497 highlights)",
+  "operation": "Click one highlight in the document (keep readable) and repaint the list, tally and highlights",
+  "profile": "Before the change the click handler re-rendered nothing but forced style and layout over a findings list of 12,004 rows; the list size was the hotspot",
+  "change": "Finding groups render 100 values at a time with a «Показать ещё» button; group checkbox state is computed from data instead of the DOM; highlights are repainted only for the clicked item",
+  "before": {"build": "1.9.0 window draft without paged groups", "click_handler_ms": 349.2, "list_rows_in_dom": 12004},
+  "after": {"build": "1.9.0 window", "click_to_next_frame_ms": [19.1, 12.8, 12.2, 11.9], "list_rows_in_dom": 303},
+  "comparison_note": "Same host, same input, same browser session type. 'before' timed the synchronous handler only; 'after' timed the handler plus the next animation frame, so the after figures include rendering and are not smaller by construction. Not compared with 1.8.0, whose window differs in structure. Findings, protection and server timings are unchanged (no server code on this path changed).",
+  "evidence_class": "Synthetic load input; never recognition-quality evidence"
+}
