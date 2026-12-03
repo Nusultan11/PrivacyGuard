@@ -117,11 +117,9 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `v6-cycle-20261203` |
-| Commit | `781a338556931e44ab321528e92a2320db7e6fb1` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The stored 116,232,758-byte archive passed SHA-256 verification (`3556a668e9afc9f32a7441a4dda84ea3bfeb08df317b332b487ed97458dd5ba9`). `backup-source` verified Git tree `18b03cd2c77002747582362ff5b82e4252229e6a` against `HEAD^{tree}`, and `restore-source` extracted and verified the archive into a scratch directory, which was then removed. |
+| Identifier | `cleanup-20261203` |
+| Commit | `63693737cf12e7c9cd9929b8e9221be6b586e2a4` |
+| Location | `G:\Мой диск\PrivacyGuardackups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
+| Restoration check | The 115,970,234-byte archive (SHA-256 `a13b6ba871fc6dbace759593124c33b2461decbe7b85801d2ed362720e49fdee`) verified Git tree `be7c7c6be5be542f6e337606167f7fecfdc5d333` against `HEAD^{tree}`; `restore-source` extracted and verified it into a scratch directory, which was then removed. |
 
-Earlier source backups `v6-cycle-20261202` (commit `cc9da949af553192fa94c2212d583c6379ca1840`), `detection-v11-20261202` (commit `79c4a1f616fc59ceb9bacfb76278dc82fe29f601`), `leakage-audit-20261202` (commit `1e6f18953354405718c6ca4ec4ff08dfa25e9519`), `ru-admin-ai-annotation-20261202b` (commit `b94041fe8e5e56ee4e736e20e937e6ed3266f9ed`), `ru-admin-ai-annotation-20261202` (commit `90f58227434dd79bb47e602bc7f1a78b607533c4`), `ru-admin-heldout-20261201` (commit `d9ff41d52cc747cca03df5117f05add0ab2450fa`), `t1-corpus-20261130` (commit `b7b276864523a804cadd39cd6a64f08ab7a70ef4`), `v5-qualification-20261130` (commit `874b9b0de035ed9d8133eb431d552799fa4ad8c0`), `v5-research-progress-20261130` (commit `643b31904a6594897161c69ed2e481b91e2bc16e`), `release-1.6.1-distribution-20261129` (commit `0d326d6d36bb92358b019ebb3e58c6b5076d97a8`), `release-1.6.1-20261129` (commit `0a1273bee4d7a2b4e519c2c2e3f66c6ba6bcff1a`) and `release-1.6.0-20261129` (commit `36228e33524890e58efa97362d203525e55a337e`) are in the same folder.
-
-The v5 experimental working tree remains recoverable from `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`); the previous source backup `readiness-v5-20261129` (commit `6ebb4cf0`) is kept in the same location.
+`v6-cycle-20261203` (commit `781a338556931e44ab321528e92a2320db7e6fb1`) is the last backup holding the removed `docs/history/` archive and stays with the release backups (`release-1.5.0-20261129`, `release-1.6.0-20261129`, `release-1.6.1-20261129`, `release-1.6.1-distribution-20261129`). The folder also holds 38 older cycle backups (about 1.5 GB) whose commits are all on `origin/main`; under AGENTS.md §4.5 they may be removed, which was not done in this cycle. The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`).
