@@ -1,0 +1,20 @@
+{
+  "job": "kkt-screen-a-20261204",
+  "version": 1,
+  "source": {
+    "commit": "42965ca0146861f30dd4667c886a3f4537d11dc6",
+    "src_modified": true,
+    "source_tree_sha256": "09fddd0ea0b9c0ebdb5fb7c4bc33577546b4add42010562986b4f5ecbadbf503"
+  },
+  "source_dataset": "pg-src-c9d8ca27a9a1f41e6800",
+  "source_archive_sha256": "c9d8ca27a9a1f41e680097c5e292c5df9e6eccb05c258e81878847a96ed19f5e",
+  "gpu": false,
+  "sources": [
+    "prepare-kkt-20261204"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-kkt-screen-a-20261204",
+  "status": "privacyguard-kkt-screen-a-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 13887
+}

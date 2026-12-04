@@ -1,0 +1,214 @@
+{
+  "artifact": {
+    "sha256": "8464427791464d1caeb915eba61fea82988a0507a1079007f07667e4de4e659f"
+  },
+  "base_model": null,
+  "corpus": null,
+  "include_partial": false,
+  "schema": "privacyguard.provenance.v1",
+  "settings": {
+    "variant": "int8-embeddings-per-row-latin-cyrillic"
+  },
+  "source": {
+    "artifact": {
+      "sha256": "50b21beebb060278489edade645436d46adc05a7a50c4e74f02e523d2eab10c8"
+    },
+    "base_model": "intfloat/multilingual-e5-small",
+    "corpus": {
+      "datasets": [
+        {
+          "deployable_training": true,
+          "id": "btc-twitter",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1370,
+            "training": 0
+          },
+          "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+        },
+        {
+          "deployable_training": true,
+          "id": "factrueval-2016",
+          "parts": {
+            "auxiliary": 0,
+            "development": 105,
+            "training": 0
+          },
+          "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+        },
+        {
+          "deployable_training": null,
+          "id": "fewnerd-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 17811,
+            "training": 0
+          },
+          "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+        },
+        {
+          "deployable_training": true,
+          "id": "kaznerd-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 72077
+          },
+          "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+        },
+        {
+          "deployable_training": null,
+          "id": "kaznerd-valid",
+          "parts": {
+            "auxiliary": 0,
+            "development": 10980,
+            "training": 0
+          },
+          "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+        },
+        {
+          "deployable_training": null,
+          "id": "mapa-en-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 96,
+            "training": 0
+          },
+          "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+        },
+        {
+          "deployable_training": null,
+          "id": "tab-echr-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1012,
+            "training": 0
+          },
+          "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+        },
+        {
+          "deployable_training": null,
+          "id": "uner-en-ewt-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1839,
+            "training": 0
+          },
+          "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiann-kk-test",
+          "parts": {
+            "auxiliary": 547,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiann-kk-train",
+          "parts": {
+            "auxiliary": 604,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+        },
+        {
+          "deployable_training": true,
+          "id": "wikiann-kk-validation",
+          "parts": {
+            "auxiliary": 532,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+        },
+        {
+          "deployable_training": null,
+          "id": "wnut17-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 1002,
+            "training": 0
+          },
+          "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+        }
+      ],
+      "files": {
+        "auxiliary.jsonl": "b294b128cf0b138dc3eab903af9165b1642347b7fa0580ccef7ac100eba9ff38",
+        "development.jsonl": "904caf17e5830338405260c1fc104dfefe56d90b52d21eb80219b8d7b8af6f36",
+        "training.jsonl": "92809f31d840346b89cab279c31d9bb1960b1916c32a322ea1b02fc4ecef42f7"
+      },
+      "leakage_audit": {
+        "checks": [
+          "exact",
+          "normalized",
+          "line_normalized",
+          "shingle_8_substantive",
+          "near_duplicate_jaccard",
+          "near_duplicate_containment",
+          "near_duplicate_short",
+          "repository_shingles",
+          "dev_vs_train_near_duplicate"
+        ],
+        "datasets_register_sha256": "099cd42b3434b17fd85a407846d77228e6ec5c660860bcf3afe4fd88e438b2a3",
+        "protected_datasets": [
+          "btc-twitter",
+          "crossner-ai-test",
+          "crossner-literature-test",
+          "crossner-music-test",
+          "crossner-politics-test",
+          "crossner-science-test",
+          "ener-sec-filings-test",
+          "factrueval-2016",
+          "fewnerd-test",
+          "kaznerd-test",
+          "kaznerd-train",
+          "kk-adilet-r2-20261204",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202",
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-en-pud-test",
+          "uner-ru-pud-test",
+          "wikigold-en-test",
+          "wnut17-test"
+        ],
+        "protected_fingerprint": "267fc2ad3cd8f7b26c8e20783519d3678969c3391818526caffea2348b06558a",
+        "scan_version": "contamination-scan.v3"
+      },
+      "purpose": "deployment",
+      "schema": "privacyguard.provenance.v1",
+      "stage": "corpus"
+    },
+    "include_partial": true,
+    "schema": "privacyguard.provenance.v1",
+    "settings": {
+      "complete_ru_repeat": 1,
+      "max_partial_per_dataset": null,
+      "model": "intfloat/multilingual-e5-small@6",
+      "params": {
+        "batch_size": 32,
+        "dropout": 0.1,
+        "epochs": 3,
+        "label_smoothing": 0.0,
+        "learning_rate": 5e-05,
+        "o_weight": 1.0,
+        "objective_dataset": "kaznerd-valid",
+        "partial_weight": 1.0,
+        "warmup": 0.1,
+        "weight_decay": 0.01
+      },
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "seed": 0
+    },
+    "source": null,
+    "stage": "train",
+    "unverified": []
+  },
+  "stage": "quantize",
+  "unverified": []
+}
