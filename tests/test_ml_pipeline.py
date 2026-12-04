@@ -86,6 +86,31 @@ def test_factrueval_keeps_original_test_and_near_duplicates_out_of_learning():
     assert real_data._contaminated(item, [real_data.ORG_MODEL_SHA256])
 
 
+def test_kazakh_legal_chunks_exclude_reserved_acts_and_label_from_rules(monkeypatch):
+    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "kk-legalrag-distant")
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [{**item, "reserved_records": [
+        "V22ZZ0000001", "V2200000002"]}]})
+    url = "https://adilet.zan.kz/kaz/docs/"
+    body = ("Заңына сәйкес, Арал аудандық мәслихаты ШЕШТІ:Осы шешім он күн өткен соң қолданысқа енгізіледі."
+            "\nАудандық мәслихат хатшысы Р. Абеуов қол қойды.")
+    rows = [  # synthetic acts: two chunks of an eligible act, a reserved act, a local act of its region,
+        # a reserved national act and an act about awards
+        {"source": url + "V23XX0000010", "chunk_id": 1, "doc_id": "Туралы", "text": "Бұл сөйлем белгісіз мәтін болып қалады."},
+        {"source": url + "V23XX0000010", "chunk_id": 0, "doc_id": "Туралы", "text": body},
+        {"source": url + "V22ZZ0000001", "chunk_id": 0, "doc_id": "Туралы", "text": body},
+        {"source": url + "V19ZZ0000003", "chunk_id": 0, "doc_id": "Туралы", "text": body},
+        {"source": url + "V2200000002", "chunk_id": 0, "doc_id": "Туралы", "text": body},
+        {"source": url + "V21YY0000004", "chunk_id": 0, "doc_id": "Марапаттау туралы", "text": body},
+    ]
+    samples = list(real_data.parse_kk_legal_chunks(json.dumps(rows, ensure_ascii=False).encode("utf-8")))
+    counts = real_data.PARSE_COUNTS["kk_legal_chunks"]
+    assert (counts["acts"], counts["acts_used"], counts["acts_reserved_for_evaluation"],
+            counts["acts_excluded_private_subject"]) == (5, 1, 3, 1)
+    labelled = {text[start:end]: label for text, spans in samples for start, end, label in spans}
+    assert labelled == {"Арал аудандық мәслихаты": "ORG", "Р. Абеуов": "PER"}
+    assert len(samples) == 3 and sum(not spans for _, spans in samples) == 1  # unlabelled text stays (partial)
+
+
 def test_short_learning_line_equal_to_a_test_text_is_excluded():
     test_item = {"id": "t", "role": "held_out"}
     loaded = [(test_item, [("Нурлан Абенов приехал.", [])], ["held_out"])]

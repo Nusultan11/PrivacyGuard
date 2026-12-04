@@ -34,17 +34,22 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_REQUIRE_UPPER, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS,
+    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS,
     MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, NER_RULES, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
     NerModel, model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
+from privacyguard import detection_ner as _detection_ner  # noqa: E402
 from privacyguard.detection_rules import BASE_RULES  # noqa: E402
 from privacyguard.policies import POLICY_VERSION  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
 from privacyguard.storage import CloudStorage, LocalCacheManager, resolve_storage_root  # noqa: E402
 import annotation  # noqa: E402
 import provenance  # noqa: E402
+
+# detection.v13 drops lower-case findings of the Kazakh name model; before_after.py runs this harness
+# beside older detector trees, which lack the setting (they never dropped them).
+MODEL_REQUIRE_UPPER = getattr(_detection_ner, "MODEL_REQUIRE_UPPER", False)
 
 
 def load_registry() -> dict:
@@ -695,7 +700,7 @@ KK_LEGAL_DISTANT_RULES = {
             "prose.org.legal.suffix.v1"),
     "PER": ("prose.person.initial.cyrillic.v1", "prose.person.initials.v1", "prose.person.patronymic.v1"),
 }
-KK_LEGAL_MAX_SENTENCES_PER_ACT = 12
+KK_LEGAL_SENTENCES_PER_ACT = 40
 _KK_ACT = re.compile(r"https://adilet\.zan\.kz/kaz/docs/([A-Z]\w{4,14})")
 _KK_LOCAL_ACT = re.compile(r"V\d\d([A-Z]{1,3})\d{4,10}")
 # A sentence ends at . ! ? ; after a lower-case letter, digit, quote or bracket and before a capital or
@@ -706,9 +711,11 @@ _KK_SENTENCE_END = re.compile(r"(?<=[a-zа-яёәғқңөұүһі0-9»\")][.!?;]
 def _kk_distant_patterns():
     import regex
 
+    # An older detector tree (before_after.py baseline) lacks the detection.v13 rules: its labels are
+    # poorer, but the sentences, and so every leakage decision, stay the same.
     by_id = {rule.rule_id: rule for rule in PROSE_RULES}
     return [(label, regex.compile(by_id[rule_id].pattern, regex.IGNORECASE | regex.VERSION0))
-            for label, ids in KK_LEGAL_DISTANT_RULES.items() for rule_id in ids]
+            for label, ids in KK_LEGAL_DISTANT_RULES.items() for rule_id in ids if rule_id in by_id]
 
 
 def kk_distant_spans(text: str, patterns) -> list[tuple[int, int, str]]:
@@ -734,8 +741,9 @@ def parse_kk_legal_chunks(data: bytes):
 
     Acts reserved for evaluation (`reserved_records` of the register entry: the cohort and reserve of
     kk-adilet-r2-20261204) and every local act of a region one of them comes from are excluded; so are acts
-    about private subjects (awards, citizenship, pardons). Each act gives at most
-    KK_LEGAL_MAX_SENTENCES_PER_ACT sentences with a distant label, chosen by SHA-256 order of the sentence."""
+    about private subjects (awards, citizenship, pardons). Each act gives its first KK_LEGAL_SENTENCES_PER_ACT
+    sentences in SHA-256 order, chosen without looking at labels, with the distant labels found in them
+    (possibly none; corpus preparation drops unlabelled rows with --positive-auxiliary-only)."""
     entry = next(item for item in load_registry()["datasets"] if item["format"] == "kk_legal_chunks")
     reserved = set(entry["reserved_records"])
     reserved_regions = {match.group(1) for record in reserved if (match := _KK_LOCAL_ACT.fullmatch(record))}
@@ -756,24 +764,24 @@ def parse_kk_legal_chunks(data: bytes):
             counts["acts_reserved_for_evaluation"] += 1
             continue
         rows = sorted(by_act[source], key=lambda row: row["chunk_id"])
-        if KK_PRIVATE_SUBJECT.search(f"{rows[0]['doc_id']}\n{rows[0]['text'][:300]}"):
+        if KK_PRIVATE_SUBJECT.search(rows[0]["doc_id"] + "\n" + rows[0]["text"][:300]):
             counts["acts_excluded_private_subject"] += 1
             continue
-        labelled = []
+        sentences = set()
         for row in rows:
-            for line in row["text"].split("\n"):
+            for line in row["text"].splitlines():
                 for sentence in _KK_SENTENCE_END.split(line):
                     sentence = sentence.strip()
-                    if not 25 <= len(sentence) <= 1500:
-                        continue
-                    spans = kk_distant_spans(sentence, patterns)
-                    if spans:
-                        labelled.append((hashlib.sha256(sentence.encode("utf-8")).hexdigest(), sentence, spans))
-        if not labelled:
-            counts["acts_without_distant_label"] += 1
+                    if 25 <= len(sentence) <= 1500:
+                        sentences.add(sentence)
+        if not sentences:
+            counts["acts_without_sentences"] += 1
             continue
-        counts["acts_labelled"] += 1
-        for _, sentence, spans in sorted(labelled)[:KK_LEGAL_MAX_SENTENCES_PER_ACT]:
+        counts["acts_used"] += 1
+        chosen = sorted(sentences, key=lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest())
+        for sentence in chosen[:KK_LEGAL_SENTENCES_PER_ACT]:
+            spans = kk_distant_spans(sentence, patterns)
+            counts["sentences_labelled" if spans else "sentences_unlabelled"] += 1
             counts["mentions_ORG"] += sum(label == "ORG" for *_, label in spans)
             counts["mentions_PER"] += sum(label == "PER" for *_, label in spans)
             yield sentence, spans
