@@ -580,6 +580,157 @@ def command_kk_select(args):
     return 0
 
 
+KK_LEARNING_MAX_ROUNDS = 20  # exclusion rounds until no Kazakh protected text is blocked by the learning selection
+
+
+def kk_release(args):
+    url, sha = kk_pin()
+    data = args.data.read_bytes() if args.data else None
+    if data is None:
+        import urllib.request
+
+        request = urllib.request.Request(url, headers={"User-Agent": "privacyguard-evaluation"})
+        with urllib.request.urlopen(request, timeout=900) as response:
+            data = response.read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise SystemExit(f"checksum mismatch for {KK_CANDIDATE}")
+    return data, sha
+
+
+def command_kk_learning_select(args):
+    """Cohort-disjoint learning selection of the Kazakh Legal Text Chunks release (research runtime).
+
+    Every sentence the learning parser would read (reserved cohort and reserve acts never) is streamed through
+    the leakage scan of the register (`real_data.ContaminationScan`, contamination-scan.v3) with the sentence
+    as owner, together with every other Kazakh learning part; the indexed texts are every protected and
+    development part of a Kazakh entry (document releases with their mentions) and the reserve acts of the
+    cohort. Every owner of an excluding decision is recorded, not only the strongest one. A sentence that takes
+    part in an excluding decision is excluded; a whole act is excluded when its text shares a line or 8-word
+    shingle of learning frequency <= 50 with a document release that the cross-release document check
+    (`real_data.document_leakage`) blocks only with this source present (it repeats or quotes that document).
+    Exclusions change frequencies, so rounds repeat until none is added. Aggregate counts, act codes and
+    sentence keys (`real_data.kk_sentence_key`) only."""
+    sys.path.insert(0, str(ROOT / "evaluation"))
+    import real_data  # research runtime only: imports the detector package
+
+    class AllOwners(real_data.ContaminationScan):
+        def _mark(self, indices, kind, owner, score=1.0):
+            for index in indices:
+                self._best[index, kind] = max(score, self._best.get((index, kind), 0.0))
+                self._hits[index][kind].add(owner)
+
+    data, sha = kk_release(args)
+    registry = real_data.load_registry()
+    candidate = next(item for item in registry["acquisition_candidates"] if item["id"] == KK_CANDIDATE)
+    reserved = frozenset(candidate["reserved_records"])
+    storage_root = real_data.resolve_storage_root(None, repo_root=ROOT)
+    storage = real_data.CloudStorage(storage_root) if storage_root is not None else None
+    kazakh = [item for item in registry["datasets"] if item["language"] == "kk"]
+    protected, documents = [], []
+    for item in kazakh:
+        item_data = real_data.fetch(item, args.cache, storage)
+        for part in real_data.parts(item):
+            if part in real_data.PROTECTED_ROLES or part == "development":
+                samples = real_data.dataset_samples(item, item_data, part if item.get("split") else None)
+                protected.extend(real_data.evaluated_sample(item, sample) for sample in samples)
+                if item["format"] in annotation.DOCUMENT_FORMATS:
+                    documents.append(item["id"])
+    reserve = [text for code, _, _, text in kk_documents(data, Counter()) if code in reserved]
+    learning = [(item, part) for item, part in real_data.learning_parts(registry)
+                if item["language"] == "kk" and not item.get("quarantined_corrupt_source")]
+    learning_texts = [text for item, part in learning
+                      for text, _ in real_data.iter_samples(item, real_data.fetch(item, args.cache, storage), part)]
+    document_loaded = [(item, samples, roles) for item, samples, roles in real_data.streamed_parts(registry, args.cache, storage)
+                       if item["id"] in documents]
+
+    def keys_of(text):  # the line and 8-word shingle keys of real_data.document_leakage
+        tokens = real_data.normalized(text).split()
+        return ({real_data.normalized(line) for line in text.splitlines() if line.strip()}
+                | {" ".join(tokens[i:i + 8]) for i in range(len(tokens) - 7)})
+
+    excluded, excluded_sentences, rounds = set(reserved), set(), []
+    for number in range(1, KK_LEARNING_MAX_ROUNDS + 1):
+        scan = AllOwners()
+        for text, spans in protected:
+            scan.add(text, spans)
+        for text in reserve:
+            scan.add(text, None)
+        for item, part in learning:
+            scan.scan_source(item, part, real_data.fetch(item, args.cache, storage))
+        acts = Counter()
+        sentences_by_act = defaultdict(list)
+        for record, sentence, _ in real_data.kk_legal_sentences(
+                data, frozenset(excluded), exclude_regions=False, counts=acts, labels=False,
+                excluded_sentences=frozenset(excluded_sentences)):
+            scan.scan(f"s:{real_data.kk_sentence_key(sentence)}", sentence)
+            sentences_by_act[record].append(sentence)
+        scan.complete()
+        by_kind, offending_sentences = Counter(), set()
+        for kind, owners in scan.decisions().values():
+            keys = {owner[2:] for owner in owners if owner.startswith("s:")}
+            if real_data.excludes(kind) and keys:
+                by_kind[kind] += 1
+                offending_sentences |= keys
+        legacy = [({"id": "kk-learning", "format": "kk_learning"}, [(text, []) for text in learning_texts], None)]
+        candidate_entry = [({"id": "kk-legal-learning-candidate", "format": "kk_legal_chunks"},
+                            [(text, []) for texts in sentences_by_act.values() for text in texts], None)]
+        blocked_without = real_data.document_leakage(document_loaded + legacy)
+        blocked_with = real_data.document_leakage(document_loaded + legacy + candidate_entry)
+        new_blocked = blocked_with - blocked_without
+        offending_acts = set()
+        if new_blocked:
+            keys = set()
+            for item, samples, roles in document_loaded:
+                for sample, role in zip(samples, roles):
+                    if (item["id"], role, sample.document_id) in new_blocked:
+                        keys |= keys_of(next(iter(sample)))
+            df = Counter()
+            for text in learning_texts:
+                df.update(keys_of(text) & keys)
+            for texts in sentences_by_act.values():
+                for text in texts:
+                    df.update(keys_of(text) & keys)
+            rare = {key for key in keys if 0 < df[key] <= KK_SUBSTANTIVE_DF}
+            offending_acts = {record for record, texts in sentences_by_act.items()
+                              if any(keys_of(text) & rare for text in texts)}
+        added_sentences = offending_sentences - excluded_sentences
+        added_acts = offending_acts - excluded
+        rounds.append({"round": number, "acts_read": acts["acts_used"],
+                       "sentences_read": sum(len(texts) for texts in sentences_by_act.values()),
+                       "protected_samples_with_decision": dict(sorted(by_kind.items())),
+                       "sentences_added": len(added_sentences),
+                       "documents_blocked_only_with_source": len(new_blocked), "acts_added": len(added_acts)})
+        print(json.dumps(rounds[-1]), flush=True)
+        if not added_sentences and not added_acts:
+            break
+        excluded_sentences |= added_sentences
+        excluded |= added_acts
+    else:
+        raise SystemExit("the learning selection did not converge")
+    final = Counter()
+    parsed = sum(1 for _ in real_data.kk_legal_sentences(data, frozenset(excluded), exclude_regions=False,
+                                                         counts=final, excluded_sentences=frozenset(excluded_sentences)))
+    result = {
+        "format": "kk_legal_learning_selection_v2", "candidate": KK_CANDIDATE, "release_sha256": sha,
+        "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "real_data_sha256": hashlib.sha256((ROOT / "evaluation" / "real_data.py").read_bytes()).hexdigest(),
+        "scan_version": real_data.SCAN_VERSION, "policy": real_data.provenance.LEAKAGE_POLICY,
+        "protected_parts": sorted({f"{item['id']}/{part}" for item in kazakh for part in real_data.parts(item)
+                                   if part in real_data.PROTECTED_ROLES or part == "development"}),
+        "protected_samples": len(protected), "reserve_acts_indexed": len(reserve),
+        "learning_parts": sorted(f"{item['id']}/{part or item['role']}" for item, part in learning),
+        "rounds": rounds, "reserved_records": len(reserved),
+        "excluded_records": sorted(excluded - reserved), "excluded_sentences": sorted(excluded_sentences),
+        "parsed_samples": parsed, "counts": dict(sorted(final.items())),
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "learning-selection.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n",
+                                                      encoding="utf-8", newline="\n")
+    print(json.dumps({"excluded_acts": len(result["excluded_records"]), "excluded_sentences": len(excluded_sentences),
+                      "parsed_samples": parsed, **result["counts"]}))
+    return 0
+
+
 def command_kk_inventory(args):
     url, sha = kk_pin()
     data = args.data.read_bytes()
@@ -635,9 +786,14 @@ def main():
     fifth.add_argument("--selection", type=Path, required=True)
     fifth.add_argument("--out", type=Path, required=True)
     fifth.add_argument("--part", choices=("documents", "extension"), default="documents")
+    sixth = sub.add_parser("kk-learning-select", help="research runtime: cohort-disjoint Kazakh legal learning acts")
+    sixth.add_argument("--data", type=Path, help="pinned release file (downloaded when omitted)")
+    sixth.add_argument("--cache", type=Path, help="dataset cache for the Kazakh register entries")
+    sixth.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     return {"select": command_select, "inventory": command_inventory, "download": command_download,
-            "kk-select": command_kk_select, "kk-inventory": command_kk_inventory}[args.action](args)
+            "kk-select": command_kk_select, "kk-inventory": command_kk_inventory,
+            "kk-learning-select": command_kk_learning_select}[args.action](args)
 
 
 if __name__ == "__main__":

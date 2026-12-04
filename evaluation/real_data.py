@@ -738,19 +738,26 @@ def kk_distant_spans(text: str, patterns) -> list[tuple[int, int, str]]:
     return sorted(spans)
 
 
-def parse_kk_legal_chunks(data: bytes):
-    """Kazakh Legal Text Chunks (Arailym-tleubayeva/LegalRAG): Adilet acts in Kazakh, chunks joined in order.
+def kk_sentence_key(sentence: str) -> str:
+    """Identity of a learning sentence in a pinned learning selection (no text in the register)."""
+    return hashlib.sha256(sentence.encode("utf-8")).hexdigest()[:16]
 
-    Acts reserved for evaluation (`reserved_records` of the acquisition candidate: the cohort and reserve of
-    kk-adilet-r2-20261204) and every local act of a region one of them comes from are excluded; so are acts
-    about private subjects (awards, citizenship, pardons). Each act gives its first KK_LEGAL_SENTENCES_PER_ACT
-    sentences in SHA-256 order, chosen without looking at labels, with the distant labels found in them
-    (possibly none; corpus preparation drops unlabelled rows with --positive-auxiliary-only)."""
-    candidate = next(item for item in load_registry()["acquisition_candidates"] if item["id"] == KK_LEGAL_CANDIDATE)
-    reserved = set(candidate["reserved_records"])
-    reserved_regions = {match.group(1) for record in reserved if (match := _KK_LOCAL_ACT.fullmatch(record))}
-    counts = PARSE_COUNTS["kk_legal_chunks"] = Counter()
-    patterns = _kk_distant_patterns()
+
+def kk_legal_sentences(data: bytes, excluded: frozenset[str] = frozenset(), *, exclude_regions: bool = True,
+                       counts: Counter | None = None, labels: bool = True,
+                       excluded_sentences: frozenset[str] = frozenset()):
+    """(act code, sentence, distant spans) of the Kazakh Legal Text Chunks release in a fixed order.
+
+    `excluded` acts are skipped; with `exclude_regions` so is every local act of a region one of them comes
+    from (the 2026-12-04 trial heuristic). Acts about private subjects (awards, citizenship, pardons) are
+    always skipped. Each act gives its first KK_LEGAL_SENTENCES_PER_ACT sentences in SHA-256 order, chosen
+    without looking at labels, with the distant labels found in them (possibly none); a chosen sentence whose
+    `kk_sentence_key` is in `excluded_sentences` is dropped without replacement, so exclusions never change
+    which other sentences are chosen."""
+    counts = Counter() if counts is None else counts
+    reserved_regions = ({match.group(1) for record in excluded if (match := _KK_LOCAL_ACT.fullmatch(record))}
+                        if exclude_regions else set())
+    patterns = _kk_distant_patterns() if labels else []
     by_act = defaultdict(list)
     for row in json.loads(data.decode("utf-8")):
         by_act[row["source"]].append(row)
@@ -762,7 +769,7 @@ def parse_kk_legal_chunks(data: bytes):
             continue
         record = match.group(1)
         local = _KK_LOCAL_ACT.fullmatch(record)
-        if record in reserved or (local and local.group(1) in reserved_regions):
+        if record in excluded or (local and local.group(1) in reserved_regions):
             counts["acts_reserved_for_evaluation"] += 1
             continue
         rows = sorted(by_act[source], key=lambda row: row["chunk_id"])
@@ -782,11 +789,43 @@ def parse_kk_legal_chunks(data: bytes):
         counts["acts_used"] += 1
         chosen = sorted(sentences, key=lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest())
         for sentence in chosen[:KK_LEGAL_SENTENCES_PER_ACT]:
-            spans = kk_distant_spans(sentence, patterns)
+            if excluded_sentences and kk_sentence_key(sentence) in excluded_sentences:
+                counts["sentences_excluded_for_leakage"] += 1
+                continue
+            spans = kk_distant_spans(sentence, patterns) if labels else []
             counts["sentences_labelled" if spans else "sentences_unlabelled"] += 1
             counts["mentions_ORG"] += sum(label == "ORG" for *_, label in spans)
             counts["mentions_PER"] += sum(label == "PER" for *_, label in spans)
-            yield sentence, spans
+            yield record, sentence, spans
+
+
+def kk_legal_exclusions() -> tuple[frozenset[str], bool, frozenset[str]]:
+    """Acts and sentences the learning source never reads, and whether whole regions follow the acts: the
+    cohort and reserve of kk-adilet-r2-20261204 (`reserved_records`) plus, once a cohort-disjoint learning
+    selection is pinned (`learning_selection`: evaluation/kk_legal_selection.py with its SHA-256), the acts and
+    sentences it excluded; without a pinned selection the 2026-12-04 region heuristic applies."""
+    candidate = next(item for item in load_registry()["acquisition_candidates"] if item["id"] == KK_LEGAL_CANDIDATE)
+    selection = candidate.get("learning_selection")
+    excluded = set(candidate["reserved_records"])
+    if not selection:
+        return frozenset(excluded), True, frozenset()
+    module = ROOT / "evaluation" / "kk_legal_selection.py"
+    if hashlib.sha256(module.read_bytes()).hexdigest() != selection["module_sha256"]:
+        raise SystemExit("the pinned Kazakh legal learning selection differs from its registered SHA-256")
+    namespace: dict = {}
+    exec(compile(module.read_bytes(), str(module), "exec"), namespace)  # pinned data module, no imports
+    return (frozenset(excluded | set(namespace["EXCLUDED_RECORDS"])), False,
+            frozenset(namespace["EXCLUDED_SENTENCES"]))
+
+
+def parse_kk_legal_chunks(data: bytes):
+    """Kazakh Legal Text Chunks (Arailym-tleubayeva/LegalRAG): Adilet acts in Kazakh, chunks joined in order,
+    without the acts of `kk_legal_exclusions` (see `kk_legal_sentences`)."""
+    excluded, regions, sentences = kk_legal_exclusions()
+    counts = PARSE_COUNTS["kk_legal_chunks"] = Counter()
+    for _, sentence, spans in kk_legal_sentences(data, excluded, exclude_regions=regions, counts=counts,
+                                                 excluded_sentences=sentences):
+        yield sentence, spans
 
 
 KK_PRIVATE_SUBJECT = re.compile(r"марапат|азаматтығ|кешірім|құрметті|наград|помилов|гражданств", re.IGNORECASE)
@@ -2149,7 +2188,20 @@ def reference_texts(registry: dict, cache, storage=None, digests=()) -> dict[str
     return texts
 
 
-def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False) -> dict:
+def replace_kazakh(candidate) -> tuple:
+    """A Kazakh-scope candidate in place of the shipped Kazakh spaCy models: PERSON routed between the
+    candidate and the shipped non-Kazakh name model, every other category from the candidate."""
+    from privacyguard.detection_ner import RoutedNerModel, packaged_model
+
+    multi = packaged_model()[0]._models[1]
+    if multi.sha256 != MULTI_MODEL_SHA256 or "PERSON" not in candidate.entities:
+        raise SystemExit("--ner-replace-kazakh needs a PERSON candidate and the shipped non-Kazakh name model")
+    return tuple(RoutedNerModel(category, (candidate, multi) if category == "PERSON" else (candidate,))
+                 for category in sorted(candidate.entities))
+
+
+def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False,
+            replace_kazakh: bool = False) -> dict:
     """Provenance of the evaluated models and the dataset parts their lineage is exposed to.
 
     The shipped models use their registered records; a candidate directory its embedded record
@@ -2175,8 +2227,8 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
                     "leakage_verification_status": "missing"}
         records = [record] if record is not None else []
         ids = [record["model"]] if record and record.get("model") else []
-        if beside_packaged and records:
-            for packaged_digest in (MODEL_SHA256, ORG_MODEL_SHA256):
+        if (beside_packaged or replace_kazakh) and records:
+            for packaged_digest in ((MULTI_MODEL_SHA256,) if replace_kazakh else (MODEL_SHA256, ORG_MODEL_SHA256)):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -2914,6 +2966,9 @@ def main() -> int:
                         help="transformer candidate: minimum entity confidence float or JSON dict per category")
     parser.add_argument("--ner-beside-packaged", action="store_true",
                         help="compose a non-Kazakh candidate alongside the shipped Kazakh spaCy models")
+    parser.add_argument("--ner-replace-kazakh", action="store_true",
+                        help="compose a Kazakh-scope candidate in place of the shipped Kazakh spaCy models, beside "
+                             "the shipped non-Kazakh name model")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
@@ -2986,7 +3041,11 @@ def main() -> int:
             from onnx_ner import RoutedNerModel
 
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
-        if args.ner_beside_packaged:
+        if args.ner_beside_packaged and args.ner_replace_kazakh:
+            parser.error("--ner-beside-packaged and --ner-replace-kazakh exclude each other")
+        if args.ner_replace_kazakh:
+            detector = Detector(ner_model=replace_kazakh(model))
+        elif args.ner_beside_packaged:
             base_models = (
                 NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER),
                 NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
@@ -3006,11 +3065,14 @@ def main() -> int:
         ner = {"model": path.name, "sha256": detector.ner_model_sha256 or digest,
                "candidate_sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": threshold,
-               "beside_packaged": args.ner_beside_packaged}
+               "beside_packaged": args.ner_beside_packaged, "replace_kazakh": args.ner_replace_kazakh}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
     ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
-    origin = (lineage(args.ner, ner_path, beside_packaged=True) if args.ner_beside_packaged
-              else lineage(args.ner, ner_path))
+    if args.ner_beside_packaged or args.ner_replace_kazakh:
+        origin = lineage(args.ner, ner_path, beside_packaged=args.ner_beside_packaged,
+                         replace_kazakh=args.ner_replace_kazakh)
+    else:
+        origin = lineage(args.ner, ner_path)
     if args.blind_submit:
         if not args.criteria or not args.candidate_id:
             parser.error("--blind-submit requires --candidate-id and --criteria")

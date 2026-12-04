@@ -110,6 +110,36 @@ def test_kazakh_legal_chunks_exclude_reserved_acts_and_label_from_rules(monkeypa
     assert len(samples) == 3 and sum(not spans for _, spans in samples) == 1  # unlabelled text stays (partial)
 
 
+def test_kazakh_legal_learning_selection_replaces_the_region_heuristic(monkeypatch, tmp_path):
+    """A pinned cohort-disjoint learning selection excludes exactly its acts and sentences: regions of reserved
+    acts are no longer excluded wholesale, an excluded sentence is not replaced, and a selection module that
+    differs from its registered SHA-256 stops parsing (heldout_cohort.py kk-learning-select decides)."""
+    url = "https://adilet.zan.kz/kaz/docs/"
+    first, second = "Аудандық мәслихат хатшысы Р. Абеуов қол қойды.", "Осы шешім он күн өткен соң қолданысқа енгізіледі."
+    rows = [{"source": url + code, "chunk_id": 0, "doc_id": "Туралы", "text": first + chr(10) + second}
+            for code in ("V22ZZ0000001", "V19ZZ0000003", "V19ZZ0000004", "V23XX0000010")]
+    data = json.dumps(rows, ensure_ascii=False).encode("utf-8")
+    candidate = {"id": real_data.KK_LEGAL_CANDIDATE, "reserved_records": ["V22ZZ0000001"]}
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [], "acquisition_candidates": [candidate]})
+    assert real_data.kk_legal_exclusions() == (frozenset({"V22ZZ0000001"}), True, frozenset())
+    assert {code for code, _, _ in real_data.kk_legal_sentences(data, frozenset({"V22ZZ0000001"}))} == {"V23XX0000010"}
+    module = tmp_path / "evaluation" / "kk_legal_selection.py"
+    module.parent.mkdir()
+    module.write_text(f"EXCLUDED_RECORDS = frozenset({{'V19ZZ0000004'}})\n"
+                      f"EXCLUDED_SENTENCES = frozenset({{'{real_data.kk_sentence_key(second)}'}})\n", encoding="utf-8")
+    monkeypatch.setattr(real_data, "ROOT", tmp_path)
+    candidate["learning_selection"] = {"module_sha256": hashlib.sha256(module.read_bytes()).hexdigest()}
+    excluded, regions, sentences = real_data.kk_legal_exclusions()
+    assert excluded == {"V22ZZ0000001", "V19ZZ0000004"} and regions is False and len(sentences) == 1
+    texts = [text for text, _ in real_data.parse_kk_legal_chunks(data)]
+    counts = real_data.PARSE_COUNTS["kk_legal_chunks"]
+    assert (counts["acts_used"], counts["acts_reserved_for_evaluation"], counts["sentences_excluded_for_leakage"]) == (2, 2, 2)
+    assert texts == [first, first]
+    candidate["learning_selection"]["module_sha256"] = "0" * 64
+    with pytest.raises(SystemExit):
+        real_data.kk_legal_exclusions()
+
+
 def test_short_learning_line_equal_to_a_test_text_is_excluded():
     test_item = {"id": "t", "role": "held_out"}
     loaded = [(test_item, [("Нурлан Абенов приехал.", [])], ["held_out"])]
