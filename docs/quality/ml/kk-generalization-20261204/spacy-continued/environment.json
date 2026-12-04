@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "846d71b207a1de49f96bae6218ae129bb7c58486c6e7e302f78cb2c37c5995fb",
+  "command": [
+    "sh",
+    "-c",
+    "set -e; python evaluation/train_ner.py train --work @OUT --data @IN/prepare-kk-b-20261204/corpus --seed 0 --init src/privacyguard/models/ner-org --include-partial; python evaluation/real_data.py --split development --only kaznerd-valid --language-mode mixed --cache /kaggle/temp/cache --ner-scope kazakh --ner-labels '{\"ORGANIZATION\": \"ORGANIZATION\"}' --ner @OUT/output/model-best --output @OUT/dev/dev-continued-org.json; python evaluation/real_data.py --split development --only kaznerd-valid --language-mode mixed --cache /kaggle/temp/cache --ner-scope kazakh --ner-labels '{\"ORGANIZATION\": \"ORGANIZATION\"}' --ner src/privacyguard/models/ner-org --output @OUT/dev/dev-unchanged-org.json; rm -rf @OUT/output/model-last"
+  ],
+  "seconds": 3802.1,
+  "exit_code": 0
+}

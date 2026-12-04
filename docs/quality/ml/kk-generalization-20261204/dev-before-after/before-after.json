@@ -1,0 +1,50 @@
+{
+  "baseline": {
+    "role": "detection.v12 detector with the current evaluation harness",
+    "baseline": {
+      "commit": "98f8c37098ffb015d1cae880109c8e55666d083b",
+      "ref": "98f8c37",
+      "src_tree_sha256": "57493cbb0c1020397ac931910a691016c50c27a091c92df071e8a67999536b86"
+    },
+    "harness": {
+      "commit": "6f8d818c4a97f1e481288a6ee548a75920adf2d4",
+      "src_modified": true,
+      "source_tree_sha256": "9e073659a64f506d893528943f36d48f1803cbf6d234d8506b80b860ff15baeb",
+      "baseline": {
+        "commit": "98f8c37098ffb015d1cae880109c8e55666d083b",
+        "ref": "98f8c37",
+        "src_tree_sha256": "57493cbb0c1020397ac931910a691016c50c27a091c92df071e8a67999536b86"
+      }
+    }
+  },
+  "runs": [
+    {
+      "split": "development",
+      "pipeline": "detector",
+      "leakage_fingerprint": null,
+      "policies": {
+        "before": "detection.v12",
+        "after": "detection.v13"
+      },
+      "reports": {
+        "before": "development-detector-before.json",
+        "after": "development-detector-after.json"
+      },
+      "paired": "development-detector-paired.json"
+    },
+    {
+      "split": "development",
+      "pipeline": "document",
+      "leakage_fingerprint": null,
+      "policies": {
+        "before": "detection.v12",
+        "after": "detection.v13"
+      },
+      "reports": {
+        "before": "development-document-before.json",
+        "after": "development-document-after.json"
+      },
+      "paired": "development-document-paired.json"
+    }
+  ]
+}

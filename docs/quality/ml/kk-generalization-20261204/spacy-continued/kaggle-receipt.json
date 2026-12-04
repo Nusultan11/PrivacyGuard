@@ -1,0 +1,23 @@
+{
+  "job": "spacy-k50-kk-cont-20261204",
+  "version": 1,
+  "source": {
+    "commit": "6f8d818c4a97f1e481288a6ee548a75920adf2d4",
+    "src_modified": true,
+    "source_tree_sha256": "9e073659a64f506d893528943f36d48f1803cbf6d234d8506b80b860ff15baeb"
+  },
+  "source_dataset": "pg-src-846d71b207a1de49f96b",
+  "source_archive_sha256": "846d71b207a1de49f96bae6218ae129bb7c58486c6e7e302f78cb2c37c5995fb",
+  "gpu": false,
+  "sources": [
+    "prepare-kk-b-20261204"
+  ],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-spacy-k50-kk-cont-20261204",
+  "status": "privacyguard-spacy-k50-kk-cont-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 3877
+}

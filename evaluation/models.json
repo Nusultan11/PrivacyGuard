@@ -2560,6 +2560,119 @@
       "quarantine_note": "Quarantined from production deployment on 2026-12-03 audit: trained on kz-legal-corpus-kk/ru whose pinned upstream gzip stream is truncated mid-record (truncated_stream=1, deployable_training=false, quarantined_corrupt_source=true) and whose corpus protected_fingerprint is stale. Kept as a rejected research reference only.",
       "reuse": "Research reference only; not eligible for production deployment without retraining on clean, uncorrupted sources with fresh leakage verification.",
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v6b-onnx-ffa59ec2,models/checkpoints/e5-small-l6-v6b-pytorch-9b8c2cea"
+    },
+    {
+      "id": "spacy-k50-kk-cont-20261204",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": "spacy-k50",
+      "status": "rejected",
+      "training": "corpus of Kaggle job prepare-kk-b-20261204 (kk=50000 complete KazNERD rows, TAB, FactRuEval, BTC, WNUT training shares; auxiliary partial rows from WikiANN kk and the Kazakh legal distant trial, 12,160 legal sentences), continued from the packaged spacy-k50 with --include-partial, seed 0 (Kaggle spacy-k50-kk-cont-20261204)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test",
+          "kk-legalrag-distant (withdrawn trial source, see datasets.json acquisition candidate kazakh-legal-text-chunks)",
+          "(inherited) all parts of spacy-k50"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "model-best",
+          "location": "kaggle",
+          "kaggle": "spacy-k50-kk-cont-20261204/output/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-generalization-20261204/plan.json",
+        "docs/quality/ml/kk-generalization-20261204/spacy-continued/"
+      ],
+      "result": "Rejected at development by the pre-registered rule: kaznerd-valid ORGANIZATION overlap F1 76.69 % against 77.80 % for the unchanged spacy-k50 behind detection.v13 (-1.11 points), precision 76.83 % against 82.27 % (-5.44 points, limit -2.0); never measured on test or reference parts",
+      "reuse": "none: its training source was withdrawn (it removes every kk-adilet-r2-20261204 act from eligible evaluation)",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "spacy-kk-scratch-20261204",
+      "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
+      "parent": null,
+      "status": "rejected",
+      "training": "same corpus as spacy-k50-kk-cont-20261204, from blank, --include-partial, seed 0 (Kaggle spacy-kk-scratch-20261204)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "tab-echr-train",
+          "factrueval-2016/training",
+          "btc-twitter/training",
+          "wnut17-train",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test",
+          "kk-legalrag-distant (withdrawn trial source, see datasets.json acquisition candidate kazakh-legal-text-chunks)"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "model-best",
+          "location": "kaggle",
+          "kaggle": "spacy-kk-scratch-20261204/output/output/model-best"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-generalization-20261204/plan.json",
+        "docs/quality/ml/kk-generalization-20261204/spacy-scratch/"
+      ],
+      "result": "Rejected at development: kaznerd-valid ORGANIZATION overlap F1 69.42 % (unchanged spacy-k50 77.80 %), PERSON 92.36 % with capital-letter rule (unchanged spacy-ner-v2 95.39 %); never measured on test or reference parts",
+      "reuse": "none",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-l6-kk-tune-20261204",
+      "family": "intfloat/multilingual-e5-small@6, PERSON/ORGANIZATION token classification, Kazakh scope",
+      "parent": null,
+      "status": "not_preserved",
+      "training": "planned Optuna study (6 trials, 3 epochs, objective kaznerd-valid) on the prepare-kk-b-20261204 corpus; Kaggle refused the job (weekly GPU quota of 30 h reached); the hosted Colab session ran corpus preparation and was recycled before any trial finished, so no trial, study or checkpoint exists",
+      "exposure": {
+        "training": [],
+        "development": [],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-generalization-20261204/plan.json"
+      ],
+      "result": "NOT_EVALUATED: no trial completed; its corpus source was withdrawn afterwards",
+      "reuse": "a Kazakh-scope transformer arm remains open; it needs a learning source that leaves the Kazakh reference cohort eligible",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     }
   ],
   "base_models": [
