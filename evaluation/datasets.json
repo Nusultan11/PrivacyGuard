@@ -856,6 +856,78 @@
       "source_family": "kk-wikipedia"
     },
     {
+      "id": "wikiann-kk-validation",
+      "domain": "encyclopedia",
+      "name": "WikiANN (PAN-X) Kazakh validation split, used for training",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh Wikipedia sentences with cross-lingual link-inferred silver PER/ORG/LOC spans (Pan et al., ACL 2017; Rahimi et al., ACL 2019; unimelb-nlp/wikiann commit f0a3be6d). Partial coverage only.",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://huggingface.co/datasets/unimelb-nlp/wikiann/resolve/f0a3be6dc5564c0cc4150bb660144800a1f539d4/kk/validation-00000-of-00001.parquet",
+      "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+      "format": "wikiann",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+      "rights_review": "Reviewed 2026-12-04. Same terms as wikiann-kk-train; the publisher's validation split carries silver labels and is used here as partial training text only, never as development or test evidence.",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kk-wikipedia"
+    },
+    {
+      "id": "wikiann-kk-test",
+      "domain": "encyclopedia",
+      "name": "WikiANN (PAN-X) Kazakh test split, used for training",
+      "language": "kk",
+      "real": true,
+      "provenance": "Kazakh Wikipedia sentences with cross-lingual link-inferred silver PER/ORG/LOC spans (Pan et al., ACL 2017; Rahimi et al., ACL 2019; unimelb-nlp/wikiann commit f0a3be6d). Partial coverage only.",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "licence_url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use",
+      "url": "https://huggingface.co/datasets/unimelb-nlp/wikiann/resolve/f0a3be6dc5564c0cc4150bb660144800a1f539d4/kk/test-00000-of-00001.parquet",
+      "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+      "format": "wikiann",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "LOC": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode",
+      "rights_review": "Reviewed 2026-12-04. Same terms as wikiann-kk-train; the publisher's test split carries silver labels and is used here as partial training text only, never as development or test evidence.",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kk-wikipedia"
+    },
+    {
       "id": "crossner-politics-test",
       "domain": "encyclopedia-politics",
       "name": "CrossNER Politics domain, test split (Liu et al., AAAI 2021)",
@@ -1309,6 +1381,108 @@
       },
       "source_family": "kk-adilet-legalrag",
       "exposure_note": "Development-accessible: the annotating coding agent read every document in full. Frozen evaluation plan: docs/quality/ml/fresh-eval-20261204/evaluation-plan.json. Any detection or model change motivated by this cohort makes it development evidence for that change; it is never an independent test or qualification (QR-03, QR-04, QR-15)."
+    },
+    {
+      "id": "kk-legalrag-distant",
+      "domain": "public-administration-kz",
+      "name": "Kazakh Legal Text Chunks (Adilet acts in Kazakh), distant PERSON/ORGANIZATION labels from detection.v13 rules",
+      "language": "kk",
+      "real": true,
+      "provenance": "Original Kazakh-language acts of the Adilet register (laws, codes, decrees, government resolutions, ministerial orders and local acts) as chunked by the Kazakh Legal Text Chunks release (Tleubayeva; Arailym-tleubayeva/LegalRAG commit 30887b24). Chunks are joined per act in chunk order and split into sentences. Excluded: the 24 cohort acts and 43 reserve acts of kk-adilet-r2-20261204 (reserved_records), every local act of a region one of them comes from, and acts about private subjects (awards, citizenship, pardons). Deterministic distant labels (evaluation/real_data.py KK_LEGAL_DISTANT_RULES): ORGANIZATION from the detection.v13 Kazakh state-body rules and the legal-form rules, PERSON from initialled names and Kazakh patronymics; at most 12 labelled sentences per act. Unlabelled tokens are unknown (partial labels, QR-02). Officials named in acts act in a public capacity.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/resolve/30887b24abea2ea623e6eaeb62cafcc0bfe69723/chunked_all_docs_structured_fixed.json",
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "format": "kk_legal_chunks",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "rights_review": "Reviewed 2026-12-04. The release card states CC BY 4.0 for the processing and that official Kazakh legal texts are not subject to copyright (art. 8 of the Kazakh copyright law). Privacy: acts name officials in their public capacity; acts about private subjects are excluded by heading. Training only (partial distant labels); never development, test or reference.",
+      "annotation": {
+        "method": "distant supervision by deterministic detection.v13 rules (no model, no teacher)",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kz-adilet",
+      "reserved_records": [
+        "V1400009767",
+        "V16L0005610",
+        "V16SJ003852",
+        "V16TA003541",
+        "V17DC004254",
+        "V17DQ004442",
+        "V17DR004158",
+        "V17GK003547",
+        "V17KM004410",
+        "V17LG005726",
+        "V17MB003332",
+        "V17P0005620",
+        "V17TC003952",
+        "V17VK005106",
+        "V18DJ004716",
+        "V18GB003970",
+        "V18LD006475",
+        "V18NM007519",
+        "V1900019489",
+        "V1900019775",
+        "V19LD006689",
+        "V19PB006276",
+        "V19VF006318",
+        "V19VS006135",
+        "V2000020911",
+        "V2000021666",
+        "V20DE005528",
+        "V20G0004635",
+        "V20L0007609",
+        "V20LC007602",
+        "V20MC004316",
+        "V20MF004361",
+        "V20VH007987",
+        "V20VM007344",
+        "V2100022569",
+        "V2100023941",
+        "V2100026131",
+        "V21BJ008471",
+        "V21CL025171",
+        "V21KO024139",
+        "V21LF024245",
+        "V21LG025771",
+        "V21M0023093",
+        "V21M0026154",
+        "V21PL007197",
+        "V2200027175",
+        "V2200028238",
+        "V2200028240",
+        "V2200028352",
+        "V2200028910",
+        "V2200029562",
+        "V2200029965",
+        "V2200030394",
+        "V22CB027329",
+        "V22ME029493",
+        "V22U0029594",
+        "V2300031831",
+        "V2300032262",
+        "V2300032787",
+        "V2300032821",
+        "V2300032903",
+        "V2300033214",
+        "V23F0019518",
+        "V23IE006119",
+        "V23NL101041",
+        "V23SB744515",
+        "V23UE637513"
+      ]
     }
   ],
   "acquisition_candidates": [
@@ -1585,7 +1759,7 @@
       "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
       "content_terms": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
       "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
-      "status": "selection_source_of_kk-adilet-r2-20261204",
+      "status": "selection_source_of_kk-adilet-r2-20261204_and_training_source_of_kk-legalrag-distant",
       "decision": "Kazakh Legal Text Chunks (Tleubayeva, CC BY 4.0 for the processing; official Kazakh legal texts are not subject to copyright under the Kazakh copyright law, as the card states): 56,916 chunks of 6,735 Adilet acts, no entity annotation. 2026-12-04: source of the Kazakh local normative act cohort kk-adilet-r2-20261204 (evaluation/heldout_cohort.py kk-select), selected by register code, heading keyword, chunk integrity, length and absence of substantive shared text with every registered Kazakh learning source; never by a detector. Officials named in signatures act in a public capacity; acts about private subjects (awards, citizenship, pardons) are excluded."
     }
   ],

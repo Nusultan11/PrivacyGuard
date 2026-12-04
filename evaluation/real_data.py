@@ -686,6 +686,102 @@ def parse_kz_legal(data: bytes, *, lang: str = "kk"):
                 yield para, sorted(spans)
 
 
+# Kazakh Legal Text Chunks (kk-legalrag-distant): deterministic distant labels from the detection.v13
+# rules (organization: Kazakh state bodies and legal forms; person: initialled names and Kazakh
+# patronymics). Unlabelled tokens stay unknown (partial labels, QR-02).
+KK_LEGAL_DISTANT_RULES = {
+    "ORG": ("prose.org.state.maslikhat.kk.v1", "prose.org.state.akimat.kk.v1", "prose.org.state.central.kk.v1",
+            "prose.org.state.local.kk.v1", "prose.org.state.quoted.kk.v1", "prose.org.legal.prefix.v1",
+            "prose.org.legal.suffix.v1"),
+    "PER": ("prose.person.initial.cyrillic.v1", "prose.person.initials.v1", "prose.person.patronymic.v1"),
+}
+KK_LEGAL_MAX_SENTENCES_PER_ACT = 12
+_KK_ACT = re.compile(r"https://adilet\.zan\.kz/kaz/docs/([A-Z]\w{4,14})")
+_KK_LOCAL_ACT = re.compile(r"V\d\d([A-Z]{1,3})\d{4,10}")
+# A sentence ends at . ! ? ; after a lower-case letter, digit, quote or bracket and before a capital or
+# quote, so initials ("А.Б. Сапаров") never split a sentence; the release lost spaces between sentences.
+_KK_SENTENCE_END = re.compile(r"(?<=[a-zа-яёәғқңөұүһі0-9»\")][.!?;])\s*(?=[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ«\"])")
+
+
+def _kk_distant_patterns():
+    import regex
+
+    by_id = {rule.rule_id: rule for rule in PROSE_RULES}
+    return [(label, regex.compile(by_id[rule_id].pattern, regex.IGNORECASE | regex.VERSION0))
+            for label, ids in KK_LEGAL_DISTANT_RULES.items() for rule_id in ids]
+
+
+def kk_distant_spans(text: str, patterns) -> list[tuple[int, int, str]]:
+    """Longest non-overlapping rule matches (value group when present), longest first."""
+    found = []
+    for label, pattern in patterns:
+        group = "value" if "value" in pattern.groupindex else 0
+        for match in pattern.finditer(text, overlapped=True, timeout=10):
+            start, end = match.span(group)
+            if start < end:
+                found.append((start, end, label))
+    spans, taken = [], set()
+    for start, end, label in sorted(found, key=lambda s: (s[0] - s[1], s[0], s[2])):
+        positions = set(range(start, end))
+        if not positions & taken:
+            taken |= positions
+            spans.append((start, end, label))
+    return sorted(spans)
+
+
+def parse_kk_legal_chunks(data: bytes):
+    """Kazakh Legal Text Chunks (Arailym-tleubayeva/LegalRAG): Adilet acts in Kazakh, chunks joined in order.
+
+    Acts reserved for evaluation (`reserved_records` of the register entry: the cohort and reserve of
+    kk-adilet-r2-20261204) and every local act of a region one of them comes from are excluded; so are acts
+    about private subjects (awards, citizenship, pardons). Each act gives at most
+    KK_LEGAL_MAX_SENTENCES_PER_ACT sentences with a distant label, chosen by SHA-256 order of the sentence."""
+    entry = next(item for item in load_registry()["datasets"] if item["format"] == "kk_legal_chunks")
+    reserved = set(entry["reserved_records"])
+    reserved_regions = {match.group(1) for record in reserved if (match := _KK_LOCAL_ACT.fullmatch(record))}
+    counts = PARSE_COUNTS["kk_legal_chunks"] = Counter()
+    patterns = _kk_distant_patterns()
+    by_act = defaultdict(list)
+    for row in json.loads(data.decode("utf-8")):
+        by_act[row["source"]].append(row)
+    for source in sorted(by_act):
+        counts["acts"] += 1
+        match = _KK_ACT.fullmatch(source.rstrip("/"))
+        if not match:
+            counts["acts_without_adilet_code"] += 1
+            continue
+        record = match.group(1)
+        local = _KK_LOCAL_ACT.fullmatch(record)
+        if record in reserved or (local and local.group(1) in reserved_regions):
+            counts["acts_reserved_for_evaluation"] += 1
+            continue
+        rows = sorted(by_act[source], key=lambda row: row["chunk_id"])
+        if KK_PRIVATE_SUBJECT.search(f"{rows[0]['doc_id']}\n{rows[0]['text'][:300]}"):
+            counts["acts_excluded_private_subject"] += 1
+            continue
+        labelled = []
+        for row in rows:
+            for line in row["text"].split("\n"):
+                for sentence in _KK_SENTENCE_END.split(line):
+                    sentence = sentence.strip()
+                    if not 25 <= len(sentence) <= 1500:
+                        continue
+                    spans = kk_distant_spans(sentence, patterns)
+                    if spans:
+                        labelled.append((hashlib.sha256(sentence.encode("utf-8")).hexdigest(), sentence, spans))
+        if not labelled:
+            counts["acts_without_distant_label"] += 1
+            continue
+        counts["acts_labelled"] += 1
+        for _, sentence, spans in sorted(labelled)[:KK_LEGAL_MAX_SENTENCES_PER_ACT]:
+            counts["mentions_ORG"] += sum(label == "ORG" for *_, label in spans)
+            counts["mentions_PER"] += sum(label == "PER" for *_, label in spans)
+            yield sentence, spans
+
+
+KK_PRIVATE_SUBJECT = re.compile(r"марапат|азаматтығ|кешірім|құрметті|наград|помилов|гражданств", re.IGNORECASE)
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
@@ -693,6 +789,7 @@ PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "fact
            "wikigold": parse_wikigold, "ener_sec": parse_ener_sec, "mapa": parse_mapa,
            "kz_legal_kk": partial(parse_kz_legal, lang="kk"),
            "kz_legal_ru": partial(parse_kz_legal, lang="ru"),
+           "kk_legal_chunks": parse_kk_legal_chunks,
            annotation.FORMAT: annotation.release_rows,
            annotation.RESEARCH_FORMAT: partial(annotation.release_rows, release_format=annotation.RESEARCH_FORMAT),
            annotation.AI_FORMAT: partial(annotation.release_rows, release_format=annotation.AI_FORMAT),
