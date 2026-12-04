@@ -34,7 +34,7 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS,
+    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_REQUIRE_UPPER, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS,
     MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, NER_RULES, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
     NerModel, model_digest,
 )
@@ -2881,7 +2881,7 @@ def main() -> int:
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
         if args.ner_beside_packaged:
             base_models = (
-                NerModel(MODEL_DIR, MODEL_SHA256),
+                NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER),
                 NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
             )
             by_cat: dict[str, list[NerModel]] = {}

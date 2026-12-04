@@ -1,0 +1,42 @@
+{
+  "format": "privacyguard_evaluation_plan_v1",
+  "frozen": "2026-12-04, before any measurement of detection.v13 or of a model candidate of this cycle",
+  "question": "Can Kazakh PERSON and ORGANIZATION recognition outside television news (administrative, legal, business and general text) be improved without losing the qualified behaviour of the shipped 1.11.0 detector (detection.v12, digests 1c8d71e5..., 0b662c14..., 7cc5b442...)?",
+  "opening_evidence": {
+    "source": "docs/quality/README.md section 28 (aggregate error analysis of kk-adilet-r2-20261204, R2, read in the previous cycle)",
+    "weaknesses": [
+      "Kazakh PERSON precision 26.00 % on local acts: all false positives from the statistical name models, 19 of 37 lower-case single words",
+      "Kazakh PERSON misses: 23 of 41 initials-and-surname signatures",
+      "Kazakh ORGANIZATION recall 31.69 %: 93 of 124 complete misses are multiword state bodies with genitive or locative suffixes",
+      "the Kazakh models learned television news only (KazNERD)"
+    ],
+    "disclosure": "the R2 cohort's aggregate error classes were read in section 28, so any later kk-adilet-r2-20261204 result is a diagnostic of a change motivated by it, never independent evidence, and it is never used to choose between configurations of this cycle"
+  },
+  "data_discovery": "Hugging Face (anonymous search and dataset cards) and the registers on 2026-12-04: no new human-annotated Kazakh PERSON/ORGANIZATION release exists. OpenNER 1.0 (bltlab/open-ner-core-types, CC BY 4.0) carries only KazNERD for Kazakh; farabi-lab/KZ-PSF-2-5-3-Dataset-final-gold (KIENT) is gated, domain-specific (network engineering) and its card does not establish human-written source text. Independent qualification outside television news therefore stays NOT_EVALUATED in this cycle.",
+  "ladder": [
+    "1. Rule step (detection.v13): Kazakh state-body grammar (place chain, level adjective, head noun in any case), quoted state institutions with their form, initialled Cyrillic names (one or two initials, glued text), and a capital-letter requirement on findings of the Kazakh name model. Designed from Kazakh administrative grammar and audited only on learning-side text of the Kazakh Legal Text Chunks release (acts of kk-adilet-r2-20261204 and its 43 reserve acts excluded).",
+    "2. Model step only where the rule step leaves a measured development gap: the shipped checkpoints unchanged, continued training, and training from pretrained weights on the same parts (QR-14)."
+  ],
+  "parts": {
+    "development": "every registered development part (kaznerd-valid is the only Kazakh one; non-Kazakh parts guard regressions); before/after on the same harness, register, parsers and leakage receipt (evaluation/before_after.py, pipelines detector and document, mixed language mode)",
+    "test": "every registered test part (held_out and reported_before) once, after the configuration is frozen; mapa-en-test stays held_out only if no result of it is read for errors",
+    "reference": "kk-adilet-r2-20261204 (R2) once after freezing, diagnostic only; ru-admin-reselect-20261202 (R2) as a regression diagnostic"
+  },
+  "acceptance_rule_step": {
+    "development": "on every development part and category: overlap F1 and fully protected rate do not fall by more than 1.0 point; overlap precision does not fall by more than 5.0 points where the baseline makes at least 30 predictions",
+    "test": "the same limits on every test part; document leakage rate of each category does not rise by more than 1 point and partly readable repeated-entity groups do not grow (QR-07 criterion 5 applied to the rule change)",
+    "resources": "evaluation/load_app.py (CSV, Kazakh CSV, prose, two documents): median analysis time at most 1.25x detection.v12 on the same host",
+    "failure": "a failing sub-rule is removed and the remaining change re-measured on development only; a test failure keeps detection.v12"
+  },
+  "model_step": {
+    "selection_data": "kaznerd-valid only (human-verified development). R2 references and test parts never select, calibrate or stop training.",
+    "arms": [
+      "unchanged: spacy-k50 (ORGANIZATION) and spacy-ner-v2 (PERSON) behind detection.v13",
+      "continued: spacy-k50 continued (train_ner.py --init) with the cycle corpus",
+      "pretrained: a Kazakh-scope transformer trained from registered pretrained weights with Optuna on development, three seeds"
+    ],
+    "selection_rule": "a candidate is kept for test measurement only if, behind detection.v13 on kaznerd-valid (Kazakh scope, mixed mode, document pipeline), its overlap F1 for the category it would replace is at least 1.0 point above the unchanged arm with overlap precision no lower than the unchanged arm minus 2.0 points, no other category loses more than 1.0 point, QR-07 criterion 4 resources pass, and runtime parity is at least 99 % of development lines",
+    "otherwise": "the unchanged arm stays and the candidate is recorded as rejected in evaluation/models.json"
+  },
+  "metrics": "QR-05: overlap and exact P/R/F1, gold and prediction counts, fully protected rate, Wilson 95 % intervals, paired bootstrap (2,000 resamples, seed 20261204) per part, language and category; document leakage and repeated-entity consistency on the document pipeline"
+}

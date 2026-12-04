@@ -36,6 +36,9 @@ MODEL_SHA256 = "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07
 # The model also predicts ORGANIZATION and LOCATION (contrast classes). Only PERSON met QR-07 on
 # every admitted test set; the organization part lowered KazNERD precision by 5.9 points and is ignored.
 MODEL_LABELS = {"PERSON": "PERSON"}
+# detection.v13: a name always has a capital letter; the Kazakh name model's lower-case findings
+# (common words in legal and administrative text, which it never learned) are dropped.
+MODEL_REQUIRE_UPPER = True
 # Organization model (spacy-k50, evaluation/models.json): its ORGANIZATION output met QR-07 on every
 # admitted test part; its PERSON output lost 1.01 points of F1 on KazNERD test and is ignored.
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
@@ -627,7 +630,7 @@ def packaged_model() -> tuple["NerModel", ...]:
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
-            person_kk = NerModel(MODEL_DIR, MODEL_SHA256)
+            person_kk = NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER)
             person_multi = OnnxNerModel(
                 MULTI_MODEL_DIR,
                 MULTI_MODEL_SHA256,

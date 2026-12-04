@@ -163,6 +163,47 @@ def test_stage12_local_variants(detector, text, value, entity, status):
     assert segment.read_span(finding.start, finding.end) == value
 
 
+@pytest.mark.parametrize(("text", "values"), [
+    # detection.v13: Kazakh state bodies with place chains and case suffixes (synthetic sentences).
+    ("Ақтөбе облысы Алға аудандық мәслихатының шешімі күшін жойды.",
+     [("ORGANIZATION", "Ақтөбе облысы Алға аудандық мәслихатының")]),
+    ("Заңына сәйкес, Әйтеке би аудандық мәслихаты ШЕШТІ:", [("ORGANIZATION", "Әйтеке би аудандық мәслихаты")]),
+    ("Аққайың ауданы мәслихатының хатшысы Б. Сәрсенов қол қойды.",
+     [("ORGANIZATION", "Аққайың ауданы мәслихатының"), ("PERSON", "Б. Сәрсенов")]),
+    ("Петропавл қаласы әкімдігінің қаулысы.", [("ORGANIZATION", "Петропавл қаласы әкімдігінің")]),
+    ("Қазақстан Республикасы Қаржы министрлігінің Мемлекеттік кірістер комитеті хабарлады.",
+     [("ORGANIZATION", "Қазақстан Республикасы Қаржы министрлігінің Мемлекеттік кірістер комитеті")]),
+    ("Цифрлық даму, инновациялар және аэроғарыш өнеркәсібі министрлігінің бұйрығы.",
+     [("ORGANIZATION", "Цифрлық даму, инновациялар және аэроғарыш өнеркәсібі министрлігінің")]),
+    ("Ауыл шаруашылығы министрлігі мен Ұлттық қауіпсіздік комитетінің өкілдері келді.",
+     [("ORGANIZATION", "Ауыл шаруашылығы министрлігі"), ("ORGANIZATION", "Ұлттық қауіпсіздік комитетінің")]),
+    ("Ақмола облысы әкімдігінің білім басқармасы мәлімдеді.",
+     [("ORGANIZATION", "Ақмола облысы әкімдігінің білім басқармасы")]),
+    ("Ақкөл аудандық мәдениет және тілдерді дамыту бөлімінің басшысы келді.",
+     [("ORGANIZATION", "Ақкөл аудандық мәдениет және тілдерді дамыту бөлімінің")]),
+    ('"Арал аудандық мәслихат аппараты" мемлекеттік мекемесінің қызметшілері.',
+     [("ORGANIZATION", '"Арал аудандық мәслихат аппараты" мемлекеттік мекемесінің')]),
+    ("қосымшаСолтүстік Қазақстан облысы әкімдігінің қаулысы",
+     [("ORGANIZATION", "Солтүстік Қазақстан облысы әкімдігінің")]),
+    ("Мәслихат хатшысыЕ. Лдибаев", [("PERSON", "Е. Лдибаев")]),
+    ("Ұлттық экономика министрі А.Б. Құлымбетовке жүктелсін.", [("PERSON", "А.Б. Құлымбетовке")]),
+    ("Президенті Қ.ТОҚАЕВ", [("PERSON", "Қ.ТОҚАЕВ")]),
+    # Adverse: generic bodies, possessor phrases, lists, streets named after people, item letters.
+    ("Осы шешімнің орындалуын бақылау аудандық мәслихаттың тұрақты комиссиясына жүктелсін.", []),
+    ("Осы бұйрықтың орындалуын бақылау Комитет төрағасына жүктелсін.", []),
+    ("Жұмыспен қамтудың жекеше агенттігінің өкілі келді.", []),
+    ("Бұл жұмыс Қазақстан Республикасының шет елдердегі мекемелерімен жүргізіледі.", []),
+    ("Учаске Ш. Уәлиханов көшесінен басталады.", []),
+    ("Мен бүгін келдім. Б. Шешім туралы ақпарат.", []),
+])
+def test_kazakh_state_bodies_and_initialled_names(detector, text, values):
+    segment = Segment("synthetic", text)
+    found = [(f.entity_type, segment.read_span(f.start, f.end)) for f in detector.detect(segment, language="kk")]
+    assert found == values
+    assert [(f.entity_type, segment.read_span(f.start, f.end))
+            for f in detector.detect(segment, language="mixed")] == values
+
+
 def test_unlabelled_invalid_compact_number_is_not_guessed(detector):
     assert not detector.detect(Segment("synthetic", "Внутренний номер 81234567890"))
     assert not detector.detect(Segment("synthetic", "Dear Team,\nPlease review the schedule."))

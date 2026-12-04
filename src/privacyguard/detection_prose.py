@@ -116,6 +116,73 @@ _LETTER_NAME = (
     rf"{_WORD}(?:{_S}+{_PARTICLE}{_WORD})?"
 )
 _ROLE_END = rf"(?={_S}*(?:[.;,|]|\r?$))"
+# Kazakh state bodies (detection.v13). Names are built from a place chain in the nominative or
+# genitive ("Ақмола облысы Бурабай ауданының"), an optional level adjective, and a head noun in any
+# case ("мәслихатының", "әкімдігіне"); lower-case words inside a name are part of it. Everything
+# is case-sensitive: a capitalised first word is required, and words that open ordinary sentences
+# never start a name.
+_KK_LEAD_STOP = (
+    r"(?!(?:Осы|Бұл|Сол|Және|Заң\p{Ll}*|Мен|Немесе|Сондай-ақ|Сонымен|Егер|Онда|Оның|Олардың|Барлық|Әрбір|"
+    r"Аудандық|Облыстық|Қалалық|Ауылдық|Жергілікті|Уәкілетті|Тиісті|"
+    r"Аталған|Көрсетілген|Шешім|Қаулы|Бұйрық|Ереже|Қағида|Тармақ|Бап|Қосымша|Комиссия|Комитет|"
+    r"Министрлік|Агенттік|Департамент|Басқарма|Бөлім|Мәслихат|Әкімдік|Әкім)(?![\p{L}\p{M}-]))"
+)
+_KK_CAP = r"(?=\p{Cyrillic})\p{Lu}[\p{Ll}\p{M}]+(?:-\p{L}[\p{Ll}\p{M}]*)?"
+# A proper name: capitalised words; "Әйтеке би", "Бұқар жырау" keep their lower-case title.
+_KK_PROPER = rf"{_KK_LEAD_STOP}{_KK_CAP}(?:{_S}+(?:{_KK_CAP}|би|батыр|жырау|ақын)){{0,2}}"
+_KK_GEO_TYPE = (
+    r"(?:облысы(?:ның)?|облыстың|ауданы(?:ның)?|ауданның|қаласы(?:ның)?|қаланың|"
+    r"(?:ауылдық|селолық|кенттік)[ \t]+округі(?:нің)?|ауылы(?:ның)?|селосы(?:ның)?|кенті(?:нің)?)"
+)
+_KK_REPUBLIC = r"Қазақстан[ \t]+Республикасы(?:ның)?"
+_KK_GEO_UNIT = rf"(?:{_KK_REPUBLIC}|{_KK_PROPER}{_S}+{_KK_GEO_TYPE})"
+_KK_GEO_CHAIN = rf"{_KK_GEO_UNIT}(?:{_S}+{_KK_GEO_UNIT}){{0,3}}"
+_KK_LEVEL = r"(?:аудандық|қалалық|облыстық|ауылдық|кенттік)"
+_KK_MASLIKHAT = r"мәслихат(?:ы(?:ның|на|н|нан|нда|мен)?|тың|қа|та|тан|пен)?"
+_KK_APPARATUS = r"(?:[ \t]+аппарат(?:ы(?:ның|на|н|нан|нда|мен)?)?)?"
+_KK_AKIMAT = r"(?:әкімдігі(?:нің|не|н|нен|нде|мен)?|әкімдік|әкімі(?:нің)?[ \t]+аппарат(?:ы(?:ның|на|н|нан|нда|мен)?)?)"
+_KK_CENTRAL_HEAD = (
+    r"(?:министрлігі(?:нің|не|н|нен|нде|мен)?|агенттігі(?:нің|не|н|нен|нде|мен)?|"
+    r"комитеті(?:нің|не|н|нен|нде|мен)?|департаменті(?:нің|не|н|нен|нде|мен)?|"
+    r"инспекциясы(?:ның|на|н|нан|нда|мен)?|прокуратурасы(?:ның|на|н|нан|нда|мен)?)"
+)
+_KK_LOCAL_HEAD = (
+    r"(?:басқармасы(?:ның|на|н|нан|нда|мен)?|бөлімі(?:нің|не|н|нен|нде|мен)?|"
+    r"департаменті(?:нің|не|н|нен|нде|мен)?|инспекциясы(?:ның|на|н|нан|нда|мен)?)"
+)
+# Lower-case words of a field name ("денсаулық сақтау", "мәдениет және тілдерді дамыту"); function
+# words and the head nouns of a body never belong to one, so two bodies joined by "мен" stay two.
+_KK_FIELD_WORD = (
+    r"(?!(?:осы|бұл|сол|үшін|бойынша|туралы|сәйкес|мен|бен|пен|және[ \t]+(?:оның|олардың))(?![\p{L}\p{M}]))"
+    r"(?!(?:министрліг|агенттіг|комитет|департамент|басқарма|бөлім|инспекция|прокуратура|мәслихат|"
+    r"әкімдіг|әкімі)\p{Ll}*(?![\p{L}\p{M}]))"
+    r"\p{Ll}[\p{Ll}\p{M}-]{1,30}"
+)
+_KK_FIELD = rf"{_KK_FIELD_WORD}(?:(?:,?{_S}+|{_S}+және{_S}+){_KK_FIELD_WORD}){{0,7}}"
+_KK_STATE_FORM = (
+    r"(?:(?:коммуналдық|республикалық)[ \t]+)?мемлекеттік[ \t]+(?:(?:коммуналдық|қазыналық|қазынашылық)[ \t]+)?"
+    r"(?:мекеме(?:сі(?:нің|не|н|нен|нде|мен)?)?|кәсіпорн(?:ы(?:ның|на|н|нан|нда|мен)?)?|кәсіпорын)"
+)
+# A central body's name opens with a word in the nominative singular: a possessor in the genitive
+# ("Министрліктің", "берушілердің"), a plural ("Кредиторлар"), an object ("Бақылауды") or another
+# case ("Жұмыспен") opens a phrase about a body, not its name. After a comma only lower-case field
+# words continue the name, so a list of capitalised bodies stays a list.
+_KK_CENTRAL_LEAD = (
+    rf"{_KK_LEAD_STOP}(?![\p{{L}}\p{{M}}-]*(?:ның|нің|дың|дің|тың|тің|лар|лер|дар|дер|тар|тер|ды|ді|ты|ті|ны|ні|"
+    rf"ға|ге|қа|ке|мен|бен|пен|нда|нде|дан|ден|тан|тен|нан|нен)(?![\p{{L}}\p{{M}}])){_KK_CAP}"
+)
+_KK_CENTRAL_BODY = (
+    rf"{_KK_CENTRAL_LEAD}(?:(?:{_S}+(?:{_KK_FIELD_WORD}|{_KK_CAP})|,{_S}+{_KK_FIELD_WORD})){{0,6}}{_S}+{_KK_CENTRAL_HEAD}"
+)
+# A name starts after a non-letter, or right after a lower-case letter where the source lost the
+# space before it ("қосымшаСолтүстік Қазақстан облысы"); it ends before a lower-case letter.
+_KK_START = r"(?:(?<![\p{L}\p{M}])|(?<=\p{Ll}))"
+_KK_END = r"(?![\p{Ll}\p{M}])"
+_KK_SURNAME_STOP = (
+    r"(?!(?:Қазақстан|Республика\p{Ll}*|Осы|Бұл|Шешім\p{Ll}*|Қаулы\p{Ll}*|Бұйрық\p{Ll}*|Қосымша\p{Ll}*|"
+    r"ШЕШІМ|ШЕШТІ|ҚАУЛЫ|БҰЙРЫҚ|БҰЙЫРАМЫН|КЕЛІСІЛДІ|ҚАБЫЛДАДЫ|БЕКІТІЛДІ)(?![\p{L}\p{M}]))"
+)
+_KK_SURNAME = rf"{_KK_SURNAME_STOP}(?=\p{{Cyrillic}})\p{{Lu}}(?:[\p{{Ll}}\p{{M}}]{{2,30}}|\p{{Lu}}{{2,30}})(?:-\p{{Lu}}[\p{{Ll}}\p{{M}}]+)?"
 _ROLE_PERSON = {
     "kk": r"өтініш беруші|тапсырыс беруші|қол қоюшы|жауапты тұлға",
     "ru": r"заявитель|получатель|контактное лицо|ответственное лицо|подписант",
@@ -272,6 +339,35 @@ PROSE_RULES = (
         r"министрлігі|комитеті|департаменті|басқармасы|әкімдігі|зертханасы|"
         r"корпорациясы|компаниясы|банкі|агенттігі)"
         r"(?:нің|ның|не|нде|нен|мен)?(?!\w)", "kk",
+    ),
+    _prose(
+        "org.state.maslikhat.kk", "ORGANIZATION",
+        rf"(?-i:{_KK_START}(?:{_KK_GEO_CHAIN}{_S}+)?(?:{_KK_PROPER}{_S}+{_KK_LEVEL}|{_KK_GEO_CHAIN})"
+        rf"{_S}+{_KK_MASLIKHAT}{_KK_APPARATUS}{_KK_END})", "kk",
+    ),
+    _prose(
+        "org.state.akimat.kk", "ORGANIZATION",
+        rf"(?-i:{_KK_START}{_KK_GEO_CHAIN}{_S}+{_KK_AKIMAT}{_KK_END})", "kk",
+    ),
+    _prose(
+        "org.state.central.kk", "ORGANIZATION",
+        rf"(?-i:{_KK_START}(?:{_KK_GEO_CHAIN}{_S}+)?{_KK_CENTRAL_BODY}(?:{_S}+{_KK_CENTRAL_BODY})?{_KK_END})", "kk",
+    ),
+    _prose(
+        "org.state.local.kk", "ORGANIZATION",
+        rf"(?-i:{_KK_START}(?:{_KK_GEO_CHAIN}(?:{_S}+{_KK_AKIMAT})?|{_KK_PROPER}{_S}+{_KK_LEVEL})"
+        rf"{_S}+{_KK_FIELD}{_S}+{_KK_LOCAL_HEAD}{_KK_END})", "kk",
+    ),
+    _prose(
+        "org.state.quoted.kk", "ORGANIZATION",
+        rf"(?-i:(?<!\w){_QUOTED}{_S}*(?:шаруашылық{_S}+жүргізу{_S}+құқығындағы{_S}+)?{_KK_STATE_FORM}{_KK_END})",
+        "kk",
+    ),
+    _prose(
+        "person.initial.cyrillic", "PERSON",
+        rf"(?-i:(?:(?<![\w@'.-])|(?<=\p{{Ll}}))(?=\p{{Cyrillic}})\p{{Lu}}\.(?:{_S}*(?=\p{{Cyrillic}})\p{{Lu}}\.)?"
+        rf"{_S}*{_KK_SURNAME}(?![\p{{Ll}}\p{{M}}'’-])(?!{_S}+(?:көше|даңғыл|атындағы|ауылы|улиц|проспект|имени)))",
+        "kk", "ru",
     ),
     _prose(
         "org.institution.en", "ORGANIZATION",
