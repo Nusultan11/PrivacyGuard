@@ -1,6 +1,6 @@
 """Run one research job in a hosted Colab runtime (QR-13).
 
-    colab_run.py bundle DIRECTORY                      (workstation: verified source bundle)
+    colab_run.py bundle DIRECTORY [--data-only]        (workstation: verified source bundle)
     colab_run.py job NAME [--root /content/privacyguard-jobs] -- COMMAND ...
 
 `job` runs COMMAND from the verified source bundle in `/content`, with `@OUT` replaced by
@@ -49,7 +49,9 @@ def write(path: Path, value) -> None:
     temporary.replace(path)
 
 
-def prepare_bundle(directory: Path) -> None:
+def prepare_bundle(directory: Path, *, data_only: bool = False) -> None:
+    """`data_only` leaves the packaged models out (training, tuning and export do not read them), which
+    keeps the upload small: the Colab CLI fails on uploads of about 100 MB."""
     from kaggle_run import _pins, build_archive
 
     status = subprocess.check_output(["git", "status", "--porcelain", "--", "src", "evaluation",
@@ -59,7 +61,7 @@ def prepare_bundle(directory: Path) -> None:
     pins = [line for line in LOCK.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
     if not set(_pins()) <= set(pins):
         raise SystemExit("Update the Colab package lock to match the product detection pins.")
-    source, info = build_archive()
+    source, info = build_archive(data_only=data_only)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / ARCHIVE).write_bytes(source)
     write(directory / "bundle.json", {**info, "archive_sha256": digest(directory / ARCHIVE),
@@ -109,14 +111,16 @@ def run_job(name: str, root: Path, command: list[str]) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("bundle").add_argument("directory", type=Path)
+    bundle = actions.add_parser("bundle")
+    bundle.add_argument("directory", type=Path)
+    bundle.add_argument("--data-only", action="store_true", help="leave the packaged models out")
     job = actions.add_parser("job")
     job.add_argument("name")
     job.add_argument("--root", type=Path, default=Path("/content/privacyguard-jobs"))
     split = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
     args = parser.parse_args(sys.argv[1:split])
     if args.action == "bundle":
-        prepare_bundle(args.directory)
+        prepare_bundle(args.directory, data_only=args.data_only)
     else:
         raise SystemExit(run_job(args.name, args.root, sys.argv[split + 1:]))
 
