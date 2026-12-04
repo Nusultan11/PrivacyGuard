@@ -1,0 +1,26 @@
+{
+  "job": "v14-ba-dev-20261204",
+  "version": 1,
+  "source": {
+    "commit": "79d422bd0cdfbfbcdfc1aaf24a1b4eb693e94b89",
+    "src_modified": true,
+    "source_tree_sha256": "7c40276b6ba237c6e884c57cf177cb7866945138e340c2150ead96f2a3513286",
+    "baseline": {
+      "commit": "79d422bd0cdfbfbcdfc1aaf24a1b4eb693e94b89",
+      "ref": "79d422b",
+      "src_tree_sha256": "a1aed0ab78fd0b04b7f2776023ff60d4d3f2aa6457633051b2e3572c64f91a4c"
+    }
+  },
+  "source_dataset": "pg-src-e67ecd07155b64bbd750",
+  "source_archive_sha256": "e67ecd07155b64bbd750a8b360328bc93cbf742fb671fb678fc4e2a951b3761f",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-v14-ba-dev-20261204",
+  "status": "privacyguard-v14-ba-dev-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 4515
+}

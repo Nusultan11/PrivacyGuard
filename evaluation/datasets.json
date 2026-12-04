@@ -1383,6 +1383,40 @@
       },
       "source_family": "kk-adilet-legalrag",
       "exposure_note": "Development-accessible: the annotating coding agent read every document in full. Frozen evaluation plan: docs/quality/ml/fresh-eval-20261204/evaluation-plan.json. Any detection or model change motivated by this cohort makes it development evidence for that change; it is never an independent test or qualification (QR-03, QR-04, QR-15)."
+    },
+    {
+      "id": "kk-legalrag-distant-v2",
+      "domain": "public-administration-kz",
+      "name": "Kazakh Legal Text Chunks (Adilet acts in Kazakh), distant PERSON/ORGANIZATION labels from detection.v13 rules",
+      "language": "kk",
+      "real": true,
+      "provenance": "Original Kazakh-language acts of the Adilet register (laws, codes, decrees, government resolutions, ministerial orders and local acts) as chunked by the Kazakh Legal Text Chunks release (Tleubayeva; Arailym-tleubayeva/LegalRAG commit 30887b24). Chunks are joined per act in chunk order and split into sentences; each act gives at most 40 sentences in SHA-256 order. Excluded: the 24 cohort acts and 43 reserve acts of kk-adilet-r2-20261204 (reserved_records), acts about private subjects (awards, citizenship, pardons), and the cohort-disjoint learning selection of the acquisition candidate (learning_selection: 1,581 acts that repeat or quote a protected document, 4,250 sentence keys that share text with a protected or development Kazakh part); this replaces the region heuristic of the withdrawn 2026-12-04 trial (kk-legalrag-distant). Deterministic distant labels (evaluation/real_data.py KK_LEGAL_DISTANT_RULES): ORGANIZATION from the detection.v13 Kazakh state-body rules and the legal-form rules, PERSON from initialled names and Kazakh patronymics. Unlabelled tokens are unknown (partial labels, QR-02). Officials named in acts act in a public capacity.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/resolve/30887b24abea2ea623e6eaeb62cafcc0bfe69723/chunked_all_docs_structured_fixed.json",
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "format": "kk_legal_chunks",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "rights_review": "Reviewed 2026-12-04 (trial) and again for the cohort-disjoint selection. The release card states CC BY 4.0 for the processing and that official Kazakh legal texts are not subject to copyright (art. 8 of the Kazakh copyright law). Privacy: acts name officials in their public capacity; acts about private subjects are excluded by heading. Training only (partial distant labels); never development, test or reference.",
+      "annotation": {
+        "method": "distant supervision by deterministic detection.v13 rules (no model, no teacher)",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "kz-adilet",
+      "parsed_samples": 80908
     }
   ],
   "acquisition_candidates": [
@@ -1659,7 +1693,7 @@
       "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
       "content_terms": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
       "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
-      "status": "selection_source_of_kk-adilet-r2-20261204; distant training use withdrawn",
+      "status": "selection_source_of_kk-adilet-r2-20261204; cohort-disjoint learning selection registered as kk-legalrag-distant-v2 (2026-12-04)",
       "decision": "Kazakh Legal Text Chunks (Tleubayeva, CC BY 4.0 for the processing; official Kazakh legal texts are not subject to copyright under the Kazakh copyright law, as the card states): 56,916 chunks of 6,735 Adilet acts, no entity annotation. 2026-12-04: source of the Kazakh local normative act cohort kk-adilet-r2-20261204 (evaluation/heldout_cohort.py kk-select), selected by register code, heading keyword, chunk integrity, length and absence of substantive shared text with every registered Kazakh learning source; never by a detector. Officials named in signatures act in a public capacity; acts about private subjects (awards, citizenship, pardons) are excluded.",
       "reserved_records": [
         "V1400009767",
@@ -1730,7 +1764,14 @@
         "V23SB744515",
         "V23UE637513"
       ],
-      "distant_training_trial": "2026-12-04 (docs/quality/ml/kk-generalization-20261204/): registered as training source kk-legalrag-distant (format kk_legal_chunks: up to 40 sentences per act chosen by SHA-256 order, detection.v13 rule labels; 5,608 acts, 96,123 sentences, 20,228 with a label) after excluding the cohort and reserve acts of kk-adilet-r2-20261204 and every local act of their regions. The leakage scan (Kaggle leakage-audit-kk-b-20261204) then left 0 of 24 cohort acts eligible (16 document leakage, 8 near-duplicate containment): the release repeats and quotes local acts across registers. Models trained on it lost Kazakh development precision (spacy-k50-kk-cont, spacy-kk-scratch). Withdrawn so that the only out-of-domain Kazakh diagnostic cohort stays measurable; evaluation/real_data.py parse_kk_legal_chunks keeps the parser for a future pinned, cohort-disjoint selection."
+      "distant_training_trial": "2026-12-04 (docs/quality/ml/kk-generalization-20261204/): registered as training source kk-legalrag-distant (format kk_legal_chunks: up to 40 sentences per act chosen by SHA-256 order, detection.v13 rule labels; 5,608 acts, 96,123 sentences, 20,228 with a label) after excluding the cohort and reserve acts of kk-adilet-r2-20261204 and every local act of their regions. The leakage scan (Kaggle leakage-audit-kk-b-20261204) then left 0 of 24 cohort acts eligible (16 document leakage, 8 near-duplicate containment): the release repeats and quotes local acts across registers. Models trained on it lost Kazakh development precision (spacy-k50-kk-cont, spacy-kk-scratch). Withdrawn so that the only out-of-domain Kazakh diagnostic cohort stays measurable; evaluation/real_data.py parse_kk_legal_chunks keeps the parser for a future pinned, cohort-disjoint selection.",
+      "learning_selection": {
+        "module": "evaluation/kk_legal_selection.py",
+        "module_sha256": "d54158790b9a9154e802ee3d44fd290fec98bb77d941e5e40677de07dd54f3fa",
+        "receipt": "docs/quality/ml/kk-transformer-20261204/learning-selection/learning-selection.json",
+        "receipt_sha256": "dc83b94005fbdb15b9ffeed7ad00e31f7a5dd8b9c5f6814e232e9ce953d1b618",
+        "method": "evaluation/heldout_cohort.py kk-learning-select (Kaggle kk-learn-select-20261204): every sentence the parser would read streamed through contamination-scan.v3 against every Kazakh protected and development part and the 43 reserve acts, every owner of an excluding decision recorded; such sentences excluded (4,250), and whole acts excluded when they share rare text with a document that the cross-release document check blocks only with this source (1,581); converged in 3 rounds"
+      }
     }
   ],
   "excluded": [
