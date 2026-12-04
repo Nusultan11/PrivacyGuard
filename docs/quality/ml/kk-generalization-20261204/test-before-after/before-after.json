@@ -1,0 +1,78 @@
+{
+ "baseline": {
+  "role": "detection.v12 detector with the current evaluation harness",
+  "baseline": {
+   "commit": "98f8c37098ffb015d1cae880109c8e55666d083b",
+   "ref": "98f8c37",
+   "src_tree_sha256": "57493cbb0c1020397ac931910a691016c50c27a091c92df071e8a67999536b86"
+  },
+  "harness": {
+   "commit": "e93a34083181167120f0940d58bfa831dec0a0e2",
+   "src_modified": false,
+   "source_tree_sha256": "1a226dabc79bf47c5c17563292b2dda57e0046d5d4d339ff9591c7457d607d5c",
+   "baseline": {
+    "commit": "98f8c37098ffb015d1cae880109c8e55666d083b",
+    "ref": "98f8c37",
+    "src_tree_sha256": "57493cbb0c1020397ac931910a691016c50c27a091c92df071e8a67999536b86"
+   }
+  }
+ },
+ "runs": [
+  {
+   "split": "test",
+   "pipeline": "detector",
+   "leakage_fingerprint": "875dfbd46fc49f819f45ce9a6d356566c996737729512aed70c06ef994412729",
+   "policies": {
+    "before": "detection.v12",
+    "after": "detection.v13"
+   },
+   "reports": {
+    "before": "test-detector-before.json",
+    "after": "test-detector-after.json"
+   },
+   "paired": "test-detector-paired.json"
+  },
+  {
+   "split": "test",
+   "pipeline": "document",
+   "leakage_fingerprint": "875dfbd46fc49f819f45ce9a6d356566c996737729512aed70c06ef994412729",
+   "policies": {
+    "before": "detection.v12",
+    "after": "detection.v13"
+   },
+   "reports": {
+    "before": "test-document-before.json",
+    "after": "test-document-after.json"
+   },
+   "paired": "test-document-paired.json"
+  },
+  {
+   "split": "reference",
+   "pipeline": "detector",
+   "leakage_fingerprint": "c07813bebf6d97863c0bf4798fdf91e62a2eca2d211659898026ded0d07f0d8e",
+   "policies": {
+    "before": "detection.v12",
+    "after": "detection.v13"
+   },
+   "reports": {
+    "before": "reference-detector-before.json",
+    "after": "reference-detector-after.json"
+   },
+   "paired": "reference-detector-paired.json"
+  },
+  {
+   "split": "reference",
+   "pipeline": "document",
+   "leakage_fingerprint": "c07813bebf6d97863c0bf4798fdf91e62a2eca2d211659898026ded0d07f0d8e",
+   "policies": {
+    "before": "detection.v12",
+    "after": "detection.v13"
+   },
+   "reports": {
+    "before": "reference-document-before.json",
+    "after": "reference-document-after.json"
+   },
+   "paired": "reference-document-paired.json"
+  }
+ ]
+}

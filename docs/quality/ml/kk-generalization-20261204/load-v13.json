@@ -1,0 +1,105 @@
+{
+  "question": "Resource cost of detection.v13 rules (Kazakh state bodies, initialled names, capital-letter rule) against detection.v12 (acceptance limit 1.25x, plan.json)",
+  "evidence_class": "E4",
+  "version": "1.12.0",
+  "policy": "detection.v13",
+  "baseline_commit": "98f8c37098ffb015d1cae880109c8e55666d083b",
+  "commit": "f69693aac37c57fa43d224318996e397518f4000 (src as measured; version bump only after it)",
+  "method": "evaluation/load_app.py, three interleaved rounds per fixture (v13 tree, then a detached v12 worktree), same installed 1.12.0 AppContainer runtime and host; medians; synthetic fixtures, never quality evidence",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpus": 16,
+    "python": "3.12.3"
+  },
+  "isolation": "appcontainer",
+  "fixtures": {
+    "csv": "--rows 28000 (default)",
+    "kazakh": "--kazakh",
+    "--prose --rows 1000": "mixed-language prose",
+    "--prose --rows 1000 --jobs 2": "two documents at once"
+  },
+  "summary": {
+    "kazakh": {
+      "v12_analyze_s": [
+        80.99,
+        81.98,
+        82.39
+      ],
+      "v13_analyze_s": [
+        82.27,
+        80.51,
+        80.6
+      ],
+      "median_v12_s": 81.98,
+      "median_v13_s": 80.6,
+      "ratio_of_medians": 0.983,
+      "rss_median_mb": [
+        1499,
+        1501
+      ],
+      "restored_equal": true
+    },
+    "csv": {
+      "v12_analyze_s": [
+        80.24,
+        81.98,
+        80.49
+      ],
+      "v13_analyze_s": [
+        80.21,
+        81.58,
+        82.15
+      ],
+      "median_v12_s": 80.49,
+      "median_v13_s": 81.58,
+      "ratio_of_medians": 1.014,
+      "rss_median_mb": [
+        1445,
+        1447
+      ],
+      "restored_equal": true
+    },
+    "--prose --rows 1000": {
+      "v12_analyze_s": [
+        32.3,
+        33.14,
+        30.47
+      ],
+      "v13_analyze_s": [
+        32.27,
+        33.11,
+        36.54
+      ],
+      "median_v12_s": 32.3,
+      "median_v13_s": 33.11,
+      "ratio_of_medians": 1.025,
+      "rss_median_mb": [
+        1074,
+        1033
+      ],
+      "restored_equal": true
+    },
+    "--prose --rows 1000 --jobs 2": {
+      "v12_analyze_s": [
+        52.3,
+        50.35,
+        49.8
+      ],
+      "v13_analyze_s": [
+        51.03,
+        49.91,
+        51.17
+      ],
+      "median_v12_s": 50.35,
+      "median_v13_s": 51.03,
+      "ratio_of_medians": 1.014,
+      "rss_median_mb": [
+        1098,
+        1122
+      ],
+      "restored_equal": true
+    }
+  },
+  "raw_runs": "load-v13-runs.jsonl (the first three prose rounds failed with RESOURCE_LIMIT because --rows defaulted to 28,000 paragraphs; rerun with --rows 1000)",
+  "decision": "PASS: every ratio of medians at most 1.03 (limit 1.25); RSS unchanged within noise; restorations byte-identical"
+}

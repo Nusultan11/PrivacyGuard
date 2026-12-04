@@ -7,11 +7,11 @@ Type: research record. Decisions and decisive numbers of every measurement cycle
 | Area | Status |
 | --- | --- |
 | `PERSON`, Kazakh (KazNERD) | 1.2.0 name model: F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (within [`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)); in-domain television news ([§4](#4-results-test-sets)) |
-| `ORGANIZATION`, Kazakh | 1.3.0 organization model: F1 12.3 → 79.3 % on a fresh KazNERD part, 12.8 → 75.5 % on KazNERD test ([§5.6](#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)) |
+| `ORGANIZATION`, Kazakh | 1.3.0 organization model: F1 12.3 → 79.3 % on a fresh KazNERD part, 12.8 → 75.5 % on KazNERD test ([§5.6](#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); 1.12.0 state-body rules (`detection.v13`): KazNERD test 78.1 → 79.0 %, R2 Kazakh local acts 46.8 → 84.2 % (diagnostic, [§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)) |
 | `PERSON`, Russian / English / mixed | 1.5.0 `e5-small-l6-v4-20261128`: `QR-07` `PASS` on 11 non-Kazakh test cohorts ([§16](#16-multilingual-e5-small6-qualification-and-150-release-qr-07-pass)) |
 | `ORGANIZATION`, Russian / English | Rules only. Every model candidate failed `QR-07` precision (§16, §17, §24); Russian business and administrative quality `NOT_EVALUATED` |
 | Formal identifiers, contacts, addresses, commercial terms | `NOT_EVALUATED` on real data ([§6](#6-not-evaluated)); external profile `BLOCK` (`QR-06`) |
-| Legal and administrative documents (2026-12-04 baseline) | E1 `mapa-en-test` (English EU judgments, fresh `held_out`): `PERSON` overlap F1 46.3 % (recall 31.2 %), `ORGANIZATION` 4.4 %. R2 Kazakh local acts: `PERSON` F1 25.0 % (precision 26.0 %), `ORGANIZATION` 46.8 %. Unseen names found at least as often as seen ones on TAB and Russian acts ([§28](#28-fresh-evaluation-corpus-and-production-baseline-2026-12-04)) |
+| Legal and administrative documents (2026-12-04 baseline) | E1 `mapa-en-test` (English EU judgments, fresh `held_out`): `PERSON` overlap F1 46.3 % (recall 31.2 %), `ORGANIZATION` 4.4 %. R2 Kazakh local acts: `PERSON` F1 25.0 % (precision 26.0 %), `ORGANIZATION` 46.8 %; with `detection.v13` 36.0 % and 84.2 % ([§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)). Unseen names found at least as often as seen ones on TAB and Russian acts ([§28](#28-fresh-evaluation-corpus-and-production-baseline-2026-12-04)) |
 
 ## 2. Method
 
@@ -324,3 +324,34 @@ Question: after `contamination-scan.v3` left no unexposed public test cohort, wh
 **Insufficiently evaluated:** `PERSON` per Kazakh family and tier (11–15 gold each), MAPA organizations (43) and documents (2), Russian business correspondence and contracts, Kazakh non-administrative documents, formal identifiers, phones, e-mail, addresses and commercial terms (`NOT_EVALUATED`). No Independent Blind Test exists: every cohort here is dev-accessible (`QR-04`).
 
 **Decisions:** none on detection. `mapa-en-test` stays `held_out` (measured once with the shipped configuration and rules only; its errors were not read). The weaknesses above are opening evidence for H7 (Kazakh legal names and organizations, English court names) and need development data of their own before any change: the Kazakh R2 cohort and the MAPA test part must not be used to tune them.
+
+## 29. Kazakh administrative names and organizations: `detection.v13` (2026-12-04)
+
+Question: can Kazakh `PERSON` and `ORGANIZATION` recognition outside television news improve without losing the qualified behaviour of 1.11.0? Criteria, parts and the model-step selection rule were frozen before any measurement ([plan](ml/kk-generalization-20261204/plan.json)); receipts: [ml/kk-generalization-20261204/](ml/kk-generalization-20261204/).
+
+**Causes** (opening evidence, §28; R2 aggregate error classes read in the previous cycle, so every later result on `kk-adilet-r2-20261204` is a diagnostic of a change it motivated, never independent): the Kazakh models learned television news only; 19 of 37 name false positives were lower-case single words of the name model; 23 of 41 missed names were initials-and-surname signatures; 93 of 124 missed organizations were multiword state bodies with genitive or locative suffixes. A search of Hugging Face and the registers found no new human-annotated Kazakh corpus (OpenNER 1.0 holds only KazNERD; KIENT is gated and not established as human-written), so independent qualification outside news stays `NOT_EVALUATED`.
+
+**Rule step (`detection.v13`, D-32).** Kazakh state-body grammar (place chain, level adjective, head noun in any case; quoted state institutions with their form), initialled Cyrillic names (one or two initials, also glued to the previous word, street names excluded), and a capital letter required on Kazakh name-model findings. Designed from Kazakh administrative grammar and audited only on learning-side acts of the Kazakh Legal Text Chunks release (cohort and reserve acts excluded): sampled hits were correct for 40/40 maslikhat names, about nine in ten central bodies and about five in six initialled names (street names in election-precinct lists were the main error).
+
+**Data and model step.** The release was registered as distant training text (`kk-legalrag-distant`: 5,608 acts, 96,123 sentences, 20,228 labelled by the rules; WikiANN kk validation and test added as partial text) and prepared on Kaggle ([receipt](ml/kk-generalization-20261204/prepare/prepare-receipt.json)). Results on `kaznerd-valid` behind `detection.v13` (Kazakh scope):
+
+| Arm | Category | Overlap P / R / F1 (%) | Decision |
+| --- | --- | --- | --- |
+| unchanged `spacy-k50` | ORGANIZATION | 82.27 / 73.78 / 77.80 | kept |
+| continued `spacy-k50` (`spacy-k50-kk-cont-20261204`) | ORGANIZATION | 76.83 / 76.55 / 76.69 | rejected (F1 −1.11, precision −5.44) |
+| from blank (`spacy-kk-scratch-20261204`) | ORGANIZATION | 74.89 / 64.69 / 69.42 | rejected |
+| unchanged `spacy-ner-v2` | PERSON | 95.89 / 94.90 / 95.39 | kept |
+| from blank | PERSON | 92.70 / 92.01 / 92.36 | rejected |
+| Kazakh-scope `e5-small@6` with Optuna | both | — | not run: Kaggle weekly GPU quota spent; the hosted Colab session was recycled during corpus preparation |
+
+The leakage audit with the new source left **0 of 24** reference acts eligible (16 document leakage, 8 near-duplicate containment: the release repeats and quotes local acts across registers), so the source was withdrawn (recorded on the acquisition candidate) and the audit re-run: 24/24 eligible, `protected_fingerprint` `e97e6318…`, production `leakage_verification` refreshed ([scan](ml/kk-generalization-20261204/leakage/scan-audit.json)). The shipped models stay.
+
+**Measurements** (same harness, register and leakage decisions for both trees, `before_after.py`, mixed mode, paired bootstrap 2,000 resamples):
+- Development ([receipts](ml/kk-generalization-20261204/dev-before-after/)): `kaznerd-valid` `ORGANIZATION` F1 76.73 → 77.80 % (precision 83.26 → 82.27), fully protected 69.57 → 72.07 %; `PERSON` 95.58 → 95.54 %; every other development part identical.
+- Test, once ([receipts](ml/kk-generalization-20261204/test-before-after/)): only `kaznerd-test` (`reported_before`) changed: `ORGANIZATION` F1 78.06 → 79.04 % (difference +0.13 to +1.96 points), precision 84.95 → 83.72 %, fully protected 70.44 → 72.79 %, documents without leakage +1.5 to +4.1 points, repeated-entity groups unchanged; clean sentences falsely modified 1.07 → 1.17 %. All 15 other test parts identical. `mapa-en-test` (`held_out`) was scored by both trees with identical results; its errors were not read.
+- R2 reference (diagnostic only, not independent): `kk-adilet-r2-20261204` `ORGANIZATION` F1 46.75 → 84.18 % (precision 89.06 → 95.27, recall 31.69 → 75.41; difference +25.3 to +50.1 points), `PERSON` 25.00 → 36.04 % (precision 26.00 → 35.09; +4.6 to +18.0), residual mentions 184 → 96 of 237, repeated-entity groups fully protected 7 → 19 of 25 (inconsistent 4 → 0); 23 of 24 documents still keep a readable mention. `ru-admin-reselect-20261202` (5 eligible acts) unchanged.
+- Resources ([load](ml/kk-generalization-20261204/load-v13.json), installed 1.12.0, AppContainer): analysis time ratio 0.98–1.03 on every fixture.
+
+**Unresolved:** Kazakh name precision on legal acts stays low (35 %: capitalised words and phrases from the name models); organization names without a place chain or head noun, and all non-administrative Kazakh text, are not measured; a Kazakh-scope transformer arm needs GPU time and a learning source that leaves the reference cohort eligible.
+
+**Decision:** `detection.v13` ships in 1.12.0 (acceptance rule of the plan met on every development and test part); the shipped models stay; three candidates are recorded as rejected or not preserved in `models.json`.
