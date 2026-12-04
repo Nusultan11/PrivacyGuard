@@ -1,0 +1,18 @@
+{
+  "job": "kk-select-v2-20261204",
+  "version": 1,
+  "source": {
+    "commit": "cb4df6f55f3fbd76894cbd24b9cc68a8b5450de0",
+    "src_modified": true,
+    "source_tree_sha256": "c696c63de967d7113703146dffcaf46ed1b64fd747b3c4b2c86ff8e69e1ff0d9"
+  },
+  "source_dataset": "pg-src-f66128a85513c86ee627",
+  "source_archive_sha256": "f66128a85513c86ee627def39797ece29b00465827521d5f330f686135c1ba18",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-kk-select-v2-20261204",
+  "status": "privacyguard-kk-select-v2-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 362
+}

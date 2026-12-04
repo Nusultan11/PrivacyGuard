@@ -183,6 +183,15 @@ When producing an R2 diagnostic reference directly on approved public research d
 .\.venv\Scripts\python.exe evaluation/error_analysis.py --release <cohort.agent.jsonl> --release-format agent_documents_v1 --ner packaged --output <errors.json>
 ```
 
+Before annotating a new language, check the annotator blindly on an admitted human-labelled part of that language (the sheet is ranked by text hash, gold labels stay unread; the receipt is aggregate-only):
+
+```powershell
+.\.venv\Scripts\python.exe evaluation/agent_validation.py sheet --dataset kaznerd-valid --sample 700 --seed <seed> --out <private folder>
+.\.venv\Scripts\python.exe evaluation/agent_validation.py score --dataset kaznerd-valid --sample 700 --seed <seed> --annotations <rows.tsv> --labels '{"PERSON":"PERSON","ORGANISATION":"ORGANIZATION"}' --annotator <slug> --output <receipt.json>
+```
+
+Kazakh local normative acts come from the pinned Kazakh Legal Text Chunks release: `heldout_cohort.py kk-select --cache /kaggle/temp/cache --out @OUT/kk-select` on Kaggle (two tiers against every Kazakh learning source), then `heldout_cohort.py kk-inventory --data <pinned release> --selection selection.json --out <empty folder>` on the workstation; the inventory's domains carry family and tier.
+
 Register the pinned release in `evaluation/datasets.json` with `format: "agent_documents_v1"`, `role: "reference"`, `private_release.storage`, `annotation.self_verified: true`, `human_verified: false`, `ai_verified: false`, `annotator`, and `quality_report` linking the blind human-benchmark validation and self-verification receipt. R2 releases are restricted to `reference` diagnostics only (`real_data.py` and `provenance.py` refuse them for training, development, held-out, or qualification).
 
 ### Leakage audit and Independent Blind Test (`QR-04`, `QR-14`)
@@ -197,6 +206,10 @@ Register the pinned release in `evaluation/datasets.json` with `format: "agent_d
 
 # Lineage of every registered model and storage checkpoint (reads records and hashes on the workstation)
 .\.venv\Scripts\python.exe evaluation/provenance.py inventory --output <lineage-inventory.json>
+
+# Mention-level scoring of long documents (D-31): also scores documents excluded only for shared entity
+# context or document leakage; only mention_exposure.unseen is independent evidence
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --private-release ru-admin-reselect-20261202 -- python evaluation/real_data.py --split test --only tab-echr-test --mention-level --pipeline document --ner packaged --language-mode mixed --cache /kaggle/temp/cache --output @OUT/mention.json
 
 # Fail-closed independent qualification gate
 .\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --ner-beside-packaged --require-independent --output <out.json>

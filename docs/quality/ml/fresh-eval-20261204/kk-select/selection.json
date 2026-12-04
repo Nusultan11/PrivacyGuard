@@ -1,0 +1,533 @@
+{
+ "format": "kk_adilet_selection_v1",
+ "seed": "privacyguard-kk-admin-20261204",
+ "candidate": "kazakh-legal-text-chunks",
+ "release_sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+ "learning_sources": {
+  "kaznerd-train": {
+   "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+   "texts": 90228,
+   "quarantined_corrupt_source": false
+  },
+  "kaznerd-valid": {
+   "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+   "texts": 11167,
+   "quarantined_corrupt_source": false
+  },
+  "wikiann-kk-train": {
+   "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+   "texts": 1000,
+   "quarantined_corrupt_source": false
+  },
+  "kz-legal-corpus-kk": {
+   "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+   "texts": 47627,
+   "quarantined_corrupt_source": true
+  }
+ },
+ "script_sha256": "8390607224386e434364ae054a0a677f1aab293485b06c4b058d7ec0139cb40b",
+ "bounds": {
+  "min_characters": 1200,
+  "max_characters": 5000,
+  "per_family": 8,
+  "extension_per_family": 16,
+  "substantive_shingle_df": 50,
+  "near_duplicate_share": 0.5,
+  "cohort_near_duplicate_share": 0.3,
+  "rare_shared_df": 2,
+  "tier_b_quarantined_share": 0.2,
+  "one_act_per_family_and_region": true
+ },
+ "counts": {
+  "eligible": 276,
+  "eligible_tier_a": 13,
+  "eligible_tier_b": 263,
+  "eligible_with_boilerplate_learning_shingle": 1,
+  "excluded_chunk_integrity": 1469,
+  "excluded_length_long": 837,
+  "excluded_length_short": 1099,
+  "excluded_not_local_normative_act": 1098,
+  "excluded_other_family": 346,
+  "excluded_private_subject": 19,
+  "excluded_rare_text_shared_with_quarantined_corpus": 1578,
+  "excluded_substantive_learning_shingle": 13,
+  "release_acts": 6735,
+  "skipped_near_duplicate_in_cohort": 4,
+  "skipped_same_family_and_region": 7
+ },
+ "eligible_population_by_family": {
+  "kk-akimat-resolution": 74,
+  "kk-departmental-order": 23,
+  "kk-maslikhat-decision": 179
+ },
+ "cohort": {
+  "kk-akimat-resolution": {
+   "documents": 8,
+   "characters": 18127,
+   "median_characters": 1834.0,
+   "segments": 20,
+   "lines_of_150_characters_or_more": 18,
+   "document_types": {
+    "kk-akimat-resolution": 8
+   },
+   "decades": {
+    "2010s": 2,
+    "2020s": 6
+   }
+  },
+  "kk-departmental-order": {
+   "documents": 8,
+   "characters": 16039,
+   "median_characters": 1573.5,
+   "segments": 19,
+   "lines_of_150_characters_or_more": 13,
+   "document_types": {
+    "kk-departmental-order": 8
+   },
+   "decades": {
+    "2010s": 2,
+    "2020s": 6
+   }
+  },
+  "kk-maslikhat-decision": {
+   "documents": 8,
+   "characters": 15450,
+   "median_characters": 1658.5,
+   "segments": 24,
+   "lines_of_150_characters_or_more": 20,
+   "document_types": {
+    "kk-maslikhat-decision": 8
+   },
+   "decades": {
+    "2010s": 3,
+    "2020s": 5
+   }
+  }
+ },
+ "cohort_total": {
+  "documents": 24,
+  "characters": 49616,
+  "median_characters": 1705.0,
+  "segments": 63,
+  "lines_of_150_characters_or_more": 51,
+  "document_types": {
+   "kk-akimat-resolution": 8,
+   "kk-maslikhat-decision": 8,
+   "kk-departmental-order": 8
+  },
+  "decades": {
+   "2010s": 7,
+   "2020s": 17
+  }
+ },
+ "tiers": {
+  "a": 13,
+  "b": 11
+ },
+ "documents": [
+  {
+   "id": "V2200028910",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v2200028910"
+  },
+  {
+   "id": "V2200028238",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v2200028238"
+  },
+  {
+   "id": "V17LG005726",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v17lg005726"
+  },
+  {
+   "id": "V21BJ008471",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v21bj008471"
+  },
+  {
+   "id": "V21LF024245",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v21lf024245"
+  },
+  {
+   "id": "V2200028240",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v2200028240"
+  },
+  {
+   "id": "V21KO024139",
+   "family": "kk-akimat-resolution",
+   "tier": "a",
+   "source_group": "adilet-v21ko024139"
+  },
+  {
+   "id": "V16L0005610",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v16l0005610"
+  },
+  {
+   "id": "V2200029965",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2200029965"
+  },
+  {
+   "id": "V2100023941",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2100023941"
+  },
+  {
+   "id": "V2300031831",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300031831"
+  },
+  {
+   "id": "V1400009767",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v1400009767"
+  },
+  {
+   "id": "V1900019775",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v1900019775"
+  },
+  {
+   "id": "V2300032787",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300032787"
+  },
+  {
+   "id": "V2300032821",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300032821"
+  },
+  {
+   "id": "V2200029562",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2200029562"
+  },
+  {
+   "id": "V17KM004410",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v17km004410"
+  },
+  {
+   "id": "V21LG025771",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v21lg025771"
+  },
+  {
+   "id": "V21CL025171",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v21cl025171"
+  },
+  {
+   "id": "V23UE637513",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v23ue637513"
+  },
+  {
+   "id": "V22CB027329",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v22cb027329"
+  },
+  {
+   "id": "V20VM007344",
+   "family": "kk-maslikhat-decision",
+   "tier": "a",
+   "source_group": "adilet-v20vm007344"
+  },
+  {
+   "id": "V17MB003332",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v17mb003332"
+  },
+  {
+   "id": "V18NM007519",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v18nm007519"
+  }
+ ],
+ "extension": [
+  {
+   "id": "V19VS006135",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v19vs006135"
+  },
+  {
+   "id": "V23SB744515",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v23sb744515"
+  },
+  {
+   "id": "V20VH007987",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v20vh007987"
+  },
+  {
+   "id": "V20LC007602",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v20lc007602"
+  },
+  {
+   "id": "V18GB003970",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v18gb003970"
+  },
+  {
+   "id": "V20MC004316",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v20mc004316"
+  },
+  {
+   "id": "V17P0005620",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v17p0005620"
+  },
+  {
+   "id": "V16TA003541",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v16ta003541"
+  },
+  {
+   "id": "V17TC003952",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v17tc003952"
+  },
+  {
+   "id": "V18LD006475",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v18ld006475"
+  },
+  {
+   "id": "V21PL007197",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v21pl007197"
+  },
+  {
+   "id": "V17GK003547",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v17gk003547"
+  },
+  {
+   "id": "V20G0004635",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v20g0004635"
+  },
+  {
+   "id": "V20DE005528",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v20de005528"
+  },
+  {
+   "id": "V21M0026154",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v21m0026154"
+  },
+  {
+   "id": "V17DR004158",
+   "family": "kk-akimat-resolution",
+   "tier": "b",
+   "source_group": "adilet-v17dr004158"
+  },
+  {
+   "id": "V2300032262",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300032262"
+  },
+  {
+   "id": "V2200028352",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2200028352"
+  },
+  {
+   "id": "V2200027175",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2200027175"
+  },
+  {
+   "id": "V2100022569",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2100022569"
+  },
+  {
+   "id": "V2200030394",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2200030394"
+  },
+  {
+   "id": "V2000020911",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2000020911"
+  },
+  {
+   "id": "V1900019489",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v1900019489"
+  },
+  {
+   "id": "V2300032903",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300032903"
+  },
+  {
+   "id": "V2100026131",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2100026131"
+  },
+  {
+   "id": "V2300033214",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2300033214"
+  },
+  {
+   "id": "V2000021666",
+   "family": "kk-departmental-order",
+   "tier": "b",
+   "source_group": "adilet-v2000021666"
+  },
+  {
+   "id": "V20L0007609",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v20l0007609"
+  },
+  {
+   "id": "V23NL101041",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v23nl101041"
+  },
+  {
+   "id": "V16SJ003852",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v16sj003852"
+  },
+  {
+   "id": "V23F0019518",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v23f0019518"
+  },
+  {
+   "id": "V22ME029493",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v22me029493"
+  },
+  {
+   "id": "V17DQ004442",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v17dq004442"
+  },
+  {
+   "id": "V19VF006318",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v19vf006318"
+  },
+  {
+   "id": "V17VK005106",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v17vk005106"
+  },
+  {
+   "id": "V22U0029594",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v22u0029594"
+  },
+  {
+   "id": "V18DJ004716",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v18dj004716"
+  },
+  {
+   "id": "V23IE006119",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v23ie006119"
+  },
+  {
+   "id": "V19PB006276",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v19pb006276"
+  },
+  {
+   "id": "V17DC004254",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v17dc004254"
+  },
+  {
+   "id": "V20MF004361",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v20mf004361"
+  },
+  {
+   "id": "V19LD006689",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v19ld006689"
+  },
+  {
+   "id": "V21M0023093",
+   "family": "kk-maslikhat-decision",
+   "tier": "b",
+   "source_group": "adilet-v21m0023093"
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "evidence_class": "R2",
+ "evidence_note": "Direct single-agent self-verified annotation: diagnostic research reference only. Not human-verified (E1), not independently cross-checked, not R1, never a user-facing claim, QR-06/QR-07 qualification or training.",
+ "generated": "2026-12-04",
+ "annotator": "direct-single-agent-20261204",
+ "cohort": {
+  "id": "kk-adilet-r2-20261204",
+  "format": "agent_documents_v1",
+  "role": "reference",
+  "language": "kk",
+  "inventory_sha256": "60c52f564c88d7fdd9a1a1728cdb1393d9736e87b1b1adf0bf49ccd3244e4938",
+  "release_sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+  "release_bytes": 107316,
+  "raw_sources_verified": 24,
+  "sheet_roundtrip_verified": true,
+  "overall": {
+   "documents": 24,
+   "segments": 63,
+   "characters": 49577,
+   "organization_mentions": 183,
+   "person_mentions": 54,
+   "person_entities": 36,
+   "person_cross_segment_groups": 18
+  },
+  "by_family_and_tier": {
+   "kk-akimat-resolution-tier-a": {
+    "documents": 7,
+    "segments": 18,
+    "characters": 16365,
+    "organization_mentions": 57,
+    "person_mentions": 11,
+    "person_entities": 9,
+    "person_cross_segment_groups": 2
+   },
+   "kk-akimat-resolution-tier-b": {
+    "documents": 1,
+    "segments": 2,
+    "characters": 1750,
+    "organization_mentions": 7,
+    "person_mentions": 2,
+    "person_entities": 2,
+    "person_cross_segment_groups": 0
+   },
+   "kk-departmental-order-tier-b": {
+    "documents": 8,
+    "segments": 19,
+    "characters": 16028,
+    "organization_mentions": 47,
+    "person_mentions": 14,
+    "person_entities": 8,
+    "person_cross_segment_groups": 6
+   },
+   "kk-maslikhat-decision-tier-a": {
+    "documents": 6,
+    "segments": 19,
+    "characters": 10708,
+    "organization_mentions": 56,
+    "person_mentions": 15,
+    "person_entities": 8,
+    "person_cross_segment_groups": 7
+   },
+   "kk-maslikhat-decision-tier-b": {
+    "documents": 2,
+    "segments": 5,
+    "characters": 4726,
+    "organization_mentions": 16,
+    "person_mentions": 12,
+    "person_entities": 9,
+    "person_cross_segment_groups": 3
+   }
+  }
+ },
+ "guidelines": "docs/developer/annotation-guide.ru.md applied to Kazakh: whole tokens including case suffixes; quotes and legal forms inside ORG marks; organization names inside position phrases ('... агенттігі Төрағасы') are marked, position nouns without an organization name ('... министрі') are not; newspaper names are ORGANIZATION; names inside district, street and award names are not PERSON; a name split by a segment break is marked on each line with one person number; a lone initial left at a chunk end is marked as the PERSON part it is.",
+ "self_verification_pass": {
+  "method": "Pass 1: full reading and annotation of all 24 documents as explicit (document, line, category, person number, surface, anchor) rows, placed deterministically as sheet marks (longest surface first, no overlaps, every occurrence on the line); deterministic audit of unmarked repeats of marked surfaces and of quote balance (0 issues); Pass 2: document-by-document re-reading of all 24 marked documents for misses, boundaries, categories and person links.",
+  "summary": {
+   "documents": 24,
+   "documents_modified": 0,
+   "pass1_mentions": 237,
+   "pass2_mentions": 237
+  },
+  "note": "Self-verification by the same agent is not independent cross-checking."
+ },
+ "capability_check": {
+  "receipt": "docs/quality/ml/fresh-eval-20261204/agent-validation-kaznerd.json",
+  "dataset": "kaznerd-valid (development, human-annotated)",
+  "sample": 700,
+  "PERSON_overlap": {
+   "precision": 1.0,
+   "recall": 0.9677,
+   "f1": 0.9836,
+   "wilson_95ci": {
+    "precision": [
+     0.9591,
+     1
+    ],
+    "recall": [
+     0.9094,
+     0.989
+    ]
+   }
+  },
+  "ORGANIZATION_overlap": {
+   "precision": 0.9302,
+   "recall": 0.7407,
+   "f1": 0.8247,
+   "wilson_95ci": {
+    "precision": [
+     0.8139,
+     0.976
+    ],
+    "recall": [
+     0.6107,
+     0.8388
+    ]
+   }
+  },
+  "PERSON_gold": 93,
+  "ORGANIZATION_gold": 54,
+  "caveat": "Television news, not legal text; KazNERD and this guide may define ORGANIZATION differently (gold labels were not inspected); the estimate may be optimistic if the annotator's pretraining included KazNERD."
+ },
+ "storage": "persistent storage datasets/processed/kk-adilet-r2-20261204/ (inventory, raw, sheets, Pass 1 rows, review, release); nothing of it in Git"
+}

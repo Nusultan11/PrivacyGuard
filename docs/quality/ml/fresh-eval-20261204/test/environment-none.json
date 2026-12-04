@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "86963bfcbb01c261985147f42747d8d61714374c5ecd6c3a3e0cfad8b870f50e",
+  "command": [
+    "bash",
+    "-c",
+    "python evaluation/real_data.py --split test --only mapa-en-test tab-echr-test --pipeline detector --language-mode mixed --ner none --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/test-detector-none.json && python evaluation/real_data.py --split test --only mapa-en-test tab-echr-test --pipeline document --language-mode mixed --ner none --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/test-document-none.json && python evaluation/real_data.py --split test --only mapa-en-test tab-echr-test --pipeline document --mention-level --language-mode mixed --ner none --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/test-mention-document-none.json && python evaluation/real_data.py --split development --only mapa-en-dev --pipeline detector --language-mode mixed --ner none --cache /kaggle/temp/cache --output @OUT/dev-detector-none.json"
+  ],
+  "seconds": 2444.2,
+  "exit_code": 0
+}

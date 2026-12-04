@@ -1,0 +1,105 @@
+{
+ "format": "privacyguard_evaluation_plan_v1",
+ "frozen": "2026-12-04, before any detector ran on a cohort below and before the Kazakh cohort was annotated",
+ "question": "What is the recognition and document-protection quality of the shipped PrivacyGuard 1.11.0 detector (detection.v12, three model digests) on cohorts that no PrivacyGuard decision has used, and where does it fail?",
+ "measured_system": {
+  "privacyguard": "1.11.0",
+  "policy": "detection.v12",
+  "src_commit": "cb4df6f55f3fbd76894cbd24b9cc68a8b5450de0 (src/ and installer/ unchanged in this cycle)",
+  "models": {
+   "spacy-ner-v2 (PERSON, Kazakh)": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07",
+   "e5-small-l6-v4-20261128 (PERSON, non-Kazakh)": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+   "spacy-k50 (ORGANIZATION, Kazakh)": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
+  },
+  "baseline": "rules-only (real_data.py --ner none) on the same cohorts, host and leakage receipt",
+  "language_mode": "mixed (as the application runs)",
+  "pipelines": [
+   "detector (Detector.detect per sample)",
+   "document (application path, analyze_document with D-25 propagation)"
+  ]
+ },
+ "no_tuning": "No rule, threshold, route, model or policy changes in this cycle. No result below may select, calibrate or tune anything; a later change informed by a test or reference result reclassifies that cohort as reported_before (QR-03).",
+ "cohorts": [
+  {
+   "id": "mapa-en-test",
+   "role": "held_out",
+   "evidence": "E1 human-verified (single MAPA annotator)",
+   "language": "en",
+   "domain": "EU court judgments and legal acts (EUR-Lex)",
+   "unit": "sentence (408 sentences of 2 documents)",
+   "categories": {
+    "PERSON": "rebuilt from fine-grained name tags",
+    "ORGANIZATION": "coarse ORGANISATION"
+   },
+   "eligibility": "contamination-scan.v3 against every training, development and model-contaminated part; excluded samples are reported by kind",
+   "use": "measured once with each system; no error analysis is read from it, so it stays held_out",
+   "limits": "2 documents: document-level rates are reported but carry no statistical weight; the domain is formulaic CJEU judgments"
+  },
+  {
+   "id": "mapa-en-dev",
+   "role": "development",
+   "evidence": "E1 human-verified, development",
+   "use": "error analysis of the shipped detector in the MAPA domain (evaluation/error_analysis.py), never a quality claim"
+  },
+  {
+   "id": "kk-adilet-r2-20261204",
+   "role": "reference",
+   "evidence": "R2 direct single-agent self-verified reference (QR-15); never E1, qualification or a user-facing claim",
+   "language": "kk",
+   "domain": "Kazakh local normative acts (maslikhat decisions, akimat resolutions, departmental orders) from Adilet",
+   "selection": "evaluation/heldout_cohort.py kk-select on Kaggle: register code, heading keyword, chunk integrity, 1,200-5,000 characters, one act per family and region, 8 acts per family; never by a detector. Tier a: no 8-word shingle shared with a Kazakh learning text in at most 50 learning texts. Tier b: substantive shared shingles only with the quarantined Adilet corpus kz-legal-corpus-kk (learned by no shipped or deployable model), none rare (df <= 2) and below 20 % of the act. Tier a ranks first. Amendment before any annotation or measurement: the first run (kk-select-20261204, tier a only) left 13 eligible acts (27,097 characters, no departmental order) because 1,854 acts share formulaic text with the quarantined corpus; tier b was added on these counts alone",
+   "tier_reporting": "results are reported for the whole cohort and per tier",
+   "annotator_capability": "blind check on 700 kaznerd-valid sentences (agent-validation-kaznerd.json), raw unadjusted",
+   "eligibility": "contamination-scan.v3; the selection already excludes substantive shared text, so document-level eligibility is expected but is decided by the scan",
+   "use": "diagnostic recognition and document-protection measurement and error analysis"
+  },
+  {
+   "id": "ru-admin-reselect-20261202",
+   "role": "reference",
+   "evidence": "R2 (registered 2026-12-03)",
+   "use": "mention-level scoring (real_data.py --mention-level): all 120 acts, reported only for gold mentions whose normalized surface occurs in no scanned learning text; never document-level independence"
+  },
+  {
+   "id": "tab-echr-test",
+   "role": "reported_before",
+   "evidence": "E1 human-verified, reported_before",
+   "use": "mention-level scoring as for ru-admin-reselect-20261202; historical evidence, never qualification"
+  }
+ ],
+ "metrics": [
+  "per cohort, language, category and family: exact and overlap precision, recall, F1; gold and prediction counts; false positives by rule family; false negatives (missed, partial, other category); fully protected rate; Wilson 95 % intervals",
+  "document pipeline: document leakage rate with Wilson interval, residual mentions, repeated-entity consistency, over-protected character rate, false-positive density",
+  "mention exposure: overlap recall and fully protected rate of unseen and seen gold mentions with Wilson intervals (mentions treated as independent; disclosed)",
+  "paired bootstrap (2,000 resamples, evaluation/paired_bootstrap.py) of packaged against rules-only on the per-sample counts of each cohort"
+ ],
+ "weakness_rules": {
+  "note": "Fixed now to label actionable weaknesses; they are diagnostics, not QR-07 criteria and not release gates.",
+  "recall_weakness": "overlap recall below 80 % or fully protected rate below 80 % for a category with at least 30 gold mentions",
+  "precision_weakness": "overlap precision below 90 % for a category with at least 30 predictions",
+  "document_weakness": "document leakage rate above 20 % for a category in a cohort with at least 10 documents carrying it",
+  "insufficient": "a category with fewer than 30 gold mentions in a cohort is reported as insufficiently evaluated there"
+ },
+ "commands": {
+  "leakage_scan": "kaggle_run.py <job> --data-only --private-release ru-admin-reselect-20261202 kk-adilet-r2-20261204 -- python evaluation/real_data.py --scan-only --cache /kaggle/temp/cache --contamination @OUT/scan --output @OUT/scan-audit.json",
+  "test": "real_data.py --split test --only mapa-en-test --language-mode mixed --ner none|packaged --pipeline detector|document --per-sample --contamination <scan dir>",
+  "reference": "real_data.py --split reference --only kk-adilet-r2-20261204 --language-mode mixed --ner none|packaged --pipeline detector|document --per-sample",
+  "mention_level": "real_data.py --split reference|test --only ru-admin-reselect-20261202|tab-echr-test --mention-level --language-mode mixed --ner none|packaged --pipeline document --per-sample",
+  "error_analysis": "error_analysis.py --release <kk release> --release-format agent_documents_v1 --ner packaged; error analysis on mapa-en-dev",
+  "bootstrap": "paired_bootstrap.py <none>.json <packaged>.json"
+ },
+ "compute": "Private Kaggle CPU kernels through evaluation/kaggle_run.py (QR-13); the R2 release travels as a SHA-256-checked private dataset (SR-16).",
+ "execution": {
+  "recorded": "2026-12-04, after the measurements; the frozen fields above are unchanged",
+  "jobs": {
+   "selection": "kk-select-20261204 (tier a only, counts only) and kk-select-v2-20261204 (registered selection)",
+   "leakage": "leakage-audit-20261204 (data_audit.py --leakage-audit with the v4, k50 and t1 production corpora, then real_data.py --scan-only)",
+   "test": "fresh-test-none-20261204 and fresh-test-packaged-20261204 version 2 (version 1 stopped before any result: the document-leakage check needs the registered private release ru-admin-reselect-20261202 mounted)",
+   "reference": "fresh-ref-none-20261204 and fresh-ref-packaged-20261204"
+  },
+  "deviations": [
+   "mapa-en-dev error analysis uses real_data.py --split development (misses, partial and other-category counts and false positives by rule family): error_analysis.py reads prepared corpora and document releases only",
+   "paired bootstraps ran on the workstation on the per-sample counts of the Kaggle reports (aggregate counts, no text); committed reports omit per_sample"
+  ],
+  "summary": "docs/quality/README.md section 28"
+ }
+}

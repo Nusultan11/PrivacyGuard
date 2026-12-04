@@ -585,6 +585,38 @@ _KZ_LEGAL_COMPANY_RU = re.compile(
 )
 
 
+def parse_mapa(data: bytes, *, language: str = "en"):
+    """MAPA EUR-Lex sensitive-entity release (joelniklaus/mapa JSONL, one split for all languages).
+
+    Keeps the sentences of one language. ORGANISATION and ADDRESS come from the coarse layer.
+    The coarse PERSON layer also covers titles, roles, professions, ages and nationalities, so
+    PERSON_NAME is rebuilt from the fine-grained name tags (family, given and initial names) inside
+    one coarse PERSON entity: adjacent name tokens form one personal-name span."""
+    for line in data.decode("utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("language") != language:
+            continue
+        tokens, coarse, fine = row["tokens"], row["coarse_grained"], row["fine_grained"]
+        if not tokens or not len(tokens) == len(coarse) == len(fine):
+            PARSE_COUNTS["mapa"]["invalid_json"] += 1
+            continue
+        bio, previous_name = [], False
+        for index, (token, tag, detail) in enumerate(zip(tokens, coarse, fine)):
+            kind = tag[2:] if tag[:2] in ("B-", "I-") else None
+            name = kind == "PERSON" and detail[:2] in ("B-", "I-") and "NAME" in detail[2:]
+            if name:
+                start = not previous_name or tag.startswith("B-")
+                bio.append((token, ("B-" if start else "I-") + "PERSON_NAME"))
+            elif kind in ("ORGANISATION", "ADDRESS"):
+                bio.append((token, tag))
+            else:
+                bio.append((token, "O"))
+            previous_name = name
+        yield _align(" ".join(tokens), bio)
+
+
 def _gzip_lines(data: bytes, counts: Counter):
     """Lines of a gzip stream. The pinned kz-legal object (SHA-256 verified, 811,879,589 bytes) ends
     without a gzip end-of-stream marker; complete lines before that point are kept and the
@@ -658,7 +690,7 @@ PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "fact
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
            "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
-           "wikigold": parse_wikigold, "ener_sec": parse_ener_sec,
+           "wikigold": parse_wikigold, "ener_sec": parse_ener_sec, "mapa": parse_mapa,
            "kz_legal_kk": partial(parse_kz_legal, lang="kk"),
            "kz_legal_ru": partial(parse_kz_legal, lang="ru"),
            annotation.FORMAT: annotation.release_rows,
@@ -1430,6 +1462,22 @@ def evaluated_sample(item: dict, sample) -> tuple[str, list]:
     return text, target_spans(item, spans)
 
 
+def mention_surfaces(text: str, spans) -> set[str]:
+    """Normalized surfaces (`normalized`) of the annotated mentions of `text`, for mention exposure."""
+    surfaces = set()
+    for start, end, *_ in spans or ():
+        if 0 <= start < end <= len(text):
+            surface = normalized(text[start:end])
+            if surface:
+                surfaces.add(surface)
+    return surfaces
+
+
+def surface_key(surface: str) -> str:
+    """Content-free identity of a normalized mention surface in receipts."""
+    return hashlib.sha256(surface.encode("utf-8")).hexdigest()[:20]
+
+
 def mention_words(text: str, spans) -> set[int]:
     """Indices (in `normalized(text).split()`) of the words covered by annotated mentions."""
     covered: set[int] = set()
@@ -1522,6 +1570,10 @@ class ContaminationScan:
         self._entity_sh8: dict[int, set[str]] = defaultdict(set)
         self._hits: dict[int, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         self._best: dict[tuple[int, str], float] = {}
+        # Mention exposure (mention-level independence): normalized surface of every evaluated mention ->
+        # number of learning texts containing it as a contiguous word sequence; heads index lengths by first word.
+        self._surfaces: dict[str, int] = {}
+        self._surface_heads: dict[str, set[int]] = defaultdict(set)
         self.sources: list[dict] = []
         self.incomplete_sources: list[dict] = []
         self.quarantined_sources_excluded: list[str] = []
@@ -1545,6 +1597,10 @@ class ContaminationScan:
             return
         norm = normalized(text)
         words = norm.split()
+        for surface in mention_surfaces(text, spans):
+            if surface not in self._surfaces:
+                self._surfaces[surface] = 0
+                self._surface_heads[surface.split(" ", 1)[0]].add(surface.count(" ") + 1)
         if key in self._ids:
             if spans and len(words) >= DOCUMENT_MIN_WORDS:  # same text annotated twice: union of contexts
                 lines, shingles = entity_context_keys(text, spans)
@@ -1622,6 +1678,18 @@ class ContaminationScan:
             self._line_owners[line].add(owner)
         words = norm.split()
         count = len(words)
+        if self._surface_heads:
+            found = set()
+            for i, word in enumerate(words):
+                lengths = self._surface_heads.get(word)
+                if lengths:
+                    for length in lengths:
+                        if i + length <= count:
+                            surface = " ".join(words[i:i + length])
+                            if surface in self._surfaces:
+                                found.add(surface)
+            for surface in found:
+                self._surfaces[surface] += 1
         if count >= 8:
             for shingle in {" ".join(words[i:i + 8]) for i in range(count - 7)} & self._sh8.keys():
                 self._sh8_df[shingle] += 1
@@ -1764,6 +1832,12 @@ class ContaminationScan:
             raise SystemExit("the leakage scan did not complete: no evaluation result is produced")
         return self._decisions
 
+    def exposed_surfaces(self) -> dict[str, int]:
+        """Learning-text frequency of every evaluated mention surface (0: never seen as a contiguous
+        normalized word sequence in any scanned learning text). Only after a complete scan."""
+        self.decisions()
+        return dict(self._surfaces)
+
     def receipt(self, fingerprint: str) -> dict:
         decisions = self.decisions()
         return {"version": SCAN_VERSION, "fingerprint": fingerprint, "status": "complete",
@@ -1772,6 +1846,10 @@ class ContaminationScan:
                 "quarantined_sources_excluded": self.quarantined_sources_excluded,
                 "seconds": round(self.seconds, 1), "peak_rss_mib": _peak_rss_mib(),
                 "decisions_by_kind": dict(Counter(kind for kind, _ in decisions.values())),
+                "mention_surfaces": {"surfaces": len(self._surfaces),
+                                     "seen_in_learning_text": sum(1 for df in self._surfaces.values() if df)},
+                # Surface identities are hashes only (QR-04): sha256 of the normalized surface -> learning frequency.
+                "surface_exposure": {surface_key(surface): df for surface, df in sorted(self._surfaces.items())},
                 "decisions": {key: list(value) for key, value in sorted(decisions.items())}}
 
 
@@ -1909,11 +1987,16 @@ def scan_audit(registry: dict, cache, storage=None, only=None, *, store: Path | 
     decisions, scan = contamination_decisions(
         registry, (evaluated_sample(item, sample) for item, _, samples in selected for sample in samples),
         cache, storage, store=store)
+    exposure = scan.pop("surface_exposure", None) or {}
     rows = {}
     for item, part, samples in selected:
         row = Counter(samples=len(samples))
         for sample in samples:
             text, spans = sample
+            for start, end, label in target_spans(item, spans):
+                df = exposure.get(surface_key(normalized(text[start:end])))
+                row[f"mentions_{item['labels'][label]}"] += 1
+                row[f"mentions_{item['labels'][label]}_unseen_surface"] += df == 0
             document = isinstance(sample, annotation.Document)
             owner = (item["id"], part, sample.document_id) if document else None
             kind = decisions.get(ContaminationScan.key(text), (None,))[0]
@@ -2044,8 +2127,16 @@ def test_parts(item: dict) -> list[str]:
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset(), *, prepared_development=None,
-             contamination: dict | None = None, pipeline: str = "detector") -> dict:
+             contamination: dict | None = None, pipeline: str = "detector",
+             surface_exposure: dict | None = None, mention_level: bool = False) -> dict:
+    """Score one part. `surface_exposure` (surface_key -> learning-text frequency from the complete
+    `ContaminationScan`) splits every gold mention into `unseen` (its normalized surface never occurs in
+    a scanned learning text) and `seen`. `mention_level` keeps documents that are excluded only for shared
+    entity context or cross-release document leakage, so their unseen mentions can be scored; the overall
+    metrics of such a run are then not independent evidence, and only `mention_exposure.unseen` is."""
     role = part or item["role"]
+    if mention_level and surface_exposure is None:
+        raise SystemExit("mention-level scoring requires the surface exposure of a complete leakage scan")
     if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development", "blind_test"}:
         raise SystemExit("scoring requires a registered development, test, reference or blind_test part")
     if item["annotation"]["coverage"] != "complete" or not (item["annotation"]["human_verified"] is True or (
@@ -2088,9 +2179,17 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         if (part or item["role"]) != "development":
             raise ValueError("prepared development rows cannot supply test evidence")
         chosen = prepared_development
-    eligible = [(position, sample) for position, sample in chosen if not isinstance(sample, annotation.Document) or
-                (item["id"], part or item["role"], sample.document_id) not in blocked]
+    eligible = [(position, sample) for position, sample in chosen if mention_level
+                or not isinstance(sample, annotation.Document)
+                or (item["id"], part or item["role"], sample.document_id) not in blocked]
     excluded_documents = len(chosen) - len(eligible)
+    kept_for_mentions = Counter()
+    if mention_level:
+        kept_for_mentions["document_leakage"] = sum(
+            1 for _, sample in chosen if isinstance(sample, annotation.Document)
+            and (item["id"], part or item["role"], sample.document_id) in blocked)
+    exposure_counts: dict[tuple, Counter] = defaultdict(Counter)
+    exposure_documents: dict[tuple, set] = defaultdict(set)
     if limit is not None:
         eligible = budgeted(eligible, limit, key=lambda entry: next(iter(entry[1])))
     ready = []
@@ -2115,8 +2214,10 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 continue
             if match_kind in CONTEXT_KINDS:
                 entity_context += 1
-                continue
-            if excludes(match_kind):  # near duplicates and any kind this code does not know
+                if not mention_level:
+                    continue
+                kept_for_mentions["entity_context"] += 1
+            elif excludes(match_kind):  # near duplicates and any kind this code does not know
                 near_duplicates += 1
                 continue
             if match_kind in BOILERPLATE_KINDS:
@@ -2231,6 +2332,16 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                             merged_has_gold = 1 if (prev[6] or doc_has_gold) else 0
                             merged_zero = 1 if (merged_has_gold and merged[4] == merged[0]) else 0
                             rows[target][row_index] = [*merged, merged_has_gold, merged_zero]
+                    if surface_exposure is not None:
+                        for s, e in truth:
+                            df = surface_exposure.get(surface_key(normalized(text[s:e])))
+                            seen = "unknown" if df is None else ("seen" if df else "unseen")
+                            bucket = exposure_counts[target, seen]
+                            bucket["gold"] += 1
+                            bucket["exact"] += (s, e) in predicted
+                            bucket["overlap_found"] += any(ps < e and s < pe for ps, pe in predicted)
+                            bucket["covered"] += any(f.start <= s and e <= f.end for f in findings)
+                            exposure_documents[target, seen].add(key)
                     for s, e in truth:
                         covering = [f for f in findings if f.start <= s and e <= f.end]
                         touching = [f for f in findings if f.start < e and s < f.end]
@@ -2317,6 +2428,34 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     }
     if pipeline == "document":
         document_privacy["repeat_propagation_spans"] = outcome["spans_from_repeat_propagation"]
+    mention_exposure = None
+    if surface_exposure is not None:
+        mention_exposure = {
+            "definition": "unseen: the normalized surface of the gold mention occurs in no scanned learning text "
+                          "(training, development and model-contaminated parts) as a contiguous word sequence; "
+                          "seen: it occurs in at least one. Inflected forms of a seen name count as unseen. "
+                          "Precision is undefined for a subset of gold mentions; Wilson intervals treat mentions "
+                          "as independent although mentions cluster in documents",
+            "independence": "mention_level" if mention_level else "document_level_eligible_samples_only",
+            "kept_for_mention_level": {kind: count for kind, count in kept_for_mentions.items() if count},
+            "by_category": {target: {seen: {
+                "gold": exposure_counts[target, seen]["gold"],
+                "samples": len(exposure_documents[target, seen]),
+                "exact_recall": _round(exposure_counts[target, seen]["exact"] / exposure_counts[target, seen]["gold"])
+                if exposure_counts[target, seen]["gold"] else None,
+                "overlap_recall": _round(exposure_counts[target, seen]["overlap_found"]
+                                         / exposure_counts[target, seen]["gold"])
+                if exposure_counts[target, seen]["gold"] else None,
+                "protected_fully": _round(exposure_counts[target, seen]["covered"] / exposure_counts[target, seen]["gold"])
+                if exposure_counts[target, seen]["gold"] else None,
+                "wilson_95ci": {
+                    "overlap_recall": wilson(exposure_counts[target, seen]["overlap_found"],
+                                             exposure_counts[target, seen]["gold"]),
+                    "protected_fully": wilson(exposure_counts[target, seen]["covered"],
+                                              exposure_counts[target, seen]["gold"])},
+            } for seen in ("unseen", "seen") + (("unknown",) if exposure_counts[target, "unknown"]["gold"] else ())}
+                for target in targets},
+        }
     if families:
         document_privacy["detection_and_protection"] = {
             "definition": "detection: detector findings of any category (Detector.detect per segment); "
@@ -2340,6 +2479,11 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
         "document_privacy": document_privacy,
+        **({"mention_exposure": mention_exposure} if mention_exposure is not None else {}),
+        **({"independence": "mention_level", "independence_note": "documents excluded only for shared entity "
+            "context or cross-release document leakage are scored here; only mention_exposure.unseen is "
+            "evidence independent of learning text, and no document-level independence is claimed"}
+           if mention_level else {}),
         **({"per_sample": rows, "scored_positions_sha256": scored.hexdigest(),
             "bootstrap_unit": "source_group" if item.get("format") in annotation.LINKED_FORMATS else "sample"}
            if per_sample else {}),
@@ -2674,6 +2818,10 @@ def main() -> int:
                         help="folder for leakage scan receipts: a complete receipt with the same fingerprint is "
                              "reused, a new one is written atomically")
     parser.add_argument("--sample-limit", type=int, help="optional aggregate limit for this evaluation cohort")
+    parser.add_argument("--mention-level", action="store_true",
+                        help="test/reference: also score documents excluded only for shared entity context or "
+                             "document leakage, and report gold mentions whose surface no learning text contains "
+                             "(mention_exposure.unseen); never document-level independence")
     parser.add_argument("--require-independent", action="store_true",
                         help="fail closed if independent_qualification is False")
     parser.add_argument("--scan-only", action="store_true",
@@ -2804,12 +2952,17 @@ def main() -> int:
             data = fetch(item, cache_dir, storage=storage)
             selected.append((item, part, data, len(dataset_samples(item, data, part if item.get("split") else None))))
     # Leakage decisions for every evaluated sample, from one streamed pass over the learning parts.
-    contamination, scan_receipt = None, None
+    contamination, scan_receipt, surface_exposure = None, None, None
+    if args.mention_level and args.split not in {"test", "reference"}:
+        parser.error("--mention-level applies to test and reference parts")
     if args.split in {"test", "reference"}:
         evaluated = (evaluated_sample(item, sample) for item, part, data, _ in selected
                      for sample in dataset_samples(item, data, part if item.get("split") else None))
         contamination, scan_receipt = contamination_decisions(registry, evaluated, cache_dir, storage, digests,
                                                               store=args.contamination, model_exposure=exposure)
+        surface_exposure = scan_receipt.pop("surface_exposure", None)
+        if args.mention_level and surface_exposure is None:
+            raise SystemExit("the leakage scan receipt has no mention surface exposure: rerun the scan")
         print(json.dumps({k: v for k, v in scan_receipt.items() if k != "sources"}), flush=True)
     # Optional sampling depends on the frozen cohort only, never on a model's results.
     limits = allocate({f"{item['id']}/{part}": size for item, part, _, size in selected},
@@ -2825,7 +2978,8 @@ def main() -> int:
         print(f"{item['id']}/{part}: evaluating {limit} of {size} samples", flush=True)
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
                           frozenset(paired), limit, per_sample=args.per_sample, blocked=blocked,
-                          contamination=contamination, pipeline=args.pipeline)
+                          contamination=contamination, pipeline=args.pipeline,
+                          surface_exposure=surface_exposure, mention_level=args.mention_level)
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
@@ -2838,6 +2992,7 @@ def main() -> int:
     ]
     independent = (
         args.split == "test"
+        and not args.mention_level
         and bool(origin["known"])
         and origin.get("deployable") is not False
         and origin.get("ancestry_status") != "confirmed_contaminated"
@@ -2848,6 +3003,7 @@ def main() -> int:
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
         "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
         "split": args.split, "ner": ner, "sample_limit": args.sample_limit, "pipeline": args.pipeline,
+        "mention_level": args.mention_level,
         "excluded_seen_by": list(args.exclude_seen_by or ()),
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",

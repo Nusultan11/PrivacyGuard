@@ -63,7 +63,8 @@ PARSER_PREFIXES = ("parse_", "_parse_")
 LEAKAGE_CODE = {
     "real_data.py": ("_words", "normalized", "_align", "_gzip_lines", "ruslawod_samples", "partition",
                      "registered_samples", "require_complete_source", "_source_issues", "iter_samples",
-                     "learning_parts", "document_leakage", "target_spans", "mention_words", "entity_context_keys",
+                     "learning_parts", "document_leakage", "target_spans", "mention_words", "mention_surfaces",
+                     "entity_context_keys",
                      "excludes",                     "stable_shingles", "char_ngrams", "NearDuplicateIndex", "ContaminationScan"),
     "annotation.py": ("release_rows",),
 }

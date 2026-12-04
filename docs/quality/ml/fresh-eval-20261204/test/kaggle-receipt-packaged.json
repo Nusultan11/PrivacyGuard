@@ -1,0 +1,20 @@
+{
+  "job": "fresh-test-packaged-20261204",
+  "version": 2,
+  "source": {
+    "commit": "cb4df6f55f3fbd76894cbd24b9cc68a8b5450de0",
+    "src_modified": true,
+    "source_tree_sha256": "d0ee68b799e7dd338b0d3e5be3df745771096ed16aee26669d9658a73045bd88"
+  },
+  "source_dataset": "pg-src-86963bfcbb01c2619851",
+  "source_archive_sha256": "86963bfcbb01c261985147f42747d8d61714374c5ecd6c3a3e0cfad8b870f50e",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-fresh-test-packaged-20261204",
+  "status": "privacyguard-fresh-test-packaged-20261204/2 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 2519
+}

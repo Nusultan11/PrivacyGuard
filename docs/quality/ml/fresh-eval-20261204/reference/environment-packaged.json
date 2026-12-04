@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "4982d63005e26ab80327aa08bb99e4a9ecd811c9926c22dafc4a23fa25e4f4cc",
+  "command": [
+    "bash",
+    "-c",
+    "python evaluation/real_data.py --split reference --only kk-adilet-r2-20261204 ru-admin-reselect-20261202 --pipeline detector --language-mode mixed --ner packaged --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/ref-detector-packaged.json && python evaluation/real_data.py --split reference --only kk-adilet-r2-20261204 ru-admin-reselect-20261202 --pipeline document --language-mode mixed --ner packaged --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/ref-document-packaged.json && python evaluation/real_data.py --split reference --only kk-adilet-r2-20261204 ru-admin-reselect-20261202 --pipeline document --mention-level --language-mode mixed --ner packaged --cache /kaggle/temp/cache --contamination @OUT/scan --per-sample --output @OUT/ref-mention-document-packaged.json && python evaluation/error_analysis.py --release /kaggle/temp/private-releases/datasets/processed/kk-adilet-r2-20261204/kk-adilet-r2-20261204.agent.jsonl --release-format agent_documents_v1 --ner packaged --output @OUT/kk-error-analysis-packaged.json"
+  ],
+  "seconds": 2411.9,
+  "exit_code": 0
+}

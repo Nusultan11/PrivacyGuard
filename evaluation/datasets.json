@@ -1161,6 +1161,154 @@
       },
       "source_family": "ru-ruslawod-reserve-reselect",
       "exposure_note": "Development-accessible: the annotating coding agent read every document in full, and the detection.v12 diagnostic error analysis (aggregate) was run on 2026-12-03. Any detection or model change motivated by this cohort makes it development evidence for that change; it is never an independent test (QR-03, QR-04)."
+    },
+    {
+      "id": "mapa-en-train",
+      "domain": "eu-legal-judgments",
+      "name": "MAPA sensitive-entity corpus, EUR-Lex English, official train split: 9 English EUR-Lex documents",
+      "language": "en",
+      "real": true,
+      "provenance": "Court judgments and legal acts from EUR-Lex (Court of Justice of the European Union and EU legislation), annotated for sensitive entities by the MAPA project (de Gibert Bonet et al., LREC 2022, https://aclanthology.org/2022.lrec-1.400/): manual annotation in INCePTION by a sole annotator following the MAPA guidelines (no double annotation or adjudication). Converted to JSONL with document-level train/validation/test splits by Niklaus and Matoshi (convert_to_hf_dataset.py in the same revision). Only the English sentences are used; the other 20 languages are translations of the same documents and are not registered. PERSON is rebuilt from the fine-grained family, given and initial name tags inside a coarse PERSON entity (titles, roles, professions, ages and nationalities excluded); the coarse ADDRESS layer marks countries, cities and places, so it is auxiliary LOCATION and never the PrivacyGuard postal ADDRESS category.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/joelniklaus/mapa/blob/bbb2a0157b760465002fd12a61af81b475cd387a/README.md",
+      "content_licence_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "url": "https://huggingface.co/datasets/joelniklaus/mapa/resolve/bbb2a0157b760465002fd12a61af81b475cd387a/train.jsonl",
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+      "parsed_samples": 893,
+      "format": "mapa",
+      "role": "training",
+      "labels": {
+        "PERSON_NAME": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "ADDRESS": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:MAPA EUR-Lex corpus, de Gibert Bonet et al. (2022), joelniklaus/mapa, CC BY 4.0; EUR-Lex, European Union",
+        "licence:CC BY 4.0"
+      ],
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "eu-eurlex",
+      "rights_review_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "rights_review": "Reviewed 2026-12-04. The release is CC BY 4.0 (dataset card, licensing information). EUR-Lex documents may be reused with acknowledgement of the source under Commission Decision 2011/833/EU (EUR-Lex legal notice). Annotation is human (single MAPA annotator); the claim is limited to named PERSON and ORGANIZATION spans in English EU legal text."
+    },
+    {
+      "id": "mapa-en-dev",
+      "domain": "eu-legal-judgments",
+      "name": "MAPA sensitive-entity corpus, EUR-Lex English, official validation split: 1 English EUR-Lex document",
+      "language": "en",
+      "real": true,
+      "provenance": "Court judgments and legal acts from EUR-Lex (Court of Justice of the European Union and EU legislation), annotated for sensitive entities by the MAPA project (de Gibert Bonet et al., LREC 2022, https://aclanthology.org/2022.lrec-1.400/): manual annotation in INCePTION by a sole annotator following the MAPA guidelines (no double annotation or adjudication). Converted to JSONL with document-level train/validation/test splits by Niklaus and Matoshi (convert_to_hf_dataset.py in the same revision). Only the English sentences are used; the other 20 languages are translations of the same documents and are not registered. PERSON is rebuilt from the fine-grained family, given and initial name tags inside a coarse PERSON entity (titles, roles, professions, ages and nationalities excluded); the coarse ADDRESS layer marks countries, cities and places, so it is auxiliary LOCATION and never the PrivacyGuard postal ADDRESS category.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/joelniklaus/mapa/blob/bbb2a0157b760465002fd12a61af81b475cd387a/README.md",
+      "content_licence_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "url": "https://huggingface.co/datasets/joelniklaus/mapa/resolve/bbb2a0157b760465002fd12a61af81b475cd387a/validation.jsonl",
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+      "parsed_samples": 98,
+      "format": "mapa",
+      "role": "development",
+      "labels": {
+        "PERSON_NAME": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "ADDRESS": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "eu-eurlex",
+      "rights_review_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "rights_review": "Reviewed 2026-12-04. The release is CC BY 4.0 (dataset card, licensing information). EUR-Lex documents may be reused with acknowledgement of the source under Commission Decision 2011/833/EU (EUR-Lex legal notice). Annotation is human (single MAPA annotator); the claim is limited to named PERSON and ORGANIZATION spans in English EU legal text."
+    },
+    {
+      "id": "mapa-en-test",
+      "domain": "eu-legal-judgments",
+      "name": "MAPA sensitive-entity corpus, EUR-Lex English, official test split: 2 English EUR-Lex documents",
+      "language": "en",
+      "real": true,
+      "provenance": "Court judgments and legal acts from EUR-Lex (Court of Justice of the European Union and EU legislation), annotated for sensitive entities by the MAPA project (de Gibert Bonet et al., LREC 2022, https://aclanthology.org/2022.lrec-1.400/): manual annotation in INCePTION by a sole annotator following the MAPA guidelines (no double annotation or adjudication). Converted to JSONL with document-level train/validation/test splits by Niklaus and Matoshi (convert_to_hf_dataset.py in the same revision). Only the English sentences are used; the other 20 languages are translations of the same documents and are not registered. PERSON is rebuilt from the fine-grained family, given and initial name tags inside a coarse PERSON entity (titles, roles, professions, ages and nationalities excluded); the coarse ADDRESS layer marks countries, cities and places, so it is auxiliary LOCATION and never the PrivacyGuard postal ADDRESS category.",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/joelniklaus/mapa/blob/bbb2a0157b760465002fd12a61af81b475cd387a/README.md",
+      "content_licence_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "url": "https://huggingface.co/datasets/joelniklaus/mapa/resolve/bbb2a0157b760465002fd12a61af81b475cd387a/test.jsonl",
+      "sha256": "9498f67f080b1745b5b41feb32f66beb30e2bd2ca024306a910a7c59c3134d14",
+      "parsed_samples": 408,
+      "format": "mapa",
+      "role": "held_out",
+      "labels": {
+        "PERSON_NAME": "PERSON",
+        "ORGANISATION": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "ADDRESS": "LOCATION"
+      },
+      "public_redistribution": true,
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "eu-eurlex",
+      "rights_review_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "rights_review": "Reviewed 2026-12-04. The release is CC BY 4.0 (dataset card, licensing information). EUR-Lex documents may be reused with acknowledgement of the source under Commission Decision 2011/833/EU (EUR-Lex legal notice). Annotation is human (single MAPA annotator); the claim is limited to named PERSON and ORGANIZATION spans in English EU legal text.",
+      "note": "Admitted 2026-12-04 as a fresh held_out cohort (docs/quality/README.md §28). Its English sentences predate every PrivacyGuard model; no PrivacyGuard decision used it before the frozen baseline measurement. Error analysis runs on mapa-en-dev only, so the part stays held_out after the single baseline measurement of the shipped configuration."
+    },
+    {
+      "id": "kk-adilet-r2-20261204",
+      "name": "Kazakh local normative acts cohort (Adilet, Kazakh Legal Text Chunks, direct single-agent R2 reference)",
+      "language": "kk",
+      "real": true,
+      "domain": "public-administration",
+      "domains": [
+        "kk-akimat-resolution-tier-a",
+        "kk-akimat-resolution-tier-b",
+        "kk-departmental-order-tier-b",
+        "kk-maslikhat-decision-tier-a",
+        "kk-maslikhat-decision-tier-b"
+      ],
+      "provenance": "24 original Kazakh-language normative acts of the Adilet register (8 maslikhat decisions, 8 akimat resolutions, 8 departmental orders; 63 segments, 49,616 characters) selected on Kaggle (kk-select-v2-20261204, docs/quality/ml/fresh-eval-20261204/kk-select/selection.json) from the pinned Kazakh Legal Text Chunks release (acquisition candidate kazakh-legal-text-chunks) by register code, heading keyword, chunk integrity, length and shared text with every registered Kazakh learning source: tier a (13 acts) shares no substantive 8-word shingle with any Kazakh learning text, tier b (11 acts) shares only non-rare formulaic text with the quarantined Adilet parallel corpus kz-legal-corpus-kk, which no shipped or deployable model learned. The text is the chunk concatenation of the release (chunks joined by a newline; the release lost many spaces between words). Annotated directly by a single coding agent in two passes (Pass 1 full annotation, deterministic repeat and quote audit, Pass 2 document-by-document re-reading) following docs/developer/annotation-guide.ru.md applied to Kazakh (whole tokens with case suffixes; organization names inside position phrases are marked). Diagnostic research reference (R2) only.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "private_release": {
+        "storage": "datasets/processed/kk-adilet-r2-20261204/kk-adilet-r2-20261204.agent.jsonl"
+      },
+      "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+      "parsed_samples": 24,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, Tleubayeva, Abilkhaiyr and Orazgali (2026), CC BY 4.0, https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG"
+      ],
+      "rights_review": "2026-12-04: official Kazakh legal acts (no copyright under art. 8 of the Kazakh copyright law, as the release card states) in a CC BY 4.0 processed release. Signatories are officials acting in a public capacity; acts about private subjects (awards, citizenship, pardons) were excluded before selection. Kept in private persistent storage only; aggregate receipts contain zero document text (QR-04). Single-agent self-verified annotations carry R2 diagnostic reference status only (QR-15).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification following docs/developer/annotation-guide.ru.md applied to Kazakh (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261204",
+        "quality_report": "docs/quality/ml/fresh-eval-20261204/agent-validation-kaznerd.json"
+      },
+      "source_family": "kk-adilet-legalrag",
+      "exposure_note": "Development-accessible: the annotating coding agent read every document in full. Frozen evaluation plan: docs/quality/ml/fresh-eval-20261204/evaluation-plan.json. Any detection or model change motivated by this cohort makes it development evidence for that change; it is never an independent test or qualification (QR-03, QR-04, QR-15)."
     }
   ],
   "acquisition_candidates": [
@@ -1425,6 +1573,20 @@
       "content_terms": "https://www.nationalarchives.gov.uk/information-management/re-using-public-sector-information/uk-government-licensing-framework/open-government-licence/exceptions-to-ogl/",
       "status": "pending_rights_review_and_role_annotation",
       "decision": "OGL may support organization-only administrative material where the publisher actually applies it and all text is cleared. OGL excludes personal data and unlicensed third-party rights. A PERSON corpus would need a separate valid basis for the names in text, as well as annotation terms."
+    },
+    {
+      "id": "kazakh-legal-text-chunks",
+      "languages": [
+        "kk"
+      ],
+      "domain": "public-administration",
+      "source": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG",
+      "url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/resolve/30887b24abea2ea623e6eaeb62cafcc0bfe69723/chunked_all_docs_structured_fixed.json",
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "content_terms": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "privacy_terms": "https://old.adilet.zan.kz/kaz/docs/Z1300000094",
+      "status": "selection_source_of_kk-adilet-r2-20261204",
+      "decision": "Kazakh Legal Text Chunks (Tleubayeva, CC BY 4.0 for the processing; official Kazakh legal texts are not subject to copyright under the Kazakh copyright law, as the card states): 56,916 chunks of 6,735 Adilet acts, no entity annotation. 2026-12-04: source of the Kazakh local normative act cohort kk-adilet-r2-20261204 (evaluation/heldout_cohort.py kk-select), selected by register code, heading keyword, chunk integrity, length and absence of substantive shared text with every registered Kazakh learning source; never by a detector. Officials named in signatures act in a public capacity; acts about private subjects (awards, citizenship, pardons) are excluded."
     }
   ],
   "excluded": [
@@ -1525,11 +1687,11 @@
     },
     {
       "id": "nerel-ds/NEREL",
-      "reason": "Real Russian news, but the repository publishes no licence (GitHub licence field empty, checked 2026-11-25); not used until the licence is confirmed. Rechecked 2026-11-26: the repository still has no licence, and the paper (arXiv 2108.13112) says only that the collection is freely available; the Wikinews texts are CC BY 2.5, but no terms are given for the annotation."
+      "reason": "Real Russian news, but the repository publishes no licence (GitHub licence field empty, checked 2026-11-25); not used until the licence is confirmed. Rechecked 2026-11-26: the repository still has no licence, and the paper (arXiv 2108.13112) says only that the collection is freely available; the Wikinews texts are CC BY 2.5, but no terms are given for the annotation. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
     },
     {
       "id": "dialogue-evaluation/RuNNE",
-      "reason": "Russian nested NER shared task built on NEREL; the repository publishes no licence (checked 2026-11-25)."
+      "reason": "Russian nested NER shared task built on NEREL; the repository publishes no licence (checked 2026-11-25). Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
     },
     {
       "id": "zeino8/RuLegalNER",
@@ -1545,7 +1707,7 @@
     },
     {
       "id": "SlavicNLP/SlavicNER",
-      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets.",
+      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence.",
       "current_review": "Reassessment: research-only training could be eligible, but no licence file was found; missing documentation is not permission."
     },
     {
@@ -1558,7 +1720,7 @@
     },
     {
       "id": "dialogue-evaluation/RuREBus",
-      "reason": "Russian regional reports with manual annotation, but no licence in the repository (checked 2026-11-25) and its eight entity classes are economic concepts, not persons or organizations."
+      "reason": "Russian regional reports with manual annotation, but no licence in the repository (checked 2026-11-25) and its eight entity classes are economic concepts, not persons or organizations. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
     },
     {
       "id": "social-machines/TweebankNLP (Tweebank-NER v1.0)",
@@ -1652,6 +1814,18 @@
     {
       "id": "SPIA benchmark (PANORAMA and TAB)",
       "reason": "The phone, e-mail, passport and other formal-identifier subset comes from synthetic PANORAMA (https://aclanthology.org/2026.acl-long.778/, QR-02). The real portion derives from TAB, already registered for other categories, and does not supply formal-identifier examples."
+    },
+    {
+      "id": "gtfintechlab/finer-ord (FiNER-ORD)",
+      "reason": "Manually annotated English financial news (PER, LOC, ORG), but the release is CC BY-NC 4.0 and the articles come from webz.io news feeds whose publishers' reuse terms are not stated (https://huggingface.co/datasets/gtfintechlab/finer-ord, arXiv 2302.11157). Text reuse rights unverified, as for RURED. Checked 2026-12-04."
+    },
+    {
+      "id": "tner/fin (Salinas Alvarado et al. 2015, SEC loan agreements)",
+      "reason": "Eight SEC credit agreements with PER, ORG, LOC, MISC annotation (https://aclanthology.org/U15-1010/). The MIT licence is declared by a third-party mirror (https://huggingface.co/datasets/tner/fin), not by the authors, whose release states no reuse terms; not admitted until the authors' terms are verified. Checked 2026-12-04."
+    },
+    {
+      "id": "liminovna/KazRusCSW-G-T",
+      "reason": "Kazakh-Russian code-switching set gated behind an access request; card, provenance and annotation method cannot be read anonymously (https://huggingface.co/datasets/liminovna/KazRusCSW-G-T). Checked 2026-12-04."
     }
   ],
   "not_evaluated": [

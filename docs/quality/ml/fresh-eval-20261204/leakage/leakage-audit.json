@@ -1,0 +1,2461 @@
+{
+  "purpose": "Comprehensive data leakage audit across all registered datasets, historical prepared corpora, semantic similarity, and RusLawOD held-out selection. Aggregate counts and hashes only; zero text.",
+  "datasets_register_sha256": "37cd96ad66f5b9bf597254ec4ba7afd32d1429be240ba93548be10365be2e95d",
+  "models_register_sha256": "464dd0c9ef6181da82fdd7d0b883d525998f564c7ad13582438552c687cfc34b",
+  "inventory": [
+    {
+      "id": "tab-echr-test",
+      "language": "en",
+      "domain": "echr-judgments",
+      "role": "reported_before",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 127
+      }
+    },
+    {
+      "id": "uner-en-ewt-test",
+      "language": "en",
+      "domain": "web",
+      "role": "reported_before",
+      "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 2077
+      }
+    },
+    {
+      "id": "uner-ru-pud-test",
+      "language": "ru",
+      "domain": "parallel-treebank",
+      "role": "reported_before",
+      "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 1000
+      }
+    },
+    {
+      "id": "kaznerd-test",
+      "language": "kk",
+      "domain": "television-news",
+      "role": "reported_before",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 11307
+      }
+    },
+    {
+      "id": "kaznerd-train",
+      "language": "kk",
+      "domain": "television-news",
+      "role": "split",
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 13543,
+        "training": 76685
+      }
+    },
+    {
+      "id": "kaznerd-valid",
+      "language": "kk",
+      "domain": "television-news",
+      "role": "development",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "coverage": "complete",
+      "parts": {
+        "development": 11167
+      }
+    },
+    {
+      "id": "tab-echr-train",
+      "language": "en",
+      "domain": "echr-judgments",
+      "role": "training",
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+      "coverage": "complete",
+      "parts": {
+        "training": 1014
+      }
+    },
+    {
+      "id": "tab-echr-dev",
+      "language": "en",
+      "domain": "echr-judgments",
+      "role": "development",
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "coverage": "complete",
+      "parts": {
+        "development": 127
+      }
+    },
+    {
+      "id": "factrueval-2016",
+      "language": "ru",
+      "domain": "news",
+      "role": "split",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "coverage": "complete",
+      "parts": {
+        "development": 18,
+        "reported_before": 150,
+        "training": 86
+      }
+    },
+    {
+      "id": "uner-en-ewt-dev",
+      "language": "en",
+      "domain": "web",
+      "role": "development",
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "coverage": "complete",
+      "parts": {
+        "development": 2001
+      }
+    },
+    {
+      "id": "uner-en-ewt-train",
+      "language": "en",
+      "domain": "web",
+      "role": "training",
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+      "coverage": "complete",
+      "parts": {
+        "training": 12543
+      }
+    },
+    {
+      "id": "btc-twitter",
+      "language": "en",
+      "domain": "social-media",
+      "role": "split",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "coverage": "complete",
+      "parts": {
+        "development": 1386,
+        "reported_before": 1392,
+        "training": 6562
+      }
+    },
+    {
+      "id": "wnut17-test",
+      "language": "en",
+      "domain": "social-media",
+      "role": "reported_before",
+      "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 1287
+      }
+    },
+    {
+      "id": "wnut17-train",
+      "language": "en",
+      "domain": "social-media",
+      "role": "training",
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+      "coverage": "complete",
+      "parts": {
+        "training": 3394
+      }
+    },
+    {
+      "id": "wnut17-dev",
+      "language": "en",
+      "domain": "social-media",
+      "role": "development",
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "coverage": "complete",
+      "parts": {
+        "development": 1009
+      }
+    },
+    {
+      "id": "wikiner-ru-wp3",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "role": "training",
+      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+      "coverage": "partial",
+      "parts": {
+        "training": 203287
+      }
+    },
+    {
+      "id": "ruslawod-11",
+      "language": "ru",
+      "domain": "public-administration",
+      "role": "training",
+      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+      "coverage": "partial",
+      "parts": {
+        "training": 9338
+      }
+    },
+    {
+      "id": "ruslawod-10",
+      "language": "ru",
+      "domain": "public-administration",
+      "role": "training",
+      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+      "coverage": "partial",
+      "parts": {
+        "training": 26321
+      }
+    },
+    {
+      "id": "ruslawod-09-business",
+      "language": "ru",
+      "domain": "public-administration",
+      "role": "training",
+      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+      "coverage": "partial",
+      "parts": {
+        "training": 26382
+      }
+    },
+    {
+      "id": "openlit-pushkin-a001",
+      "language": "ru",
+      "domain": "literary-reference",
+      "role": "training",
+      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+      "coverage": "partial",
+      "parts": {
+        "training": 1567
+      }
+    },
+    {
+      "id": "uner-en-pud-test",
+      "language": "en",
+      "domain": "parallel-treebank",
+      "role": "reported_before",
+      "sha256": "71fc0e18011e930f9a1a2fb68089d732eb2035a5840677d300626c8a1dedd2fb",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 1000
+      }
+    },
+    {
+      "id": "wikigold-en-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "role": "reported_before",
+      "sha256": "c797a64d0cf73ed058363f77671486bcfd413e70fda1726ad4a6ba624455225f",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 1841
+      }
+    },
+    {
+      "id": "fewnerd-train",
+      "language": "en",
+      "domain": "encyclopedia",
+      "role": "training",
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+      "coverage": "complete",
+      "parts": {
+        "training": 131767
+      }
+    },
+    {
+      "id": "fewnerd-dev",
+      "language": "en",
+      "domain": "encyclopedia",
+      "role": "development",
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+      "coverage": "complete",
+      "parts": {
+        "development": 18824
+      }
+    },
+    {
+      "id": "fewnerd-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "role": "reported_before",
+      "sha256": "b7ad746fcbeb68fcc235ba7142d7c3723ea2dc39930089e947284defecf300c6",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 37648
+      }
+    },
+    {
+      "id": "wikiann-ru-train",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "role": "training",
+      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+      "coverage": "partial",
+      "parts": {
+        "training": 20000
+      }
+    },
+    {
+      "id": "wikiann-kk-train",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "role": "training",
+      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+      "coverage": "partial",
+      "parts": {
+        "training": 1000
+      }
+    },
+    {
+      "id": "crossner-politics-test",
+      "language": "en",
+      "domain": "encyclopedia-politics",
+      "role": "reported_before",
+      "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 651
+      }
+    },
+    {
+      "id": "crossner-science-test",
+      "language": "en",
+      "domain": "encyclopedia-science",
+      "role": "reported_before",
+      "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 543
+      }
+    },
+    {
+      "id": "crossner-music-test",
+      "language": "en",
+      "domain": "encyclopedia-music",
+      "role": "reported_before",
+      "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 465
+      }
+    },
+    {
+      "id": "crossner-ai-test",
+      "language": "en",
+      "domain": "encyclopedia-ai",
+      "role": "reported_before",
+      "sha256": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 431
+      }
+    },
+    {
+      "id": "crossner-literature-test",
+      "language": "en",
+      "domain": "encyclopedia-literature",
+      "role": "reported_before",
+      "sha256": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 416
+      }
+    },
+    {
+      "id": "ener-sec-filings-test",
+      "language": "en",
+      "domain": "sec-corporate-filings",
+      "role": "reported_before",
+      "sha256": "d8ba0d0cb143dbc36567707e7e74d0cf511708490232e2a02f2a1a5b80ae4ca4",
+      "coverage": "complete",
+      "parts": {
+        "reported_before": 11640
+      }
+    },
+    {
+      "id": "kz-legal-corpus-kk",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "role": "training",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "coverage": "partial",
+      "parts": {
+        "training": 47627
+      }
+    },
+    {
+      "id": "kz-legal-corpus-ru",
+      "language": "ru",
+      "domain": "public-administration-kz",
+      "role": "training",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "coverage": "partial",
+      "parts": {
+        "training": 150791
+      }
+    },
+    {
+      "id": "ru-admin-reselect-20261202",
+      "language": "ru",
+      "domain": "public-administration",
+      "role": "reference",
+      "sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+      "coverage": "complete",
+      "parts": {
+        "reference": 120
+      }
+    },
+    {
+      "id": "mapa-en-train",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "role": "training",
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+      "coverage": "complete",
+      "parts": {
+        "training": 893
+      }
+    },
+    {
+      "id": "mapa-en-dev",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "role": "development",
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+      "coverage": "complete",
+      "parts": {
+        "development": 98
+      }
+    },
+    {
+      "id": "mapa-en-test",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "role": "held_out",
+      "sha256": "9498f67f080b1745b5b41feb32f66beb30e2bd2ca024306a910a7c59c3134d14",
+      "coverage": "complete",
+      "parts": {
+        "held_out": 408
+      }
+    },
+    {
+      "id": "kk-adilet-r2-20261204",
+      "language": "kk",
+      "domain": "public-administration",
+      "role": "reference",
+      "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+      "coverage": "complete",
+      "parts": {
+        "reference": 24
+      }
+    }
+  ],
+  "lexical_and_near_duplicate_vs_protected": {
+    "tab-echr-test/reported_before": {
+      "samples": 127,
+      "units_checked": 2298,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "shingle_8_substantive": 2
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "mapa-en-test/held_out": {
+          "shingle_8_substantive": 1
+        }
+      }
+    },
+    "uner-en-ewt-test/reported_before": {
+      "samples": 2077,
+      "units_checked": 2077,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 2,
+        "normalized": 6
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 2
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 4
+        },
+        "wnut17-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 2
+        }
+      }
+    },
+    "uner-ru-pud-test/reported_before": {
+      "samples": 1000,
+      "units_checked": 1000,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "kaznerd-test/reported_before": {
+      "samples": 11307,
+      "units_checked": 11307,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 35,
+        "near_duplicate_containment": 6,
+        "near_duplicate_jaccard": 6,
+        "near_duplicate_short": 5,
+        "normalized": 3,
+        "shingle_8_substantive": 21
+      },
+      "overlap_by_protected_part": {
+        "kaznerd-train/reported_before": {
+          "exact": 35,
+          "near_duplicate_containment": 6,
+          "near_duplicate_jaccard": 6,
+          "near_duplicate_short": 5,
+          "normalized": 3,
+          "shingle_8_substantive": 21
+        }
+      }
+    },
+    "kaznerd-train/reported_before": {
+      "samples": 13543,
+      "units_checked": 13543,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 62,
+        "near_duplicate_containment": 17,
+        "near_duplicate_jaccard": 8,
+        "near_duplicate_short": 3,
+        "normalized": 3,
+        "shingle_8_substantive": 24
+      },
+      "overlap_by_protected_part": {
+        "kaznerd-test/reported_before": {
+          "exact": 62,
+          "near_duplicate_containment": 17,
+          "near_duplicate_jaccard": 8,
+          "near_duplicate_short": 3,
+          "normalized": 3,
+          "shingle_8_substantive": 24
+        }
+      }
+    },
+    "kaznerd-train/training": {
+      "samples": 76685,
+      "units_checked": 76685,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 455,
+        "near_duplicate_containment": 593,
+        "near_duplicate_jaccard": 960,
+        "near_duplicate_short": 224,
+        "normalized": 35,
+        "shingle_8_substantive": 1034
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "exact": 2
+        },
+        "kaznerd-test/reported_before": {
+          "exact": 453,
+          "near_duplicate_containment": 81,
+          "near_duplicate_jaccard": 89,
+          "near_duplicate_short": 16,
+          "normalized": 35,
+          "shingle_8_substantive": 141
+        },
+        "kaznerd-train/reported_before": {
+          "near_duplicate_containment": 512,
+          "near_duplicate_jaccard": 875,
+          "near_duplicate_short": 210,
+          "shingle_8_substantive": 900
+        }
+      }
+    },
+    "kaznerd-valid/development": {
+      "samples": 11167,
+      "units_checked": 11167,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 93,
+        "near_duplicate_containment": 24,
+        "near_duplicate_jaccard": 18,
+        "near_duplicate_short": 4,
+        "normalized": 4,
+        "shingle_8_substantive": 30
+      },
+      "overlap_by_protected_part": {
+        "kaznerd-test/reported_before": {
+          "exact": 67,
+          "near_duplicate_containment": 13,
+          "near_duplicate_jaccard": 8,
+          "near_duplicate_short": 3,
+          "normalized": 3,
+          "shingle_8_substantive": 13
+        },
+        "kaznerd-train/reported_before": {
+          "exact": 29,
+          "near_duplicate_containment": 11,
+          "near_duplicate_jaccard": 10,
+          "near_duplicate_short": 1,
+          "normalized": 1,
+          "shingle_8_substantive": 18
+        }
+      }
+    },
+    "tab-echr-train/training": {
+      "samples": 1014,
+      "units_checked": 25701,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 1,
+        "line_normalized": 1017,
+        "line_normalized_boilerplate": 727,
+        "near_duplicate_containment": 772,
+        "normalized": 2,
+        "shingle_8_boilerplate": 137,
+        "shingle_8_substantive": 5818
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "shingle_8_substantive": 11
+        },
+        "fewnerd-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 22
+        },
+        "mapa-en-test/held_out": {
+          "normalized": 2,
+          "shingle_8_substantive": 7
+        },
+        "tab-echr-test/reported_before": {
+          "line_normalized": 1017,
+          "line_normalized_boilerplate": 727,
+          "near_duplicate_containment": 771,
+          "shingle_8_boilerplate": 137,
+          "shingle_8_substantive": 5791
+        },
+        "uner-en-ewt-test/reported_before": {
+          "exact": 1
+        }
+      }
+    },
+    "tab-echr-dev/development": {
+      "samples": 127,
+      "units_checked": 2362,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "line_normalized": 164,
+        "line_normalized_boilerplate": 91,
+        "near_duplicate_containment": 68,
+        "shingle_8_substantive": 788
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "mapa-en-test/held_out": {
+          "shingle_8_substantive": 2
+        },
+        "tab-echr-test/reported_before": {
+          "line_normalized": 164,
+          "line_normalized_boilerplate": 91,
+          "near_duplicate_containment": 68,
+          "shingle_8_substantive": 786
+        }
+      }
+    },
+    "factrueval-2016/development": {
+      "samples": 18,
+      "units_checked": 105,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "factrueval-2016/reported_before": {
+      "samples": 150,
+      "units_checked": 1082,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "factrueval-2016/training": {
+      "samples": 86,
+      "units_checked": 485,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "uner-en-ewt-dev/development": {
+      "samples": 2001,
+      "units_checked": 2001,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 77,
+        "near_duplicate_containment": 2,
+        "near_duplicate_short": 1,
+        "normalized": 30,
+        "shingle_8_substantive": 5
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "normalized": 1
+        },
+        "mapa-en-test/held_out": {
+          "normalized": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "exact": 77,
+          "near_duplicate_containment": 2,
+          "near_duplicate_short": 1,
+          "normalized": 28,
+          "shingle_8_substantive": 5
+        },
+        "wnut17-test/reported_before": {
+          "normalized": 3
+        }
+      }
+    },
+    "uner-en-ewt-train/training": {
+      "samples": 12543,
+      "units_checked": 12543,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 247,
+        "near_duplicate_containment": 8,
+        "normalized": 151,
+        "shingle_8_substantive": 7
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 5,
+          "shingle_8_substantive": 2
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 24
+        },
+        "mapa-en-test/held_out": {
+          "normalized": 5
+        },
+        "uner-en-ewt-test/reported_before": {
+          "exact": 246,
+          "near_duplicate_containment": 6,
+          "normalized": 136,
+          "shingle_8_substantive": 5
+        },
+        "wikigold-en-test/reported_before": {
+          "exact": 1,
+          "normalized": 5
+        },
+        "wnut17-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 8
+        }
+      }
+    },
+    "btc-twitter/development": {
+      "samples": 1386,
+      "units_checked": 1386,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 1,
+        "near_duplicate_jaccard": 2,
+        "normalized": 1,
+        "shingle_8_substantive": 9
+      },
+      "overlap_by_protected_part": {
+        "btc-twitter/reported_before": {
+          "near_duplicate_jaccard": 2,
+          "shingle_8_substantive": 9
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 1
+        },
+        "wnut17-test/reported_before": {
+          "near_duplicate_containment": 1
+        }
+      }
+    },
+    "btc-twitter/reported_before": {
+      "samples": 1392,
+      "units_checked": 1392,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "btc-twitter/training": {
+      "samples": 6562,
+      "units_checked": 6562,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 2,
+        "near_duplicate_jaccard": 8,
+        "normalized": 7,
+        "shingle_8_substantive": 89
+      },
+      "overlap_by_protected_part": {
+        "btc-twitter/reported_before": {
+          "near_duplicate_containment": 1,
+          "near_duplicate_jaccard": 8,
+          "shingle_8_substantive": 89
+        },
+        "ener-sec-filings-test/reported_before": {
+          "normalized": 1
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 4
+        },
+        "wikigold-en-test/reported_before": {
+          "normalized": 1
+        },
+        "wnut17-test/reported_before": {
+          "normalized": 1
+        }
+      }
+    },
+    "wnut17-test/reported_before": {
+      "samples": 1287,
+      "units_checked": 1287,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "normalized": 2
+      },
+      "overlap_by_protected_part": {
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 2
+        }
+      }
+    },
+    "wnut17-train/training": {
+      "samples": 3394,
+      "units_checked": 3394,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 6,
+        "shingle_8_substantive": 2
+      },
+      "overlap_by_protected_part": {
+        "uner-en-ewt-test/reported_before": {
+          "near_duplicate_containment": 6,
+          "shingle_8_substantive": 1
+        },
+        "wnut17-test/reported_before": {
+          "shingle_8_substantive": 1
+        }
+      }
+    },
+    "wnut17-dev/development": {
+      "samples": 1009,
+      "units_checked": 1009,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "normalized": 2
+      },
+      "overlap_by_protected_part": {
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 1
+        },
+        "wnut17-test/reported_before": {
+          "normalized": 1
+        }
+      }
+    },
+    "wikiner-ru-wp3/training": {
+      "samples": 203287,
+      "units_checked": 203287,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 18,
+        "near_duplicate_containment": 20,
+        "normalized": 2,
+        "shingle_8_substantive": 5
+      },
+      "overlap_by_protected_part": {
+        "factrueval-2016/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 3
+        },
+        "fewnerd-test/reported_before": {
+          "exact": 7,
+          "normalized": 1
+        },
+        "mapa-en-test/held_out": {
+          "exact": 1
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 1
+        },
+        "uner-ru-pud-test/reported_before": {
+          "near_duplicate_containment": 18,
+          "shingle_8_substantive": 1
+        },
+        "wikigold-en-test/reported_before": {
+          "exact": 13
+        }
+      }
+    },
+    "ruslawod-11/training": {
+      "samples": 9338,
+      "units_checked": 9338,
+      "repository_shingle_hits": 50,
+      "overlap_by_kind": {
+        "line_normalized": 7903,
+        "shingle_8_substantive": 648
+      },
+      "overlap_by_protected_part": {
+        "ru-admin-reselect-20261202/reference": {
+          "line_normalized": 7903,
+          "shingle_8_substantive": 648
+        }
+      }
+    },
+    "ruslawod-10/training": {
+      "samples": 26321,
+      "units_checked": 26321,
+      "repository_shingle_hits": 143,
+      "overlap_by_kind": {
+        "line_normalized": 22262,
+        "shingle_8_substantive": 1784
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "factrueval-2016/reported_before": {
+          "shingle_8_substantive": 5
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "line_normalized": 22262,
+          "shingle_8_substantive": 1780
+        }
+      }
+    },
+    "ruslawod-09-business/training": {
+      "samples": 26382,
+      "units_checked": 26382,
+      "repository_shingle_hits": 161,
+      "overlap_by_kind": {
+        "line_normalized": 22319,
+        "shingle_8_substantive": 1784
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "factrueval-2016/reported_before": {
+          "shingle_8_substantive": 6
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "line_normalized": 22319,
+          "shingle_8_substantive": 1782
+        }
+      }
+    },
+    "openlit-pushkin-a001/training": {
+      "samples": 1567,
+      "units_checked": 1567,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "uner-en-pud-test/reported_before": {
+      "samples": 1000,
+      "units_checked": 1000,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "wikigold-en-test/reported_before": {
+      "samples": 1841,
+      "units_checked": 1841,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 2,
+        "near_duplicate_jaccard": 1,
+        "normalized": 4,
+        "shingle_8_substantive": 5
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "normalized": 2
+        },
+        "fewnerd-test/reported_before": {
+          "exact": 2,
+          "near_duplicate_jaccard": 1,
+          "normalized": 2,
+          "shingle_8_substantive": 5
+        }
+      }
+    },
+    "fewnerd-train/training": {
+      "samples": 131767,
+      "units_checked": 131767,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 3798,
+        "near_duplicate_containment": 126,
+        "near_duplicate_jaccard": 25,
+        "near_duplicate_short": 6,
+        "normalized": 81,
+        "shingle_8_boilerplate": 1,
+        "shingle_8_substantive": 1583
+      },
+      "overlap_by_protected_part": {
+        "crossner-ai-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 4
+        },
+        "crossner-literature-test/reported_before": {
+          "shingle_8_substantive": 12
+        },
+        "crossner-music-test/reported_before": {
+          "shingle_8_substantive": 16
+        },
+        "crossner-politics-test/reported_before": {
+          "exact": 1,
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 14
+        },
+        "crossner-science-test/reported_before": {
+          "exact": 1,
+          "shingle_8_substantive": 74
+        },
+        "ener-sec-filings-test/reported_before": {
+          "normalized": 2,
+          "shingle_8_substantive": 64
+        },
+        "fewnerd-test/reported_before": {
+          "exact": 3769,
+          "near_duplicate_containment": 120,
+          "near_duplicate_jaccard": 25,
+          "near_duplicate_short": 6,
+          "normalized": 74,
+          "shingle_8_substantive": 1507
+        },
+        "mapa-en-test/held_out": {
+          "exact": 9,
+          "normalized": 4,
+          "shingle_8_substantive": 2
+        },
+        "tab-echr-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_boilerplate": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "exact": 2,
+          "near_duplicate_containment": 2,
+          "normalized": 1
+        },
+        "wikigold-en-test/reported_before": {
+          "exact": 21,
+          "near_duplicate_containment": 1,
+          "normalized": 9,
+          "shingle_8_substantive": 8
+        },
+        "wnut17-test/reported_before": {
+          "normalized": 1
+        }
+      }
+    },
+    "fewnerd-dev/development": {
+      "samples": 18824,
+      "units_checked": 18824,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 584,
+        "near_duplicate_containment": 13,
+        "near_duplicate_jaccard": 4,
+        "near_duplicate_short": 1,
+        "normalized": 13,
+        "shingle_8_substantive": 248
+      },
+      "overlap_by_protected_part": {
+        "crossner-literature-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "crossner-music-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "crossner-politics-test/reported_before": {
+          "shingle_8_substantive": 2
+        },
+        "crossner-science-test/reported_before": {
+          "shingle_8_substantive": 13
+        },
+        "ener-sec-filings-test/reported_before": {
+          "shingle_8_substantive": 11
+        },
+        "fewnerd-test/reported_before": {
+          "exact": 580,
+          "near_duplicate_containment": 10,
+          "near_duplicate_jaccard": 4,
+          "near_duplicate_short": 1,
+          "normalized": 10,
+          "shingle_8_substantive": 238
+        },
+        "mapa-en-test/held_out": {
+          "exact": 1,
+          "normalized": 1
+        },
+        "tab-echr-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 1
+        },
+        "uner-en-pud-test/reported_before": {
+          "normalized": 1,
+          "shingle_8_substantive": 1
+        },
+        "wikigold-en-test/reported_before": {
+          "exact": 3,
+          "near_duplicate_containment": 2,
+          "shingle_8_substantive": 1
+        }
+      }
+    },
+    "fewnerd-test/reported_before": {
+      "samples": 37648,
+      "units_checked": 37648,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 4,
+        "near_duplicate_containment": 1,
+        "near_duplicate_jaccard": 2,
+        "normalized": 12,
+        "shingle_8_substantive": 64
+      },
+      "overlap_by_protected_part": {
+        "crossner-ai-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "crossner-literature-test/reported_before": {
+          "shingle_8_substantive": 5
+        },
+        "crossner-music-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 4
+        },
+        "crossner-politics-test/reported_before": {
+          "near_duplicate_jaccard": 1,
+          "shingle_8_substantive": 4
+        },
+        "crossner-science-test/reported_before": {
+          "shingle_8_substantive": 25
+        },
+        "ener-sec-filings-test/reported_before": {
+          "normalized": 2,
+          "shingle_8_substantive": 17
+        },
+        "mapa-en-test/held_out": {
+          "exact": 1,
+          "normalized": 2,
+          "shingle_8_substantive": 1
+        },
+        "tab-echr-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 7
+        },
+        "wikigold-en-test/reported_before": {
+          "exact": 3,
+          "near_duplicate_jaccard": 1,
+          "normalized": 3,
+          "shingle_8_substantive": 7
+        }
+      }
+    },
+    "wikiann-ru-train/training": {
+      "samples": 20000,
+      "units_checked": 20000,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 2,
+        "normalized": 2
+      },
+      "overlap_by_protected_part": {
+        "crossner-music-test/reported_before": {
+          "near_duplicate_containment": 1
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 1
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "near_duplicate_containment": 1
+        },
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 1
+        },
+        "wikigold-en-test/reported_before": {
+          "normalized": 1
+        }
+      }
+    },
+    "wikiann-kk-train/training": {
+      "samples": 1000,
+      "units_checked": 1000,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    },
+    "crossner-politics-test/reported_before": {
+      "samples": 651,
+      "units_checked": 651,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 2,
+        "near_duplicate_jaccard": 1,
+        "shingle_8_substantive": 5
+      },
+      "overlap_by_protected_part": {
+        "crossner-literature-test/reported_before": {
+          "exact": 1,
+          "shingle_8_substantive": 1
+        },
+        "crossner-music-test/reported_before": {
+          "exact": 1
+        },
+        "fewnerd-test/reported_before": {
+          "near_duplicate_jaccard": 1,
+          "shingle_8_substantive": 4
+        }
+      }
+    },
+    "crossner-science-test/reported_before": {
+      "samples": 543,
+      "units_checked": 543,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 1,
+        "normalized": 1,
+        "shingle_8_substantive": 17
+      },
+      "overlap_by_protected_part": {
+        "crossner-ai-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 1,
+          "shingle_8_substantive": 1
+        },
+        "crossner-literature-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 17
+        }
+      }
+    },
+    "crossner-music-test/reported_before": {
+      "samples": 465,
+      "units_checked": 465,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 1,
+        "shingle_8_substantive": 9
+      },
+      "overlap_by_protected_part": {
+        "crossner-literature-test/reported_before": {
+          "shingle_8_substantive": 6
+        },
+        "crossner-politics-test/reported_before": {
+          "exact": 1
+        },
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 3
+        }
+      }
+    },
+    "crossner-ai-test/reported_before": {
+      "samples": 431,
+      "units_checked": 431,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "normalized": 1,
+        "shingle_8_substantive": 2
+      },
+      "overlap_by_protected_part": {
+        "crossner-science-test/reported_before": {
+          "normalized": 1,
+          "shingle_8_substantive": 1
+        },
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 1
+        }
+      }
+    },
+    "crossner-literature-test/reported_before": {
+      "samples": 416,
+      "units_checked": 416,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 1,
+        "shingle_8_substantive": 11
+      },
+      "overlap_by_protected_part": {
+        "crossner-music-test/reported_before": {
+          "shingle_8_substantive": 4
+        },
+        "crossner-politics-test/reported_before": {
+          "exact": 1,
+          "shingle_8_substantive": 1
+        },
+        "crossner-science-test/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "fewnerd-test/reported_before": {
+          "shingle_8_substantive": 5
+        }
+      }
+    },
+    "ener-sec-filings-test/reported_before": {
+      "samples": 11640,
+      "units_checked": 11640,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 1,
+        "normalized": 4,
+        "shingle_8_substantive": 13
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "normalized": 3,
+          "shingle_8_substantive": 13
+        },
+        "uner-en-ewt-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "normalized": 2
+        },
+        "wikigold-en-test/reported_before": {
+          "normalized": 2
+        }
+      }
+    },
+    "kz-legal-corpus-kk/training": {
+      "samples": 47627,
+      "units_checked": 47627,
+      "repository_shingle_hits": 6,
+      "overlap_by_kind": {
+        "near_duplicate_containment": 586,
+        "shingle_8_substantive": 2273
+      },
+      "overlap_by_protected_part": {
+        "kaznerd-test/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 2
+        },
+        "kaznerd-train/reported_before": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 4
+        },
+        "kk-adilet-r2-20261204/reference": {
+          "near_duplicate_containment": 584,
+          "shingle_8_substantive": 2265
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "shingle_8_substantive": 2
+        }
+      }
+    },
+    "kz-legal-corpus-ru/training": {
+      "samples": 150791,
+      "units_checked": 150791,
+      "repository_shingle_hits": 8,
+      "overlap_by_kind": {
+        "shingle_8_substantive": 359
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "shingle_8_substantive": 2
+        },
+        "factrueval-2016/reported_before": {
+          "shingle_8_substantive": 1
+        },
+        "ru-admin-reselect-20261202/reference": {
+          "shingle_8_substantive": 357
+        }
+      }
+    },
+    "ru-admin-reselect-20261202/reference": {
+      "samples": 120,
+      "units_checked": 6323,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "normalized": 75
+      },
+      "overlap_by_protected_part": {
+        "ener-sec-filings-test/reported_before": {
+          "normalized": 12
+        },
+        "fewnerd-test/reported_before": {
+          "normalized": 40
+        },
+        "mapa-en-test/held_out": {
+          "normalized": 12
+        },
+        "wikigold-en-test/reported_before": {
+          "normalized": 45
+        }
+      }
+    },
+    "mapa-en-train/training": {
+      "samples": 893,
+      "units_checked": 893,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 14,
+        "near_duplicate_containment": 1,
+        "normalized": 2,
+        "shingle_8_boilerplate": 1,
+        "shingle_8_substantive": 32
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "exact": 2,
+          "shingle_8_substantive": 4
+        },
+        "mapa-en-test/held_out": {
+          "exact": 14,
+          "near_duplicate_containment": 1,
+          "normalized": 1,
+          "shingle_8_substantive": 29
+        },
+        "tab-echr-test/reported_before": {
+          "shingle_8_boilerplate": 1,
+          "shingle_8_substantive": 2
+        },
+        "uner-en-ewt-test/reported_before": {
+          "normalized": 1
+        }
+      }
+    },
+    "mapa-en-dev/development": {
+      "samples": 98,
+      "units_checked": 98,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "shingle_8_substantive": 2
+      },
+      "overlap_by_protected_part": {
+        "mapa-en-test/held_out": {
+          "shingle_8_substantive": 2
+        }
+      }
+    },
+    "mapa-en-test/held_out": {
+      "samples": 408,
+      "units_checked": 408,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {
+        "exact": 1,
+        "normalized": 3,
+        "shingle_8_substantive": 2
+      },
+      "overlap_by_protected_part": {
+        "fewnerd-test/reported_before": {
+          "exact": 1,
+          "normalized": 3,
+          "shingle_8_substantive": 1
+        },
+        "tab-echr-test/reported_before": {
+          "shingle_8_substantive": 1
+        }
+      }
+    },
+    "kk-adilet-r2-20261204/reference": {
+      "samples": 24,
+      "units_checked": 63,
+      "repository_shingle_hits": 0,
+      "overlap_by_kind": {},
+      "overlap_by_protected_part": {}
+    }
+  },
+  "lexical_and_near_duplicate_train_vs_dev": {
+    "kaznerd-train/training": {
+      "overlap_by_kind": {
+        "exact": 440,
+        "near_duplicate_containment": 100,
+        "near_duplicate_jaccard": 62,
+        "near_duplicate_short": 34,
+        "normalized": 39,
+        "shingle_8_substantive": 105
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "exact": 1
+        },
+        "kaznerd-valid/development": {
+          "exact": 439,
+          "near_duplicate_containment": 100,
+          "near_duplicate_jaccard": 62,
+          "near_duplicate_short": 34,
+          "normalized": 39,
+          "shingle_8_substantive": 105
+        }
+      }
+    },
+    "tab-echr-train/training": {
+      "overlap_by_kind": {
+        "line_normalized": 973,
+        "line_normalized_boilerplate": 727,
+        "near_duplicate_containment": 618,
+        "shingle_8_boilerplate": 134,
+        "shingle_8_substantive": 5842
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "near_duplicate_containment": 1,
+          "shingle_8_substantive": 14
+        },
+        "mapa-en-dev/development": {
+          "shingle_8_substantive": 11
+        },
+        "tab-echr-dev/development": {
+          "line_normalized": 973,
+          "line_normalized_boilerplate": 727,
+          "near_duplicate_containment": 617,
+          "shingle_8_boilerplate": 134,
+          "shingle_8_substantive": 5823
+        }
+      }
+    },
+    "uner-en-ewt-train/training": {
+      "overlap_by_kind": {
+        "exact": 237,
+        "near_duplicate_containment": 12,
+        "near_duplicate_jaccard": 1,
+        "normalized": 177,
+        "shingle_8_substantive": 8
+      },
+      "overlap_by_dev_part": {
+        "btc-twitter/development": {
+          "near_duplicate_containment": 1,
+          "normalized": 7
+        },
+        "fewnerd-dev/development": {
+          "normalized": 18
+        },
+        "uner-en-ewt-dev/development": {
+          "exact": 237,
+          "near_duplicate_containment": 11,
+          "near_duplicate_jaccard": 1,
+          "normalized": 159,
+          "shingle_8_substantive": 8
+        },
+        "wnut17-dev/development": {
+          "normalized": 8
+        }
+      }
+    },
+    "btc-twitter/training": {
+      "overlap_by_kind": {
+        "near_duplicate_jaccard": 9,
+        "normalized": 1,
+        "shingle_8_substantive": 94
+      },
+      "overlap_by_dev_part": {
+        "btc-twitter/development": {
+          "near_duplicate_jaccard": 9,
+          "shingle_8_substantive": 94
+        },
+        "fewnerd-dev/development": {
+          "normalized": 1
+        }
+      }
+    },
+    "wnut17-train/training": {
+      "overlap_by_kind": {
+        "near_duplicate_containment": 1,
+        "shingle_8_substantive": 1
+      },
+      "overlap_by_dev_part": {
+        "btc-twitter/development": {
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-dev/development": {
+          "near_duplicate_containment": 1
+        }
+      }
+    },
+    "wikiner-ru-wp3/training": {
+      "overlap_by_kind": {
+        "exact": 6,
+        "normalized": 2,
+        "shingle_8_substantive": 1
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "exact": 6,
+          "normalized": 1,
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-dev/development": {
+          "normalized": 1
+        }
+      }
+    },
+    "fewnerd-train/training": {
+      "overlap_by_kind": {
+        "exact": 1980,
+        "near_duplicate_containment": 65,
+        "near_duplicate_jaccard": 13,
+        "near_duplicate_short": 4,
+        "normalized": 57,
+        "shingle_8_boilerplate": 1,
+        "shingle_8_substantive": 980
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "exact": 1980,
+          "near_duplicate_containment": 59,
+          "near_duplicate_jaccard": 13,
+          "near_duplicate_short": 4,
+          "normalized": 52,
+          "shingle_8_substantive": 976
+        },
+        "mapa-en-dev/development": {
+          "normalized": 1
+        },
+        "tab-echr-dev/development": {
+          "near_duplicate_containment": 5,
+          "shingle_8_boilerplate": 1,
+          "shingle_8_substantive": 1
+        },
+        "uner-en-ewt-dev/development": {
+          "normalized": 5,
+          "shingle_8_substantive": 3
+        },
+        "wnut17-dev/development": {
+          "near_duplicate_containment": 1
+        }
+      }
+    },
+    "wikiann-ru-train/training": {
+      "overlap_by_kind": {
+        "normalized": 1
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "normalized": 1
+        }
+      }
+    },
+    "mapa-en-train/training": {
+      "overlap_by_kind": {
+        "exact": 5,
+        "normalized": 3,
+        "shingle_8_boilerplate": 2,
+        "shingle_8_substantive": 15
+      },
+      "overlap_by_dev_part": {
+        "fewnerd-dev/development": {
+          "exact": 5,
+          "normalized": 1
+        },
+        "mapa-en-dev/development": {
+          "shingle_8_substantive": 12
+        },
+        "tab-echr-dev/development": {
+          "shingle_8_boilerplate": 2,
+          "shingle_8_substantive": 3
+        },
+        "uner-en-ewt-dev/development": {
+          "normalized": 2
+        }
+      }
+    }
+  },
+  "cross_owner_identical_complete_texts": {
+    "btc-twitter/development<->fewnerd-dev/development": 1,
+    "btc-twitter/development<->fewnerd-test/reported_before": 1,
+    "btc-twitter/development<->fewnerd-train/training": 1,
+    "btc-twitter/development<->uner-en-ewt-test/reported_before": 1,
+    "btc-twitter/development<->uner-en-ewt-train/training": 1,
+    "btc-twitter/training<->ener-sec-filings-test/reported_before": 1,
+    "btc-twitter/training<->fewnerd-dev/development": 1,
+    "btc-twitter/training<->fewnerd-test/reported_before": 1,
+    "btc-twitter/training<->fewnerd-train/training": 2,
+    "btc-twitter/training<->uner-en-ewt-test/reported_before": 1,
+    "btc-twitter/training<->uner-en-ewt-train/training": 3,
+    "btc-twitter/training<->wikigold-en-test/reported_before": 1,
+    "btc-twitter/training<->wnut17-test/reported_before": 1,
+    "crossner-ai-test/reported_before<->crossner-science-test/reported_before": 1,
+    "crossner-literature-test/reported_before<->crossner-politics-test/reported_before": 1,
+    "crossner-music-test/reported_before<->crossner-politics-test/reported_before": 1,
+    "crossner-politics-test/reported_before<->fewnerd-train/training": 1,
+    "crossner-science-test/reported_before<->fewnerd-train/training": 1,
+    "ener-sec-filings-test/reported_before<->fewnerd-test/reported_before": 2,
+    "ener-sec-filings-test/reported_before<->fewnerd-train/training": 2,
+    "ener-sec-filings-test/reported_before<->uner-en-ewt-dev/development": 1,
+    "ener-sec-filings-test/reported_before<->uner-en-ewt-test/reported_before": 1,
+    "ener-sec-filings-test/reported_before<->uner-en-ewt-train/training": 4,
+    "ener-sec-filings-test/reported_before<->wikigold-en-test/reported_before": 2,
+    "fewnerd-dev/development<->fewnerd-test/reported_before": 579,
+    "fewnerd-dev/development<->fewnerd-train/training": 1859,
+    "fewnerd-dev/development<->mapa-en-test/held_out": 2,
+    "fewnerd-dev/development<->mapa-en-train/training": 3,
+    "fewnerd-dev/development<->uner-en-ewt-dev/development": 1,
+    "fewnerd-dev/development<->uner-en-ewt-test/reported_before": 2,
+    "fewnerd-dev/development<->uner-en-ewt-train/training": 5,
+    "fewnerd-dev/development<->uner-en-pud-test/reported_before": 1,
+    "fewnerd-dev/development<->wikigold-en-test/reported_before": 2,
+    "fewnerd-test/reported_before<->fewnerd-train/training": 3603,
+    "fewnerd-test/reported_before<->kaznerd-train/training": 1,
+    "fewnerd-test/reported_before<->mapa-en-test/held_out": 3,
+    "fewnerd-test/reported_before<->mapa-en-train/training": 2,
+    "fewnerd-test/reported_before<->uner-en-ewt-dev/development": 2,
+    "fewnerd-test/reported_before<->uner-en-ewt-test/reported_before": 3,
+    "fewnerd-test/reported_before<->uner-en-ewt-train/training": 7,
+    "fewnerd-test/reported_before<->wikigold-en-test/reported_before": 2,
+    "fewnerd-train/training<->mapa-en-dev/development": 1,
+    "fewnerd-train/training<->mapa-en-test/held_out": 7,
+    "fewnerd-train/training<->mapa-en-train/training": 6,
+    "fewnerd-train/training<->uner-en-ewt-dev/development": 5,
+    "fewnerd-train/training<->uner-en-ewt-test/reported_before": 2,
+    "fewnerd-train/training<->uner-en-ewt-train/training": 12,
+    "fewnerd-train/training<->wikigold-en-test/reported_before": 7,
+    "fewnerd-train/training<->wnut17-test/reported_before": 1,
+    "kaznerd-test/reported_before<->kaznerd-train/reported_before": 37,
+    "kaznerd-test/reported_before<->kaznerd-train/training": 269,
+    "kaznerd-test/reported_before<->kaznerd-valid/development": 59,
+    "kaznerd-train/reported_before<->kaznerd-valid/development": 29,
+    "kaznerd-train/training<->kaznerd-valid/development": 255,
+    "mapa-en-test/held_out<->mapa-en-train/training": 9,
+    "mapa-en-test/held_out<->uner-en-ewt-dev/development": 1,
+    "mapa-en-test/held_out<->uner-en-ewt-train/training": 1,
+    "mapa-en-train/training<->uner-en-ewt-dev/development": 1,
+    "mapa-en-train/training<->uner-en-ewt-test/reported_before": 1,
+    "mapa-en-train/training<->uner-en-ewt-train/training": 1,
+    "uner-en-ewt-dev/development<->uner-en-ewt-test/reported_before": 34,
+    "uner-en-ewt-dev/development<->uner-en-ewt-train/training": 55,
+    "uner-en-ewt-dev/development<->wnut17-dev/development": 1,
+    "uner-en-ewt-dev/development<->wnut17-test/reported_before": 2,
+    "uner-en-ewt-test/reported_before<->uner-en-ewt-train/training": 55,
+    "uner-en-ewt-test/reported_before<->wnut17-dev/development": 1,
+    "uner-en-ewt-test/reported_before<->wnut17-test/reported_before": 2,
+    "uner-en-ewt-train/training<->wikigold-en-test/reported_before": 5,
+    "uner-en-ewt-train/training<->wnut17-dev/development": 1,
+    "uner-en-ewt-train/training<->wnut17-test/reported_before": 4,
+    "wnut17-dev/development<->wnut17-test/reported_before": 1
+  },
+  "cross_owner_annotation_conflicts": {
+    "fewnerd-dev/development<->fewnerd-test/reported_before": 223,
+    "fewnerd-dev/development<->fewnerd-train/training": 265,
+    "fewnerd-dev/development<->uner-en-ewt-test/reported_before": 1,
+    "fewnerd-dev/development<->uner-en-ewt-train/training": 1,
+    "fewnerd-test/reported_before<->fewnerd-train/training": 1367,
+    "fewnerd-test/reported_before<->uner-en-ewt-dev/development": 1,
+    "fewnerd-test/reported_before<->uner-en-ewt-test/reported_before": 1,
+    "fewnerd-test/reported_before<->uner-en-ewt-train/training": 2,
+    "fewnerd-train/training<->uner-en-ewt-train/training": 1,
+    "kaznerd-test/reported_before<->kaznerd-train/reported_before": 4,
+    "kaznerd-test/reported_before<->kaznerd-train/training": 48,
+    "kaznerd-test/reported_before<->kaznerd-valid/development": 18,
+    "mapa-en-train/training<->uner-en-ewt-test/reported_before": 1,
+    "uner-en-ewt-dev/development<->uner-en-ewt-test/reported_before": 1,
+    "uner-en-ewt-dev/development<->uner-en-ewt-train/training": 2,
+    "uner-en-ewt-test/reported_before<->uner-en-ewt-train/training": 4
+  },
+  "historical_corpora": {
+    "v4": {
+      "corpus_dir_name": "corpus",
+      "provenance_sha256": "6e3b53e14e6dd1cb46ed5fba99974fc0f38cdfc386da18b158b4b840c77a310f",
+      "purpose": "deployment",
+      "file_sha256": {
+        "development.jsonl": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8",
+        "training.jsonl": "bfdba6f58e277bceced242148397718df1c862dc273b2f58566b45853936e83a",
+        "auxiliary.jsonl": "893506722197f7175466ebe287943a93fd7e0c33656666f2dc5e2e88573bab1d"
+      },
+      "roles": {
+        "development": {
+          "samples": 34258,
+          "by_dataset": {
+            "btc-twitter": 1373,
+            "factrueval-2016": 105,
+            "fewnerd-dev": 17833,
+            "kaznerd-valid": 11026,
+            "tab-echr-dev": 1077,
+            "uner-en-ewt-dev": 1842,
+            "wnut17-dev": 1002
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "near_duplicate_containment": 107,
+            "near_duplicate_jaccard": 24,
+            "near_duplicate_short": 6,
+            "normalized": 2,
+            "shingle_8_substantive": 5
+          },
+          "protected_overlap_by_pair": {
+            "btc-twitter->btc-twitter/reported_before": {
+              "near_duplicate_jaccard": 2
+            },
+            "btc-twitter->wnut17-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-dev->crossner-music-test/reported_before": {
+              "shingle_8_substantive": 1
+            },
+            "fewnerd-dev->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 2
+            },
+            "fewnerd-dev->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 10,
+              "near_duplicate_jaccard": 4,
+              "near_duplicate_short": 1
+            },
+            "fewnerd-dev->mapa-en-test/held_out": {
+              "normalized": 1
+            },
+            "fewnerd-dev->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-dev->wikigold-en-test/reported_before": {
+              "near_duplicate_containment": 2
+            },
+            "kaznerd-valid->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 13,
+              "near_duplicate_jaccard": 8,
+              "near_duplicate_short": 3
+            },
+            "kaznerd-valid->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 11,
+              "near_duplicate_jaccard": 10,
+              "near_duplicate_short": 1
+            },
+            "tab-echr-dev->mapa-en-test/held_out": {
+              "shingle_8_substantive": 2
+            },
+            "tab-echr-dev->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 68
+            },
+            "uner-en-ewt-dev->mapa-en-test/held_out": {
+              "normalized": 1
+            },
+            "uner-en-ewt-dev->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1,
+              "near_duplicate_short": 1
+            }
+          }
+        },
+        "training": {
+          "samples": 75482,
+          "by_dataset": {
+            "factrueval-2016": 482,
+            "fewnerd-train": 20338,
+            "kaznerd-train": 25000,
+            "tab-echr-train": 14957,
+            "uner-en-ewt-train": 11437,
+            "wnut17-train": 3268
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "near_duplicate_containment": 818,
+            "near_duplicate_jaccard": 287,
+            "near_duplicate_short": 69,
+            "normalized": 3,
+            "shingle_8_substantive": 21
+          },
+          "protected_overlap_by_pair": {
+            "fewnerd-train->crossner-ai-test/reported_before": {
+              "shingle_8_substantive": 1
+            },
+            "fewnerd-train->crossner-literature-test/reported_before": {
+              "shingle_8_substantive": 1
+            },
+            "fewnerd-train->crossner-music-test/reported_before": {
+              "shingle_8_substantive": 3
+            },
+            "fewnerd-train->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 5
+            },
+            "fewnerd-train->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 19,
+              "near_duplicate_jaccard": 5,
+              "near_duplicate_short": 2
+            },
+            "fewnerd-train->mapa-en-test/held_out": {
+              "shingle_8_substantive": 1
+            },
+            "fewnerd-train->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "kaznerd-train->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 20,
+              "near_duplicate_jaccard": 20,
+              "near_duplicate_short": 3
+            },
+            "kaznerd-train->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 157,
+              "near_duplicate_jaccard": 263,
+              "near_duplicate_short": 64
+            },
+            "tab-echr-train->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 3
+            },
+            "tab-echr-train->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "tab-echr-train->mapa-en-test/held_out": {
+              "normalized": 2,
+              "shingle_8_substantive": 5
+            },
+            "tab-echr-train->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 607
+            },
+            "uner-en-ewt-train->ener-sec-filings-test/reported_before": {
+              "near_duplicate_containment": 1,
+              "normalized": 1,
+              "shingle_8_substantive": 2
+            },
+            "uner-en-ewt-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 6
+            },
+            "uner-en-ewt-train->wnut17-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wnut17-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 5
+            }
+          }
+        },
+        "auxiliary": {
+          "samples": 2131362,
+          "by_dataset": {
+            "ruslawod-10": 1406902,
+            "ruslawod-11": 505981,
+            "wikiann-kk-train": 891,
+            "wikiann-ru-train": 18288,
+            "wikiner-ru-wp3": 199300
+          },
+          "repository_shingle_hits": 6,
+          "protected_overlap_by_kind": {
+            "line_normalized": 618,
+            "near_duplicate_containment": 4681,
+            "normalized": 2,
+            "shingle_8_substantive": 21261
+          },
+          "protected_overlap_by_pair": {
+            "ruslawod-10->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 1
+            },
+            "ruslawod-10->factrueval-2016/reported_before": {
+              "near_duplicate_containment": 4
+            },
+            "ruslawod-10->ru-admin-reselect-20261202/reference": {
+              "line_normalized": 200,
+              "near_duplicate_containment": 3017,
+              "shingle_8_substantive": 15183
+            },
+            "ruslawod-11->factrueval-2016/reported_before": {
+              "near_duplicate_containment": 7
+            },
+            "ruslawod-11->mapa-en-test/held_out": {
+              "normalized": 2
+            },
+            "ruslawod-11->ru-admin-reselect-20261202/reference": {
+              "line_normalized": 418,
+              "near_duplicate_containment": 1649,
+              "shingle_8_substantive": 6076
+            },
+            "wikiann-ru-train->crossner-music-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wikiner-ru-wp3->factrueval-2016/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wikiner-ru-wp3->ru-admin-reselect-20261202/reference": {
+              "near_duplicate_containment": 1,
+              "shingle_8_substantive": 1
+            },
+            "wikiner-ru-wp3->uner-ru-pud-test/reported_before": {
+              "near_duplicate_containment": 1
+            }
+          }
+        }
+      },
+      "internal_train_vs_dev": {
+        "by_kind": {
+          "near_duplicate_containment": 123,
+          "near_duplicate_jaccard": 25,
+          "near_duplicate_short": 17
+        },
+        "by_pair": {
+          "fewnerd-train->dev:fewnerd-dev": {
+            "near_duplicate_containment": 13,
+            "near_duplicate_jaccard": 1
+          },
+          "kaznerd-train->dev:kaznerd-valid": {
+            "near_duplicate_containment": 19,
+            "near_duplicate_jaccard": 10,
+            "near_duplicate_short": 5
+          },
+          "tab-echr-train->dev:fewnerd-dev": {
+            "near_duplicate_containment": 1
+          },
+          "tab-echr-train->dev:tab-echr-dev": {
+            "near_duplicate_containment": 81,
+            "near_duplicate_jaccard": 13,
+            "near_duplicate_short": 12
+          },
+          "uner-en-ewt-train->dev:btc-twitter": {
+            "near_duplicate_containment": 1
+          },
+          "uner-en-ewt-train->dev:uner-en-ewt-dev": {
+            "near_duplicate_containment": 7,
+            "near_duplicate_jaccard": 1
+          },
+          "wnut17-train->dev:uner-en-ewt-dev": {
+            "near_duplicate_containment": 1
+          }
+        }
+      }
+    },
+    "k50": {
+      "corpus_dir_name": "corpus-k50000",
+      "provenance_sha256": null,
+      "purpose": null,
+      "file_sha256": {
+        "development.jsonl": "3c28b439bef5d37b908fa80b86c80ba77b3ac06e3115c55ad6239ac20e8ebc7f",
+        "training.jsonl": "2f45a4fab8aab35f5943136e4fb82e3b63f69f635a6741d96fe2243ba1df06a2"
+      },
+      "roles": {
+        "development": {
+          "samples": 15000,
+          "by_dataset": {
+            "btc-twitter": 1373,
+            "factrueval-2016": 314,
+            "kaznerd-valid": 9405,
+            "tab-echr-dev": 1065,
+            "uner-en-ewt-dev": 1841,
+            "wnut17-dev": 1002
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "line_normalized": 202,
+            "near_duplicate_containment": 81,
+            "near_duplicate_jaccard": 13,
+            "near_duplicate_short": 4,
+            "normalized": 1,
+            "shingle_8_substantive": 2
+          },
+          "protected_overlap_by_pair": {
+            "btc-twitter->btc-twitter/reported_before": {
+              "near_duplicate_jaccard": 2
+            },
+            "btc-twitter->wnut17-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "factrueval-2016->factrueval-2016/reported_before": {
+              "line_normalized": 202
+            },
+            "kaznerd-valid->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 7,
+              "near_duplicate_jaccard": 5,
+              "near_duplicate_short": 2
+            },
+            "kaznerd-valid->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 8,
+              "near_duplicate_jaccard": 6,
+              "near_duplicate_short": 1
+            },
+            "tab-echr-dev->mapa-en-test/held_out": {
+              "shingle_8_substantive": 2
+            },
+            "tab-echr-dev->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 64
+            },
+            "uner-en-ewt-dev->mapa-en-test/held_out": {
+              "normalized": 1
+            },
+            "uner-en-ewt-dev->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1,
+              "near_duplicate_short": 1
+            }
+          }
+        },
+        "training": {
+          "samples": 61100,
+          "by_dataset": {
+            "btc-twitter": 3366,
+            "factrueval-2016": 1100,
+            "kaznerd-train": 50000,
+            "tab-echr-train": 3365,
+            "wnut17-train": 3269
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "exact": 1,
+            "line_normalized": 608,
+            "near_duplicate_containment": 529,
+            "near_duplicate_jaccard": 630,
+            "near_duplicate_short": 143,
+            "normalized": 3,
+            "shingle_8_substantive": 6
+          },
+          "protected_overlap_by_pair": {
+            "btc-twitter->btc-twitter/reported_before": {
+              "near_duplicate_containment": 1,
+              "near_duplicate_jaccard": 3
+            },
+            "btc-twitter->ener-sec-filings-test/reported_before": {
+              "normalized": 1
+            },
+            "btc-twitter->fewnerd-test/reported_before": {
+              "normalized": 1
+            },
+            "btc-twitter->wikigold-en-test/reported_before": {
+              "normalized": 1
+            },
+            "factrueval-2016->factrueval-2016/reported_before": {
+              "line_normalized": 608
+            },
+            "kaznerd-train->fewnerd-test/reported_before": {
+              "exact": 1
+            },
+            "kaznerd-train->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 46,
+              "near_duplicate_jaccard": 53,
+              "near_duplicate_short": 10
+            },
+            "kaznerd-train->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 326,
+              "near_duplicate_jaccard": 577,
+              "near_duplicate_short": 134
+            },
+            "tab-echr-train->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 1
+            },
+            "tab-echr-train->fewnerd-test/reported_before": {
+              "shingle_8_substantive": 5
+            },
+            "tab-echr-train->mapa-en-test/held_out": {
+              "normalized": 1,
+              "shingle_8_substantive": 2
+            },
+            "tab-echr-train->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 151
+            },
+            "wnut17-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 5
+            }
+          }
+        }
+      },
+      "internal_train_vs_dev": {
+        "by_kind": {
+          "near_duplicate_containment": 54,
+          "near_duplicate_jaccard": 19,
+          "near_duplicate_short": 9,
+          "shingle_8_substantive": 228
+        },
+        "by_pair": {
+          "btc-twitter->dev:btc-twitter": {
+            "near_duplicate_jaccard": 4,
+            "shingle_8_substantive": 8
+          },
+          "kaznerd-train->dev:kaznerd-valid": {
+            "near_duplicate_containment": 30,
+            "near_duplicate_jaccard": 12,
+            "near_duplicate_short": 6,
+            "shingle_8_substantive": 44
+          },
+          "tab-echr-train->dev:tab-echr-dev": {
+            "near_duplicate_containment": 23,
+            "near_duplicate_jaccard": 3,
+            "near_duplicate_short": 3,
+            "shingle_8_substantive": 175
+          },
+          "wnut17-train->dev:btc-twitter": {
+            "shingle_8_substantive": 1
+          },
+          "wnut17-train->dev:uner-en-ewt-dev": {
+            "near_duplicate_containment": 1
+          }
+        }
+      }
+    },
+    "t1": {
+      "corpus_dir_name": "corpus",
+      "provenance_sha256": "56731e72a3dd8b31f174b685b779c927e00cd5c85c47efc086e0b903b4d81d30",
+      "purpose": "deployment",
+      "file_sha256": {
+        "development.jsonl": "f680eff2a3e6c792e439b4d0bde46936c043a6b8459cd2a6aa8e7f7d9651c95f",
+        "training.jsonl": "89754361b82d11d3993301d7f705c6f2a0c917a9f01f0420f51d23385a2c9a3b",
+        "auxiliary.jsonl": "25fb96bbf920bad21ee077b0000d2869414fd7f9e309549bc8924e43017d007a"
+      },
+      "roles": {
+        "development": {
+          "samples": 34257,
+          "by_dataset": {
+            "btc-twitter": 1373,
+            "factrueval-2016": 105,
+            "fewnerd-dev": 17832,
+            "kaznerd-valid": 11026,
+            "tab-echr-dev": 1077,
+            "uner-en-ewt-dev": 1842,
+            "wnut17-dev": 1002
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "near_duplicate_containment": 107,
+            "near_duplicate_jaccard": 24,
+            "near_duplicate_short": 6,
+            "normalized": 2,
+            "shingle_8_substantive": 4
+          },
+          "protected_overlap_by_pair": {
+            "btc-twitter->btc-twitter/reported_before": {
+              "near_duplicate_jaccard": 2
+            },
+            "btc-twitter->wnut17-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-dev->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 2
+            },
+            "fewnerd-dev->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 10,
+              "near_duplicate_jaccard": 4,
+              "near_duplicate_short": 1
+            },
+            "fewnerd-dev->mapa-en-test/held_out": {
+              "normalized": 1
+            },
+            "fewnerd-dev->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-dev->wikigold-en-test/reported_before": {
+              "near_duplicate_containment": 2
+            },
+            "kaznerd-valid->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 13,
+              "near_duplicate_jaccard": 8,
+              "near_duplicate_short": 3
+            },
+            "kaznerd-valid->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 11,
+              "near_duplicate_jaccard": 10,
+              "near_duplicate_short": 1
+            },
+            "tab-echr-dev->mapa-en-test/held_out": {
+              "shingle_8_substantive": 2
+            },
+            "tab-echr-dev->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 68
+            },
+            "uner-en-ewt-dev->mapa-en-test/held_out": {
+              "normalized": 1
+            },
+            "uner-en-ewt-dev->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1,
+              "near_duplicate_short": 1
+            }
+          }
+        },
+        "training": {
+          "samples": 227197,
+          "by_dataset": {
+            "btc-twitter": 6427,
+            "factrueval-2016": 482,
+            "fewnerd-train": 116808,
+            "kaznerd-train": 73818,
+            "tab-echr-train": 14957,
+            "uner-en-ewt-train": 11437,
+            "wnut17-train": 3268
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "exact": 1,
+            "near_duplicate_containment": 1281,
+            "near_duplicate_jaccard": 934,
+            "near_duplicate_short": 218,
+            "normalized": 3,
+            "shingle_8_substantive": 24
+          },
+          "protected_overlap_by_pair": {
+            "btc-twitter->btc-twitter/reported_before": {
+              "near_duplicate_containment": 1,
+              "near_duplicate_jaccard": 8
+            },
+            "btc-twitter->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-train->crossner-ai-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-train->crossner-politics-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-train->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 12
+            },
+            "fewnerd-train->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 104,
+              "near_duplicate_jaccard": 24,
+              "near_duplicate_short": 6
+            },
+            "fewnerd-train->mapa-en-test/held_out": {
+              "exact": 1,
+              "shingle_8_substantive": 2
+            },
+            "fewnerd-train->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "fewnerd-train->wikigold-en-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "kaznerd-train->kaznerd-test/reported_before": {
+              "near_duplicate_containment": 67,
+              "near_duplicate_jaccard": 64,
+              "near_duplicate_short": 14
+            },
+            "kaznerd-train->kaznerd-train/reported_before": {
+              "near_duplicate_containment": 482,
+              "near_duplicate_jaccard": 842,
+              "near_duplicate_short": 200
+            },
+            "tab-echr-train->ener-sec-filings-test/reported_before": {
+              "shingle_8_substantive": 3
+            },
+            "tab-echr-train->fewnerd-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "tab-echr-train->mapa-en-test/held_out": {
+              "normalized": 2,
+              "shingle_8_substantive": 5
+            },
+            "tab-echr-train->tab-echr-test/reported_before": {
+              "near_duplicate_containment": 607
+            },
+            "uner-en-ewt-train->ener-sec-filings-test/reported_before": {
+              "near_duplicate_containment": 1,
+              "normalized": 1,
+              "shingle_8_substantive": 2
+            },
+            "uner-en-ewt-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 6
+            },
+            "uner-en-ewt-train->wnut17-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wnut17-train->uner-en-ewt-test/reported_before": {
+              "near_duplicate_containment": 5
+            }
+          }
+        },
+        "auxiliary": {
+          "samples": 203842,
+          "by_dataset": {
+            "openlit-pushkin-a001": 1080,
+            "ruslawod-09-business": 46508,
+            "ruslawod-10": 45725,
+            "ruslawod-11": 17084,
+            "wikiann-kk-train": 600,
+            "wikiann-ru-train": 13008,
+            "wikiner-ru-wp3": 79837
+          },
+          "repository_shingle_hits": 0,
+          "protected_overlap_by_kind": {
+            "line_normalized": 45,
+            "near_duplicate_containment": 303,
+            "shingle_8_substantive": 11286
+          },
+          "protected_overlap_by_pair": {
+            "ruslawod-09-business->ru-admin-reselect-20261202/reference": {
+              "line_normalized": 5,
+              "near_duplicate_containment": 96,
+              "shingle_8_substantive": 4695
+            },
+            "ruslawod-10->ru-admin-reselect-20261202/reference": {
+              "line_normalized": 6,
+              "near_duplicate_containment": 135,
+              "shingle_8_substantive": 4744
+            },
+            "ruslawod-11->ru-admin-reselect-20261202/reference": {
+              "line_normalized": 34,
+              "near_duplicate_containment": 68,
+              "shingle_8_substantive": 1847
+            },
+            "wikiann-ru-train->crossner-music-test/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wikiann-ru-train->ru-admin-reselect-20261202/reference": {
+              "near_duplicate_containment": 1
+            },
+            "wikiner-ru-wp3->factrueval-2016/reported_before": {
+              "near_duplicate_containment": 1
+            },
+            "wikiner-ru-wp3->ru-admin-reselect-20261202/reference": {
+              "near_duplicate_containment": 1
+            }
+          }
+        }
+      },
+      "internal_train_vs_dev": {
+        "by_kind": {
+          "near_duplicate_containment": 201,
+          "near_duplicate_jaccard": 61,
+          "near_duplicate_short": 36
+        },
+        "by_pair": {
+          "btc-twitter->dev:btc-twitter": {
+            "near_duplicate_jaccard": 9
+          },
+          "fewnerd-train->dev:fewnerd-dev": {
+            "near_duplicate_containment": 42,
+            "near_duplicate_jaccard": 11,
+            "near_duplicate_short": 4
+          },
+          "fewnerd-train->dev:tab-echr-dev": {
+            "near_duplicate_containment": 1
+          },
+          "fewnerd-train->dev:wnut17-dev": {
+            "near_duplicate_containment": 1
+          },
+          "kaznerd-train->dev:kaznerd-valid": {
+            "near_duplicate_containment": 66,
+            "near_duplicate_jaccard": 27,
+            "near_duplicate_short": 20
+          },
+          "tab-echr-train->dev:fewnerd-dev": {
+            "near_duplicate_containment": 1
+          },
+          "tab-echr-train->dev:tab-echr-dev": {
+            "near_duplicate_containment": 81,
+            "near_duplicate_jaccard": 13,
+            "near_duplicate_short": 12
+          },
+          "uner-en-ewt-train->dev:btc-twitter": {
+            "near_duplicate_containment": 1
+          },
+          "uner-en-ewt-train->dev:uner-en-ewt-dev": {
+            "near_duplicate_containment": 7,
+            "near_duplicate_jaccard": 1
+          },
+          "wnut17-train->dev:uner-en-ewt-dev": {
+            "near_duplicate_containment": 1
+          }
+        }
+      }
+    }
+  },
+  "semantic_audit": null,
+  "ruslawod_heldout_audit": null
+}

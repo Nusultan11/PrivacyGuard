@@ -1,0 +1,121 @@
+{
+ "evidence_class": "R2 annotator capability check (blind, single agent, raw unadjusted)",
+ "annotator": "direct-single-agent-20261204",
+ "dataset": "kaznerd-valid",
+ "part": "development",
+ "dataset_sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+ "sample": 700,
+ "seed": "privacyguard-kk-r2-validation",
+ "sample_characters": 52923,
+ "annotations_sha256": "cacfb9383cae6afcde355fe2f1839b92670aa2eef6e480bd377a8fbdc14fab04",
+ "label_mapping": {
+  "PERSON": "PERSON",
+  "ORGANISATION": "ORGANIZATION"
+ },
+ "script_sha256": "afeaa445b7b95063facaf29e17a0dd8501855bb7937e74f1d1ee6e43a4501ed7",
+ "by_category": {
+  "ORGANIZATION": {
+   "gold": 54,
+   "predicted": 43,
+   "exact": {
+    "precision": 0.907,
+    "recall": 0.7222,
+    "f1": 0.8041,
+    "wilson_95ci": {
+     "precision": [
+      0.784,
+      0.9632
+     ],
+     "recall": [
+      0.5911,
+      0.8238
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 0.9302,
+    "recall": 0.7407,
+    "f1": 0.8247,
+    "wilson_95ci": {
+     "precision": [
+      0.8139,
+      0.976
+     ],
+     "recall": [
+      0.6107,
+      0.8388
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 1,
+    "prediction_narrower": 0
+   }
+  },
+  "PERSON": {
+   "gold": 93,
+   "predicted": 90,
+   "exact": {
+    "precision": 1.0,
+    "recall": 0.9677,
+    "f1": 0.9836,
+    "wilson_95ci": {
+     "precision": [
+      0.9591,
+      1
+     ],
+     "recall": [
+      0.9094,
+      0.989
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 1.0,
+    "recall": 0.9677,
+    "f1": 0.9836,
+    "wilson_95ci": {
+     "precision": [
+      0.9591,
+      1
+     ],
+     "recall": [
+      0.9094,
+      0.989
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 0,
+    "prediction_narrower": 0
+   }
+  }
+ },
+ "gold_label_inventory": {
+  "DATE": 171,
+  "CARDINAL": 171,
+  "LOCATION": 20,
+  "MONEY": 18,
+  "POSITION": 40,
+  "PERSON": 93,
+  "LAW": 3,
+  "PROJECT": 10,
+  "QUANTITY": 27,
+  "GPE": 112,
+  "ORGANISATION": 54,
+  "ART": 16,
+  "PERCENTAGE": 32,
+  "ORDINAL": 32,
+  "NORP": 22,
+  "FACILITY": 10,
+  "EVENT": 4,
+  "TIME": 19,
+  "LANGUAGE": 1,
+  "MISCELLANEOUS": 1,
+  "DISEASE": 13,
+  "CONTACT": 2,
+  "PRODUCT": 7,
+  "ADAGE": 2
+ },
+ "note": "Gold labels were not read before scoring; the sample is ranked by text hash only. Annotator pretraining may include this public benchmark, so the estimate may be optimistic."
+}

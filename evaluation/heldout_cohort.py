@@ -20,6 +20,10 @@ that the cohort can grow without reselection.
 `inventory` turns the selected identifiers into a `human_documents_v1` inventory with the original
 act text under `raw/`, for the two independent reviews of `evaluation/annotation.py`. Outputs stay
 outside the repository; `selection.json` holds counts and public act identifiers, never text.
+
+`kk-select` and `kk-inventory` do the same for Kazakh local normative acts of the pinned Kazakh Legal Text
+Chunks release (acquisition candidate `kazakh-legal-text-chunks`): Adilet "V" register acts in three heading
+families, selected against every registered Kazakh learning source in two tiers (see `kk_select`).
 """
 
 import argparse
@@ -389,6 +393,225 @@ def command_inventory(args):
     return 0
 
 
+# Kazakh local normative acts (Adilet "V" register) from the pinned Kazakh Legal Text Chunks release ----------
+
+KK_CANDIDATE = "kazakh-legal-text-chunks"
+KK_SEED = "privacyguard-kk-admin-20261204"
+KK_PER_FAMILY = 8           # documents per family in the cohort
+KK_RESERVE_PER_FAMILY = 16  # further ranked documents kept for extension
+KK_MIN_CHARS, KK_MAX_CHARS = 1_200, 5_000
+KK_SUBSTANTIVE_DF = 50      # a learning shingle in <= 50 learning texts is substantive (real_data.BOILERPLATE_SHINGLE_DF)
+KK_COHORT_NEAR_DUPLICATE = 0.30  # share of shingles shared with an already chosen act (templated local acts)
+KK_RARE_DF = 2              # a shingle in <= 2 learning texts marks a related document (LEAKAGE_POLICY entity_context_max_df)
+KK_QUARANTINED_SHARE = 0.20  # tier b: share of substantive shingles shared with the quarantined corpus (document share)
+KK_FAMILIES = (  # family, heading keyword; tested on the title and the first 300 characters
+    ("kk-maslikhat-decision", re.compile(r"шешім", re.IGNORECASE)),
+    ("kk-akimat-resolution", re.compile(r"қаулы", re.IGNORECASE)),
+    ("kk-departmental-order", re.compile(r"бұйры[қғ]", re.IGNORECASE)),
+)
+KK_PRIVATE_SUBJECT = re.compile(r"марапат|азаматтығ|кешірім|құрметті|наград|помилов|гражданств", re.IGNORECASE)
+_ADILET = re.compile(r"https://adilet\.zan\.kz/kaz/docs/(V\d\d([A-Z]{0,3})\d{4,10})")
+
+
+def kk_pin():
+    registry = json.loads((ROOT / "evaluation" / "datasets.json").read_text(encoding="utf-8"))
+    candidate = next(item for item in registry["acquisition_candidates"] if item["id"] == KK_CANDIDATE)
+    return candidate["url"], candidate["sha256"]
+
+
+def kk_documents(data: bytes, counts: Counter):
+    """Acts of the release in source order: (code, region, title, text) for every V-register act whose chunks
+    are complete (ids 0..n-1, no repeated overlap between neighbouring chunks); chunks join with a newline."""
+    by_source = defaultdict(list)
+    for row in json.loads(data.decode("utf-8")):
+        by_source[row["source"]].append(row)
+    for source in sorted(by_source):
+        rows = sorted(by_source[source], key=lambda row: row["chunk_id"])
+        counts["release_acts"] += 1
+        match = _ADILET.fullmatch(source)
+        if not match:
+            counts["excluded_not_local_normative_act"] += 1
+            continue
+        if [row["chunk_id"] for row in rows] != list(range(len(rows))) or any(
+                len(first["text"]) >= 40 and first["text"][-40:] in second["text"] for first, second in zip(rows, rows[1:])):
+            counts["excluded_chunk_integrity"] += 1
+            continue
+        # national acts (ministry orders) have no regional letters: each forms its own region group
+        yield match.group(1), match.group(2) or match.group(1), rows[0]["doc_id"], "\n".join(row["text"] for row in rows)
+
+
+def kk_family(title, text):
+    heading = f"{title}\n{text[:300]}"
+    return next((name for name, pattern in KK_FAMILIES if pattern.search(heading)), None)
+
+
+def kk_learning(cache):
+    """Normalized texts and 8-word shingle document frequencies of every registered Kazakh learning source,
+    including the quarantined Adilet parallel corpus (never deployable, but the same publisher), and the
+    frequencies of that quarantined corpus alone."""
+    sys.path.insert(0, str(ROOT / "evaluation"))
+    import real_data  # research runtime only: imports the detector package
+
+    registry = real_data.load_registry()
+    texts, df, quarantined, sources = set(), Counter(), Counter(), {}
+    for item in registry["datasets"]:
+        if item["language"] != "kk" or not set(real_data.parts(item)) & real_data.LEARNING_ROLES:
+            continue
+        data = real_data.fetch(item, cache)
+        count = 0
+        for text, _ in real_data.iter_samples(item, data):
+            count += 1
+            texts.add(" ".join(words(text)))
+            own = shingles(text)
+            df.update(own)
+            if item.get("quarantined_corrupt_source"):
+                quarantined.update(own)
+        sources[item["id"]] = {"sha256": item["sha256"], "texts": count,
+                               "quarantined_corrupt_source": bool(item.get("quarantined_corrupt_source"))}
+    return texts, df, quarantined, sources
+
+
+def kk_select(documents, learning_texts, learning_df, counts, quarantined_df=None):
+    """Tier a: no substantive (df <= 50) 8-word shingle shared with any Kazakh learning text. Tier b: substantive
+    shared shingles come only from the quarantined Adilet corpus (which no shipped or deployable model learned),
+    none is rare (df <= 2, a related document) and they cover less than 20 % of the act. Tier a ranks first."""
+    quarantined_df = quarantined_df if quarantined_df is not None else Counter()
+    candidates = []
+    for code, region, title, text in documents:
+        family = kk_family(title, text)
+        if family is None:
+            counts["excluded_other_family"] += 1
+            continue
+        if KK_PRIVATE_SUBJECT.search(f"{title}\n{text[:300]}"):
+            counts["excluded_private_subject"] += 1
+            continue
+        if not KK_MIN_CHARS <= len(text) <= KK_MAX_CHARS:
+            counts["excluded_length_short" if len(text) < KK_MIN_CHARS else "excluded_length_long"] += 1
+            continue
+        if " ".join(words(text)) in learning_texts:
+            counts["excluded_duplicate_of_learning_text"] += 1
+            continue
+        own = shingles(text)
+        shared = {sh for sh in own if sh in learning_df}
+        substantive = {sh for sh in shared if learning_df[sh] <= KK_SUBSTANTIVE_DF}
+        tier = "a"
+        if substantive:
+            if any(learning_df[sh] > quarantined_df[sh] for sh in substantive):
+                counts["excluded_substantive_learning_shingle"] += 1
+                continue
+            if any(quarantined_df[sh] <= KK_RARE_DF for sh in substantive):
+                counts["excluded_rare_text_shared_with_quarantined_corpus"] += 1
+                continue
+            if len(substantive) / len(own) >= KK_QUARANTINED_SHARE:
+                counts["excluded_substantive_share_with_quarantined_corpus"] += 1
+                continue
+            tier = "b"
+        if own and len(shared) / len(own) >= NEAR_DUPLICATE:
+            counts["excluded_near_duplicate_of_learning_text"] += 1
+            continue
+        counts[f"eligible_tier_{tier}"] += 1
+        if shared and tier == "a":
+            counts["eligible_with_boilerplate_learning_shingle"] += 1
+        candidates.append({"id": code, "tier": tier, "region": region, "family": family, "chars": len(text),
+                           "year": "20" + code[1:3],
+                           "segments": sum(1 for line in text.splitlines() if line.strip()),
+                           "long_lines": sum(1 for line in text.splitlines() if len(line) >= 150),
+                           "doc_type": family, "shingles": own})
+    counts["eligible"] = len(candidates)
+    population = Counter(candidate["family"] for candidate in candidates)
+    by_family, regions, chosen = defaultdict(list), set(), []
+    for candidate in sorted(candidates, key=lambda c: (c["tier"], hashlib.sha256(f"{KK_SEED}:{c['id']}".encode()).hexdigest())):
+        bucket = by_family[candidate["family"]]
+        if len(bucket) >= KK_PER_FAMILY + KK_RESERVE_PER_FAMILY:
+            continue
+        own = candidate.pop("shingles")
+        if (candidate["family"], candidate["region"]) in regions:
+            counts["skipped_same_family_and_region"] += 1
+            continue
+        if any(len(own & other) / max(1, min(len(own), len(other))) >= KK_COHORT_NEAR_DUPLICATE for other in chosen):
+            counts["skipped_near_duplicate_in_cohort"] += 1
+            continue
+        regions.add((candidate["family"], candidate["region"]))
+        chosen.append(own)
+        candidate["source_group"] = "adilet-" + candidate["id"].lower()
+        bucket.append(candidate)
+    return by_family, population
+
+
+def command_kk_select(args):
+    url, sha = kk_pin()
+    data = args.data.read_bytes() if args.data else None
+    if data is None:
+        import urllib.request
+
+        request = urllib.request.Request(url, headers={"User-Agent": "privacyguard-evaluation"})
+        with urllib.request.urlopen(request, timeout=900) as response:
+            data = response.read()
+    if hashlib.sha256(data).hexdigest() != sha:
+        raise SystemExit(f"checksum mismatch for {KK_CANDIDATE}")
+    counts = Counter()
+    learning_texts, learning_df, quarantined_df, sources = kk_learning(args.cache)
+    by_family, population = kk_select(kk_documents(data, counts), learning_texts, learning_df, counts, quarantined_df)
+    cohort = {name: bucket[:KK_PER_FAMILY] for name, bucket in by_family.items()}
+    extension = {name: bucket[KK_PER_FAMILY:] for name, bucket in by_family.items()}
+    chosen = [row for bucket in cohort.values() for row in bucket]
+    result = {
+        "format": "kk_adilet_selection_v1", "seed": KK_SEED, "candidate": KK_CANDIDATE, "release_sha256": sha,
+        "learning_sources": sources, "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "bounds": {"min_characters": KK_MIN_CHARS, "max_characters": KK_MAX_CHARS, "per_family": KK_PER_FAMILY,
+                   "extension_per_family": KK_RESERVE_PER_FAMILY, "substantive_shingle_df": KK_SUBSTANTIVE_DF,
+                   "near_duplicate_share": NEAR_DUPLICATE, "cohort_near_duplicate_share": KK_COHORT_NEAR_DUPLICATE,
+                   "rare_shared_df": KK_RARE_DF, "tier_b_quarantined_share": KK_QUARANTINED_SHARE,
+                   "one_act_per_family_and_region": True},
+        "counts": dict(sorted(counts.items())),
+        "eligible_population_by_family": dict(sorted(population.items())),
+        "cohort": {name: describe(bucket) for name, bucket in sorted(cohort.items())},
+        "cohort_total": describe(chosen),
+        "tiers": dict(sorted(Counter(row["tier"] for row in chosen).items())),
+        "documents": [{"id": row["id"], "family": name, "tier": row["tier"], "source_group": row["source_group"]}
+                      for name, bucket in sorted(cohort.items()) for row in bucket],
+        "extension": [{"id": row["id"], "family": name, "tier": row["tier"], "source_group": row["source_group"]}
+                      for name, bucket in sorted(extension.items()) for row in bucket],
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "selection.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n",
+                                             encoding="utf-8", newline="\n")
+    print(json.dumps({"documents": len(chosen), **result["counts"]}, ensure_ascii=False))
+    return 0
+
+
+def command_kk_inventory(args):
+    url, sha = kk_pin()
+    data = args.data.read_bytes()
+    selection = json.loads(annotation.read(args.selection))
+    if hashlib.sha256(data).hexdigest() != sha or selection.get("release_sha256") != sha or selection.get("seed") != KK_SEED:
+        raise SystemExit("selection does not match the registered release")
+    wanted = {row["id"]: row for row in selection[args.part]}
+    found = {code: text for code, _, _, text in kk_documents(data, Counter()) if code in wanted}
+    if found.keys() != wanted.keys():
+        raise SystemExit("selected acts are missing from the release")
+    out = annotation.local(args.out)
+    raw = out / "raw"
+    raw.mkdir(parents=True, exist_ok=False)
+    documents = []
+    for code in sorted(wanted, key=lambda key: (wanted[key]["family"], key)):
+        text, entry = found[code], wanted[code]
+        record = f"adilet-{code.lower()}.txt"
+        raw_bytes = text.encode("utf-8")
+        annotation.publish_local(raw / record, raw_bytes)
+        documents.append({"document_id": f"adilet-{code.lower()}", "source_group": entry["source_group"],
+                          "source_record": record, "source_sha256": annotation.digest(raw_bytes),
+                          # domain = family and selection tier, so document scoring reports both (by_family)
+                          "domain": f"{entry['family']}-tier-{entry['tier']}", "language": "kk",
+                          "segments": [line.rstrip() for line in text.splitlines() if line.strip()]})
+    inventory = {"format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"], "documents": documents}
+    encoded = annotation.encode(inventory)
+    annotation.inventory(encoded)
+    annotation.publish_local(out / "inventory.json", encoded)
+    print(f"documents={len(documents)} inventory_sha256={annotation.digest(encoded)}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -403,8 +626,18 @@ def main():
                         help="the selected cohort (default) or its ranked extension")
     third = sub.add_parser("download")
     third.add_argument("--out", type=Path, required=True)
+    fourth = sub.add_parser("kk-select", help="research runtime: Kazakh local normative acts")
+    fourth.add_argument("--data", type=Path, help="pinned release file (downloaded when omitted)")
+    fourth.add_argument("--cache", type=Path, help="dataset cache for the Kazakh learning sources")
+    fourth.add_argument("--out", type=Path, required=True)
+    fifth = sub.add_parser("kk-inventory", help="workstation: inventory of the selected Kazakh acts")
+    fifth.add_argument("--data", type=Path, required=True)
+    fifth.add_argument("--selection", type=Path, required=True)
+    fifth.add_argument("--out", type=Path, required=True)
+    fifth.add_argument("--part", choices=("documents", "extension"), default="documents")
     args = parser.parse_args()
-    return {"select": command_select, "inventory": command_inventory, "download": command_download}[args.action](args)
+    return {"select": command_select, "inventory": command_inventory, "download": command_download,
+            "kk-select": command_kk_select, "kk-inventory": command_kk_inventory}[args.action](args)
 
 
 if __name__ == "__main__":
