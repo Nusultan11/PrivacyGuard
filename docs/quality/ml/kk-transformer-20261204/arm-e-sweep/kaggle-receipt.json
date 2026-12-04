@@ -1,0 +1,21 @@
+{
+  "job": "kkt-arm-e-sweep-20261204",
+  "version": 1,
+  "source": {
+    "commit": "447eaf21aaf983232011aeec8bfc15142b70f86b",
+    "src_modified": true,
+    "source_tree_sha256": "4f3c62d12d5e9cbaed8d35afddacd4ef1c64f74e913c31c5f95f0898b9f24236"
+  },
+  "source_dataset": "pg-src-45aec23785690da2668a",
+  "source_archive_sha256": "45aec23785690da2668ad729854180050b820255537e6082ce2d30882754e8fc",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-kkt-arm-e-sweep-20261204",
+  "status": "privacyguard-kkt-arm-e-sweep-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 13629
+}

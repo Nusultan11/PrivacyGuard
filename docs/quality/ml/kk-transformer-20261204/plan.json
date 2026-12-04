@@ -44,5 +44,18 @@
     "otherwise": "the shipped models stay; every candidate is recorded in evaluation/models.json with its development result"
   },
   "qualification": "QR-07 criteria 1-6 would be applied once to every admitted test part; because no fresh Kazakh held_out part exists, a Kazakh model cannot obtain independent qualification (QR-03) in this cycle and is not shipped whatever its development and reported_before results; those results are recorded as research evidence",
-  "metrics": "QR-05: overlap and exact P/R/F1, gold and prediction counts, fully protected rate, Wilson 95 % intervals, paired bootstrap (2,000 resamples, seed 20261204); document leakage and repeated-entity consistency on the document pipeline; inference latency, peak RSS and artifact size (QR-07 criterion 4)"
+  "metrics": "QR-05: overlap and exact P/R/F1, gold and prediction counts, fully protected rate, Wilson 95 % intervals, paired bootstrap (2,000 resamples, seed 20261204); document leakage and repeated-entity consistency on the document pipeline; inference latency, peak RSS and artifact size (QR-07 criterion 4)",
+  "amendments": [
+    {
+      "date": "2026-12-04 20:30 UTC",
+      "after": "the kaznerd-valid threshold grid of arm (E) (job kkt-arm-e-sweep-20261204, development only); before any full development, test or reference measurement of a model candidate",
+      "threshold_rule": "per category, the grid threshold with the highest kaznerd-valid overlap F1 on the document pipeline (ties within 0.1 point broken by fully protected rate); applied to every arm the same way",
+      "arm_E_thresholds": {
+        "PERSON": 0.5,
+        "ORGANIZATION": 0.7
+      },
+      "composition_note": "arm (E) reuses the packaged e5-small-l6-v4-20261128 files as a second, Kazakh-scope instance (PERSON 0.5, ORGANIZATION 0.7) beside the packaged non-Kazakh instance (PERSON 0.80); its resources are measured as composed",
+      "exposure_note": "e5-small-l6-v4-20261128 was trained on kaznerd-train/training, selected on kaznerd-valid and measured (results later invalidated) on kaznerd-test and kaznerd-train/held_out; it is therefore exposed to every Kazakh test part, which cannot qualify it (QR-07, QR-14)"
+    }
+  ]
 }
