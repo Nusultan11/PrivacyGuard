@@ -87,9 +87,8 @@ def test_factrueval_keeps_original_test_and_near_duplicates_out_of_learning():
 
 
 def test_kazakh_legal_chunks_exclude_reserved_acts_and_label_from_rules(monkeypatch):
-    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == "kk-legalrag-distant")
-    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [{**item, "reserved_records": [
-        "V22ZZ0000001", "V2200000002"]}]})
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [], "acquisition_candidates": [
+        {"id": real_data.KK_LEGAL_CANDIDATE, "reserved_records": ["V22ZZ0000001", "V2200000002"]}]})
     url = "https://adilet.zan.kz/kaz/docs/"
     body = ("Заңына сәйкес, Арал аудандық мәслихаты ШЕШТІ:Осы шешім он күн өткен соң қолданысқа енгізіледі."
             "\nАудандық мәслихат хатшысы Р. Абеуов қол қойды.")

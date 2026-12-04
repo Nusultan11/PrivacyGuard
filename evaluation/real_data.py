@@ -691,7 +691,8 @@ def parse_kz_legal(data: bytes, *, lang: str = "kk"):
                 yield para, sorted(spans)
 
 
-# Kazakh Legal Text Chunks (kk-legalrag-distant): deterministic distant labels from the detection.v13
+# Kazakh Legal Text Chunks (distant training trial of 2026-12-04, withdrawn because the release repeats the acts
+# of kk-adilet-r2-20261204; see the acquisition candidate): deterministic distant labels from the detection.v13
 # rules (organization: Kazakh state bodies and legal forms; person: initialled names and Kazakh
 # patronymics). Unlabelled tokens stay unknown (partial labels, QR-02).
 KK_LEGAL_DISTANT_RULES = {
@@ -700,6 +701,7 @@ KK_LEGAL_DISTANT_RULES = {
             "prose.org.legal.suffix.v1"),
     "PER": ("prose.person.initial.cyrillic.v1", "prose.person.initials.v1", "prose.person.patronymic.v1"),
 }
+KK_LEGAL_CANDIDATE = "kazakh-legal-text-chunks"
 KK_LEGAL_SENTENCES_PER_ACT = 40
 _KK_ACT = re.compile(r"https://adilet\.zan\.kz/kaz/docs/([A-Z]\w{4,14})")
 _KK_LOCAL_ACT = re.compile(r"V\d\d([A-Z]{1,3})\d{4,10}")
@@ -739,13 +741,13 @@ def kk_distant_spans(text: str, patterns) -> list[tuple[int, int, str]]:
 def parse_kk_legal_chunks(data: bytes):
     """Kazakh Legal Text Chunks (Arailym-tleubayeva/LegalRAG): Adilet acts in Kazakh, chunks joined in order.
 
-    Acts reserved for evaluation (`reserved_records` of the register entry: the cohort and reserve of
+    Acts reserved for evaluation (`reserved_records` of the acquisition candidate: the cohort and reserve of
     kk-adilet-r2-20261204) and every local act of a region one of them comes from are excluded; so are acts
     about private subjects (awards, citizenship, pardons). Each act gives its first KK_LEGAL_SENTENCES_PER_ACT
     sentences in SHA-256 order, chosen without looking at labels, with the distant labels found in them
     (possibly none; corpus preparation drops unlabelled rows with --positive-auxiliary-only)."""
-    entry = next(item for item in load_registry()["datasets"] if item["format"] == "kk_legal_chunks")
-    reserved = set(entry["reserved_records"])
+    candidate = next(item for item in load_registry()["acquisition_candidates"] if item["id"] == KK_LEGAL_CANDIDATE)
+    reserved = set(candidate["reserved_records"])
     reserved_regions = {match.group(1) for record in reserved if (match := _KK_LOCAL_ACT.fullmatch(record))}
     counts = PARSE_COUNTS["kk_legal_chunks"] = Counter()
     patterns = _kk_distant_patterns()

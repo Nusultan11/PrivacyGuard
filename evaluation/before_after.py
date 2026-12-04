@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument("--baseline-label", default="baseline", help="name of the baseline (e.g. detection.v10)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--pipelines", nargs="+", choices=("detector", "document"), default=["detector"])
-    parser.add_argument("--splits", nargs="+", choices=("test", "development"), default=["test"])
+    parser.add_argument("--splits", nargs="+", choices=("test", "development", "reference"), default=["test"])
     argv = sys.argv[1:]
     split = argv.index("--") if "--" in argv else len(argv)
     args, extra = parser.parse_args(argv[:split]), argv[split + 1:]
