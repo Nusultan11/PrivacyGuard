@@ -1,0 +1,48 @@
+{
+  "format": "privacyguard_evaluation_plan_v1",
+  "frozen": "2026-12-04 15:20 UTC, before any measurement of detection.v14, of the cohort-disjoint Kazakh legal learning source or of a model candidate of this cycle",
+  "question": "Can a contextual Kazakh-scope recognizer (transformer) or a rule fix reduce false-positive Kazakh names and missed or mis-bounded Kazakh PERSON and ORGANIZATION mentions beyond detection.v13 with the shipped spaCy models, without losing the qualified behaviour of 1.12.0 on any language?",
+  "opening_evidence": {
+    "source": "docs/quality/README.md section 29 (unresolved items) and a code reading of this cycle",
+    "items": [
+      "Kazakh name precision on legal acts stays at 35 % after detection.v13 (R2 diagnostic, not independent); 19 of 37 name false positives of section 28 were lower-case single words of the name model",
+      "defect: detection.v13 sets require_upper on the Kazakh name model, but the packaged PERSON model is a RoutedNerModel whose own require_upper is False, and NerRecognizer reads only the router: the capital-letter rule never applied in the shipped detector (checked in code and by packaged_model() on the workstation)",
+      "the Kazakh-scope transformer arm of the previous plan never ran (GPU quota; Colab session recycled) and its learning source was withdrawn because it left 0 of 24 kk-adilet-r2-20261204 acts eligible"
+    ],
+    "disclosure": "kk-adilet-r2-20261204 aggregate error classes were read in sections 28 and 29; every result on it is a diagnostic of a change it motivated, never independent, and it never selects, calibrates or stops anything in this cycle"
+  },
+  "data_discovery": "2026-12-04 web search for a new human-annotated Kazakh NER corpus (2025-2026) found only KazNERD and modified copies of it; the previous cycle's Hugging Face search found the same. No fresh human-annotated Kazakh held_out part exists, so QR-03 (qualification requires fresh, independent held_out data) cannot be met for a Kazakh model in this cycle.",
+  "annotation_routes": {
+    "R1 (QR-15 ai_documents_v1, multi-model)": "not run: section 21 showed the Kaggle 2x T4 profile unusable (Qwen AWQ returned no parsable output, Mistral-Nemo-12B FactRuEval ORGANIZATION precision 53 %, 5.4 h per run) and the Kazakh ability of the registered <= 32B annotation models is unmeasured and expected lower; the GPU quota is the binding constraint of this cycle",
+    "R2 (agent_documents_v1)": "reference only by QR-15; never training",
+    "distant rules (QR-02)": "used: detection.v13 Kazakh state-body, legal-form, initialled-name and patronymic rules on the cohort-disjoint learning selection of the Kazakh Legal Text Chunks release; partial labels, unlabelled tokens are unknown"
+  },
+  "learning_source": {
+    "selection": "evaluation/heldout_cohort.py kk-learning-select on Kaggle: the reserved cohort and reserve acts never read; every other act streamed sentence by sentence through the register's leakage scan (contamination-scan.v3) with the act as owner, against every Kazakh protected and development part and the 43 reserve acts; an act with any excluding decision, or sharing a line or 8-word shingle of learning frequency <= 50 with a document release that the cross-release document check blocks only with this source present, is excluded; rounds repeat until none is added",
+    "admission_rule": "registered as training only if the register-wide leakage audit (real_data.py --scan-only) then leaves every protected part with the same eligible count as the audit of the current register (kk-adilet-r2-20261204: 24/24); otherwise the source stays withdrawn"
+  },
+  "ladder": [
+    "1. Rule step (detection.v14): apply the Kazakh name model's capital-letter rule inside RoutedNerModel (the detection.v13 intent), nothing else",
+    "2. Model step, behind detection.v14 on the same parts (QR-14): (U) the shipped spaCy models unchanged; (E) the registered e5-small-l6-v4-20261128 checkpoint unchanged at Kazakh scope (PERSON and ORGANIZATION); (C) that checkpoint with continued training on the Kazakh corpus; (P) intfloat/multilingual-e5-small@6 from pretrained weights, data mix screened with fixed parameters (KazNERD + WikiANN kk, and the same with the legal distant source), Optuna on the chosen mix, three seeds of the selected configuration"
+  ],
+  "parts": {
+    "development": "every registered development part; kaznerd-valid is the only Kazakh one and the only selection data; other parts guard cross-language regressions",
+    "test": "every registered test part once, after the configuration is frozen (detection.v14; a model candidate only if it passes the selection rule)",
+    "reference": "kk-adilet-r2-20261204 and ru-admin-reselect-20261202 once after freezing, diagnostic only"
+  },
+  "acceptance_rule_step": {
+    "development": "on every development part and category: overlap F1 and fully protected rate do not fall by more than 1.0 point; overlap precision does not fall by more than 5.0 points where the baseline makes at least 30 predictions",
+    "test": "the same limits on every test part; document leakage rate of each category rises by at most 1 point and partly readable repeated-entity groups do not grow",
+    "resources": "evaluation/load_app.py median analysis time at most 1.25x detection.v13 on the same host",
+    "failure": "keeps detection.v13"
+  },
+  "model_selection_rule": {
+    "screens_and_tuning": "model-level kaznerd-valid overlap F1 averaged over PERSON and ORGANIZATION (train_transformer.py objective with --objective-dataset kaznerd-valid, best epoch); Optuna journal study with the TPE sampler seeded by trial ordinal and the median pruner (4 startup trials), first trial the default configuration, every trial recorded",
+    "integrated": "a candidate goes to test measurement only if, composed as the Kazakh-scope PERSON and ORGANIZATION model beside the packaged non-Kazakh name model behind detection.v14 (mixed mode, document pipeline), its kaznerd-valid overlap F1 for each category it replaces is at least 1.0 point above (U) with overlap precision no lower than (U) minus 2.0 points, or it replaces only the categories that meet this; no development part and category loses more than 1.0 point of F1 or fully protected rate; QR-07 criterion 4 resources pass; runtime parity of the exported artifact is at least 99 % of development lines",
+    "composition": "evaluation/real_data.py --ner-replace-kazakh: the candidate reads Kazakh-scope text for PERSON and ORGANIZATION, the packaged e5-small-l6-v4-20261128 keeps non-Kazakh PERSON; the candidate's findings are used as they are (no capital-letter rule: its ORGANIZATION output legitimately includes lower-case state bodies)",
+    "thresholds": "per-category confidence threshold chosen on kaznerd-valid only from the grid 0.5, 0.7, 0.8, 0.9 before any test measurement",
+    "otherwise": "the shipped models stay; every candidate is recorded in evaluation/models.json with its development result"
+  },
+  "qualification": "QR-07 criteria 1-6 would be applied once to every admitted test part; because no fresh Kazakh held_out part exists, a Kazakh model cannot obtain independent qualification (QR-03) in this cycle and is not shipped whatever its development and reported_before results; those results are recorded as research evidence",
+  "metrics": "QR-05: overlap and exact P/R/F1, gold and prediction counts, fully protected rate, Wilson 95 % intervals, paired bootstrap (2,000 resamples, seed 20261204); document leakage and repeated-entity consistency on the document pipeline; inference latency, peak RSS and artifact size (QR-07 criterion 4)"
+}

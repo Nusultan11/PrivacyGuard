@@ -4,6 +4,7 @@
         [--init-checkpoint DIR] [--params JSON | --trials 6 --tune-timeout 9000] [--seeds 0 1 2]
         [--quantization VARIANT]
         [--include-partial --partial-weight W --complete-ru-repeat N --max-partial-per-dataset N]
+        [--objective-dataset ID]
 
 Runs `train_transformer.py` stages in order on training and development parts only (no test
 part is read): `tune` with a resumable Optuna journal unless `--params` fixes the configuration
@@ -51,7 +52,10 @@ def main() -> int:
     parser.add_argument("--partial-weight", default="1.0")
     parser.add_argument("--complete-ru-repeat", default="1")
     parser.add_argument("--max-partial-per-dataset", default=None)
+    parser.add_argument("--objective-dataset", default=None,
+                        help="development dataset that tuning and best-epoch selection optimize (e.g. kaznerd-valid)")
     args = parser.parse_args()
+    objective = ["--objective-dataset", args.objective_dataset] if args.objective_dataset else []
     data = ["--data", args.data]
     corpus = [*(["--include-partial"] if args.include_partial else []), "--partial-weight", args.partial_weight,
               "--complete-ru-repeat", args.complete_ru_repeat,
@@ -61,7 +65,7 @@ def main() -> int:
     if args.params is None:
         stage(tune / "tune.json", [TRAIN, "tune", *model, *data, "--out", str(tune), *corpus,
                                    "--trials", str(args.trials), "--max-epochs", str(args.max_epochs),
-                                   "--no-label-smoothing", "--journal", "--timeout", str(args.tune_timeout)])
+                                   "--no-label-smoothing", "--journal", "--timeout", str(args.tune_timeout), *objective])
         best = json.loads((tune / "tune.json").read_text(encoding="utf-8"))["best"]
         if best is None:
             raise SystemExit("no Optuna trial completed")
@@ -69,6 +73,8 @@ def main() -> int:
         params = best["params"]
     else:
         params = json.loads(args.params)
+    if args.objective_dataset:
+        params = {**params, "objective_dataset": args.objective_dataset}
     for seed in args.seeds:
         stage(train / f"seed{seed}" / "train.json",
               [TRAIN, "train", *model, *data, "--out", str(train / f"seed{seed}"), *corpus,

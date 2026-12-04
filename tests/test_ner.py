@@ -199,6 +199,34 @@ def test_model_scope_options_are_checked():
             NerModel(MODEL_DIR, MODEL_SHA256, scope=scope, require_upper=upper)
 
 
+def test_routed_kazakh_name_model_keeps_its_capital_letter_rule(monkeypatch):
+    """detection.v14: the packaged PERSON router applies the Kazakh name model's `require_upper`
+    (detection.v13 set it, but the router hid it from NerRecognizer); findings of the multilingual
+    model are never dropped for case."""
+    from presidio_analyzer.nlp_engine import NlpArtifacts
+    from privacyguard.detection_ner import RoutedNerModel, _Entity, packaged_model
+
+    person, _ = packaged_model()
+    kazakh, multi = person._models
+    assert isinstance(person, RoutedNerModel) and kazakh.require_upper and not multi.require_upper
+    text = "аудандық мәслихат шешімі Айгерім Сейітова, хатшы john"
+    lower, upper, latin = (0, 8), (25, 41), (49, 53)
+
+    def fake(spans):
+        return lambda value: NlpArtifacts(entities=[_Entity("PERSON", s, e) for s, e in spans], tokens=None,
+                                          tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
+
+    monkeypatch.setattr(kazakh, "artifacts", fake([lower, upper]))
+    monkeypatch.setattr(multi, "artifacts", fake([latin]))
+    monkeypatch.setattr(multi, "applies_to", lambda value: False)
+    assert [(e.start_char, e.end_char) for e in person.artifacts(text).entities] == [upper]
+    monkeypatch.setattr(multi, "applies_to", lambda value: True)
+    assert [(e.start_char, e.end_char) for e in person.artifacts(text).entities] == [upper, latin]
+    findings = Detector(ner_model=packaged_model()).detect(Segment("opaque-ner", text))
+    persons = {(f.start, f.end) for f in findings if f.entity_type == "PERSON"}
+    assert lower not in persons and upper in persons
+
+
 def test_both_categories_share_one_model_pass(monkeypatch):
     model = NerModel(MODEL_DIR, MODEL_SHA256)
     detector = Detector(ner_model=model)

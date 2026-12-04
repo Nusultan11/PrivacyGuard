@@ -61,7 +61,7 @@ def _admin_shape(text: str, category: str) -> str:
 
 def _detector(ner: str, scope: str | None, labels: dict,
               threshold: float | dict[str, float] | None = None,
-              beside_packaged: bool = False) -> tuple[Detector, dict]:
+              beside_packaged: bool = False, replace_kazakh: bool = False) -> tuple[Detector, dict]:
     if ner == "none":
         return Detector(ner_model=None), {"model": "none"}
     if ner == "packaged":
@@ -73,6 +73,11 @@ def _detector(ner: str, scope: str | None, labels: dict,
         from privacyguard.detection_ner import packaged_model
 
         model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE, threshold=threshold)
+        if replace_kazakh:
+            return Detector(ner_model=real_data.replace_kazakh(model)), {
+                "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
+                "threshold": threshold, "replace_kazakh": True,
+            }
         if beside_packaged:
             from privacyguard.detection_ner import MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256
 
@@ -373,12 +378,15 @@ def main() -> int:
     parser.add_argument("--ner-threshold", default=None, help="float or JSON object of per-category thresholds")
     parser.add_argument("--ner-beside-packaged", action="store_true",
                         help="route candidate beside packaged Kazakh spaCy models")
+    parser.add_argument("--ner-replace-kazakh", action="store_true",
+                        help="Kazakh-scope candidate in place of the packaged Kazakh spaCy models")
     args = parser.parse_args()
     if bool(args.corpus) == bool(args.release):
         parser.error("specify exactly one of --corpus or --release")
     threshold = json.loads(args.ner_threshold) if args.ner_threshold is not None else None
     detector, ner = _detector(args.ner, args.ner_scope, json.loads(args.ner_labels),
-                              threshold=threshold, beside_packaged=args.ner_beside_packaged)
+                              threshold=threshold, beside_packaged=args.ner_beside_packaged,
+                              replace_kazakh=args.ner_replace_kazakh)
     if args.release is not None:
         weights = json.loads(args.weights) if args.weights else None
         report = {"purpose": "Document-release error analysis (QR-05/QR-15); aggregate counts only, no text.",

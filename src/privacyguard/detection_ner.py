@@ -12,6 +12,7 @@ directory is verified by SHA-256 before loading and is never downloaded: a missi
 model stops detection (SR-12, SR-17).
 """
 
+import copy
 import hashlib
 import json
 import os
@@ -597,18 +598,32 @@ class RoutedNerModel(NerModel):
         for model in self._models:
             model.release()
 
+    @staticmethod
+    def _own_rules(model: NerModel, artifacts, text: str):
+        """A composed model keeps its own rules. `NerRecognizer` reads `require_upper` of the router
+        only, so detection.v13 never applied it to the Kazakh name model behind the router; since
+        detection.v14 the findings of a model that asks for it need a capital letter here."""
+        if artifacts is None or artifacts.entities is None or not model.require_upper:
+            return artifacts
+        kept = [ent for ent in artifacts.entities if any(c.isupper() for c in text[ent.start_char:ent.end_char])]
+        if len(kept) == len(artifacts.entities):
+            return artifacts
+        filtered = copy.copy(artifacts)  # the model's cached artifacts stay unchanged
+        filtered.entities = kept
+        return filtered
+
     def artifacts(self, text: str):
         matched = [model for model in self._models if model.applies_to(text)]
         if not matched:
             return NlpArtifacts(entities=[], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
         if len(matched) == 1:
-            return matched[0].artifacts(text)
+            return self._own_rules(matched[0], matched[0].artifacts(text), text)
         # Merge entities across all applicable models (e.g. mixed KZ + EN paragraph where
         # Kazakh spaCy covers Kazakh names and ner-multi covers English/Russian names).
         combined = []
         seen: set[tuple[str, int, int]] = set()
         for model in matched:
-            art = model.artifacts(text)
+            art = self._own_rules(model, model.artifacts(text), text)
             if art is None or art.entities is None:
                 raise NerModelError("NER_ARTIFACTS_MISSING")
             for ent in art.entities:

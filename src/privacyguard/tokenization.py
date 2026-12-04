@@ -206,6 +206,7 @@ COMPATIBLE_POLICY_VERSIONS = frozenset({
     "stage3.v1",
     "detection.v2", "detection.v3", "detection.v4", "detection.v5", "detection.v6",
     "detection.v7", "detection.v8", "detection.v9", "detection.v10", "detection.v11", "detection.v12",
+    "detection.v13",
     POLICY_VERSION,
 })
 
