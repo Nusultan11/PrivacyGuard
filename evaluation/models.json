@@ -153,14 +153,14 @@
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
         "audit_date": "2026-12-04",
-        "receipt": "docs/quality/ml/fresh-eval-20261204/leakage/scan-audit.json",
-        "receipt_sha256": "cf63df16ade4811400ee43c37758ec0456a48109f48fd4714bc8c1f857e43972",
-        "corpus_receipt": "docs/quality/ml/fresh-eval-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "6287ae2b97c7f8e859f4dad8d4c4a63825922ed771e55339d1e94715a14c93d9",
-        "protected_fingerprint": "9d1005df28dc875749aaa8dc4b1d65d59f3cbddb4be4c044bef48216d0157028",
+        "receipt": "docs/quality/ml/kk-generalization-20261204/leakage/scan-audit.json",
+        "receipt_sha256": "8e74db2889ee25a384f12b982b22565a17ccdf2bc122736ab7c348dc16de53e3",
+        "corpus_receipt": "docs/quality/ml/kk-generalization-20261204/leakage/leakage-audit.json",
+        "corpus_receipt_sha256": "2f157670f29b9ca43bcfe06f8ed0d4344333a96c7acb832b58d16cb94e10ebc1",
+        "protected_fingerprint": "e97e631823e2023d5f8c25c9e752dc7953e3c5f143c3c2fcf1a13270b1c535de",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle leakage-audit-20261204, 555,468 learning texts, status complete) after admitting mapa-en-train/dev/test and kk-adilet-r2-20261204: KazNERD cohorts unchanged (kaznerd-test 10,774/11,307 eligible); kk-adilet-r2-20261204 24/24 eligible with no shared text with any scanned learning part; the k50/v4/t1 corpora share no line with it. Measured once on mapa-en-test and kk-adilet-r2-20261204/reference (fresh-eval-20261204) with no decision taken on them."
+        "note": "contamination-scan.v3 (Kaggle leakage-audit-kk-c-20261204, after the Kazakh legal distant trial source was withdrawn): the production corpora share only the formulas disclosed in fresh-eval-20261204 with mapa-en-test (excluded at scoring, 368/408 eligible); kk-adilet-r2-20261204 24/24 eligible. Re-verified because the parser digest changed (parse_kk_legal_chunks)."
       },
       "ancestry_evidence": "register"
     },
@@ -448,14 +448,14 @@
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
         "audit_date": "2026-12-04",
-        "receipt": "docs/quality/ml/fresh-eval-20261204/leakage/scan-audit.json",
-        "receipt_sha256": "cf63df16ade4811400ee43c37758ec0456a48109f48fd4714bc8c1f857e43972",
-        "corpus_receipt": "docs/quality/ml/fresh-eval-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "6287ae2b97c7f8e859f4dad8d4c4a63825922ed771e55339d1e94715a14c93d9",
-        "protected_fingerprint": "9d1005df28dc875749aaa8dc4b1d65d59f3cbddb4be4c044bef48216d0157028",
+        "receipt": "docs/quality/ml/kk-generalization-20261204/leakage/scan-audit.json",
+        "receipt_sha256": "8e74db2889ee25a384f12b982b22565a17ccdf2bc122736ab7c348dc16de53e3",
+        "corpus_receipt": "docs/quality/ml/kk-generalization-20261204/leakage/leakage-audit.json",
+        "corpus_receipt_sha256": "2f157670f29b9ca43bcfe06f8ed0d4344333a96c7acb832b58d16cb94e10ebc1",
+        "protected_fingerprint": "e97e631823e2023d5f8c25c9e752dc7953e3c5f143c3c2fcf1a13270b1c535de",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle leakage-audit-20261204): corpus-k50000 shares 3 training and 3 development lines (TAB ECHR and UNER EWT formulas) with mapa-en-test; those test sentences are excluded at scoring (368/408 eligible). kk-adilet-r2-20261204 24/24 eligible. Measured once on mapa-en-test and kk-adilet-r2-20261204/reference (fresh-eval-20261204) with no decision taken on them."
+        "note": "contamination-scan.v3 (Kaggle leakage-audit-kk-c-20261204, after the Kazakh legal distant trial source was withdrawn): the production corpora share only the formulas disclosed in fresh-eval-20261204 with mapa-en-test (excluded at scoring, 368/408 eligible); kk-adilet-r2-20261204 24/24 eligible. Re-verified because the parser digest changed (parse_kk_legal_chunks)."
       },
       "ancestry_evidence": "register"
     },
@@ -2299,14 +2299,14 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "leakage_verification": {
         "audit_date": "2026-12-04",
-        "receipt": "docs/quality/ml/fresh-eval-20261204/leakage/scan-audit.json",
-        "receipt_sha256": "cf63df16ade4811400ee43c37758ec0456a48109f48fd4714bc8c1f857e43972",
-        "corpus_receipt": "docs/quality/ml/fresh-eval-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "6287ae2b97c7f8e859f4dad8d4c4a63825922ed771e55339d1e94715a14c93d9",
-        "protected_fingerprint": "9d1005df28dc875749aaa8dc4b1d65d59f3cbddb4be4c044bef48216d0157028",
+        "receipt": "docs/quality/ml/kk-generalization-20261204/leakage/scan-audit.json",
+        "receipt_sha256": "8e74db2889ee25a384f12b982b22565a17ccdf2bc122736ab7c348dc16de53e3",
+        "corpus_receipt": "docs/quality/ml/kk-generalization-20261204/leakage/leakage-audit.json",
+        "corpus_receipt_sha256": "2f157670f29b9ca43bcfe06f8ed0d4344333a96c7acb832b58d16cb94e10ebc1",
+        "protected_fingerprint": "e97e631823e2023d5f8c25c9e752dc7953e3c5f143c3c2fcf1a13270b1c535de",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
-        "note": "contamination-scan.v3 (Kaggle leakage-audit-20261204): corpus pg-prepare-v4-20261128 shares 8 training, 4 development and 2 auxiliary lines (TAB ECHR, Few-NERD, UNER EWT and RusLawOD formulas) with mapa-en-test; those test sentences are excluded at scoring (368/408 eligible). tab-echr-test and ru-admin-reselect-20261202 remain excluded at document level (1/127 and 5/120 eligible); their mention-level results (D-31) count only gold mentions whose surface no learning text contains. Pretrained base has undisclosed external pretraining. Measured once on mapa-en-test and kk-adilet-r2-20261204/reference (fresh-eval-20261204) with no decision taken on them."
+        "note": "contamination-scan.v3 (Kaggle leakage-audit-kk-c-20261204, after the Kazakh legal distant trial source was withdrawn): the production corpora share only the formulas disclosed in fresh-eval-20261204 with mapa-en-test (excluded at scoring, 368/408 eligible); kk-adilet-r2-20261204 24/24 eligible. Re-verified because the parser digest changed (parse_kk_legal_chunks)."
       },
       "invalidated_claims": [
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
