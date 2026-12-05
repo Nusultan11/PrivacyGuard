@@ -3068,9 +3068,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {
@@ -3080,7 +3078,7 @@
           }
         }
       },
-      "note": "Official 4-bit AWQ of Qwen2.5-14B-Instruct for single-T4 Kazakh annotation.",
+      "note": "Screened on Colab T4 (480 kaznerd-train: ORG overlap recall 90.24%, PERSON overlap recall 92.45%, 0.62% incomplete); not needed in active 4-family Kazakh profile (Qwen3-14B-AWQ + Phi-4 + XLM-R + Morph-BPE BERT).",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -3171,9 +3169,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {
@@ -3184,7 +3180,7 @@
           }
         }
       },
-      "note": "4-bit BNB quantization of Zhipu GLM-4-9B-0414 (9B, MIT, FP16-native on T4) as an independent non-Qwen family for Kazakh annotation.",
+      "note": "Rejected on T4 (SM75): vLLM 0.11.0 refuses glm4 in float16 due to numerical instability (requires bfloat16 or float32). No approved labels.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
