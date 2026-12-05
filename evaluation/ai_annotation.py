@@ -523,7 +523,8 @@ def resolve(document, region, found, taken, counts=None):
     result = set()
     for _, text, label in found:
         matched = False
-        for s, e in occurrences(line, text):
+        spots = occurrences(line, text) or _suffix_occurrences(line, text)
+        for s, e in spots:
             s, e = trim(line, s, e)
             if s < e and s < end and start < e and not any(
                     t[0] == i and t[1] < e and s < t[2] for t in taken):

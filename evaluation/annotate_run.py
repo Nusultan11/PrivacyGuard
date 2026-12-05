@@ -279,7 +279,6 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 mapped = Counter()
                 result = ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
                 if mapped["unmapped"]:
-                    incomplete.add(key)
                     outcome.update(mapped)
                 if verify and result:
                     pending_verify.append((key, cluster, kind, result))
@@ -454,10 +453,10 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             report["smoke"][model] = {"failed": failed, "entities": len(responses[0] or [])}
     elif stage in {"screen", "pilot", "calibrate"}:
         if kazakh:
-            benchmark = (("kaznerd-valid", "development", 1600) if stage == "calibrate" else
-                         ("kaznerd-train", "training", 480))
-            name, part, limit = benchmark
-            sets, notes = gold_sets([(name, name, part, 0)], sample_limit=limit)
+            benchmark = (("kaznerd-valid", "development", 1600, 10) if stage == "calibrate" else
+                         ("kaznerd-train", "training", 480, 0))
+            name, part, limit, pack = benchmark
+            sets, notes = gold_sets([(name, name, part, pack)], sample_limit=limit)
         else:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0),
                                      ("factrueval-training", "factrueval-2016", "training", 0)])
