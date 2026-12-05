@@ -2228,7 +2228,10 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
         records = [record] if record is not None else []
         ids = [record["model"]] if record and record.get("model") else []
         if (beside_packaged or replace_kazakh) and records:
-            for packaged_digest in ((MULTI_MODEL_SHA256,) if replace_kazakh else (MODEL_SHA256, ORG_MODEL_SHA256)):
+            # A replacement is scored on the shipped detector's cohort: the exposure of the Kazakh models it
+            # replaces is kept too (stricter, never looser), so both systems are paired on the same samples.
+            for packaged_digest in ((MULTI_MODEL_SHA256, MODEL_SHA256, ORG_MODEL_SHA256) if replace_kazakh
+                                    else (MODEL_SHA256, ORG_MODEL_SHA256)):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -3067,6 +3070,8 @@ def main() -> int:
                "require_upper": args.ner_require_upper, "threshold": threshold,
                "beside_packaged": args.ner_beside_packaged, "replace_kazakh": args.ner_replace_kazakh}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
+    if args.ner_replace_kazakh:  # the replaced Kazakh models' contamination applies too (paired cohorts)
+        digests = tuple(dict.fromkeys((*digests, MODEL_SHA256, ORG_MODEL_SHA256)))
     ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
     if args.ner_beside_packaged or args.ner_replace_kazakh:
         origin = lineage(args.ner, ner_path, beside_packaged=args.ner_beside_packaged,
