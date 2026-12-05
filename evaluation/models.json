@@ -3094,9 +3094,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {
@@ -3106,7 +3104,7 @@
           }
         }
       },
-      "note": "4-bit AWQ quantization of Google Gemma-3-12B-IT (256k multilingual SentencePiece vocabulary, strong Kazakh competence on KazMMLU). Research-only teacher pending Gemma notice/rights review.",
+      "note": "Rejected on T4 (SM75): vLLM 0.11.0 refuses gemma3 in float16 due to numerical instability (requires bfloat16 or float32). No approved labels.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -3120,9 +3118,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "merge_system": true,
         "chat_kwargs": {},
         "kazakh": {
@@ -3134,7 +3130,61 @@
           }
         }
       },
-      "note": "4-bit BNB quantization of Google Gemma-2-9B-IT (256k multilingual SentencePiece vocabulary, FP16-safe fallback on T4). Research-only teacher pending Gemma notice/rights review.",
+      "note": "Rejected on T4 (SM75): vLLM 0.11.0 refuses gemma2 in float16 due to numerical instability (requires bfloat16 or float32). No approved labels.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "phi-4-bnb",
+      "repo": "unsloth/phi-4-bnb-4bit",
+      "revision": "098ea917f967c8811e6f579cc38872b2bf3d4bf4",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/unsloth/phi-4-bnb-4bit/blob/098ea917f967c8811e6f579cc38872b2bf3d4bf4/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "chat_kwargs": {},
+        "kazakh": {
+          "engine_args": {
+            "quantization": "bitsandbytes",
+            "load_format": "bitsandbytes",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
+          }
+        }
+      },
+      "note": "4-bit BNB quantization of Microsoft Phi-4 (14B, MIT, FP16-native on T4) as an independent non-Qwen family for Kazakh annotation.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "glm-4-9b-0414-bnb",
+      "repo": "unsloth/GLM-4-9B-0414-bnb-4bit",
+      "revision": "fed7dd6eb06bb17e9b8850459a530ac6242fac45",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/unsloth/GLM-4-9B-0414-bnb-4bit/blob/fed7dd6eb06bb17e9b8850459a530ac6242fac45/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "chat_kwargs": {},
+        "kazakh": {
+          "engine_args": {
+            "quantization": "bitsandbytes",
+            "load_format": "bitsandbytes",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
+          }
+        }
+      },
+      "note": "4-bit BNB quantization of Zhipu GLM-4-9B-0414 (9B, MIT, FP16-native on T4) as an independent non-Qwen family for Kazakh annotation.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },

@@ -54,8 +54,8 @@ def selection_content(data):
 ROLES = {
     "kaggle": {"extractors": ["mistral-nemo-12b", "qwen3-14b-awq", "qwen3-32b-awq"],
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
-    "kazakh": {"extractors": ["qwen3-14b-awq", "qwen2.5-14b-instruct-awq", "gemma-3-12b-it-awq"],
-               "adjudicator": "qwen3-14b-awq", "verifier": "gemma-3-12b-it-awq"},
+    "kazakh": {"extractors": ["qwen3-14b-awq", "qwen2.5-14b-instruct-awq", "phi-4-bnb"],
+               "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
 }
 
 
