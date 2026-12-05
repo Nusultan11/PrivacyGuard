@@ -1,0 +1,8 @@
+{
+  "stage": "synthetic smoke startup",
+  "model": "apertus-8b-instruct",
+  "established_failure": "RuntimeError: expected mat1 and mat2 to have the same dtype, but got: float != c10::Half",
+  "result": "no model output",
+  "configuration": "vLLM 0.11.0, FP16, BitsAndBytes, native RMSNorm, one Tesla T4",
+  "retry": "float32 activations with 4-bit weights"
+}

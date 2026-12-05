@@ -420,5 +420,15 @@ The [Colab reproduction](ml/kk-legal-annotation-20261205/colab-apertus-startup/d
 failure to a Float/Half mismatch in the fused RMSNorm implementation during model initialization.
 The revised Apertus configuration selects native RMSNorm. Response caches also bind the GPU and
 package environment so that single-GPU quantized and two-GPU FP16 outputs cannot share cache entries.
+
+The [individual Qwen screen](ml/kk-legal-annotation-20261205/colab-qwen-screen/report.json) ran
+480 learning-side KazNERD sentences on Colab T4. It yielded 480 parsable responses, with eight
+documents containing an unmapped mention. PERSON overlap P/R/F1 was 82.69/81.13/81.90% (53 gold)
+and exact F1 was 80.00%. ORGANIZATION overlap and exact P/R/F1 were 42.86/7.32/12.50% (41 gold).
+The model predicted only seven organization spans; the parser success alone did not address
+omissions. KazNERD includes metonymic institution names and sometimes combines coordinated mentions,
+as described in [the dataset paper](https://aclanthology.org/2022.lrec-1.44/). No scores were
+adjusted for these differences. This screen does not support using the model as a sole annotator.
+
 Training admission and the A/B
 comparison require a completed calibration, verified legal release and fresh corpus leakage audit.

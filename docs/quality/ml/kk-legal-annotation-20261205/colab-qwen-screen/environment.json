@@ -1,0 +1,38 @@
+{
+  "provider": "Google Colab",
+  "job": "kk-ann-screen-20261205",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "pip_freeze_sha256": "c98fcfc55440a077a0cbf2227da2e68cc8e5e482098afca058214ca63e27e4bf",
+  "source": {
+    "commit": "71a5c2dff70e9463ac0ea8b2effb9d694a1941c1",
+    "src_modified": false,
+    "source_tree_sha256": "b0df07d0798ed36aa46ceee000c646558b83c41044dda473093786957f185e87"
+  },
+  "command": [
+    "/content/pg-annotation-env/bin/python",
+    "evaluation/annotate_run.py",
+    "screen",
+    "--profile",
+    "kazakh",
+    "--model",
+    "qwen3-4b-instruct-2507",
+    "--out",
+    "@OUT/screen",
+    "--cache",
+    "@OUT/private-cache",
+    "--data-cache",
+    "@CACHE"
+  ],
+  "seconds": 256.3,
+  "exit_code": 0,
+  "attempts": [
+    {
+      "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+      "seconds": 256.3,
+      "exit_code": 0
+    }
+  ]
+}
