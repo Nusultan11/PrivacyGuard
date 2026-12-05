@@ -730,8 +730,10 @@ def _hf_ner_worker(connection, spec, log_path):
             tok_file = Path(model_path) / "tokenizer.json"
             if not tok_file.is_file():
                 raise
-            tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(tok_file), pad_token="[PAD]",
-                                                unk_token="[UNK]", cls_token="[CLS]", sep_token="[SEP]")
+            tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(tok_file))
+            if tokenizer.pad_token_id is None:
+                pad_id = getattr(model.config, "pad_token_id", 0) or 0
+                tokenizer.pad_token = tokenizer.convert_ids_to_tokens(pad_id) or tokenizer.eos_token or "[PAD]"
         model = AutoModelForTokenClassification.from_pretrained(model_path).to(dev)
         if dev.type == "cuda":
             model = model.half()
