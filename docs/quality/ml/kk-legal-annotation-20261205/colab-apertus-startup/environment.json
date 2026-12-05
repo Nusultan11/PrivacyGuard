@@ -1,0 +1,38 @@
+{
+  "provider": "Google Colab",
+  "job": "kk-ann-apertus-20261205",
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "pip_freeze_sha256": "b6c332dc67e078f9225dab312dfc99ea885062f8c7585e74ec8b5738104a1ef8",
+  "source": {
+    "commit": "a1e83ec3746369b2b49ef492b583378dbdbe7b97",
+    "src_modified": false,
+    "source_tree_sha256": "542d21407929b3c1437b63e4f49c6cc9578fb064cd1d869ee203b2ffa8540bfd"
+  },
+  "command": [
+    "/content/pg-annotation-env/bin/python",
+    "evaluation/annotate_run.py",
+    "smoke",
+    "--profile",
+    "kazakh",
+    "--model",
+    "apertus-8b-instruct",
+    "--out",
+    "@OUT/smoke",
+    "--cache",
+    "@OUT/private-cache",
+    "--data-cache",
+    "@CACHE"
+  ],
+  "seconds": 298.7,
+  "exit_code": 1,
+  "attempts": [
+    {
+      "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+      "seconds": 298.7,
+      "exit_code": 1
+    }
+  ]
+}

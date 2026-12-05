@@ -1,0 +1,9 @@
+{
+  "stage": "synthetic smoke startup",
+  "model": "apertus-8b-instruct",
+  "established_failure": "RuntimeError: expected scalar type Float but found Half",
+  "operator": "vllm.model_executor.layers.layernorm.fused_add_rms_norm",
+  "result": "no model output",
+  "configuration": "vLLM 0.11.0, FP16, BitsAndBytes, one Tesla T4",
+  "attempted_recovery": "Apertus only: disable the fused RMSNorm custom operator to use the native implementation"
+}

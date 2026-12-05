@@ -3043,10 +3043,20 @@
         "kazakh": {
           "engine_args": {
             "quantization": "bitsandbytes",
-            "load_format": "bitsandbytes"
+            "load_format": "bitsandbytes",
+            "compilation_config": {
+              "custom_ops": [
+                "-rms_norm"
+              ]
+            }
           },
           "dual_gpu_engine_args": {
-            "tensor_parallel_size": 2
+            "tensor_parallel_size": 2,
+            "compilation_config": {
+              "custom_ops": [
+                "-rms_norm"
+              ]
+            }
           }
         }
       },

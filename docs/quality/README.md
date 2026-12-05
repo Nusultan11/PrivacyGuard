@@ -416,5 +416,9 @@ older Transformers runtime. Isolated batch inference produced a parsable Qwen re
 [Colab T4 smoke](ml/kk-legal-annotation-20261205/colab-smoke/report.json). It returned one span on
 the synthetic input. The [first isolated Kaggle pilot](ml/kk-legal-annotation-20261205/kaggle-single-gpu-startup/kaggle-receipt.json)
 stopped when Apertus exited during startup in the single-device 4-bit configuration.
+The [Colab reproduction](ml/kk-legal-annotation-20261205/colab-apertus-startup/diagnosis.json) narrowed the
+failure to a Float/Half mismatch in the fused RMSNorm implementation during model initialization.
+The revised Apertus configuration selects native RMSNorm. Response caches also bind the GPU and
+package environment so that single-GPU quantized and two-GPU FP16 outputs cannot share cache entries.
 Training admission and the A/B
 comparison require a completed calibration, verified legal release and fresh corpus leakage audit.

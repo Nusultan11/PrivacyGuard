@@ -31,6 +31,7 @@ import time
 import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from importlib.metadata import version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,7 +149,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
 
     def cached(model, conversation, max_tokens, temperature, seed):
         spec = specs[model]
-        config = [ai.PROTOCOL, profile, spec["revision"], spec.get("runtime"), conversation, max_tokens, temperature, seed]
+        config = [ai.PROTOCOL, profile, spec["revision"], spec.get("runtime"), getattr(backend, "environment", None),
+                  conversation, max_tokens, temperature, seed]
         digest = hashlib.sha256(json.dumps(config,
                                            ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         return cache / model / digest[:2] / f"{digest}.resp"
@@ -401,6 +403,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
+    if kazakh:
+        report["inference_environment"] = getattr(backend, "environment", None)
     if stage == "smoke":
         line = {"segments": ["Министр А. Б. Сәрсенов Қаржы министрлігіне хат жіберді." if kazakh else
                              "Директор ООО «Звезда» Петров О.И. направил письмо в Министерство финансов."]}
@@ -625,10 +629,17 @@ class OfflineModels:
     """One model subprocess at a time so switching releases the GPU allocation."""
 
     def __init__(self, specs, logs):
+        import torch
+
         self.specs = specs
         self.logs = logs
         self.logs.mkdir(parents=True, exist_ok=True)
         self.model = self.process = self.connection = None
+        self.environment = {
+            "visible_gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
+            "cuda": torch.version.cuda,
+            "packages": {name: version(name) for name in ("torch", "vllm", "transformers", "bitsandbytes")},
+        }
 
     def __call__(self, model):
         if model != self.model:
