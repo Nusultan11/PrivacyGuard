@@ -1,0 +1,21 @@
+{
+  "job": "kkt-arm-c-20261204",
+  "version": 1,
+  "source": {
+    "commit": "0c74454a7a306a5e9b761e2fde0989b3fb2fda73",
+    "src_modified": false,
+    "source_tree_sha256": "bf0ef7f89ad14e44fc0961daa2b0fd0028ba6eade8386df10d234a623478a213"
+  },
+  "source_dataset": "pg-src-5247cf02946a10759e21",
+  "source_archive_sha256": "5247cf02946a10759e210bc18c783176a03644a8356146066888054b0c61a54e",
+  "gpu": false,
+  "sources": [
+    "prepare-kkt-20261204",
+    "pg-train-e5-l6-v4-20261128"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-kkt-arm-c-20261204",
+  "status": "privacyguard-kkt-arm-c-20261204/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 13886
+}
