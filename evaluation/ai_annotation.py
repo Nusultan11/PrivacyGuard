@@ -119,6 +119,14 @@ which entities that part contains. Return JSON only: {"entities": [{"text": "<ex
 TARGET line>", "type": "PERSON" | "ORGANIZATION"}]}, or {"entities": []} if it contains no entity of \
 either category."""
 
+KK_ADJUDICATE_FORMAT = """Several annotators disagreed about the part of the TARGET line between ⟦ and ⟧. \
+The options are their proposals, in no particular order. Single-annotator proposals are frequently false \
+positives (generic nouns, countries/cities, buildings/facilities, job titles, laws, programs, or events). \
+Accept an entity ONLY when it unambiguously names a specific PERSON or ORGANIZATION under the guidelines, \
+with exact inflected boundaries and no outer quotation marks; when in doubt, reject it and return \
+{"entities": []}. Return JSON only: {"entities": [{"text": "<exact span from the TARGET line>", \
+"type": "PERSON" | "ORGANIZATION"}]}."""
+
 REVIEW_FORMAT = """The entities already annotated in these lines are listed below them. Find only \
 the PERSON and ORGANIZATION entities that are MISSING from that list. Return JSON only: \
 {"entities": [{"line": <line number>, "text": "<exact span>", "type": "PERSON" | "ORGANIZATION"}]}, \
@@ -211,7 +219,8 @@ def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES):
     before = segments[i - 1][-CONTEXT_CHARACTERS:] if i > 0 else ""
     after = segments[i + 1][:CONTEXT_CHARACTERS] if i + 1 < len(segments) else ""
     listed = "\n".join(f"{n}. \"{text}\" — {label}" for n, (text, label) in enumerate(options, 1))
-    return [{"role": "system", "content": f"{guidelines}\n\n{ADJUDICATE_FORMAT}"},
+    fmt = ADJUDICATE_FORMAT if guidelines == GUIDELINES else KK_ADJUDICATE_FORMAT
+    return [{"role": "system", "content": f"{guidelines}\n\n{fmt}"},
             {"role": "user", "content": f"Previous line: {before}\nTARGET line: {target}\nNext line: {after}\n\n"
                                         f"Options:\n{listed or '(none)'}"}]
 

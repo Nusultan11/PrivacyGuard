@@ -678,6 +678,11 @@ def _decode_iob_spans(seg, offsets, label_ids, id2label):
     for (s, e), lid in zip(offsets, label_ids):
         if s == e:
             continue
+        s, e = int(s), int(e)
+        while s < e and seg[s].isspace():
+            s += 1
+        if s >= e:
+            continue
         raw = id2label.get(int(lid), "O")
         if raw == "O" or "-" not in raw:
             if cur_cat is not None:
@@ -691,12 +696,14 @@ def _decode_iob_spans(seg, offsets, label_ids, id2label):
                 spans.append((cur_s, cur_e, cur_cat))
                 cur_cat = None
             continue
-        if prefix == "B" or cur_cat != cat:
+        # Continuation subwords inside the same word (s <= cur_e) never split an entity even if tagged B-.
+        same_word = cur_cat == cat and s <= cur_e
+        if (prefix == "B" and not same_word) or cur_cat != cat:
             if cur_cat is not None:
                 spans.append((cur_s, cur_e, cur_cat))
-            cur_cat, cur_s, cur_e = cat, int(s), int(e)
+            cur_cat, cur_s, cur_e = cat, s, e
         else:
-            cur_e = int(e)
+            cur_e = max(cur_e, e)
     if cur_cat is not None:
         spans.append((cur_s, cur_e, cur_cat))
     # Snap to word boundaries and trim punctuation so subwords never split a Kazakh token.
@@ -719,6 +726,7 @@ def _hf_ner_worker(connection, spec, log_path):
     try:
         import torch
         from huggingface_hub import snapshot_download
+        from tokenizers.processors import TemplateProcessing
         from transformers import AutoModelForTokenClassification, AutoTokenizer, PreTrainedTokenizerFast
 
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
@@ -734,10 +742,28 @@ def _hf_ner_worker(connection, spec, log_path):
             tok_file = Path(model_path) / "tokenizer.json"
             if not tok_file.is_file():
                 raise
+            tok_cfg = {}
+            cfg_file = Path(model_path) / "tokenizer_config.json"
+            if cfg_file.is_file():
+                tok_cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
             tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(tok_file))
+            for attr in ("cls_token", "sep_token", "pad_token", "unk_token", "mask_token"):
+                val = tok_cfg.get(attr)
+                if isinstance(val, dict):
+                    val = val.get("content")
+                if isinstance(val, str):
+                    setattr(tokenizer, attr, val)
             if tokenizer.pad_token_id is None:
                 pad_id = getattr(model.config, "pad_token_id", 0) or 0
                 tokenizer.pad_token = tokenizer.convert_ids_to_tokens(pad_id) or tokenizer.eos_token or "[PAD]"
+            if tokenizer.cls_token_id is not None and tokenizer.sep_token_id is not None:
+                if not tokenizer("test")["input_ids"] or tokenizer("test")["input_ids"][0] != tokenizer.cls_token_id:
+                    tokenizer._tokenizer.post_processor = TemplateProcessing(
+                        single=f"{tokenizer.cls_token} $A {tokenizer.sep_token}",
+                        pair=f"{tokenizer.cls_token} $A {tokenizer.sep_token} $B:1 {tokenizer.sep_token}:1",
+                        special_tokens=[(tokenizer.cls_token, tokenizer.cls_token_id),
+                                        (tokenizer.sep_token, tokenizer.sep_token_id)],
+                    )
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
     except Exception as error:
