@@ -243,7 +243,11 @@ def main() -> int:
     parser.add_argument("--labels", default='{"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}')
     parser.add_argument("--threads", type=int, default=None, help="candidate intra-op threads")
     parser.add_argument("--sync", action="store_true", help="candidate without background prefetch")
-    parser.add_argument("--threshold", type=float, default=None, help="candidate confidence threshold")
+    parser.add_argument("--threshold", type=json.loads, default=None,
+                        help="candidate confidence threshold: a number or a JSON object per category")
+    parser.add_argument("--replace-kazakh", action="store_true",
+                        help="the candidate reads Kazakh text in place of the shipped Kazakh spaCy models, beside the "
+                             "shipped non-Kazakh name model (real_data.py --ner-replace-kazakh)")
     args = parser.parse_args()
 
     from privacyguard import detection, detection_ner
@@ -262,6 +266,12 @@ def main() -> int:
         options = {} if args.threads is None else {"threads": args.threads}
         model = OnnxNerModel(args.candidate, detection_ner.model_digest(args.candidate), labels=json.loads(args.labels),
                              scope=args.scope, threshold=args.threshold, **options)
+        if args.replace_kazakh:
+            multi = OnnxNerModel(detection_ner.MULTI_MODEL_DIR, detection_ner.MULTI_MODEL_SHA256,  # spaCy never loaded
+                                 labels=detection_ner.MULTI_MODEL_LABELS, scope=detection_ner.MULTI_MODEL_SCOPE,
+                                 threshold=detection_ner.MULTI_MODEL_THRESHOLD)
+            model = tuple(detection_ner.RoutedNerModel(c, (model, multi) if c == "PERSON" else (model,))
+                          for c in sorted(model.entities))
         detection.packaged_model = lambda: model
     else:
         model = detection_ner.packaged_model()  # the shipped models (names, organizations)
@@ -276,7 +286,7 @@ def main() -> int:
                 model._local.steps = {text: (_Done(results), i) for i, text in enumerate(pending)}
         model.prefetch = prefetch
     ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
-           "candidate": args.candidate is not None,
+           "candidate": args.candidate is not None, "replace_kazakh": args.replace_kazakh,
            "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)
