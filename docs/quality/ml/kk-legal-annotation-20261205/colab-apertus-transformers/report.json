@@ -1,0 +1,10 @@
+{
+  "script_sha256": "6b306c91b1d4cee6b80eadc63dbe4efd0f87a63cf9b810317eb90d4d0ba81971",
+  "model": "swiss-ai/Apertus-8B-Instruct-2509",
+  "revision": "b946d40447b2b597999b9c86d44bee0b452c919f",
+  "stage": "synthetic smoke",
+  "device": "Tesla T4",
+  "backend": "Transformers SDPA with BitsAndBytes NF4 and FP16",
+  "parsed": false,
+  "entities": 0
+}

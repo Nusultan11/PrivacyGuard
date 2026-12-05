@@ -16,9 +16,10 @@ Open research within H7 (no scheduled item): Russian and English organization re
 ## Hypotheses, not scheduled
 
 Kazakh legal annotation under H7: the [learning-source audit and calibration workflow](quality/README.md#31-kazakh-legal-annotation-research)
-are in place. Complete the GPU quality gate, verify and admit a private release, and compare it against
-A and B on eligible development data. Keep independent legal-domain quality `NOT_EVALUATED` pending
-human-labelled evidence.
+are in place. Two single-Qwen screens miss at least 36 of 41 human-labelled organizations. Demonstrate
+acceptable precision and recall with a working multi-family GPU workflow, then verify and admit a
+private release and compare it against A and B on eligible development data. Independent legal-domain
+quality remains `NOT_EVALUATED` pending human-labelled evidence.
 
 Each becomes an item only when its opening evidence exists ([ARCHITECTURE §7.1](ARCHITECTURE.md#71-capability-map)).
 

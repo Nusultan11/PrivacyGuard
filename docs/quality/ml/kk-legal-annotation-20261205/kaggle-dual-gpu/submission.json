@@ -1,0 +1,16 @@
+{
+  "job": "kk-ann-cal-tp-20261205",
+  "kernel": "privacyguard-kk-ann-cal-tp-20261205",
+  "version": 1,
+  "source": {
+    "commit": "a1e83ec3746369b2b49ef492b583378dbdbe7b97",
+    "src_modified": true,
+    "source_tree_sha256": "e2381b989937e23a91cfe74cf16d4cc905a4ff81e3505ed54c073a237aae1a6d"
+  },
+  "source_dataset": "pg-src-87fe6ea943939ecde16c",
+  "source_archive_sha256": "87fe6ea943939ecde16c1fbdb950924baabba38a2426f70780f2f32aa766d337",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "started": 1796470323.131704
+}

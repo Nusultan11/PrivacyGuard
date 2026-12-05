@@ -393,7 +393,7 @@ the sentence exclusion filter removed the last sentence from 13 acts. The rules 
 duplicate rows beyond the first exact occurrence and 10,300 beyond the first normalized occurrence.
 Among 1,562,882 distinct eight-word contexts, 195,245 recur. At least one Kazakh-specific letter
 occurs in 80,512 sentences and at least one Latin letter in 15,178. A small Russian function-word
-list matches 29 sentences. These are script and lexical signals; the earlier
+list matches 29 sentences. These counts describe script and vocabulary. The earlier
 [EDA receipt](ml/kk-legal-annotation-20261205/eda/eda.json) used a Russian-letter counter that
 included letters used in Kazakh. Rule coverage, lengths and repeated contexts describe the
 sampling bias in B without measuring annotation accuracy.
@@ -403,13 +403,13 @@ repetition review, independent confirmation of omissions and PERSON linking. The
 a fixed hash sample from the KazNERD learning part. The workflow is then scored with the KazNERD
 development part using a separate hash sample. The training admission gate requires at least
 50 gold mentions per category, overlap precision and recall of at least 85%, exact precision and
-recall of at least 80%, and at most 2% incomplete benchmark documents. KazNERD is news; passing
-would provide a training screen with possible public benchmark exposure, while legal annotation
-accuracy against independent human labels remains `NOT_EVALUATED`.
+recall of at least 80%, and at most 2% incomplete benchmark documents. KazNERD provides a news-domain
+training screen with possible exposure to this public benchmark. Legal annotation accuracy against
+independent human labels remains `NOT_EVALUATED`.
 
 The legal pilot takes only pinned learning sentences, in source order within each act. Each
-included sentence is labelled and incomplete documents are excluded; the selected segments
-do not represent the full text of each underlying act. No protected reference is used. The
+included sentence is labelled and incomplete documents are excluded. The selection consists of
+excerpts from the underlying acts and excludes all protected reference material. The
 first [annotation attempt](ml/kk-legal-annotation-20261205/kaggle-dependency-conflict/kaggle-receipt.json)
 stopped during dependency installation because the product tokenizer pin conflicts with the
 older Transformers runtime. Isolated batch inference produced a parsable Qwen response in the
@@ -420,15 +420,38 @@ The [Colab reproduction](ml/kk-legal-annotation-20261205/colab-apertus-startup/d
 failure to a Float/Half mismatch in the fused RMSNorm implementation during model initialization.
 The revised Apertus configuration selects native RMSNorm. Response caches also bind the GPU and
 package environment so that single-GPU quantized and two-GPU FP16 outputs cannot share cache entries.
+Single-GPU FP16 with native RMSNorm still failed at a matrix multiplication with incompatible
+types. The float32 trial failed in the BitsAndBytes weight loader on a parameter shape assertion.
+Neither path produced model output. [FP16 receipt](ml/kk-legal-annotation-20261205/colab-apertus-native/diagnosis.json)
+and [float32 receipt](ml/kk-legal-annotation-20261205/colab-apertus-f32/diagnosis.json).
+Direct Transformers SDPA with NF4 solved the single-T4 model startup. Both the
+[unconstrained](ml/kk-legal-annotation-20261205/colab-apertus-transformers/report.json) and
+[schema-constrained](ml/kk-legal-annotation-20261205/colab-apertus-structured/report.json) probes
+generated no parsable annotation on the synthetic smoke input. The stage yielded no benchmark score.
 
 The [individual Qwen screen](ml/kk-legal-annotation-20261205/colab-qwen-screen/report.json) ran
 480 learning-side KazNERD sentences on Colab T4. It yielded 480 parsable responses, with eight
 documents containing an unmapped mention. PERSON overlap P/R/F1 was 82.69/81.13/81.90% (53 gold)
 and exact F1 was 80.00%. ORGANIZATION overlap and exact P/R/F1 were 42.86/7.32/12.50% (41 gold).
-The model predicted only seven organization spans; the parser success alone did not address
-omissions. KazNERD includes metonymic institution names and sometimes combines coordinated mentions,
+The model returned seven organization spans. KazNERD includes metonymic institution names and
+sometimes combines coordinated mentions,
 as described in [the dataset paper](https://aclanthology.org/2022.lrec-1.44/). No scores were
-adjusted for these differences. This screen does not support using the model as a sole annotator.
+adjusted for these differences.
+After explicitly distinguishing institutional actors, abbreviations and physical places in the
+guidelines, [the paired rerun](ml/kk-legal-annotation-20261205/colab-qwen-revised/report.json) on
+the same 480 learning sentences found five overlapping organizations (recall 12.20%, F1 19.61%).
+Exact organization F1 fell from 12.50% to 11.76%. PERSON overlap F1 rose to 84.85% and recall
+fell to 79.25%. Unmapped findings affected 13 documents instead of eight. The revised prompt did
+not solve semantic completeness.
 
-Training admission and the A/B
-comparison require a completed calibration, verified legal release and fresh corpus leakage audit.
+The two Colab learning-side response caches are preserved in private persistent storage at
+`experiments/kk-legal-annotation-20261205-colab/responses.tar.gz` (SHA-256
+`8419c6bb1861693d005159a346b5bed8ca5fb7d8b680b9fcc5806c784f6ed8a7`). Its manifest
+records 478 distinct cached requests per run. The same directory contains the two exact
+Transformers smoke scripts named in the receipts. Git copies use repository line endings.
+
+No release is admitted. The registered protected-partition fingerprint still matches the
+[existing audit](ml/kk-transformer-20261204/leakage/scan-audit.json). The two-T4 benchmark
+[submission](ml/kk-legal-annotation-20261205/kaggle-dual-gpu/submission.json) remained queued at
+the close of local verification. Training admission and the A/B comparison require a completed
+calibration, verified legal release and fresh corpus leakage audit.

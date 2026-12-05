@@ -600,8 +600,7 @@ def offline_engine(spec):
         engine_args = runtime.get("dual_gpu_engine_args", engine_args)
     model_path = snapshot_download(spec["repo"], revision=spec["revision"],
                                    allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja", "*.txt"])
-    engine_args = {"dtype": "half", **engine_args}
-    model = LLM(model=model_path, max_model_len=4096, gpu_memory_utilization=0.88,
+    model = LLM(model=model_path, dtype="half", max_model_len=4096, gpu_memory_utilization=0.88,
                 max_num_seqs=24, enforce_eager=True, disable_log_stats=True, **engine_args)
     devices = engine_args.get("tensor_parallel_size", 1)
     return model, f"{devices}x {torch.cuda.get_device_name(0)}"

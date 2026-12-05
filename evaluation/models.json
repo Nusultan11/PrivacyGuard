@@ -3042,7 +3042,6 @@
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {
-            "dtype": "float",
             "quantization": "bitsandbytes",
             "load_format": "bitsandbytes",
             "compilation_config": {

@@ -1,0 +1,8 @@
+{
+  "stage": "synthetic smoke startup",
+  "model": "apertus-8b-instruct",
+  "configuration": "vLLM 0.11.0, float32, BitsAndBytes, native RMSNorm, one Tesla T4",
+  "observed": "Assertions failed: param_data.shape == loaded_weight.shape",
+  "operator": "vllm.model_executor.layers.linear.weight_loader",
+  "result": "no model output"
+}
