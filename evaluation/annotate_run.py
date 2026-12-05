@@ -753,17 +753,30 @@ def _hf_ner_worker(connection, spec, log_path):
                     val = val.get("content")
                 if isinstance(val, str):
                     setattr(tokenizer, attr, val)
+            for attr, candidates in (("cls_token", ("[CLS]", "<cls>", "<bos>", "<s>")),
+                                     ("sep_token", ("[SEP]", "<sep>", "<eos>", "</s>")),
+                                     ("pad_token", ("[PAD]", "<pad>")),
+                                     ("unk_token", ("[UNK]", "<unk>"))):
+                if getattr(tokenizer, f"{attr}_id", None) is None:
+                    vocab = tokenizer.get_vocab()
+                    for cand in candidates:
+                        if cand in vocab:
+                            setattr(tokenizer, attr, cand)
+                            break
             if tokenizer.pad_token_id is None:
                 pad_id = getattr(model.config, "pad_token_id", 0) or 0
                 tokenizer.pad_token = tokenizer.convert_ids_to_tokens(pad_id) or tokenizer.eos_token or "[PAD]"
             if tokenizer.cls_token_id is not None and tokenizer.sep_token_id is not None:
                 if not tokenizer("test")["input_ids"] or tokenizer("test")["input_ids"][0] != tokenizer.cls_token_id:
-                    tokenizer._tokenizer.post_processor = TemplateProcessing(
+                    from tokenizers.processors import Sequence
+                    tpl = TemplateProcessing(
                         single=f"{tokenizer.cls_token} $A {tokenizer.sep_token}",
                         pair=f"{tokenizer.cls_token} $A {tokenizer.sep_token} $B:1 {tokenizer.sep_token}:1",
                         special_tokens=[(tokenizer.cls_token, tokenizer.cls_token_id),
                                         (tokenizer.sep_token, tokenizer.sep_token_id)],
                     )
+                    existing = tokenizer._tokenizer.post_processor
+                    tokenizer._tokenizer.post_processor = Sequence([existing, tpl]) if existing is not None else tpl
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
     except Exception as error:
