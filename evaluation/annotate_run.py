@@ -719,12 +719,19 @@ def _hf_ner_worker(connection, spec, log_path):
     try:
         import torch
         from huggingface_hub import snapshot_download
-        from transformers import AutoModelForTokenClassification, AutoTokenizer
+        from transformers import AutoModelForTokenClassification, AutoTokenizer, PreTrainedTokenizerFast
 
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model_path = snapshot_download(spec["repo"], revision=spec["revision"])
-        tokenizer = AutoTokenizer.from_pretrained(model_path, use_fast=True)
+        try:
+            tokenizer = AutoTokenizer.from_pretrained(model_path, use_fast=True)
+        except ValueError:
+            tok_file = Path(model_path) / "tokenizer.json"
+            if not tok_file.is_file():
+                raise
+            tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(tok_file), pad_token="[PAD]",
+                                                unk_token="[UNK]", cls_token="[CLS]", sep_token="[SEP]")
         model = AutoModelForTokenClassification.from_pretrained(model_path).to(dev)
         if dev.type == "cuda":
             model = model.half()
