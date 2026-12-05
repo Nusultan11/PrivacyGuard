@@ -2312,7 +2312,8 @@
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-test PERSON F1 94.81% (+0.19 vs 1.4.0) is INVALID (35 extra memorized spacy-ner-v2 sentences were scored: n=10,989 vs paired n=10,954; ner-multi has scope=non_kazakh and never runs on Kazakh text; true Kazakh PERSON F1 remains 94.62%)."
       ],
-      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v4-20261128,models/checkpoints/e5-small-l6-v4-pytorch-7db8a1ee"
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v4-20261128,models/checkpoints/e5-small-l6-v4-pytorch-7db8a1ee",
+      "kazakh_route_research": "2026-12-05 arm E (docs/quality/ml/kk-transformer-20261204/): the packaged files as a second, Kazakh-scope instance (PERSON 0.5, ORGANIZATION 0.7) in place of the Kazakh spaCy models passed the development selection rule (kaznerd-valid PERSON 97.12 %, ORGANIZATION 86.09 %; every other development part identical) and QR-07 criterion 4 (time 0.995-1.754x, RSS +177 MB); kaznerd-test (reported_before, exposed) ORGANIZATION 79.04 -> 85.12 %, PERSON 94.06 -> 97.21 %; R2 kk-adilet-r2-20261204 ORGANIZATION precision 95.27 -> 78.57 %. Not shipped: the model is exposed to every Kazakh test part and no fresh Kazakh held_out part exists (QR-03, QR-07, QR-14)"
     },
     {
       "id": "e5-small-l6-v5-optuna-20261129",
@@ -2669,10 +2670,222 @@
       "evidence": [
         "docs/quality/ml/kk-generalization-20261204/plan.json"
       ],
-      "result": "NOT_EVALUATED: no trial completed; its corpus source was withdrawn afterwards",
-      "reuse": "a Kazakh-scope transformer arm remains open; it needs a learning source that leaves the Kazakh reference cohort eligible",
+      "result": "NOT_EVALUATED: no trial completed in the 2026-12-04 cycle; its corpus source was withdrawn afterwards. Superseded by e5-small-kk-p-20261205 (Optuna on the cohort-disjoint corpus, 2026-12-05)",
+      "reuse": "none; see e5-small-kk-p-20261205",
       "ancestry_status": "unverifiable_ancestry",
       "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-kk-screen-a-20261204",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "training": "corpus A of Kaggle prepare-kkt-20261204 (72,077 complete KazNERD training rows, 1,683 partial WikiANN kk rows), default parameters, 3 epochs, best epoch on kaznerd-valid, seed 0, Kaggle CPU (kkt-screen-a-20261204)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export (model_sha256 f30cd05b...) and PyTorch seed-0 checkpoint",
+          "location": "kaggle",
+          "kaggle": "kkt-screen-a-20261204/output/cycle"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-transformer-20261204/screen-a/",
+        "docs/quality/ml/kk-transformer-20261204/screen-a-sweep/",
+        "docs/quality/ml/kk-transformer-20261204/errors/",
+        "docs/quality/ml/kk-transformer-20261204/arms-reference/"
+      ],
+      "result": "Data-mix screen (plan.json). Model-level kaznerd-valid objective 0.9286 (chosen mix over B 0.9279). Integrated behind detection.v14 on kaznerd-valid (PERSON 0.7, ORGANIZATION 0.8): PERSON overlap F1 98.04 % (P 98.08) and ORGANIZATION 87.83 % (P 88.05) against 95.50 / 77.80 % for the shipped detector; passes the development selection rule, but arm E, the lower ladder step, also passes. R2 diagnostic (never selection): kk-adilet-r2-20261204 ORGANIZATION precision 82.67 % (rules and shipped 95.27 %), PERSON F1 55.00 % (41.67 %). Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test part exists (QR-03); kaznerd-test and the kaznerd-train reserve are reported_before.",
+      "reuse": "research only; superseded by the Optuna study of e5-small-kk-p-20261205 on the same corpus",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-kk-screen-b-20261204",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "training": "corpus B of Kaggle prepare-kkt-20261204 (corpus A plus 11,082 partial rows of kk-legalrag-distant-v2 with detection.v13 rule labels), default parameters, 3 epochs, seed 0, Kaggle CPU (kkt-screen-b-20261204)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test",
+          "kk-legalrag-distant-v2"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export and PyTorch seed-0 checkpoint",
+          "location": "kaggle",
+          "kaggle": "kkt-screen-b-20261204/output/cycle"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-transformer-20261204/screen-b/",
+        "docs/quality/ml/kk-transformer-20261204/screen-b-sweep/",
+        "docs/quality/ml/kk-transformer-20261204/arms-reference/"
+      ],
+      "result": "Data-mix screen: model-level kaznerd-valid objective 0.9279 (not chosen). Integrated on kaznerd-valid (PERSON 0.5, ORGANIZATION 0.7): PERSON 97.34 %, ORGANIZATION 87.22 %. R2 diagnostic (never selection): on kk-adilet-r2-20261204 it marks long legal passages (ORGANIZATION 723 predictions for 183 mentions, precision 24.90 %; PERSON precision 40.54 %): rule-projected partial labels of legal sentences teach span extents that over-protect legal text. Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test part exists (QR-03); kaznerd-test and the kaznerd-train reserve are reported_before.",
+      "reuse": "none: the distant legal labels harm legal-text precision; the cohort-disjoint source stays registered for future complete annotation",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-l6-v4-kk-cont-20261204",
+      "family": "intfloat/multilingual-e5-small@6, continued from e5-small-l6-v4-20261128 (PyTorch seed 0), int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": "e5-small-l6-v4-20261128",
+      "status": "rejected",
+      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "training": "corpus A, continued from the registered v4 seed-0 checkpoint (7db8a1ee...), default parameters, 3 epochs, seed 0, Kaggle CPU (kkt-arm-c-20261204)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test",
+          "(inherited) all parts of e5-small-l6-v4-20261128"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v4-kk-cont-onnx-0313cd70",
+          "sha256": "0313cd7072568314a0cd1fce03abf4f047b394b381c663ce9bcebf35cf51b51e"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-v4-kk-cont-pytorch-162b09cc",
+          "sha256": "162b09ccca79fe4abe9fc15acd054d9520916d5ec907485313ed416653ac48af"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "kkt-arm-c-20261204/output/cycle"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-transformer-20261204/arm-c/",
+        "docs/quality/ml/kk-transformer-20261204/arm-c-sweep/",
+        "docs/quality/ml/kk-transformer-20261204/arms-reference/"
+      ],
+      "result": "Arm C (QR-14 continued training). Model-level kaznerd-valid objective 0.9382; parity 34,215/34,215. Integrated on kaznerd-valid (PERSON 0.7, ORGANIZATION 0.8): PERSON 98.08 % (P 98.01), ORGANIZATION 89.19 % (P 88.66), the best development result of the cycle; passes the selection rule but is not the lowest passing ladder step. R2 diagnostic: kk-adilet-r2-20261204 ORGANIZATION precision 79.26 %, PERSON F1 56.84 %. Inherits the v4 exposure to every Kazakh test part. Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test part exists (QR-03); kaznerd-test and the kaznerd-train reserve are reported_before.",
+      "reuse": "Preserved and hash-verified for research: the strongest Kazakh development candidate once a fresh Kazakh held_out part exists",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v4-kk-cont-pytorch-162b09cc,models/checkpoints/e5-small-l6-v4-kk-cont-onnx-0313cd70",
+      "inherited_test_exposure_note": "Inherits every test exposure of e5-small-l6-v4-20261128 (resolved through the parent), including kaznerd-test and kaznerd-train/held_out"
+    },
+    {
+      "id": "e5-small-kk-p-20261205",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "training": "corpus A; Optuna journal study (8 trials, TPE seeded by trial ordinal, median pruner; the default configuration was best, 0.9313), then seeds 0-2 (0.9285 / 0.9236 / 0.9321, spread 0.0085), seed 0 exported; Kaggle T4 (kkt-tune-p-20261205)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-p-onnx-75ac006f",
+          "sha256": "75ac006f58034736b2dd319faf44e1d1af72a35085736effdd9d07368d08dea8"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-p-pytorch-2adb6cdf",
+          "sha256": "2adb6cdf3697cb8b72f8d90c745083456becb6b8965ffe1899d5e5aff89431b6"
+        },
+        {
+          "kind": "Optuna journal, seeds 1-2 and job output",
+          "location": "kaggle",
+          "kaggle": "kkt-tune-p-20261205/output/cycle"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-transformer-20261204/arm-p/",
+        "docs/quality/ml/kk-transformer-20261204/arm-p-sweep/",
+        "docs/quality/ml/kk-transformer-20261204/arms-reference/"
+      ],
+      "result": "Arm P (pretrained weights, Optuna, three seeds). Integrated on kaznerd-valid (seed 0; PERSON 0.8, ORGANIZATION 0.5): PERSON 97.97 % (P 97.93), ORGANIZATION 87.05 % (P 85.86); passes the selection rule but is not the lowest passing ladder step. R2 diagnostic: kk-adilet-r2-20261204 ORGANIZATION precision 62.90 %, PERSON F1 53.85 %. Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test part exists (QR-03); kaznerd-test and the kaznerd-train reserve are reported_before.",
+      "reuse": "Preserved and hash-verified for research (from pretrained weights: no inherited Kazakh test exposure)",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-kk-p-pytorch-2adb6cdf,models/checkpoints/e5-small-kk-p-onnx-75ac006f"
     }
   ],
   "base_models": [

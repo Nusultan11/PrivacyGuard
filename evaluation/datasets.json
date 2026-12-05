@@ -1416,7 +1416,8 @@
         "human_verified": false
       },
       "source_family": "kz-adilet",
-      "parsed_samples": 80908
+      "parsed_samples": 80908,
+      "use_note": "2026-12-05 (docs/quality/README.md section 30): the screen trained with this source (e5-small-kk-screen-b-20261204) matched corpus A on kaznerd-valid but over-protected Kazakh legal acts on the R2 reference (organization precision 24.90 %): rule-projected partial labels teach span extents. Kept registered as cohort-disjoint learning text for a future complete annotation; no shipped model learned it."
     }
   ],
   "acquisition_candidates": [
