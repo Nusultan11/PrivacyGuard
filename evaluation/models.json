@@ -3228,6 +3228,27 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "kk-bert-small-unigram-kaznerd",
+      "repo": "Abzalbek89/kk-bert-small-unigram-kaznerd",
+      "revision": "8336a8145906eeb1171b79eacc30f9e9fa4a1801",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Abzalbek89/kk-bert-small-unigram-kaznerd/blob/8336a8145906eeb1171b79eacc30f9e9fa4a1801/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "backend": "hf_ner",
+        "word_split": true,
+        "kazakh": {}
+      },
+      "note": "Native Kazakh BERT-Small with Unigram tokenizer (Apache-2.0, 87.99% KazNERD test seqeval F1) used as third independent extraction pass alongside XLM-RoBERTa-Large and Morph-BPE BERT, with independent Qwen3-14B adjudication and Phi-4 verification.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "gpt-oss-120b",
       "repo": "openai/gpt-oss-120b",
       "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",

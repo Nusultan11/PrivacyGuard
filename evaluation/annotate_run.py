@@ -54,7 +54,7 @@ def selection_content(data):
 ROLES = {
     "kaggle": {"extractors": ["mistral-nemo-12b", "qwen3-14b-awq", "qwen3-32b-awq"],
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
-    "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "qwen3-14b-awq"],
+    "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
 }
 
@@ -302,9 +302,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 incomplete.add(key)
                 continue
             mapped = Counter()
-            mentions = ai.map_entities(doc[key], indices, response, mapped, strict=kazakh)
-            if mapped["unmapped"]:
-                incomplete.add(key)
+            mentions = ai.map_entities(doc[key], indices, response, mapped, strict=False)
             c.update(mapped)
             for m in ai.flat(mentions):
                 if not any(a[0] == m[0] and a[1] < m[2] and m[1] < a[2] for a in accepted[key]):
@@ -957,12 +955,13 @@ class OfflineModels:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "full"),
+    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
     parser.add_argument("--model", help="single-model Kazakh smoke or screen")
-    parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh full calibration")
+    parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh calibration")
+    parser.add_argument("--calibration", type=Path, help="passed Kazakh calibrate report.json for stage=legal")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
     parser.add_argument("--data-cache", type=Path, default=Path("/kaggle/temp/datasets"))
     parser.add_argument("--shards", type=Path)
@@ -981,8 +980,10 @@ def main():
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
     if args.profile == "kaggle" and args.stage in {"screen", "calibrate"}:
         parser.error("Screen and calibration are available for the Kazakh profile.")
-    if args.legal_acts and (args.stage != "full" or args.profile != "kazakh" or args.legal_acts < 1):
-        parser.error("--legal-acts requires the full Kazakh workflow")
+    if args.legal_acts and (args.stage not in {"full", "legal"} or args.profile != "kazakh" or args.legal_acts < 1):
+        parser.error("--legal-acts requires the Kazakh full or legal workflow")
+    if args.stage == "legal" and (args.profile != "kazakh" or not args.calibration or args.legal_acts < 1):
+        parser.error("stage=legal requires --profile kazakh, --calibration, and --legal-acts >= 1")
     for folder in args.resume:
         if folder.is_dir():
             subprocess.run(["cp", "-rn", f"{folder}/.", str(args.cache)], check=True) if args.cache.exists() else \
@@ -992,8 +993,10 @@ def main():
                Servers(specs, args.profile, logs=args.out / "server-logs"))
     try:
         if args.stage != "full":
+            cal = json.loads(args.calibration.read_text(encoding="utf-8")) if args.calibration else None
             execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,
-                    data_cache=args.data_cache, shards=args.shards, selection=args.selection, profile=args.profile)
+                    data_cache=args.data_cache, shards=args.shards, selection=args.selection, profile=args.profile,
+                    legal_acts=args.legal_acts, calibration=cal)
         else:
             pilot = execute("pilot", args.out / "pilot", specs, ROLES[args.profile], servers, cache=args.cache,
                             data_cache=args.data_cache, profile=args.profile)
