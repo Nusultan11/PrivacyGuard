@@ -330,6 +330,18 @@ def test_legal_release_omits_document_if_any_extractor_fails(tmp_path, monkeypat
     assert not (tmp_path / "out" / "private" / "kk-legal-release.jsonl").exists()
 
 
+def test_single_annotator_screen_reports_human_scores_without_workflow_metrics(tmp_path, monkeypatch):
+    monkeypatch.setattr(real_data, "fetch", lambda item, cache: b"")
+    monkeypatch.setattr(real_data, "dataset_samples", lambda item, data, part=None: [("Петров О.И.", [(0, 11, "PERSON")])])
+    specs = {"a": {"repo": "a", "revision": "0" * 40, "licence": "fixture"}}
+    roles = {"extractors": ["a"], "adjudicator": "a", "verifier": "a"}
+    report = annotate_run.execute("screen", tmp_path / "out", specs, roles, _fake_backend([]),
+                                  cache=tmp_path / "cache", data_cache=tmp_path, profile="kazakh")
+    quality = report["quality_against_human"]["kaznerd-train"]
+    assert quality["single_annotators"]["a"]["PERSON"]["exact"]["recall"] == 1.0
+    assert "workflow" not in quality
+
+
 def _agent_item(**overrides):
     return {"id": "fixture-agent", "format": annotation.AGENT_FORMAT,
             "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},

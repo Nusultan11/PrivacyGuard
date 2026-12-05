@@ -3031,7 +3031,7 @@
       "repo": "swiss-ai/Apertus-8B-Instruct-2509",
       "revision": "b946d40447b2b597999b9c86d44bee0b452c919f",
       "licence": "Apache-2.0",
-      "licence_url": "https://huggingface.co/swiss-ai/Apertus-8B-Instruct-2509/blob/b946d40447b2b597999b9c86d44bee0b452c919f/LICENSE",
+      "licence_url": "https://huggingface.co/swiss-ai/Apertus-8B-Instruct-2509/blob/b946d40447b2b597999b9c86d44bee0b452c919f/README.md",
       "deployable_teacher": false,
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
@@ -3044,10 +3044,13 @@
           "engine_args": {
             "quantization": "bitsandbytes",
             "load_format": "bitsandbytes"
+          },
+          "dual_gpu_engine_args": {
+            "tensor_parallel_size": 2
           }
         }
       },
-      "note": "Research candidate for Kazakh annotation. No approved labels; deployable teaching remains disabled pending evidence.",
+      "note": "Research candidate for Kazakh annotation. The pinned model card declares Apache-2.0 and additional acceptable-use terms. No approved labels; deployable teaching remains disabled pending evidence and rights review.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },

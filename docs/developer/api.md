@@ -174,6 +174,7 @@ The Kazakh research profile uses batch inference in a separate GPU process for e
 with access to the research image's dependencies. Its Transformers tokenizer requirements conflict with
 the product lock. Run `annotate_run.py smoke --profile kazakh` for transport, or
 `annotate_run.py full --profile kazakh --legal-acts 48` for the benchmark and a gated small legal release.
+`screen --profile kazakh --model <id>` measures an individual annotator on the fixed learning-side sample.
 Supply separate `--out`, `--cache` and `--data-cache` paths when using `colab_run.py job`.
 The benchmark and release are described in [quality §31](../quality/README.md#31-kazakh-legal-annotation-research).
 

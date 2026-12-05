@@ -1,0 +1,178 @@
+{
+  "dataset": "kk-legalrag-distant-v2",
+  "source_sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+  "parser_counts": {
+    "acts": 6735,
+    "acts_used": 5022,
+    "sentences_unlabelled": 64850,
+    "mentions_ORG": 21657,
+    "mentions_PER": 5841,
+    "sentences_labelled": 16058,
+    "sentences_excluded_for_leakage": 6500,
+    "acts_excluded_private_subject": 43,
+    "acts_reserved_for_evaluation": 1648,
+    "acts_without_sentences": 22
+  },
+  "act_code_prefixes": {
+    "H": {
+      "acts": 24,
+      "sentences": 409,
+      "characters": 116906,
+      "sentences_with_rule_span": 2,
+      "PER": 2
+    },
+    "K": {
+      "acts": 36,
+      "sentences": 1423,
+      "characters": 328170,
+      "sentences_with_rule_span": 2,
+      "PER": 1,
+      "ORG": 1
+    },
+    "O": {
+      "acts": 38,
+      "sentences": 1235,
+      "characters": 332073,
+      "sentences_with_rule_span": 15,
+      "PER": 10,
+      "ORG": 7
+    },
+    "P": {
+      "acts": 182,
+      "sentences": 5095,
+      "characters": 1294847,
+      "sentences_with_rule_span": 215,
+      "ORG": 178,
+      "PER": 91
+    },
+    "Q": {
+      "acts": 1,
+      "sentences": 40,
+      "characters": 7911,
+      "sentences_with_rule_span": 1,
+      "ORG": 1
+    },
+    "R": {
+      "acts": 6,
+      "sentences": 102,
+      "characters": 30443,
+      "sentences_with_rule_span": 14,
+      "PER": 10,
+      "ORG": 15
+    },
+    "S": {
+      "acts": 184,
+      "sentences": 6195,
+      "characters": 1702572,
+      "sentences_with_rule_span": 540,
+      "ORG": 159,
+      "PER": 1938
+    },
+    "T": {
+      "acts": 6,
+      "sentences": 123,
+      "characters": 21617,
+      "sentences_with_rule_span": 4,
+      "ORG": 7,
+      "PER": 2
+    },
+    "U": {
+      "acts": 112,
+      "sentences": 3763,
+      "characters": 863038,
+      "sentences_with_rule_span": 256,
+      "ORG": 220,
+      "PER": 115
+    },
+    "V": {
+      "acts": 3993,
+      "sentences": 48370,
+      "characters": 14626967,
+      "sentences_with_rule_span": 14589,
+      "ORG": 20790,
+      "PER": 3423
+    },
+    "Y": {
+      "acts": 2,
+      "sentences": 39,
+      "characters": 7922,
+      "sentences_with_rule_span": 2,
+      "ORG": 1,
+      "PER": 1
+    },
+    "Z": {
+      "acts": 425,
+      "sentences": 14114,
+      "characters": 4177532,
+      "sentences_with_rule_span": 418,
+      "PER": 248,
+      "ORG": 278
+    }
+  },
+  "act_heading_keyword_families": {
+    "kk-akimat-resolution": {
+      "acts": 1290,
+      "sentences": 23703,
+      "sentences_with_rule_span": 5642,
+      "PER": 1939,
+      "ORG": 7753
+    },
+    "kk-departmental-order": {
+      "acts": 357,
+      "sentences": 6989,
+      "sentences_with_rule_span": 746,
+      "ORG": 1058,
+      "PER": 305
+    },
+    "kk-maslikhat-decision": {
+      "acts": 2303,
+      "sentences": 18892,
+      "sentences_with_rule_span": 6891,
+      "PER": 1268,
+      "ORG": 10017
+    },
+    "other": {
+      "acts": 1059,
+      "sentences": 31324,
+      "sentences_with_rule_span": 2779,
+      "PER": 2329,
+      "ORG": 2829
+    }
+  },
+  "linguistic_signals_not_language_labels": {
+    "kk_specific_letters": 80512,
+    "latin_letters": 15178,
+    "russian_function_word_hint": 29,
+    "non_nfc": 1,
+    "no_kk_specific_letters": 396
+  },
+  "rule_span_shapes_not_gold": {
+    "PER": {
+      "mentions": 5841,
+      "characters": 77252,
+      "words": 9447,
+      "initials": 5562,
+      "acronym": 42,
+      "suffix_match": 921,
+      "over_eight_words": 0
+    },
+    "ORG": {
+      "mentions": 21657,
+      "characters": 867804,
+      "words": 93668,
+      "initials": 58,
+      "acronym": 122,
+      "suffix_match": 18314,
+      "over_eight_words": 1433
+    }
+  },
+  "duplicated_normalized_rows": 10300,
+  "duplicated_exact_rows": 9819,
+  "distinct_normalized_rows": 70608,
+  "distinct_8_word_contexts": 1562882,
+  "repeated_8_word_contexts": 195245,
+  "rule_surface_types_seen_more_than_once": {
+    "PER": 812,
+    "ORG": 1785
+  }
+}

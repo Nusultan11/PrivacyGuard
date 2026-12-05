@@ -1,0 +1,38 @@
+{
+ "stage": "smoke",
+ "protocol": "ai-annotation-v2",
+ "roles": {
+  "extractors": [
+   "qwen3-4b-instruct-2507"
+  ],
+  "adjudicator": "qwen3-4b-instruct-2507",
+  "verifier": "apertus-8b-instruct"
+ },
+ "guidelines_sha256": "4414241f0d80a1341ee5ff0b8d392dda9268a8754b836ce9ee3125523481a545",
+ "models": {
+  "qwen3-4b-instruct-2507": {
+   "repo": "Qwen/Qwen3-4B-Instruct-2507",
+   "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+   "licence": "Apache-2.0"
+  }
+ },
+ "smoke": {
+  "qwen3-4b-instruct-2507": {
+   "failed": 0,
+   "entities": 1
+  }
+ },
+ "usage": {
+  "qwen3-4b-instruct-2507": {
+   "calls": 1,
+   "seconds": 239.4,
+   "device": "Tesla T4",
+   "cached": 0
+  }
+ },
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "seconds": 239.4
+ }
+}

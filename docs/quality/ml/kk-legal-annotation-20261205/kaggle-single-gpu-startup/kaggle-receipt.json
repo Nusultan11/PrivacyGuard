@@ -1,0 +1,18 @@
+{
+  "job": "kk-ann-cal-iso-20261205",
+  "version": 1,
+  "source": {
+    "commit": "085a48ad00faded3e998ce23822e8c0bbff57e37",
+    "src_modified": true,
+    "source_tree_sha256": "e2f1da96a11a392531e447f2bda38acc161c87e7a89caae4e8e8b0260aa7ab92"
+  },
+  "source_dataset": "pg-src-236b8d254ce1d61bed67",
+  "source_archive_sha256": "236b8d254ce1d61bed67a96146d90e411e98680789ee95734320e6ec383fad3e",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-kk-ann-cal-iso-20261205",
+  "status": "privacyguard-kk-ann-cal-iso-20261205/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 484
+}

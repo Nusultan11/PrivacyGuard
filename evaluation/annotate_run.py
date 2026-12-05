@@ -202,7 +202,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             pending = still
         return results, len(pending)
 
-    def run(sets, roles):
+    def run(sets, roles, *, extract_only=False):
         docs = [(name, k) for name, documents in sets.items() for k in range(len(documents))]
         doc = {key: sets[key[0]][key[1]] for key in docs}
         tasks = [(key, indices) for key in docs for indices in
@@ -227,6 +227,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             passes[model] = {key: set(ai.flat(found[key])) for key in docs}
             counts[f"extract:{model}"] = {"failed_chunks": failed, **dict(c),
                                           "mentions": sum(len(v) for v in passes[model].values())}
+        if extract_only:
+            counts["incomplete_documents"] = dict(Counter(name for name, _ in sorted(incomplete)))
+            return {}, {}, passes, counts, incomplete
         accepted, clusters, votes, minority = {}, [], Counter(), Counter()
         for key in docs:
             agreed, rest = ai.vote({m: passes[m][key] for m in roles["extractors"]})
@@ -380,9 +383,10 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         for name, documents in sets.items():
             if documents and "gold" in documents[0]:
                 gold = {(f"{k}:{m[0]}", *m[1:]) for k, d in enumerate(documents) for m in d["gold"]}
-                result[name] = {"workflow": ai.score(gold, keyed(name, final)),
-                                "single_annotators": {m: ai.score(gold, keyed(name, passes[m]))
+                result[name] = {"single_annotators": {m: ai.score(gold, keyed(name, passes[m]))
                                                       for m in roles["extractors"]}}
+                if final:
+                    result[name]["workflow"] = ai.score(gold, keyed(name, final))
         return result
 
     def pairwise(sets, passes, roles):
@@ -392,7 +396,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                        for a in range(len(models)) for b in range(a + 1, len(models))} for name in sets}
 
     every = {**roles, "extractors": sorted(specs)}
-    used = sorted(specs) if stage in {"smoke", "pilot"} else sorted(
+    used = sorted(specs) if stage in {"smoke", "screen", "pilot"} else sorted(
         set(roles["extractors"]) | {roles["adjudicator"], roles["verifier"]})
     report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
@@ -405,16 +409,17 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             responses, failed = generate(model, [ai.extract_prompt(line, [0], guidelines)], "entities", with_line=True,
                                          max_tokens=256 if kazakh else 4096)
             report["smoke"][model] = {"failed": failed, "entities": len(responses[0] or [])}
-    elif stage in {"pilot", "calibrate"}:
+    elif stage in {"screen", "pilot", "calibrate"}:
         if kazakh:
-            benchmark = ("kaznerd-train", "training", 480) if stage == "pilot" else ("kaznerd-valid", "development", 1600)
+            benchmark = (("kaznerd-valid", "development", 1600) if stage == "calibrate" else
+                         ("kaznerd-train", "training", 480))
             name, part, limit = benchmark
             sets, notes = gold_sets([(name, name, part, 0)], sample_limit=limit)
         else:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0),
                                      ("factrueval-training", "factrueval-2016", "training", 0)])
-        active_roles = every if stage == "pilot" else roles
-        final, links, passes, counts, _ = run(sets, active_roles)
+        active_roles = roles if stage == "calibrate" else every
+        final, links, passes, counts, _ = run(sets, active_roles, extract_only=stage == "screen")
         report.update({"sets": notes, "counts": counts, "quality_against_human": measured(sets, final, passes, active_roles),
                        "pairwise_agreement": pairwise(sets, passes, active_roles)})
     elif stage == "legal":
@@ -576,24 +581,39 @@ class Servers:
             return {"device": self.device, "texts": list(pool.map(one, conversations))}
 
 
-def offline_worker(connection, spec, log_path):
-    with log_path.open("ab") as log:
-        os.dup2(log.fileno(), 1)
-        os.dup2(log.fileno(), 2)
+def offline_engine(spec):
     os.environ["VLLM_NO_USAGE_STATS"] = "1"
     os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
     import torch
     from huggingface_hub import snapshot_download
-    from vllm import LLM, SamplingParams
+    from vllm import LLM
 
     if not torch.cuda.is_available():
-        raise SystemExit("GPU required")
-    engine_args = spec["runtime"]["kazakh"].get("engine_args", {})
+        raise RuntimeError("GPU required")
+    runtime = spec["runtime"]["kazakh"]
+    engine_args = runtime.get("engine_args", {})
+    if torch.cuda.device_count() >= 2:
+        engine_args = runtime.get("dual_gpu_engine_args", engine_args)
     model_path = snapshot_download(spec["repo"], revision=spec["revision"],
                                    allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja", "*.txt"])
     model = LLM(model=model_path, dtype="half", max_model_len=4096, gpu_memory_utilization=0.88,
                 max_num_seqs=24, enforce_eager=True, disable_log_stats=True, **engine_args)
-    connection.send(torch.cuda.get_device_name(0))
+    devices = engine_args.get("tensor_parallel_size", 1)
+    return model, f"{devices}x {torch.cuda.get_device_name(0)}"
+
+
+def offline_worker(connection, spec, log_path):
+    with log_path.open("ab") as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    try:
+        model, device = offline_engine(spec)
+    except Exception as error:
+        connection.send((False, f"model startup raised {type(error).__name__}"))
+        raise
+    from vllm import SamplingParams
+
+    connection.send((True, device))
     while (request := connection.recv()) is not None:
         conversations, max_tokens, temperature, seed = request
         outputs = model.chat(conversations, SamplingParams(max_tokens=max_tokens, temperature=temperature, seed=seed),
@@ -620,7 +640,10 @@ class OfflineModels:
             self.process.start()
             child.close()
             self.model = model
-            self.device = self.receive()
+            ready, detail = self.receive()
+            if not ready:
+                raise SystemExit(f"{model}: {detail}")
+            self.device = detail
         return self.generate
 
     def receive(self):
@@ -654,11 +677,11 @@ class OfflineModels:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("smoke", "pilot", "annotate", "calibrate", "full"),
+    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
-    parser.add_argument("--model", choices=ROLES["kazakh"]["extractors"], help="single-model Kazakh smoke")
+    parser.add_argument("--model", choices=ROLES["kazakh"]["extractors"], help="single-model Kazakh smoke or screen")
     parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh full calibration")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
     parser.add_argument("--data-cache", type=Path, default=Path("/kaggle/temp/datasets"))
@@ -669,13 +692,13 @@ def main():
     args = parser.parse_args()
     specs = registry_specs(args.profile)
     if args.model:
-        if args.profile != "kazakh" or args.stage != "smoke":
-            parser.error("--model applies only to Kazakh smoke")
+        if args.profile != "kazakh" or args.stage not in {"smoke", "screen"}:
+            parser.error("--model applies only to Kazakh smoke and screen")
         specs = {args.model: specs[args.model]}
     if args.profile == "kazakh" and args.stage == "annotate":
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
-    if args.profile == "kaggle" and args.stage == "calibrate":
-        parser.error("Calibration is available for the Kazakh profile.")
+    if args.profile == "kaggle" and args.stage in {"screen", "calibrate"}:
+        parser.error("Screen and calibration are available for the Kazakh profile.")
     if args.legal_acts and (args.stage != "full" or args.profile != "kazakh" or args.legal_acts < 1):
         parser.error("--legal-acts requires the full Kazakh workflow")
     for folder in args.resume:

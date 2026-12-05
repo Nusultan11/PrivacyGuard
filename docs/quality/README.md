@@ -383,16 +383,20 @@ Optuna found nothing better than the default configuration (0.9313); seeds 0.928
 
 ## 31. Kazakh legal annotation research
 
-Kaggle T4 [learning-source audit](ml/kk-legal-annotation-20261205/eda/eda.json) reproduced 5,022
-acts and 80,908 sentences from the pinned source. The rules marked 16,058 sentences and left
+Kaggle [learning-source audit](ml/kk-legal-annotation-20261205/eda-detail/eda.json) reproduced
+80,908 eligible sentences from 5,009 distinct acts. The parser counted 5,022 acts before
+the sentence exclusion filter removed the last sentence from 13 acts. The rules marked 16,058 sentences and left
 64,850 without a label. They projected 5,841 PERSON spans (5,562 with initial-like forms) and
 21,657 ORGANIZATION spans (1,433 over eight words). Acts with code prefix V account for
-3,993 acts, 48,370 sentences and 20,790 projected organization spans. Exact normalization removes
-10,300 repeated rows; 195,245 of 1,562,882 distinct eight-word contexts recur. At least one
-Kazakh-specific letter occurs in 80,512 sentences and at least one Latin letter in 15,178. Character
-counts describe script features. The receipt's Russian-letter counter includes letters used in
-Kazakh and cannot estimate multilingual composition. Rule coverage, lengths and repeated contexts
-explain the sampling bias in B; they are not measures of annotation accuracy.
+3,993 acts, 48,370 sentences and 20,790 projected organization spans. Heading keywords suggest
+2,303 maslikhat decisions, 1,290 resolutions, 357 orders and 1,059 other acts. There are 9,819
+duplicate rows beyond the first exact occurrence and 10,300 beyond the first normalized occurrence.
+Among 1,562,882 distinct eight-word contexts, 195,245 recur. At least one Kazakh-specific letter
+occurs in 80,512 sentences and at least one Latin letter in 15,178. A small Russian function-word
+list matches 29 sentences. These are script and lexical signals; the earlier
+[EDA receipt](ml/kk-legal-annotation-20261205/eda/eda.json) used a Russian-letter counter that
+included letters used in Kazakh. Rule coverage, lengths and repeated contexts describe the
+sampling bias in B without measuring annotation accuracy.
 
 The Kazakh `QR-15` profile runs three extraction passes across Qwen and Apertus, plus adjudication,
 repetition review, independent confirmation of omissions and PERSON linking. The pilot is
@@ -408,6 +412,9 @@ included sentence is labelled and incomplete documents are excluded; the selecte
 do not represent the full text of each underlying act. No protected reference is used. The
 first [annotation attempt](ml/kk-legal-annotation-20261205/kaggle-dependency-conflict/kaggle-receipt.json)
 stopped during dependency installation because the product tokenizer pin conflicts with the
-older Transformers runtime. The isolated batch backend and strict response checks address the
-previous failure path without changing the product lock. Training admission and the A/B
+older Transformers runtime. Isolated batch inference produced a parsable Qwen response in the
+[Colab T4 smoke](ml/kk-legal-annotation-20261205/colab-smoke/report.json). It returned one span on
+the synthetic input. The [first isolated Kaggle pilot](ml/kk-legal-annotation-20261205/kaggle-single-gpu-startup/kaggle-receipt.json)
+stopped when Apertus exited during startup in the single-device 4-bit configuration.
+Training admission and the A/B
 comparison require a completed calibration, verified legal release and fresh corpus leakage audit.

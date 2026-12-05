@@ -1,0 +1,405 @@
+Collecting vllm==0.11.0
+  Downloading vllm-0.11.0-cp38-abi3-manylinux1_x86_64.whl.metadata (17 kB)
+Collecting transformers==4.57.1
+  Downloading transformers-4.57.1-py3-none-any.whl.metadata (43 kB)
+Collecting bitsandbytes==0.48.2
+  Downloading bitsandbytes-0.48.2-py3-none-manylinux_2_24_x86_64.whl.metadata (10 kB)
+Requirement already satisfied: regex in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (2026.11.19)
+Requirement already satisfied: cachetools in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (6.2.6)
+Requirement already satisfied: psutil in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (5.9.5)
+Requirement already satisfied: sentencepiece in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.2.2)
+Requirement already satisfied: numpy in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (2.1.3)
+Requirement already satisfied: requests>=2.26.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (2.34.2)
+Requirement already satisfied: tqdm in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (4.67.3)
+Requirement already satisfied: blake3 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (1.0.11)
+Requirement already satisfied: py-cpuinfo in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (9.0.0)
+Requirement already satisfied: tokenizers>=0.21.1 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.23.3)
+Requirement already satisfied: protobuf in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (7.36.2)
+Requirement already satisfied: fastapi>=0.115.0 in /usr/local/lib/python3.13/dist-packages (from fastapi[standard]>=0.115.0->vllm==0.11.0) (0.141.1)
+Requirement already satisfied: aiohttp in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (3.14.5)
+Requirement already satisfied: openai>=1.99.1 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (2.54.0)
+Requirement already satisfied: pydantic>=2.11.7 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (2.14.1)
+Requirement already satisfied: prometheus_client>=0.18.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.26.0)
+Requirement already satisfied: pillow in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (13.0.0)
+Collecting prometheus-fastapi-instrumentator>=7.0.0 (from vllm==0.11.0)
+  Downloading prometheus_fastapi_instrumentator-8.1.0-py3-none-any.whl.metadata (13 kB)
+Requirement already satisfied: tiktoken>=0.6.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.14.0)
+Collecting lm-format-enforcer==0.11.3 (from vllm==0.11.0)
+  Downloading lm_format_enforcer-0.11.3-py3-none-any.whl.metadata (17 kB)
+Collecting llguidance<0.8.0,>=0.7.11 (from vllm==0.11.0)
+  Downloading llguidance-0.7.30-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (10 kB)
+Collecting outlines_core==0.2.11 (from vllm==0.11.0)
+  Downloading outlines_core-0.2.11-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (5.8 kB)
+Collecting diskcache==5.6.3 (from vllm==0.11.0)
+  Downloading diskcache-5.6.3-py3-none-any.whl.metadata (20 kB)
+Collecting lark==1.2.2 (from vllm==0.11.0)
+  Downloading lark-1.2.2-py3-none-any.whl.metadata (1.8 kB)
+Collecting xgrammar==0.1.25 (from vllm==0.11.0)
+  Downloading xgrammar-0.1.25-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (6.5 kB)
+Requirement already satisfied: typing_extensions>=4.10 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (4.16.0)
+Requirement already satisfied: filelock>=3.16.1 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (4.2.4)
+Collecting partial-json-parser (from vllm==0.11.0)
+  Downloading partial_json_parser-0.2.1.1.post7-py3-none-any.whl.metadata (6.1 kB)
+Requirement already satisfied: pyzmq>=25.0.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (27.0.2)
+Collecting msgspec (from vllm==0.11.0)
+  Downloading msgspec-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (6.2 kB)
+Collecting gguf>=0.13.0 (from vllm==0.11.0)
+  Downloading gguf-0.19.0-py3-none-any.whl.metadata (4.1 kB)
+Collecting mistral_common>=1.8.2 (from mistral_common[audio,image]>=1.8.2->vllm==0.11.0)
+  Downloading mistral_common-1.13.1-py3-none-any.whl.metadata (5.9 kB)
+Requirement already satisfied: opencv-python-headless>=4.11.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (4.14.0.94)
+Requirement already satisfied: pyyaml in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (6.0.3)
+Requirement already satisfied: six>=1.16.0 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (1.17.0)
+Collecting setuptools<80,>=77.0.3 (from vllm==0.11.0)
+  Downloading setuptools-79.0.1-py3-none-any.whl.metadata (6.5 kB)
+Requirement already satisfied: einops in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.8.2)
+Collecting compressed-tensors==0.11.0 (from vllm==0.11.0)
+  Downloading compressed_tensors-0.11.0-py3-none-any.whl.metadata (7.0 kB)
+Collecting depyf==0.19.0 (from vllm==0.11.0)
+  Downloading depyf-0.19.0-py3-none-any.whl.metadata (7.3 kB)
+Requirement already satisfied: cloudpickle in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (3.1.2)
+Requirement already satisfied: watchfiles in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (1.3.0)
+Requirement already satisfied: python-json-logger in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (4.2.0)
+Requirement already satisfied: scipy in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (1.16.3)
+Requirement already satisfied: ninja in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (1.13.2)
+Collecting pybase64 (from vllm==0.11.0)
+  Downloading pybase64-1.5.2-cp313-cp313-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl.metadata (11 kB)
+Collecting cbor2 (from vllm==0.11.0)
+  Downloading cbor2-6.3.0-cp313-cp313-manylinux_2_28_x86_64.whl.metadata (6.5 kB)
+Collecting setproctitle (from vllm==0.11.0)
+  Downloading setproctitle-1.3.8-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (10 kB)
+Collecting openai-harmony>=0.0.3 (from vllm==0.11.0)
+  Downloading openai_harmony-0.0.8-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (8.0 kB)
+Requirement already satisfied: numba==0.61.2 in /usr/local/lib/python3.13/dist-packages (from vllm==0.11.0) (0.61.2)
+Requirement already satisfied: ray>=2.48.0 in /usr/local/lib/python3.13/dist-packages (from ray[cgraph]>=2.48.0->vllm==0.11.0) (2.60.0)
+Collecting torch==2.8.0 (from vllm==0.11.0)
+  Downloading torch-2.8.0-cp313-cp313-manylinux_2_28_x86_64.whl.metadata (30 kB)
+Collecting torchaudio==2.8.0 (from vllm==0.11.0)
+  Downloading torchaudio-2.8.0-cp313-cp313-manylinux_2_28_x86_64.whl.metadata (7.2 kB)
+Collecting torchvision==0.23.0 (from vllm==0.11.0)
+  Downloading torchvision-0.23.0-cp313-cp313-manylinux_2_28_x86_64.whl.metadata (6.1 kB)
+Collecting xformers==0.0.32.post1 (from vllm==0.11.0)
+  Downloading xformers-0.0.32.post1-cp39-abi3-manylinux_2_28_x86_64.whl.metadata (1.1 kB)
+Collecting huggingface-hub<1.0,>=0.34.0 (from transformers==4.57.1)
+  Downloading huggingface_hub-0.36.2-py3-none-any.whl.metadata (15 kB)
+Requirement already satisfied: packaging>=20.0 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.1) (26.3)
+Collecting tokenizers>=0.21.1 (from vllm==0.11.0)
+  Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (7.3 kB)
+Requirement already satisfied: safetensors>=0.4.3 in /usr/local/lib/python3.13/dist-packages (from transformers==4.57.1) (0.8.0)
+Requirement already satisfied: sympy>=1.13.3 in /usr/local/lib/python3.13/dist-packages (from torch==2.8.0->vllm==0.11.0) (1.14.0)
+Requirement already satisfied: networkx in /usr/local/lib/python3.13/dist-packages (from torch==2.8.0->vllm==0.11.0) (3.7)
+Requirement already satisfied: jinja2 in /usr/local/lib/python3.13/dist-packages (from torch==2.8.0->vllm==0.11.0) (3.1.6)
+Requirement already satisfied: fsspec in /usr/local/lib/python3.13/dist-packages (from torch==2.8.0->vllm==0.11.0) (2025.12.0)
+Collecting nvidia-cuda-nvrtc-cu12==12.8.93 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cuda_nvrtc_cu12-12.8.93-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cuda-runtime-cu12==12.8.90 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cuda_runtime_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cuda-cupti-cu12==12.8.90 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cuda_cupti_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cudnn-cu12==9.10.2.21 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cudnn_cu12-9.10.2.21-py3-none-manylinux_2_27_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cublas-cu12==12.8.4.1 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cublas_cu12-12.8.4.1-py3-none-manylinux_2_27_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cufft-cu12==11.3.3.83 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cufft_cu12-11.3.3.83-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-curand-cu12==10.3.9.90 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_curand_cu12-10.3.9.90-py3-none-manylinux_2_27_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cusolver-cu12==11.7.3.90 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cusolver_cu12-11.7.3.90-py3-none-manylinux_2_27_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cusparse-cu12==12.5.8.93 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cusparse_cu12-12.5.8.93-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-cusparselt-cu12==0.7.1 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cusparselt_cu12-0.7.1-py3-none-manylinux2014_x86_64.whl.metadata (7.0 kB)
+Collecting nvidia-nccl-cu12==2.27.3 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_nccl_cu12-2.27.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.0 kB)
+Collecting nvidia-nvtx-cu12==12.8.90 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_nvtx_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.8 kB)
+Collecting nvidia-nvjitlink-cu12==12.8.93 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_nvjitlink_cu12-12.8.93-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl.metadata (1.7 kB)
+Collecting nvidia-cufile-cu12==1.13.1.3 (from torch==2.8.0->vllm==0.11.0)
+  Downloading nvidia_cufile_cu12-1.13.1.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (1.7 kB)
+Collecting triton==3.4.0 (from torch==2.8.0->vllm==0.11.0)
+  Downloading triton-3.4.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (1.7 kB)
+Requirement already satisfied: frozendict in /usr/local/lib/python3.13/dist-packages (from compressed-tensors==0.11.0->vllm==0.11.0) (2.4.7)
+Collecting astor (from depyf==0.19.0->vllm==0.11.0)
+  Downloading astor-0.8.1-py2.py3-none-any.whl.metadata (4.2 kB)
+Requirement already satisfied: dill in /usr/local/lib/python3.13/dist-packages (from depyf==0.19.0->vllm==0.11.0) (0.4.1)
+Collecting interegular>=0.3.2 (from lm-format-enforcer==0.11.3->vllm==0.11.0)
+  Downloading interegular-0.3.3-py37-none-any.whl.metadata (3.0 kB)
+Requirement already satisfied: llvmlite<0.45,>=0.44.0dev0 in /usr/local/lib/python3.13/dist-packages (from numba==0.61.2->vllm==0.11.0) (0.44.0)
+Requirement already satisfied: hf-xet<2.0.0,>=1.1.3 in /usr/local/lib/python3.13/dist-packages (from huggingface-hub<1.0,>=0.34.0->transformers==4.57.1) (1.7.0)
+Requirement already satisfied: starlette>=0.46.0 in /usr/local/lib/python3.13/dist-packages (from fastapi>=0.115.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (1.9.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in /usr/local/lib/python3.13/dist-packages (from fastapi>=0.115.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.4.4)
+Requirement already satisfied: annotated-doc>=0.0.2 in /usr/local/lib/python3.13/dist-packages (from fastapi>=0.115.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.0.5)
+Collecting fastapi-cli>=0.0.32 (from fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading fastapi_cli-0.0.34-py3-none-any.whl.metadata (6.6 kB)
+Collecting fastar>=0.9.0 (from fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading fastar-0.12.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+Requirement already satisfied: httpx<1.0.0,>=0.23.0 in /usr/local/lib/python3.13/dist-packages (from fastapi[standard]>=0.115.0->vllm==0.11.0) (0.28.1)
+Requirement already satisfied: python-multipart>=0.0.18 in /usr/local/lib/python3.13/dist-packages (from fastapi[standard]>=0.115.0->vllm==0.11.0) (0.0.32)
+Requirement already satisfied: email-validator>=2.0.0 in /usr/local/lib/python3.13/dist-packages (from fastapi[standard]>=0.115.0->vllm==0.11.0) (2.4.0)
+Requirement already satisfied: uvicorn>=0.12.0 in /usr/local/lib/python3.13/dist-packages (from uvicorn[standard]>=0.12.0; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.54.0)
+Requirement already satisfied: pydantic-settings>=2.0.0 in /usr/local/lib/python3.13/dist-packages (from fastapi[standard]>=0.115.0->vllm==0.11.0) (2.16.3)
+Collecting pydantic-extra-types>=2.0.0 (from fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading pydantic_extra_types-2.11.1-py3-none-any.whl.metadata (4.2 kB)
+Requirement already satisfied: anyio in /usr/local/lib/python3.13/dist-packages (from httpx<1.0.0,>=0.23.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (4.15.1)
+Requirement already satisfied: certifi in /usr/local/lib/python3.13/dist-packages (from httpx<1.0.0,>=0.23.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (2026.10.23)
+Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.13/dist-packages (from httpx<1.0.0,>=0.23.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (1.0.9)
+Requirement already satisfied: idna in /usr/local/lib/python3.13/dist-packages (from httpx<1.0.0,>=0.23.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (3.20)
+Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.13/dist-packages (from httpcore==1.*->httpx<1.0.0,>=0.23.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.16.0)
+Requirement already satisfied: dnspython>=2.0.0 in /usr/local/lib/python3.13/dist-packages (from email-validator>=2.0.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (2.9.2)
+Requirement already satisfied: typer>=0.26.1 in /usr/local/lib/python3.13/dist-packages (from fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.27.3)
+Collecting rich-toolkit>=0.14.8 (from fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading rich_toolkit-0.20.6-py3-none-any.whl.metadata (3.0 kB)
+Collecting fastapi-cloud-cli>=0.1.1 (from fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading fastapi_cloud_cli-0.29.0-py3-none-any.whl.metadata (3.2 kB)
+Collecting rignore>=0.5.1 (from fastapi-cloud-cli>=0.1.1->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading rignore-0.8.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.2 kB)
+Requirement already satisfied: sentry-sdk>=2.20.0 in /usr/local/lib/python3.13/dist-packages (from fastapi-cloud-cli>=0.1.1->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (2.73.0)
+Collecting detect-installer>=0.1.0 (from fastapi-cloud-cli>=0.1.1->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading detect_installer-0.2.1-py3-none-any.whl.metadata (1.2 kB)
+Collecting agent-detector>=1.1.0 (from fastapi-cloud-cli>=0.1.1->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0)
+  Downloading agent_detector-2.0.0-py3-none-any.whl.metadata (6.6 kB)
+Requirement already satisfied: MarkupSafe>=2.0 in /usr/local/lib/python3.13/dist-packages (from jinja2->torch==2.8.0->vllm==0.11.0) (3.0.4)
+Requirement already satisfied: jsonschema>=4.21.1 in /usr/local/lib/python3.13/dist-packages (from mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (4.26.0)
+Requirement already satisfied: annotated-types>=0.6.0 in /usr/local/lib/python3.13/dist-packages (from pydantic>=2.11.7->vllm==0.11.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.1 in /usr/local/lib/python3.13/dist-packages (from pydantic>=2.11.7->vllm==0.11.0) (2.50.1)
+Requirement already satisfied: attrs>=22.2.0 in /usr/local/lib/python3.13/dist-packages (from jsonschema>=4.21.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (26.1.0)
+Requirement already satisfied: jsonschema-specifications>=2023.03.6 in /usr/local/lib/python3.13/dist-packages (from jsonschema>=4.21.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (2025.9.1)
+Requirement already satisfied: referencing>=0.28.4 in /usr/local/lib/python3.13/dist-packages (from jsonschema>=4.21.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (0.37.0)
+Requirement already satisfied: rpds-py>=0.25.0 in /usr/local/lib/python3.13/dist-packages (from jsonschema>=4.21.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (2026.9.1)
+Requirement already satisfied: distro<2,>=1.7.0 in /usr/local/lib/python3.13/dist-packages (from openai>=1.99.1->vllm==0.11.0) (1.9.0)
+Requirement already satisfied: jiter<1,>=0.10.0 in /usr/local/lib/python3.13/dist-packages (from openai>=1.99.1->vllm==0.11.0) (0.10.0)
+Requirement already satisfied: sniffio in /usr/local/lib/python3.13/dist-packages (from openai>=1.99.1->vllm==0.11.0) (1.3.1)
+Collecting pycountry>=23 (from pydantic-extra-types[pycountry]>=2.10.5->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0)
+  Downloading pycountry-26.2.16-py3-none-any.whl.metadata (12 kB)
+Requirement already satisfied: python-dotenv>=1.2.2 in /usr/local/lib/python3.13/dist-packages (from pydantic-settings>=2.0.0->fastapi[standard]>=0.115.0->vllm==0.11.0) (1.2.4)
+Requirement already satisfied: click>=7.0 in /usr/local/lib/python3.13/dist-packages (from ray>=2.48.0->ray[cgraph]>=2.48.0->vllm==0.11.0) (8.5.0)
+Requirement already satisfied: msgpack<2.0.0,>=1.0.0 in /usr/local/lib/python3.13/dist-packages (from ray>=2.48.0->ray[cgraph]>=2.48.0->vllm==0.11.0) (1.2.3)
+Collecting cupy-cuda12x (from ray[cgraph]>=2.48.0->vllm==0.11.0)
+  Downloading cupy_cuda12x-14.2.0-cp313-cp313-manylinux2014_x86_64.whl.metadata (2.8 kB)
+Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests>=2.26.0->vllm==0.11.0) (3.4.9)
+Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests>=2.26.0->vllm==0.11.0) (2.8.0)
+Requirement already satisfied: rich>=13.7.1 in /usr/local/lib/python3.13/dist-packages (from rich-toolkit>=0.14.8->fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (13.9.4)
+Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.13/dist-packages (from rich>=13.7.1->rich-toolkit>=0.14.8->fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (4.2.0)
+Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.13/dist-packages (from rich>=13.7.1->rich-toolkit>=0.14.8->fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (2.21.0)
+Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.13/dist-packages (from markdown-it-py>=2.2.0->rich>=13.7.1->rich-toolkit>=0.14.8->fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.1.2)
+Requirement already satisfied: mpmath<1.4,>=1.1.0 in /usr/local/lib/python3.13/dist-packages (from sympy>=1.13.3->torch==2.8.0->vllm==0.11.0) (1.3.0)
+Requirement already satisfied: shellingham>=1.3.0 in /usr/local/lib/python3.13/dist-packages (from typer>=0.26.1->fastapi-cli>=0.0.32->fastapi-cli[standard]>=0.0.32; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (1.5.4)
+Requirement already satisfied: httptools>=0.8.0 in /usr/local/lib/python3.13/dist-packages (from uvicorn[standard]>=0.12.0; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.9.0)
+Requirement already satisfied: uvloop>=0.15.1 in /usr/local/lib/python3.13/dist-packages (from uvicorn[standard]>=0.12.0; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (0.23.0)
+Requirement already satisfied: websockets>=13.0 in /usr/local/lib/python3.13/dist-packages (from uvicorn[standard]>=0.12.0; extra == "standard"->fastapi[standard]>=0.115.0->vllm==0.11.0) (15.0.1)
+Requirement already satisfied: aiohappyeyeballs>=2.5.0 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (2.7.1)
+Requirement already satisfied: aiosignal>=1.4.0 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (1.4.0)
+Requirement already satisfied: frozenlist>=1.1.1 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (1.8.0)
+Requirement already satisfied: multidict<8.0,>=4.5 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (7.2.0)
+Requirement already satisfied: propcache>=0.2.0 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (0.5.4)
+Requirement already satisfied: yarl<2.0,>=1.25.1 in /usr/local/lib/python3.13/dist-packages (from aiohttp->vllm==0.11.0) (1.25.1)
+Requirement already satisfied: cuda-pathfinder==1.*,>=1.3.4 in /usr/local/lib/python3.13/dist-packages (from cupy-cuda12x->ray[cgraph]>=2.48.0->vllm==0.11.0) (1.8.4)
+Requirement already satisfied: soundfile>=0.12.1 in /usr/local/lib/python3.13/dist-packages (from mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (0.14.0)
+Requirement already satisfied: cffi>=1.0 in /usr/local/lib/python3.13/dist-packages (from soundfile>=0.12.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (2.1.1)
+Requirement already satisfied: pycparser in /usr/local/lib/python3.13/dist-packages (from cffi>=1.0->soundfile>=0.12.1->mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (3.12)
+Requirement already satisfied: soxr>=0.5.0 in /usr/local/lib/python3.13/dist-packages (from mistral_common>=1.8.2->mistral_common[audio,image]>=1.8.2->vllm==0.11.0) (1.1.0)
+Downloading vllm-0.11.0-cp38-abi3-manylinux1_x86_64.whl (438.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 438.2/438.2 MB 239.8 MB/s  0:00:02
+Downloading transformers-4.57.1-py3-none-any.whl (12.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 133.1 MB/s  0:00:00
+Downloading bitsandbytes-0.48.2-py3-none-manylinux_2_24_x86_64.whl (59.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 59.4/59.4 MB 139.4 MB/s  0:00:00
+Downloading torch-2.8.0-cp313-cp313-manylinux_2_28_x86_64.whl (887.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 887.9/887.9 MB 168.6 MB/s  0:00:05
+Downloading compressed_tensors-0.11.0-py3-none-any.whl (179 kB)
+Downloading depyf-0.19.0-py3-none-any.whl (39 kB)
+Downloading diskcache-5.6.3-py3-none-any.whl (45 kB)
+Downloading lark-1.2.2-py3-none-any.whl (111 kB)
+Downloading lm_format_enforcer-0.11.3-py3-none-any.whl (45 kB)
+Downloading nvidia_cublas_cu12-12.8.4.1-py3-none-manylinux_2_27_x86_64.whl (594.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 594.3/594.3 MB 148.5 MB/s  0:00:04
+Downloading nvidia_cuda_cupti_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (10.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.2/10.2 MB 167.0 MB/s  0:00:00
+Downloading nvidia_cuda_nvrtc_cu12-12.8.93-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (88.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 88.0/88.0 MB 174.5 MB/s  0:00:00
+Downloading nvidia_cuda_runtime_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (954 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 954.8/954.8 kB 233.7 MB/s  0:00:00
+Downloading nvidia_cudnn_cu12-9.10.2.21-py3-none-manylinux_2_27_x86_64.whl (706.8 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 706.8/706.8 MB 46.1 MB/s  0:00:08
+Downloading nvidia_cufft_cu12-11.3.3.83-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (193.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 193.1/193.1 MB 71.1 MB/s  0:00:02
+Downloading nvidia_cufile_cu12-1.13.1.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.2/1.2 MB 73.6 MB/s  0:00:00
+Downloading nvidia_curand_cu12-10.3.9.90-py3-none-manylinux_2_27_x86_64.whl (63.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 63.6/63.6 MB 81.3 MB/s  0:00:00
+Downloading nvidia_cusolver_cu12-11.7.3.90-py3-none-manylinux_2_27_x86_64.whl (267.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 267.5/267.5 MB 107.2 MB/s  0:00:02
+Downloading nvidia_cusparse_cu12-12.5.8.93-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (288.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 288.2/288.2 MB 158.6 MB/s  0:00:01
+Downloading nvidia_cusparselt_cu12-0.7.1-py3-none-manylinux2014_x86_64.whl (287.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 287.2/287.2 MB 192.9 MB/s  0:00:01
+Downloading nvidia_nccl_cu12-2.27.3-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (322.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 322.4/322.4 MB 160.5 MB/s  0:00:01
+Downloading nvidia_nvjitlink_cu12-12.8.93-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl (39.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 39.3/39.3 MB 238.7 MB/s  0:00:00
+Downloading nvidia_nvtx_cu12-12.8.90-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (89 kB)
+Downloading outlines_core-0.2.11-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 233.0 MB/s  0:00:00
+Downloading torchaudio-2.8.0-cp313-cp313-manylinux_2_28_x86_64.whl (4.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.0/4.0 MB 245.4 MB/s  0:00:00
+Downloading torchvision-0.23.0-cp313-cp313-manylinux_2_28_x86_64.whl (8.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.6/8.6 MB 245.0 MB/s  0:00:00
+Downloading triton-3.4.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (155.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 155.6/155.6 MB 219.0 MB/s  0:00:00
+Downloading xformers-0.0.32.post1-cp39-abi3-manylinux_2_28_x86_64.whl (117.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 117.2/117.2 MB 150.8 MB/s  0:00:00
+Downloading xgrammar-0.1.25-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (8.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.7/8.7 MB 42.9 MB/s  0:00:00
+Downloading huggingface_hub-0.36.2-py3-none-any.whl (566 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 566.4/566.4 kB 128.4 MB/s  0:00:00
+Downloading llguidance-0.7.30-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (15.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.0/15.0 MB 123.3 MB/s  0:00:00
+Downloading setuptools-79.0.1-py3-none-any.whl (1.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 142.2 MB/s  0:00:00
+Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.3/3.3 MB 137.7 MB/s  0:00:00
+Downloading fastapi_cli-0.0.34-py3-none-any.whl (14 kB)
+Downloading fastapi_cloud_cli-0.29.0-py3-none-any.whl (110 kB)
+Downloading agent_detector-2.0.0-py3-none-any.whl (9.4 kB)
+Downloading detect_installer-0.2.1-py3-none-any.whl (5.4 kB)
+Downloading fastar-0.12.0-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (807 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 807.6/807.6 kB 182.7 MB/s  0:00:00
+Downloading gguf-0.19.0-py3-none-any.whl (118 kB)
+Downloading interegular-0.3.3-py37-none-any.whl (23 kB)
+Downloading mistral_common-1.13.1-py3-none-any.whl (6.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.6/6.6 MB 143.6 MB/s  0:00:00
+Downloading openai_harmony-0.0.8-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.0/3.0 MB 126.6 MB/s  0:00:00
+Downloading prometheus_fastapi_instrumentator-8.1.0-py3-none-any.whl (19 kB)
+Downloading pydantic_extra_types-2.11.1-py3-none-any.whl (79 kB)
+Downloading pycountry-26.2.16-py3-none-any.whl (8.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.0/8.0 MB 142.3 MB/s  0:00:00
+Downloading rich_toolkit-0.20.6-py3-none-any.whl (39 kB)
+Downloading rignore-0.8.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (928 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 928.0/928.0 kB 116.1 MB/s  0:00:00
+Downloading astor-0.8.1-py2.py3-none-any.whl (27 kB)
+Downloading cbor2-6.3.0-cp313-cp313-manylinux_2_28_x86_64.whl (473 kB)
+Downloading cupy_cuda12x-14.2.0-cp313-cp313-manylinux2014_x86_64.whl (135.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 135.7/135.7 MB 144.2 MB/s  0:00:00
+Downloading msgspec-0.23.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (236 kB)
+Downloading partial_json_parser-0.2.1.1.post7-py3-none-any.whl (10 kB)
+Downloading pybase64-1.5.2-cp313-cp313-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl (96 kB)
+Downloading setproctitle-1.3.8-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (33 kB)
+Installing collected packages: nvidia-cusparselt-cu12, setuptools, setproctitle, rignore, pycountry, pybase64, partial-json-parser, outlines_core, nvidia-nvtx-cu12, nvidia-nvjitlink-cu12, nvidia-nccl-cu12, nvidia-curand-cu12, nvidia-cufile-cu12, nvidia-cuda-runtime-cu12, nvidia-cuda-nvrtc-cu12, nvidia-cuda-cupti-cu12, nvidia-cublas-cu12, msgspec, llguidance, lark, interegular, fastar, diskcache, detect-installer, cupy-cuda12x, cbor2, astor, agent-detector, triton, nvidia-cusparse-cu12, nvidia-cufft-cu12, nvidia-cudnn-cu12, huggingface-hub, gguf, depyf, tokenizers, rich-toolkit, pydantic-extra-types, prometheus-fastapi-instrumentator, openai-harmony, nvidia-cusolver-cu12, lm-format-enforcer, transformers, torch, fastapi-cloud-cli, fastapi-cli, xgrammar, xformers, torchvision, torchaudio, mistral_common, compressed-tensors, bitsandbytes, vllm
+  Attempting uninstall: setuptools
+    Found existing installation: setuptools 81.0.0
+    Not uninstalling setuptools at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'setuptools'. No files were found to uninstall.
+  Attempting uninstall: nvidia-nvjitlink-cu12
+    Found existing installation: nvidia-nvjitlink-cu12 12.9.86
+    Not uninstalling nvidia-nvjitlink-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-nvjitlink-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-nccl-cu12
+    Found existing installation: nvidia-nccl-cu12 2.32.3
+    Not uninstalling nvidia-nccl-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-nccl-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-curand-cu12
+    Found existing installation: nvidia-curand-cu12 10.3.10.19
+    Not uninstalling nvidia-curand-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-curand-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cuda-runtime-cu12
+    Found existing installation: nvidia-cuda-runtime-cu12 12.9.79
+    Not uninstalling nvidia-cuda-runtime-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cuda-runtime-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cuda-nvrtc-cu12
+    Found existing installation: nvidia-cuda-nvrtc-cu12 12.9.86
+    Not uninstalling nvidia-cuda-nvrtc-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cuda-nvrtc-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cuda-cupti-cu12
+    Found existing installation: nvidia-cuda-cupti-cu12 12.9.79
+    Not uninstalling nvidia-cuda-cupti-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cuda-cupti-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cublas-cu12
+    Found existing installation: nvidia-cublas-cu12 12.9.2.10
+    Not uninstalling nvidia-cublas-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cublas-cu12'. No files were found to uninstall.
+  Attempting uninstall: lark
+    Found existing installation: lark 1.3.1
+    Not uninstalling lark at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'lark'. No files were found to uninstall.
+  Attempting uninstall: triton
+    Found existing installation: triton 3.6.0
+    Not uninstalling triton at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'triton'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cusparse-cu12
+    Found existing installation: nvidia-cusparse-cu12 12.5.10.65
+    Not uninstalling nvidia-cusparse-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cusparse-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cufft-cu12
+    Found existing installation: nvidia-cufft-cu12 11.4.1.4
+    Not uninstalling nvidia-cufft-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cufft-cu12'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cudnn-cu12
+    Found existing installation: nvidia-cudnn-cu12 9.27.0.42
+    Not uninstalling nvidia-cudnn-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cudnn-cu12'. No files were found to uninstall.
+  Attempting uninstall: huggingface-hub
+    Found existing installation: huggingface_hub 1.33.0
+    Not uninstalling huggingface-hub at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'huggingface_hub'. No files were found to uninstall.
+  Attempting uninstall: tokenizers
+    Found existing installation: tokenizers 0.23.3
+    Not uninstalling tokenizers at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'tokenizers'. No files were found to uninstall.
+  Attempting uninstall: nvidia-cusolver-cu12
+    Found existing installation: nvidia-cusolver-cu12 11.7.5.82
+    Not uninstalling nvidia-cusolver-cu12 at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'nvidia-cusolver-cu12'. No files were found to uninstall.
+  Attempting uninstall: transformers
+    Found existing installation: transformers 5.20.2
+    Not uninstalling transformers at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'transformers'. No files were found to uninstall.
+  Attempting uninstall: torch
+    Found existing installation: torch 2.11.0+cu130
+    Not uninstalling torch at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'torch'. No files were found to uninstall.
+  Attempting uninstall: torchvision
+    Found existing installation: torchvision 0.26.0+cu130
+    Not uninstalling torchvision at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'torchvision'. No files were found to uninstall.
+  Attempting uninstall: torchaudio
+    Found existing installation: torchaudio 2.11.0+cu130
+    Not uninstalling torchaudio at /usr/local/lib/python3.13/dist-packages, outside environment /kaggle/temp/pg-annotation-env
+    Can't uninstall 'torchaudio'. No files were found to uninstall.
+
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+gradio-client 2.7.2 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+gradio 6.30.0 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+gradio 6.30.0 requires pillow<13.0,>=8.0, but you have pillow 13.0.0 which is incompatible.
+diffusers 0.42.0 requires huggingface-hub<3.0,>=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.
+Successfully installed agent-detector-2.0.0 astor-0.8.1 bitsandbytes-0.48.2 cbor2-6.3.0 compressed-tensors-0.11.0 cupy-cuda12x-14.2.0 depyf-0.19.0 detect-installer-0.2.1 diskcache-5.6.3 fastapi-cli-0.0.34 fastapi-cloud-cli-0.29.0 fastar-0.12.0 gguf-0.19.0 huggingface-hub-0.36.2 interegular-0.3.3 lark-1.2.2 llguidance-0.7.30 lm-format-enforcer-0.11.3 mistral_common-1.13.1 msgspec-0.23.0 nvidia-cublas-cu12-12.8.4.1 nvidia-cuda-cupti-cu12-12.8.90 nvidia-cuda-nvrtc-cu12-12.8.93 nvidia-cuda-runtime-cu12-12.8.90 nvidia-cudnn-cu12-9.10.2.21 nvidia-cufft-cu12-11.3.3.83 nvidia-cufile-cu12-1.13.1.3 nvidia-curand-cu12-10.3.9.90 nvidia-cusolver-cu12-11.7.3.90 nvidia-cusparse-cu12-12.5.8.93 nvidia-cusparselt-cu12-0.7.1 nvidia-nccl-cu12-2.27.3 nvidia-nvjitlink-cu12-12.8.93 nvidia-nvtx-cu12-12.8.90 openai-harmony-0.0.8 outlines_core-0.2.11 partial-json-parser-0.2.1.1.post7 prometheus-fastapi-instrumentator-8.1.0 pybase64-1.5.2 pycountry-26.2.16 pydantic-extra-types-2.11.1 rich-toolkit-0.20.6 rignore-0.8.1 setproctitle-1.3.8 setuptools-79.0.1 tokenizers-0.22.2 torch-2.8.0 torchaudio-2.8.0 torchvision-0.23.0 transformers-4.57.1 triton-3.4.0 vllm-0.11.0 xformers-0.0.32.post1 xgrammar-0.1.25
+/kaggle/temp/pg-annotation-env/lib/python3.13/site-packages/cupy/_environment.py:677: UserWarning: 
+--------------------------------------------------------------------------------
+
+  CuPy may not function correctly because multiple CuPy packages are installed
+  in your environment:
+
+    cupy-cuda12x, cupy-cuda13x
+
+  Follow these steps to resolve this issue:
+
+    1. For all packages listed above, run the following command to remove all
+       existing CuPy installations:
+
+         $ pip uninstall <package_name>
+
+      If you previously installed CuPy via conda, also run the following:
+
+         $ conda uninstall cupy
+
+    2. Install the appropriate CuPy package.
+       Refer to the Installation Guide for detailed instructions.
+
+         https://docs.cupy.dev/en/stable/install.html
+
+--------------------------------------------------------------------------------
+
+  warnings.warn(f'''
+apertus-8b-instruct: inference process exited
