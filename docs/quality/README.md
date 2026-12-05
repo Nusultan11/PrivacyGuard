@@ -380,3 +380,34 @@ Optuna found nothing better than the default configuration (0.9313); seeds 0.928
 **Test and reference, once (E).** `kaznerd-test` (`reported_before`, and E is exposed to it): ORGANIZATION F1 79.04 → 85.12 % (precision 83.72 → 83.26 %, difference +3.5 to +8.6 points), PERSON 94.06 → 97.21 % (precision 95.21 → 97.41 %), fully protected +11.5 and +4.3 points; the other 14 test parts identical ([test](ml/kk-transformer-20261204/arm-e-test/)). R2 diagnostic: Kazakh name precision on legal acts 47.62 → 74.07 %, but organization precision 95.27 → 78.57 % (difference −27.8 to −5.3 points): the transformers mark more administrative phrases as organizations than the v13 grammar. B, trained on rule-projected legal sentences, over-protects legal text (723 organization predictions for 183 mentions): partial distant labels teach span extents.
 
 **Decision:** `detection.v14` ships in 1.12.1. No Kazakh model is shipped: E (and C, which inherits its exposure) is exposed to every Kazakh test part, and no fresh Kazakh `held_out` part exists for E, A or P (`QR-03`, `QR-07`, `QR-14`); the organization precision loss on legal acts (R2) is a further risk to settle on human-labelled legal text. C and P are preserved in persistent storage, A and B in their Kaggle outputs; all are recorded in `models.json`. Qualifying E or C needs only a fresh human-annotated Kazakh cohort (news and legal), no new training.
+
+## 31. Kazakh legal annotation research
+
+Kaggle T4 [learning-source audit](ml/kk-legal-annotation-20261205/eda/eda.json) reproduced 5,022
+acts and 80,908 sentences from the pinned source. The rules marked 16,058 sentences and left
+64,850 without a label. They projected 5,841 PERSON spans (5,562 with initial-like forms) and
+21,657 ORGANIZATION spans (1,433 over eight words). Acts with code prefix V account for
+3,993 acts, 48,370 sentences and 20,790 projected organization spans. Exact normalization removes
+10,300 repeated rows; 195,245 of 1,562,882 distinct eight-word contexts recur. At least one
+Kazakh-specific letter occurs in 80,512 sentences and at least one Latin letter in 15,178. Character
+counts describe script features. The receipt's Russian-letter counter includes letters used in
+Kazakh and cannot estimate multilingual composition. Rule coverage, lengths and repeated contexts
+explain the sampling bias in B; they are not measures of annotation accuracy.
+
+The Kazakh `QR-15` profile runs three extraction passes across Qwen and Apertus, plus adjudication,
+repetition review, independent confirmation of omissions and PERSON linking. The pilot is
+a fixed hash sample from the KazNERD learning part. The workflow is then scored with the KazNERD
+development part using a separate hash sample. The training admission gate requires at least
+50 gold mentions per category, overlap precision and recall of at least 85%, exact precision and
+recall of at least 80%, and at most 2% incomplete benchmark documents. KazNERD is news; passing
+would provide a training screen with possible public benchmark exposure, while legal annotation
+accuracy against independent human labels remains `NOT_EVALUATED`.
+
+The legal pilot takes only pinned learning sentences, in source order within each act. Each
+included sentence is labelled and incomplete documents are excluded; the selected segments
+do not represent the full text of each underlying act. No protected reference is used. The
+first [annotation attempt](ml/kk-legal-annotation-20261205/kaggle-dependency-conflict/kaggle-receipt.json)
+stopped during dependency installation because the product tokenizer pin conflicts with the
+older Transformers runtime. The isolated batch backend and strict response checks address the
+previous failure path without changing the product lock. Training admission and the A/B
+comparison require a completed calibration, verified legal release and fresh corpus leakage audit.

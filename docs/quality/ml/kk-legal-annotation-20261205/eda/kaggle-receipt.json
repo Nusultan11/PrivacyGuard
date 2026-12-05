@@ -1,0 +1,18 @@
+{
+  "job": "kk-legal-eda-20261205",
+  "version": 1,
+  "source": {
+    "commit": "085a48ad00faded3e998ce23822e8c0bbff57e37",
+    "src_modified": true,
+    "source_tree_sha256": "555e539432194b1c3b258514837c98718482d7f3742f594bc2cf167aa4834fdc"
+  },
+  "source_dataset": "pg-src-91583417b3411b43cfc2",
+  "source_archive_sha256": "91583417b3411b43cfc206b2045b2f3c896d9642173055c28cecc0b6ea04b51c",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-kk-legal-eda-20261205",
+  "status": "privacyguard-kk-legal-eda-20261205/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 298
+}

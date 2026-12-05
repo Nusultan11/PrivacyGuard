@@ -169,6 +169,14 @@ When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSO
 3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` path), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
 4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1 or R2, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
 
+The Kazakh research profile uses batch inference in a separate GPU process for each annotator. Install
+`vllm==0.11.0`, `transformers==4.57.1` and `bitsandbytes==0.48.2` into an isolated Python environment
+with access to the research image's dependencies. Its Transformers tokenizer requirements conflict with
+the product lock. Run `annotate_run.py smoke --profile kazakh` for transport, or
+`annotate_run.py full --profile kazakh --legal-acts 48` for the benchmark and a gated small legal release.
+Supply separate `--out`, `--cache` and `--data-cache` paths when using `colab_run.py job`.
+The benchmark and release are described in [quality §31](../quality/README.md#31-kazakh-legal-annotation-research).
+
 #### Direct single-agent self-verified annotation (R2, `QR-15`)
 
 When producing an R2 diagnostic reference directly on approved public research documents without external annotation models or human reviewers:

@@ -1,0 +1,18 @@
+{
+  "job": "kk-annotation-calibration-20261205",
+  "version": 1,
+  "source": {
+    "commit": "085a48ad00faded3e998ce23822e8c0bbff57e37",
+    "src_modified": true,
+    "source_tree_sha256": "1ae64428ba7e0ab66a6ecc95a8ca9c1f33417c82fbd4d3be079748eec7cf1f51"
+  },
+  "source_dataset": "pg-src-4c3a89e9a5da4cb627d0",
+  "source_archive_sha256": "4c3a89e9a5da4cb627d06522f3a0bab4739fc8112c6777bbfc6cb6ff136675f2",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-kk-annotation-calibration-20261205",
+  "status": "privacyguard-kk-annotation-calibration-20261205/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 52
+}

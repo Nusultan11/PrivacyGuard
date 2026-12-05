@@ -745,7 +745,7 @@ def kk_sentence_key(sentence: str) -> str:
 
 def kk_legal_sentences(data: bytes, excluded: frozenset[str] = frozenset(), *, exclude_regions: bool = True,
                        counts: Counter | None = None, labels: bool = True,
-                       excluded_sentences: frozenset[str] = frozenset()):
+                       excluded_sentences: frozenset[str] = frozenset(), source_order: bool = False):
     """(act code, sentence, distant spans) of the Kazakh Legal Text Chunks release in a fixed order.
 
     `excluded` acts are skipped; with `exclude_regions` so is every local act of a region one of them comes
@@ -776,19 +776,23 @@ def kk_legal_sentences(data: bytes, excluded: frozenset[str] = frozenset(), *, e
         if KK_PRIVATE_SUBJECT.search(rows[0]["doc_id"] + "\n" + rows[0]["text"][:300]):
             counts["acts_excluded_private_subject"] += 1
             continue
-        sentences = set()
+        sentences = {}
         for row in rows:
             for line in row["text"].splitlines():
                 for sentence in _KK_SENTENCE_END.split(line):
                     sentence = sentence.strip()
                     if 25 <= len(sentence) <= 1500:
-                        sentences.add(sentence)
+                        sentences.setdefault(sentence, None)
         if not sentences:
             counts["acts_without_sentences"] += 1
             continue
         counts["acts_used"] += 1
         chosen = sorted(sentences, key=lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest())
-        for sentence in chosen[:KK_LEGAL_SENTENCES_PER_ACT]:
+        chosen = chosen[:KK_LEGAL_SENTENCES_PER_ACT]
+        if source_order:
+            selected = set(chosen)
+            chosen = [sentence for sentence in sentences if sentence in selected]
+        for sentence in chosen:
             if excluded_sentences and kk_sentence_key(sentence) in excluded_sentences:
                 counts["sentences_excluded_for_leakage"] += 1
                 continue

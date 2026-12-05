@@ -1,0 +1,17 @@
+[{"stream_name":"stderr","time":9.768673625,"data":"ERROR: Cannot install tokenizers==0.23.3, transformers==4.57.1 and vllm==0.11.0 because these package versions have conflicting dependencies.\n"}
+,{"stream_name":"stderr","time":9.769038082,"data":"ERROR: ResolutionImpossible: for help visit https://pip.pypa.io/en/latest/topics/dependency-resolution/#dealing-with-dependency-conflicts\n"}
+,{"stream_name":"stderr","time":9.906802327,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":9.907354695,"data":"  File \"/kaggle/src/script.py\", line 29, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":9.907363789,"data":"    subprocess.run([sys.executable, \"-m\", \"pip\", \"install\", \"-q\", *PIP], check=True)\n"}
+,{"stream_name":"stderr","time":9.907368939,"data":"    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":9.907372593,"data":"  File \"/usr/lib/python3.13/subprocess.py\", line 578, in run\n"}
+,{"stream_name":"stderr","time":9.90737619,"data":"    raise CalledProcessError(retcode, process.args,\n"}
+,{"stream_name":"stderr","time":9.907379528,"data":"                             output=stdout, stderr=stderr)\n"}
+,{"stream_name":"stderr","time":9.907383652,"data":"subprocess.CalledProcessError: Command '['/usr/bin/python3', '-m', 'pip', 'install', '-q', 'presidio-analyzer==2.2.366', 'presidio-anonymizer==2.2.366', 'spacy==3.8.18', 'thinc==8.3.14', 'phonenumbers==9.0.43', 'regex==2026.11.19', 'tldextract==5.4.0', 'onnxruntime==1.32.0', 'tokenizers==0.23.3', 'vllm==0.11.0', 'transformers==4.57.1', 'bitsandbytes==0.48.2']' returned non-zero exit status 1.\n"}
+,{"stream_name":"stderr","time":12.191405424,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":12.191433662,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":12.49622704,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":12.496252323,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":14.296151567,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":15.304014909,"data":"[NbConvertApp] Writing 295631 bytes to __results__.html\n"}
+]

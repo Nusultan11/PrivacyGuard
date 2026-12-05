@@ -70,9 +70,11 @@ def test_unlabeled_repetitions_become_candidates():
 def test_responses_are_parsed_after_reasoning_and_validated():
     text = 'analysis {"entities": "no"} assistantfinal{"entities": [{"line": 1, "text": "X", "type": "PERSON"}, ' \
            '{"line": 2, "text": "Y", "type": "LOCATION"}]}'
-    assert ai.entities(ai.response_json(text, "entities"), True) == [(1, "X", "PERSON")]
+    assert ai.entities(ai.response_json(text, "entities"), True) is None
+    valid = 'analysis {"entities": "no"} assistantfinal{"entities": [{"line": 1, "text": "X", "type": "PERSON"}]}'
+    assert ai.entities(ai.response_json(valid, "entities"), True) == [(1, "X", "PERSON")]
     assert ai.response_json("no json", "entities") is None
-    assert ai.entities({"entities": [{"text": "X", "type": "PERSON"}]}, True) == []
+    assert ai.entities({"entities": [{"text": "X", "type": "PERSON"}]}, True) is None
     assert ai.groups({"groups": [[1, 3], [2]]}, 3) == [[1, 3], [2]]
     for broken in ({"groups": [[1]]}, {"groups": [[1, 1], [2]]}, {"groups": [[0, 1]]}, {"groups": [[1], [1, 2]]}):
         assert ai.groups(broken, 2) is None
@@ -279,6 +281,53 @@ def test_roles_follow_the_fixed_pilot_rule():
     roles = annotate_run.choose_roles(pilot, specs)
     assert roles["extractors"] == ["m", "q-large", "q-small"]
     assert (roles["adjudicator"], roles["verifier"]) == ("q-large", "m")
+
+
+def test_kazakh_training_gate_checks_each_metric_and_missing_documents():
+    benchmark = {category: {"gold": 50, "overlap": {"precision": .85, "recall": .85},
+                            "exact": {"precision": .80, "recall": .80}} for category in ai.CATEGORIES}
+    report = {"quality_against_human": {"kaznerd-valid": {"workflow": benchmark}},
+              "counts": {"incomplete_documents": {"kaznerd-valid": 2}}, "sets": {"kaznerd-valid": {"documents": 100}}}
+    assert annotate_run.kk_calibration_passed(report)
+    benchmark["ORGANIZATION"]["exact"]["recall"] = .79
+    assert not annotate_run.kk_calibration_passed(report)
+    benchmark["ORGANIZATION"]["exact"]["recall"] = .80
+    report["counts"]["incomplete_documents"]["kaznerd-valid"] = 3
+    assert not annotate_run.kk_calibration_passed(report)
+
+
+def test_strict_mapping_requires_occurrence_to_label_only_the_intended_repeat():
+    from collections import Counter
+
+    document = {"segments": ["Алқа аталды. Алқа ұсынды."]}
+    counts = Counter()
+    assert not ai.map_entities(document, [0], [(0, "Алқа", "ORGANIZATION", None)], counts, strict=True)
+    assert counts["unmapped"] == 1
+    spans = ai.map_entities(document, [0], [(0, "Алқа", "ORGANIZATION", 2)], counts, strict=True)
+    start = document["segments"][0].rindex("Алқа")
+    assert spans == {(0, start, start + 4, "ORGANIZATION")}
+
+
+def test_legal_release_omits_document_if_any_extractor_fails(tmp_path, monkeypatch):
+    row = {"document_id": "doc", "source_group": "act", "source_record": "act",
+           "source_sha256": "0" * 64, "domain": "adilet", "language": "kk", "segments": ["Қаулы қабылданды."]}
+    monkeypatch.setattr(annotate_run, "kk_legal_inventory", lambda cache, limit: [row])
+    monkeypatch.setattr(annotate_run, "kk_calibration_passed", lambda report: True)
+    specs = {name: {"repo": name, "revision": "0" * 40, "licence": "fixture"} for name in ("a", "b", "c")}
+    roles = {"extractors": ["a", "b", "c"], "adjudicator": "b", "verifier": "c"}
+
+    def backend(model):
+        def call(conversations, *_):
+            text = "" if model == "a" else '{"entities": []}'
+            return {"device": "fixture", "texts": [text for _ in conversations]}
+        return call
+
+    report = annotate_run.execute("legal", tmp_path / "out", specs, roles, backend,
+                                  cache=tmp_path / "cache", data_cache=tmp_path, profile="kazakh",
+                                  legal_acts=1, calibration={"test_fixture": True})
+    assert report["counts"]["incomplete_documents"] == {"kk-legalrag-distant-v2": 1}
+    assert report["release"]["released_acts"] == 0
+    assert not (tmp_path / "out" / "private" / "kk-legal-release.jsonl").exists()
 
 
 def _agent_item(**overrides):
