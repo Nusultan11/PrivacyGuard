@@ -27,7 +27,7 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.12.0'
+$Version = '1.12.1'
 $Source = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'lifecycle.ps1')
 $PythonFile = 'python-3.12.10-embed-amd64.zip'
