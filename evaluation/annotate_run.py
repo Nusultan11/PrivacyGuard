@@ -259,7 +259,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         counts["majority"] = {f"{k}_of_{len(roles['extractors'])}": v for k, v in sorted(votes.items())}
         counts["clusters"] = len(clusters)
 
-        def adjudicate(items, label):
+        def adjudicate(items, label, *, verify=False):
             prompts = []
             for key, cluster in items:
                 i, s, e = ai.cluster_region(cluster)
@@ -269,6 +269,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             responses, failed = generate(roles["adjudicator"], prompts, "entities", with_line=False,
                                          max_tokens=256 if kazakh else 4096)
             outcome, kinds = Counter({"unresolved": failed}), defaultdict(Counter)
+            pending_verify = []
             for (key, cluster), response in zip(items, responses):
                 kind = ai.disagreement(doc[key]["segments"][cluster[0][0]], cluster)
                 if response is None:
@@ -280,18 +281,46 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 if mapped["unmapped"]:
                     incomplete.add(key)
                     outcome.update(mapped)
+                if verify and result:
+                    pending_verify.append((key, cluster, kind, result))
+                    continue
                 accepted[key] |= result
                 candidates = set(cluster)
                 decision = ("rejected_all" if not result else "kept_option" if result <= candidates
                             else "corrected" if not result & candidates else "kept_and_corrected")
                 outcome[decision] += 1
                 kinds[kind][decision] += 1
+            if pending_verify:
+                v_prompts = []
+                for key, cluster, _, result in pending_verify:
+                    i, s, e = ai.cluster_region(list(result))
+                    line = doc[key]["segments"][i]
+                    options = sorted({(line[m[1]:m[2]], m[3]) for m in result})
+                    v_prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines))
+                v_responses, v_failed = generate(roles["verifier"], v_prompts, "entities", with_line=False,
+                                                 max_tokens=256 if kazakh else 4096)
+                outcome["verifier_unresolved"] += v_failed
+                for (key, cluster, kind, result), v_resp in zip(pending_verify, v_responses):
+                    if v_resp is None:
+                        incomplete.add(key)
+                        kinds[kind]["unresolved"] += 1
+                        continue
+                    v_mapped = Counter()
+                    confirmed = ai.resolve(doc[key], ai.cluster_region(list(result)), v_resp, accepted[key], v_mapped)
+                    confirmed = {m for m in confirmed if any(
+                        r[0] == m[0] and r[1] < m[2] and m[1] < r[2] and r[3] == m[3] for r in result)}
+                    accepted[key] |= confirmed
+                    candidates = set(cluster)
+                    decision = ("rejected_all" if not confirmed else "kept_option" if confirmed <= candidates
+                                else "corrected" if not confirmed & candidates else "kept_and_corrected")
+                    outcome[decision] += 1
+                    kinds[kind][decision] += 1
             counts[label] = {**dict(outcome), "by_kind": {k: dict(v) for k, v in sorted(kinds.items())}}
 
-        adjudicate(clusters, "adjudication")
+        adjudicate(clusters, "adjudication", verify=kazakh)
         repeats = [(key, cluster) for key in docs for cluster in ai.unlabeled_repeats(doc[key], accepted[key])]
         counts["repeat_candidates"] = len(repeats)
-        adjudicate(repeats, "repeat_adjudication")
+        adjudicate(repeats, "repeat_adjudication", verify=kazakh)
         reviews, failed = generate(roles["adjudicator"],
                                    [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
                                    "entities", with_line=True, max_tokens=768 if kazakh else 4096)
