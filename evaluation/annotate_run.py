@@ -295,7 +295,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     i, s, e = ai.cluster_region(list(result))
                     line = doc[key]["segments"][i]
                     options = sorted({(line[m[1]:m[2]], m[3]) for m in result})
-                    v_prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines))
+                    v_prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines,
+                                                          omission=kazakh and len(cluster) == 1))
                 v_responses, v_failed = generate(roles["verifier"], v_prompts, "entities", with_line=False,
                                                  max_tokens=256 if kazakh else 4096)
                 outcome["verifier_unresolved"] += v_failed
