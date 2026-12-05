@@ -3197,10 +3197,12 @@
       "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
       "runtime": {
         "profiles": [
-          "kazakh"
+          "kazakh",
+          "kazakh-cpu"
         ],
         "backend": "hf_ner",
-        "kazakh": {}
+        "kazakh": {},
+        "kazakh-cpu": {}
       },
       "note": "Official ISSAI XLM-RoBERTa-Large Kazakh NER extractor (560M, CC-BY-4.0) used alongside independent Morph-BPE BERT and Qwen3-14B extractors + LLM adjudication/verification.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -3217,11 +3219,13 @@
       "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
       "runtime": {
         "profiles": [
-          "kazakh"
+          "kazakh",
+          "kazakh-cpu"
         ],
         "backend": "hf_ner",
         "word_split": true,
-        "kazakh": {}
+        "kazakh": {},
+        "kazakh-cpu": {}
       },
       "note": "Native Kazakh BERT-Small with morphological BPE tokenizer (Apache-2.0) used as an independent encoder family alongside XLM-RoBERTa-Large and Qwen3-14B.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -3238,13 +3242,58 @@
       "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
       "runtime": {
         "profiles": [
-          "kazakh"
+          "kazakh",
+          "kazakh-cpu"
         ],
         "backend": "hf_ner",
         "word_split": true,
-        "kazakh": {}
+        "kazakh": {},
+        "kazakh-cpu": {}
       },
       "note": "Native Kazakh BERT-Small with Unigram tokenizer (Apache-2.0, 87.99% KazNERD test seqeval F1) used as third independent extraction pass alongside XLM-RoBERTa-Large and Morph-BPE BERT, with independent Qwen3-14B adjudication and Phi-4 verification.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "qwen3-4b-gguf",
+      "repo": "Qwen/Qwen3-4B-GGUF",
+      "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/bc640142c66e1fdd12af0bd68f40445458f3869b/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh-cpu"
+        ],
+        "backend": "llama_cpp",
+        "gguf_file": "Qwen3-4B-Q4_K_M.gguf",
+        "no_think": true,
+        "kazakh-cpu": {}
+      },
+      "note": "Official 4-bit GGUF of Qwen3-4B (Apache-2.0) used as CPU-native independent adjudicator, omission reviewer and PERSON linker on Kaggle CPU when GPU queues are saturated.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "phi-4-mini-gguf",
+      "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+      "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/blob/78eb92a46fc37e6b524df991ed9aca9bc6aa7b80/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh-cpu"
+        ],
+        "backend": "llama_cpp",
+        "gguf_file": "Phi-4-mini-instruct-Q4_K_M.gguf",
+        "kazakh-cpu": {}
+      },
+      "note": "4-bit GGUF of Microsoft Phi-4-mini-instruct (3.8B, MIT) used as CPU-native independent verifier for Kazakh non-majority adjudications and omission proposals.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },

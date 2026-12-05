@@ -56,6 +56,8 @@ ROLES = {
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
     "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
+    "kazakh-cpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
+                   "adjudicator": "qwen3-4b-gguf", "verifier": "phi-4-mini-gguf"},
 }
 
 
@@ -149,7 +151,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     private.mkdir(parents=True, exist_ok=False)
     started = time.time()
     usage = {}
-    kazakh = profile == "kazakh"
+    kazakh = profile in {"kazakh", "kazakh-cpu"}
     guidelines = ai.KK_GUIDELINES if kazakh else ai.GUIDELINES
     log = (out / "run.log").open("w", encoding="utf-8")
 
@@ -898,9 +900,44 @@ def _hf_ner_worker(connection, spec, log_path):
         connection.send([_encode_ner_response(sorted(per_conv[ci])) for ci in range(len(conversations))])
 
 
+def _llama_cpp_worker(connection, spec, log_path):
+    with log_path.open("ab") as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    try:
+        from huggingface_hub import hf_hub_download
+        from llama_cpp import Llama
+
+        gguf_file = spec["runtime"]["gguf_file"]
+        model_path = hf_hub_download(spec["repo"], filename=gguf_file, revision=spec["revision"])
+        threads = max(1, os.cpu_count() or 4)
+        llm = Llama(model_path=model_path, n_ctx=4096, n_threads=threads, n_batch=512, verbose=False)
+        device_str = f"cpu ({threads} threads)"
+    except Exception as error:
+        connection.send((False, f"llama_cpp startup raised {type(error).__name__}: {error}"))
+        raise
+    no_think = bool(spec["runtime"].get("no_think"))
+    connection.send((True, device_str))
+    while (request := connection.recv()) is not None:
+        conversations, max_tokens, temperature, seed = request
+        out = []
+        for conv in conversations:
+            msgs = [dict(m) for m in conv]
+            if no_think and msgs and msgs[-1]["role"] == "user":
+                msgs[-1]["content"] = msgs[-1]["content"] + " /no_think"
+            resp = llm.create_chat_completion(messages=msgs, max_tokens=max_tokens,
+                                              temperature=temperature, seed=seed)
+            choice = resp["choices"][0]
+            out.append((choice["message"].get("content") or "") if choice.get("finish_reason") == "stop" else "")
+        connection.send(out)
+
+
 def offline_worker(connection, spec, log_path):
-    if spec["runtime"].get("backend") == "hf_ner":
+    backend = spec["runtime"].get("backend")
+    if backend == "hf_ner":
         return _hf_ner_worker(connection, spec, log_path)
+    if backend == "llama_cpp":
+        return _llama_cpp_worker(connection, spec, log_path)
     with log_path.open("ab") as log:
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)
@@ -931,10 +968,17 @@ class OfflineModels:
         self.logs = logs
         self.logs.mkdir(parents=True, exist_ok=True)
         self.model = self.process = self.connection = None
+        from importlib.metadata import PackageNotFoundError
+        pkgs = {}
+        for name in ("torch", "vllm", "transformers", "bitsandbytes", "llama-cpp-python"):
+            try:
+                pkgs[name] = version(name)
+            except PackageNotFoundError:
+                pass
         self.environment = {
             "visible_gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
             "cuda": torch.version.cuda,
-            "packages": {name: version(name) for name in ("torch", "vllm", "transformers", "bitsandbytes")},
+            "packages": pkgs,
         }
 
     def __call__(self, model):
@@ -999,26 +1043,27 @@ def main():
                         help="cache folders of earlier runs to copy into --cache first")
     args = parser.parse_args()
     specs = registry_specs(args.profile)
+    is_kk = args.profile in {"kazakh", "kazakh-cpu"}
     if args.model:
-        if args.profile != "kazakh" or args.stage not in {"smoke", "screen"}:
+        if not is_kk or args.stage not in {"smoke", "screen"}:
             parser.error("--model applies only to Kazakh smoke and screen")
         if args.model not in specs:
             parser.error(f"unknown model for profile {args.profile}: {args.model}")
         specs = {args.model: specs[args.model]}
-    if args.profile == "kazakh" and args.stage == "annotate":
+    if is_kk and args.stage == "annotate":
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
     if args.profile == "kaggle" and args.stage in {"screen", "calibrate"}:
         parser.error("Screen and calibration are available for the Kazakh profile.")
-    if args.legal_acts and (args.stage not in {"full", "legal"} or args.profile != "kazakh" or args.legal_acts < 1):
+    if args.legal_acts and (args.stage not in {"full", "legal"} or not is_kk or args.legal_acts < 1):
         parser.error("--legal-acts requires the Kazakh full or legal workflow")
-    if args.stage == "legal" and (args.profile != "kazakh" or not args.calibration or args.legal_acts < 1):
-        parser.error("stage=legal requires --profile kazakh, --calibration, and --legal-acts >= 1")
+    if args.stage == "legal" and (not is_kk or not args.calibration or args.legal_acts < 1):
+        parser.error("stage=legal requires a Kazakh profile, --calibration, and --legal-acts >= 1")
     for folder in args.resume:
         if folder.is_dir():
             subprocess.run(["cp", "-rn", f"{folder}/.", str(args.cache)], check=True) if args.cache.exists() else \
                 subprocess.run(["cp", "-r", str(folder), str(args.cache)], check=True)
     args.cache.mkdir(parents=True, exist_ok=True)
-    servers = (OfflineModels(specs, args.out / "engine-logs") if args.profile == "kazakh" else
+    servers = (OfflineModels(specs, args.out / "engine-logs") if is_kk else
                Servers(specs, args.profile, logs=args.out / "server-logs"))
     try:
         if args.stage != "full":
