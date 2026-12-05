@@ -724,6 +724,10 @@ def _hf_ner_worker(connection, spec, log_path):
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model_path = snapshot_download(spec["repo"], revision=spec["revision"])
+        model = AutoModelForTokenClassification.from_pretrained(model_path).to(dev)
+        if dev.type == "cuda":
+            model = model.half()
+        model.eval()
         try:
             tokenizer = AutoTokenizer.from_pretrained(model_path, use_fast=True)
         except ValueError:
@@ -734,10 +738,6 @@ def _hf_ner_worker(connection, spec, log_path):
             if tokenizer.pad_token_id is None:
                 pad_id = getattr(model.config, "pad_token_id", 0) or 0
                 tokenizer.pad_token = tokenizer.convert_ids_to_tokens(pad_id) or tokenizer.eos_token or "[PAD]"
-        model = AutoModelForTokenClassification.from_pretrained(model_path).to(dev)
-        if dev.type == "cuda":
-            model = model.half()
-        model.eval()
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
     except Exception as error:
