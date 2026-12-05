@@ -1,0 +1,20 @@
+{
+  "job": "kkt-tune-p-20261205",
+  "version": 1,
+  "source": {
+    "commit": "1a3cd368915d746a9a37d527748dd66b733e0fea",
+    "src_modified": false,
+    "source_tree_sha256": "bf0ef7f89ad14e44fc0961daa2b0fd0028ba6eade8386df10d234a623478a213"
+  },
+  "source_dataset": "pg-src-d167480d0156f6481c6d",
+  "source_archive_sha256": "d167480d0156f6481c6dd4dcfd24291a295d2689b502b87be20e567d34797d19",
+  "gpu": true,
+  "sources": [
+    "prepare-kkt-20261204"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-kkt-tune-p-20261205",
+  "status": "privacyguard-kkt-tune-p-20261205/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 5605
+}
