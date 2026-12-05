@@ -337,7 +337,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 if not any(a[0] == m[0] and a[1] < m[2] and m[1] < a[2] for a in accepted[key]):
                     proposals.append((key, [m]))
         prompts = [ai.adjudicate_prompt(doc[k], *ai.cluster_region(cl), [(doc[k]["segments"][cl[0][0]][
-            cl[0][1]:cl[0][2]], cl[0][3])], guidelines) for k, cl in proposals]
+            cl[0][1]:cl[0][2]], cl[0][3])], guidelines, omission=kazakh) for k, cl in proposals]
         verdicts, failed = generate(roles["verifier"], prompts, "entities", with_line=False,
                                     max_tokens=256 if kazakh else 4096)
         c.update({"proposed": len(proposals), "verifier_unresolved": failed})

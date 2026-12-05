@@ -132,6 +132,21 @@ the PERSON and ORGANIZATION entities that are MISSING from that list. Return JSO
 {"entities": [{"line": <line number>, "text": "<exact span>", "type": "PERSON" | "ORGANIZATION"}]}, \
 or {"entities": []} when nothing is missing."""
 
+KK_REVIEW_FORMAT = """Three independent annotators have ALREADY annotated these lines, and their \
+accepted entities are listed below. Most lines have NO missing entities. Return {"entities": []} \
+unless there is an unmistakable, explicitly named PERSON (full name or initials+surname) or specific \
+named ORGANIZATION (named ministry, court, akimat, maslikhat, company, bank, university, or \
+international organization) that was completely missed. NEVER propose countries, cities, regions, \
+buildings/facilities, job titles, laws, programs, events, or generic nouns. Return JSON only: \
+{"entities": [{"line": <line number>, "text": "<exact span>", "type": "PERSON" | "ORGANIZATION"}]}."""
+
+KK_VERIFY_OMISSION_FORMAT = """Three independent annotators ALREADY inspected this line and did NOT \
+mark the proposed span between ⟦ and ⟧. Confirm it ONLY if it is unmistakably a specific named \
+PERSON or specific named ORGANIZATION that all three annotators genuinely missed (not a country, \
+city, region, building, job title, law, program, event, or generic noun). When in doubt, reject it \
+and return {"entities": []}. Return JSON only: {"entities": [{"text": "<exact span from the TARGET line>", \
+"type": "PERSON" | "ORGANIZATION"}]}."""
+
 KK_OCCURRENCE_FORMAT = """Each occurrence is a separate entry. If the exact span appears more
 than once on a line, include its 1-based "occurrence" number counted from the left for that
 exact string. Do not include unlabelled uses of the same string."""
@@ -212,14 +227,15 @@ def extract_prompt(document, indices, guidelines=GUIDELINES):
             {"role": "user", "content": f"Lines:\n{numbered(document, indices)}"}]
 
 
-def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES):
+def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES, *, omission=False):
     segments = document["segments"]
     line = segments[i]
     target = f"{line[:start]}⟦{line[start:end]}⟧{line[end:]}"
     before = segments[i - 1][-CONTEXT_CHARACTERS:] if i > 0 else ""
     after = segments[i + 1][:CONTEXT_CHARACTERS] if i + 1 < len(segments) else ""
     listed = "\n".join(f"{n}. \"{text}\" — {label}" for n, (text, label) in enumerate(options, 1))
-    fmt = ADJUDICATE_FORMAT if guidelines == GUIDELINES else KK_ADJUDICATE_FORMAT
+    fmt = (ADJUDICATE_FORMAT if guidelines == GUIDELINES else
+           KK_VERIFY_OMISSION_FORMAT if omission else KK_ADJUDICATE_FORMAT)
     return [{"role": "system", "content": f"{guidelines}\n\n{fmt}"},
             {"role": "user", "content": f"Previous line: {before}\nTARGET line: {target}\nNext line: {after}\n\n"
                                         f"Options:\n{listed or '(none)'}"}]
@@ -228,7 +244,7 @@ def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES):
 def review_prompt(document, indices, accepted, guidelines=GUIDELINES):
     known = "\n".join(f"line {i}: \"{document['segments'][i][s:e]}\" — {label}"
                       for i, s, e, label in sorted(accepted) if i in set(indices))
-    output = REVIEW_FORMAT if guidelines == GUIDELINES else f"{REVIEW_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
+    output = REVIEW_FORMAT if guidelines == GUIDELINES else f"{KK_REVIEW_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
     return [{"role": "system", "content": f"{guidelines}\n\n{output}"},
             {"role": "user", "content": f"Lines:\n{numbered(document, indices)}\n\nAlready annotated:\n"
                                         f"{known or '(nothing)'}"}]
