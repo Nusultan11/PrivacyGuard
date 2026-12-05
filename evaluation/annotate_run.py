@@ -54,8 +54,8 @@ def selection_content(data):
 ROLES = {
     "kaggle": {"extractors": ["mistral-nemo-12b", "qwen3-14b-awq", "qwen3-32b-awq"],
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
-    "kazakh": {"extractors": ["qwen3-4b", "qwen3-4b-instruct-2507", "apertus-8b-instruct"],
-               "adjudicator": "qwen3-4b-instruct-2507", "verifier": "apertus-8b-instruct"},
+    "kazakh": {"extractors": ["qwen3-14b-awq", "qwen2.5-14b-instruct-awq", "gemma-3-12b-it-awq"],
+               "adjudicator": "qwen3-14b-awq", "verifier": "gemma-3-12b-it-awq"},
 }
 
 
@@ -600,10 +600,24 @@ def offline_engine(spec):
         engine_args = runtime.get("dual_gpu_engine_args", engine_args)
     model_path = snapshot_download(spec["repo"], revision=spec["revision"],
                                    allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja", "*.txt"])
-    model = LLM(model=model_path, dtype="half", max_model_len=4096, gpu_memory_utilization=0.88,
-                max_num_seqs=24, enforce_eager=True, disable_log_stats=True, **engine_args)
-    devices = engine_args.get("tensor_parallel_size", 1)
+    kwargs = {"dtype": "half", "max_model_len": 4096, "gpu_memory_utilization": 0.90,
+              "max_num_seqs": 16, "enforce_eager": True, "disable_log_stats": True}
+    kwargs.update(engine_args)
+    model = LLM(model=model_path, **kwargs)
+    devices = kwargs.get("tensor_parallel_size", 1)
     return model, f"{devices}x {torch.cuda.get_device_name(0)}"
+
+
+def _prepare_conversations(conversations, merge_system):
+    if not merge_system:
+        return conversations
+    merged = []
+    for conv in conversations:
+        if len(conv) >= 2 and conv[0]["role"] == "system" and conv[1]["role"] == "user":
+            merged.append([{"role": "user", "content": f"{conv[0]['content']}\n\n{conv[1]['content']}"}, *conv[2:]])
+        else:
+            merged.append(conv)
+    return merged
 
 
 def offline_worker(connection, spec, log_path):
@@ -613,14 +627,16 @@ def offline_worker(connection, spec, log_path):
     try:
         model, device = offline_engine(spec)
     except Exception as error:
-        connection.send((False, f"model startup raised {type(error).__name__}"))
+        connection.send((False, f"model startup raised {type(error).__name__}: {error}"))
         raise
     from vllm import SamplingParams
 
+    merge_system = bool(spec["runtime"].get("merge_system"))
     connection.send((True, device))
     while (request := connection.recv()) is not None:
         conversations, max_tokens, temperature, seed = request
-        outputs = model.chat(conversations, SamplingParams(max_tokens=max_tokens, temperature=temperature, seed=seed),
+        prepared = _prepare_conversations(conversations, merge_system)
+        outputs = model.chat(prepared, SamplingParams(max_tokens=max_tokens, temperature=temperature, seed=seed),
                              chat_template_kwargs=spec["runtime"].get("chat_kwargs"), use_tqdm=False)
         connection.send([item.outputs[0].text if item.outputs[0].finish_reason == "stop" else "" for item in outputs])
 
@@ -692,7 +708,7 @@ def main():
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
-    parser.add_argument("--model", choices=ROLES["kazakh"]["extractors"], help="single-model Kazakh smoke or screen")
+    parser.add_argument("--model", help="single-model Kazakh smoke or screen")
     parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh full calibration")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
     parser.add_argument("--data-cache", type=Path, default=Path("/kaggle/temp/datasets"))
@@ -705,6 +721,8 @@ def main():
     if args.model:
         if args.profile != "kazakh" or args.stage not in {"smoke", "screen"}:
             parser.error("--model applies only to Kazakh smoke and screen")
+        if args.model not in specs:
+            parser.error(f"unknown model for profile {args.profile}: {args.model}")
         specs = {args.model: specs[args.model]}
     if args.profile == "kazakh" and args.stage == "annotate":
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")

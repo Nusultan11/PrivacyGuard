@@ -2990,9 +2990,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {
           "enable_thinking": false
         },
@@ -3000,7 +2998,7 @@
           "engine_args": {}
         }
       },
-      "note": "Research candidate for Kazakh annotation. No approved labels; deployable teaching remains disabled pending evidence.",
+      "note": "Retired Kazakh research candidate (4B scale insufficient for Kazakh ORGANIZATION recall; replaced by 12B-14B multi-family candidates). No approved labels.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -3014,15 +3012,13 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {}
         }
       },
-      "note": "Research candidate for Kazakh annotation. No approved labels; deployable teaching remains disabled pending evidence.",
+      "note": "Retired Kazakh research candidate (Colab T4 KazNERD-train screen: 7.32% and 12.20% ORGANIZATION overlap recall; 28/36 missed orgs returned empty). No approved labels.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -3036,9 +3032,7 @@
       "obligations": [],
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
-        "profiles": [
-          "kazakh"
-        ],
+        "profiles": [],
         "chat_kwargs": {},
         "kazakh": {
           "engine_args": {
@@ -3060,7 +3054,87 @@
           }
         }
       },
-      "note": "Research candidate for Kazakh annotation. The pinned model card declares Apache-2.0 and additional acceptable-use terms. No approved labels; deployable teaching remains disabled pending evidence and rights review.",
+      "note": "Retired Kazakh research candidate (vLLM FP16/RMSNorm startup failures on T4; 0 parsable annotations in Transformers SDPA unconstrained and schema-constrained probes). No approved labels.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "qwen2.5-14b-instruct-awq",
+      "repo": "Qwen/Qwen2.5-14B-Instruct-AWQ",
+      "revision": "539535859b135b0244c91f3e59816150c8056698",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-AWQ/blob/539535859b135b0244c91f3e59816150c8056698/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "chat_kwargs": {},
+        "kazakh": {
+          "engine_args": {
+            "quantization": "awq",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
+          }
+        }
+      },
+      "note": "Official 4-bit AWQ of Qwen2.5-14B-Instruct for single-T4 Kazakh annotation.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "gemma-3-12b-it-awq",
+      "repo": "gaunernst/gemma-3-12b-it-int4-awq",
+      "revision": "3b0c67b98eee8fb90633ef1bfbf3d39f43b9cf9d",
+      "licence": "Gemma",
+      "licence_url": "https://huggingface.co/gaunernst/gemma-3-12b-it-int4-awq/blob/3b0c67b98eee8fb90633ef1bfbf3d39f43b9cf9d/README.md",
+      "deployable_teacher": false,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "chat_kwargs": {},
+        "kazakh": {
+          "engine_args": {
+            "quantization": "awq",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
+          }
+        }
+      },
+      "note": "4-bit AWQ quantization of Google Gemma-3-12B-IT (256k multilingual SentencePiece vocabulary, strong Kazakh competence on KazMMLU). Research-only teacher pending Gemma notice/rights review.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "gemma-2-9b-it-bnb",
+      "repo": "unsloth/gemma-2-9b-it-bnb-4bit",
+      "revision": "27b027bcbb6b1861b02551d5c699d5d07f29610a",
+      "licence": "Gemma",
+      "licence_url": "https://huggingface.co/unsloth/gemma-2-9b-it-bnb-4bit/blob/27b027bcbb6b1861b02551d5c699d5d07f29610a/README.md",
+      "deployable_teacher": false,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "merge_system": true,
+        "chat_kwargs": {},
+        "kazakh": {
+          "engine_args": {
+            "quantization": "bitsandbytes",
+            "load_format": "bitsandbytes",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
+          }
+        }
+      },
+      "note": "4-bit BNB quantization of Google Gemma-2-9B-IT (256k multilingual SentencePiece vocabulary, FP16-safe fallback on T4). Research-only teacher pending Gemma notice/rights review.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -3181,7 +3255,8 @@
       "exposure": "Pretraining data are undisclosed web-scale corpora that may include the public RusLawOD, FactRuEval-2016 and Universal NER releases; treat every public dataset as possibly seen. No PrivacyGuard training, tuning or selection used its outputs before the 2026-12-01 annotation cycle.",
       "runtime": {
         "profiles": [
-          "kaggle"
+          "kaggle",
+          "kazakh"
         ],
         "chat_kwargs": {
           "enable_thinking": false
@@ -3193,6 +3268,13 @@
             "quantization": "awq",
             "gpu-memory-utilization": 0.92,
             "max-num-seqs": 32
+          }
+        },
+        "kazakh": {
+          "engine_args": {
+            "quantization": "awq",
+            "gpu_memory_utilization": 0.9,
+            "max_num_seqs": 16
           }
         }
       },
