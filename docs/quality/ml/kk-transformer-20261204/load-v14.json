@@ -1,0 +1,157 @@
+{
+ "question": "Resource cost of detection.v14 against detection.v13 (acceptance limit 1.25x, plan.json) and of arm E (e5-small-l6-v4-20261128 as a second, Kazakh-scope instance in place of the Kazakh spaCy models) against detection.v14 (QR-07 criterion 4: analysis time <= 2x, model load <= 5 s, peak RSS growth <= 600 MB)",
+ "evidence_class": "E4",
+ "version": "1.12.1",
+ "policy": "detection.v14",
+ "baseline_commit": "79d422bd0cdfbfbcdfc1aaf24a1b4eb693e94b89 (detection.v13, detached worktree)",
+ "commit": "807a5ed08b6b5f68763cf712650a755a218ef32e",
+ "method": "evaluation/load_app.py, three interleaved rounds per fixture (v14 tree, v13 worktree, arm E on the v14 tree with --candidate src/privacyguard/models/ner-multi --scope kazakh --threshold {PERSON:0.5, ORGANIZATION:0.7} --replace-kazakh), same installed 1.12.1 AppContainer runtime and host; medians; synthetic fixtures, never quality evidence",
+ "host": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 16,
+  "python": "3.12.3"
+ },
+ "isolation": "appcontainer",
+ "fixtures": {
+  "csv": "--rows 28000 (default)",
+  "kazakh": "--kazakh",
+  "prose": "--prose --rows 1000",
+  "prose-2": "--prose --rows 1000 --jobs 2"
+ },
+ "artifact_size": "arm E adds no file: it reuses the packaged ner-multi files (101.4 MiB); replacing the Kazakh spaCy models would remove 18.9 MB",
+ "summary": {
+  "csv": {
+   "v13_analyze_s": [
+    82.08,
+    78.03,
+    77.92
+   ],
+   "v14_analyze_s": [
+    80.49,
+    78.15,
+    78.11
+   ],
+   "arm-e_analyze_s": [
+    79.07,
+    77.1,
+    77.78
+   ],
+   "median_v13_s": 78.03,
+   "median_v14_s": 78.15,
+   "median_arm-e_s": 77.78,
+   "ratio_v14_v13": 1.002,
+   "ratio_arm_e_v14": 0.995,
+   "rss_median_mb": {
+    "v13": 1449,
+    "v14": 1447,
+    "arm-e": 1626
+   },
+   "model_load_s_max": {
+    "v13": 0.87,
+    "v14": 0.85,
+    "arm-e": 1.24
+   },
+   "restored_equal": true
+  },
+  "kazakh": {
+   "v13_analyze_s": [
+    96.25,
+    78.43,
+    79.44
+   ],
+   "v14_analyze_s": [
+    85.87,
+    79.24,
+    78.92
+   ],
+   "arm-e_analyze_s": [
+    97.55,
+    83.54,
+    82.78
+   ],
+   "median_v13_s": 79.44,
+   "median_v14_s": 79.24,
+   "median_arm-e_s": 83.54,
+   "ratio_v14_v13": 0.997,
+   "ratio_arm_e_v14": 1.054,
+   "rss_median_mb": {
+    "v13": 1500,
+    "v14": 1501,
+    "arm-e": 1642
+   },
+   "model_load_s_max": {
+    "v13": 0.93,
+    "v14": 0.85,
+    "arm-e": 1.62
+   },
+   "restored_equal": true
+  },
+  "prose": {
+   "v13_analyze_s": [
+    30.73,
+    30.17,
+    30.19
+   ],
+   "v14_analyze_s": [
+    30.08,
+    30.48,
+    29.97
+   ],
+   "arm-e_analyze_s": [
+    42.85,
+    43.93,
+    44.63
+   ],
+   "median_v13_s": 30.19,
+   "median_v14_s": 30.08,
+   "median_arm-e_s": 43.93,
+   "ratio_v14_v13": 0.996,
+   "ratio_arm_e_v14": 1.46,
+   "rss_median_mb": {
+    "v13": 1056,
+    "v14": 1077,
+    "arm-e": 913
+   },
+   "model_load_s_max": {
+    "v13": 0.91,
+    "v14": 0.92,
+    "arm-e": 1.18
+   },
+   "restored_equal": true
+  },
+  "prose-2": {
+   "v13_analyze_s": [
+    49.33,
+    49.03,
+    49.29
+   ],
+   "v14_analyze_s": [
+    50.64,
+    49.38,
+    48.66
+   ],
+   "arm-e_analyze_s": [
+    86.63,
+    88.29,
+    86.31
+   ],
+   "median_v13_s": 49.29,
+   "median_v14_s": 49.38,
+   "median_arm-e_s": 86.63,
+   "ratio_v14_v13": 1.002,
+   "ratio_arm_e_v14": 1.754,
+   "rss_median_mb": {
+    "v13": 1083,
+    "v14": 1172,
+    "arm-e": 936
+   },
+   "model_load_s_max": {
+    "v13": 0.93,
+    "v14": 0.81,
+    "arm-e": 1.2
+   },
+   "restored_equal": true
+  }
+ },
+ "decision": "detection.v14 within 1.25x on every fixture (0.996-1.002). Arm E within QR-07 criterion 4 (time ratio 0.995-1.754, RSS +177 MB at most, model load 1.62 s at most); its prose cost comes from the second ONNX instance reading Kazakh paragraphs."
+}
