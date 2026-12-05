@@ -1,0 +1,36 @@
+{
+  "pipeline": "document",
+  "grid": {
+    "PERSON": [
+      0.5,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "ORGANIZATION": [
+      0.5,
+      0.7,
+      0.8,
+      0.9
+    ]
+  },
+  "reports": {
+    "shipped": "shipped.json",
+    "{\"ORGANIZATION\": 0.5, \"PERSON\": 0.5}": "candidate-org0.5-per0.5.json",
+    "{\"ORGANIZATION\": 0.5, \"PERSON\": 0.7}": "candidate-org0.5-per0.7.json",
+    "{\"ORGANIZATION\": 0.5, \"PERSON\": 0.8}": "candidate-org0.5-per0.8.json",
+    "{\"ORGANIZATION\": 0.5, \"PERSON\": 0.9}": "candidate-org0.5-per0.9.json",
+    "{\"ORGANIZATION\": 0.7, \"PERSON\": 0.5}": "candidate-org0.7-per0.5.json",
+    "{\"ORGANIZATION\": 0.7, \"PERSON\": 0.7}": "candidate-org0.7-per0.7.json",
+    "{\"ORGANIZATION\": 0.7, \"PERSON\": 0.8}": "candidate-org0.7-per0.8.json",
+    "{\"ORGANIZATION\": 0.7, \"PERSON\": 0.9}": "candidate-org0.7-per0.9.json",
+    "{\"ORGANIZATION\": 0.8, \"PERSON\": 0.5}": "candidate-org0.8-per0.5.json",
+    "{\"ORGANIZATION\": 0.8, \"PERSON\": 0.7}": "candidate-org0.8-per0.7.json",
+    "{\"ORGANIZATION\": 0.8, \"PERSON\": 0.8}": "candidate-org0.8-per0.8.json",
+    "{\"ORGANIZATION\": 0.8, \"PERSON\": 0.9}": "candidate-org0.8-per0.9.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.5}": "candidate-org0.9-per0.5.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.7}": "candidate-org0.9-per0.7.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.8}": "candidate-org0.9-per0.8.json",
+    "{\"ORGANIZATION\": 0.9, \"PERSON\": 0.9}": "candidate-org0.9-per0.9.json"
+  }
+}
