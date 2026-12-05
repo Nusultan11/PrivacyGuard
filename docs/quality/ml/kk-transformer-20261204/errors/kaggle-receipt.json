@@ -1,0 +1,24 @@
+{
+  "job": "kkt-errors-20261205",
+  "version": 1,
+  "source": {
+    "commit": "697e83a0313ff5ff28e54c562ee45f26a46d65e2",
+    "src_modified": false,
+    "source_tree_sha256": "bf0ef7f89ad14e44fc0961daa2b0fd0028ba6eade8386df10d234a623478a213"
+  },
+  "source_dataset": "pg-src-16597e0aa97f6839c8e1",
+  "source_archive_sha256": "16597e0aa97f6839c8e1529806981ada04e21a2b855136886bdc18abc6d3bff3",
+  "gpu": false,
+  "sources": [
+    "prepare-kkt-20261204",
+    "kkt-screen-a-20261204"
+  ],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-kkt-errors-20261205",
+  "status": "privacyguard-kkt-errors-20261205/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 2109
+}
