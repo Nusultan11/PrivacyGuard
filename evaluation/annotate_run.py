@@ -719,14 +719,47 @@ def _decode_iob_spans(seg, offsets, label_ids, id2label):
     return [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in snapped])]
 
 
+def _decode_word_iob(seg, word_matches, word_tags):
+    spans = []
+    cur_cat, cur_s, cur_e = None, None, None
+    for m, raw in zip(word_matches, word_tags):
+        if raw == "O" or "-" not in raw:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+                cur_cat = None
+            continue
+        prefix, tag = raw.split("-", 1)
+        cat = _NER_LABEL_MAP.get(tag.upper())
+        if cat is None:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+                cur_cat = None
+            continue
+        if prefix == "B" or cur_cat != cat:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+            cur_cat, cur_s, cur_e = cat, m.start(), m.end()
+        else:
+            cur_e = m.end()
+    if cur_cat is not None:
+        spans.append((cur_s, cur_e, cur_cat))
+    snapped = []
+    for s, e, cat in spans:
+        s, e = ai.trim(seg, s, e)
+        if s < e:
+            snapped.append((s, e, cat))
+    return [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in snapped])]
+
+
 def _hf_ner_worker(connection, spec, log_path):
     with log_path.open("ab") as log:
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)
     try:
+        import re
         import torch
         from huggingface_hub import snapshot_download
-        from tokenizers.processors import TemplateProcessing
+        from tokenizers.processors import Sequence, TemplateProcessing
         from transformers import AutoModelForTokenClassification, AutoTokenizer, PreTrainedTokenizerFast
 
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
@@ -768,7 +801,6 @@ def _hf_ner_worker(connection, spec, log_path):
                 tokenizer.pad_token = tokenizer.convert_ids_to_tokens(pad_id) or tokenizer.eos_token or "[PAD]"
             if tokenizer.cls_token_id is not None and tokenizer.sep_token_id is not None:
                 if not tokenizer("test")["input_ids"] or tokenizer("test")["input_ids"][0] != tokenizer.cls_token_id:
-                    from tokenizers.processors import Sequence
                     tpl = TemplateProcessing(
                         single=f"{tokenizer.cls_token} $A {tokenizer.sep_token}",
                         pair=f"{tokenizer.cls_token} $A {tokenizer.sep_token} $B:1 {tokenizer.sep_token}:1",
@@ -779,6 +811,8 @@ def _hf_ner_worker(connection, spec, log_path):
                     tokenizer._tokenizer.post_processor = Sequence([existing, tpl]) if existing is not None else tpl
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
+        word_split = bool(spec["runtime"].get("word_split"))
+        word_re = re.compile(r"\S+")
     except Exception as error:
         connection.send((False, f"hf_ner startup raised {type(error).__name__}: {error}"))
         raise
@@ -792,21 +826,48 @@ def _hf_ner_worker(connection, spec, log_path):
         with torch.no_grad():
             for start in range(0, len(flat_items), batch_size):
                 batch = flat_items[start:start + batch_size]
-                texts = [seg for _, _, seg in batch]
-                enc = tokenizer(texts, return_offsets_mapping=True, return_overflowing_tokens=True,
-                                truncation=True, max_length=max_len, stride=64, padding=True,
-                                return_tensors="pt")
-                overflow = enc.pop("overflow_to_sample_mapping").tolist()
-                offsets = enc.pop("offset_mapping").tolist()
-                enc = {k: v.to(dev) for k, v in enc.items()}
-                preds = model(**enc).logits.argmax(dim=-1).cpu().tolist()
-                merged = defaultdict(list)
-                for win_idx, sample_idx in enumerate(overflow):
-                    ci, li, seg = batch[sample_idx]
-                    merged[(ci, li, seg)].extend(_decode_iob_spans(seg, offsets[win_idx], preds[win_idx], id2label))
-                for (ci, li, seg), spans in merged.items():
-                    flat_spans = [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in spans])]
-                    per_conv[ci].append((li, seg, flat_spans))
+                if word_split:
+                    matches_batch = [list(word_re.finditer(seg)) for _, _, seg in batch]
+                    words_batch = [[m.group(0) for m in ms] or [""] for ms in matches_batch]
+                    enc = tokenizer(words_batch, is_split_into_words=True, return_overflowing_tokens=True,
+                                    truncation=True, max_length=max_len, stride=64, padding=True,
+                                    return_tensors="pt")
+                    overflow = enc.pop("overflow_to_sample_mapping").tolist()
+                    word_id_lists = [enc.word_ids(w) for w in range(len(overflow))]
+                    enc = {k: v.to(dev) for k, v in enc.items()}
+                    preds = model(**enc).logits.argmax(dim=-1).cpu().tolist()
+                    merged = defaultdict(list)
+                    for win_idx, sample_idx in enumerate(overflow):
+                        ci, li, seg = batch[sample_idx]
+                        ms = matches_batch[sample_idx]
+                        if not ms:
+                            continue
+                        wtags = ["O"] * len(ms)
+                        seen = set()
+                        for wid, pid in zip(word_id_lists[win_idx], preds[win_idx]):
+                            if wid is not None and wid < len(ms) and wid not in seen:
+                                seen.add(wid)
+                                wtags[wid] = id2label.get(int(pid), "O")
+                        merged[(ci, li, seg)].extend(_decode_word_iob(seg, ms, wtags))
+                    for (ci, li, seg), spans in merged.items():
+                        flat_spans = [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in spans])]
+                        per_conv[ci].append((li, seg, flat_spans))
+                else:
+                    texts = [seg for _, _, seg in batch]
+                    enc = tokenizer(texts, return_offsets_mapping=True, return_overflowing_tokens=True,
+                                    truncation=True, max_length=max_len, stride=64, padding=True,
+                                    return_tensors="pt")
+                    overflow = enc.pop("overflow_to_sample_mapping").tolist()
+                    offsets = enc.pop("offset_mapping").tolist()
+                    enc = {k: v.to(dev) for k, v in enc.items()}
+                    preds = model(**enc).logits.argmax(dim=-1).cpu().tolist()
+                    merged = defaultdict(list)
+                    for win_idx, sample_idx in enumerate(overflow):
+                        ci, li, seg = batch[sample_idx]
+                        merged[(ci, li, seg)].extend(_decode_iob_spans(seg, offsets[win_idx], preds[win_idx], id2label))
+                    for (ci, li, seg), spans in merged.items():
+                        flat_spans = [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in spans])]
+                        per_conv[ci].append((li, seg, flat_spans))
         connection.send([_encode_ner_response(sorted(per_conv[ci])) for ci in range(len(conversations))])
 
 

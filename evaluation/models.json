@@ -3220,6 +3220,7 @@
           "kazakh"
         ],
         "backend": "hf_ner",
+        "word_split": true,
         "kazakh": {}
       },
       "note": "Native Kazakh BERT-Small with morphological BPE tokenizer (Apache-2.0) used as an independent encoder family alongside XLM-RoBERTa-Large and Qwen3-14B.",
