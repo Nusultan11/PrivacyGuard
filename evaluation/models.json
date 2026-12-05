@@ -3189,6 +3189,48 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "xlm-roberta-large-kaznerd",
+      "repo": "yeshpanovrustem/xlm-roberta-large-kaznerd",
+      "revision": "11a9cc854f82546f5f03850178b015e344f08dc1",
+      "licence": "CC-BY-4.0",
+      "licence_url": "https://huggingface.co/yeshpanovrustem/xlm-roberta-large-kaznerd/blob/11a9cc854f82546f5f03850178b015e344f08dc1/README.md",
+      "deployable_teacher": true,
+      "obligations": [
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)"
+      ],
+      "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "backend": "hf_ner",
+        "kazakh": {}
+      },
+      "note": "Official ISSAI XLM-RoBERTa-Large Kazakh NER extractor (560M, CC-BY-4.0) used alongside independent Morph-BPE BERT and Qwen3-14B extractors + LLM adjudication/verification.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "kk-bert-small-morph-bpe-kaznerd",
+      "repo": "Abzalbek89/kk-bert-small-morph-bpe-kaznerd",
+      "revision": "5b2b742be554e02d39b6627f67bc3903bcc81778",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Abzalbek89/kk-bert-small-morph-bpe-kaznerd/blob/5b2b742be554e02d39b6627f67bc3903bcc81778/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published token-classification model trained on official KazNERD splits (in-domain news). Not trained on Adilet legal acts and disjoint from PrivacyGuard shipped models and their ancestors. KazNERD calibration scores reflect in-domain news exposure and are not independent generalization evidence.",
+      "runtime": {
+        "profiles": [
+          "kazakh"
+        ],
+        "backend": "hf_ner",
+        "kazakh": {}
+      },
+      "note": "Native Kazakh BERT-Small with morphological BPE tokenizer (Apache-2.0) used as an independent encoder family alongside XLM-RoBERTa-Large and Qwen3-14B.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "gpt-oss-120b",
       "repo": "openai/gpt-oss-120b",
       "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",

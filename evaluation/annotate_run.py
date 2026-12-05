@@ -54,27 +54,28 @@ def selection_content(data):
 ROLES = {
     "kaggle": {"extractors": ["mistral-nemo-12b", "qwen3-14b-awq", "qwen3-32b-awq"],
                "adjudicator": "qwen3-32b-awq", "verifier": "mistral-nemo-12b"},
-    "kazakh": {"extractors": ["qwen3-14b-awq", "qwen2.5-14b-instruct-awq", "phi-4-bnb"],
+    "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "qwen3-14b-awq"],
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
 }
 
 
 def choose_roles(pilot, specs):
     """Roles fixed by rule from a pilot report, before any target corpus is labelled: every model
-    extracts; the adjudicator is the model with the highest mean single-annotator overlap F1 over both
-    categories and both FactRuEval parts; the verifier is the best model of another repository owner
+    extracts; the adjudicator is the generative model with the highest mean single-annotator overlap
+    F1 over both categories; the verifier is the best generative model of another repository owner
     (family), or the runner-up when all share one."""
     def mean(model):
         values = [result["single_annotators"][model][category]["overlap"]["f1"] or 0.0
                   for result in pilot["quality_against_human"].values() for category in ai.CATEGORIES]
         return sum(values) / len(values)
 
-    ranked = sorted(specs, key=lambda model: (-mean(model), model))
+    generative = [m for m in specs if specs[m].get("runtime", {}).get("backend") != "hf_ner"] or list(specs)
+    ranked = sorted(generative, key=lambda model: (-mean(model), model))
     family = specs[ranked[0]]["repo"].split("/")[0]
     others = [model for model in ranked[1:] if specs[model]["repo"].split("/")[0] != family] or ranked[1:]
     return {"extractors": sorted(specs), "adjudicator": ranked[0], "verifier": others[0],
-            "rule": "adjudicator: best mean single overlap F1 on the pilot; verifier: best of another family",
-            "pilot_mean_overlap_f1": {model: round(mean(model), 4) for model in ranked}}
+            "rule": "adjudicator: best mean single overlap F1 on the pilot (generative); verifier: best of another family",
+            "pilot_mean_overlap_f1": {model: round(mean(model), 4) for model in sorted(specs, key=lambda m: (-mean(m), m))}}
 
 
 def registry_specs(profile):
@@ -98,17 +99,28 @@ def kk_legal_inventory(data_cache, limit):
     if sum(map(len, acts.values())) != item["parsed_samples"]:
         raise SystemExit("The pinned legal sentence count did not reproduce.")
     families = defaultdict(list)
-    for record in acts:
-        families[record[0]].append(record)
+    for record, segs in acts.items():
+        if 3 <= len(segs) <= 60:
+            families[record[0]].append(record)
     for family in families.values():
         family.sort(key=lambda record: hashlib.sha256(record.encode()).digest(), reverse=True)
-    selected = []
-    while len(selected) < min(limit, len(acts)):
+    selected, seen_norms = [], set()
+    while len(selected) < min(limit, sum(len(f) for f in families.values()) + len(selected)):
+        progressed = False
         for _, family in sorted(families.items()):
-            if family:
-                selected.append(family.pop())
+            while family:
+                record = family.pop()
+                norms = [real_data.normalized(s) for s in acts[record]]
+                if norms and sum(1 for n in norms if n in seen_norms) / len(norms) > 0.5:
+                    continue
+                seen_norms.update(norms)
+                selected.append(record)
+                progressed = True
+                break
             if len(selected) == limit:
                 break
+        if not progressed:
+            break
     return [
         {"document_id": f"kk-legal-{record.lower()}", "source_group": f"adilet-{record.lower()}",
          "source_record": f"adilet-{record.lower()}", "source_sha256": item["sha256"],
@@ -620,7 +632,139 @@ def _prepare_conversations(conversations, merge_system):
     return merged
 
 
+_NER_LABEL_MAP = {"PERSON": "PERSON", "PER": "PERSON", "ORGANISATION": "ORGANIZATION", "ORGANIZATION": "ORGANIZATION",
+                  "ORG": "ORGANIZATION"}
+
+
+def _parse_numbered_lines(conversation):
+    import re
+    user = conversation[-1]["content"]
+    body = user.split("Lines:\n", 1)[1] if "Lines:\n" in user else user
+    body = body.split("\n\nAlready annotated:", 1)[0]
+    lines = []
+    for line in body.splitlines():
+        m = re.match(r"^\[(\d+)\] (.*)$", line)
+        if m:
+            lines.append((int(m.group(1)), m.group(2)))
+    return lines
+
+
+def _encode_ner_response(line_spans):
+    """Format [(line_idx, text_str, start, end, category)] into the standard JSON extraction schema
+    with exact 1-based occurrence numbers for repeated surfaces on a line."""
+    entities = []
+    for line_idx, seg, spans in line_spans:
+        for s, e, cat in spans:
+            span_text = seg[s:e]
+            if not span_text.strip():
+                continue
+            spots = [(a, b) for a, b in ai.occurrences(seg, span_text) if seg[a:b] == span_text]
+            occ = None
+            if len(spots) > 1:
+                for k, (a, b) in enumerate(spots, 1):
+                    if a == s and b == e:
+                        occ = k
+                        break
+            entry = {"line": line_idx, "text": span_text, "type": cat}
+            if occ is not None:
+                entry["occurrence"] = occ
+            entities.append(entry)
+    return json.dumps({"entities": entities}, ensure_ascii=False)
+
+
+def _decode_iob_spans(seg, offsets, label_ids, id2label):
+    spans = []
+    cur_cat, cur_s, cur_e = None, None, None
+    for (s, e), lid in zip(offsets, label_ids):
+        if s == e:
+            continue
+        raw = id2label.get(int(lid), "O")
+        if raw == "O" or "-" not in raw:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+                cur_cat = None
+            continue
+        prefix, tag = raw.split("-", 1)
+        cat = _NER_LABEL_MAP.get(tag.upper())
+        if cat is None:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+                cur_cat = None
+            continue
+        if prefix == "B" or cur_cat != cat:
+            if cur_cat is not None:
+                spans.append((cur_s, cur_e, cur_cat))
+            cur_cat, cur_s, cur_e = cat, int(s), int(e)
+        else:
+            cur_e = int(e)
+    if cur_cat is not None:
+        spans.append((cur_s, cur_e, cur_cat))
+    # Snap to word boundaries and trim punctuation so subwords never split a Kazakh token.
+    snapped = []
+    for s, e, cat in spans:
+        while s > 0 and ai._word(seg[s - 1]) and ai._word(seg[s]):
+            s -= 1
+        while e < len(seg) and ai._word(seg[e]) and ai._word(seg[e - 1]):
+            e += 1
+        s, e = ai.trim(seg, s, e)
+        if s < e:
+            snapped.append((s, e, cat))
+    return [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in snapped])]
+
+
+def _hf_ner_worker(connection, spec, log_path):
+    with log_path.open("ab") as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    try:
+        import torch
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModelForTokenClassification, AutoTokenizer
+
+        device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
+        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        model_path = snapshot_download(spec["repo"], revision=spec["revision"])
+        tokenizer = AutoTokenizer.from_pretrained(model_path, use_fast=True)
+        model = AutoModelForTokenClassification.from_pretrained(model_path).to(dev)
+        if dev.type == "cuda":
+            model = model.half()
+        model.eval()
+        id2label = {int(k): v for k, v in model.config.id2label.items()}
+        max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
+    except Exception as error:
+        connection.send((False, f"hf_ner startup raised {type(error).__name__}: {error}"))
+        raise
+    connection.send((True, device_str))
+    while (request := connection.recv()) is not None:
+        conversations, _max_tokens, _temperature, _seed = request
+        parsed = [_parse_numbered_lines(c) for c in conversations]
+        flat_items = [(ci, li, seg) for ci, lines in enumerate(parsed) for li, seg in lines]
+        per_conv = defaultdict(list)
+        batch_size = 64
+        with torch.no_grad():
+            for start in range(0, len(flat_items), batch_size):
+                batch = flat_items[start:start + batch_size]
+                texts = [seg for _, _, seg in batch]
+                enc = tokenizer(texts, return_offsets_mapping=True, return_overflowing_tokens=True,
+                                truncation=True, max_length=max_len, stride=64, padding=True,
+                                return_tensors="pt")
+                overflow = enc.pop("overflow_to_sample_mapping").tolist()
+                offsets = enc.pop("offset_mapping").tolist()
+                enc = {k: v.to(dev) for k, v in enc.items()}
+                preds = model(**enc).logits.argmax(dim=-1).cpu().tolist()
+                merged = defaultdict(list)
+                for win_idx, sample_idx in enumerate(overflow):
+                    ci, li, seg = batch[sample_idx]
+                    merged[(ci, li, seg)].extend(_decode_iob_spans(seg, offsets[win_idx], preds[win_idx], id2label))
+                for (ci, li, seg), spans in merged.items():
+                    flat_spans = [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in spans])]
+                    per_conv[ci].append((li, seg, flat_spans))
+        connection.send([_encode_ner_response(sorted(per_conv[ci])) for ci in range(len(conversations))])
+
+
 def offline_worker(connection, spec, log_path):
+    if spec["runtime"].get("backend") == "hf_ner":
+        return _hf_ner_worker(connection, spec, log_path)
     with log_path.open("ab") as log:
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)

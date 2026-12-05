@@ -415,3 +415,38 @@ def test_agent_r2_release_admission_is_strictly_reference_only_and_never_trainin
     assert report["documents"] == 1 and report["overall"]["PERSON"]["gold"] == 2
     assert "Петрова" not in json.dumps(report, ensure_ascii=False)
     assert "Звезда" not in json.dumps(report, ensure_ascii=False)
+
+
+def test_kazakh_suffix_alignment_recovers_inflected_stem_without_accepting_noise():
+    document = {"segments": ["Абайдың өлеңдері мен Қаржы министрлігіне хат."]}
+    counts = Counter()
+    spans = ai.map_entities(document, [0], [
+        (0, "Абай", "PERSON", None),
+        (0, "Қаржы министрлігі", "ORGANIZATION", None),
+        (0, "бай", "PERSON", None),
+    ], counts, strict=True)
+    surfaces = {(document["segments"][i][s:e], label) for i, s, e, label in spans}
+    assert surfaces == {("Абайдың", "PERSON"), ("Қаржы министрлігіне", "ORGANIZATION")}
+    assert counts["suffix_extended"] == 2 and counts["unmapped"] == 1
+
+
+def test_hf_ner_helpers_decode_iob_and_choose_roles_keeps_generative_adjudicator():
+    seg = "Министр А. Сәрсенов Қаржы министрлігіне барды."
+    offsets = [(0, 7), (8, 10), (11, 19), (20, 25), (26, 39), (40, 45)]
+    id2label = {0: "O", 1: "B-PERSON", 2: "I-PERSON", 3: "B-ORGANISATION", 4: "I-ORGANISATION"}
+    spans = annotate_run._decode_iob_spans(seg, offsets, [0, 1, 2, 3, 4, 0], id2label)
+    assert [(seg[s:e], c) for s, e, c in spans] == [("А. Сәрсенов", "PERSON"), ("Қаржы министрлігіне", "ORGANIZATION")]
+    encoded = json.loads(annotate_run._encode_ner_response([(0, seg, spans)]))
+    assert len(encoded["entities"]) == 2
+    specs = {
+        "enc": {"repo": "org/enc", "runtime": {"backend": "hf_ner"}},
+        "llm-a": {"repo": "Qwen/a", "runtime": {}},
+        "llm-b": {"repo": "unsloth/b", "runtime": {}},
+    }
+    pilot = {"quality_against_human": {"part": {"single_annotators": {
+        "enc": {c: {"overlap": {"f1": 0.99}} for c in ai.CATEGORIES},
+        "llm-a": {c: {"overlap": {"f1": 0.85}} for c in ai.CATEGORIES},
+        "llm-b": {c: {"overlap": {"f1": 0.80}} for c in ai.CATEGORIES},
+    }}}}
+    roles = annotate_run.choose_roles(pilot, specs)
+    assert roles["adjudicator"] == "llm-a" and roles["verifier"] == "llm-b"
