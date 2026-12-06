@@ -142,9 +142,11 @@ buildings/facilities, job titles, laws, programs, events, or generic nouns. Retu
 
 KK_VERIFY_OMISSION_FORMAT = """Three independent annotators ALREADY inspected this line and did NOT \
 mark the proposed span between ⟦ and ⟧. Confirm it ONLY if it is unmistakably a specific named \
-PERSON or specific named ORGANIZATION that all three annotators genuinely missed (not a country, \
-city, region, building, job title, law, program, event, or generic noun). When in doubt, reject it \
-and return {"entities": []}. Return JSON only: {"entities": [{"text": "<exact span from the TARGET line>", \
+PERSON (full name or initials+surname) or a specific multi-word named ORGANIZATION or well-known \
+uppercase abbreviation (e.g. БҰҰ, ЕҚЫҰ, ҰҚК, ҚТЖ) that was genuinely missed. Reject all single-word \
+common nouns, single-word unverified organization names, countries, cities, regions, buildings, \
+job titles, laws, programs, and events. When in doubt, reject it and return {"entities": []}. \
+Return JSON only: {"entities": [{"text": "<exact span from the TARGET line>", \
 "type": "PERSON" | "ORGANIZATION"}]}."""
 
 KK_OCCURRENCE_FORMAT = """Each occurrence is a separate entry. If the exact span appears more
