@@ -3255,6 +3255,28 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "qwen3-1.7b-gguf",
+      "repo": "Qwen/Qwen3-1.7B-GGUF",
+      "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/blob/90862c4b9d2787eaed51d12237eafdfe7c5f6077/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "kazakh-cpu"
+        ],
+        "backend": "llama_cpp",
+        "gguf_file": "Qwen3-1.7B-Q8_0.gguf",
+        "no_think": true,
+        "kazakh-cpu": {}
+      },
+      "note": "Official Q8_0 GGUF of Qwen3-1.7B (Apache-2.0) used as fast CPU-native independent adjudicator, omission reviewer and PERSON linker on Kaggle CPU.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "qwen3-4b-gguf",
       "repo": "Qwen/Qwen3-4B-GGUF",
       "revision": "bc640142c66e1fdd12af0bd68f40445458f3869b",

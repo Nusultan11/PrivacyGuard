@@ -57,7 +57,7 @@ ROLES = {
     "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
     "kazakh-cpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
-                   "adjudicator": "qwen3-4b-gguf", "verifier": "phi-4-mini-gguf"},
+                   "adjudicator": "qwen3-1.7b-gguf", "verifier": "phi-4-mini-gguf"},
 }
 
 
@@ -332,7 +332,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         adjudicate(repeats, "repeat_adjudication", verify=kazakh)
         reviews, failed = generate(roles["adjudicator"],
                                    [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
-                                   "entities", with_line=True, max_tokens=768 if kazakh else 4096)
+                                   "entities", with_line=True, max_tokens=256 if kazakh else 4096)
         c = Counter({"failed_chunks": failed})
         proposals = []
         for (key, indices), response in zip(tasks, reviews):
@@ -370,7 +370,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             if len(surfaces) > 1:
                 link_items.append((key, surfaces))
         responses, failed = generate(roles["adjudicator"], [ai.link_prompt(s) for _, s in link_items], "groups",
-                                     count=[len(s) for _, s in link_items])
+                                     count=[len(s) for _, s in link_items], max_tokens=512 if kazakh else 4096)
         counts["linking"] = {"documents": len(link_items), "unresolved": failed}
         incomplete.update(key for (key, _), response in zip(link_items, responses) if response is None)
         grouped = {key: (surfaces, response) for (key, surfaces), response in zip(link_items, responses)}
