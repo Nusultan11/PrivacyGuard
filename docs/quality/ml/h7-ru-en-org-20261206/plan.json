@@ -1,0 +1,72 @@
+{
+  "kind": "development_experiment",
+  "source_baseline": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+  "question": "Can a compact shared encoder add fully protected Russian and English ORGANIZATION mentions with acceptable over-masking while preserving the shipped PERSON and Kazakh routes?",
+  "baselines": [
+    "packaged",
+    "rules-only",
+    "unchanged v4 ORGANIZATION 0.95 non_kazakh",
+    "preserved v5 ORGANIZATION 0.90 latin"
+  ],
+  "document_development": [
+    "factrueval-2016",
+    "uner-en-ewt-dev",
+    "fewnerd-dev",
+    "wnut17-dev",
+    "btc-twitter",
+    "mapa-en-dev",
+    "tab-echr-dev",
+    "kaznerd-valid"
+  ],
+  "training": {
+    "base": "intfloat/multilingual-e5-small@6",
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "initializations": [
+      "pinned pretrained encoder",
+      "registered v4 PyTorch seed 0"
+    ],
+    "en_complete_limit": 45000,
+    "complete_ru_repeat": 4,
+    "partial_weight": 0.15,
+    "partial_limit_per_dataset": 1500,
+    "trial_budget": 4,
+    "maximum_epochs": 2,
+    "seed_order": [
+      0,
+      1,
+      2
+    ],
+    "export_seed": 0,
+    "objective": {
+      "category": "ORGANIZATION",
+      "languages": [
+        "ru",
+        "en"
+      ],
+      "precision_floor": 0.85,
+      "privacy_weight": 0.25,
+      "worker": "development only; model-level selection precedes integrated screening"
+    }
+  },
+  "decision": {
+    "integrated_scope": "non_kazakh",
+    "confidence_thresholds": [
+      0.9,
+      0.95,
+      0.98
+    ],
+    "required": "paired integrated development improvement in fully covered organizations with QR-07 quality criteria as a screen, no greater than one point loss in PERSON or Kazakh ORG overlap F1 or full protection; no worse document leakage beyond one point or new partially readable repeated groups; verify application-path English and Russian separately",
+    "follow_up": "Abstain from any independent score until lineage and fresh human annotation are reviewed. Keep single-agent references protected, with no development selection or qualification.",
+    "production_limits": "QR-07 resource and parity criteria; QR-14 provenance; preserve packaged routes; QR-09 verified installation before release"
+  },
+  "comparison_without_partial_labels": {
+    "provider": "hosted Colab T4",
+    "hypothesis": "Complete-label supervision supplies context contrasts that partial legal labels cannot provide.",
+    "initialization": "pinned pretrained encoder",
+    "epochs": 2,
+    "complete_ru_repeat": 4,
+    "seed": 0,
+    "parameters": "registered transformer defaults plus the same organization selection objective",
+    "corpus": "same sealed corpus, auxiliary rows unused"
+  }
+}

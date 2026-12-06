@@ -1,0 +1,45 @@
+{
+  "by_genre": {
+    "court-transcript": {
+      "DATE.anchored": 226,
+      "DATE.line_crossing": 5,
+      "DATE.published": 226,
+      "LOCATION.anchored": 66,
+      "LOCATION.line_crossing": 1,
+      "LOCATION.outside_sentence": 3,
+      "LOCATION.published": 66,
+      "ORGANIZATION.anchored": 239,
+      "ORGANIZATION.line_crossing": 4,
+      "ORGANIZATION.published": 239,
+      "PERSON.anchored": 279,
+      "PERSON.line_crossing": 5,
+      "PERSON.outside_sentence": 23,
+      "PERSON.published": 279,
+      "characters": 174676,
+      "documents": 2,
+      "sentences": 2112
+    },
+    "govt-docs": {
+      "DATE.anchored": 232,
+      "DATE.line_crossing": 14,
+      "DATE.outside_sentence": 13,
+      "DATE.published": 232,
+      "LOCATION.anchored": 179,
+      "LOCATION.line_crossing": 5,
+      "LOCATION.published": 179,
+      "ORGANIZATION.anchored": 576,
+      "ORGANIZATION.line_crossing": 40,
+      "ORGANIZATION.outside_sentence": 16,
+      "ORGANIZATION.published": 576,
+      "PERSON.anchored": 221,
+      "PERSON.line_crossing": 5,
+      "PERSON.outside_sentence": 3,
+      "PERSON.published": 221,
+      "characters": 168465,
+      "documents": 5,
+      "sentences": 1051
+    }
+  },
+  "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493",
+  "url": "https://github.com/nancyide/anc-website/releases/download/datasets-2026-09-25/MASC-3.0.0.zip"
+}

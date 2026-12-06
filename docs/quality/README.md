@@ -455,3 +455,23 @@ No release is admitted. The registered protected-partition fingerprint still mat
 [submission](ml/kk-legal-annotation-20261205/kaggle-dual-gpu/submission.json) remained queued at
 the close of local verification. Training admission and the A/B comparison require a completed
 calibration, verified legal release and fresh corpus leakage audit.
+
+## 32. Russian and English ORGANIZATION recognition (2026-12-06)
+
+The [development plan](ml/h7-ru-en-org-20261206/plan.json) fixes the cohorts, routes, objective and release criteria. The evaluation route adds an ORGANIZATION-only candidate beside all shipped models and accounts for the three shipped models' exposures. Previous multi-category comparisons that replace multilingual PERSON retain that route. The objective can balance development scores by language and penalize low precision in the target category. The Optuna journal fingerprint binds the selection options.
+
+**Corpus.** The private Kaggle CPU audit retained 45,000 English and 482 Russian complete training lines, 34,215 development lines and 97,692 Russian auxiliary lines with 121,700 positive organization mentions. Partial rows supply positive supervision and unknown tokens. Both quarantined truncated sources were excluded from learning. The preparation receipt records the nine leakage checks, protected fingerprint, source SHA-256 and separate digests for each corpus part. Complete Russian development consists of 105 news lines with 88 organization mentions. [Preparation](ml/h7-ru-en-org-20261206/preparation/prepare-receipt.json) · [Corpus audit](ml/h7-ru-en-org-20261206/preparation/corpus-audit.json).
+
+**Application-path baseline.** Private Kaggle runs used the same document pipeline with production and rules only. The first attempt lacked the registered reference mounts and failed before scoring. The verified repeat retained both reference mounts for leakage controls. Production scoring excluded FactRuEval and BTC because the shipped legacy lineage is listed in their contamination records. FactRuEval rules-only development had 99 gold organizations, five predictions, 80.00% overlap precision, 4.04% overlap recall, zero exact matches and 4.04% fully protected. These rows have no paired packaged document result. [Packaged](ml/h7-ru-en-org-20261206/baseline/packaged.json) · [Rules only](ml/h7-ru-en-org-20261206/baseline/none.json) · [Failed attempt](ml/h7-ru-en-org-20261206/baseline-initial-failure/kaggle-receipt.json).
+
+| English development part | Gold | Predicted | Overlap precision | Overlap recall | Overlap F1 | Exact F1 | Fully protected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| TAB ECHR | 1,970 | 8 | 87.50% | 0.36% | 0.71% | 0.51% | 0.71% |
+| UNER EWT | 224 | 12 | 83.33% | 4.46% | 8.47% | 5.08% | 4.02% |
+| WNUT-17 | 73 | 1 | 100.00% | 1.37% | 2.70% | 2.70% | 2.74% |
+| Few-NERD | 9,597 | 617 | 85.58% | 5.61% | 10.52% | 7.05% | 5.78% |
+| MAPA English | 29 | 1 | 100.00% | 3.45% | 6.67% | 6.67% | 3.45% |
+
+At least one gold organization remains readable in 93.75–100.00% of the gold-bearing English units in these parts. TAB ECHR and Few-NERD show higher full protection under the packaged detector than with rules only (0.25 → 0.71% and 4.16 → 5.78%), even though their overlap recall is identical. Full protection counts containment by a finding of any category and reflects the application path, including repetition.
+
+**Data intake.** The official MASC 3.0.0 archive is preserved at `datasets/raw/h7-masc-3.0.0-0b300d960162.zip`. In two court transcripts and five government documents, the GrAF audit recovered all 815 published organization spans at character offsets. Of those, 44 cross source lines and 16 extend outside a sentence boundary, so line-wise BIO conversion would lose coverage. Release review still needs source-family grouping, overlap checks and validation of annotation completeness. ContractNER's contract-party label offers partial coverage. Russian sources with unresolved text or annotation rights, synthetic lineage, or incomplete target labels retain their dispositions in the register. [MASC publisher](https://anc.org/data/masc/) · [Offset audit](ml/h7-ru-en-org-20261206/masc-audit/audit.json) · [Dataset register](../../evaluation/datasets.json).

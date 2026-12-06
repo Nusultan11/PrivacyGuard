@@ -1,0 +1,18 @@
+{
+  "job": "h7-ru-en-org-dev-20261206",
+  "version": 1,
+  "source": {
+    "commit": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+    "src_modified": false,
+    "source_tree_sha256": "bae851c202eb09bc3950e75d75bad3095307540b4d177f3a07b05adb6d6e0b41"
+  },
+  "source_dataset": "pg-src-b60b383bf9d01811e348",
+  "source_archive_sha256": "b60b383bf9d01811e348c2fd14a82f734d770dce10377f3715db1727c1afbcbc",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-h7-ru-en-org-dev-20261206",
+  "status": "privacyguard-h7-ru-en-org-dev-20261206/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 114
+}

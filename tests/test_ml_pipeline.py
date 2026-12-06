@@ -609,6 +609,34 @@ def test_error_analysis_counts_without_text(tmp_path):
     assert "Иванов" not in rendered and "Ромашка" not in rendered
 
 
+def test_organization_candidate_keeps_packaged_person_and_kazakh_organization_models():
+    from privacyguard.detection_ner import NerModel, packaged_model
+
+    packaged_person, packaged_org = packaged_model()
+    candidate = object.__new__(NerModel)
+    candidate.entities = frozenset({"ORGANIZATION"})
+    candidate.scope = "non_kazakh"
+    candidate.sha256 = "candidate"
+    org, person = real_data.beside_packaged_models(candidate)
+    assert person is packaged_person
+    assert org._models == (packaged_org, candidate)
+
+
+def test_organization_selection_weights_languages_and_penalizes_low_precision():
+    import train_transformer
+
+    high = {"gold": 2, "f1": 0.8, "precision": 0.9, "protected_fully": 0.8}
+    low = {"gold": 2, "f1": 0.6, "precision": 0.75, "protected_fully": 0.8}
+    metrics = {"ru": {"ORGANIZATION": low, "PERSON": high},
+               "en1": {"ORGANIZATION": high}, "en2": {"ORGANIZATION": high}}
+    languages = {"ru": "ru", "en1": "en", "en2": "en"}
+    params = {"objective_category": "ORGANIZATION", "objective_languages": ["ru", "en"],
+              "precision_floor": 0.85, "privacy_weight": 0.25}
+    assert train_transformer.selection_objective(metrics, languages, params) == pytest.approx(0.625)
+    with pytest.raises(ValueError, match="no gold mentions for kk"):
+        train_transformer.selection_objective(metrics, languages, {**params, "objective_languages": ["kk"]})
+
+
 def test_kaggle_status_ignores_status_words_in_the_kernel_name():
     assert not kaggle_run.finished('user/privacyguard-errors-6c has status "KernelWorkerStatus.RUNNING"'.lower())
     assert kaggle_run.finished('user/privacyguard-errors-6c has status "KernelWorkerStatus.ERROR"'.lower())
