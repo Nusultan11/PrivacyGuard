@@ -83,6 +83,7 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| H7 Russian and English organization research | 2026-12-06 | Isolated Windows checkout with AppContainer runtime installed from 1.12.1 and Docker worker `sha256:c3f1e596…` passed 691 tests with zero skips. The publication tree based on GitHub main passed 689 tests with zero skips and verified production model provenance. Private Kaggle preparation, MASC span audit, and application-path development baselines are recorded in [quality §32](quality/README.md#32-russian-and-english-organization-recognition-2026-12-06). Independent qualification is `NOT_EVALUATED`. |
 | Kazakh legal annotation research | 2026-12-05 | Full suite with installed AppContainer and Docker image `sha256:c3f1e596…` had 686 passes and one `SANDBOX_UNAVAILABLE` at Docker container creation for PDF. The Docker-only rerun passed all 13 tests with no skips. Earlier full run on `a1e83ec` passed all 686 tests. Production provenance and the existing protected partition fingerprint verified. Kaggle reproduced 80,908 eligible sentences. Colab T4 Qwen screens on 480 KazNERD learning sentences reached 7.32% and 12.20% organization overlap recall. Corpus admission and independent legal quality remain `NOT_EVALUATED` ([research record](quality/README.md#31-kazakh-legal-annotation-research)). |
 | 1.12.1 (`detection.v14`), tree of `chore(release): version 1.12.1`, Docker `sha256:c3f1e596…` (built from this tree) and a fresh 1.12.1 scratch install (`installer/install.ps1`, AppContainer) | 2026-12-05 | Full suite with both variables and `--require-no-skips`: **683 passed, 0 failed, 0 skipped**; `evaluation/provenance.py check` PASS. Installed window flow in §1. Kaggle: `kk-learn-select-20261204`, `leakage-audit-kkt-20261204`, `prepare-kkt-20261204`, `v14-ba-dev-20261204`, `v14-ba-test-20261204`, `kkt-*` ([receipts](quality/ml/kk-transformer-20261204/)). `workspace.dsl` unchanged (components and relations unchanged); not re-validated |
 | Window 1.11.0 (detached worktree of `6d46153` with only this change; concurrent uncommitted `evaluation/` work excluded) | 2026-12-03 | Full suite with Docker `sha256:d74b9f57…` (built from this tree) and a fresh 1.11.0 scratch install (`installer/install.ps1`, AppContainer), `--require-no-skips`: **628 passed, 0 failed, 0 skipped** (adds `tests/test_window_static.py`). Installed window flows in §1. `workspace.dsl` unchanged (its window description stays accurate); not re-validated |
@@ -133,12 +134,12 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `kk-legal-annotation-20261205` |
-| Commit | `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b` |
+| Identifier | `h7-org-preparation-20261206` |
+| Commit | `8bd68f154e04ba01e0bb834afa9130799fa4f60d` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The 118,418,564-byte archive (SHA-256 `0f7c5d5ad47a265d4f23cf8a46954dab820600301ae8f9083be293e8e71dc583`) verified Git tree `8f9aaa9fd80b21234ff184a97514ada4e10a4b34` against `HEAD^{tree}` automatically during `backup-source`. |
+| Restoration check | The 118,476,681-byte archive (SHA-256 `1bcf275fb32fff6e686169144ac77a61df10ec2dcc995f2fbfbb417b0d0aa81d`) verified Git tree `f7fc2bf1fa255ba846bf4a1377f4c34a921c81a0` against `HEAD^{tree}` automatically during `backup-source`. |
 
-Earlier archives from this cycle include `kk-legal-annotation-workflow-20261205` (commit
+The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
 `71a5c2dff70e9463ac0ea8b2effb9d694a1941c1`). The preceding transformer cycle archive is
 `kk-transformer-20261205` (commit `5efdd4f3d064dd3d387dd2121eff9dd8176870f4`).
 

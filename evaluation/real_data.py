@@ -2204,15 +2204,36 @@ def replace_kazakh(candidate) -> tuple:
                  for category in sorted(candidate.entities))
 
 
+def beside_packaged_models(candidate: NerModel) -> tuple[NerModel, ...]:
+    """Compose an added category with production, retaining legacy PERSON replacement."""
+    from privacyguard.detection_ner import RoutedNerModel, packaged_model
+
+    if "PERSON" in candidate.entities:
+        # Historical multi-category sweeps replace the non-Kazakh PERSON model.
+        base = (
+            NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER),
+            NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
+        )
+    else:
+        base = packaged_model()
+    by_category: dict[str, list[NerModel]] = defaultdict(list)
+    for model in (*base, candidate):
+        for category in model.entities:
+            by_category[category].append(model)
+    return tuple(
+        RoutedNerModel(category, tuple(models)) if len(models) > 1 else models[0]
+        for category, models in sorted(by_category.items())
+    )
+
+
 def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False,
             replace_kazakh: bool = False) -> dict:
     """Provenance of the evaluated models and the dataset parts their lineage is exposed to.
 
     The shipped models use their registered records; a candidate directory its embedded record
-    (or a registered one by digest). When `beside_packaged=True`, the composed shipped Kazakh
-    models (`spacy-ner-v2`, `spacy-k50`) are included in the lineage and exposure so their
-    training/test exposure can never be bypassed. An unknown lineage can still be measured,
-    but its results are never an independent qualification (QR-14)."""
+    (or a registered one by digest). Composed and replacement evaluations inherit
+    all three shipped models' exposure so baseline and candidate can be paired.
+    Unknown lineage can be measured for research only (QR-14)."""
     models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     if ner == "none":
         return {"known": True, "models": [], "exposure": [], "test_exposure": [],
@@ -2232,10 +2253,8 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
         records = [record] if record is not None else []
         ids = [record["model"]] if record and record.get("model") else []
         if (beside_packaged or replace_kazakh) and records:
-            # A replacement is scored on the shipped detector's cohort: the exposure of the Kazakh models it
-            # replaces is kept too (stricter, never looser), so both systems are paired on the same samples.
-            for packaged_digest in ((MULTI_MODEL_SHA256, MODEL_SHA256, ORG_MODEL_SHA256) if replace_kazakh
-                                    else (MODEL_SHA256, ORG_MODEL_SHA256)):
+            # Include even replaced models so comparison can use the same samples as production.
+            for packaged_digest in (MULTI_MODEL_SHA256, MODEL_SHA256, ORG_MODEL_SHA256):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -2972,7 +2991,7 @@ def main() -> int:
     parser.add_argument("--ner-threshold", default=None,
                         help="transformer candidate: minimum entity confidence float or JSON dict per category")
     parser.add_argument("--ner-beside-packaged", action="store_true",
-                        help="compose a non-Kazakh candidate alongside the shipped Kazakh spaCy models")
+                        help="compose with shipped Kazakh models and retain shipped multilingual PERSON for category additions")
     parser.add_argument("--ner-replace-kazakh", action="store_true",
                         help="compose a Kazakh-scope candidate in place of the shipped Kazakh spaCy models, beside "
                              "the shipped non-Kazakh name model")
@@ -3041,31 +3060,17 @@ def main() -> int:
             raw_t = args.ner_threshold.strip()
             threshold = json.loads(raw_t) if raw_t.startswith("{") else float(raw_t)
         if (path / "model.onnx").is_file():  # transformer candidate (evaluation/train_transformer.py)
-            from onnx_ner import OnnxNerModel, RoutedNerModel
+            from onnx_ner import OnnxNerModel
 
             model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=threshold)
         else:
-            from onnx_ner import RoutedNerModel
-
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
         if args.ner_beside_packaged and args.ner_replace_kazakh:
             parser.error("--ner-beside-packaged and --ner-replace-kazakh exclude each other")
         if args.ner_replace_kazakh:
             detector = Detector(ner_model=replace_kazakh(model))
         elif args.ner_beside_packaged:
-            base_models = (
-                NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER),
-                NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
-            )
-            by_cat: dict[str, list[NerModel]] = {}
-            for m in (*base_models, model):
-                for cat in m.entities:
-                    by_cat.setdefault(cat, []).append(m)
-            composed = tuple(
-                RoutedNerModel(cat, tuple(ms)) if len(ms) > 1 else ms[0]
-                for cat, ms in sorted(by_cat.items())
-            )
-            detector = Detector(ner_model=composed)
+            detector = Detector(ner_model=beside_packaged_models(model))
         else:
             detector = Detector(ner_model=model)
         # Always include ALL composed model digests so packaged-model exposure/contamination is never bypassed.

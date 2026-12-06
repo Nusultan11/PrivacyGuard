@@ -1,0 +1,1696 @@
+{
+  "generated": "2026-12-06T15:51:55Z",
+  "privacyguard": "1.12.1",
+  "policy": "detection.v14",
+  "rule_inventory_sha256": "bec01a1c9193abc4bc658c0987247b870e6fb4d0df7f90465181dc4e6ac7a4d1",
+  "git": {
+    "commit": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+    "src_modified": true,
+    "source_tree_sha256": "922b03d65cbe750f1e24c465f3ef5afa9475f5c3cf414615c4ac2c06f100e52b"
+  },
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "split": "development",
+  "ner": {
+    "model": "none"
+  },
+  "sample_limit": null,
+  "pipeline": "document",
+  "mention_level": false,
+  "excluded_seen_by": [],
+  "method": {
+    "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
+    "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",
+    "sampling": "all eligible samples",
+    "leakage_control": "samples sharing any 8-word shingle with repository text are excluded; every evaluated sample is checked against every training, development and model-contaminated text by one streamed scan (exact, normalized, line, substantive 8-word shingle, lexical and short near duplicates) and matches are excluded; composed packaged-model exposure is always enforced",
+    "training": "statistical recognizer trained only on registered training splits (evaluation/train_ner.py); rules and model were not changed while test numbers were produced"
+  },
+  "leakage_scan": {
+    "status": "not_applicable",
+    "reason": "development split: selection evidence only"
+  },
+  "results": [
+    {
+      "dataset": "kaznerd-valid",
+      "language": "kk",
+      "role": "development",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 11167,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 11111,
+      "characters": 826734,
+      "seconds": 18.67,
+      "characters_per_second": 44280,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 759,
+          "predicted": 150,
+          "exact": {
+            "precision": 0.4267,
+            "recall": 0.0843,
+            "f1": 0.1408
+          },
+          "overlap": {
+            "precision": 0.7533,
+            "recall": 0.1528,
+            "f1": 0.2541
+          },
+          "protected_fully": 0.1436,
+          "residual_mentions": 650,
+          "residual_rate": 0.8564,
+          "false_negative_rate": 0.8472,
+          "exact_false_negative_rate": 0.9157,
+          "documents_with_gold": 703,
+          "document_zero_leakage_rate": 0.1408,
+          "document_leakage_rate": 0.8592,
+          "misses": {
+            "missed": 642,
+            "partial": 8,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {
+            "prose": 37
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.3503,
+              0.5067
+            ],
+            "exact_recall": [
+              0.0666,
+              0.1062
+            ],
+            "overlap_precision": [
+              0.6786,
+              0.8154
+            ],
+            "overlap_recall": [
+              0.129,
+              0.1802
+            ],
+            "protected_fully": [
+              0.1205,
+              0.1704
+            ],
+            "document_zero_leakage_rate": [
+              0.1171,
+              0.1685
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 1352,
+          "predicted": 352,
+          "exact": {
+            "precision": 0.9517,
+            "recall": 0.2478,
+            "f1": 0.3932
+          },
+          "overlap": {
+            "precision": 0.9972,
+            "recall": 0.2604,
+            "f1": 0.4129
+          },
+          "protected_fully": 0.2596,
+          "residual_mentions": 1001,
+          "residual_rate": 0.7404,
+          "false_negative_rate": 0.7396,
+          "exact_false_negative_rate": 0.7522,
+          "documents_with_gold": 1063,
+          "document_zero_leakage_rate": 0.1881,
+          "document_leakage_rate": 0.8119,
+          "misses": {
+            "missed": 997,
+            "partial": 4,
+            "other_category": 2
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.924,
+              0.9696
+            ],
+            "exact_recall": [
+              0.2255,
+              0.2715
+            ],
+            "overlap_precision": [
+              0.9841,
+              0.9995
+            ],
+            "overlap_recall": [
+              0.2377,
+              0.2844
+            ],
+            "protected_fully": [
+              0.2369,
+              0.2836
+            ],
+            "document_zero_leakage_rate": [
+              0.1658,
+              0.2127
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 1666,
+        "fully_protected_documents": 271,
+        "document_zero_leakage_rate": 0.1627,
+        "document_zero_leakage_95ci": [
+          0.1457,
+          0.1812
+        ],
+        "document_leakage_rate": 0.8373,
+        "total_gold_mentions": 2111,
+        "residual_confidential_mentions": 1651,
+        "residual_mention_rate": 0.7821,
+        "clean_documents": 9501,
+        "clean_documents_falsely_modified": 18,
+        "clean_document_false_modification_rate": 0.0019,
+        "total_words": 109144,
+        "false_positives_total": 38,
+        "false_positive_density_per_1k_words": 0.348,
+        "overprotected_character_rate": 0.002,
+        "repeated_entities": {
+          "groups": 6,
+          "all_protected": 0,
+          "inconsistent": 0,
+          "all_protected_rate": 0.0,
+          "all_protected_95ci": [
+            0.0,
+            0.3903
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 1651,
+          "protected_under_another_category": 3,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 11167,
+      "budget_samples": 11167
+    },
+    {
+      "dataset": "tab-echr-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 127,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 668796,
+      "seconds": 11.69,
+      "characters_per_second": 57217,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 1970,
+          "predicted": 8,
+          "exact": {
+            "precision": 0.625,
+            "recall": 0.0025,
+            "f1": 0.0051
+          },
+          "overlap": {
+            "precision": 0.875,
+            "recall": 0.0036,
+            "f1": 0.0071
+          },
+          "protected_fully": 0.0025,
+          "residual_mentions": 1965,
+          "residual_rate": 0.9975,
+          "false_negative_rate": 0.9964,
+          "exact_false_negative_rate": 0.9975,
+          "documents_with_gold": 127,
+          "document_zero_leakage_rate": 0.0,
+          "document_leakage_rate": 1.0,
+          "misses": {
+            "missed": 1962,
+            "partial": 3
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.3057,
+              0.8632
+            ],
+            "exact_recall": [
+              0.0011,
+              0.0059
+            ],
+            "overlap_precision": [
+              0.5291,
+              0.9776
+            ],
+            "overlap_recall": [
+              0.0017,
+              0.0073
+            ],
+            "protected_fully": [
+              0.0011,
+              0.0059
+            ],
+            "document_zero_leakage_rate": [
+              0,
+              0.0294
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 1212,
+          "predicted": 123,
+          "exact": {
+            "precision": 0.3171,
+            "recall": 0.0322,
+            "f1": 0.0584
+          },
+          "overlap": {
+            "precision": 0.9106,
+            "recall": 0.0924,
+            "f1": 0.1678
+          },
+          "protected_fully": 0.0396,
+          "residual_mentions": 1164,
+          "residual_rate": 0.9604,
+          "false_negative_rate": 0.9076,
+          "exact_false_negative_rate": 0.9678,
+          "documents_with_gold": 127,
+          "document_zero_leakage_rate": 0.0,
+          "document_leakage_rate": 1.0,
+          "misses": {
+            "missed": 1100,
+            "partial": 64
+          },
+          "false_positives_by_rule_family": {
+            "prose": 11
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.2414,
+              0.4038
+            ],
+            "exact_recall": [
+              0.0236,
+              0.0437
+            ],
+            "overlap_precision": [
+              0.8469,
+              0.9493
+            ],
+            "overlap_recall": [
+              0.0774,
+              0.11
+            ],
+            "protected_fully": [
+              0.03,
+              0.0521
+            ],
+            "document_zero_leakage_rate": [
+              0,
+              0.0294
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 127,
+        "fully_protected_documents": 0,
+        "document_zero_leakage_rate": 0.0,
+        "document_zero_leakage_95ci": [
+          0,
+          0.0294
+        ],
+        "document_leakage_rate": 1.0,
+        "total_gold_mentions": 3182,
+        "residual_confidential_mentions": 3129,
+        "residual_mention_rate": 0.9833,
+        "clean_documents": 0,
+        "clean_documents_falsely_modified": 0,
+        "clean_document_false_modification_rate": null,
+        "total_words": 112703,
+        "false_positives_total": 12,
+        "false_positive_density_per_1k_words": 0.106,
+        "overprotected_character_rate": 0.0002,
+        "repeated_entities": {
+          "groups": 436,
+          "all_protected": 8,
+          "inconsistent": 0,
+          "all_protected_rate": 0.0183,
+          "all_protected_95ci": [
+            0.0093,
+            0.0358
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 3129,
+          "protected_under_another_category": 0,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 127,
+      "budget_samples": 127
+    },
+    {
+      "dataset": "factrueval-2016",
+      "language": "ru",
+      "role": "split",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 18,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 33672,
+      "seconds": 1.03,
+      "characters_per_second": 32786,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 99,
+          "predicted": 5,
+          "exact": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "overlap": {
+            "precision": 0.8,
+            "recall": 0.0404,
+            "f1": 0.0769
+          },
+          "protected_fully": 0.0404,
+          "residual_mentions": 95,
+          "residual_rate": 0.9596,
+          "false_negative_rate": 0.9596,
+          "exact_false_negative_rate": 1.0,
+          "documents_with_gold": 16,
+          "document_zero_leakage_rate": 0.0,
+          "document_leakage_rate": 1.0,
+          "misses": {
+            "missed": 95
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0,
+              0.4345
+            ],
+            "exact_recall": [
+              0,
+              0.0374
+            ],
+            "overlap_precision": [
+              0.3755,
+              0.9638
+            ],
+            "overlap_recall": [
+              0.0158,
+              0.0993
+            ],
+            "protected_fully": [
+              0.0158,
+              0.0993
+            ],
+            "document_zero_leakage_rate": [
+              0,
+              0.1936
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 100,
+          "predicted": 30,
+          "exact": {
+            "precision": 0.8667,
+            "recall": 0.26,
+            "f1": 0.4
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.31,
+            "f1": 0.4733
+          },
+          "protected_fully": 0.31,
+          "residual_mentions": 69,
+          "residual_rate": 0.69,
+          "false_negative_rate": 0.69,
+          "exact_false_negative_rate": 0.74,
+          "documents_with_gold": 16,
+          "document_zero_leakage_rate": 0.0625,
+          "document_leakage_rate": 0.9375,
+          "misses": {
+            "missed": 69
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": [
+              0.7032,
+              0.9469
+            ],
+            "exact_recall": [
+              0.184,
+              0.3537
+            ],
+            "overlap_precision": [
+              0.8865,
+              1.0
+            ],
+            "overlap_recall": [
+              0.2278,
+              0.4063
+            ],
+            "protected_fully": [
+              0.2278,
+              0.4063
+            ],
+            "document_zero_leakage_rate": [
+              0.0111,
+              0.2833
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 17,
+        "fully_protected_documents": 0,
+        "document_zero_leakage_rate": 0.0,
+        "document_zero_leakage_95ci": [
+          0,
+          0.1843
+        ],
+        "document_leakage_rate": 1.0,
+        "total_gold_mentions": 199,
+        "residual_confidential_mentions": 164,
+        "residual_mention_rate": 0.8241,
+        "clean_documents": 1,
+        "clean_documents_falsely_modified": 0,
+        "clean_document_false_modification_rate": 0.0,
+        "total_words": 4546,
+        "false_positives_total": 1,
+        "false_positive_density_per_1k_words": 0.22,
+        "overprotected_character_rate": 0.0028,
+        "repeated_entities": {
+          "groups": 28,
+          "all_protected": 7,
+          "inconsistent": 1,
+          "all_protected_rate": 0.25,
+          "all_protected_95ci": [
+            0.1268,
+            0.4336
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 164,
+          "protected_under_another_category": 0,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 18,
+      "budget_samples": 18
+    },
+    {
+      "dataset": "uner-en-ewt-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 2001,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 123741,
+      "seconds": 1.84,
+      "characters_per_second": 67093,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 224,
+          "predicted": 12,
+          "exact": {
+            "precision": 0.5,
+            "recall": 0.0268,
+            "f1": 0.0508
+          },
+          "overlap": {
+            "precision": 0.8333,
+            "recall": 0.0446,
+            "f1": 0.0847
+          },
+          "protected_fully": 0.0402,
+          "residual_mentions": 215,
+          "residual_rate": 0.9598,
+          "false_negative_rate": 0.9554,
+          "exact_false_negative_rate": 0.9732,
+          "documents_with_gold": 167,
+          "document_zero_leakage_rate": 0.0359,
+          "document_leakage_rate": 0.9641,
+          "misses": {
+            "missed": 213,
+            "partial": 2
+          },
+          "false_positives_by_rule_family": {
+            "prose": 2
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.2538,
+              0.7462
+            ],
+            "exact_recall": [
+              0.0123,
+              0.0572
+            ],
+            "overlap_precision": [
+              0.552,
+              0.953
+            ],
+            "overlap_recall": [
+              0.0244,
+              0.0802
+            ],
+            "protected_fully": [
+              0.0213,
+              0.0746
+            ],
+            "document_zero_leakage_rate": [
+              0.0166,
+              0.0762
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 343,
+          "predicted": 19,
+          "exact": {
+            "precision": 0.7895,
+            "recall": 0.0437,
+            "f1": 0.0829
+          },
+          "overlap": {
+            "precision": 0.9474,
+            "recall": 0.0525,
+            "f1": 0.0994
+          },
+          "protected_fully": 0.0466,
+          "residual_mentions": 327,
+          "residual_rate": 0.9534,
+          "false_negative_rate": 0.9475,
+          "exact_false_negative_rate": 0.9563,
+          "documents_with_gold": 293,
+          "document_zero_leakage_rate": 0.0341,
+          "document_leakage_rate": 0.9659,
+          "misses": {
+            "missed": 324,
+            "partial": 3
+          },
+          "false_positives_by_rule_family": {
+            "prose": 1
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.5667,
+              0.9149
+            ],
+            "exact_recall": [
+              0.0267,
+              0.0709
+            ],
+            "overlap_precision": [
+              0.7536,
+              0.9906
+            ],
+            "overlap_recall": [
+              0.0334,
+              0.0814
+            ],
+            "protected_fully": [
+              0.0289,
+              0.0744
+            ],
+            "document_zero_leakage_rate": [
+              0.0186,
+              0.0617
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 416,
+        "fully_protected_documents": 11,
+        "document_zero_leakage_rate": 0.0264,
+        "document_zero_leakage_95ci": [
+          0.0148,
+          0.0467
+        ],
+        "document_leakage_rate": 0.9736,
+        "total_gold_mentions": 567,
+        "residual_confidential_mentions": 542,
+        "residual_mention_rate": 0.9559,
+        "clean_documents": 1585,
+        "clean_documents_falsely_modified": 0,
+        "clean_document_false_modification_rate": 0.0,
+        "total_words": 22677,
+        "false_positives_total": 3,
+        "false_positive_density_per_1k_words": 0.132,
+        "overprotected_character_rate": 0.0051,
+        "repeated_entities": {
+          "groups": 10,
+          "all_protected": 1,
+          "inconsistent": 0,
+          "all_protected_rate": 0.1,
+          "all_protected_95ci": [
+            0.0179,
+            0.4042
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 542,
+          "protected_under_another_category": 0,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 2001,
+      "budget_samples": 2001
+    },
+    {
+      "dataset": "btc-twitter",
+      "language": "en",
+      "role": "split",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 1386,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 125698,
+      "seconds": 3.43,
+      "characters_per_second": 36676,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 640,
+          "predicted": 6,
+          "exact": {
+            "precision": 0.1667,
+            "recall": 0.0016,
+            "f1": 0.0031
+          },
+          "overlap": {
+            "precision": 0.5,
+            "recall": 0.0047,
+            "f1": 0.0093
+          },
+          "protected_fully": 0.0281,
+          "residual_mentions": 622,
+          "residual_rate": 0.9719,
+          "false_negative_rate": 0.9953,
+          "exact_false_negative_rate": 0.9984,
+          "documents_with_gold": 389,
+          "document_zero_leakage_rate": 0.0129,
+          "document_leakage_rate": 0.9871,
+          "misses": {
+            "missed": 621,
+            "partial": 1,
+            "other_category": 16
+          },
+          "false_positives_by_rule_family": {
+            "prose": 3
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.0301,
+              0.5635
+            ],
+            "exact_recall": [
+              0.0003,
+              0.0088
+            ],
+            "overlap_precision": [
+              0.1876,
+              0.8124
+            ],
+            "overlap_recall": [
+              0.0016,
+              0.0137
+            ],
+            "protected_fully": [
+              0.0179,
+              0.044
+            ],
+            "document_zero_leakage_rate": [
+              0.0055,
+              0.0297
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 1187,
+          "predicted": 30,
+          "exact": {
+            "precision": 0.9,
+            "recall": 0.0227,
+            "f1": 0.0444
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0253,
+            "f1": 0.0493
+          },
+          "protected_fully": 0.027,
+          "residual_mentions": 1155,
+          "residual_rate": 0.973,
+          "false_negative_rate": 0.9747,
+          "exact_false_negative_rate": 0.9773,
+          "documents_with_gold": 555,
+          "document_zero_leakage_rate": 0.0288,
+          "document_leakage_rate": 0.9712,
+          "misses": {
+            "missed": 1153,
+            "partial": 2,
+            "other_category": 4
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": [
+              0.7438,
+              0.9654
+            ],
+            "exact_recall": [
+              0.0157,
+              0.0329
+            ],
+            "overlap_precision": [
+              0.8865,
+              1.0
+            ],
+            "overlap_recall": [
+              0.0178,
+              0.0359
+            ],
+            "protected_fully": [
+              0.0192,
+              0.0378
+            ],
+            "document_zero_leakage_rate": [
+              0.0178,
+              0.0463
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 798,
+        "fully_protected_documents": 10,
+        "document_zero_leakage_rate": 0.0125,
+        "document_zero_leakage_95ci": [
+          0.0068,
+          0.0229
+        ],
+        "document_leakage_rate": 0.9875,
+        "total_gold_mentions": 1827,
+        "residual_confidential_mentions": 1777,
+        "residual_mention_rate": 0.9726,
+        "clean_documents": 588,
+        "clean_documents_falsely_modified": 1,
+        "clean_document_false_modification_rate": 0.0017,
+        "total_words": 20747,
+        "false_positives_total": 3,
+        "false_positive_density_per_1k_words": 0.145,
+        "overprotected_character_rate": 0.0023,
+        "repeated_entities": {
+          "groups": 87,
+          "all_protected": 0,
+          "inconsistent": 6,
+          "all_protected_rate": 0.0,
+          "all_protected_95ci": [
+            0,
+            0.0423
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 1777,
+          "protected_under_another_category": 20,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 1386,
+      "budget_samples": 1386
+    },
+    {
+      "dataset": "wnut17-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 1009,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 69831,
+      "seconds": 1.04,
+      "characters_per_second": 66965,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 73,
+          "predicted": 1,
+          "exact": {
+            "precision": 1.0,
+            "recall": 0.0137,
+            "f1": 0.027
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0137,
+            "f1": 0.027
+          },
+          "protected_fully": 0.0274,
+          "residual_mentions": 71,
+          "residual_rate": 0.9726,
+          "false_negative_rate": 0.9863,
+          "exact_false_negative_rate": 0.9863,
+          "documents_with_gold": 67,
+          "document_zero_leakage_rate": 0.0149,
+          "document_leakage_rate": 0.9851,
+          "misses": {
+            "missed": 71,
+            "other_category": 1
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": [
+              0.2065,
+              1
+            ],
+            "exact_recall": [
+              0.0024,
+              0.0736
+            ],
+            "overlap_precision": [
+              0.2065,
+              1
+            ],
+            "overlap_recall": [
+              0.0024,
+              0.0736
+            ],
+            "protected_fully": [
+              0.0075,
+              0.0945
+            ],
+            "document_zero_leakage_rate": [
+              0.0026,
+              0.0798
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 470,
+          "predicted": 3,
+          "exact": {
+            "precision": 0.6667,
+            "recall": 0.0043,
+            "f1": 0.0085
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0064,
+            "f1": 0.0127
+          },
+          "protected_fully": 0.0043,
+          "residual_mentions": 468,
+          "residual_rate": 0.9957,
+          "false_negative_rate": 0.9936,
+          "exact_false_negative_rate": 0.9957,
+          "documents_with_gold": 374,
+          "document_zero_leakage_rate": 0.0053,
+          "document_leakage_rate": 0.9947,
+          "misses": {
+            "missed": 467,
+            "partial": 1
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": [
+              0.2077,
+              0.9385
+            ],
+            "exact_recall": [
+              0.0012,
+              0.0154
+            ],
+            "overlap_precision": [
+              0.4385,
+              1
+            ],
+            "overlap_recall": [
+              0.0022,
+              0.0186
+            ],
+            "protected_fully": [
+              0.0012,
+              0.0154
+            ],
+            "document_zero_leakage_rate": [
+              0.0015,
+              0.0193
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 430,
+        "fully_protected_documents": 2,
+        "document_zero_leakage_rate": 0.0047,
+        "document_zero_leakage_95ci": [
+          0.0013,
+          0.0168
+        ],
+        "document_leakage_rate": 0.9953,
+        "total_gold_mentions": 543,
+        "residual_confidential_mentions": 539,
+        "residual_mention_rate": 0.9926,
+        "clean_documents": 579,
+        "clean_documents_falsely_modified": 0,
+        "clean_document_false_modification_rate": 0.0,
+        "total_words": 13006,
+        "false_positives_total": 0,
+        "false_positive_density_per_1k_words": 0.0,
+        "overprotected_character_rate": 0.0003,
+        "repeated_entities": {
+          "groups": 14,
+          "all_protected": 0,
+          "inconsistent": 0,
+          "all_protected_rate": 0.0,
+          "all_protected_95ci": [
+            0.0,
+            0.2153
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 539,
+          "protected_under_another_category": 1,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 1009,
+      "budget_samples": 1009
+    },
+    {
+      "dataset": "fewnerd-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 18824,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 2522093,
+      "seconds": 45.81,
+      "characters_per_second": 55053,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 9597,
+          "predicted": 618,
+          "exact": {
+            "precision": 0.5825,
+            "recall": 0.0375,
+            "f1": 0.0705
+          },
+          "overlap": {
+            "precision": 0.8544,
+            "recall": 0.0561,
+            "f1": 0.1052
+          },
+          "protected_fully": 0.0416,
+          "residual_mentions": 9198,
+          "residual_rate": 0.9584,
+          "false_negative_rate": 0.9439,
+          "exact_false_negative_rate": 0.9625,
+          "documents_with_gold": 5730,
+          "document_zero_leakage_rate": 0.0293,
+          "document_leakage_rate": 0.9707,
+          "misses": {
+            "missed": 9006,
+            "partial": 192,
+            "other_category": 7
+          },
+          "false_positives_by_rule_family": {
+            "prose": 90
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.5433,
+              0.6208
+            ],
+            "exact_recall": [
+              0.0339,
+              0.0415
+            ],
+            "overlap_precision": [
+              0.8244,
+              0.88
+            ],
+            "overlap_recall": [
+              0.0516,
+              0.0608
+            ],
+            "protected_fully": [
+              0.0378,
+              0.0458
+            ],
+            "document_zero_leakage_rate": [
+              0.0253,
+              0.034
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 10972,
+          "predicted": 1297,
+          "exact": {
+            "precision": 0.6924,
+            "recall": 0.0818,
+            "f1": 0.1464
+          },
+          "overlap": {
+            "precision": 0.8342,
+            "recall": 0.0984,
+            "f1": 0.1761
+          },
+          "protected_fully": 0.0828,
+          "residual_mentions": 10064,
+          "residual_rate": 0.9172,
+          "false_negative_rate": 0.9016,
+          "exact_false_negative_rate": 0.9182,
+          "documents_with_gold": 6273,
+          "document_zero_leakage_rate": 0.0475,
+          "document_leakage_rate": 0.9525,
+          "misses": {
+            "missed": 9888,
+            "partial": 176,
+            "other_category": 3
+          },
+          "false_positives_by_rule_family": {
+            "prose": 215
+          },
+          "wilson_95ci": {
+            "exact_precision": [
+              0.6667,
+              0.7169
+            ],
+            "exact_recall": [
+              0.0769,
+              0.0871
+            ],
+            "overlap_precision": [
+              0.813,
+              0.8535
+            ],
+            "overlap_recall": [
+              0.093,
+              0.1041
+            ],
+            "protected_fully": [
+              0.0777,
+              0.0881
+            ],
+            "document_zero_leakage_rate": [
+              0.0425,
+              0.0531
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 9980,
+        "fully_protected_documents": 304,
+        "document_zero_leakage_rate": 0.0305,
+        "document_zero_leakage_95ci": [
+          0.0273,
+          0.034
+        ],
+        "document_leakage_rate": 0.9695,
+        "total_gold_mentions": 20569,
+        "residual_confidential_mentions": 19262,
+        "residual_mention_rate": 0.9365,
+        "clean_documents": 8844,
+        "clean_documents_falsely_modified": 117,
+        "clean_document_false_modification_rate": 0.0132,
+        "total_words": 410923,
+        "false_positives_total": 305,
+        "false_positive_density_per_1k_words": 0.742,
+        "overprotected_character_rate": 0.0006,
+        "repeated_entities": {
+          "groups": 360,
+          "all_protected": 3,
+          "inconsistent": 0,
+          "all_protected_rate": 0.0083,
+          "all_protected_95ci": [
+            0.0028,
+            0.0242
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 19262,
+          "protected_under_another_category": 10,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 18824,
+      "budget_samples": 18824
+    },
+    {
+      "dataset": "mapa-en-dev",
+      "language": "en",
+      "role": "development",
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+      "language_mode": "mixed",
+      "part": "development",
+      "pipeline": "document",
+      "samples": 98,
+      "skipped_misaligned": 0,
+      "excluded_overlap_with_repository": 0,
+      "excluded_duplicate_of_learning_data": 0,
+      "excluded_near_duplicate_of_learning_data": 0,
+      "excluded_entity_context_overlap": 0,
+      "boilerplate_overlap_kept": 0,
+      "excluded_document_leakage": 0,
+      "samples_with_kazakh_letter": 0,
+      "characters": 37361,
+      "seconds": 0.65,
+      "characters_per_second": 57077,
+      "metrics": {
+        "ORGANIZATION": {
+          "gold": 29,
+          "predicted": 1,
+          "exact": {
+            "precision": 1.0,
+            "recall": 0.0345,
+            "f1": 0.0667
+          },
+          "overlap": {
+            "precision": 1.0,
+            "recall": 0.0345,
+            "f1": 0.0667
+          },
+          "protected_fully": 0.0345,
+          "residual_mentions": 28,
+          "residual_rate": 0.9655,
+          "false_negative_rate": 0.9655,
+          "exact_false_negative_rate": 0.9655,
+          "documents_with_gold": 16,
+          "document_zero_leakage_rate": 0.0625,
+          "document_leakage_rate": 0.9375,
+          "misses": {
+            "missed": 28
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": [
+              0.2065,
+              1
+            ],
+            "exact_recall": [
+              0.0061,
+              0.1718
+            ],
+            "overlap_precision": [
+              0.2065,
+              1
+            ],
+            "overlap_recall": [
+              0.0061,
+              0.1718
+            ],
+            "protected_fully": [
+              0.0061,
+              0.1718
+            ],
+            "document_zero_leakage_rate": [
+              0.0111,
+              0.2833
+            ]
+          }
+        },
+        "PERSON": {
+          "gold": 16,
+          "predicted": 0,
+          "exact": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          "overlap": {
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          },
+          "protected_fully": 0.0,
+          "residual_mentions": 16,
+          "residual_rate": 1.0,
+          "false_negative_rate": 1.0,
+          "exact_false_negative_rate": 1.0,
+          "documents_with_gold": 15,
+          "document_zero_leakage_rate": 0.0,
+          "document_leakage_rate": 1.0,
+          "misses": {
+            "missed": 16
+          },
+          "false_positives_by_rule_family": {},
+          "wilson_95ci": {
+            "exact_precision": null,
+            "exact_recall": [
+              0,
+              0.1936
+            ],
+            "overlap_precision": null,
+            "overlap_recall": [
+              0,
+              0.1936
+            ],
+            "protected_fully": [
+              0,
+              0.1936
+            ],
+            "document_zero_leakage_rate": [
+              0,
+              0.2039
+            ]
+          }
+        }
+      },
+      "document_privacy": {
+        "documents_with_gold": 27,
+        "fully_protected_documents": 1,
+        "document_zero_leakage_rate": 0.037,
+        "document_zero_leakage_95ci": [
+          0.0066,
+          0.1828
+        ],
+        "document_leakage_rate": 0.963,
+        "total_gold_mentions": 45,
+        "residual_confidential_mentions": 44,
+        "residual_mention_rate": 0.9778,
+        "clean_documents": 71,
+        "clean_documents_falsely_modified": 0,
+        "clean_document_false_modification_rate": 0.0,
+        "total_words": 6098,
+        "false_positives_total": 0,
+        "false_positive_density_per_1k_words": 0.0,
+        "overprotected_character_rate": 0.0,
+        "repeated_entities": {
+          "groups": 6,
+          "all_protected": 0,
+          "inconsistent": 0,
+          "all_protected_rate": 0.0,
+          "all_protected_95ci": [
+            0.0,
+            0.3903
+          ]
+        },
+        "failure_sources": {
+          "recognition_missed_or_partial": 44,
+          "protected_under_another_category": 0,
+          "policy_spans_left_open": 0,
+          "elements_blocked": 0,
+          "documents_blocked": 0,
+          "extraction": "not applicable: annotated text enters the production text extractor in-process",
+          "protection_and_verification": "not measured here: covered by tests/test_product.py and installed runs"
+        },
+        "repeat_propagation_spans": 0
+      },
+      "evidence": "E1 human-verified",
+      "part_samples": 98,
+      "budget_samples": 98
+    }
+  ],
+  "skipped_contaminated_for_this_model": [],
+  "lineage": {
+    "known": true,
+    "models": [],
+    "exposure": [],
+    "test_exposure": [],
+    "deployable": null,
+    "reasons": [],
+    "ancestry_status": "rules_only",
+    "pretraining_caveats": [],
+    "leakage_verification_status": "not_applicable",
+    "skipped_exposed_parts": [],
+    "blind_test_status": "NOT_BLIND_PUBLIC_COHORT",
+    "independent_qualification": false
+  },
+  "not_evaluated": [
+    "KZ_IIN, KZ_BIN, DOCUMENT_NUMBER, RU_SNILS, IBAN_CODE, CREDIT_CARD: no public real corpus with licensed human annotation of these identifiers was found; real identifiers of people cannot be published. Checksum and structure validators are covered by unit tests, which are not quality evidence.",
+    "PHONE_NUMBER, EMAIL_ADDRESS in real documents: no licensed real annotated corpus with enough mentions was found.",
+    "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
+    "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The English CUAD v1 clause-trigger diagnostic measures clause overlap. No independently annotated spans of confidential values or terms have been admitted for any language.",
+    "Images and scans (OCR): no admitted real Kazakh or Russian scanned documents with annotation of personal data; recognition after OCR is not measurable.",
+    "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but independent evaluation needs complete human-verified labels (QR-03). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs an authorized public release with independently verified human span annotation."
+  ],
+  "excluded": [
+    {
+      "id": "Gareev et al. (2013), rus-ner-news-corpus",
+      "reason": "97 business-news texts with manually annotated PERSON and ORGANIZATION. The authors' paper (https://doi.org/10.1007/978-3-642-37247-6_27) and Corus (https://github.com/natasha/corus#datasets) point to author-mediated access. No authenticated public release with text reuse and deployable training terms was verified."
+    },
+    {
+      "id": "LDC2026T01, LORELEI Russian Representative Language Pack",
+      "reason": "The original release (https://catalog.ldc.upenn.edu/LDC2026T01) reports roughly 83,000 words with simple NE annotation across multiple genres, but requires LDC licensing and account-mediated access. It does not provide a pinned public, redistributable corpus suitable for Kaggle under SR-16."
+    },
+    {
+      "id": "dialogue-evaluation/RuSentNE-evaluation",
+      "reason": "The official alternate release is labelled MIT (https://github.com/dialogue-evaluation/RuSentNE-evaluation). The task CSVs carry selected target entities for sentence-level sentiment, not exhaustive PERSON/ORGANIZATION tagging. The paper (https://dialogue-conf.org/media/5896/golubevaplusetal118.pdf) documents NEREL ancestry for part of the source corpus. The MIT notice alone does not clear underlying rights or historical overlap."
+    },
+    {
+      "id": "RuCoCo and CobaldAnnotation/CobaldRus",
+      "reason": "The original RuCoCo paper (https://arxiv.org/abs/2206.04925) describes mixed from-scratch and machine-initialized coreference annotation. CobaldRus (https://github.com/CobaldAnnotation/CobaldRus) adds discourse/coreference information on overlapping news sources. Neither offers exhaustive PERSON/ORGANIZATION span labels, so unlabelled spans cannot be treated as negatives."
+    },
+    {
+      "id": "nicolay-r/RuSentRel",
+      "reason": "The original repository (https://github.com/nicolay-r/RuSentRel) states that the underlying InoSMI articles are translations and the entity layer was produced with a CRF recognizer. Both fail QR-02 for this corpus.",
+      "current_review": "Reassessment: still excluded because the source text is translated (QR-02); the CRF labels alone would no longer exclude it from training."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_train",
+      "reason": "The official training companion (https://huggingface.co/datasets/redmadrobot-rnd/pii_train) uses synthetic substitutions in production-log examples and also contains generated document-style examples. Its stated licence does not change QR-02; no separable, original gold corpus was verified."
+    },
+    {
+      "id": "mary-lev/NER, SPbLitGuide cultural newsletters",
+      "reason": "The project (https://github.com/mary-lev/NER) reports benchmarking on Russian cultural newsletters. No explicit grant covering the source newsletters and annotation for redistributable commercial training was verified."
+    },
+    {
+      "id": "Russian National Corpus offline releases",
+      "reason": "The publisher restricts the collections to non-commercial research and education, and offline releases require an agreement (https://ruscorpora.ru/en/page/corpora-datasets/). Morphological, syntactic and semantic annotation does not establish exhaustive named-entity spans.",
+      "current_review": "Reassessment: still excluded; agreement-mediated access is not a pinned public release (SR-16)."
+    },
+    {
+      "id": "Russian WiNER / WikiNER and WikiANN",
+      "reason": "The published annotation methods automatically derive labels from Wikipedia (https://doi.org/10.1016/j.artint.2012.03.006 and https://aclanthology.org/P17-1178/). Large apparent coverage does not satisfy QR-02.",
+      "current_review": "Reassessment: automatic Wikipedia supervision is training-eligible as partial labels. WikiNER Russian WP3 is admitted as deployable partial training under CC BY-SA obligations (wikiner-ru-wp3, rights_review of 2026-11-26). WikiANN needs its own rights and pinning review; neither can supply development or test data."
+    },
+    {
+      "id": "whoisjones/fiNERweb; Babelscape/wikineural; Babelscape/multinerd",
+      "reason": "Their original releases use automatically generated named-entity supervision (https://arxiv.org/abs/2512.13884, https://huggingface.co/datasets/Babelscape/wikineural, https://huggingface.co/datasets/Babelscape/multinerd). This is not original human gold under QR-02.",
+      "current_review": "Reassessment: automatic supervision is training-eligible; review each release's actual text and annotation terms for research and deployment before admission. Never development or test data."
+    },
+    {
+      "id": "medlinx/RuClinNER",
+      "reason": "The original release (https://huggingface.co/datasets/medlinx/RuClinNER) is CC BY-NC-SA 4.0 and targets clinical entities, not exhaustive names and organizations. It cannot supply deployable PERSON/ORGANIZATION training under QR-01."
+    },
+    {
+      "id": "yandex/geo-reviews-dataset-2023",
+      "reason": "The publisher release (https://github.com/yandex/geo-reviews-dataset-2023) supplies organization-review texts and review metadata, not exhaustive entity spans. Any manual-annotation release would require a separate review of rights and privacy for the underlying user posts."
+    },
+    {
+      "id": "razmecheno/main (Prozhito)",
+      "reason": "Human-annotated Russian diaries, 1,331 sentences sampled from 124 diaries. The authors announce ShareAlike 4.0 (https://aclanthology.org/2022.clib-1.3/), excluding deployable training under QR-01. The released repository (https://github.com/razmecheno/main) has no licence file or per-diary rights clearance for the underlying personal texts; publication access does not establish redistribution rights. Sentence samples do not establish complete document coverage. Checked 2026-11-26.",
+      "current_review": "Reassessment: share-alike terms require a use-specific decision, while the missing rights for the underlying diaries still prevent admission."
+    },
+    {
+      "id": "Legal-NLP-EkStep/legal_NER (OpenNyAI)",
+      "reason": "Original English Indian court material, but the authors initialized annotations with spaCy and rules and used sentence-level annotation. QR-02 excludes automatically prelabelled material even after correction (https://github.com/Legal-NLP-EkStep/legal_NER). Checked 2026-11-26.",
+      "current_review": "Reassessment: machine-initialized, human-corrected labels are training-eligible; confirm the licence and label mapping before admission. Development or test use needs complete human verification of whole documents."
+    },
+    {
+      "id": "callixdev/pdf-pii-bench",
+      "reason": "LLM-generated documents and gold spans with manual verification; ineligible under QR-02 regardless of licence (https://github.com/callixdev/pdf-pii-bench). Checked 2026-11-26."
+    },
+    {
+      "id": "UniversalDependencies/UD_Kazakh-KTB",
+      "reason": "CC BY-SA 4.0 treebank with morphology and syntax, not exhaustive named-entity annotation. Mixes selected snippets and translated material. Only individually verified original texts could be repurposed for new evaluation-only human annotation (https://universaldependencies.org/treebanks/kk_ktb/). Checked 2026-11-26.",
+      "current_review": "Reassessment: once original text and terms are verified, non-NER labels or unlabeled text can serve auxiliary training; independent NER evidence requires human verification."
+    },
+    {
+      "id": "hivetrace/pii-bench",
+      "reason": "Tagged Synthetic by its authors; used as a diagnostic in stages 9-13, not as evidence."
+    },
+    {
+      "id": "alrosait/pii-synthetic-ru",
+      "reason": "Synthetic by construction."
+    },
+    {
+      "id": "A10Networks/RedactionBench",
+      "reason": "The part used in stage 13 is synthetic."
+    },
+    {
+      "id": "redmadrobot-rnd/pii_benchmark",
+      "reason": "Provenance of the texts is not documented as real; used in stage 12 only as a diagnostic."
+    },
+    {
+      "id": "TonicAI/Privacy-Bench",
+      "reason": "Persona documents are generated; excluded from evidence."
+    },
+    {
+      "id": "evaluation/stage3-holdout.jsonl, evaluation/stage9-corpus.tsv",
+      "reason": "Written by the project authors (template text); kept as regression fixtures only."
+    },
+    {
+      "id": "nerel-ds/NEREL",
+      "reason": "Real Russian news, but the repository publishes no licence (GitHub licence field empty, checked 2026-11-25); not used until the licence is confirmed. Rechecked 2026-11-26: the repository still has no licence, and the paper (arXiv 2108.13112) says only that the collection is freely available; the Wikinews texts are CC BY 2.5, but no terms are given for the annotation. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
+    },
+    {
+      "id": "dialogue-evaluation/RuNNE",
+      "reason": "Russian nested NER shared task built on NEREL; the repository publishes no licence (checked 2026-11-25). Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
+    },
+    {
+      "id": "zeino8/RuLegalNER",
+      "reason": "The authors describe sparse rule-generated labels from Russian legal documents and only 30 unique legal-entity strings in training (https://ntv.ifmo.ru/file/article/22225.pdf). The publisher repository (https://github.com/zeino8/RuLegalNER) gives no licence or source-level redistribution clearance. No download or admission. The automatic spans could only be training evidence after rights, privacy and mapping review."
+    },
+    {
+      "id": "TryDotAtwo/russian-legal-ner",
+      "reason": "Russian court decisions with span annotation, but a third-party mirror with licence 'other' that names neither the original authors nor their terms (checked 2026-11-25); provenance and redistribution rights unconfirmed."
+    },
+    {
+      "id": "MultiCoNER/multiconer_v2",
+      "reason": "CC BY 4.0, but covers neither Kazakh nor Russian and targets fine-grained complex entities; adds nothing to the PERSON and ORGANIZATION gaps measured in kk and ru."
+    },
+    {
+      "id": "SlavicNLP/SlavicNER",
+      "reason": "Russian part of the BSNLP 2017-2023 shared-task corpus (Piskorski et al., LREC-COLING 2024), real news, manual annotation; the repository (commit 2c72947, checked 2026-11-25) has no licence file and the corpus is offered for research purposes only, so shipping weights trained on it is not permitted; annotation lists mentions per document without character offsets. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence.",
+      "current_review": "Reassessment: research-only training could be eligible, but no licence file was found; missing documentation is not permission."
+    },
+    {
+      "id": "iluvvatar/NEREL",
+      "reason": "Hugging Face mirror of NEREL; no licence in the card (checked 2026-11-25), like the original repository."
+    },
+    {
+      "id": "bond005/NEREL_instruct, bond005/NEREL_bench",
+      "reason": "Declared MIT by a third party, not by the NEREL authors, and converted to instructions with Qwen2.5-32B-Instruct (semi-synthetic per its card; QR-02); checked 2026-11-25."
+    },
+    {
+      "id": "dialogue-evaluation/RuREBus",
+      "reason": "Russian regional reports with manual annotation, but no licence in the repository (checked 2026-11-25) and its eight entity classes are economic concepts, not persons or organizations. Rechecked 2026-12-04 through the GitHub API: the repository still declares no licence."
+    },
+    {
+      "id": "social-machines/TweebankNLP (Tweebank-NER v1.0)",
+      "reason": "English tweets with manual PER/ORG/LOC/MISC annotation; the code is Apache-2.0 but the text comes from Tweebank v2, licensed CC BY-NC-SA 4.0 (non-commercial: excludes training; checked 2026-11-25).",
+      "current_review": "Reassessment: noncommercial research training may be eligible if the text and annotation terms and public processing are verified; deployment remains unresolved."
+    },
+    {
+      "id": "tner/tweetner7",
+      "reason": "English tweets 2019-2021 with crowd annotation; licence 'other' with no terms in the card (checked 2026-11-25)."
+    },
+    {
+      "id": "bltlab/open-ner-core-types (OpenNER 1.0)",
+      "reason": "Repackages existing corpora; its Kazakh, Russian and English parts are KazNERD, UNER EWT, Tweebank-NER and WNUT-17, already registered or excluded under their original licences; no Russian corpus (checked 2026-11-25)."
+    },
+    {
+      "id": "Universal NER v2 (LREC 2026, arXiv 2604.12744)",
+      "reason": "Adds eleven datasets in other languages; no new Russian, Kazakh or English web-text part (checked 2026-11-25)."
+    },
+    {
+      "id": "farabi-lab/KZ-PSF-2-5-3-Dataset-final-gold",
+      "reason": "Kazakh information-extraction set; gated, card and data not readable without an access request (checked 2026-11-25); provenance and annotation method cannot be verified."
+    },
+    {
+      "id": "nerel-ds/NEREL-BIO",
+      "reason": "Russian biomedical abstracts with nested entities; the repository has no licence (checked 2026-11-26)."
+    },
+    {
+      "id": "MultiCoNER v1 (registry.opendata.aws/multiconer, arXiv 2208.14536)",
+      "reason": "Has a Russian part (CC BY 4.0), but its authors built it with heuristic sentence sampling, template slotting, machine translation and automatic labeling from Wikipedia links (QR-02); checked 2026-11-26.",
+      "current_review": "Reassessment: still excluded for template slotting and machine translation (QR-02); automatic labels alone would no longer exclude it."
+    },
+    {
+      "id": "amir-zeldes/gum (GUM)",
+      "reason": "English multi-genre corpus with human entity annotation (annotations CC BY 4.0), but it marks every referring expression (pronouns and common nouns, nested), not named PERSON and ORGANIZATION mentions; most genres are CC BY-NC-SA or CC BY-SA text (letters, essays, fiction, wikiHow, podcasts, reddit), so only the academic, court and Wikinews parts could train, and the English training quota is already filled from admitted sets (checked 2026-11-26).",
+      "current_review": "Reassessment: the old quota has been retired. Consider licensed genre slices or an auxiliary objective after validating rights and mapping."
+    },
+    {
+      "id": "dbamman/litbank (LitBank)",
+      "reason": "English fiction (Project Gutenberg, public domain) with human annotation licensed CC BY 4.0, but its entity layer tags proper and common noun phrases alike (\"the boy\") without a documented proper-name marker, so it cannot score or train named PERSON and ORGANIZATION mentions; mirrors on Hugging Face (lattice-nlp/litbank-en, garutyunov/litbank-entities) repackage the same layer (checked 2026-11-26).",
+      "current_review": "Reassessment: evaluate a reproducible mapping or a targeted auxiliary objective before assigning a role."
+    },
+    {
+      "id": "WikiGold (Balasuriya et al. 2009; mirrors chenyuxuan/wikigold and others)",
+      "reason": "English Wikipedia with manual CoNLL annotation, but the Hugging Face mirrors carry no licence and the original figshare page could not be read to confirm one (checked 2026-11-26)."
+    },
+    {
+      "id": "DFKI-SLT/few-nerd (Few-NERD)",
+      "reason": "English Wikipedia sentences with expert annotation, CC BY-SA 4.0: never training (QR-01); single sentences without their documents add nothing to the document-level question of ROADMAP 7 and English test sentences are already held out (UNER EWT, WNUT-17, BTC); not admitted in this cycle (checked 2026-11-26).",
+      "current_review": "Reassessment: share-alike terms no longer exclude training categorically; decide research use and the distribution obligations of derived weights from the actual terms before admission."
+    },
+    {
+      "id": "graviada/russian-ner-runne",
+      "reason": "Mirror of RuNNE, which is built on NEREL; no licence (checked 2026-11-26)."
+    },
+    {
+      "id": "Named_Entities_5 (Collection5), Persons-1000",
+      "reason": "Russian news with name annotation. The original publishers offer downloads but do not state reuse terms for the source texts or annotation (https://www.labinform.ru/pub/named_entities/descr_ne.htm). A new review of the alternative https://huggingface.co/datasets/RCC-MSU/collection3 (IOB2 conversion by DeepPavlov; authors' paper DOI 10.1109/FRUCT.2016.7584769) found publisher-reported splits of 9,301 training / 2,153 validation / 1,922 test rows. The card marks licence as other and grants no reuse terms. The rows are publisher counts before project deduplication and leakage checks. No split was admitted or moved. Checked 2026-11-26."
+    },
+    {
+      "id": "InstituteForIndustrialEconomics/rured (RURED)",
+      "reason": "Russian economic news with human annotation. The authors explicitly apply MIT to annotations and trained models, and reserve the original Lenta.ru articles to their respective rights holders (https://dialogue-conf.org/media/5093/gordeevdiplusetal-031.pdf, section 5). Text reuse rights unverified."
+    },
+    {
+      "id": "Open American National Corpus MASC 3.0.0",
+      "reason": "English multigenre text distributed without restrictions. The NER layer was generated by GATE ANNIE, underwent manual correction, and included automated post-processing seeded by gazetteers (https://www.cs.vassar.edu/~ide/papers/handbook-masc.pdf, section 4.2). The released set does not identify a separately annotated-from-scratch NER layer (QR-02).",
+      "current_review": "Reassessment: corrected automatic labels are training-eligible and the text is unrestricted; a candidate for English training after pinning, mapping and an annotation error audit."
+    },
+    {
+      "id": "hmhamad/FIRE",
+      "reason": "Hand-annotated English financial sentences with Person and Company labels. The repository publishes CC BY 4.0, but the paper names Bloomberg articles among the sources (https://aclanthology.org/2024.findings-naacl.230.pdf), and the released example schema does not carry source provenance to isolate filings. Rights for the underlying news text are unverified."
+    },
+    {
+      "id": "dstl/re3d (UK Government subset)",
+      "reason": "Open Government Licence v3.0 for this subset. Person includes titles and indirect references, and Organisation includes abstract classes like groups of people (https://github.com/dstl/re3d). The published categories cannot be mapped faithfully to named PERSON and ORGANIZATION spans."
+    },
+    {
+      "id": "tvbat/sci-text-miner-scimdix (SciMDIX)",
+      "reason": "Real Russian and Kazakh scientific abstracts, with annotation of scientific terms and numerical values. The initial entity labels came from GPT-4o mini (https://doi.org/10.3390/app15169086, section 3.1; QR-02).",
+      "current_review": "Reassessment: LLM-initialized labels no longer exclude training, but the label scope (scientific terms and values) does not map to PERSON or ORGANIZATION; unlabeled text use needs a rights review."
+    },
+    {
+      "id": "expertai/BUSTER",
+      "reason": "Apache-2.0 English SEC filing excerpts. Human-annotated Gold marks business transaction roles, not all organizations or persons (https://aclanthology.org/2023.emnlp-industry.57/). It cannot train or score general named-entity recognition without an exhaustive names layer. Silver is automatically annotated (QR-02).",
+      "current_review": "Reassessment: Gold and Silver may support a transaction-role auxiliary objective on cleared text; the label scope does not support general NER evidence."
+    },
+    {
+      "id": "Minkov et al. Enron-Meetings and Enron-Random",
+      "reason": "Annotated person names in real English e-mail. The author describes the source as made available for research and provides no permissive terms for the annotated release (https://www.cs.cmu.edu/~einat/datasets.html).",
+      "current_review": "Reassessment: research-only use could be eligible if explicit terms and a pinned public release exist; neither was found."
+    },
+    {
+      "id": "SPIA benchmark (PANORAMA and TAB)",
+      "reason": "The phone, e-mail, passport and other formal-identifier subset comes from synthetic PANORAMA (https://aclanthology.org/2026.acl-long.778/, QR-02). The real portion derives from TAB, already registered for other categories, and does not supply formal-identifier examples."
+    },
+    {
+      "id": "gtfintechlab/finer-ord (FiNER-ORD)",
+      "reason": "Manually annotated English financial news (PER, LOC, ORG), but the release is CC BY-NC 4.0 and the articles come from webz.io news feeds whose publishers' reuse terms are not stated (https://huggingface.co/datasets/gtfintechlab/finer-ord, arXiv 2302.11157). Text reuse rights unverified, as for RURED. Checked 2026-12-04."
+    },
+    {
+      "id": "tner/fin (Salinas Alvarado et al. 2015, SEC loan agreements)",
+      "reason": "Eight SEC credit agreements with PER, ORG, LOC, MISC annotation (https://aclanthology.org/U15-1010/). The MIT licence is declared by a third-party mirror (https://huggingface.co/datasets/tner/fin), not by the authors, whose release states no reuse terms; not admitted until the authors' terms are verified. Checked 2026-12-04."
+    },
+    {
+      "id": "liminovna/KazRusCSW-G-T",
+      "reason": "Kazakh-Russian code-switching set gated behind an access request; card, provenance and annotation method cannot be read anonymously (https://huggingface.co/datasets/liminovna/KazRusCSW-G-T). Checked 2026-12-04."
+    },
+    {
+      "id": "bltlab/open-ner-core-types and bltlab/open-ner-standardized (OpenNER 1.0)",
+      "reason": "Reviewed 2026-12-04 (dataset card, CC BY 4.0, https://huggingface.co/datasets/bltlab/open-ner-core-types). Its only Kazakh corpus is KazNERD (config KazNERD_kaz), already registered from the original release with its official splits; a standardized copy would duplicate exposure without adding text."
+    },
+    {
+      "id": "farabi-lab/KZ-PSF-2-5-3-Dataset-final-gold (KIENT)",
+      "reason": "Reviewed 2026-12-04 (https://huggingface.co/datasets/farabi-lab/KZ-PSF-2-5-3-Dataset-final-gold). Access is gated by manual approval, the card describes 2,000 samples about network engineering and corporate infrastructure without establishing human-written source text or human annotation (QR-02), and no pinned public release can be fetched in a research runtime (SR-16)."
+    }
+  ]
+}

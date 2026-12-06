@@ -163,7 +163,7 @@ def score(rows, predictions, threshold=0.0) -> dict:
             counts[key]["predicted"] += len(predicted)
             counts[key]["exact"] += len(set(truth) & {(s, e) for s, e, _ in predicted})
             counts[key]["found"] += sum(any(ps < e and s < pe for ps, pe, _ in predicted) for s, e in truth)
-            counts[key]["covered"] += sum(any(ps <= s and e <= pe for ps, pe, _, c in mentions if c >= threshold)
+            counts[key]["covered"] += sum(any(ps <= s and e <= pe for ps, pe, _ in predicted)
                                           for s, e in truth)
             for ps, pe, c in predicted:
                 correct = any(ps < e and s < pe for s, e in truth)
@@ -220,6 +220,29 @@ def objective(metrics: dict, *, precision_floor: float = 0.0, privacy_weight: fl
     return sum(values) / len(values) if values else 0.0
 
 
+def selection_objective(metrics: dict, dataset_languages: dict[str, str], params: dict) -> float:
+    """Score the configured category and give each requested language equal weight."""
+    dataset = params.get("objective_dataset")
+    category = params.get("objective_category")
+    languages = params.get("objective_languages")
+    scoped = {dataset: metrics[dataset]} if dataset else metrics
+    if category:
+        scoped = {name: {category: by_category[category]} for name, by_category in scoped.items()
+                  if category in by_category}
+    options = {"precision_floor": float(params.get("precision_floor", 0.0)),
+               "privacy_weight": float(params.get("privacy_weight", 0.0))}
+    if not languages:
+        return objective(scoped, **options)
+    values = []
+    for language in languages:
+        rows = {name: categories for name, categories in scoped.items()
+                if dataset_languages.get(name) == language}
+        if not any(m.get("gold") for categories in rows.values() for m in categories.values()):
+            raise ValueError(f"development selection has no gold mentions for {language}")
+        values.append(objective(rows, **options))
+    return sum(values) / len(values)
+
+
 def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
         revision=None, encoded=None, init_checkpoint: Path | None = None):
     import optuna
@@ -274,8 +297,7 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     history, best = [], (-1e9, None)
     patience = int(params.get("early_stopping_patience", 0))
     no_improve = 0
-    precision_floor = float(params.get("precision_floor", 0.0))
-    privacy_weight = float(params.get("privacy_weight", 0.0))
+    dataset_languages = {row["dataset"]: row["language"] for row in dev_rows if row.get("language")}
     started = time.time()
     for epoch in range(params["epochs"]):
         total, batches = 0.0, 0
@@ -310,9 +332,7 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             total, batches = total + loss.item(), batches + 1
         metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device,
                                           batch_size=128 if device == "cuda" else 64))
-        selected_dataset = params.get("objective_dataset")
-        scoped = {selected_dataset: metrics[selected_dataset]} if selected_dataset else metrics
-        value = objective(scoped, precision_floor=precision_floor, privacy_weight=privacy_weight)
+        value = selection_objective(metrics, dataset_languages, params)
         history.append({"epoch": epoch + 1, "train_loss": round(total / max(1, batches), 4),
                         "objective": round(value, 4), "seconds": round(time.time() - started)})
         log(json.dumps(history[-1]))
@@ -409,7 +429,13 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
         "objective_dataset": getattr(args, "objective_dataset", None),
         "no_label_smoothing": bool(getattr(args, "no_label_smoothing", False)),
     }
+    payload.update(_objective_options(args))
     return provenance.canonical_digest(payload)
+
+
+def _objective_options(args) -> dict:
+    return {key: value for key in ("objective_category", "objective_languages", "precision_floor", "privacy_weight")
+            if (value := getattr(args, key, None)) is not None}
 
 
 def _write(path: Path, value) -> None:
@@ -424,7 +450,7 @@ def screen(args) -> None:
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
-    params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight}
+    params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight, **_objective_options(args)}
     results = {}
     for model_id in args.models:
         print(f"screening {model_id}", flush=True)
@@ -466,6 +492,7 @@ def tune(args) -> None:
         }
         if args.objective_dataset:
             params["objective_dataset"] = args.objective_dataset
+        params.update(_objective_options(args))
         result = fit(args.model, train_rows, dev_rows, params, 0, trial=trial, revision=args.revision,
                      encoded=cached,
                      log=lambda line: (log.write(f"trial {trial.number} {line}\n"), log.flush()))
@@ -518,7 +545,8 @@ def tune(args) -> None:
     _write(args.out / "tune.json", {"model": args.model, "include_partial": args.include_partial,
                                     "sampler": "TPE seed by trial ordinal" if args.journal else "TPE seed 0",
                                     "revision": args.revision, "pruner": "median, 4 startup, 1 warmup",
-                                    "objective": objective.__doc__, "best": {"number": study.best_trial.number,
+                                    "objective": objective.__doc__, "objective_options": _objective_options(args),
+                                    "study_fingerprint": fingerprint, "best": {"number": study.best_trial.number,
                                     "value": study.best_value, "params": study.best_params} if complete else None,
                                     "trials": trials})
 
@@ -531,7 +559,8 @@ def train(args) -> None:
     raw_params = json.loads(args.params)
     if "lr" in raw_params and "learning_rate" not in raw_params:
         raw_params["learning_rate"] = raw_params.pop("lr")
-    params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **raw_params}
+    params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **raw_params,
+              **_objective_options(args)}
     revision = getattr(args, "revision", None)
     init_checkpoint = getattr(args, "init_checkpoint", None)
     parent_record = None
@@ -916,6 +945,10 @@ def main() -> int:
     parser.add_argument("--journal", action="store_true", help="resume a single-worker Optuna trial budget")
     parser.add_argument("--trial-chunk", type=int, help="maximum new trials per journal invocation")
     parser.add_argument("--objective-dataset", help="development dataset optimized by tune")
+    parser.add_argument("--objective-category", choices=TARGETS)
+    parser.add_argument("--objective-languages", nargs="+")
+    parser.add_argument("--precision-floor", type=float, help="development precision penalty floor")
+    parser.add_argument("--privacy-weight", type=float, help="weight of fully covered gold spans in selection")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--max-epochs", type=int, default=5)
     parser.add_argument("--trials", type=int, default=12)
@@ -938,6 +971,12 @@ def main() -> int:
                         ],
                         help="exported variants; each is a separate candidate (QR-07 criterion 5)")
     args = parser.parse_args()
+    for option in ("precision_floor", "privacy_weight"):
+        value = getattr(args, option)
+        if value is not None and not 0 <= value <= 1:
+            parser.error(f"--{option.replace('_', '-')} must be between 0 and 1")
+    if args.objective_languages and len(set(args.objective_languages)) != len(args.objective_languages):
+        parser.error("--objective-languages must be unique")
     if args.trial_chunk is not None and (not args.journal or args.trial_chunk < 1):
         parser.error("--trial-chunk requires --journal and a positive limit")
     args.out.mkdir(parents=True, exist_ok=True)

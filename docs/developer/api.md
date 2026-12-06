@@ -95,6 +95,18 @@ Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detec
 | Marginal value of distant labels (share already hidden by rules and the shipped detector) | `python evaluation/distant_label_audit.py --cache /kaggle/temp/cache --output @OUT/distant-label-audit.json` |
 | Test parts (once, frozen candidate) | `python evaluation/real_data.py --language-mode mixed --ner <model dir> ... --per-sample --exclude-seen-by <shipped digest> --output @OUT/test.json` per system (freeze any optional `--sample-limit` for every paired system), then `python evaluation/paired_bootstrap.py <base>.json <candidate>.json --output @OUT/bootstrap.json`; commit reports without `per_sample` |
 
+For an ORGANIZATION-only candidate, use `--ner-labels '{"ORGANIZATION":"ORGANIZATION"}'` with
+`--ner-beside-packaged` in `real_data.py` and `error_analysis.py`. This preserves the shipped
+multilingual PERSON route and the Kazakh models. Sweeps whose candidates predict PERSON retain
+their existing non-Kazakh PERSON replacement behavior. Exposure checks for both configurations
+include the three shipped models so the comparison can use the same evaluation samples.
+
+`train_transformer.py` supports a development objective restricted by `--objective-category`
+and averaged over the languages named by `--objective-languages`. The objective can penalize
+precision below `--precision-floor` and give weight to full same-category span coverage with
+`--privacy-weight`. Optuna binds these options to its journal fingerprint. Run the selected
+candidate through the full detector and apply the established QR-07 gates before qualification.
+
 For data audit and preparation, pass `--data-only` before `--`; the source archive then omits packaged model files.
 
 Test and reference scoring (`real_data.py --split test|reference`) checks every evaluated sample against every training, development and model-contaminated text with one streamed `ContaminationScan`: the evaluated cohorts are indexed and the learning parts are read once, so memory follows the evaluated samples, not the learning corpus. `--contamination DIR` keeps the scan receipt; a complete receipt with the same fingerprint (evaluated texts, learning parts and SHA-256, parser and scan code, thresholds) is reused and an interrupted scan leaves none. `--pipeline document` scores the application path (production text extractor, `analyze_document` with the Workspace profile and D-25 repeat propagation); `--pipeline detector` scores `Detector.detect` per sample. To prepare a T1 corpus for the existing spaCy and transformer NER objectives, use `prepare --positive-auxiliary-only`. It drops auxiliary rows without a known PERSON or ORGANIZATION span before deduplication. These objectives use only positive spans and leave all other tokens unknown. LOCATION spans remain available alongside the target labels. Omit this option for auxiliary objectives that use unlabeled or LOCATION-only rows. The preparation receipt counts the excluded rows. The post-preparation audit reports dataset, language and domain groups, including remaining span integrity issues.

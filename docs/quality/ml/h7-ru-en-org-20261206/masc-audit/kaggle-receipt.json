@@ -1,0 +1,18 @@
+{
+  "job": "h7-en-masc-span-audit-20261206",
+  "version": 1,
+  "source": {
+    "commit": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+    "src_modified": true,
+    "source_tree_sha256": "3b9f66efc6705451147438920e2f850b9da1569c57a9e24431a34dc7bc03e716"
+  },
+  "source_dataset": "pg-src-5f1ca45c7f860778ec10",
+  "source_archive_sha256": "5f1ca45c7f860778ec101ed7a5baad42f56a902f661022111a2815a643bd91c2",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-h7-en-masc-span-audit-20261206",
+  "status": "privacyguard-h7-en-masc-span-audit-20261206/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 115
+}

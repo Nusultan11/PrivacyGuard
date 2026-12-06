@@ -6,11 +6,12 @@
 Reads the prepared development corpus of `train_ner.py prepare` (development.jsonl, with the
 auxiliary LOCATION mentions) and its training corpus (training.jsonl, for seen versus unseen
 surfaces), runs the integrated detector in mixed language mode on every development line, and
-counts per dataset, language and category:
+counts per dataset, language, domain, mixed-script subset and category:
 - gold mentions: exact, overlap only (boundary: prediction wider, narrower or shifted), covered
   by another category (type confusion), missed; each split by seen or unseen surface in training;
 - predictions without a same-category gold mention: on a gold mention of another category
   (type confusion, including LOCATION), or on no gold mention, by finding family (rules, ner);
+- organization mention shapes by boundary outcome and false prediction source;
 - shape of missed mentions and line-length bins of misses.
 Development parts only: never run on a test part.
 """
@@ -41,6 +42,11 @@ RU_SURNAME_ENDINGS = ("ского", "скому", "ской", "ским", "ов�
                       "ская", "ов", "ев", "ин")
 _RU_LEGAL_FORM = re.compile(
     r"(?<!\w)(?:ПАО|ОАО|ЗАО|АО|ООО|НАО|ФГУП|ФГБУ|ФГУ|ФКУ|ГУП|МУП|ГБУ|ГКУ|МБУ|АНО|НКО|ТОО|ОДО)\b", re.IGNORECASE)
+_EN_LEGAL_FORM = re.compile(
+    r"\b(?:Inc\.?|Ltd\.?|L\.?L\.?C\.?|L\.?L\.?P\.?|P\.?L\.?C\.?|Corp\.?|Corporation|Limited)$",
+    re.IGNORECASE)
+_LATIN = re.compile(r"[A-Za-z]")
+_CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 _RU_STATE_BODY = re.compile(
     r"\b(?:министерств|правительств|федеральн\w+\s+(?:служб|агентств|собрани|орган)|"
     r"государственн\w+\s+(?:дум|комитет|инспекц|корпорац)|совет\w*\s+федерац|"
@@ -52,7 +58,7 @@ _RU_STATE_BODY = re.compile(
 def _admin_shape(text: str, category: str) -> str:
     """Content-free mention shape tailored to Russian administrative documents."""
     if category == "ORGANIZATION":
-        if _RU_LEGAL_FORM.search(text):
+        if _RU_LEGAL_FORM.search(text) or _EN_LEGAL_FORM.search(text):
             return "legal-form-quoted" if any(c in text for c in "«»\"") else "legal-form-unquoted"
         if _RU_STATE_BODY.search(text):
             return "state-body"
@@ -69,39 +75,20 @@ def _detector(ner: str, scope: str | None, labels: dict,
     path = Path(ner)
     digest = model_digest(path)
     if (path / "model.onnx").is_file():
-        from onnx_ner import OnnxNerModel, RoutedNerModel
-        from privacyguard.detection_ner import packaged_model
+        from onnx_ner import OnnxNerModel
 
         model = OnnxNerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE, threshold=threshold)
-        if replace_kazakh:
-            return Detector(ner_model=real_data.replace_kazakh(model)), {
-                "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
-                "threshold": threshold, "replace_kazakh": True,
-            }
-        if beside_packaged:
-            from privacyguard.detection_ner import MODEL_DIR, MODEL_SHA256, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256
-
-            base_models = (
-                NerModel(MODEL_DIR, MODEL_SHA256),
-                NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
-            )
-            by_cat: dict[str, list] = {}
-            for m in (*base_models, model):
-                for cat in m.entities:
-                    by_cat.setdefault(cat, []).append(m)
-            routed = [
-                RoutedNerModel(cat, tuple(parts)) if len(parts) > 1 else parts[0]
-                for cat, parts in sorted(by_cat.items())
-            ]
-            return Detector(ner_model=tuple(routed)), {
-                "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
-                "threshold": threshold, "beside_packaged": True,
-            }
     else:
         model = NerModel(path, digest, labels=labels, scope=scope or MODEL_SCOPE)
-    return Detector(ner_model=model), {
-        "model": path.name, "sha256": digest, "scope": scope, "labels": labels,
-        "threshold": threshold, "beside_packaged": False,
+    if replace_kazakh:
+        models = real_data.replace_kazakh(model)
+    elif beside_packaged:
+        models = real_data.beside_packaged_models(model)
+    else:
+        models = model
+    return Detector(ner_model=models), {
+        "model": path.name, "sha256": digest, "scope": scope, "labels": labels, "threshold": threshold,
+        "beside_packaged": beside_packaged, "replace_kazakh": replace_kazakh,
     }
 
 
@@ -132,7 +119,12 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
         text, spans = row["text"], [tuple(span) for span in row["spans"]]
         findings = detector.detect(Segment("dev", text), language="mixed")
         length = next(f"{low}-{high}" if high < 10**9 else f"{low}+" for low, high in LENGTHS if low <= len(text) < high)
-        for key in (f"dataset:{row['dataset']}", f"language:{row['language']}"):
+        keys = [f"dataset:{row['dataset']}", f"language:{row['language']}"]
+        if row.get("domain"):
+            keys.append(f"domain:{row['language']}:{row['domain']}")
+        if _LATIN.search(text) and _CYRILLIC.search(text):
+            keys.append(f"mixed-script:{row['language']}")
+        for key in keys:
             for target in TARGETS:
                 counts = groups[key][target]
                 truth = [(s, e) for s, e, label in spans if label == target]
@@ -142,12 +134,21 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
                     surface = "seen" if (normalized, target) in seen else "unseen"
                     counts[f"gold_{surface}"] += 1
                     touching = [(ps, pe) for ps, pe in predicted if ps < e and s < pe]
+                    covering = any(f.start <= s and e <= f.end for f in findings)
+                    if covering:
+                        counts[f"covered_{surface}"] += 1
+                    if target == "ORGANIZATION":
+                        shape = _admin_shape(text[s:e], target)
+                        result = ("exact" if (s, e) in predicted else
+                                  _boundary((s, e), touching) if touching else "no_overlap")
+                        counts[f"organization_shape_{shape}_gold"] += 1
+                        counts[f"organization_shape_{shape}_{result}"] += 1
                     if (s, e) in predicted:
                         counts[f"exact_{surface}"] += 1
                     elif touching:
                         counts[f"overlap_{surface}"] += 1
                         counts[f"boundary_{_boundary((s, e), touching)}"] += 1
-                    elif any(f.start <= s and e <= f.end for f in findings):
+                    elif covering:
                         counts[f"other_category_{surface}"] += 1
                     else:
                         counts[f"missed_{surface}"] += 1
@@ -167,6 +168,9 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
                     family = "ner" if f.rule_id.startswith("ner.") else "rules"
                     other = {label for s, e, label in spans if f.start < e and s < f.end}
                     counts[f"false_{family}_on_{'+'.join(sorted(other)) or 'nothing'}"] += 1
+                    if target == "ORGANIZATION":
+                        shape = _admin_shape(text[f.start:f.end], target)
+                        counts[f"organization_shape_{shape}_false_{family}"] += 1
                 counts["predicted"] += len(predicted)
     return {key: {target: dict(sorted(counts.items())) for target, counts in by_target.items()}
             for key, by_target in sorted(groups.items())}
@@ -377,10 +381,12 @@ def main() -> int:
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS))
     parser.add_argument("--ner-threshold", default=None, help="float or JSON object of per-category thresholds")
     parser.add_argument("--ner-beside-packaged", action="store_true",
-                        help="route candidate beside packaged Kazakh spaCy models")
+                        help="retain all shipped models for candidates that do not predict PERSON")
     parser.add_argument("--ner-replace-kazakh", action="store_true",
                         help="Kazakh-scope candidate in place of the packaged Kazakh spaCy models")
     args = parser.parse_args()
+    if args.ner_beside_packaged and args.ner_replace_kazakh:
+        parser.error("--ner-beside-packaged and --ner-replace-kazakh exclude each other")
     if bool(args.corpus) == bool(args.release):
         parser.error("specify exactly one of --corpus or --release")
     threshold = json.loads(args.ner_threshold) if args.ner_threshold is not None else None

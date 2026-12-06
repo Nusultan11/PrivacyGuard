@@ -1,0 +1,23 @@
+{
+  "job": "h7-ru-en-org-reuse-20261206",
+  "version": 1,
+  "source": {
+    "commit": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+    "src_modified": true,
+    "source_tree_sha256": "dfcdcae7451f2c38b897b1e6cd974aaaee8a0ba45bad38e92b86bb3db425bfff"
+  },
+  "source_dataset": "pg-src-a94af395e012ee509072",
+  "source_archive_sha256": "a94af395e012ee5090724735d2503a7c0bcd283320411ec8ec0e9773ba7ba66f",
+  "gpu": false,
+  "sources": [
+    "pg-v5-pretrained-20261129"
+  ],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-h7-ru-en-org-reuse-20261206",
+  "status": "privacyguard-h7-ru-en-org-reuse-20261206/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 2626
+}
