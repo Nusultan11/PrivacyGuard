@@ -227,6 +227,12 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         counts = {"chunks": len(tasks), "segments": sum(len(doc[k]["segments"]) for k in docs)}
         incomplete = set()
         passes = {}
+        def _kk_clean(key, spans):
+            if not kazakh:
+                return spans
+            segs = doc[key]["segments"]
+            return {m for m in spans if not (len(segs[m[0]][m[1]:m[2]].split()) == 1 and segs[m[0]][m[1]:m[2]][0].islower())}
+
         for model in roles["extractors"]:
             responses, failed = generate(model, [ai.extract_prompt(doc[k], idx, guidelines) for k, idx in tasks],
                                          "entities", with_line=True, max_tokens=768 if kazakh else 4096)
@@ -237,7 +243,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     incomplete.add(key)
                     continue
                 mapped = Counter()
-                found[key] |= ai.map_entities(doc[key], indices, response, mapped, strict=kazakh)
+                found[key] |= _kk_clean(key, ai.map_entities(doc[key], indices, response, mapped, strict=kazakh))
                 if mapped["unmapped"]:
                     incomplete.add(key)
                 c.update(mapped)
@@ -310,8 +316,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                         continue
                     v_mapped = Counter()
                     confirmed = ai.resolve(doc[key], ai.cluster_region(list(result)), v_resp, accepted[key], v_mapped)
-                    confirmed = {m for m in confirmed if any(
-                        r[0] == m[0] and r[1] < m[2] and m[1] < r[2] and r[3] == m[3] for r in result)}
+                    confirmed = _kk_clean(key, {m for m in confirmed if any(
+                        r[0] == m[0] and r[1] < m[2] and m[1] < r[2] and r[3] == m[3] for r in result)})
                     accepted[key] |= confirmed
                     candidates = set(cluster)
                     decision = ("rejected_all" if not confirmed else "kept_option" if confirmed <= candidates
@@ -349,8 +355,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 incomplete.add(key)
                 continue
             mapped = Counter()
-            result = {m for m in ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
-                      if m[3] == cluster[0][3]}
+            result = _kk_clean(key, {m for m in ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
+                      if m[3] == cluster[0][3]})
             if mapped["unmapped"]:
                 incomplete.add(key)
                 c.update(mapped)
