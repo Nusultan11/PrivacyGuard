@@ -57,7 +57,7 @@ ROLES = {
     "kazakh": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
     "kazakh-cpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
-                   "adjudicator": "qwen3-1.7b-gguf", "verifier": "phi-4-mini-gguf"},
+                   "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
 }
 
 
@@ -933,7 +933,8 @@ def _llama_cpp_worker(connection, spec, log_path):
             if no_think and msgs and msgs[-1]["role"] == "user":
                 msgs[-1]["content"] = msgs[-1]["content"] + " /no_think"
             resp = llm.create_chat_completion(messages=msgs, max_tokens=max_tokens,
-                                              temperature=temperature, seed=seed)
+                                              temperature=temperature, seed=seed,
+                                              response_format={"type": "json_object"})
             choice = resp["choices"][0]
             out.append((choice["message"].get("content") or "") if choice.get("finish_reason") == "stop" else "")
         connection.send(out)
