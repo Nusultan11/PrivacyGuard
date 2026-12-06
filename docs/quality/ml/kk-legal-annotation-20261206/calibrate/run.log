@@ -1,0 +1,12 @@
+   350.4s xlm-roberta-large-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+   375.9s kk-bert-small-morph-bpe-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+   398.3s kk-bert-small-unigram-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+   734.8s qwen2.5-1.5b-instruct-gguf entities attempt 0: 39/39 parsed, 0 cached
+  1163.4s phi-4-mini-gguf entities attempt 0: 39/39 parsed, 0 cached
+  1201.7s qwen2.5-1.5b-instruct-gguf entities attempt 0: 1/1 parsed, 0 cached
+  1251.4s phi-4-mini-gguf entities attempt 0: 1/1 parsed, 0 cached
+  4514.1s qwen2.5-1.5b-instruct-gguf entities attempt 0: 159/160 parsed, 0 cached
+  4561.7s qwen2.5-1.5b-instruct-gguf entities attempt 1: 0/1 parsed, 0 cached
+  4669.0s phi-4-mini-gguf entities attempt 0: 10/10 parsed, 0 cached
+  4762.0s qwen2.5-1.5b-instruct-gguf groups attempt 0: 42/44 parsed, 0 cached
+  4768.1s qwen2.5-1.5b-instruct-gguf groups attempt 1: 2/2 parsed, 0 cached

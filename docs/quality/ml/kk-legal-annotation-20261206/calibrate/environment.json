@@ -1,0 +1,26 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "d01b76a1fb8856d7960ef9da25a145323810141b27ead34c495872bb8ffb2b30",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; pip install -q --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python; python3 evaluation/annotate_run.py calibrate --profile kazakh-cpu --out @OUT/calibrate --cache /kaggle/temp/private-cache --data-cache /kaggle/temp/datasets; python3 evaluation/annotate_run.py legal --profile kazakh-cpu --calibration @OUT/calibrate/report.json --legal-acts 100 --out @OUT/legal --cache /kaggle/temp/private-cache --data-cache /kaggle/temp/datasets"
+  ]
+}
