@@ -331,7 +331,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
                     schedule.step()
             total, batches = total + loss.item(), batches + 1
         metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device,
-                                          batch_size=128 if device == "cuda" else 64))
+                                          batch_size=128 if device == "cuda" else 64),
+                        threshold=float(params.get("objective_threshold", 0.0)))
         value = selection_objective(metrics, dataset_languages, params)
         history.append({"epoch": epoch + 1, "train_loss": round(total / max(1, batches), 4),
                         "objective": round(value, 4), "seconds": round(time.time() - started)})
@@ -434,7 +435,8 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
 
 
 def _objective_options(args) -> dict:
-    return {key: value for key in ("objective_category", "objective_languages", "precision_floor", "privacy_weight")
+    return {key: value for key in ("objective_category", "objective_languages", "precision_floor",
+                                   "privacy_weight", "objective_threshold")
             if (value := getattr(args, key, None)) is not None}
 
 
@@ -949,6 +951,8 @@ def main() -> int:
     parser.add_argument("--objective-languages", nargs="+")
     parser.add_argument("--precision-floor", type=float, help="development precision penalty floor")
     parser.add_argument("--privacy-weight", type=float, help="weight of fully covered gold spans in selection")
+    parser.add_argument("--objective-threshold", type=float,
+                        help="confidence threshold used when scoring development epochs for selection (default 0.0)")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--max-epochs", type=int, default=5)
     parser.add_argument("--trials", type=int, default=12)
@@ -971,7 +975,7 @@ def main() -> int:
                         ],
                         help="exported variants; each is a separate candidate (QR-07 criterion 5)")
     args = parser.parse_args()
-    for option in ("precision_floor", "privacy_weight"):
+    for option in ("precision_floor", "privacy_weight", "objective_threshold"):
         value = getattr(args, option)
         if value is not None and not 0 <= value <= 1:
             parser.error(f"--{option.replace('_', '-')} must be between 0 and 1")

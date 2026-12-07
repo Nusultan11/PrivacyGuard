@@ -623,6 +623,7 @@ def test_organization_candidate_keeps_packaged_person_and_kazakh_organization_mo
 
 
 def test_organization_selection_weights_languages_and_penalizes_low_precision():
+    import types
     import train_transformer
 
     high = {"gold": 2, "f1": 0.8, "precision": 0.9, "protected_fully": 0.8}
@@ -635,6 +636,14 @@ def test_organization_selection_weights_languages_and_penalizes_low_precision():
     assert train_transformer.selection_objective(metrics, languages, params) == pytest.approx(0.625)
     with pytest.raises(ValueError, match="no gold mentions for kk"):
         train_transformer.selection_objective(metrics, languages, {**params, "objective_languages": ["kk"]})
+    args_a = types.SimpleNamespace(model="m", revision="r", include_partial=False, max_epochs=3,
+                                   objective_dataset=None, no_label_smoothing=True,
+                                   objective_category="ORGANIZATION", objective_languages=["ru", "en"],
+                                   precision_floor=0.85, privacy_weight=0.25, objective_threshold=0.0)
+    args_b = types.SimpleNamespace(**{**vars(args_a), "objective_threshold": 0.85})
+    assert train_transformer._study_fingerprint("prov", args_a, repeat=4, pweight=0.15, max_partial=1500) != (
+        train_transformer._study_fingerprint("prov", args_b, repeat=4, pweight=0.15, max_partial=1500)
+    )
 
 
 def test_kaggle_status_ignores_status_words_in_the_kernel_name():
