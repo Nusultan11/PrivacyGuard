@@ -137,12 +137,12 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `h7-org-preparation-20261206` |
-| Commit | `8bd68f154e04ba01e0bb834afa9130799fa4f60d` |
+| Identifier | `cycle-20261207-h7-org` |
+| Commit | `f12bf341a79470dbdb3df5987d03e9037ef34fa6` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The 118,476,681-byte archive (SHA-256 `1bcf275fb32fff6e686169144ac77a61df10ec2dcc995f2fbfbb417b0d0aa81d`) verified Git tree `f7fc2bf1fa255ba846bf4a1377f4c34a921c81a0` against `HEAD^{tree}` automatically during `backup-source`. |
+| Restoration check | The 118,756,946-byte archive (SHA-256 `a15302ef010dd05b9601fd34eb219dd5024ebf18af7277ce72e1433afd762c6a`) verified Git tree `c81847d5ea60787176d5fc6ad3bcd0ea3e77b325` against `HEAD^{tree}` automatically during `backup-source`. |
 
-The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
+The preceding backup is `h7-org-preparation-20261206` (commit `8bd68f154e04ba01e0bb834afa9130799fa4f60d`). The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
 `71a5c2dff70e9463ac0ea8b2effb9d694a1941c1`). The preceding transformer cycle archive is
 `kk-transformer-20261205` (commit `5efdd4f3d064dd3d387dd2121eff9dd8176870f4`).
 
