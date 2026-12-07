@@ -60,8 +60,8 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
-    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "qwen2.5-14b-instruct-gguf", "phi-4-14b-gguf"],
-                    "adjudicator": "qwen2.5-14b-instruct-gguf", "verifier": "phi-4-14b-gguf"},
+    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "qwen2.5-7b-bnb", "phi-4-14b-bnb"],
+                    "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-14b-bnb"},
 }
 
 
@@ -1067,12 +1067,60 @@ def _llama_cpp_worker(connection, spec, log_path):
         connection.send(out)
 
 
+def _hf_bnb_worker(connection, spec, log_path):
+    with log_path.open("ab") as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    try:
+        import torch
+        from huggingface_hub import snapshot_download
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        model_path = snapshot_download(spec["repo"], revision=spec["revision"])
+        tokenizer = AutoTokenizer.from_pretrained(model_path, padding_side="left")
+        if tokenizer.pad_token_id is None:
+            tokenizer.pad_token = tokenizer.eos_token
+        model = AutoModelForCausalLM.from_pretrained(
+            model_path, device_map="auto", torch_dtype=torch.float16,
+        )
+        model.eval()
+        device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
+        batch_size = int(spec["runtime"].get("russian-gpu", {}).get("batch_size", 4))
+    except Exception as error:
+        connection.send((False, f"hf_bnb startup raised {type(error).__name__}: {error}"))
+        raise
+    connection.send((True, device_str))
+    while (request := connection.recv()) is not None:
+        conversations, max_tokens, temperature, seed = request
+        torch.manual_seed(seed)
+        prompts = [tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True)
+                   for c in conversations]
+        out = []
+        with torch.no_grad():
+            for start in range(0, len(prompts), batch_size):
+                batch_prompts = prompts[start:start + batch_size]
+                enc = tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=True, max_length=3072)
+                enc = {k: v.to(model.device) for k, v in enc.items()}
+                in_len = enc["input_ids"].shape[1]
+                gen_kwargs = {"max_new_tokens": min(int(max_tokens), 768), "pad_token_id": tokenizer.pad_token_id}
+                if temperature and temperature > 0:
+                    gen_kwargs.update({"do_sample": True, "temperature": float(temperature)})
+                else:
+                    gen_kwargs["do_sample"] = False
+                ids = model.generate(**enc, **gen_kwargs)
+                for row in ids:
+                    out.append(tokenizer.decode(row[in_len:], skip_special_tokens=True).strip())
+        connection.send(out)
+
+
 def offline_worker(connection, spec, log_path):
     backend = spec["runtime"].get("backend")
     if backend == "hf_ner":
         return _hf_ner_worker(connection, spec, log_path)
     if backend == "llama_cpp":
         return _llama_cpp_worker(connection, spec, log_path)
+    if backend == "hf_bnb":
+        return _hf_bnb_worker(connection, spec, log_path)
     with log_path.open("ab") as log:
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)

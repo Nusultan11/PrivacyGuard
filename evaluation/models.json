@@ -3596,6 +3596,50 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "qwen2.5-7b-bnb",
+      "repo": "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+      "revision": "bdd404162d94997f390efbfa660eb3f21cbbc81d",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/unsloth/Qwen2.5-7B-Instruct-bnb-4bit/blob/bdd404162d94997f390efbfa660eb3f21cbbc81d/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "hf_bnb",
+        "russian-gpu": {
+          "batch_size": 8
+        }
+      },
+      "note": "4-bit bitsandbytes Qwen2.5-7B-Instruct (Apache-2.0) used as batched GPU extractor, adjudicator, omission reviewer, and PERSON linker in the russian-gpu QR-15 profile on Colab T4.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "phi-4-14b-bnb",
+      "repo": "unsloth/phi-4-bnb-4bit",
+      "revision": "098ea917f967c8811e6f579cc38872b2bf3d4bf4",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/unsloth/phi-4-bnb-4bit/blob/098ea917f967c8811e6f579cc38872b2bf3d4bf4/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "hf_bnb",
+        "russian-gpu": {
+          "batch_size": 4
+        }
+      },
+      "note": "4-bit bitsandbytes Microsoft Phi-4 14B (MIT) used as batched GPU independent extractor and verifier in the russian-gpu QR-15 profile on Colab T4.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "gpt-oss-120b",
       "repo": "openai/gpt-oss-120b",
       "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
