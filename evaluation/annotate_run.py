@@ -176,7 +176,7 @@ def ru_corpus_inventory(data_cache, sources, limit, *, pack=10, offset=0):
         data = real_data.fetch(item, data_cache)
         cands = []
         seen_local = set()
-        for text, _ in real_data.parse(item, data):
+        for text, _ in real_data.PARSERS[item["format"]](data):
             # Split long legal acts into clean sentences; keep short/medium sentences as-is.
             parts = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
             pieces = []
