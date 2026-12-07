@@ -1,0 +1,239 @@
+{
+  "model": "intfloat/multilingual-e5-small@6",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "init_checkpoint": null,
+  "params": {
+    "learning_rate": 5e-05,
+    "batch_size": 32,
+    "epochs": 3,
+    "warmup": 0.1,
+    "weight_decay": 0.01,
+    "dropout": 0.1,
+    "o_weight": 1.0,
+    "label_smoothing": 0.0,
+    "partial_weight": 1.0,
+    "objective_dataset": "kaznerd-valid"
+  },
+  "include_partial": true,
+  "complete_ru_repeat": 1,
+  "max_partial_per_dataset": null,
+  "runs": {
+    "0": {
+      "objective": 0.9276,
+      "metrics": {
+        "btc-twitter": {
+          "ORGANIZATION": {
+            "gold": 614,
+            "predicted": 1842,
+            "precision": 0.1976,
+            "recall": 0.5798,
+            "f1": 0.2948,
+            "exact_precision": 0.1395,
+            "protected_fully": 0.4853,
+            "exact_recall": 0.4186
+          },
+          "PERSON": {
+            "gold": 1171,
+            "predicted": 723,
+            "precision": 0.7095,
+            "recall": 0.4347,
+            "f1": 0.5391,
+            "exact_precision": 0.6169,
+            "protected_fully": 0.4099,
+            "exact_recall": 0.3809
+          }
+        },
+        "factrueval-2016": {
+          "ORGANIZATION": {
+            "gold": 88,
+            "predicted": 107,
+            "precision": 0.5888,
+            "recall": 0.6136,
+            "f1": 0.601,
+            "exact_precision": 0.2243,
+            "protected_fully": 0.3864,
+            "exact_recall": 0.2727
+          },
+          "PERSON": {
+            "gold": 98,
+            "predicted": 112,
+            "precision": 0.8304,
+            "recall": 0.949,
+            "f1": 0.8857,
+            "exact_precision": 0.7321,
+            "protected_fully": 0.9082,
+            "exact_recall": 0.8367
+          }
+        },
+        "fewnerd-dev": {
+          "ORGANIZATION": {
+            "gold": 9053,
+            "predicted": 22871,
+            "precision": 0.3469,
+            "recall": 0.8101,
+            "f1": 0.4858,
+            "exact_precision": 0.2041,
+            "protected_fully": 0.6443,
+            "exact_recall": 0.5157
+          },
+          "PERSON": {
+            "gold": 10070,
+            "predicted": 14814,
+            "precision": 0.6337,
+            "recall": 0.9175,
+            "f1": 0.7496,
+            "exact_precision": 0.5522,
+            "protected_fully": 0.8815,
+            "exact_recall": 0.8123
+          }
+        },
+        "kaznerd-valid": {
+          "ORGANIZATION": {
+            "gold": 737,
+            "predicted": 797,
+            "precision": 0.8595,
+            "recall": 0.9091,
+            "f1": 0.8836,
+            "exact_precision": 0.7854,
+            "protected_fully": 0.8589,
+            "exact_recall": 0.8494
+          },
+          "PERSON": {
+            "gold": 1191,
+            "predicted": 1226,
+            "precision": 0.9584,
+            "recall": 0.9849,
+            "f1": 0.9715,
+            "exact_precision": 0.9519,
+            "protected_fully": 0.9832,
+            "exact_recall": 0.9798
+          }
+        },
+        "mapa-en-dev": {
+          "ORGANIZATION": {
+            "gold": 27,
+            "predicted": 118,
+            "precision": 0.2712,
+            "recall": 0.8519,
+            "f1": 0.4114,
+            "exact_precision": 0.1017,
+            "protected_fully": 0.5556,
+            "exact_recall": 0.4444
+          },
+          "PERSON": {
+            "gold": 16,
+            "predicted": 15,
+            "precision": 0.7333,
+            "recall": 0.625,
+            "f1": 0.6748,
+            "exact_precision": 0.5333,
+            "protected_fully": 0.5625,
+            "exact_recall": 0.5
+          }
+        },
+        "tab-echr-dev": {
+          "ORGANIZATION": {
+            "gold": 1075,
+            "predicted": 1510,
+            "precision": 0.6483,
+            "recall": 0.8391,
+            "f1": 0.7315,
+            "exact_precision": 0.4417,
+            "protected_fully": 0.6791,
+            "exact_recall": 0.6205
+          },
+          "PERSON": {
+            "gold": 418,
+            "predicted": 356,
+            "precision": 0.8146,
+            "recall": 0.6459,
+            "f1": 0.7205,
+            "exact_precision": 0.2584,
+            "protected_fully": 0.2392,
+            "exact_recall": 0.2201
+          }
+        },
+        "uner-en-ewt-dev": {
+          "ORGANIZATION": {
+            "gold": 223,
+            "predicted": 726,
+            "precision": 0.2521,
+            "recall": 0.7982,
+            "f1": 0.3831,
+            "exact_precision": 0.1832,
+            "protected_fully": 0.7085,
+            "exact_recall": 0.5964
+          },
+          "PERSON": {
+            "gold": 294,
+            "predicted": 399,
+            "precision": 0.6566,
+            "recall": 0.8878,
+            "f1": 0.7549,
+            "exact_precision": 0.5514,
+            "protected_fully": 0.8537,
+            "exact_recall": 0.7483
+          }
+        },
+        "wnut17-dev": {
+          "ORGANIZATION": {
+            "gold": 73,
+            "predicted": 518,
+            "precision": 0.0965,
+            "recall": 0.6575,
+            "f1": 0.1683,
+            "exact_precision": 0.0598,
+            "protected_fully": 0.5205,
+            "exact_recall": 0.4247
+          },
+          "PERSON": {
+            "gold": 467,
+            "predicted": 436,
+            "precision": 0.7706,
+            "recall": 0.7238,
+            "f1": 0.7465,
+            "exact_precision": 0.6468,
+            "protected_fully": 0.6959,
+            "exact_recall": 0.6039
+          }
+        },
+        "_calibration": {
+          "ORGANIZATION": {
+            "n": 28489,
+            "ece": 0.3518
+          },
+          "PERSON": {
+            "n": 18081,
+            "ece": 0.1857
+          }
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.1532,
+          "objective": 0.9122,
+          "seconds": 3663
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0205,
+          "objective": 0.9276,
+          "seconds": 7129
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0116,
+          "objective": 0.9259,
+          "seconds": 10776
+        }
+      ],
+      "parameters": 106861831,
+      "train_windows": 74586,
+      "seconds": 10776,
+      "device": "cpu",
+      "cuda_peak_allocated_bytes": null
+    }
+  },
+  "checkpoint": "checkpoint-seed0"
+}

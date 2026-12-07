@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "8678682d3eed495effd49e144ea2769ede0480159f1909a2715fac72adbcccaa",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; python3 evaluation/real_data.py --scan-only --cache /kaggle/temp/cache --output @OUT/scan-audit.json; python3 evaluation/train_ner.py prepare --work @OUT/corpus-c --cache /kaggle/temp/cache --jsonl-only --positive-auxiliary-only --training-dataset kaznerd-train --training-dataset wikiann-kk-train --training-dataset wikiann-kk-validation --training-dataset wikiann-kk-test --training-dataset kk-legal-ai-v1; python3 evaluation/data_audit.py --corpus @OUT/corpus-c --output @OUT/corpus-c-audit"
+  ],
+  "seconds": 4493.6,
+  "exit_code": 0
+}

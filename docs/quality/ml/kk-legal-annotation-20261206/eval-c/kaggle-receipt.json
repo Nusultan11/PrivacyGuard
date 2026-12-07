@@ -1,0 +1,24 @@
+{
+  "job": "kk-eval-c-20261207",
+  "version": 2,
+  "source": {
+    "commit": "3c64d1b1078e3514c130a92a3ee47e3d9f0dd1ba",
+    "src_modified": false,
+    "source_tree_sha256": "462df5f0f62dabf2eaf60c4046c476360efa86625a90e156c38bf178a113a6be"
+  },
+  "source_dataset": "pg-src-bbf9ff19703d62791b29",
+  "source_archive_sha256": "bbf9ff19703d62791b2939507254c32c1122d868147eff95578e5ff24efeebf9",
+  "gpu": false,
+  "sources": [
+    "kk-screen-c-20261207"
+  ],
+  "private_releases": [
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+  ],
+  "kernel": "privacyguard-kk-eval-c-20261207",
+  "status": "privacyguard-kk-eval-c-20261207/2 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 4512
+}

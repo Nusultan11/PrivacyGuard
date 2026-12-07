@@ -15,11 +15,7 @@ Open research within H7 (no scheduled item): see the [Russian and English organi
 
 ## Hypotheses, not scheduled
 
-Kazakh legal annotation under H7: the [learning-source audit and calibration workflow](quality/README.md#31-kazakh-legal-annotation-research)
-are in place. Two single-Qwen screens miss at least 36 of 41 human-labelled organizations. Demonstrate
-acceptable precision and recall with a working multi-family GPU workflow, then verify and admit a
-private release and compare it against A and B on eligible development data. Independent legal-domain
-quality remains `NOT_EVALUATED` pending human-labelled evidence.
+Kazakh legal annotation under H7: the autonomous `QR-15` `kazakh-cpu` workflow passed frozen `kaznerd-valid` calibration, released and admitted the validated zero-leakage legal training corpus `kk-legal-ai-v1` (31 acts, 839 sentences, 329 `ORGANIZATION`, 25 `PERSON`), and demonstrated practical learning value in the controlled A / B / C comparison (`e5-small-kk-screen-c-ai-20261207` raised R2 `kk-adilet` `ORGANIZATION` precision from 24.90% in B and 82.67% in A to 99.32% and `PERSON` F1 to 61.73–62.50% while keeping `kaznerd-valid` well above shipped U; [quality §34](quality/README.md#34-kazakh-legal-qr-15-annotation-workflow-and-controlled-a--b--c-comparison-2026-12-07)). Independent human-annotated Kazakh `held_out` qualification remains `NOT_EVALUATED` (`QR-03`, `QR-07`).
 
 Each becomes an item only when its opening evidence exists ([ARCHITECTURE §7.1](ARCHITECTURE.md#71-capability-map)).
 

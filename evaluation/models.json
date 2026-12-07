@@ -2770,6 +2770,56 @@
       "ancestry_evidence": "register"
     },
     {
+      "id": "e5-small-kk-screen-c-ai-20261207",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "training": "corpus C of Kaggle kk-legal-prep-20261207 (corpus A plus 809 complete QR-15 AI-verified legal sentences from kk-legal-ai-v1), default parameters, 3 epochs, seed 0, Kaggle CPU (kk-screen-c-20261207/2)",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train",
+          "wikiann-kk-validation",
+          "wikiann-kk-test",
+          "kk-legal-ai-v1"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "tab-echr-dev",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "fewnerd-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export and PyTorch seed-0 checkpoint",
+          "location": "kaggle",
+          "kaggle": "kk-screen-c-20261207/output-v2/cycle",
+          "sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-legal-annotation-20261206/calibrate/",
+        "docs/quality/ml/kk-legal-annotation-20261206/legal/",
+        "docs/quality/ml/kk-legal-annotation-20261206/leakage/",
+        "docs/quality/ml/kk-legal-annotation-20261206/corpus-c/",
+        "docs/quality/ml/kk-legal-annotation-20261206/screen-c/",
+        "docs/quality/ml/kk-legal-annotation-20261206/eval-c/"
+      ],
+      "result": "Controlled data-mix screen (C-ai vs A and B): model-level kaznerd-valid objective 0.9276, 100% ONNX int8 parity on 34,215 rows. Integrated document pipeline on kaznerd-valid: PERSON overlap P/F1 96.66/97.51% and ORGANIZATION 87.23/86.36% at (P 0.5, O 0.7); PERSON 97.71/97.63% and ORGANIZATION 88.21/84.96% at (P 0.7, O 0.8). R2 diagnostic on kk-adilet-r2-20261204 (never qualification): eliminates Corpus B over-protection (ORGANIZATION overlap P/R/F1 99.32/77.05/86.78%, 146 predictions, 1 FP at P 0.5/O 0.7 vs Arm B 24.90% P / 723 predictions and Arm A 82.67% P; PERSON overlap P/F1 96.15/62.50%, 1 FP at P 0.7/O 0.8 vs Arm B 32.97% F1 and Arm A 55.00% F1). Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test cohort exists (QR-03, QR-07); kaznerd-test is reported_before and kk-adilet-r2-20261204 is R2 diagnostic only.",
+      "reuse": "research baseline proving practical learning value of QR-15 AI-verified kk-legal-ai-v1 over rule-projected distant labels (kk-legalrag-distant-v2); no code enters src/ without independent human Kazakh held_out qualification",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
       "id": "e5-small-l6-v4-kk-cont-20261204",
       "family": "intfloat/multilingual-e5-small@6, continued from e5-small-l6-v4-20261128 (PyTorch seed 0), int8-embeddings-per-row-latin-cyrillic ONNX",
       "parent": "e5-small-l6-v4-20261128",
