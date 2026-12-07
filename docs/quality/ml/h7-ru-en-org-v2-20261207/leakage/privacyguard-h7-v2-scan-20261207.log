@@ -1,0 +1,37 @@
+[{"stream_name":"stdout","time":3345.31631094,"data":"leakage scan: kaznerd-train/training read (76685 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316428809,"data":"leakage scan: kaznerd-valid/development read (87852 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316434488,"data":"leakage scan: tab-echr-train/training read (88866 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316437948,"data":"leakage scan: tab-echr-dev/development read (88993 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316441135,"data":"leakage scan: factrueval-2016/training read (89079 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316444162,"data":"leakage scan: factrueval-2016/development read (89097 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31644728,"data":"leakage scan: uner-en-ewt-dev/development read (91098 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316450335,"data":"leakage scan: uner-en-ewt-train/training read (103641 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316453388,"data":"leakage scan: btc-twitter/training read (110202 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.3164564,"data":"leakage scan: btc-twitter/development read (111588 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316459638,"data":"leakage scan: wnut17-train/training read (114982 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316462796,"data":"leakage scan: wnut17-dev/development read (115991 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316465942,"data":"leakage scan: wikiner-ru-wp3/training read (319278 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316469013,"data":"leakage scan: ruslawod-11/training read (328616 texts, peak RSS 3323.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316472098,"data":"leakage scan: ruslawod-10/training read (354937 texts, peak RSS 4063.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316475036,"data":"leakage scan: ruslawod-09-business/training read (381319 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316478079,"data":"leakage scan: openlit-pushkin-a001/training read (382886 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316481093,"data":"leakage scan: fewnerd-train/training read (514653 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316484138,"data":"leakage scan: fewnerd-dev/development read (533477 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31648721,"data":"leakage scan: wikiann-ru-train/training read (553477 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316490235,"data":"leakage scan: wikiann-kk-train/training read (554477 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316493245,"data":"leakage scan: wikiann-kk-validation/training read (555477 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316496262,"data":"leakage scan: wikiann-kk-test/training read (556477 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31649924,"data":"leakage scan: mapa-en-train/training read (557370 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31650224,"data":"leakage scan: mapa-en-dev/development read (557468 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31650681,"data":"leakage scan: kk-legalrag-distant-v2/training read (638376 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316509975,"data":"leakage scan: kk-legal-ai-v1/training read (638407 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.31651302,"data":"leakage scan: masc-3.0.0-train/training read (645808 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316521553,"data":"leakage scan: ru-ai-complete-v1/training read (645949 texts, peak RSS 4104.7 MiB)\n"}
+,{"stream_name":"stdout","time":3345.316528282,"data":"{\"tab-echr-test/reported_before\": 1, \"uner-en-ewt-test/reported_before\": 1888, \"uner-ru-pud-test/reported_before\": 998, \"kaznerd-test/reported_before\": 10774, \"kaznerd-train/reported_before\": 11041, \"factrueval-2016/reported_before\": 146, \"btc-twitter/reported_before\": 1364, \"wnut17-test/reported_before\": 1279, \"uner-en-pud-test/reported_before\": 998, \"wikigold-en-test/reported_before\": 1812, \"fewnerd-test/reported_before\": 32331, \"crossner-politics-test/reported_before\": 636, \"crossner-science-test/reported_before\": 518, \"crossner-music-test/reported_before\": 452, \"crossner-ai-test/reported_before\": 426, \"crossner-literature-test/reported_before\": 407, \"ener-sec-filings-test/reported_before\": 11585, \"ru-admin-reselect-20261202/reference\": 5, \"mapa-en-test/held_out\": 368, \"kk-adilet-r2-20261204/reference\": 24}\n"}
+,{"stream_name":"stderr","time":3348.117044811,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3348.117081661,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3348.395318653,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3348.395345385,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3349.3499999,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3350.626645774,"data":"[NbConvertApp] Writing 296432 bytes to __results__.html\n"}
+]
