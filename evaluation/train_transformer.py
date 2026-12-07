@@ -558,7 +558,10 @@ def train(args) -> None:
     corpus, _ = _verify_corpus(args.data, include_partial=args.include_partial)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
-    raw_params = json.loads(args.params)
+    raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
+                  if Path(args.params).is_file() else json.loads(args.params))
+    if "best_params" in raw_params and isinstance(raw_params["best_params"], dict):
+        raw_params = raw_params["best_params"]
     if "lr" in raw_params and "learning_rate" not in raw_params:
         raw_params["learning_rate"] = raw_params.pop("lr")
     params = {**DEFAULTS, "partial_weight": getattr(args, "partial_weight", 1.0), **raw_params,
