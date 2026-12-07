@@ -60,8 +60,8 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
-    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "qwen2.5-7b-bnb", "phi-4-14b-bnb"],
-                    "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-14b-bnb"},
+    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru", "qwen2.5-1.5b-fp16"],
+                    "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
 }
 
 

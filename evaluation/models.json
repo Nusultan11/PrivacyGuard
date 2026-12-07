@@ -3640,6 +3640,70 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "rubert-collection3-ner-ru",
+      "repo": "lsanochkin/rubert-finetuned-collection3",
+      "revision": "9327e9453e4f6a4f6bd096b5dad94cb3e532e99a",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/lsanochkin/rubert-finetuned-collection3/blob/9327e9453e4f6a4f6bd096b5dad94cb3e532e99a/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published DeepPavlov ruBERT-base token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "hf_ner",
+        "russian-gpu": {}
+      },
+      "note": "Apache-2.0 DeepPavlov ruBERT-base Russian NER extractor (PER, ORG, LOC) used as second extraction pass in the russian-gpu QR-15 profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "qwen2.5-1.5b-fp16",
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/blob/989aa7980e4cf806f80c7fef2b1adb7bc71aa306/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "hf_bnb",
+        "russian-gpu": {
+          "batch_size": 16
+        }
+      },
+      "note": "FP16 Qwen2.5-1.5B-Instruct (Apache-2.0) used as fast batched GPU third extractor (distinct LLM family), adjudicator, omission reviewer, and PERSON linker in the russian-gpu QR-15 profile on Colab T4.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "phi-4-mini-fp16",
+      "repo": "microsoft/Phi-4-mini-instruct",
+      "revision": "cfbefacb99257ffa30c83adab238a50856ac3083",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/microsoft/Phi-4-mini-instruct/blob/cfbefacb99257ffa30c83adab238a50856ac3083/LICENSE",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "hf_bnb",
+        "russian-gpu": {
+          "batch_size": 8
+        }
+      },
+      "note": "FP16 Microsoft Phi-4-mini-instruct (3.8B, MIT) used as fast batched GPU independent verifier in the russian-gpu QR-15 profile on Colab T4.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "gpt-oss-120b",
       "repo": "openai/gpt-oss-120b",
       "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
