@@ -1339,3 +1339,45 @@ def test_document_pipeline_separates_detection_misses_from_protection_by_family(
     # The organization rule finds the legal form; the application path hides what the detector found.
     assert results["document"]["metrics"]["ORGANIZATION"]["protected_fully"] == 1.0
     assert results["detector"]["document_privacy"]["detection_and_protection"]["mentions_detected_but_left_open"] == 0
+
+
+def test_parse_masc_resolves_graf_spans_flattens_overlaps_and_keeps_line_crossing():
+    buf = io.BytesIO()
+    txt = "Acme\nCorp met Alice in Paris."
+    seg_xml = (
+        '<graph xmlns="http://www.xces.org/ns/GrAF/1.0/">'
+        '<region xml:id="r0" anchors="0 4"/>'
+        '<region xml:id="r1" anchors="5 9"/>'
+        '<region xml:id="r2" anchors="14 19"/>'
+        '<region xml:id="r3" anchors="23 28"/>'
+        '</graph>'
+    )
+    penn_xml = (
+        '<graph xmlns="http://www.xces.org/ns/GrAF/1.0/">'
+        '<node xml:id="p0"><link targets="r0"/></node>'
+        '<node xml:id="p1"><link targets="r1"/></node>'
+        '<node xml:id="p2"><link targets="r2"/></node>'
+        '<node xml:id="p3"><link targets="r3"/></node>'
+        '</graph>'
+    )
+    ne_xml = (
+        '<graph xmlns="http://www.xces.org/ns/GrAF/1.0/">'
+        '<graphHeader><dependencies><dependsOn f.id="f.penn"/></dependencies></graphHeader>'
+        '<node xml:id="n0"/><a label="org" ref="n0"/>'
+        '<node xml:id="n1"/><a label="location" ref="n1"/>'
+        '<node xml:id="n2"/><a label="person" ref="n2"/>'
+        '<node xml:id="n3"/><a label="location" ref="n3"/>'
+        '<edge from="n0" to="p0"/><edge from="n0" to="p1"/>'
+        '<edge from="n1" to="p0"/>'
+        '<edge from="n2" to="p2"/>'
+        '<edge from="n3" to="p3"/>'
+        '</graph>'
+    )
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("MASC-3.0.0/data/written/test/doc.txt", txt)
+        zf.writestr("MASC-3.0.0/data/written/test/doc-seg.xml", seg_xml)
+        zf.writestr("MASC-3.0.0/data/written/test/doc-penn.xml", penn_xml)
+        zf.writestr("MASC-3.0.0/data/written/test/doc-ne.xml", ne_xml)
+    rows = list(real_data.parse_masc(buf.getvalue()))
+    assert rows == [(txt, [(0, 9, "org"), (14, 19, "person"), (23, 28, "location")])]
+    assert real_data.PARSE_COUNTS["masc"]["overlaps_dropped"] == 1

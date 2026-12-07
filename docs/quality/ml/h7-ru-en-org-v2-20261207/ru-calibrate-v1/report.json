@@ -1,0 +1,551 @@
+{
+ "stage": "calibrate",
+ "protocol": "ai-annotation-v2",
+ "roles": {
+  "extractors": [
+   "xlm-roberta-large-ner-ru",
+   "sberbank-rubert-base-ner-ru",
+   "rubert-tiny-news-ner-ru"
+  ],
+  "adjudicator": "qwen2.5-1.5b-instruct-gguf",
+  "verifier": "phi-4-mini-gguf"
+ },
+ "guidelines_sha256": "26534c7eef3d4fd9b7414276624561dcc65934a16f4a00219284ab1907b07e6f",
+ "models": {
+  "phi-4-mini-gguf": {
+   "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+   "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "licence": "Apache-2.0"
+  },
+  "rubert-tiny-news-ner-ru": {
+   "repo": "r1char9/ner-rubert-tiny-news",
+   "revision": "b5bfb41d74e1d0faa24457c7f5ebae834661b138",
+   "licence": "MIT"
+  },
+  "sberbank-rubert-base-ner-ru": {
+   "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+   "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+   "licence": "Apache-2.0"
+  },
+  "xlm-roberta-large-ner-ru": {
+   "repo": "yqelz/xml-roberta-large-ner-russian",
+   "revision": "4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6",
+   "licence": "MIT"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [],
+  "cuda": null,
+  "packages": {
+   "torch": "2.11.0+cpu",
+   "transformers": "5.20.2",
+   "llama-cpp-python": "0.3.38"
+  }
+ },
+ "sets": {
+  "factrueval-development": {
+   "dataset": "factrueval-2016",
+   "part": "development",
+   "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+   "documents": 18,
+   "segments": 210,
+   "gold_mentions": 199,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 29,
+  "segments": 210,
+  "extract:xlm-roberta-large-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 256
+  },
+  "extract:sberbank-rubert-base-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 163
+  },
+  "extract:rubert-tiny-news-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 202
+  },
+  "minority_resolved_by_majority": {
+   "boundary: bracketed abbreviation joined or separate": 2,
+   "boundary: initials included or not": 1,
+   "boundary: legal form included or not": 1,
+   "boundary: nested or extended name": 24,
+   "boundary: quotation marks included or not": 1,
+   "same span, PERSON versus ORGANIZATION": 1
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 37,
+   "ORGANIZATION:3_of_3": 18,
+   "PERSON:2_of_3": 23,
+   "PERSON:3_of_3": 66
+  },
+  "clusters": 167,
+  "adjudication": {
+   "unresolved": 5,
+   "rejected_all": 114,
+   "unmapped": 4,
+   "verifier_unresolved": 0,
+   "kept_option": 45,
+   "corrected": 3,
+   "by_kind": {
+    "boundary: bracketed abbreviation joined or separate": {
+     "kept_option": 3
+    },
+    "boundary: nested or extended name": {
+     "rejected_all": 9,
+     "kept_option": 10
+    },
+    "boundary: nested or extended name, category also differs": {
+     "rejected_all": 2
+    },
+    "boundary: quotation marks included or not": {
+     "kept_option": 1
+    },
+    "boundary: quotation marks included or not, category also differs": {
+     "rejected_all": 2
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "rejected_all": 4,
+     "kept_option": 2
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "kept_option": 3,
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 3,
+     "rejected_all": 22,
+     "kept_option": 10
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 6,
+     "kept_option": 8
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "rejected_all": 49,
+     "unresolved": 2,
+     "kept_option": 5
+    },
+    "single proposal: PERSON multiword-name": {
+     "kept_option": 1,
+     "rejected_all": 2
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "corrected": 3,
+     "rejected_all": 7
+    },
+    "single proposal: PERSON one-lowercase-word": {
+     "rejected_all": 10,
+     "kept_option": 2
+    }
+   }
+  },
+  "repeat_candidates": 14,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "verifier_unresolved": 0,
+   "rejected_all": 6,
+   "kept_option": 8,
+   "by_kind": {
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 2
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "kept_option": 5,
+     "rejected_all": 3
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "kept_option": 2,
+     "rejected_all": 1
+    },
+    "single proposal: PERSON multiword-name": {
+     "kept_option": 1
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 0,
+   "unmapped": 2,
+   "line_corrected": 1,
+   "proposed": 1,
+   "verifier_unresolved": 0,
+   "rejected": 1
+  },
+  "linking": {
+   "documents": 13,
+   "unresolved": 1
+  },
+  "final_mentions": 200,
+  "incomplete_documents": {
+   "factrueval-development": 5
+  }
+ },
+ "quality_against_human": {
+  "factrueval-development": {
+   "single_annotators": {
+    "xlm-roberta-large-ner-ru": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 95,
+      "exact": {
+       "precision": 0.7789,
+       "recall": 0.74,
+       "f1": 0.759
+      },
+      "overlap": {
+       "precision": 0.8842,
+       "recall": 0.8,
+       "f1": 0.84
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.6856,
+        0.8506
+       ],
+       "exact_recall": [
+        0.6463,
+        0.816
+       ],
+       "overlap_precision": [
+        0.8045,
+        0.9341
+       ],
+       "overlap_recall": [
+        0.7112,
+        0.8666
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 161,
+      "exact": {
+       "precision": 0.2795,
+       "recall": 0.4545,
+       "f1": 0.3462
+      },
+      "overlap": {
+       "precision": 0.4099,
+       "recall": 0.6869,
+       "f1": 0.5134
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.2159,
+        0.3533
+       ],
+       "exact_recall": [
+        0.36,
+        0.5525
+       ],
+       "overlap_precision": [
+        0.3369,
+        0.4871
+       ],
+       "overlap_recall": [
+        0.59,
+        0.7698
+       ]
+      }
+     }
+    },
+    "sberbank-rubert-base-ner-ru": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 103,
+      "exact": {
+       "precision": 0.8544,
+       "recall": 0.88,
+       "f1": 0.867
+      },
+      "overlap": {
+       "precision": 0.9223,
+       "recall": 0.97,
+       "f1": 0.9456
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7735,
+        0.9097
+       ],
+       "exact_recall": [
+        0.8019,
+        0.93
+       ],
+       "overlap_precision": [
+        0.8542,
+        0.9601
+       ],
+       "overlap_recall": [
+        0.9155,
+        0.9897
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 60,
+      "exact": {
+       "precision": 0.6667,
+       "recall": 0.404,
+       "f1": 0.5031
+      },
+      "overlap": {
+       "precision": 0.8667,
+       "recall": 0.5859,
+       "f1": 0.6991
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.5406,
+        0.7727
+       ],
+       "exact_recall": [
+        0.3127,
+        0.5025
+       ],
+       "overlap_precision": [
+        0.7583,
+        0.9309
+       ],
+       "overlap_recall": [
+        0.4874,
+        0.6779
+       ]
+      }
+     }
+    },
+    "rubert-tiny-news-ner-ru": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 109,
+      "exact": {
+       "precision": 0.7982,
+       "recall": 0.87,
+       "f1": 0.8325
+      },
+      "overlap": {
+       "precision": 0.8716,
+       "recall": 0.98,
+       "f1": 0.9226
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7133,
+        0.8628
+       ],
+       "exact_recall": [
+        0.7902,
+        0.9224
+       ],
+       "overlap_precision": [
+        0.7959,
+        0.9219
+       ],
+       "overlap_recall": [
+        0.93,
+        0.9945
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 93,
+      "exact": {
+       "precision": 0.3441,
+       "recall": 0.3232,
+       "f1": 0.3333
+      },
+      "overlap": {
+       "precision": 0.6344,
+       "recall": 0.596,
+       "f1": 0.6146
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.2554,
+        0.4451
+       ],
+       "exact_recall": [
+        0.2392,
+        0.4205
+       ],
+       "overlap_precision": [
+        0.533,
+        0.7251
+       ],
+       "overlap_recall": [
+        0.4975,
+        0.6873
+       ]
+      }
+     }
+    }
+   },
+   "workflow": {
+    "PERSON": {
+     "gold": 100,
+     "predicted": 96,
+     "exact": {
+      "precision": 0.9375,
+      "recall": 0.9,
+      "f1": 0.9184
+     },
+     "overlap": {
+      "precision": 0.9583,
+      "recall": 0.94,
+      "f1": 0.9491
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.8703,
+       0.971
+      ],
+      "exact_recall": [
+       0.8256,
+       0.9448
+      ],
+      "overlap_precision": [
+       0.8977,
+       0.9837
+      ],
+      "overlap_recall": [
+       0.8752,
+       0.9722
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 99,
+     "predicted": 104,
+     "exact": {
+      "precision": 0.4519,
+      "recall": 0.4747,
+      "f1": 0.4631
+     },
+     "overlap": {
+      "precision": 0.6442,
+      "recall": 0.7172,
+      "f1": 0.6787
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.3597,
+       0.5476
+      ],
+      "exact_recall": [
+       0.3792,
+       0.5722
+      ],
+      "overlap_precision": [
+       0.5486,
+       0.7296
+      ],
+      "overlap_recall": [
+       0.6216,
+       0.7965
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pairwise_agreement": {
+  "factrueval-development": {
+   "xlm-roberta-large-ner-ru|sberbank-rubert-base-ner-ru": {
+    "PERSON": {
+     "first": 95,
+     "second": 103,
+     "exact_agreement": 68,
+     "exact_f1": 0.6869,
+     "overlap_f1": 0.8333
+    },
+    "ORGANIZATION": {
+     "first": 161,
+     "second": 60,
+     "exact_agreement": 26,
+     "exact_f1": 0.2353,
+     "overlap_f1": 0.4072
+    }
+   },
+   "xlm-roberta-large-ner-ru|rubert-tiny-news-ner-ru": {
+    "PERSON": {
+     "first": 95,
+     "second": 109,
+     "exact_agreement": 67,
+     "exact_f1": 0.6569,
+     "overlap_f1": 0.8039
+    },
+    "ORGANIZATION": {
+     "first": 161,
+     "second": 93,
+     "exact_agreement": 30,
+     "exact_f1": 0.2362,
+     "overlap_f1": 0.4685
+    }
+   },
+   "sberbank-rubert-base-ner-ru|rubert-tiny-news-ner-ru": {
+    "PERSON": {
+     "first": 103,
+     "second": 109,
+     "exact_agreement": 86,
+     "exact_f1": 0.8113,
+     "overlap_f1": 0.8915
+    },
+    "ORGANIZATION": {
+     "first": 60,
+     "second": 93,
+     "exact_agreement": 35,
+     "exact_f1": 0.4575,
+     "overlap_f1": 0.6797
+    }
+   }
+  }
+ },
+ "usage": {
+  "xlm-roberta-large-ner-ru": {
+   "calls": 29,
+   "seconds": 244.7,
+   "device": "cpu",
+   "cached": 0
+  },
+  "sberbank-rubert-base-ner-ru": {
+   "calls": 29,
+   "seconds": 69.4,
+   "device": "cpu",
+   "cached": 0
+  },
+  "rubert-tiny-news-ner-ru": {
+   "calls": 29,
+   "seconds": 14.9,
+   "device": "cpu",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "calls": 241,
+   "seconds": 3238.7,
+   "device": "cpu (4 threads)",
+   "cached": 2
+  },
+  "phi-4-mini-gguf": {
+   "calls": 168,
+   "seconds": 2210.2,
+   "device": "cpu (4 threads)",
+   "cached": 4
+  }
+ },
+ "training_gate_passed": false,
+ "environment": {
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 5813.2
+ }
+}

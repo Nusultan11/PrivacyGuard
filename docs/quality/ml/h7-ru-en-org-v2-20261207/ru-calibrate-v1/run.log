@@ -1,0 +1,13 @@
+   279.7s xlm-roberta-large-ner-ru entities attempt 0: 29/29 parsed, 0 cached
+   349.1s sberbank-rubert-base-ner-ru entities attempt 0: 29/29 parsed, 0 cached
+   364.0s rubert-tiny-news-ner-ru entities attempt 0: 29/29 parsed, 0 cached
+  1955.5s qwen2.5-1.5b-instruct-gguf entities attempt 0: 151/167 parsed, 0 cached
+  2142.9s qwen2.5-1.5b-instruct-gguf entities attempt 1: 11/16 parsed, 0 cached
+  4107.3s phi-4-mini-gguf entities attempt 0: 157/157 parsed, 0 cached
+  4236.7s qwen2.5-1.5b-instruct-gguf entities attempt 0: 14/14 parsed, 2 cached
+  4416.8s phi-4-mini-gguf entities attempt 0: 14/14 parsed, 4 cached
+  5564.9s qwen2.5-1.5b-instruct-gguf entities attempt 0: 26/29 parsed, 0 cached
+  5679.2s qwen2.5-1.5b-instruct-gguf entities attempt 1: 3/3 parsed, 0 cached
+  5744.9s phi-4-mini-gguf entities attempt 0: 1/1 parsed, 0 cached
+  5808.5s qwen2.5-1.5b-instruct-gguf groups attempt 0: 12/13 parsed, 0 cached
+  5813.1s qwen2.5-1.5b-instruct-gguf groups attempt 1: 0/1 parsed, 0 cached

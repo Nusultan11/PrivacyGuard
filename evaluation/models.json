@@ -3406,11 +3406,13 @@
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
         "profiles": [
-          "kazakh-cpu"
+          "kazakh-cpu",
+          "russian-cpu"
         ],
         "backend": "llama_cpp",
         "gguf_file": "qwen2.5-1.5b-instruct-q8_0.gguf",
-        "kazakh-cpu": {}
+        "kazakh-cpu": {},
+        "russian-cpu": {}
       },
       "note": "Official Q8_0 GGUF of non-thinking Qwen2.5-1.5B-Instruct (Apache-2.0) used as fast JSON-constrained CPU-native adjudicator, omission reviewer and PERSON linker on Kaggle CPU.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -3471,13 +3473,125 @@
       "exposure": "Public KazNERD and Adilet text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
         "profiles": [
-          "kazakh-cpu"
+          "kazakh-cpu",
+          "russian-cpu"
         ],
         "backend": "llama_cpp",
         "gguf_file": "Phi-4-mini-instruct-Q4_K_M.gguf",
-        "kazakh-cpu": {}
+        "kazakh-cpu": {},
+        "russian-cpu": {}
       },
-      "note": "4-bit GGUF of Microsoft Phi-4-mini-instruct (3.8B, MIT) used as CPU-native independent verifier for Kazakh non-majority adjudications and omission proposals.",
+      "note": "4-bit GGUF of Microsoft Phi-4-mini-instruct (3.8B, MIT) used as CPU-native independent verifier for Kazakh and Russian non-majority adjudications and omission proposals.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "xlm-roberta-large-ner-ru",
+      "repo": "yqelz/xml-roberta-large-ner-russian",
+      "revision": "4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/yqelz/xml-roberta-large-ner-russian/blob/4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published XLM-RoBERTa-Large token-classification model fine-tuned on WikiANN Russian. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "runtime": {
+        "profiles": [
+          "russian-cpu",
+          "russian-gpu"
+        ],
+        "backend": "hf_ner",
+        "russian-cpu": {},
+        "russian-gpu": {}
+      },
+      "note": "MIT-licensed XLM-RoBERTa-Large Russian NER extractor (PER, ORG, LOC) used as independent architecture pass in the russian-cpu QR-15 annotation profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "sberbank-rubert-base-ner-ru",
+      "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+      "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/viktor-shcherb/sberbank-rubert-base-collection3/blob/65ccbf8d2d25229c3858631bb24bb794c0c6907c/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published Sberbank ruBERT-base token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "runtime": {
+        "profiles": [
+          "russian-cpu",
+          "russian-gpu"
+        ],
+        "backend": "hf_ner",
+        "russian-cpu": {},
+        "russian-gpu": {}
+      },
+      "note": "Apache-2.0 Sberbank ruBERT-base Russian NER extractor (PER, ORG, LOC) used as second independent extraction pass in the russian-cpu QR-15 annotation profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "rubert-tiny-news-ner-ru",
+      "repo": "r1char9/ner-rubert-tiny-news",
+      "revision": "b5bfb41d74e1d0faa24457c7f5ebae834661b138",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/r1char9/ner-rubert-tiny-news/blob/b5bfb41d74e1d0faa24457c7f5ebae834661b138/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published ruBERT-tiny2 token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "runtime": {
+        "profiles": [
+          "russian-cpu",
+          "russian-gpu"
+        ],
+        "backend": "hf_ner",
+        "russian-cpu": {},
+        "russian-gpu": {}
+      },
+      "note": "MIT-licensed ruBERT-tiny2 Russian NER extractor (PER, ORG, LOC, GEOPOLIT, MEDIA) used as third independent extraction pass in the russian-cpu QR-15 annotation profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "qwen2.5-14b-instruct-gguf",
+      "repo": "bartowski/Qwen2.5-14B-Instruct-GGUF",
+      "revision": "05244aa5d871c661c80082a15d3bce44714d068d",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-GGUF/blob/05244aa5d871c661c80082a15d3bce44714d068d/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "llama_cpp",
+        "gguf_file": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
+        "gpu_layers": -1,
+        "russian-gpu": {}
+      },
+      "note": "Q4_K_M GGUF of Qwen2.5-14B-Instruct (Apache-2.0) used as GPU-accelerated extractor, adjudicator, omission reviewer, and PERSON linker in the russian-gpu QR-15 profile on Colab T4.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "phi-4-14b-gguf",
+      "repo": "unsloth/phi-4-GGUF",
+      "revision": "5110b7771e8166d5530e73346a15aea096a8cb99",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/unsloth/phi-4-GGUF/blob/5110b7771e8166d5530e73346a15aea096a8cb99/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
+      "runtime": {
+        "profiles": [
+          "russian-gpu"
+        ],
+        "backend": "llama_cpp",
+        "gguf_file": "phi-4-Q4_K_M.gguf",
+        "gpu_layers": -1,
+        "russian-gpu": {}
+      },
+      "note": "Q4_K_M GGUF of Microsoft Phi-4 14B (MIT) used as GPU-accelerated independent extractor and verifier in the russian-gpu QR-15 profile on Colab T4.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },

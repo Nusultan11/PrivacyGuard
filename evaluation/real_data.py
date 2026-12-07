@@ -835,11 +835,124 @@ def parse_kk_legal_chunks(data: bytes):
 KK_PRIVATE_SUBJECT = re.compile(r"марапат|азаматтығ|кешірім|құрметті|наград|помилов|гражданств", re.IGNORECASE)
 
 
+def parse_masc(data: bytes):
+    """Open American National Corpus MASC 3.0.0 GrAF XML archive (CC BY 3.0 US).
+
+    Resolves all -ne.xml annotations through their declared dependency graph (-penn.xml -> -seg.xml)
+    to exact UTF-8 character offsets in each .txt file, flattens overlapping spans (preferring
+    target org/person over location, then longer spans), and chunks documents at blank lines or
+    safe newline boundaries that never split an entity span.
+    """
+    import xml.etree.ElementTree as ET
+
+    ns_id = "{http://www.w3.org/XML/1998/namespace}id"
+    counts = PARSE_COUNTS["masc"] = Counter()
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = set(zf.namelist())
+        ne_files = sorted(n for n in names if n.endswith("-ne.xml"))
+        if not ne_files:
+            raise ValueError("MASC archive contains no -ne.xml files")
+        for nf in ne_files:
+            base = nf[:-7]
+            txt_name, seg_name = base + ".txt", base + "-seg.xml"
+            if txt_name not in names or seg_name not in names:
+                counts["missing_companion"] += 1
+                continue
+            txt = zf.read(txt_name).decode("utf-8")
+            regions: dict[str, tuple[int, int]] = {}
+            for el in ET.fromstring(zf.read(seg_name)).iter():
+                if el.tag.endswith("region") and "anchors" in el.attrib:
+                    rid = el.attrib.get(ns_id) or el.attrib.get("id")
+                    parts = el.attrib["anchors"].split()
+                    if rid and len(parts) == 2:
+                        regions[rid] = (int(parts[0]), int(parts[1]))
+            ne_root = ET.fromstring(zf.read(nf))
+            node_regions: dict[str, list[tuple[int, int]]] = defaultdict(list)
+            for dep_el in ne_root.iter():
+                if dep_el.tag.endswith("dependsOn"):
+                    dep_path = base + dep_el.attrib.get("f.id", "").replace("f.", "-") + ".xml"
+                    if dep_path not in names:
+                        continue
+                    for el in ET.fromstring(zf.read(dep_path)).iter():
+                        if el.tag.endswith("node"):
+                            nid = el.attrib.get(ns_id) or el.attrib.get("id")
+                            for ch in el:
+                                if ch.tag.endswith("link") and "targets" in ch.attrib:
+                                    for t in ch.attrib["targets"].split():
+                                        if t in regions:
+                                            node_regions[nid].append(regions[t])
+            edges: dict[str, list[str]] = defaultdict(list)
+            for el in ne_root.iter():
+                if el.tag.endswith("edge"):
+                    edges[el.attrib["from"]].append(el.attrib["to"])
+                elif el.tag.endswith("node"):
+                    nid = el.attrib.get(ns_id) or el.attrib.get("id")
+                    for ch in el:
+                        if ch.tag.endswith("link") and "targets" in ch.attrib:
+                            for t in ch.attrib["targets"].split():
+                                if t in regions:
+                                    node_regions[nid].append(regions[t])
+            raw_spans = []
+            for el in ne_root.iter():
+                if el.tag.endswith("a") and el.attrib.get("label") in ("person", "org", "location"):
+                    lbl = el.attrib["label"]
+                    ref = el.attrib.get("ref")
+                    pts = list(node_regions.get(ref, []))
+                    for nxt in edges.get(ref, []):
+                        pts.extend(node_regions.get(nxt, []))
+                    if not pts:
+                        counts["unanchored"] += 1
+                        continue
+                    s, e = min(a for a, _ in pts), max(b for _, b in pts)
+                    if 0 <= s < e <= len(txt):
+                        while s < e and txt[s].isspace():
+                            s += 1
+                        while e > s and txt[e - 1].isspace():
+                            e -= 1
+                        if s < e:
+                            raw_spans.append((s, e, lbl))
+                    else:
+                        counts["oob"] += 1
+            # Flatten overlaps: prefer longer spans, and target org/person over location on ties.
+            prio = {"org": 0, "person": 1, "location": 2}
+            raw_spans.sort(key=lambda sp: (sp[0], -(sp[1] - sp[0]), prio[sp[2]]))
+            spans: list[tuple[int, int, str]] = []
+            last_e = -1
+            for s, e, lbl in raw_spans:
+                if s < last_e:
+                    counts["overlaps_dropped"] += 1
+                    continue
+                spans.append((s, e, lbl))
+                last_e = e
+            breaks = [0]
+            last = 0
+            for m in re.finditer(r"\n\s*\n|\n", txt):
+                pos = m.end()
+                is_para = m.group(0).count("\n") >= 2
+                if (is_para and pos - last >= 120) or (pos - last >= 600):
+                    if not any(s < pos < e for s, e, _ in spans):
+                        breaks.append(pos)
+                        last = pos
+            breaks.append(len(txt))
+            for a, b in zip(breaks, breaks[1:]):
+                seg = txt[a:b]
+                if not seg.strip():
+                    continue
+                ls = len(seg) - len(seg.lstrip())
+                rs = len(seg.rstrip())
+                ca, cb = a + ls, a + rs
+                seg_clean = txt[ca:cb]
+                seg_spans = [(s - ca, e - ca, lbl) for s, e, lbl in spans if ca <= s and e <= cb]
+                counts["chunks"] += 1
+                yield seg_clean, seg_spans
+            counts["docs"] += 1
+
+
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
            "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
            "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
-           "wikigold": parse_wikigold, "ener_sec": parse_ener_sec, "mapa": parse_mapa,
+           "wikigold": parse_wikigold, "ener_sec": parse_ener_sec, "mapa": parse_mapa, "masc": parse_masc,
            "kz_legal_kk": partial(parse_kz_legal, lang="kk"),
            "kz_legal_ru": partial(parse_kz_legal, lang="ru"),
            "kk_legal_chunks": parse_kk_legal_chunks,

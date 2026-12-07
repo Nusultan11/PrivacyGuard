@@ -58,6 +58,10 @@ ROLES = {
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
     "kazakh-cpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
+    "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
+                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
+    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "qwen2.5-14b-instruct-gguf", "phi-4-14b-gguf"],
+                    "adjudicator": "qwen2.5-14b-instruct-gguf", "verifier": "phi-4-14b-gguf"},
 }
 
 
@@ -143,8 +147,101 @@ def kk_calibration_passed(report):
     )
 
 
+def ru_calibration_passed(report):
+    benchmark = report["quality_against_human"]["factrueval-development"]["workflow"]
+    incomplete = report["counts"]["incomplete_documents"].get("factrueval-development", 0)
+    return incomplete <= 0.02 * report["sets"]["factrueval-development"]["documents"] and all(
+        metrics["gold"] >= 50 and
+        all((metrics[scheme][metric] or 0) >= threshold
+            for scheme, threshold in (("overlap", 0.85), ("exact", 0.70))
+            for metric in ("precision", "recall"))
+        for metrics in (benchmark[category] for category in ai.CATEGORIES)
+    )
+
+
+def ru_corpus_inventory(data_cache, sources, limit, *, pack=10, offset=0):
+    """Build a deterministic, deduplicated, leakage-aware inventory of real Russian sentences from
+    admitted deployable_training sources, packed into multi-sentence documents for QR-15 annotation."""
+    import re
+    import real_data
+
+    reg = {item["id"]: item for item in real_data.load_registry()["datasets"]}
+    sent_split = re.compile(r"(?<=[.!?])\s+(?=[А-ЯЁA-Z0-9«\"(])")
+    per_source = {}
+    for sid in sources:
+        item = reg.get(sid)
+        if not item or item.get("language") != "ru" or not item.get("deployable_training"):
+            raise SystemExit(f"Russian training source not eligible: {sid}")
+        data = real_data.fetch(item, data_cache)
+        cands = []
+        seen_local = set()
+        for text, _ in real_data.parse(item, data):
+            # Split long legal acts into clean sentences; keep short/medium sentences as-is.
+            parts = [p.strip() for p in re.split(r"\n+", text) if p.strip()]
+            pieces = []
+            for p in parts:
+                if len(p) <= 320:
+                    pieces.append(p)
+                else:
+                    pieces.extend(s.strip() for s in sent_split.split(p) if s.strip())
+            for seg in pieces:
+                if not (35 <= len(seg) <= 380):
+                    continue
+                if not any("а" <= ch.lower() <= "я" or ch.lower() == "ё" for ch in seg):
+                    continue
+                norm = real_data.normalized(seg)
+                if not norm or norm in seen_local:
+                    continue
+                seen_local.add(norm)
+                cands.append((hashlib.sha256(f"{sid}:{norm}".encode()).digest(), seg, norm))
+        cands.sort(key=lambda x: x[0])
+        per_source[sid] = (item, cands)
+
+    # Round-robin across sources after skipping `offset` sentences per source.
+    cursors = {sid: min(offset, len(cands)) for sid, (_, cands) in per_source.items()}
+    chosen = defaultdict(list)
+    seen_global = set()
+    total = 0
+    while total < limit:
+        progressed = False
+        for sid in sources:
+            item, cands = per_source[sid]
+            while cursors[sid] < len(cands):
+                _, seg, norm = cands[cursors[sid]]
+                cursors[sid] += 1
+                if norm in seen_global:
+                    continue
+                seen_global.add(norm)
+                chosen[sid].append(seg)
+                total += 1
+                progressed = True
+                break
+            if total >= limit:
+                break
+        if not progressed:
+            break
+
+    docs = []
+    for sid in sources:
+        item, _ = per_source[sid]
+        segs = chosen[sid]
+        for idx in range(0, len(segs), pack):
+            chunk = segs[idx:idx + pack]
+            docs.append({
+                "document_id": f"ru-ai-{sid}-{idx // pack:05d}",
+                "source_group": f"ru-ai-{sid}-{idx // pack:05d}",
+                "source_record": f"{sid}:{idx}:{idx + len(chunk)}",
+                "source_sha256": item["sha256"],
+                "domain": item["domain"],
+                "language": "ru",
+                "segments": chunk,
+            })
+    return docs
+
+
 def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None, selection=None,
-            commit=lambda: None, profile="kaggle", legal_acts=0, calibration=None):
+            commit=lambda: None, profile="kaggle", legal_acts=0, calibration=None,
+            ru_sources=None, ru_limit=0, ru_offset=0):
     """Run one stage; returns the aggregate report. `backend(model)` returns a callable
     (conversations, max_tokens, temperature, seed) -> {"device", "texts"}."""
     private = out / "private"
@@ -152,6 +249,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     started = time.time()
     usage = {}
     kazakh = profile in {"kazakh", "kazakh-cpu"}
+    russian_cpu = profile in {"russian-cpu", "russian-gpu"}
+    offline_cpu = kazakh or russian_cpu
     guidelines = ai.KK_GUIDELINES if kazakh else ai.GUIDELINES
     log = (out / "run.log").open("w", encoding="utf-8")
 
@@ -224,7 +323,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         docs = [(name, k) for name, documents in sets.items() for k in range(len(documents))]
         doc = {key: sets[key[0]][key[1]] for key in docs}
         tasks = [(key, indices) for key in docs for indices in
-                 (ai.chunks(doc[key], limit=1600, lines=12) if kazakh else ai.chunks(doc[key]))]
+                 (ai.chunks(doc[key], limit=1600, lines=12) if offline_cpu else ai.chunks(doc[key]))]
         counts = {"chunks": len(tasks), "segments": sum(len(doc[k]["segments"]) for k in docs)}
         incomplete = set()
         passes = {}
@@ -236,7 +335,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
 
         for model in roles["extractors"]:
             responses, failed = generate(model, [ai.extract_prompt(doc[k], idx, guidelines) for k, idx in tasks],
-                                         "entities", with_line=True, max_tokens=768 if kazakh else 4096)
+                                         "entities", with_line=True, max_tokens=768 if offline_cpu else 4096)
             c = Counter()
             found = {key: set() for key in docs}
             for (key, indices), response in zip(tasks, responses):
@@ -277,7 +376,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 options = sorted({(line[m[1]:m[2]], m[3]) for m in cluster})
                 prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines))
             responses, failed = generate(roles["adjudicator"], prompts, "entities", with_line=False,
-                                         max_tokens=256 if kazakh else 4096)
+                                         max_tokens=256 if offline_cpu else 4096)
             outcome, kinds = Counter({"unresolved": failed}), defaultdict(Counter)
             pending_verify = []
             for (key, cluster), response in zip(items, responses):
@@ -308,7 +407,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     v_prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines,
                                                           omission=kazakh and len(cluster) == 1))
                 v_responses, v_failed = generate(roles["verifier"], v_prompts, "entities", with_line=False,
-                                                 max_tokens=256 if kazakh else 4096)
+                                                 max_tokens=256 if offline_cpu else 4096)
                 outcome["verifier_unresolved"] += v_failed
                 for (key, cluster, kind, result), v_resp in zip(pending_verify, v_responses):
                     if v_resp is None:
@@ -327,13 +426,13 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     kinds[kind][decision] += 1
             counts[label] = {**dict(outcome), "by_kind": {k: dict(v) for k, v in sorted(kinds.items())}}
 
-        adjudicate(clusters, "adjudication", verify=kazakh)
+        adjudicate(clusters, "adjudication", verify=offline_cpu)
         repeats = [(key, cluster) for key in docs for cluster in ai.unlabeled_repeats(doc[key], accepted[key])]
         counts["repeat_candidates"] = len(repeats)
-        adjudicate(repeats, "repeat_adjudication", verify=kazakh)
+        adjudicate(repeats, "repeat_adjudication", verify=offline_cpu)
         reviews, failed = generate(roles["adjudicator"],
                                    [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
-                                   "entities", with_line=True, max_tokens=256 if kazakh else 4096)
+                                   "entities", with_line=True, max_tokens=256 if offline_cpu else 4096)
         c = Counter({"failed_chunks": failed})
         proposals = []
         for (key, indices), response in zip(tasks, reviews):
@@ -349,7 +448,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         prompts = [ai.adjudicate_prompt(doc[k], *ai.cluster_region(cl), [(doc[k]["segments"][cl[0][0]][
             cl[0][1]:cl[0][2]], cl[0][3])], guidelines, omission=kazakh) for k, cl in proposals]
         verdicts, failed = generate(roles["verifier"], prompts, "entities", with_line=False,
-                                    max_tokens=256 if kazakh else 4096)
+                                    max_tokens=256 if offline_cpu else 4096)
         c.update({"proposed": len(proposals), "verifier_unresolved": failed})
         for (key, cluster), response in zip(proposals, verdicts):
             if response is None:
@@ -371,7 +470,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             if len(surfaces) > 1:
                 link_items.append((key, surfaces))
         responses, failed = generate(roles["adjudicator"], [ai.link_prompt(s) for _, s in link_items], "groups",
-                                     count=[len(s) for _, s in link_items], max_tokens=512 if kazakh else 4096)
+                                     count=[len(s) for _, s in link_items], max_tokens=512 if offline_cpu else 4096)
         counts["linking"] = {"documents": len(link_items), "unresolved": failed}
         incomplete.update(key for (key, _), response in zip(link_items, responses) if response is None)
         grouped = {key: (surfaces, response) for (key, surfaces), response in zip(link_items, responses)}
@@ -452,7 +551,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
-    if kazakh:
+    if offline_cpu:
         report["inference_environment"] = getattr(backend, "environment", None)
     if stage == "smoke":
         line = {"segments": ["Министр А. Б. Сәрсенов Қаржы министрлігіне хат жіберді." if kazakh else
@@ -460,7 +559,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         report["smoke"] = {}
         for model in used:
             responses, failed = generate(model, [ai.extract_prompt(line, [0], guidelines)], "entities", with_line=True,
-                                         max_tokens=256 if kazakh else 4096)
+                                         max_tokens=256 if offline_cpu else 4096)
             report["smoke"][model] = {"failed": failed, "entities": len(responses[0] or [])}
     elif stage in {"screen", "pilot", "calibrate"}:
         if kazakh:
@@ -468,6 +567,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                          ("kaznerd-train", "training", 480, 0))
             name, part, limit, pack = benchmark
             sets, notes = gold_sets([(name, name, part, pack)], sample_limit=limit)
+        elif russian_cpu and stage == "calibrate":
+            sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0)])
         else:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0),
                                      ("factrueval-training", "factrueval-2016", "training", 0)])
@@ -475,6 +576,29 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         final, links, passes, counts, _ = run(sets, active_roles, extract_only=stage == "screen")
         report.update({"sets": notes, "counts": counts, "quality_against_human": measured(sets, final, passes, active_roles),
                        "pairwise_agreement": pairwise(sets, passes, active_roles)})
+    elif stage == "ru-corpus":
+        if not calibration or not ru_calibration_passed(calibration):
+            raise SystemExit("Russian benchmark quality did not meet the frozen training admission criteria.")
+        rows = ru_corpus_inventory(data_cache, ru_sources or [], ru_limit, offset=ru_offset)
+        name = "ru-corpus"
+        sets = {name: ai.document_rows({"documents": rows})}
+        final, links, passes, counts, incomplete = run(sets, roles)
+        release = b"".join(annotation.encode(ai.release_line(row, final[(name, k)], links[(name, k)],
+                                                               annotation.AI_FORMAT))
+                           for k, row in enumerate(rows) if (name, k) not in incomplete)
+        documents = list(annotation.release_rows(release, annotation.AI_FORMAT)) if release else []
+        if documents:
+            (private / "ru-corpus-release.jsonl").write_bytes(release)
+        report.update({"counts": counts, "pairwise_agreement": pairwise(sets, passes, roles),
+                       "calibration_sha256": ai.fingerprint(calibration),
+                       "sources": list(ru_sources or []),
+                       "offset": ru_offset,
+                       "release": {"sha256": annotation.digest(release) if documents else None,
+                                   "inventory_sha256": annotation.digest(annotation.encode(rows)),
+                                   "selected_documents": len(rows), "released_documents": len(documents),
+                                   "released_sentences": sum(len(d.segments) for d in documents),
+                                   "counts_by_domain": dict(Counter(d.domain for d in documents)),
+                                   "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
     elif stage == "legal":
         if not calibration or not kk_calibration_passed(calibration):
             raise SystemExit("Kazakh benchmark quality did not meet the frozen training admission criteria.")
@@ -545,7 +669,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                        "pairwise_agreement": pairwise(sets, passes, roles)})
     report["usage"] = usage
     if stage == "calibrate":
-        report["training_gate_passed"] = kk_calibration_passed(report)
+        report["training_gate_passed"] = ru_calibration_passed(report) if russian_cpu else kk_calibration_passed(report)
     report["environment"] = {"python": platform.python_version(), "platform": platform.platform(),
                              "seconds": round(time.time() - started, 1)}
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -919,8 +1043,10 @@ def _llama_cpp_worker(connection, spec, log_path):
         gguf_file = spec["runtime"]["gguf_file"]
         model_path = hf_hub_download(spec["repo"], filename=gguf_file, revision=spec["revision"])
         threads = max(1, os.cpu_count() or 4)
-        llm = Llama(model_path=model_path, n_ctx=4096, n_threads=threads, n_batch=512, verbose=False)
-        device_str = f"cpu ({threads} threads)"
+        n_gpu_layers = int(spec["runtime"].get("gpu_layers", 0))
+        llm = Llama(model_path=model_path, n_ctx=4096, n_threads=threads, n_batch=512,
+                    n_gpu_layers=n_gpu_layers, verbose=False)
+        device_str = f"gpu (n_gpu_layers={n_gpu_layers})" if n_gpu_layers else f"cpu ({threads} threads)"
     except Exception as error:
         connection.send((False, f"llama_cpp startup raised {type(error).__name__}: {error}"))
         raise
@@ -1037,13 +1163,16 @@ class OfflineModels:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "full"),
+    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "ru-corpus", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
     parser.add_argument("--model", help="single-model Kazakh smoke or screen")
     parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh calibration")
-    parser.add_argument("--calibration", type=Path, help="passed Kazakh calibrate report.json for stage=legal")
+    parser.add_argument("--ru-sources", default="", help="comma-separated Russian training dataset IDs for stage=ru-corpus")
+    parser.add_argument("--ru-limit", type=int, default=0, help="maximum Russian sentences for stage=ru-corpus")
+    parser.add_argument("--ru-offset", type=int, default=0, help="per-source sentence offset for sharded stage=ru-corpus")
+    parser.add_argument("--calibration", type=Path, help="passed calibrate report.json for stage=legal or stage=ru-corpus")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
     parser.add_argument("--data-cache", type=Path, default=Path("/kaggle/temp/datasets"))
     parser.add_argument("--shards", type=Path)
@@ -1053,33 +1182,39 @@ def main():
     args = parser.parse_args()
     specs = registry_specs(args.profile)
     is_kk = args.profile in {"kazakh", "kazakh-cpu"}
+    is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu"}
+    is_offline = is_kk or is_ru_cpu
     if args.model:
-        if not is_kk or args.stage not in {"smoke", "screen"}:
-            parser.error("--model applies only to Kazakh smoke and screen")
+        if not is_offline or args.stage not in {"smoke", "screen"}:
+            parser.error("--model applies only to offline smoke and screen")
         if args.model not in specs:
             parser.error(f"unknown model for profile {args.profile}: {args.model}")
         specs = {args.model: specs[args.model]}
     if is_kk and args.stage == "annotate":
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
-    if args.profile == "kaggle" and args.stage in {"screen", "calibrate"}:
-        parser.error("Screen and calibration are available for the Kazakh profile.")
+    if args.profile == "kaggle" and args.stage in {"screen", "calibrate", "ru-corpus"}:
+        parser.error("Screen, calibration, and ru-corpus are available for offline profiles.")
     if args.legal_acts and (args.stage not in {"full", "legal"} or not is_kk or args.legal_acts < 1):
         parser.error("--legal-acts requires the Kazakh full or legal workflow")
     if args.stage == "legal" and (not is_kk or not args.calibration or args.legal_acts < 1):
         parser.error("stage=legal requires a Kazakh profile, --calibration, and --legal-acts >= 1")
+    ru_sources = [s.strip() for s in args.ru_sources.split(",") if s.strip()]
+    if args.stage == "ru-corpus" and (not is_ru_cpu or not args.calibration or not ru_sources or args.ru_limit < 1):
+        parser.error("stage=ru-corpus requires --profile russian-cpu, --calibration, --ru-sources, and --ru-limit >= 1")
     for folder in args.resume:
         if folder.is_dir():
             subprocess.run(["cp", "-rn", f"{folder}/.", str(args.cache)], check=True) if args.cache.exists() else \
                 subprocess.run(["cp", "-r", str(folder), str(args.cache)], check=True)
     args.cache.mkdir(parents=True, exist_ok=True)
-    servers = (OfflineModels(specs, args.out / "engine-logs") if is_kk else
+    servers = (OfflineModels(specs, args.out / "engine-logs") if is_offline else
                Servers(specs, args.profile, logs=args.out / "server-logs"))
     try:
         if args.stage != "full":
             cal = json.loads(args.calibration.read_text(encoding="utf-8")) if args.calibration else None
             execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,
                     data_cache=args.data_cache, shards=args.shards, selection=args.selection, profile=args.profile,
-                    legal_acts=args.legal_acts, calibration=cal)
+                    legal_acts=args.legal_acts, calibration=cal,
+                    ru_sources=ru_sources, ru_limit=args.ru_limit, ru_offset=args.ru_offset)
         else:
             pilot = execute("pilot", args.out / "pilot", specs, ROLES[args.profile], servers, cache=args.cache,
                             data_cache=args.data_cache, profile=args.profile)

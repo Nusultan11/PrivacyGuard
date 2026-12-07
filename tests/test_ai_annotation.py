@@ -450,3 +450,24 @@ def test_hf_ner_helpers_decode_iob_and_choose_roles_keeps_generative_adjudicator
     }}}}
     roles = annotate_run.choose_roles(pilot, specs)
     assert roles["adjudicator"] == "llm-a" and roles["verifier"] == "llm-b"
+
+
+def test_russian_cpu_profile_is_registered_and_calibration_gate_enforces_thresholds():
+    specs = annotate_run.registry_specs("russian-cpu")
+    roles = annotate_run.ROLES["russian-cpu"]
+    assert set(roles["extractors"]) <= specs.keys()
+    assert len(roles["extractors"]) == 3
+    assert roles["adjudicator"] in specs and roles["verifier"] in specs
+    assert all(specs[m]["deployable_teacher"] for m in (*roles["extractors"], roles["adjudicator"], roles["verifier"]))
+    good = {
+        "sets": {"factrueval-development": {"documents": 100}},
+        "counts": {"incomplete_documents": {"factrueval-development": 1}},
+        "quality_against_human": {"factrueval-development": {"workflow": {
+            "PERSON": {"gold": 80, "overlap": {"precision": 0.90, "recall": 0.88}, "exact": {"precision": 0.80, "recall": 0.78}},
+            "ORGANIZATION": {"gold": 80, "overlap": {"precision": 0.88, "recall": 0.86}, "exact": {"precision": 0.75, "recall": 0.72}},
+        }}},
+    }
+    assert annotate_run.ru_calibration_passed(good)
+    bad = json.loads(json.dumps(good))
+    bad["quality_against_human"]["factrueval-development"]["workflow"]["ORGANIZATION"]["overlap"]["precision"] = 0.80
+    assert not annotate_run.ru_calibration_passed(bad)
