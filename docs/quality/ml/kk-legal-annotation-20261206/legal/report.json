@@ -1,0 +1,336 @@
+{
+ "stage": "legal",
+ "protocol": "ai-annotation-v2",
+ "roles": {
+  "extractors": [
+   "kk-bert-small-morph-bpe-kaznerd",
+   "kk-bert-small-unigram-kaznerd",
+   "phi-4-mini-gguf",
+   "qwen2.5-1.5b-instruct-gguf",
+   "qwen3-1.7b-gguf",
+   "qwen3-4b-gguf",
+   "xlm-roberta-large-kaznerd"
+  ],
+  "adjudicator": "qwen2.5-1.5b-instruct-gguf",
+  "verifier": "phi-4-mini-gguf"
+ },
+ "guidelines_sha256": "145cd9122284e8d046061961ecd41aa41d1b72f7482eca1445a6a9582905782c",
+ "models": {
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-morph-bpe-kaznerd",
+   "revision": "5b2b742be554e02d39b6627f67bc3903bcc81778",
+   "licence": "Apache-2.0"
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-unigram-kaznerd",
+   "revision": "8336a8145906eeb1171b79eacc30f9e9fa4a1801",
+   "licence": "Apache-2.0"
+  },
+  "phi-4-mini-gguf": {
+   "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+   "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "licence": "Apache-2.0"
+  },
+  "xlm-roberta-large-kaznerd": {
+   "repo": "yeshpanovrustem/xlm-roberta-large-kaznerd",
+   "revision": "11a9cc854f82546f5f03850178b015e344f08dc1",
+   "licence": "CC-BY-4.0"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [],
+  "cuda": null,
+  "packages": {
+   "torch": "2.11.0+cpu",
+   "transformers": "5.20.2",
+   "llama-cpp-python": "0.3.38"
+  }
+ },
+ "counts": {
+  "chunks": 218,
+  "segments": 1114,
+  "extract:xlm-roberta-large-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 567
+  },
+  "extract:kk-bert-small-morph-bpe-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 725
+  },
+  "extract:kk-bert-small-unigram-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 700
+  },
+  "minority_resolved_by_majority": {
+   "boundary: initials included or not": 2,
+   "boundary: initials included or not, category also differs": 2,
+   "boundary: nested or extended name": 140,
+   "boundary: nested or extended name, category also differs": 10,
+   "boundary: partly overlapping spans": 8,
+   "boundary: partly overlapping spans, category also differs": 1,
+   "boundary: quotation marks included or not": 1,
+   "same span, PERSON versus ORGANIZATION": 9
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 219,
+   "ORGANIZATION:3_of_3": 73,
+   "PERSON:2_of_3": 38,
+   "PERSON:3_of_3": 7
+  },
+  "clusters": 685,
+  "adjudication": {
+   "unresolved": 4,
+   "unmapped": 12,
+   "rejected_all": 503,
+   "verifier_unresolved": 2,
+   "kept_option": 158,
+   "corrected": 13,
+   "kept_and_corrected": 5,
+   "by_kind": {
+    "boundary: bracketed abbreviation joined or separate": {
+     "kept_option": 2
+    },
+    "boundary: initials included or not": {
+     "kept_and_corrected": 1
+    },
+    "boundary: nested or extended name": {
+     "rejected_all": 29,
+     "unresolved": 2,
+     "kept_option": 99,
+     "corrected": 9,
+     "kept_and_corrected": 3
+    },
+    "boundary: nested or extended name, category also differs": {
+     "kept_option": 13,
+     "corrected": 2,
+     "unresolved": 1,
+     "rejected_all": 6
+    },
+    "boundary: partly overlapping spans": {
+     "rejected_all": 4,
+     "corrected": 2,
+     "kept_and_corrected": 1,
+     "kept_option": 5,
+     "unresolved": 1
+    },
+    "boundary: partly overlapping spans, category also differs": {
+     "rejected_all": 3,
+     "kept_option": 2
+    },
+    "boundary: quotation marks included or not": {
+     "rejected_all": 3,
+     "kept_option": 1
+    },
+    "boundary: quotation marks included or not, category also differs": {
+     "kept_option": 1
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "kept_option": 8,
+     "rejected_all": 13
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 28,
+     "kept_option": 11
+    },
+    "single proposal: ORGANIZATION initials-and-name": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 125,
+     "kept_option": 11
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 167,
+     "kept_option": 2
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "rejected_all": 29,
+     "unresolved": 2
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "rejected_all": 16
+    },
+    "single proposal: PERSON abbreviation": {
+     "rejected_all": 3
+    },
+    "single proposal: PERSON initials-and-name": {
+     "rejected_all": 15,
+     "kept_option": 2
+    },
+    "single proposal: PERSON multiword-name": {
+     "rejected_all": 5
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 56,
+     "kept_option": 1
+    }
+   }
+  },
+  "repeat_candidates": 246,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "unmapped": 2,
+   "rejected_all": 237,
+   "verifier_unresolved": 0,
+   "kept_option": 9,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 15,
+     "kept_option": 2
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 65,
+     "kept_option": 6
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 140,
+     "kept_option": 1
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "rejected_all": 2
+    },
+    "single proposal: PERSON initials-and-name": {
+     "rejected_all": 9
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 6
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 7,
+   "unmapped": 14,
+   "line_corrected": 3,
+   "proposed": 15,
+   "verifier_unresolved": 0,
+   "rejected": 15
+  },
+  "linking": {
+   "documents": 9,
+   "unresolved": 1
+  },
+  "final_mentions": 539,
+  "incomplete_documents": {
+   "kk-legalrag-distant-v2": 9
+  }
+ },
+ "pairwise_agreement": {
+  "kk-legalrag-distant-v2": {
+   "xlm-roberta-large-kaznerd|kk-bert-small-morph-bpe-kaznerd": {
+    "PERSON": {
+     "first": 105,
+     "second": 74,
+     "exact_agreement": 18,
+     "exact_f1": 0.2011,
+     "overlap_f1": 0.3408
+    },
+    "ORGANIZATION": {
+     "first": 462,
+     "second": 651,
+     "exact_agreement": 122,
+     "exact_f1": 0.2192,
+     "overlap_f1": 0.5822
+    }
+   },
+   "xlm-roberta-large-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 105,
+     "second": 111,
+     "exact_agreement": 24,
+     "exact_f1": 0.2222,
+     "overlap_f1": 0.5
+    },
+    "ORGANIZATION": {
+     "first": 462,
+     "second": 589,
+     "exact_agreement": 119,
+     "exact_f1": 0.2265,
+     "overlap_f1": 0.6394
+    }
+   },
+   "kk-bert-small-morph-bpe-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 74,
+     "second": 111,
+     "exact_agreement": 17,
+     "exact_f1": 0.1838,
+     "overlap_f1": 0.2811
+    },
+    "ORGANIZATION": {
+     "first": 651,
+     "second": 589,
+     "exact_agreement": 197,
+     "exact_f1": 0.3177,
+     "overlap_f1": 0.6274
+    }
+   }
+  }
+ },
+ "calibration_sha256": "f782d501a2008e581282659547cbc1bd94e2165fa771a51081c805a714a3ccd1",
+ "release": {
+  "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+  "inventory_sha256": "ce4584975c4b523e88f605183c9ebdf12be561864716f2c671dc131602ce5dd0",
+  "selected_acts": 40,
+  "released_acts": 31,
+  "released_sentences": 839,
+  "counts_by_act_code_prefix": {
+   "adilet-h": 3,
+   "adilet-k": 4,
+   "adilet-o": 3,
+   "adilet-p": 4,
+   "adilet-r": 3,
+   "adilet-t": 4,
+   "adilet-u": 2,
+   "adilet-v": 2,
+   "adilet-y": 2,
+   "adilet-z": 2,
+   "adilet-s": 2
+  },
+  "mentions": {
+   "ORGANIZATION": 329,
+   "PERSON": 25
+  }
+ },
+ "usage": {
+  "xlm-roberta-large-kaznerd": {
+   "calls": 218,
+   "seconds": 1310.5,
+   "device": "cpu",
+   "cached": 0
+  },
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "calls": 218,
+   "seconds": 91.6,
+   "device": "cpu",
+   "cached": 0
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "calls": 218,
+   "seconds": 74.3,
+   "device": "cpu",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "calls": 1166,
+   "seconds": 25088.2,
+   "device": "cpu (4 threads)",
+   "cached": 34
+  },
+  "phi-4-mini-gguf": {
+   "calls": 896,
+   "seconds": 14763.7,
+   "device": "cpu (4 threads)",
+   "cached": 43
+  }
+ },
+ "environment": {
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 41369.8
+ }
+}

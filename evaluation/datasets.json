@@ -1418,6 +1418,67 @@
       "source_family": "kz-adilet",
       "parsed_samples": 80908,
       "use_note": "2026-12-05 (docs/quality/README.md section 30): the screen trained with this source (e5-small-kk-screen-b-20261204) matched corpus A on kaznerd-valid but over-protected Kazakh legal acts on the R2 reference (organization precision 24.90 %): rule-projected partial labels teach span extents. Kept registered as cohort-disjoint learning text for a future complete annotation; no shipped model learned it."
+    },
+    {
+      "id": "kk-legal-ai-v1",
+      "domain": "public-administration-kz",
+      "domains": [
+        "adilet-h",
+        "adilet-k",
+        "adilet-o",
+        "adilet-p",
+        "adilet-r",
+        "adilet-s",
+        "adilet-t",
+        "adilet-u",
+        "adilet-v",
+        "adilet-y",
+        "adilet-z"
+      ],
+      "name": "Kazakh Legal Text Chunks (Adilet acts in Kazakh), QR-15 AI-verified PERSON/ORGANIZATION corpus (v1)",
+      "language": "kk",
+      "real": true,
+      "provenance": "31 complete original Kazakh-language normative acts (839 sentences: 202 positive, 637 negative; 329 ORGANIZATION and 25 PERSON spans) across 11 Adilet register act-code prefixes, selected from the cohort-disjoint learning source kk-legalrag-distant-v2 (40 acts selected in source order across 3-60 sentence acts skipping >50% duplicate-sentence acts; 9 incomplete acts excluded fail-closed). Annotated on Kaggle CPU (kk-legal-rel-20261206/3, docs/quality/ml/kk-legal-annotation-20261206/legal/report.json) under QR-15 protocol ai-annotation-v2 (profile kazakh-cpu) after passing the frozen kaznerd-valid calibration gate (docs/quality/ml/kk-legal-annotation-20261206/calibrate/report.json). Three KazNERD-trained encoder extractors across two architectures (XLM-RoBERTa-large and two kk-BERT-small tokenizers) run independently; non-majority and repeat spans require adjudication by Qwen2.5-1.5B-Instruct-Q8_0 and independent confirmation by Phi-4-mini-Instruct-Q4_K_M; omission review and PERSON linking run before fail-closed release.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct-GGUF); MIT (Phi-4-mini-instruct-GGUF); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "private_release": {
+        "storage": "datasets/processed/kk-legal-ai-v1-release.jsonl"
+      },
+      "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+      "parsed_samples": 31,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "qwen2.5-1.5b-instruct-gguf",
+        "phi-4-mini-gguf"
+      ],
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review": "2026-12-07: inherits cohort-disjoint official Kazakh legal act rights from kk-legalrag-distant-v2 (CC BY 4.0 processing; official acts excluded from copyright under art. 8 of the Kazakh copyright law; private-subject acts excluded). All five teacher models are open-weight, ungated, permissive (CC-BY-4.0, Apache-2.0, MIT) with deployable_teacher=true and disjoint from PrivacyGuard shipped models. Stored privately in persistent storage; aggregate receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-cpu workflow (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Q8_0 adjudicator/omission reviewer/linker, independent Phi-4-mini-Q4_K_M verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-legal-annotation-20261206/calibrate/report.json"
+      },
+      "source_family": "kz-adilet",
+      "exposure_note": "The three encoder extractors were fine-tuned upstream on public KazNERD (news domain) and not on Adilet legal acts. Calibration scores on kaznerd-valid reflect in-domain news exposure and are disclosed as such; independent human-annotated Kazakh legal quality remains NOT_EVALUATED (QR-15)."
     }
   ],
   "acquisition_candidates": [

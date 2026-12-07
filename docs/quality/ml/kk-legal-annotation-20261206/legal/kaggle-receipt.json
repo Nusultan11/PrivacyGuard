@@ -1,0 +1,18 @@
+{
+  "job": "kk-legal-rel-20261206",
+  "version": 3,
+  "source": {
+    "commit": "1757893ef25481437cf31855eefd10c4d90e64cf",
+    "src_modified": false,
+    "source_tree_sha256": "4cccea3c078726ef7a9072c0fcbb57a686a7a045042fa34fbc6abd6b788e5e40"
+  },
+  "source_dataset": "pg-src-a1d2989afe5fffee6f33",
+  "source_archive_sha256": "a1d2989afe5fffee6f3323c9387bfd58dd6025f5e00101447a41837e75be05cc",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-kk-legal-rel-20261206",
+  "status": "privacyguard-kk-legal-rel-20261206/3 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 41457
+}

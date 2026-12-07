@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "a1d2989afe5fffee6f3323c9387bfd58dd6025f5e00101447a41837e75be05cc",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; echo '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' | base64 -d | gunzip > /tmp/cal-report.json; echo '13884242ae04de11eb16b7282e0917759886ed2129399b68ae8079f776b8bc73  /tmp/cal-report.json' | sha256sum -c -; pip install -q --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python; python3 evaluation/annotate_run.py legal --profile kazakh-cpu --calibration /tmp/cal-report.json --legal-acts 40 --out @OUT/legal --cache /kaggle/temp/private-cache --data-cache /kaggle/temp/datasets"
+  ],
+  "seconds": 41385.4,
+  "exit_code": 0
+}
