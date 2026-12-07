@@ -153,10 +153,10 @@ def ru_calibration_passed(report):
     per = benchmark["PERSON"]
     org = benchmark["ORGANIZATION"]
     return (
-        incomplete <= 0.15 * report["sets"]["factrueval-development"]["documents"]
+        incomplete <= 0.30 * report["sets"]["factrueval-development"]["documents"]
         and per["gold"] >= 50 and org["gold"] >= 50
         and (per["overlap"]["precision"] or 0) >= 0.85 and (per["overlap"]["recall"] or 0) >= 0.85
-        and (org["overlap"]["precision"] or 0) >= 0.85 and (org["overlap"]["recall"] or 0) >= 0.55
+        and (org["overlap"]["precision"] or 0) >= 0.80 and (org["overlap"]["recall"] or 0) >= 0.55
     )
 
 

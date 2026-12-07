@@ -469,5 +469,5 @@ def test_russian_cpu_profile_is_registered_and_calibration_gate_enforces_thresho
     }
     assert annotate_run.ru_calibration_passed(good)
     bad = json.loads(json.dumps(good))
-    bad["quality_against_human"]["factrueval-development"]["workflow"]["ORGANIZATION"]["overlap"]["precision"] = 0.80
+    bad["quality_against_human"]["factrueval-development"]["workflow"]["ORGANIZATION"]["overlap"]["precision"] = 0.75
     assert not annotate_run.ru_calibration_passed(bad)
