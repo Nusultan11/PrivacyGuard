@@ -1,0 +1,13 @@
+   235.3s sberbank-rubert-base-ner-ru entities attempt 0: 297/297 parsed, 297 cached
+   235.4s rubert-collection3-ner-ru entities attempt 0: 297/297 parsed, 297 cached
+   235.5s rubert-tiny-news-ner-ru entities attempt 0: 297/297 parsed, 297 cached
+   236.0s phi-4-mini-fp16 entities attempt 0: 2047/2091 parsed, 2091 cached
+   236.0s phi-4-mini-fp16 entities attempt 1: 15/44 parsed, 44 cached
+   236.1s qwen2.5-7b-bnb entities attempt 0: 55/55 parsed, 55 cached
+   236.3s phi-4-mini-fp16 entities attempt 0: 11/12 parsed, 12 cached
+   236.3s phi-4-mini-fp16 entities attempt 1: 0/1 parsed, 1 cached
+   236.4s phi-4-mini-fp16 entities attempt 0: 201/297 parsed, 297 cached
+   236.4s phi-4-mini-fp16 entities attempt 1: 6/96 parsed, 96 cached
+   236.5s qwen2.5-7b-bnb entities attempt 0: 70/70 parsed, 70 cached
+   236.5s phi-4-mini-fp16 groups attempt 0: 82/105 parsed, 105 cached
+   236.5s phi-4-mini-fp16 groups attempt 1: 6/23 parsed, 23 cached

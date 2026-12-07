@@ -1535,6 +1535,58 @@
         "human_verified": false
       },
       "source_family": "en-masc"
+    },
+    {
+      "id": "ru-ai-complete-v1",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "Russian multi-domain QR-15 AI-verified PERSON/ORGANIZATION corpus (v1)",
+      "language": "ru",
+      "real": true,
+      "provenance": "141 complete 10-sentence documents (1,410 sentences: 780 public-administration/business acts from ruslawod-09-business/10/11, 390 encyclopedia from wikiner-ru-wp3, 240 literary-reference from openlit-pushkin-a001; 463 ORGANIZATION and 415 PERSON spans; 109 incomplete documents excluded fail-closed). Annotated on Colab T4 (h7-ru-ai-v1, docs/quality/ml/h7-ru-en-org-v2-20261207/ru-ai-v1/report.json) under QR-15 protocol ai-annotation-v2 (profile russian-gpu) after calibration on factrueval-2016/development (docs/quality/ml/h7-ru-en-org-v2-20261207/ru-calibrate-v3/report.json: PERSON 95.0/98.0% overlap P/R, ORGANIZATION 83.6/61.6% overlap P/R). Three Russian NER extractors (sberbank-rubert-base-ner-ru, rubert-collection3-ner-ru, rubert-tiny-news-ner-ru) vote by majority; non-majority clusters and omissions are adjudicated by Phi-4-mini-instruct (MIT) and independently verified by Qwen2.5-7B-Instruct (Apache-2.0).",
+      "licence": "CC BY-SA 4.0 (underlying Wikipedia text CC BY-SA 3.0 and WikiNER CC BY 4.0); CC BY 4.0 (RusLawOD compilation; official Russian acts not protected by copyright under Civil Code art. 1259(6)(1)); CC0 1.0 (OpenLit); Apache-2.0 / MIT (all five annotation models)",
+      "licence_url": "https://huggingface.co/datasets/irlspbru/RusLawOD",
+      "content_licence_url": "https://ru.wikipedia.org/wiki/Википедия:Текст_лицензии_Creative_Commons_Attribution-ShareAlike_3.0_Unported",
+      "rights_review_url": "https://huggingface.co/datasets/irlspbru/RusLawOD",
+      "private_release": {
+        "storage": "datasets/processed/ru-ai-complete-v1-release.jsonl"
+      },
+      "sha256": "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+      "parsed_samples": 141,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "sberbank-rubert-base-ner-ru",
+        "rubert-collection3-ner-ru",
+        "rubert-tiny-news-ner-ru",
+        "phi-4-mini-fp16",
+        "qwen2.5-7b-bnb"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-07: inherits rights from already-admitted deployable_training sources (ruslawod-09-business, ruslawod-10, ruslawod-11, wikiner-ru-wp3, openlit-pushkin-a001). All five teacher models are open-weight, ungated, permissive (Apache-2.0, MIT) with deployable_teacher=true and disjoint from PrivacyGuard shipped models. Admitted as training-only under QR-15 (not reference; calibration ORG recall 61.6% < 85% reference floor). Stored privately in persistent storage; aggregate receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 multi-family russian-gpu workflow (3 Russian NER encoders + independent Phi-4-mini-instruct adjudicator/omission reviewer/linker + independent Qwen2.5-7B-Instruct verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v2-20261207/ru-calibrate-v3/report.json"
+      },
+      "source_family": "ru-ai-v1"
     }
   ],
   "acquisition_candidates": [
