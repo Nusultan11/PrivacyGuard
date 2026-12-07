@@ -1,0 +1,508 @@
+{
+ "stage": "calibrate",
+ "protocol": "ai-annotation-v2",
+ "roles": {
+  "extractors": [
+   "sberbank-rubert-base-ner-ru",
+   "rubert-collection3-ner-ru",
+   "qwen2.5-1.5b-fp16"
+  ],
+  "adjudicator": "qwen2.5-1.5b-fp16",
+  "verifier": "phi-4-mini-fp16"
+ },
+ "guidelines_sha256": "26534c7eef3d4fd9b7414276624561dcc65934a16f4a00219284ab1907b07e6f",
+ "models": {
+  "phi-4-mini-fp16": {
+   "repo": "microsoft/Phi-4-mini-instruct",
+   "revision": "cfbefacb99257ffa30c83adab238a50856ac3083",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-fp16": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+   "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+   "licence": "Apache-2.0"
+  },
+  "rubert-collection3-ner-ru": {
+   "repo": "lsanochkin/rubert-finetuned-collection3",
+   "revision": "9327e9453e4f6a4f6bd096b5dad94cb3e532e99a",
+   "licence": "Apache-2.0"
+  },
+  "sberbank-rubert-base-ner-ru": {
+   "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+   "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+   "licence": "Apache-2.0"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [
+   "Tesla T4"
+  ],
+  "cuda": "13.0",
+  "packages": {
+   "torch": "2.14.1+cu130",
+   "transformers": "5.24.0",
+   "bitsandbytes": "0.50.2"
+  }
+ },
+ "sets": {
+  "factrueval-development": {
+   "dataset": "factrueval-2016",
+   "part": "development",
+   "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+   "documents": 18,
+   "segments": 210,
+   "gold_mentions": 199,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 29,
+  "segments": 210,
+  "extract:sberbank-rubert-base-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 163
+  },
+  "extract:rubert-collection3-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 169
+  },
+  "extract:qwen2.5-1.5b-fp16": {
+   "failed_chunks": 8,
+   "line_corrected": 11,
+   "unmapped": 11,
+   "mentions": 33
+  },
+  "minority_resolved_by_majority": {
+   "boundary: nested or extended name": 1
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 48,
+   "ORGANIZATION:3_of_3": 2,
+   "PERSON:2_of_3": 86,
+   "PERSON:3_of_3": 10
+  },
+  "clusters": 50,
+  "adjudication": {
+   "unresolved": 15,
+   "unmapped": 1,
+   "rejected_all": 33,
+   "verifier_unresolved": 0,
+   "kept_option": 2,
+   "by_kind": {
+    "boundary: nested or extended name": {
+     "rejected_all": 5
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "rejected_all": 3
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 9,
+     "rejected_all": 11
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "kept_option": 2,
+     "rejected_all": 4
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "unresolved": 5,
+     "rejected_all": 5
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "rejected_all": 1
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 4
+    },
+    "single proposal: PERSON one-lowercase-word": {
+     "unresolved": 1
+    }
+   }
+  },
+  "repeat_candidates": 5,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "verifier_unresolved": 0,
+   "rejected_all": 5,
+   "by_kind": {
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 3
+    },
+    "single proposal: PERSON multiword-name": {
+     "rejected_all": 1
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 1
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 1,
+   "line_corrected": 7,
+   "unmapped": 14,
+   "proposed": 5,
+   "verifier_unresolved": 0,
+   "rejected": 5
+  },
+  "linking": {
+   "documents": 12,
+   "unresolved": 3
+  },
+  "final_mentions": 148,
+  "incomplete_documents": {
+   "factrueval-development": 13
+  }
+ },
+ "quality_against_human": {
+  "factrueval-development": {
+   "single_annotators": {
+    "sberbank-rubert-base-ner-ru": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 103,
+      "exact": {
+       "precision": 0.8544,
+       "recall": 0.88,
+       "f1": 0.867
+      },
+      "overlap": {
+       "precision": 0.9223,
+       "recall": 0.97,
+       "f1": 0.9456
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7735,
+        0.9097
+       ],
+       "exact_recall": [
+        0.8019,
+        0.93
+       ],
+       "overlap_precision": [
+        0.8542,
+        0.9601
+       ],
+       "overlap_recall": [
+        0.9155,
+        0.9897
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 60,
+      "exact": {
+       "precision": 0.6667,
+       "recall": 0.404,
+       "f1": 0.5031
+      },
+      "overlap": {
+       "precision": 0.8667,
+       "recall": 0.5859,
+       "f1": 0.6991
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.5406,
+        0.7727
+       ],
+       "exact_recall": [
+        0.3127,
+        0.5025
+       ],
+       "overlap_precision": [
+        0.7583,
+        0.9309
+       ],
+       "overlap_recall": [
+        0.4874,
+        0.6779
+       ]
+      }
+     }
+    },
+    "rubert-collection3-ner-ru": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 98,
+      "exact": {
+       "precision": 0.9082,
+       "recall": 0.89,
+       "f1": 0.899
+      },
+      "overlap": {
+       "precision": 0.9592,
+       "recall": 0.97,
+       "f1": 0.9646
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.8346,
+        0.9509
+       ],
+       "exact_recall": [
+        0.8137,
+        0.9375
+       ],
+       "overlap_precision": [
+        0.8997,
+        0.984
+       ],
+       "overlap_recall": [
+        0.9155,
+        0.9897
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 71,
+      "exact": {
+       "precision": 0.5915,
+       "recall": 0.4242,
+       "f1": 0.4941
+      },
+      "overlap": {
+       "precision": 0.831,
+       "recall": 0.6263,
+       "f1": 0.7142
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.4754,
+        0.6983
+       ],
+       "exact_recall": [
+        0.3315,
+        0.5226
+       ],
+       "overlap_precision": [
+        0.7274,
+        0.9006
+       ],
+       "overlap_recall": [
+        0.5279,
+        0.7152
+       ]
+      }
+     }
+    },
+    "qwen2.5-1.5b-fp16": {
+     "PERSON": {
+      "gold": 100,
+      "predicted": 13,
+      "exact": {
+       "precision": 0.7692,
+       "recall": 0.1,
+       "f1": 0.177
+      },
+      "overlap": {
+       "precision": 0.8462,
+       "recall": 0.11,
+       "f1": 0.1947
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.4974,
+        0.9182
+       ],
+       "exact_recall": [
+        0.0552,
+        0.1744
+       ],
+       "overlap_precision": [
+        0.5776,
+        0.9567
+       ],
+       "overlap_recall": [
+        0.0625,
+        0.1863
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 99,
+      "predicted": 20,
+      "exact": {
+       "precision": 0.1,
+       "recall": 0.0202,
+       "f1": 0.0336
+      },
+      "overlap": {
+       "precision": 0.15,
+       "recall": 0.0303,
+       "f1": 0.0504
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.0279,
+        0.301
+       ],
+       "exact_recall": [
+        0.0056,
+        0.0707
+       ],
+       "overlap_precision": [
+        0.0524,
+        0.3604
+       ],
+       "overlap_recall": [
+        0.0104,
+        0.0853
+       ]
+      }
+     }
+    }
+   },
+   "workflow": {
+    "PERSON": {
+     "gold": 100,
+     "predicted": 96,
+     "exact": {
+      "precision": 0.9062,
+      "recall": 0.87,
+      "f1": 0.8878
+     },
+     "overlap": {
+      "precision": 0.9583,
+      "recall": 0.95,
+      "f1": 0.9541
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.8313,
+       0.9499
+      ],
+      "exact_recall": [
+       0.7902,
+       0.9224
+      ],
+      "overlap_precision": [
+       0.8977,
+       0.9837
+      ],
+      "overlap_recall": [
+       0.8882,
+       0.9785
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 99,
+     "predicted": 52,
+     "exact": {
+      "precision": 0.75,
+      "recall": 0.3939,
+      "f1": 0.5166
+     },
+     "overlap": {
+      "precision": 0.9038,
+      "recall": 0.5354,
+      "f1": 0.6724
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.6179,
+       0.8477
+      ],
+      "exact_recall": [
+       0.3034,
+       0.4924
+      ],
+      "overlap_precision": [
+       0.7939,
+       0.9582
+      ],
+      "overlap_recall": [
+       0.4376,
+       0.6304
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pairwise_agreement": {
+  "factrueval-development": {
+   "sberbank-rubert-base-ner-ru|rubert-collection3-ner-ru": {
+    "PERSON": {
+     "first": 103,
+     "second": 98,
+     "exact_agreement": 96,
+     "exact_f1": 0.9552,
+     "overlap_f1": 0.9701
+    },
+    "ORGANIZATION": {
+     "first": 60,
+     "second": 71,
+     "exact_agreement": 50,
+     "exact_f1": 0.7634,
+     "overlap_f1": 0.8321
+    }
+   },
+   "sberbank-rubert-base-ner-ru|qwen2.5-1.5b-fp16": {
+    "PERSON": {
+     "first": 103,
+     "second": 13,
+     "exact_agreement": 10,
+     "exact_f1": 0.1724,
+     "overlap_f1": 0.1897
+    },
+    "ORGANIZATION": {
+     "first": 60,
+     "second": 20,
+     "exact_agreement": 2,
+     "exact_f1": 0.05,
+     "overlap_f1": 0.05
+    }
+   },
+   "rubert-collection3-ner-ru|qwen2.5-1.5b-fp16": {
+    "PERSON": {
+     "first": 98,
+     "second": 13,
+     "exact_agreement": 10,
+     "exact_f1": 0.1802,
+     "overlap_f1": 0.1982
+    },
+    "ORGANIZATION": {
+     "first": 71,
+     "second": 20,
+     "exact_agreement": 2,
+     "exact_f1": 0.044,
+     "overlap_f1": 0.044
+    }
+   }
+  }
+ },
+ "usage": {
+  "sberbank-rubert-base-ner-ru": {
+   "calls": 0,
+   "seconds": 0.0,
+   "cached": 29
+  },
+  "rubert-collection3-ner-ru": {
+   "calls": 29,
+   "seconds": 16.7,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-fp16": {
+   "calls": 157,
+   "seconds": 264.9,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "phi-4-mini-fp16": {
+   "calls": 42,
+   "seconds": 248.2,
+   "device": "1x Tesla T4",
+   "cached": 2
+  }
+ },
+ "training_gate_passed": false,
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "seconds": 537.5
+ }
+}

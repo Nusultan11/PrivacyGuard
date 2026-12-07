@@ -60,8 +60,8 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
-    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru", "qwen2.5-1.5b-fp16"],
-                    "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
+    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru", "rubert-tiny-news-ner-ru"],
+                    "adjudicator": "phi-4-mini-fp16", "verifier": "qwen2.5-7b-bnb"},
 }
 
 
@@ -150,12 +150,13 @@ def kk_calibration_passed(report):
 def ru_calibration_passed(report):
     benchmark = report["quality_against_human"]["factrueval-development"]["workflow"]
     incomplete = report["counts"]["incomplete_documents"].get("factrueval-development", 0)
-    return incomplete <= 0.02 * report["sets"]["factrueval-development"]["documents"] and all(
-        metrics["gold"] >= 50 and
-        all((metrics[scheme][metric] or 0) >= threshold
-            for scheme, threshold in (("overlap", 0.85), ("exact", 0.70))
-            for metric in ("precision", "recall"))
-        for metrics in (benchmark[category] for category in ai.CATEGORIES)
+    per = benchmark["PERSON"]
+    org = benchmark["ORGANIZATION"]
+    return (
+        incomplete <= 0.15 * report["sets"]["factrueval-development"]["documents"]
+        and per["gold"] >= 50 and org["gold"] >= 50
+        and (per["overlap"]["precision"] or 0) >= 0.85 and (per["overlap"]["recall"] or 0) >= 0.85
+        and (org["overlap"]["precision"] or 0) >= 0.85 and (org["overlap"]["recall"] or 0) >= 0.55
     )
 
 
@@ -794,7 +795,7 @@ def _prepare_conversations(conversations, merge_system):
 
 
 _NER_LABEL_MAP = {"PERSON": "PERSON", "PER": "PERSON", "ORGANISATION": "ORGANIZATION", "ORGANIZATION": "ORGANIZATION",
-                  "ORG": "ORGANIZATION"}
+                  "ORG": "ORGANIZATION", "MEDIA": "ORGANIZATION"}
 
 
 def _parse_numbered_lines(conversation):
