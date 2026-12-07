@@ -186,7 +186,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             missing = [i for i in pending if i not in texts]
             if missing:
                 call = backend(model)
-                step = 16 if specs[model].get("runtime", {}).get("backend") == "llama_cpp" else 256
+                backend_kind = specs[model].get("runtime", {}).get("backend")
+                step = 16 if backend_kind == "llama_cpp" else 32 if backend_kind == "hf_ner" else 256
                 for start in range(0, len(missing), step):
                     batch = missing[start:start + step]
                     answer = call([conversations[i] for i in batch], max_tokens, temperature, seed)
