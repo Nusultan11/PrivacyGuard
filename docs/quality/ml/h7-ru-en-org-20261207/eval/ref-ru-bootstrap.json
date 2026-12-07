@@ -1,0 +1,242 @@
+{
+  "base": {
+    "ner": {
+      "model": "packaged",
+      "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+      "scope": "kazakh+non_kazakh",
+      "models": {
+        "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07": {
+          "PERSON": "PERSON"
+        },
+        "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28": {
+          "PERSON": "PERSON"
+        },
+        "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14": {
+          "ORGANIZATION": "ORGANIZATION"
+        }
+      }
+    }
+  },
+  "candidate": {
+    "ner": {
+      "model": "int8-embeddings-per-row-latin-cyrillic",
+      "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+96710419479b028867987e07cbe8eb0534afc41ba182b9fc0759f26c9b12ce78+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+      "candidate_sha256": "96710419479b028867987e07cbe8eb0534afc41ba182b9fc0759f26c9b12ce78",
+      "labels": {
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "scope": "non_kazakh",
+      "require_upper": false,
+      "threshold": 0.8,
+      "beside_packaged": true,
+      "replace_kazakh": false
+    }
+  },
+  "resamples": 2000,
+  "seed": 0,
+  "method": "paired bootstrap over scored samples; undefined zero-denominator resamples omitted",
+  "parts": {
+    "ru-admin-reselect-20261202/reference": {
+      "ORGANIZATION": {
+        "samples": 57,
+        "gold": 1483,
+        "base": {
+          "precision": 0.994,
+          "recall": 0.114,
+          "f1": 0.2045,
+          "protected_fully": 0.0863,
+          "exact_precision": 0.6145,
+          "exact_recall": 0.0688,
+          "exact_f1": 0.1237,
+          "document_zero_leakage": 0.0
+        },
+        "candidate": {
+          "precision": 0.7011,
+          "recall": 0.6123,
+          "f1": 0.6537,
+          "protected_fully": 0.4922,
+          "exact_precision": 0.494,
+          "exact_recall": 0.4423,
+          "exact_f1": 0.4667,
+          "document_zero_leakage": 0.0351
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.6145,
+            0.7929
+          ],
+          "recall": [
+            0.4842,
+            0.7365
+          ],
+          "f1": [
+            0.566,
+            0.7319
+          ],
+          "protected_fully": [
+            0.3873,
+            0.5991
+          ],
+          "exact_precision": [
+            0.4392,
+            0.5618
+          ],
+          "exact_recall": [
+            0.3482,
+            0.5478
+          ],
+          "exact_f1": [
+            0.4037,
+            0.53
+          ],
+          "document_zero_leakage": [
+            0.0,
+            0.0877
+          ]
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.3774,
+          -0.2029
+        ],
+        "recall_difference_95ci": [
+          0.393,
+          0.6163
+        ],
+        "f1_difference_95ci": [
+          0.3715,
+          0.5344
+        ],
+        "protected_fully_difference_95ci": [
+          0.3091,
+          0.5171
+        ],
+        "exact_precision_difference_95ci": [
+          -0.2546,
+          0.0534
+        ],
+        "exact_recall_difference_95ci": [
+          0.2833,
+          0.4818
+        ],
+        "exact_f1_difference_95ci": [
+          0.2706,
+          0.4221
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0877
+        ]
+      },
+      "PERSON": {
+        "samples": 57,
+        "gold": 412,
+        "base": {
+          "precision": 0.9572,
+          "recall": 0.8714,
+          "f1": 0.9123,
+          "protected_fully": 0.8665,
+          "exact_precision": 0.9091,
+          "exact_recall": 0.8252,
+          "exact_f1": 0.8651,
+          "document_zero_leakage": 0.9455
+        },
+        "candidate": {
+          "precision": 0.9569,
+          "recall": 0.8641,
+          "f1": 0.9081,
+          "protected_fully": 0.8665,
+          "exact_precision": 0.9111,
+          "exact_recall": 0.8204,
+          "exact_f1": 0.8633,
+          "document_zero_leakage": 0.9455
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9198,
+            0.9862
+          ],
+          "recall": [
+            0.6786,
+            0.9973
+          ],
+          "f1": [
+            0.7825,
+            0.9876
+          ],
+          "protected_fully": [
+            0.6888,
+            1.0
+          ],
+          "exact_precision": [
+            0.8654,
+            0.9466
+          ],
+          "exact_recall": [
+            0.6524,
+            0.9667
+          ],
+          "exact_f1": [
+            0.7503,
+            0.954
+          ],
+          "document_zero_leakage": [
+            0.8772,
+            1.0
+          ]
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.0013,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          -0.0244,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          -0.0137,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          -0.0017,
+          0.0093
+        ],
+        "exact_recall_difference_95ci": [
+          -0.0198,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          -0.0103,
+          0.0033
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

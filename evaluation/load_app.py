@@ -248,6 +248,8 @@ def main() -> int:
     parser.add_argument("--replace-kazakh", action="store_true",
                         help="the candidate reads Kazakh text in place of the shipped Kazakh spaCy models, beside the "
                              "shipped non-Kazakh name model (real_data.py --ner-replace-kazakh)")
+    parser.add_argument("--beside-packaged", action="store_true",
+                        help="compose the candidate beside all shipped packaged models (real_data.py --ner-beside-packaged)")
     args = parser.parse_args()
 
     from privacyguard import detection, detection_ner
@@ -266,7 +268,11 @@ def main() -> int:
         options = {} if args.threads is None else {"threads": args.threads}
         model = OnnxNerModel(args.candidate, detection_ner.model_digest(args.candidate), labels=json.loads(args.labels),
                              scope=args.scope, threshold=args.threshold, **options)
-        if args.replace_kazakh:
+        if args.beside_packaged:
+            from real_data import beside_packaged_models
+
+            model = beside_packaged_models(model)
+        elif args.replace_kazakh:
             multi = OnnxNerModel(detection_ner.MULTI_MODEL_DIR, detection_ner.MULTI_MODEL_SHA256,  # spaCy never loaded
                                  labels=detection_ner.MULTI_MODEL_LABELS, scope=detection_ner.MULTI_MODEL_SCOPE,
                                  threshold=detection_ner.MULTI_MODEL_THRESHOLD)
@@ -287,6 +293,7 @@ def main() -> int:
         model.prefetch = prefetch
     ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
            "candidate": args.candidate is not None, "replace_kazakh": args.replace_kazakh,
+           "beside_packaged": args.beside_packaged,
            "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)

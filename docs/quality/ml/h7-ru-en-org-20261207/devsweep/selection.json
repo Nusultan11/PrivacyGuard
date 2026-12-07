@@ -1,0 +1,44 @@
+{
+  "purpose": "Application-path development selection (QR-03); never quality evidence.",
+  "pipeline": "document",
+  "baseline": "docs/quality/ml/h7-ru-en-org-20261206/baseline/packaged.json",
+  "candidates": {
+    "fresh-080": {
+      "parity": 0.9954,
+      "failures": [],
+      "pass": true
+    },
+    "fresh-085": {
+      "parity": 0.9954,
+      "failures": [],
+      "pass": true
+    },
+    "fresh-090": {
+      "parity": 0.9954,
+      "failures": [
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7667"
+      ],
+      "pass": false
+    },
+    "cont-085": {
+      "parity": 0.9955,
+      "failures": [
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.8224"
+      ],
+      "pass": false
+    },
+    "cont-090": {
+      "parity": 0.9955,
+      "failures": [
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.8427"
+      ],
+      "pass": false
+    },
+    "cont-095": {
+      "parity": 0.9955,
+      "failures": [],
+      "pass": true
+    }
+  },
+  "selected": "fresh-080"
+}

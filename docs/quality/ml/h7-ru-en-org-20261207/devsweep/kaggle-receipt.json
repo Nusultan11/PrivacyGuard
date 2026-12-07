@@ -1,0 +1,22 @@
+{
+  "job": "h7-org-devsweep-20261207",
+  "version": 1,
+  "source": {
+    "commit": "1757893ef25481437cf31855eefd10c4d90e64cf",
+    "src_modified": false,
+    "source_tree_sha256": "5e83dd3c3f79b2e15f4b820e372037c798c72b57c4fc69fb673f9da33ba74161"
+  },
+  "source_dataset": "pg-src-e018a71c2e8ed0b6baaf",
+  "source_archive_sha256": "e018a71c2e8ed0b6baaf8521f6af3f0db0ea3289e6359e7f4486d5a35efd9c82",
+  "gpu": false,
+  "sources": [
+    "h7-ru-en-org-gpu-20261206"
+  ],
+  "private_releases": [
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7"
+  ],
+  "kernel": "privacyguard-h7-org-devsweep-20261207",
+  "status": "privacyguard-h7-org-devsweep-20261207/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 113
+}

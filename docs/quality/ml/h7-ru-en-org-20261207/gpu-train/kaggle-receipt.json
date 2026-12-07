@@ -1,0 +1,21 @@
+{
+  "job": "h7-ru-en-org-gpu-20261206",
+  "version": 1,
+  "source": {
+    "commit": "73958e4b23765ac3e195bb4c18a3def41e9da489",
+    "src_modified": true,
+    "source_tree_sha256": "2c39279f56564982249a8dcc0da1d3dd6cdd7cb3bd41ec32244e3f860e7cedbb"
+  },
+  "source_dataset": "pg-src-5f2d420b770095e2a2c0",
+  "source_archive_sha256": "5f2d420b770095e2a2c0895a36e700db618f439c58762001605d6579a771efeb",
+  "gpu": true,
+  "sources": [
+    "h7-ru-en-org-prep-20261206",
+    "pg-train-e5-l6-v4-20261128"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-h7-ru-en-org-gpu-20261206",
+  "status": "privacyguard-h7-ru-en-org-gpu-20261206/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 56062
+}

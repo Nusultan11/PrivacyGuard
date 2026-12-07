@@ -2886,6 +2886,147 @@
       "reuse": "Preserved and hash-verified for research (from pretrained weights: no inherited Kazakh test exposure)",
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-kk-p-pytorch-2adb6cdf,models/checkpoints/e5-small-kk-p-onnx-75ac006f"
+    },
+    {
+      "id": "e5-small-l6-org-fresh-20261206",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), ORGANIZATION token classification beside packaged models, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "non_kazakh ORGANIZATION beside all three shipped models (real_data.py --ner-beside-packaged, threshold 0.80)",
+      "training": "h7-ru-en-org-prep-20261206 corpus (45,000 EN + 482 RU complete x4 repeat + 4,500 partial RusLawOD at weight 0.15); 4-trial Optuna journal study (TPE, default params best, obj 0.4118), then seed 0 (epoch 1 best, obj 0.4138), exported to int8-embeddings-per-row-latin-cyrillic ONNX; Kaggle T4 (h7-ru-en-org-gpu-20261206)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "uner-en-ewt-train",
+          "fewnerd-train",
+          "wnut17-train",
+          "btc-twitter/training",
+          "mapa-en-train",
+          "tab-echr-train",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "ruslawod-11"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "wnut17-dev",
+          "btc-twitter/development",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "kaznerd-valid"
+        ],
+        "test": [
+          "crossner-ai-test",
+          "crossner-literature-test",
+          "crossner-music-test",
+          "crossner-politics-test",
+          "crossner-science-test",
+          "ener-sec-filings-test",
+          "fewnerd-test",
+          "kaznerd-test",
+          "uner-en-ewt-test",
+          "uner-en-pud-test",
+          "uner-ru-pud-test",
+          "wikigold-en-test",
+          "wnut17-test",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-fresh-onnx-96710419",
+          "sha256": "96710419479b028867987e07cbe8eb0534afc41ba182b9fc0759f26c9b12ce78"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-fresh-pytorch-07604232",
+          "sha256": "07604232cd70f8d5fee8d4ddde0859403f64806f4b060d18160be87088635c3c"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "h7-ru-en-org-gpu-20261206/output/fresh"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-ru-en-org-20261207/gpu-train/",
+        "docs/quality/ml/h7-ru-en-org-20261207/devsweep/",
+        "docs/quality/ml/h7-ru-en-org-20261207/load-fresh-080.json",
+        "docs/quality/ml/h7-ru-en-org-20261207/eval/",
+        "docs/quality/README.md#33-h7-russian-and-english-organization-candidates-and-evaluation-2026-12-07"
+      ],
+      "result": "Passed all application-path dev_sweep gates (t=0.80, non_kazakh, beside packaged), ONNX parity (99.54% vs PyTorch FP32, 34,215/34,215 across all inference routes), and QR-07 criterion 4 AppContainer load/resource gates (1.002-1.364x analysis time, <=2.15 s load, +221-404 MB RSS, +101.4 MiB size). On 13 reported_before test cohorts (mapa-en-test preserved untouched), passed 10/13 including uner-en-pud-test (88.1% P, F1 4.2->39.2%), crossner-ai-test (89.3% P, F1 19.3->57.3%), ener-sec-filings-test (82.1% vs 83.3% rules, F1 22.5->35.3%), with zero PERSON or Kazakh regression; rejected for QR-07 criterion 2 precision failures on uner-ru-pud-test (71.6% < 85%), crossner-literature-test (75.6% < 85%), and wnut17-test (66.2% < 80%), R2 Russian admin precision 70.1% (recall 11.4->61.2%), and absence of fresh independent held_out qualification evidence.",
+      "reuse": "Preserved and hash-verified strongest RU/EN ORGANIZATION research baseline (no inherited v4 test exposure; mapa-en-test untouched)",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-org-fresh-pytorch-07604232,models/checkpoints/e5-small-l6-org-fresh-onnx-96710419"
+    },
+    {
+      "id": "e5-small-l6-org-cont-20261206",
+      "family": "intfloat/multilingual-e5-small@6, continued from e5-small-l6-v4-20261128 (PyTorch seed 0), int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": "e5-small-l6-v4-20261128",
+      "status": "rejected",
+      "scope": "non_kazakh ORGANIZATION beside all three shipped models (real_data.py --ner-beside-packaged, threshold 0.95)",
+      "training": "h7-ru-en-org-prep-20261206 corpus, continued from registered v4 PyTorch seed-0 (7db8a1ee...), Optuna best default params, seed 0 (epoch 1 best, obj 0.3201), exported to int8-embeddings-per-row-latin-cyrillic ONNX; Kaggle T4 (h7-ru-en-org-gpu-20261206)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "uner-en-ewt-train",
+          "fewnerd-train",
+          "wnut17-train",
+          "btc-twitter/training",
+          "mapa-en-train",
+          "tab-echr-train",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "ruslawod-11",
+          "(inherited) all parts of e5-small-l6-v4-20261128"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "wnut17-dev",
+          "btc-twitter/development",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-cont-onnx-b78272f6",
+          "sha256": "b78272f6cdaaf2c5777332bb624112ba9b42aff4e77f1a415a16d618bbcf1d15"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-cont-pytorch-eab48140",
+          "sha256": "eab481401fff3e4db73e0ffaf942092ebb8ccc8dfd1bfcc92a518b5a1935eb25"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "h7-ru-en-org-gpu-20261206/output/continued"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-ru-en-org-20261207/gpu-train/",
+        "docs/quality/ml/h7-ru-en-org-20261207/devsweep/",
+        "docs/quality/README.md#33-h7-russian-and-english-organization-candidates-and-evaluation-2026-12-07"
+      ],
+      "result": "Passed dev_sweep gates at t=0.95 (parity 99.55% vs PyTorch FP32, 34,215/34,215 across routes) but strictly trailed e5-small-l6-org-fresh-20261206 at t=0.80 on English development recall/F1 (uner-en-ewt-dev F1 38.3 vs 44.2%, tab-echr-dev 68.4 vs 70.0%, fewnerd-dev 48.0 vs 49.9%, wnut17-dev 5.3 vs 12.7%) and Russian precision (88.7 vs 97.7%) while inheriting v4 test exposure. Not selected for test evaluation.",
+      "reuse": "Preserved and hash-verified continued-training comparison checkpoint",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-org-cont-pytorch-eab48140,models/checkpoints/e5-small-l6-org-cont-onnx-b78272f6",
+      "inherited_test_exposure_note": "Inherits every test exposure of e5-small-l6-v4-20261128 (resolved through the parent)"
     }
   ],
   "base_models": [
