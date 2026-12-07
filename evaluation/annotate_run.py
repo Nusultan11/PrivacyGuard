@@ -231,7 +231,7 @@ def ru_corpus_inventory(data_cache, sources, limit, *, pack=10, offset=0):
             docs.append({
                 "document_id": f"ru-ai-{sid}-{idx // pack:05d}",
                 "source_group": f"ru-ai-{sid}-{idx // pack:05d}",
-                "source_record": f"{sid}:{idx}:{idx + len(chunk)}",
+                "source_record": f"{sid}-{idx}-{idx + len(chunk)}",
                 "source_sha256": item["sha256"],
                 "domain": item["domain"],
                 "language": "ru",
