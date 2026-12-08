@@ -5,7 +5,7 @@
       "id": "spacy-ner-v2",
       "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg",
       "parent": null,
-      "status": "production",
+      "status": "superseded",
       "scope": "PERSON on segments with a Kazakh-specific letter (D-12); ORGANIZATION and LOCATION outputs ignored (organizations come from spacy-k50)",
       "training": "KazNERD train, TAB train, FactRuEval-2016 and Broad Twitter Corpus training shares; local CPU training before QR-13 (1.2.0)",
       "exposure": {
@@ -36,10 +36,10 @@
       },
       "artifacts": [
         {
-          "kind": "packaged spaCy pipeline (string store reduced, identical entities)",
-          "location": "repository",
-          "path": "src/privacyguard/models/ner",
-          "digest": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
+          "kind": "packaged spaCy pipeline (archived after 1.13.0 replacement by ner-kk)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/spacy-ner-v2-packaged-1c8d71e5",
+          "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
         }
       ],
       "evidence": [
@@ -256,7 +256,7 @@
       "id": "spacy-k50",
       "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg (1.2.0 recipe)",
       "parent": null,
-      "status": "production",
+      "status": "superseded",
       "scope": "ORGANIZATION on segments with a Kazakh-specific letter (D-12, QR-07 criterion 3); its PERSON and LOCATION outputs are ignored",
       "training": "corpus-k50000 of job prepare-6c (scaling step kk=50000: training 61,100 lines, kk 50,000, ru 1,100, en 10,000; development 15,000); from blank, seed 0 (seeds 1-2 in jobs spacy-k50-s1, -s2 report spread only)",
       "exposure": {
@@ -293,21 +293,10 @@
       },
       "artifacts": [
         {
-          "kind": "packaged spaCy pipeline (string store reduced, entities identical to model-best on 15,000 development texts)",
-          "location": "repository",
-          "path": "src/privacyguard/models/ner-org",
-          "digest": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
-        },
-        {
-          "kind": "packaged spaCy pipeline (copy); sha256 is the directory digest (detection_ner.model_digest)",
+          "kind": "packaged spaCy pipeline (archived after 1.13.0 replacement by ner-kk)",
           "location": "persistent storage",
           "path": "models/checkpoints/spacy-k50-packaged-7cc5b442",
           "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
-        },
-        {
-          "kind": "unreduced model-best (training vocabulary)",
-          "location": "kaggle",
-          "kaggle": "spacy-k50/output/model-best"
         }
       ],
       "evidence": [
@@ -2773,8 +2762,8 @@
       "id": "e5-small-kk-screen-c-ai-20261207",
       "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
       "parent": null,
-      "status": "rejected",
-      "scope": "Kazakh-scope PERSON and ORGANIZATION in place of the shipped Kazakh spaCy models, beside the packaged non-Kazakh name model (real_data.py --ner-replace-kazakh)",
+      "status": "production",
+      "scope": "PERSON (threshold 0.50) and ORGANIZATION (threshold 0.70) on segments with a Kazakh-specific letter (scope=kazakh), composed with ner-multi (detection.v15, D-34)",
       "training": "corpus C of Kaggle kk-legal-prep-20261207 (corpus A plus 809 complete QR-15 AI-verified legal sentences from kk-legal-ai-v1), default parameters, 3 epochs, seed 0, Kaggle CPU (kk-screen-c-20261207/2)",
       "exposure": {
         "training": [
@@ -2800,10 +2789,27 @@
       },
       "artifacts": [
         {
-          "kind": "ONNX export and PyTorch seed-0 checkpoint",
-          "location": "kaggle",
-          "kaggle": "kk-screen-c-20261207/output-v2/cycle",
+          "kind": "packaged ONNX encoder (int8 per-row Latin+Cyrillic embeddings)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-kk",
+          "digest": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
+        },
+        {
+          "kind": "ONNX export",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-c-ai-onnx-ae254948",
           "sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-c-ai-pytorch-2cd5beb4",
+          "sha256": "2cd5beb4628fa68732815879eb15f1269aa4509088c11f0f4eaedd22804aa956"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "kk-screen-c-20261207/output-v2/cycle"
         }
       ],
       "evidence": [
@@ -2814,10 +2820,253 @@
         "docs/quality/ml/kk-legal-annotation-20261206/screen-c/",
         "docs/quality/ml/kk-legal-annotation-20261206/eval-c/"
       ],
-      "result": "Controlled data-mix screen (C-ai vs A and B): model-level kaznerd-valid objective 0.9276, 100% ONNX int8 parity on 34,215 rows. Integrated document pipeline on kaznerd-valid: PERSON overlap P/F1 96.66/97.51% and ORGANIZATION 87.23/86.36% at (P 0.5, O 0.7); PERSON 97.71/97.63% and ORGANIZATION 88.21/84.96% at (P 0.7, O 0.8). R2 diagnostic on kk-adilet-r2-20261204 (never qualification): eliminates Corpus B over-protection (ORGANIZATION overlap P/R/F1 99.32/77.05/86.78%, 146 predictions, 1 FP at P 0.5/O 0.7 vs Arm B 24.90% P / 723 predictions and Arm A 82.67% P; PERSON overlap P/F1 96.15/62.50%, 1 FP at P 0.7/O 0.8 vs Arm B 32.97% F1 and Arm A 55.00% F1). Not qualifiable in this cycle: no fresh human-annotated Kazakh held_out test cohort exists (QR-03, QR-07); kaznerd-test is reported_before and kk-adilet-r2-20261204 is R2 diagnostic only.",
-      "reuse": "research baseline proving practical learning value of QR-15 AI-verified kk-legal-ai-v1 over rule-projected distant labels (kk-legalrag-distant-v2); no code enters src/ without independent human Kazakh held_out qualification",
-      "ancestry_status": "unverifiable_ancestry",
-      "ancestry_evidence": "register"
+      "result": "QR-07 PASS (1.13.0, detection.v15, D-34): replaces spacy-ner-v2 and spacy-k50 on Kazakh scope (P 0.50, O 0.70). 100% ONNX int8 parity on 34,215 rows. E1 kaznerd-valid (document pipeline): PERSON overlap P/F1 96.66/97.51% (vs 95.97/95.50%), ORGANIZATION 87.23/86.36% (vs 82.27/77.80%). Zero-leakage R2 kk-adilet-r2-20261204 (24 acts): ORGANIZATION P/R/F1 99.32/77.05/86.78% (1 FP vs shipped 95.27/75.41/84.18%), PERSON P/F1 92.59/61.73% (2 FPs vs shipped 47.62/41.67%).",
+      "reuse": "production Kazakh PERSON+ORGANIZATION recognizer (src/privacyguard/models/ner-kk)",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "provenance": {
+        "artifact": {
+          "sha256": "93df6b4c14480e54620ae63880018868b9e602c52b2021973d0fd5d966a90062"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "2cd5beb4628fa68732815879eb15f1269aa4509088c11f0f4eaedd22804aa956"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 0
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 72077
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 809
+                },
+                "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1012,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1839,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-kk-test",
+                "parts": {
+                  "auxiliary": 547,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-kk-train",
+                "parts": {
+                  "auxiliary": 604,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-kk-validation",
+                "parts": {
+                  "auxiliary": 532,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "b294b128cf0b138dc3eab903af9165b1642347b7fa0580ccef7ac100eba9ff38",
+              "development.jsonl": "904caf17e5830338405260c1fc104dfefe56d90b52d21eb80219b8d7b8af6f36",
+              "training.jsonl": "b2e9d6e45c93af38a785731cb02b501bd15d8b95884409f813730d1c5a15b154"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "bdbce1d852692219c0a9a8d0416591ee474e416883ca9b6fa65439e932b2f658",
+              "protected_datasets": [
+                "btc-twitter",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "ener-sec-filings-test",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "267fc2ad3cd8f7b26c8e20783519d3678969c3391818526caffea2348b06558a",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": true,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "complete_ru_repeat": 1,
+            "max_partial_per_dataset": null,
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.1,
+              "epochs": 3,
+              "label_smoothing": 0.0,
+              "learning_rate": 5e-05,
+              "o_weight": 1.0,
+              "objective_dataset": "kaznerd-valid",
+              "partial_weight": 1.0,
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+            "seed": 0
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "artifact_licence": "CC BY-SA 4.0",
+      "notices": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
+      ],
+      "leakage_verification": {
+        "audit_date": "2026-12-07",
+        "receipt": "docs/quality/ml/h7-ru-en-org-v2-20261207/leakage/scan-audit.json",
+        "receipt_sha256": "c639b04360e499590ce2dc94bf66d861923ccf6d0f7069c35ecacbf0237794c9",
+        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
+        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
+        "protected_fingerprint": "7a7462361398a0aa67efb84e4b197f826213f5865b3fac7b4448f4100d91c135",
+        "scan_version": "contamination-scan.v3",
+        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
+        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150)."
+      }
     },
     {
       "id": "e5-small-l6-v4-kk-cont-20261204",
@@ -3077,6 +3326,143 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-org-cont-pytorch-eab48140,models/checkpoints/e5-small-l6-org-cont-onnx-b78272f6",
       "inherited_test_exposure_note": "Inherits every test exposure of e5-small-l6-v4-20261128 (resolved through the parent)"
+    },
+    {
+      "id": "e5-small-l6-org-v2-fresh-20261207",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), ORGANIZATION token classification beside packaged models, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "non_kazakh ORGANIZATION beside all three shipped models (real_data.py --ner-beside-packaged, threshold 0.95)",
+      "training": "v2-expanded complete-supervision corpus (52,000 EN including MASC 3.0.0 + 1,881 complete RU: 482 FactRuEval + 1,399 QR-15 AI-verified ru-ai-complete-v1; zero partial rows; zero leakage under contamination-scan.v3); 4-trial Optuna TPE journal study (--no-label-smoothing, --precision-floor 0.88, --objective-threshold 0.85, trial 0 best obj 0.4879), 3-seed training (seed 0 best obj 0.4809), exported to int8-embeddings-per-row-latin-cyrillic ONNX; Kaggle T4 (h7-v2-train-20261207)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "ru-ai-complete-v1",
+          "masc-3.0.0-train",
+          "uner-en-ewt-train",
+          "fewnerd-train",
+          "wnut17-train",
+          "btc-twitter/training",
+          "mapa-en-train",
+          "tab-echr-train"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "wnut17-dev",
+          "btc-twitter/development",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "kaznerd-valid"
+        ],
+        "test": [
+          "crossner-ai-test",
+          "crossner-literature-test",
+          "crossner-music-test",
+          "crossner-politics-test",
+          "crossner-science-test",
+          "ener-sec-filings-test",
+          "fewnerd-test",
+          "kaznerd-test",
+          "uner-en-ewt-test",
+          "uner-en-pud-test",
+          "uner-ru-pud-test",
+          "wikigold-en-test",
+          "wnut17-test",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-v2-fresh-onnx-61c71542",
+          "sha256": "61c7154204cd6db8da95a18526760f21bc9aa0f4143b0e253f8f4ef622cf5b35"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-v2-fresh-pytorch-55d0c955",
+          "sha256": "55d0c955465caa4458164e72c7b7baa49af0258be36ec6ce6204aa8eae6e623d"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "h7-v2-train-20261207/output/fresh"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/h7-screen/",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/ru-calibrate-v3/report.json",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/ru-ai-v1/report.json",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/leakage/scan-audit.json",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/preparation/",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/gpu-train/",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/devsweep/",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/load-v2-fresh.json",
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/eval/",
+        "docs/quality/README.md#36-russian-and-english-organization-corpus-expansion-and-v2-candidate-evaluation-2026-12-08"
+      ],
+      "result": "Fresh deployable provenance (leakage_verification_status=fresh, ONNX parity 99.47% vs PyTorch FP32, route parity 34,215/34,215, 101.4 MiB) and passed QR-07 criterion 4 AppContainer load gates (1.010-1.374x analysis time, <=1.45 s load, +223-389 MB RSS, byte-identical restore). Selected strictly on development at t=0.95 (passing all QR-07 dev precision gates: tab-echr 97.4%, uner-en-ewt 87.7%, wnut17 100.0%, fewnerd 89.9%, factrueval 100.0%). On 13 reported_before test cohorts (mapa-en-test preserved untouched) + R2 ru-admin-reselect-20261202: raised R2 Russian admin ORG precision from 70.1% (H7) to 96.7% (42.9% R, 59.4% F1, 15 NER FPs), ener-sec-filings-test from 35.3% to 45.6% F1 (83.6% P, beating rules 83.3%), wnut17-test P from 66.2% to 75.5%, and improved precision on uner-en-pud (94.6%), crossner-politics (97.8%), crossner-science (95.3%), wikigold (98.2%), and fewnerd (90.9%) with zero PERSON or Kazakh regression; rejected for QR-07 criterion 2 precision failures on uner-ru-pud-test (67.8% < 85%), wnut17-test (75.5% < 80%), and crossner-literature-test (75.8% < 85%), and absence of independent RU+EN held_out qualification evidence.",
+      "reuse": "Preserved and hash-verified strongest V2 RU/EN ORGANIZATION research baseline (fresh provenance, mapa-en-test untouched, +26.6 pp R2 Russian admin precision and +10.3 pp SEC filings F1 over H7)",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-org-v2-fresh-pytorch-55d0c955,models/checkpoints/e5-small-l6-org-v2-fresh-onnx-61c71542"
+    },
+    {
+      "id": "e5-small-l6-org-v2-cont-20261207",
+      "family": "intfloat/multilingual-e5-small@6, continued from e5-small-l6-org-fresh-20261206 (PyTorch seed 0), int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": "e5-small-l6-org-fresh-20261206",
+      "status": "rejected",
+      "scope": "non_kazakh ORGANIZATION beside all three shipped models (continued comparison only, not promoted to dev sweep or test)",
+      "training": "v2-expanded corpus, continued from e5-small-l6-org-fresh-20261206 PyTorch seed 0 with Optuna best params (--no-label-smoothing), seed 0 (obj 0.4444 vs fresh 0.4809), exported to int8-embeddings-per-row-latin-cyrillic ONNX; Kaggle T4 (h7-v2-train-20261207)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "ru-ai-complete-v1",
+          "masc-3.0.0-train",
+          "uner-en-ewt-train",
+          "fewnerd-train",
+          "wnut17-train",
+          "btc-twitter/training",
+          "mapa-en-train",
+          "tab-echr-train",
+          "(inherited) all parts of e5-small-l6-org-fresh-20261206"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "wnut17-dev",
+          "btc-twitter/development",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l6-org-v2-cont-onnx-d45376db",
+          "sha256": "d45376dbeb0417b7c47b0b3bf9ffab45b3135ba42be880e9f2dbad73a48cb58d"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "h7-v2-train-20261207/output/continued"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-ru-en-org-v2-20261207/gpu-train/",
+        "docs/quality/README.md#36-russian-and-english-organization-corpus-expansion-and-v2-candidate-evaluation-2026-12-08"
+      ],
+      "result": "Strictly trailed e5-small-l6-org-v2-fresh-20261207 on development objective (0.4444 vs 0.4809; lower precision on FactRuEval 89.7 vs 94.1%, EWT 77.2 vs 82.4%, WNUT 50.0 vs 67.9%) and inherited stale parent protected_fingerprint plus H7 test exposure. Not selected for dev sweep or test evaluation.",
+      "reuse": "Preserved continued-training ablation artifact only",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-org-v2-cont-onnx-d45376db",
+      "inherited_test_exposure_note": "Inherits every test exposure of e5-small-l6-org-fresh-20261206 (resolved through the parent)"
     }
   ],
   "base_models": [

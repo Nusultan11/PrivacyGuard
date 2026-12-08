@@ -17,7 +17,7 @@ def _check(name: str, action, fix: str) -> dict:
         return {"name": name, "ok": False, "detail": detail, "fix": fix}
 
 
-_NER_SAMPLE_KK = "Келісімшартқа «Береке Агро» компаниясының директоры Ерлан Сапаров қол қойды."
+_NER_SAMPLE_KK = "Келісімшартқа «ҚазМұнайГаз» ұлттық компаниясының директоры Ерлан Сапаров қол қойды."
 _NER_SAMPLE_RU = "Вчера Иван Петров обсудил условия договора с Марией Сидоровой."
 _NER_SAMPLE_EN = "Yesterday John Carter met Sarah Mitchell to review the agreement."
 

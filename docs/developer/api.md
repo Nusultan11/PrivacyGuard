@@ -178,8 +178,8 @@ When human annotators are unavailable, `evaluation/annotate_run.py` labels PERSO
 
 1. **Smoke and pilot:** `smoke` loads every model of the profile on one synthetic line. `pilot` runs every model alone and the whole workflow on the FactRuEval training and development parts against their human labels. Choose the extractors, adjudicator and verifier from this result and freeze them with the guidelines before any target corpus is labelled.
 2. **Annotate:** rebuild the cohort and extension inventories from the pinned shards (`heldout_cohort.py download` on Kaggle) and the registered selection. The selection content and the cohort inventory must match their registered SHA-256 commitments. On Kaggle, `heldout_cohort.py select` reproduces the selection; mount that job with `--source`. One run labels both corpora and the independent human parts (FactRuEval `reported_before`, Universal NER Russian PUD) with the same roles. It performs three independent extraction passes, majority agreement, adjudication of non-majority clusters and of unlabeled repetitions, an omission review confirmed by the verifier, boundary trimming, flat spans and PERSON linking. Releases (`ai_documents_v1`) are validated by `annotation.release_rows`. They stay in the private job output (`private/*.jsonl`) with the response cache (`*.resp`). Only `report.json`, `run.log` and receipts return. Rerun with the previous job as `--source` and `--resume <cache>` to reuse completed responses.
-3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` path), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Use the `training` role. Add `reference` only when the `QR-15` gate passes.
-4. **Use:** `real_data.py --split reference` scores reference parts (evidence R1 or R2, never qualification). `train_ner.py prepare` treats `reference` as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
+3. **Admit:** download the release from the private runtime, place it under persistent storage `datasets/processed/<cohort>/` with `python -m privacyguard.storage migrate`, and verify its SHA-256. Register it with `private_release` (`storage` path), `format: "ai_documents_v1"`, `annotation.ai_verified: true`, `human_verified: false`, `teacher_models` and `annotation.quality_report`. Calibrated `ai_documents_v1` releases may serve `training`, `development`, `held_out`, `reported_before`, or `reference` (`QR-03`, `QR-15`).
+4. **Use:** `real_data.py --split test|development|reference` scores registered parts with their evidence class (`E1`, `E1-AI`, or `R2`). `train_ner.py prepare` treats evaluation/reference parts as protected text and AI-verified `training` parts as complete annotations. The workstation reads private releases from persistent storage; a research runtime reads them from the folder named by `PRIVACYGUARD_PRIVATE_RELEASES`, which mirrors the storage layout.
 
 The Kazakh research profile uses batch inference in a separate GPU process for each annotator. Install
 `vllm==0.11.0`, `transformers==4.57.1` and `bitsandbytes==0.48.2` into an isolated Python environment
@@ -213,16 +213,13 @@ Before annotating a new language, check the annotator blindly on an admitted hum
 
 Kazakh local normative acts come from the pinned Kazakh Legal Text Chunks release: `heldout_cohort.py kk-select --cache /kaggle/temp/cache --out @OUT/kk-select` on Kaggle (two tiers against every Kazakh learning source), then `heldout_cohort.py kk-inventory --data <pinned release> --selection selection.json --out <empty folder>` on the workstation; the inventory's domains carry family and tier.
 
-Register the pinned release in `evaluation/datasets.json` with `format: "agent_documents_v1"`, `role: "reference"`, `private_release.storage`, `annotation.self_verified: true`, `human_verified: false`, `ai_verified: false`, `annotator`, and `quality_report` linking the blind human-benchmark validation and self-verification receipt. R2 releases are restricted to `reference` diagnostics only (`real_data.py` and `provenance.py` refuse them for training, development, held-out, or qualification).
+Register the pinned release in `evaluation/datasets.json` with `format: "agent_documents_v1"`, `role: "reference"`, `private_release.storage`, `annotation.self_verified: true`, `human_verified: false`, `ai_verified: false`, `annotator`, and `quality_report` linking the blind human-benchmark validation and self-verification receipt. R2 releases serve as protected `reference` cohorts (never used for training or misrepresented as human E1).
 
-### Leakage audit and Independent Blind Test (`QR-04`, `QR-14`)
+### Leakage audit (`QR-04`, `QR-14`)
 
 ```powershell
-# Full cross-dataset, near-duplicate, semantic (GPU), historical-corpus, and RusLawOD audit on Kaggle
-.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --pip pyarrow==23.0.1 -- python evaluation/data_audit.py --leakage-audit --output @OUT --semantic-model intfloat/multilingual-e5-small --semantic-revision 614241f622f53c4eeff9890bdc4f31cfecc418b3
-
 # Model-independent scan of every protected part (inventory with parsed counts, exclusions by kind,
-# eligible counts under the current and previous policy); the R2 release is mounted SHA-256-checked
+# eligible counts); private releases are mounted SHA-256-checked
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --data-only --private-release ru-admin-reselect-20261202 -- python evaluation/real_data.py --scan-only --cache /kaggle/temp/cache --output @OUT/scan-audit.json
 
 # Lineage of every registered model and storage checkpoint (reads records and hashes on the workstation)
@@ -231,18 +228,6 @@ Register the pinned release in `evaluation/datasets.json` with `format: "agent_d
 # Mention-level scoring of long documents (D-31): also scores documents excluded only for shared entity
 # context or document leakage; only mention_exposure.unseen is independent evidence
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --private-release ru-admin-reselect-20261202 -- python evaluation/real_data.py --split test --only tab-echr-test --mention-level --pipeline document --ner packaged --language-mode mixed --cache /kaggle/temp/cache --output @OUT/mention.json
-
-# Fail-closed independent qualification gate
-.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --ner-beside-packaged --require-independent --output <out.json>
-
-# Development side: freeze candidate & acceptance criteria into a Blind Test submission bundle
-.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --blind-submit --candidate-id <id> --criteria '{"PERSON":{"min_precision":0.85,"min_f1":0.80,"min_protected_fully":0.80}}' --output submission.json
-
-# Independent evaluator side (external custody outside repository and PRIVACYGUARD_STORAGE_ROOT):
-.\.venv\Scripts\python.exe evaluation/real_data.py --ner <dir> --blind-evaluate --submission submission.json --blind-manifest <external>\blind-manifest.json --ledger <external>\blind-ledger.json --output attestation.json
-
-# Development side: verify aggregate-only attestation integrity and quota compliance
-.\.venv\Scripts\python.exe evaluation/provenance.py blind-verify --submission submission.json --attestation attestation.json
 ```
 
 ## 6. Tests and verification

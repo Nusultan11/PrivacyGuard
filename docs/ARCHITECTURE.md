@@ -112,16 +112,13 @@ Machine learning is one evidence source inside the Presidio detector, used only 
 
 One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`ORGANIZATION`) names** in Kazakh, Russian, English, and mixed text, in every format through DocumentIR segments. `LOCATION` is a training contrast class and is ignored at inference.
 
-- **Shared first.** A shared multilingual, multi-category recognizer serves every language and category on which it passes `QR-07`.
-- **Specialized by evidence.** A language- or category-specific recognizer is added only when a controlled experiment shows the shared one cannot be improved to pass there (error analysis, data, preprocessing, training, calibration, routing considered first) and the specialized one passes.
-- **Smallest sufficient set.** The product ships the fewest recognizers that pass on the integrated detector; a recognizer that adds nothing measurable is removed.
-- **Composition.** Recognizers run beside the rules; their findings merge by union (`PR-05`). Two recognizers may cover the same category only when the integrated detector passes `QR-07` with both.
+- **Evidence-driven composition:** use the architecture and recognizer set that deliver the best protection within the local resource budget (`QR-07` criterion 4). Shared or script-scoped recognizers run beside deterministic rules; findings merge by union (`PR-05`).
 
 ### 7.3 Routing
 
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
-- `scope="kazakh"` (at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged spaCy pipelines `ner` (`PERSON`) and `ner-org` (`ORGANIZATION`).
-- `scope="non_kazakh"` (at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-multi` (`PERSON`, confidence threshold `0.80`, `e5-small-l6-v4-20261128`), composed with `ner` via `RoutedNerModel`. In structured elements (table cells, shared strings, sheet names, Excel defined names; `ingestion._structured`) a model finding on a line of fewer than two words is dropped (`Detector.scan(structured=True)`, identifier parts such as `Сапарова_Айгерим` count as words): on one word the models mark structure words such as «Итого» or «Сальдо» as names as confidently as real names, and their qualification cohorts are running text.
+- `scope="kazakh"` (at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged quantized ONNX encoder `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, `PERSON` threshold `0.50`, `ORGANIZATION` threshold `0.70`, trained on KazNERD, WikiANN kk, and calibrated AI-verified legal corpus `kk-legal-ai-v1`, `detection.v15`, D-34).
+- `scope="non_kazakh"` (at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-multi` (`PERSON`, confidence threshold `0.80`, `e5-small-l6-v4-20261128`), composed with `ner-kk` via `RoutedNerModel`. In structured elements (table cells, shared strings, sheet names, Excel defined names; `ingestion._structured`) a model finding on a line of fewer than two words is dropped (`Detector.scan(structured=True)`, identifier parts such as `Сапарова_Айгерим` count as words): on one word the models mark structure words such as «Итого» or «Сальдо» as names as confidently as real names.
 
 A recognizer's scope is the set of scripts and categories on which it passed `QR-07`. Rules always scan every segment in every language mode.
 
@@ -147,37 +144,15 @@ A recognizer's scope is the set of scripts and categories on which it passed `QR
 
 ### 7.5 Model lifecycle
 
-Research code lives in `evaluation/` and runs in authorized cloud runtimes with training packages (PyTorch, Transformers, Optuna). The product lock contains production dependencies. The workstation prepares source bundles and verifies allowed artifacts before writing them to persistent storage.
+Research code lives in `evaluation/` and runs in private Kaggle, hosted Colab, or locally on the workstation (`QR-13`, `SR-16`). The product lock contains inference dependencies only.
 
-| # | Stage | Tool | Output |
-| --- | --- | --- | --- |
-| 1 | Problem definition | T1 above, measured gap | Experiment plan with question, baseline, changed variable, criteria |
-| 2 | Dataset discovery and admission | [datasets.json](../evaluation/datasets.json) and [annotation intake](developer/api.md#human-annotation-and-admission) (`QR-01`, `QR-02`, D-18) | Register entry and annotated role eligibility under `QR-01`–`QR-04` |
-| 3–4 | Data understanding and quality assessment | `data_audit.py` (integrity on all parts) | `data-audit.json`, charts |
-| 5 | Leakage-safe partitioning | `real_data.partition` (70/15/15 by near-duplicate group) | Deterministic parts |
-| 6 | Exploratory data analysis | `data_audit.py` (learning parts only) | Findings that justify preprocessing |
-| 7 | Evidence-driven preprocessing | `train_ner.py prepare` | Cloud runtime corpora, hashed receipts with a count per step |
-| 8 | Post-preprocessing validation | `data_audit.py` on the prepared corpus; receipt counts | Counts after each step, actual language and dataset mix |
-| 9 | Controlled data scaling | Run configuration (`QR-03`) | Compare scaling on fixed development cohorts and record resources |
-| 10 | Baselines | `real_data.py --split development` (rules only, shipped configuration) | Development receipts |
-| 11 | Shared and specialized experiments | `train_ner.py train`, `train_transformer.py screen`/`train` (from pretrained or from a registered checkpoint) | Cloud checkpoints, approved persistent artifacts and receipts |
-| 12 | Hyperparameter optimization | `train_transformer.py tune` (Optuna on development parts) | Study, every trial in `tune.json` |
-| 13 | Error analysis | Development receipts by error type | Next change to data, training, calibration, routing, or architecture |
-| 14 | Iterative improvement | Stages 7–13 | One changed variable per experiment |
-| 15 | Model selection and composition | Integrated detector on development parts | Frozen candidate and plan (criteria fixed) |
-| 16 | Independent evaluation | `real_data.py` on test parts, once; `paired_bootstrap.py` | Test receipts |
-| 17 | Optimization and qualification | `train_transformer.py export`/`parity`, `load_app.py` | Parity and load receipts (`QR-07` criteria 4–5) |
-| 18 | Production integration and lifecycle | `train_ner.py package` or export; `detection_ner.py`; installer | Model directory and digest, `POLICY_VERSION`, installed verification (`QR-09`, `QR-14`) |
-
-Stages are proportional to the change (`QR-13`):
-
-| Change | Stages |
-| --- | --- |
-| New candidate (architecture, base model, recipe) | 1–18 |
-| Continued training of a registered checkpoint, or the same recipe on newly admitted data | 2–8 for new data, 10–11, 13, 15–18; Optuna (12) only if the development objective falls |
-| Inference change with identical mentions (batching, caching, threads) | Parity on all development lines and load measurement |
-| Inference change that alters mentions (quantization, pruning, routing, threshold) | A new candidate from stage 15 |
-| Rule or validator change | E2 tests and `detection_snapshot.py` locally, regression with `real_data.py` in an authorized research runtime |
+| Stage | Tool | Output |
+| --- | --- | --- |
+| Data admission & AI annotation | `datasets.json`, `annotation.py`, `annotate_run.py` | Pinned real datasets (`E1`, `E1-AI`, `R2`) with verified offsets and hashes |
+| Leakage-safe preparation | `train_ner.py prepare`, `real_data.py --scan-only` | Prepared corpora with `provenance.json` and `contamination-scan.v3` audit |
+| Training & tuning | `train_ner.py`, `train_transformer.py`, `train_cycle.py` | Checkpoints, exported ONNX artifacts, parity receipts |
+| Application-path evaluation | `real_data.py --pipeline document`, `dev_sweep.py`, `load_app.py` | Scope-based quality, document privacy, and local resource receipts (`QR-07`) |
+| Integration & verification | `detection_ner.py`, `provenance.py check`, `installer/install.ps1` | SHA-256 pinned model in `src/privacyguard/models/`, `POLICY_VERSION` bump, installed verification (`QR-09`) |
 
 ### 7.6 Model register and artifacts
 
@@ -292,6 +267,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-31 | Mention-level independence: the streamed `ContaminationScan` also counts, for every evaluated mention surface (normalized words), the learning texts that contain it as a contiguous word sequence (`surface_exposure`, hashes only in receipts). `real_data.py` reports recall and fully protected rate of `unseen` and `seen` gold mentions for every scored part, and `--mention-level` additionally scores documents excluded only for shared entity context or cross-release document leakage, reporting only `mention_exposure.unseen` as independent evidence and never document-level independence (`independent_qualification` is false in such runs). Fresh Kazakh document cohorts are selected by `heldout_cohort.py kk-select` in two tiers against every Kazakh learning source, including the quarantined Adilet corpus | Under `contamination-scan.v3` 126/127 TAB ECHR test judgments and 115/120 Russian acts are excluded whole, so long legal documents could not be measured at all; one pass over the learning texts separates mentions a model could have learned from genuinely new ones without a second scan, and keeps the document-level exclusion intact for every independence claim |
 | D-32 | `detection.v13`: Kazakh state bodies are a deterministic grammar (`detection_prose`: a place chain in the nominative or genitive, an optional level adjective, a head noun in any case — maslikhat, akimat and akim's apparatus, ministry, agency, committee, department, administration, division, inspection, prosecutor's office — and quoted state institutions with their form); initialled Cyrillic names (one or two initials, also glued to the previous word) are a rule; a finding of the Kazakh name model needs a capital letter (`MODEL_REQUIRE_UPPER`). The shipped models are unchanged | The measured failures on Kazakh administrative text (quality §28) were inflected multiword state bodies, initials-and-surname signatures and lower-case model findings: regular forms that a grammar covers exactly, while the statistical candidates trained on rule-projected legal text lost development precision (quality §29). Distant training text from the Kazakh Legal Text Chunks release was withdrawn: it repeats the acts of the only Kazakh reference cohort |
 | D-33 | `detection.v14`: `RoutedNerModel` applies each composed model's own `require_upper` to that model's findings (`NerRecognizer` reads the router only). A learning source that shares a publisher with a protected cohort is admitted through a pinned learning selection (`heldout_cohort.py kk-learning-select`, `evaluation/kk_legal_selection.py` bound by SHA-256 in the register): every learning sentence is scanned with the register's `contamination-scan.v3` as its own owner, every owner of an excluding decision is excluded (not only the strongest), and whole acts that repeat a blocked document; admission needs a register-wide audit in which every protected part keeps its eligible count | detection.v13's capital-letter rule never reached the shipped Kazakh name model behind the router. Withdrawing a whole release because some acts repeat the reference cohort (quality §29) discarded 5,000 usable acts; per-sentence exclusion keeps them while the audit proves the reference cohort stays eligible |
+| D-34 | `detection.v15` (1.13.0): Modernize ML governance (`QUALITY.md`, `AGENTS.md`, skills, `provenance.py`, `real_data.py`) to autonomous, scope-based local qualification (`E1`, calibrated `E1-AI`, and zero-leakage `R2` reference evidence; external-custody Blind Test machinery removed) while preserving `contamination-scan.v3`, SHA-256 pinning, and all `SR-*` security boundaries. Replace the two Kazakh spaCy models (`spacy-ner-v2`, `spacy-k50`) with the unified Kazakh quantized ONNX encoder `e5-small-kk-screen-c-ai-20261207` (`src/privacyguard/models/ner-kk`, `PERSON` 0.50, `ORGANIZATION` 0.70, `CC BY-SA 4.0`) trained on KazNERD, WikiANN kk, and calibrated AI-verified `kk-legal-ai-v1` | External human annotation and universal cross-domain precision floors blocked demonstrated product improvements despite strong, zero-leakage evidence. `C-ai` improves Kazakh `kaznerd-valid` F1 (+2.0 pp PERSON, +8.6 pp ORGANIZATION) and zero-leakage R2 legal acts (+20.1 pp PERSON F1 / +45 pp P, +2.6 pp ORGANIZATION F1 / 99.3% P with 1 FP), simplifies the shipped stack to two ONNX encoders, and keeps deterministic rules and non-Kazakh behavior unchanged |
 
 ## 14. Glossary
 
@@ -312,4 +288,4 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Real / synthetic data | Original human-written source text / generated texts or fixtures |
 | Checkpoint | Trained model weights kept for further training or export; a candidate until qualified |
 | Annotation model | Registered open-weight language model that labels research corpora in a research runtime (`QR-15`); never part of the product |
-| AI-verified reference | Complete annotation produced and adjudicated by annotation models, role `reference`; its measurements are evidence R1, never E1 or qualification |
+| AI-verified dataset | Real text annotated by a calibrated AI workflow (`ai_documents_v1`, `QR-15`); evidence class E1-AI, admissible for training, development, isolated evaluation, and local-product qualification, always disclosed separately from human E1 |

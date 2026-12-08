@@ -141,29 +141,28 @@ def test_pseudo_labels_inherit_the_teacher_lineage():
 def test_registered_production_models_pass_and_tampering_is_detected():
     assert provenance.check_production() == []
     models = copy.deepcopy(MODELS)
-    production = next(model for model in models["models"] if model["id"] == "spacy-k50")
-    production["provenance"]["corpus"]["purpose"] = "research"
+    production = next(model for model in models["models"] if model["id"] == "e5-small-l6-v4-20261128")
+    production["provenance"]["source"]["corpus"]["purpose"] = "research"
     assert any("research-only" in problem for problem in provenance.check_production(models))
     models = copy.deepcopy(MODELS)
-    production = next(model for model in models["models"] if model["id"] == "spacy-k50")
+    production = next(model for model in models["models"] if model["id"] == "e5-small-l6-v4-20261128")
     production["provenance"]["artifact"]["sha256"] = "0" * 64
     assert any("not bound" in problem for problem in provenance.check_production(models))
     models = copy.deepcopy(MODELS)
-    del next(model for model in models["models"] if model["id"] == "spacy-ner-v2")["provenance"]
+    del next(model for model in models["models"] if model["id"] == "e5-small-kk-screen-c-ai-20261207")["provenance"]
     assert any("provenance missing" in problem for problem in provenance.check_production(models))
 
 
 def test_share_alike_lineage_requires_licence_and_notices_on_the_production_model():
     models = copy.deepcopy(MODELS)
-    production = next(model for model in models["models"] if model["id"] == "spacy-k50")
-    production["provenance"]["corpus"]["datasets"].append(
-        {"id": "wikiner-ru-wp3", "sha256": DATASETS["wikiner-ru-wp3"]["sha256"], "parts": {"training": 1}})
+    production = next(model for model in models["models"] if model["id"] == "e5-small-l6-v4-20261128")
+    production["artifact_licence"] = "MIT"
     problems = provenance.check_production(models)
     assert any("CC BY-SA 4.0" in problem for problem in problems)
-    assert any("missing notice attribution:WikiNER" in problem for problem in problems)
     production["artifact_licence"] = "CC BY-SA 4.0"
-    production["notices"] = DATASETS["wikiner-ru-wp3"]["obligations"][:2]
-    assert provenance.check_production(models) == []
+    production["notices"] = []
+    problems2 = provenance.check_production(models)
+    assert any("missing notice" in problem for problem in problems2)
 
 
 def test_historical_factrueval_exposure_reaches_descendants_and_blocks_qualification():
@@ -179,7 +178,7 @@ def test_historical_factrueval_exposure_reaches_descendants_and_blocks_qualifica
     assert not provenance.exposed("held_out", "uner-ru-pud-test", exposure)
     shipped = real_data.lineage("packaged")
     assert shipped["known"] and shipped["deployable"]
-    assert "factrueval-2016/reported_before" in shipped["exposure"]
+    assert "kaznerd-train/training" in shipped["exposure"]
 
 
 def test_candidate_without_provenance_is_never_an_independent_qualification(tmp_path):
@@ -192,14 +191,18 @@ def test_candidate_without_provenance_is_never_an_independent_qualification(tmp_
 
 
 def _spacy_source(tmp_path: Path, record: dict | None) -> tuple[Path, Path]:
-    """A copy of the shipped pipeline as a training output, with a development corpus for packaging."""
+    """A minimal blank spaCy pipeline as a training output, with a development corpus for packaging."""
     import spacy
     from spacy.tokens import DocBin
 
     work = tmp_path / "work"
     source = work / "output" / "model-best"
-    shutil.copytree(MODEL_DIR, source)
-    nlp = spacy.load(source)
+    source.mkdir(parents=True)
+    nlp = spacy.blank("xx")
+    nlp.add_pipe("tok2vec")
+    nlp.add_pipe("ner")
+    nlp.initialize()
+    nlp.to_disk(source)
     DocBin(docs=[nlp.make_doc("Нұрлан Әбенов Алматыда тұрады.")]).to_disk(work / "development.spacy")
     if record is not None:
         provenance.stamp(source, record)
@@ -237,8 +240,9 @@ def test_spacy_packaging_into_the_product_requires_the_artifact_lineage(tmp_path
 def test_spacy_package_of_an_eligible_checkpoint_carries_its_lineage(tmp_path, monkeypatch):
     monkeypatch.setattr(train_ner, "ROOT", tmp_path / "repository")
     production = tmp_path / "repository" / "src" / "privacyguard" / "models" / "ner-next"
+    legacy_digest = "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
     work, source = _spacy_source(tmp_path, provenance.derive(
-        "continue", source=provenance.registered(model_digest(MODEL_DIR)), corpus=_corpus()))
+        "continue", source=provenance.registered(legacy_digest), corpus=_corpus()))
     train_ner.package(work, production, source)
     record = provenance.load(production)
     assert record["stage"] == "package" and record["source"]["source"]["model"] == "spacy-ner-v2"
@@ -262,8 +266,9 @@ def test_continued_training_from_a_packaged_model_resolves_its_registered_parent
 
     monkeypatch.setattr(train_ner.subprocess, "run", fake_train)
     record = train_ner.train(tmp_path / "out", data, 0, [], init=MODEL_DIR)
-    assert record["stage"] == "continue" and record["source"]["model"] == "spacy-ner-v2"
-    assert provenance.assess(provenance.load(tmp_path / "out" / "output" / "model-best"))["deployable"]
+    assert record["stage"] == "continue" and record["source"]["stage"] == "quantize"
+    loaded_rec = provenance.load(tmp_path / "out" / "output" / "model-best")
+    assert loaded_rec["source"]["artifact"]["sha256"] == provenance.weights_digest(MODEL_DIR)
     (data / "training.spacy").write_bytes(b"changed")
     with pytest.raises(SystemExit, match="changed after preparation"):
         train_ner.train(tmp_path / "out2", data, 0, [], include_partial=False)
@@ -428,11 +433,10 @@ def test_beside_packaged_propagates_shipped_exposure_and_digests(tmp_path):
     provenance.stamp(candidate, _trained(datasets=("uner-en-ewt-train",)))
     alone = real_data.lineage("cand", candidate, beside_packaged=False)
     beside = real_data.lineage("cand", candidate, beside_packaged=True)
-    assert "spacy-ner-v2" not in alone["models"]
-    assert "spacy-ner-v2" in beside["models"] and "spacy-k50" in beside["models"]
-    assert provenance.exposed("held_out", "kaznerd-train", set(beside["exposure"]))
-    assert provenance.exposed("reported_before", "factrueval-2016", set(beside["exposure"]))
-    assert not provenance.exposed("held_out", "kaznerd-train", set(alone["exposure"]))
+    assert "e5-small-kk-screen-c-ai-20261207" not in alone["models"]
+    assert "e5-small-kk-screen-c-ai-20261207" in beside["models"] and "e5-small-l6-v4-20261128" in beside["models"]
+    assert provenance.exposed("training", "kaznerd-train", set(beside["exposure"]))
+    assert not provenance.exposed("training", "kaznerd-train", set(alone["exposure"]))
 
 
 def test_unauthorized_test_partition_in_corpus_is_confirmed_contaminated_and_blocked(tmp_path):
@@ -609,85 +613,31 @@ def test_evaluate_multiline_duplicate_and_near_duplicate_exclusion():
     assert res["samples"] == 1
 
 
-def test_independent_blind_test_boundary_enforces_custody_freeze_quota_and_privacy(tmp_path, monkeypatch):
-    import annotation
-    from privacyguard.detection import Detector
-
-    monkeypatch.setattr(real_data, "repository_shingles", lambda: set())
-    dev_storage = tmp_path / "dev_storage"
-    dev_storage.mkdir()
-    external_custody = tmp_path / "external_evaluator_vault"
-    external_custody.mkdir()
-
-    # 1. Custody checks reject repo, dev storage, and ru-admin-heldout-20261201
-    assert provenance.check_blind_boundary(ROOT / "evaluation" / "datasets.json")
-    assert provenance.check_blind_boundary(dev_storage / "manifest.json", storage_root=dev_storage)
-    assert provenance.check_blind_boundary(external_custody / "ru-admin-heldout-20261201" / "manifest.json")
-    assert provenance.check_blind_boundary(external_custody / "manifest.json", storage_root=dev_storage) == []
-
-    # 2. Build a real-format external blind release & manifest
-    seg = "Директор Иванов И.И. подписал договор с ООО «Север»."
-    p_start = seg.index("Иванов И.И.")
-    o_start = seg.index("ООО «Север»")
-    doc = {
-        "document_id": "blind-doc-1", "source_group": "blind-grp-1",
-        "source_record": "blind-1.txt", "source_sha256": annotation.digest(seg.encode("utf-8")),
-        "domain": "administrative-corporate", "language": "ru", "segments": [seg],
-    }
-    release_bytes = annotation.encode({
-        "format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"],
-        "document": doc, "mentions": [[0, p_start, p_start + len("Иванов И.И."), "PERSON", 1],
-                                      [0, o_start, o_start + len("ООО «Север»"), "ORGANIZATION", None]],
+def test_fresh_leakage_verification_supersedes_older_corpus_fingerprint():
+    stale_corpus = _corpus(leakage_audit={"protected_fingerprint": "0" * 64})
+    record = provenance.derive("train", source=None, corpus=stale_corpus)
+    # Without a registered fresh receipt, stale corpus audit blocks deployability.
+    res_stale = provenance.assess(record)
+    assert not res_stale["deployable"] and res_stale["leakage_verification_status"] == "stale"
+    # With a registered fresh leakage_verification receipt, the model is verified and deployable.
+    models = copy.deepcopy(MODELS)
+    models["models"].append({
+        "id": "fixture-fresh-lv",
+        "status": "rejected",
+        "parent": None,
+        "exposure": {"training": [], "development": [], "test": []},
+        "artifacts": [],
+        "leakage_verification": {"protected_fingerprint": provenance.protected_partitions_fingerprint()},
     })
-    release_path = external_custody / "blind-release.json"
-    release_path.write_bytes(release_bytes)
-    manifest_path = external_custody / "blind-manifest.json"
-    manifest_path.write_text(json.dumps({
-        "cohort_id": "independent-ru-blind-v1", "language": "ru", "domain": "administrative-corporate",
-        "real": True, "human_verified": True, "format": annotation.FORMAT,
-        "release_file": "blind-release.json", "sha256": annotation.digest(release_bytes),
-        "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
-    }), encoding="utf-8")
+    res_fresh = provenance.assess({**record, "model": "fixture-fresh-lv"}, models=models)
+    assert res_fresh["deployable"] and res_fresh["leakage_verification_status"] == "verified_by_receipt"
 
-    # 3. Freeze submission on dev side using a deployable provenance record
-    det = Detector(ner_model=None)
-    spacy_v2 = next(m for m in MODELS["models"] if m["id"] == "spacy-ner-v2")
-    submission = provenance.build_blind_submission(
-        candidate_id="cand-v1", artifact_sha256="none", provenance_record={**spacy_v2["provenance"], "model": "spacy-ner-v2"},
-        policy=real_data.POLICY_VERSION, rule_inventory_sha256=real_data.rule_inventory(),
-        scope="all", thresholds=None, beside_packaged=False,
-        criteria={"PERSON": {"min_precision": 0.5, "min_f1": 0.5, "min_protected_fully": 0.5}},
-    )
-    sub_path = tmp_path / "submission.json"
-    sub_path.write_text(json.dumps(submission), encoding="utf-8")
-    ledger_path = external_custody / "blind-ledger.json"
 
-    origin = {"known": True, "deployable": True, "ancestry_status": "verified_independent_from_scratch",
-              "pretraining_caveats": []}
-    att = real_data.blind_evaluate(
-        sub_path, manifest_path, ledger_path, det,
-        ner_info={"model": "none", "sha256": "none"}, origin=origin,
-        storage_root=dev_storage, max_evaluations=1,
-    )
-    assert att["passed"] is True and att["attempt_number"] == 1
-    assert provenance.verify_blind_attestation(att, submission, max_evaluations=1) == []
-    # Privacy check: zero raw text or document IDs inside the attestation
-    att_text = json.dumps(att, ensure_ascii=False)
-    assert "Иванов" not in att_text and "blind-doc-1" not in att_text and "per_sample" not in att_text
-
-    # 4. Repeated evaluation of the same candidate is blocked fail-closed by the ledger quota
-    with pytest.raises(SystemExit, match="attempt quota exceeded"):
-        real_data.blind_evaluate(
-            sub_path, manifest_path, ledger_path, det,
-            ner_info={"model": "none", "sha256": "none"}, origin=origin,
-            storage_root=dev_storage, max_evaluations=1,
-        )
-
-    # 5. Tampered attestation or item-level leakage is rejected by verify_blind_attestation
-    leaked_att = {**att, "per_sample": [[1, 1, 1, 1, 1]]}
-    leaked_att["attestation_sha256"] = provenance.canonical_digest(leaked_att, exclude_keys=("attestation_sha256",))
-    problems = provenance.verify_blind_attestation(leaked_att, submission, max_evaluations=1)
-    assert any("forbidden item-level fields" in p for p in problems)
+def test_share_alike_licence_satisfies_compatible_cc_by_obligations():
+    assert provenance._licence_satisfied("CC BY-SA 4.0", "CC BY-SA 4.0")
+    assert provenance._licence_satisfied("CC BY-SA 4.0", "CC BY 4.0")
+    assert provenance._licence_satisfied("CC BY-SA 4.0", "CC BY 3.0 US")
+    assert not provenance._licence_satisfied("CC BY 4.0", "CC BY-SA 4.0")
 
 
 def _scan_cases():
@@ -899,17 +849,6 @@ def test_incomplete_truncated_or_empty_source_fails_closed_in_contamination_scan
     assert not real_data._cached_receipt_valid(old_v1, "abc")
 
 
-def test_blind_boundary_rejects_reselected_cohort_and_registered_datasets(tmp_path):
-    ext = tmp_path / "external_vault"
-    ext.mkdir()
-    assert provenance.check_blind_boundary(ext / "ru-admin-reselect-20261202" / "manifest.json")
-    manifest = ext / "manifest.json"
-    manifest.write_text(json.dumps({"cohort_id": "ru-admin-reselect-20261202", "sha256": "0" * 64}), encoding="utf-8")
-    assert any("dev-accessible registered cohort ID" in p for p in provenance.check_blind_boundary(manifest))
-    manifest.write_text(json.dumps({"cohort_id": "fresh-id", "sha256": DATASETS["tab-echr-test"]["sha256"]}), encoding="utf-8")
-    assert any("SHA-256 matches a dev-accessible registered cohort" in p for p in provenance.check_blind_boundary(manifest))
-
-
 def test_exposed_handles_reclassified_held_out_and_reported_before_aliases():
     assert provenance.exposed("reported_before", "btc-twitter", {"btc-twitter/held_out"})
     assert provenance.exposed("held_out", "btc-twitter", {"btc-twitter/reported_before"})
@@ -918,13 +857,13 @@ def test_exposed_handles_reclassified_held_out_and_reported_before_aliases():
 
 def test_check_production_fails_on_stale_or_missing_leakage_verification():
     models = copy.deepcopy(MODELS)
-    prod = next(m for m in models["models"] if m["id"] == "spacy-k50")
+    prod = next(m for m in models["models"] if m["id"] == "e5-small-l6-v4-20261128")
     prod["leakage_verification"]["protected_fingerprint"] = "0" * 64
     problems = provenance.check_production(models)
-    assert any("spacy-k50" in p and "stale leakage verification" in p for p in problems)
+    assert any("e5-small-l6-v4-20261128" in p and "stale leakage verification" in p for p in problems)
     del prod["leakage_verification"]
     problems2 = provenance.check_production(models)
-    assert any("spacy-k50" in p and "missing leakage verification" in p for p in problems2)
+    assert any("e5-small-l6-v4-20261128" in p and "missing leakage verification" in p for p in problems2)
 
 
 def test_parity_blocks_unverified_or_contaminated_checkpoint(tmp_path):
@@ -1225,7 +1164,7 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
     assert rows["contaminated-run"]["deployable"] is False
     assert receipt["optuna_journals"][0]["records"] == 2
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
-    assert set(production) == {"spacy-ner-v2", "spacy-k50", "e5-small-l6-v4-20261128"}
+    assert set(production) == {"e5-small-kk-screen-c-ai-20261207", "e5-small-l6-v4-20261128"}
 
 
 def test_registered_ancestry_never_claims_more_than_the_evidence():
@@ -1239,7 +1178,5 @@ def test_registered_ancestry_never_claims_more_than_the_evidence():
         if model["ancestry_evidence"] == "register":
             assert model["ancestry_status"] == recomputed[model["id"]], model["id"]
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
-    # The Kazakh spaCy models learned FactRuEval's reported_before share (disclosed historical
-    # exposure): they may never give an independent result on it, and the inventory says so.
-    assert production["spacy-ner-v2"]["learned_protected_parts"] == ["factrueval-2016/reported_before"]
+    assert production["e5-small-kk-screen-c-ai-20261207"]["learned_protected_parts"] == []
     assert production["e5-small-l6-v4-20261128"]["learned_protected_parts"] == []

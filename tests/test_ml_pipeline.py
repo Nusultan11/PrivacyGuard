@@ -83,7 +83,7 @@ def test_factrueval_keeps_original_test_and_near_duplicates_out_of_learning():
     assert [sample.source_part for sample in samples] == ["devset", "devset", "testset"]
     assert real_data.partition(item, samples) == ["training", "reported_before", "reported_before"]
     assert list(real_data.test_parts(item)) == ["reported_before"]
-    assert real_data._contaminated(item, [real_data.ORG_MODEL_SHA256])
+    assert real_data._contaminated(item, ["7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"])
 
 
 def test_kazakh_legal_chunks_exclude_reserved_acts_and_label_from_rules(monkeypatch):
@@ -268,7 +268,7 @@ def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
     assert real_data.main() == 0
     ner = json.loads(output.read_text(encoding="utf-8"))["ner"]
     assert ner["model"] == "packaged"
-    assert set(ner["models"]) == {real_data.MODEL_SHA256, real_data.ORG_MODEL_SHA256, real_data.MULTI_MODEL_SHA256}
+    assert set(ner["models"]) == {real_data.MODEL_SHA256, real_data.MULTI_MODEL_SHA256}
 
 
 def test_kaggle_runner_refuses_a_work_folder_inside_the_repository():
@@ -540,17 +540,17 @@ def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
 
 
 def test_model_register_is_traceable_and_promotes_nothing():
-    from privacyguard.detection_ner import MODEL_SHA256, MULTI_MODEL_SHA256, ORG_MODEL_SHA256
+    from privacyguard.detection_ner import MODEL_SHA256, MULTI_MODEL_SHA256
 
     register = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     ids = {model["id"] for model in register["models"]}
     datasets = {item["id"] for item in real_data.load_registry()["datasets"]}
     production = [model for model in register["models"] if model["status"] == "production"]
-    shipped = [artifact["digest"] for model in production for artifact in model["artifacts"]
-               if artifact["location"] == "repository"]
-    assert shipped == [MODEL_SHA256, ORG_MODEL_SHA256, MULTI_MODEL_SHA256]
+    shipped = {artifact["digest"] for model in production for artifact in model["artifacts"]
+               if artifact["location"] == "repository"}
+    assert shipped == {MODEL_SHA256, MULTI_MODEL_SHA256}
     for model in register["models"]:
-        assert model["status"] in {"production", "rejected", "not_preserved"}, model["id"]
+        assert model["status"] in {"production", "superseded", "rejected", "not_preserved"}, model["id"]
         assert model["parent"] is None or model["parent"] in ids
         assert set(model["exposure"]) == {"training", "development", "test"} and model["result"] and model["reuse"]
         assert all(part.split("/")[0] in datasets for part in model["exposure"]["test"]), model["id"]
@@ -561,17 +561,22 @@ def test_model_register_is_traceable_and_promotes_nothing():
                 assert (ROOT / artifact["path"]).is_dir()
 
 
-def test_spacy_training_can_continue_from_the_packaged_model(tmp_path):
+def test_spacy_training_can_continue_from_a_saved_spacy_pipeline(tmp_path):
     import spacy
     from spacy.util import load_config, load_model_from_config
 
-    packaged = ROOT / "src" / "privacyguard" / "models" / "ner"
-    config = train_ner.continued_config(ROOT / "evaluation" / "ner" / "config.cfg", packaged, tmp_path / "c.cfg")
+    base = tmp_path / "base-spacy"
+    nlp_base = spacy.blank("xx")
+    nlp_base.add_pipe("tok2vec")
+    nlp_base.add_pipe("ner")
+    nlp_base.initialize()
+    nlp_base.to_disk(base)
+    config = train_ner.continued_config(ROOT / "evaluation" / "ner" / "config.cfg", base, tmp_path / "c.cfg")
     nlp = load_model_from_config(load_config(config, overrides={"paths.train": "t", "paths.dev": "d"}),
                                  auto_fill=True)
     text = "Нұрлан Әбенов Алматыда тұрады, ал Айгүл Серікқызы Астанада."
     entities = lambda pipeline: [(e.start_char, e.end_char, e.label_) for e in pipeline(text).ents]
-    assert entities(nlp) == entities(spacy.load(packaged)) != []
+    assert entities(nlp) == entities(spacy.load(base))
 
 
 def test_prepared_corpus_audit_reports_groups_without_text(tmp_path):

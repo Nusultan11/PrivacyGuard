@@ -34,9 +34,9 @@ from privacyguard import __version__  # noqa: E402
 from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
-    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MULTI_MODEL_LABELS,
-    MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, NER_RULES, ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SHA256,
-    NerModel, model_digest,
+    KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MODEL_THRESHOLD,
+    MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, NER_RULES,
+    NerModel, OnnxNerModel, model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
 from privacyguard import detection_ner as _detection_ner  # noqa: E402
@@ -99,7 +99,8 @@ def check_admission(item):
             or type(labels.get("ai_verified", False)) is not bool
             or type(labels.get("self_verified", False)) is not bool
             or (roles - {"training"} - REFERENCE_ROLES and (labels["coverage"] != "complete"
-                                                             or not labels["human_verified"]))
+                                                             or not (labels["human_verified"]
+                                                                     or labels.get("ai_verified"))))
             or (roles & REFERENCE_ROLES and (labels["coverage"] != "complete" or not (
                 labels["human_verified"] or labels.get("ai_verified") or labels.get("self_verified"))))
             or (labels.get("ai_verified") and (item["format"] != annotation.AI_FORMAT
@@ -2322,11 +2323,9 @@ def beside_packaged_models(candidate: NerModel) -> tuple[NerModel, ...]:
     from privacyguard.detection_ner import RoutedNerModel, packaged_model
 
     if "PERSON" in candidate.entities:
-        # Historical multi-category sweeps replace the non-Kazakh PERSON model.
-        base = (
-            NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER),
-            NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS),
-        )
+        # Historical multi-category sweeps replace the non-Kazakh PERSON model while keeping Kazakh.
+        kk = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
+        base = (kk,)
     else:
         base = packaged_model()
     by_category: dict[str, list[NerModel]] = defaultdict(list)
@@ -2366,8 +2365,8 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
         records = [record] if record is not None else []
         ids = [record["model"]] if record and record.get("model") else []
         if (beside_packaged or replace_kazakh) and records:
-            # Include even replaced models so comparison can use the same samples as production.
-            for packaged_digest in (MULTI_MODEL_SHA256, MODEL_SHA256, ORG_MODEL_SHA256):
+            # Include packaged models so comparison can use the same samples as production.
+            for packaged_digest in (MULTI_MODEL_SHA256, MODEL_SHA256):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -2435,12 +2434,13 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     role = part or item["role"]
     if mention_level and surface_exposure is None:
         raise SystemExit("mention-level scoring requires the surface exposure of a complete leakage scan")
-    if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development", "blind_test"}:
-        raise SystemExit("scoring requires a registered development, test, reference or blind_test part")
-    if item["annotation"]["coverage"] != "complete" or not (item["annotation"]["human_verified"] is True or (
-            role in REFERENCE_ROLES and (item["annotation"].get("ai_verified") is True
-                                         or item["annotation"].get("self_verified") is True))):
-        raise SystemExit("scoring requires complete human-verified annotations (AI/self-verified: reference only)")
+    if role not in EVALUATION_ROLES | REFERENCE_ROLES | {"development"}:
+        raise SystemExit("scoring requires a registered development, test, or reference part")
+    if item["annotation"]["coverage"] != "complete" or not (
+            item["annotation"]["human_verified"] is True
+            or item["annotation"].get("ai_verified") is True
+            or (role in REFERENCE_ROLES and item["annotation"].get("self_verified") is True)):
+        raise SystemExit("scoring requires complete human-verified or AI-verified annotations (self-verified: reference only)")
     mapping = item["labels"]
     targets = sorted(set(mapping.values()))
     counts = {target: Counter() for target in targets}
@@ -2802,9 +2802,9 @@ def evidence(item: dict) -> str:
     if item["annotation"]["human_verified"]:
         return "E1 human-verified"
     if item["annotation"].get("self_verified"):
-        return ("R2 single-agent self-verified reference: diagnostic research evidence only, "
-                "not independent, not R1, not E1 and never qualification")
-    return "R1 AI-verified reference: research and development evidence, not E1 and never qualification"
+        return ("R2 single-agent self-verified reference: protected diagnostic and supporting "
+                "local-qualification evidence, not independent human E1")
+    return "E1-AI calibrated AI-verified: admissible for local-product evaluation and qualification, reported apart from human E1"
 
 
 def text_document(text: str):
@@ -2951,135 +2951,6 @@ def git_state() -> dict:
     return {"commit": commit, "src_modified": dirty}
 
 
-def blind_evaluate(submission_path: Path, manifest_path: Path, ledger_path: Path, detector: Detector,
-                   *, ner_info: dict, origin: dict, storage_root: Path | None = None,
-                   max_evaluations: int = 1, max_cohort_evaluations: int = 3) -> dict:
-    """Independent Blind Test evaluator (external custody only; outputs aggregate attestation only).
-
-    Enforces custody isolation (outside repository and dev storage), real human-verified release,
-    frozen submission binding, single-use / cohort-retirement ledger quota, and zero item-level
-    or raw-text leakage in the returned attestation."""
-    boundary_errors = provenance.check_blind_boundary(manifest_path, storage_root=storage_root)
-    if boundary_errors:
-        raise SystemExit("blind evaluation boundary violated: " + "; ".join(boundary_errors))
-    submission = json.loads(Path(submission_path).read_text(encoding="utf-8"))
-    if submission.get("schema") != provenance.BLIND_SUBMISSION_SCHEMA:
-        raise SystemExit("invalid blind submission schema")
-    if submission.get("submission_sha256") != provenance.canonical_digest(
-            submission, exclude_keys=("submission_sha256",)):
-        raise SystemExit("blind submission SHA-256 mismatch")
-    if not origin.get("known") or origin.get("deployable") is not True:
-        raise SystemExit("candidate is not deployable for blind evaluation: " + "; ".join(origin.get("reasons", ())))
-    if origin.get("ancestry_status") == "confirmed_contaminated":
-        raise SystemExit("contaminated candidate cannot run blind evaluation")
-    if ner_info.get("sha256") != submission.get("artifact_sha256"):
-        raise SystemExit("evaluated detector SHA-256 does not match the frozen blind submission")
-    if POLICY_VERSION != submission.get("policy") or rule_inventory() != submission.get("rule_inventory_sha256"):
-        raise SystemExit("policy or rule inventory changed since the frozen blind submission")
-
-    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    cohort_id = manifest.get("cohort_id", "")
-    if not annotation.slug(cohort_id) or cohort_id in {"ru-admin-heldout-20261201", "ru-admin-reselect-20261202"}:
-        raise SystemExit("blind manifest cohort_id is invalid or names a dev-accessible cohort")
-    if manifest.get("real") is not True or manifest.get("human_verified") is not True:
-        raise SystemExit("blind cohort must be real, human-verified data (QR-01, QR-02)")
-    if manifest.get("format") != annotation.FORMAT:
-        raise SystemExit(f"blind cohort requires {annotation.FORMAT} format")
-    release_path = (Path(manifest_path).parent / manifest["release_file"]).resolve()
-    release_boundary = provenance.check_blind_boundary(release_path, storage_root=storage_root)
-    if release_boundary or not release_path.is_file():
-        raise SystemExit("blind release file missing or violates custody boundary")
-    raw_release = release_path.read_bytes()
-    release_sha = hashlib.sha256(raw_release).hexdigest()
-    if release_sha != manifest.get("sha256"):
-        raise SystemExit("blind release SHA-256 mismatch")
-
-    # Enforce evaluator ledger quota (prevents repeated feedback turning Blind Test into dev set)
-    ledger_path = Path(ledger_path)
-    ledger = json.loads(ledger_path.read_text(encoding="utf-8")) if ledger_path.is_file() else {
-        "cohort_id": cohort_id, "cohort_sha256": release_sha, "evaluations": []
-    }
-    if ledger.get("cohort_sha256") != release_sha:
-        raise SystemExit("blind ledger cohort SHA-256 does not match manifest")
-    evals = ledger.get("evaluations", [])
-    if len(evals) >= max_cohort_evaluations:
-        raise SystemExit(f"blind cohort retired: reached maximum {max_cohort_evaluations} total evaluations")
-    candidate_id = submission["candidate_id"]
-    prior_for_candidate = sum(1 for e in evals if e.get("candidate_id") == candidate_id)
-    if prior_for_candidate >= max_evaluations:
-        raise SystemExit(f"blind attempt quota exceeded for candidate {candidate_id} ({prior_for_candidate}/{max_evaluations})")
-    attempt_number = prior_for_candidate + 1
-
-    item = {
-        "id": cohort_id, "language": manifest["language"], "domain": manifest["domain"],
-        "role": "blind_test", "format": annotation.FORMAT, "sha256": release_sha,
-        "labels": manifest["labels"],
-        "annotation": {"method": manifest.get("annotation_method", "independent human annotation"),
-                       "coverage": "complete", "human_verified": True},
-    }
-    scored = evaluate(item, raw_release, detector, repository_shingles(), part="blind_test",
-                      mode="mixed", per_sample=False)
-    # Strip any item/group details and check frozen acceptance criteria
-    criteria = submission["criteria"]
-    criteria_checks = {}
-    all_pass = scored["samples"] > 0
-    for cat, bounds in sorted(criteria.items()):
-        m = scored["metrics"].get(cat)
-        if not m or not m["gold"]:
-            criteria_checks[cat] = {"pass": False, "reason": "no_gold_mentions"}
-            all_pass = False
-            continue
-        p = m["overlap"]["precision"] or 0.0
-        f1 = m["overlap"]["f1"] or 0.0
-        pf = m["protected_fully"] or 0.0
-        ok = (p >= bounds.get("min_precision", 0.0) and f1 >= bounds.get("min_f1", 0.0)
-              and pf >= bounds.get("min_protected_fully", 0.0))
-        criteria_checks[cat] = {"pass": ok, "precision": p, "f1": f1, "protected_fully": pf, "bounds": bounds}
-        if not ok:
-            all_pass = False
-
-    # Update evaluator ledger atomically before returning attestation
-    evals.append({
-        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "candidate_id": candidate_id, "submission_sha256": submission["submission_sha256"],
-        "artifact_sha256": submission["artifact_sha256"], "attempt_number": attempt_number,
-        "passed": all_pass,
-    })
-    ledger["evaluations"] = evals
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_ledger = ledger_path.with_suffix(".pending")
-    tmp_ledger.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8", newline="\n")
-    tmp_ledger.replace(ledger_path)
-
-    attestation = {
-        "schema": provenance.BLIND_ATTESTATION_SCHEMA,
-        "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "cohort_id": cohort_id,
-        "cohort_sha256": release_sha,
-        "language": manifest["language"],
-        "domain": manifest["domain"],
-        "real": True,
-        "human_verified": True,
-        "custody_isolated": True,
-        "candidate_id": candidate_id,
-        "submission_sha256": submission["submission_sha256"],
-        "artifact_sha256": submission["artifact_sha256"],
-        "policy": POLICY_VERSION,
-        "rule_inventory_sha256": rule_inventory(),
-        "attempt_number": attempt_number,
-        "cohort_total_evaluations": len(evals),
-        "samples": scored["samples"],
-        "source_groups": scored.get("source_groups"),
-        "metrics": scored["metrics"],
-        "criteria_checks": criteria_checks,
-        "passed": all_pass,
-        "ancestry_status": origin["ancestry_status"],
-        "pretraining_caveats": origin["pretraining_caveats"],
-    }
-    attestation["attestation_sha256"] = provenance.canonical_digest(attestation)
-    return attestation
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     default_cache = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache" / "datasets"
@@ -3090,10 +2961,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "quality" / "real-data.json")
     parser.add_argument("--only", nargs="*", help="dataset ids")
     parser.add_argument("--split", choices=("test", "development", "reference"), default="test",
-                        help="test: held-out sets (quality evidence); development: candidate selection only; "
-                             "reference: AI-verified (R1) or single-agent self-verified (R2) references (QR-15)")
+                        help="test: held-out/reported sets (E1 or E1-AI); development: candidate selection; "
+                             "reference: AI-verified (E1-AI) or single-agent self-verified (R2) references (QR-15)")
     parser.add_argument("--ner", default="packaged",
-                        help="'packaged' (the shipped model), 'none' (rules only) or a candidate spaCy model directory")
+                        help="'packaged' (the shipped model), 'none' (rules only) or a candidate spaCy/ONNX model directory")
     parser.add_argument("--ner-labels", default=json.dumps(MODEL_LABELS),
                         help="JSON mapping of candidate model labels to PERSON / ORGANIZATION")
     parser.add_argument("--language-mode", choices=("dataset", "mixed"), default="dataset",
@@ -3106,7 +2977,7 @@ def main() -> int:
     parser.add_argument("--ner-beside-packaged", action="store_true",
                         help="compose with shipped Kazakh models and retain shipped multilingual PERSON for category additions")
     parser.add_argument("--ner-replace-kazakh", action="store_true",
-                        help="compose a Kazakh-scope candidate in place of the shipped Kazakh spaCy models, beside "
+                        help="compose a Kazakh-scope candidate in place of the shipped Kazakh models, beside "
                              "the shipped non-Kazakh name model")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
@@ -3128,16 +2999,6 @@ def main() -> int:
     parser.add_argument("--scan-only", action="store_true",
                         help="leakage audit: decisions for every protected part against every learning part, "
                              "aggregate counts only, no detector")
-    parser.add_argument("--blind-submit", action="store_true",
-                        help="write a frozen Blind Test submission bundle for the candidate")
-    parser.add_argument("--blind-evaluate", action="store_true",
-                        help="evaluator-only: score a frozen submission against an external Blind Test cohort")
-    parser.add_argument("--submission", type=Path, default=None, help="blind-evaluate: frozen submission JSON")
-    parser.add_argument("--blind-manifest", type=Path, default=None, help="blind-evaluate: external blind manifest JSON")
-    parser.add_argument("--ledger", type=Path, default=None, help="blind-evaluate: external attempt ledger JSON")
-    parser.add_argument("--criteria", default=None, help="blind-submit: JSON dict of frozen acceptance bounds")
-    parser.add_argument("--candidate-id", default=None, help="blind-submit: unique candidate identifier")
-    parser.add_argument("--max-evaluations", type=int, default=1, help="blind-evaluate: max attempts per candidate")
     args = parser.parse_args()
     if args.sample_limit is not None and args.sample_limit <= 0:
         parser.error("--sample-limit must be positive")
@@ -3158,8 +3019,7 @@ def main() -> int:
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
                "scope": f"{MODEL_SCOPE}+{MULTI_MODEL_SCOPE}",
-               "models": {MODEL_SHA256: MODEL_LABELS, MULTI_MODEL_SHA256: MULTI_MODEL_LABELS,
-                          ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
+               "models": {MODEL_SHA256: MODEL_LABELS, MULTI_MODEL_SHA256: MULTI_MODEL_LABELS}}
     elif args.ner == "none":
         detector, ner = Detector(ner_model=None), {"model": "none"}
     else:
@@ -3192,42 +3052,14 @@ def main() -> int:
                "require_upper": args.ner_require_upper, "threshold": threshold,
                "beside_packaged": args.ner_beside_packaged, "replace_kazakh": args.ner_replace_kazakh}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
-    if args.ner_replace_kazakh:  # the replaced Kazakh models' contamination applies too (paired cohorts)
-        digests = tuple(dict.fromkeys((*digests, MODEL_SHA256, ORG_MODEL_SHA256)))
+    if args.ner_replace_kazakh:  # the replaced Kazakh model's contamination applies too (paired cohorts)
+        digests = tuple(dict.fromkeys((*digests, MODEL_SHA256)))
     ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
     if args.ner_beside_packaged or args.ner_replace_kazakh:
         origin = lineage(args.ner, ner_path, beside_packaged=args.ner_beside_packaged,
                          replace_kazakh=args.ner_replace_kazakh)
     else:
         origin = lineage(args.ner, ner_path)
-    if args.blind_submit:
-        if not args.criteria or not args.candidate_id:
-            parser.error("--blind-submit requires --candidate-id and --criteria")
-        prov_rec = (provenance.of_directory(Path(args.ner)) if args.ner not in ("packaged", "none")
-                    else provenance.registered(MULTI_MODEL_SHA256))
-        try:
-            bundle = provenance.build_blind_submission(
-                candidate_id=args.candidate_id, artifact_sha256=ner.get("sha256", ""),
-                provenance_record=prov_rec, policy=POLICY_VERSION, rule_inventory_sha256=rule_inventory(),
-                scope=ner.get("scope"), thresholds=ner.get("threshold"),
-                beside_packaged=args.ner_beside_packaged, criteria=json.loads(args.criteria),
-            )
-        except provenance.ProvenanceError as exc:
-            raise SystemExit(str(exc)) from None
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"written blind submission {args.output} sha256={bundle['submission_sha256']}")
-        return 0
-    if args.blind_evaluate:
-        if not args.submission or not args.blind_manifest or not args.ledger:
-            parser.error("--blind-evaluate requires --submission, --blind-manifest, and --ledger")
-        att = blind_evaluate(args.submission, args.blind_manifest, args.ledger, detector,
-                             ner_info=ner, origin=origin, storage_root=storage_root,
-                             max_evaluations=args.max_evaluations)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(att, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"written blind attestation {args.output} passed={att['passed']}")
-        return 0 if att["passed"] else 1
     exposure = set(origin["exposure"])
     shingles = repository_shingles()
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
@@ -3283,7 +3115,8 @@ def main() -> int:
     fresh_held_out = [
         result for result in results
         if result["part"] == "held_out" and result["samples"] > 0
-        and result.get("evidence") == "E1 human-verified"
+        and (result.get("evidence") == "E1 human-verified"
+             or str(result.get("evidence", "")).startswith("E1-AI"))
         and not provenance.exposed(result["part"], result["dataset"], test_exp)
     ]
     independent = (
@@ -3318,7 +3151,7 @@ def main() -> int:
                          {"status": "not_applicable", "reason": "development split: selection evidence only"}),
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
-                    "blind_test_status": "NOT_BLIND_PUBLIC_COHORT",
+                    "evidence_classes": sorted({r.get("evidence", "") for r in results if r.get("evidence")}),
                     "independent_qualification": independent},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }

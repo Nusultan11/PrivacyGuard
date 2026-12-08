@@ -931,25 +931,26 @@ def test_developer_example_runs(tmp_path, monkeypatch, capsys):
 
 
 def test_column_suggestion_covers_a_cell_the_detector_found_only_in_part(workspace):
-    # The name model may find only the surname of a cell under «ФИО»; the whole cell is still
+    # The name model may find only part of a cell under «ФИО»; the whole cell is still
     # suggested, and confirming it replaces the partial finding (no readable remainder).
-    blob = "ФИО;Город\r\nКлиент7 Сейітова;Алматы\r\nАйгерім Сейітова;Астана\r\n".encode("utf-8")
+    blob = "ФИО;Город\r\nКод-4092: Айгерім Сейітова (архив);Алматы\r\nАйгерім Сейітова;Астана\r\n".encode("utf-8")
     session = workspace.analyze("people.csv", blob)
     column = {item.value: item for item in session.items.values() if item.source == "column"}
     detected = [item for item in session.items.values() if item.source == "detector" and item.entity_type == "PERSON"]
-    assert "Клиент7 Сейітова" in column and detected
+    cell_text = "Код-4092: Айгерім Сейітова (архив)"
+    assert cell_text in column and detected
     page = workspace.preview(session.session_id)
-    cell = next(element for element in page["elements"] if element["text"] == "Клиент7 Сейітова")
-    assert tuple(cell["marks"][0][:3]) == (0, len("Клиент7 Сейітова"), column["Клиент7 Сейітова"].item_id)
+    cell = next(element for element in page["elements"] if element["text"] == cell_text)
+    assert tuple(cell["marks"][0][:3]) == (0, len(cell_text), column[cell_text].item_id)
     output = workspace.protect(session.session_id).content.decode()
-    assert "Клиент7" not in output and "Сейітова" not in output
+    assert "Код-4092" not in output and "Сейітова" not in output
     assert workspace.restore("people (защищено).csv", output.encode()).content == blob
-    kept = workspace.protect(session.session_id, kept=frozenset({column["Клиент7 Сейітова"].item_id}))
-    assert "Клиент7" in kept.content.decode()
+    kept = workspace.protect(session.session_id, kept=frozenset({column[cell_text].item_id}))
+    assert "Код-4092" in kept.content.decode()
 
 
 def test_result_counts_only_what_the_person_kept(workspace):
-    blob = "ФИО;Город\r\nКлиент7 Сейітова;Алматы\r\n".encode("utf-8")
+    blob = "ФИО;Город\r\nКод-4092: Айгерім Сейітова (архив);Алматы\r\n".encode("utf-8")
     session = workspace.analyze("people.csv", blob)
     assert workspace.protect(session.session_id).summary["kept"] == 0
     session = workspace.analyze("people.csv", blob)

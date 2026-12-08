@@ -1,11 +1,12 @@
-"""Local statistical recognizers for personal and organization names (QR-07, D-12, D-13).
+"""Local statistical recognizers for personal and organization names (QR-07, D-13, D-34).
 
-Three SHA-256 pinned local models sit behind Microsoft Presidio:
-- Two small spaCy pipelines (`ner` for PERSON, `ner-org` for ORGANIZATION) handle segments
-  containing Kazakh letters (`scope="kazakh"`).
-- One quantized ONNX token-classification encoder (`ner-multi`, intfloat/multilingual-e5-small@6,
-  int8 per-row Latin+Cyrillic embeddings) handles PERSON on non-Kazakh text (`scope="non_kazakh"`,
-  threshold 0.80) and is composed with the Kazakh PERSON pipeline via `RoutedNerModel`.
+Two SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
+- `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings) handles PERSON (threshold 0.50) and ORGANIZATION (threshold 0.70)
+  on segments containing Kazakh letters (`scope="kazakh"`).
+- `ner-multi` (`e5-small-l6-v4-20261128`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings) handles PERSON (threshold 0.80) on non-Kazakh text
+  (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
 directory is verified by SHA-256 before loading and is never downloaded: a missing or altered
@@ -31,20 +32,14 @@ from .detection_text import DetectionText
 from .validation import Validation
 
 
-MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner"
-# model_digest(MODEL_DIR); written by `evaluation/train_ner.py package`.
-MODEL_SHA256 = "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07"
-# The model also predicts ORGANIZATION and LOCATION (contrast classes). Only PERSON met QR-07 on
-# every admitted test set; the organization part lowered KazNERD precision by 5.9 points and is ignored.
-MODEL_LABELS = {"PERSON": "PERSON"}
-# detection.v13: a name always has a capital letter; the Kazakh name model's lower-case findings
-# (common words in legal and administrative text, which it never learned) are dropped.
-MODEL_REQUIRE_UPPER = True
-# Organization model (spacy-k50, evaluation/models.json): its ORGANIZATION output met QR-07 on every
-# admitted test part; its PERSON output lost 1.01 points of F1 on KazNERD test and is ignored.
-ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14"
-ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
+MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner-kk"
+# Kazakh ONNX encoder (e5-small-kk-screen-c-ai-20261207, evaluation/models.json): PERSON and
+# ORGANIZATION on Kazakh text (scope="kazakh"), trained on KazNERD, WikiANN kk, and calibrated
+# AI-verified legal corpus kk-legal-ai-v1 (detection.v15, D-34).
+MODEL_SHA256 = "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
+MODEL_LABELS = {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}
+MODEL_THRESHOLD = {"PERSON": 0.50, "ORGANIZATION": 0.70}
+MODEL_REQUIRE_UPPER = False
 # Multilingual ONNX encoder (e5-small-l6-v4-20261128, evaluation/models.json): PERSON on non-Kazakh
 # text (Russian, English, mixed) passed QR-07 on all 13 admitted test parts (docs/quality/ml/v4-20261128).
 MULTI_MODEL_DIR = MODEL_DIR.parent / "ner-multi"
@@ -640,12 +635,20 @@ _PACKAGED_LOCK = threading.Lock()
 
 
 def packaged_model() -> tuple["NerModel", ...]:
-    """The models shipped with PrivacyGuard (Kazakh+multilingual names, Kazakh organizations),
-    verified by SHA-256 and loaded once per process."""
+    """The models shipped with PrivacyGuard (Kazakh PERSON+ORGANIZATION ONNX, multilingual
+    non-Kazakh PERSON ONNX), verified by SHA-256 and loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
-            person_kk = NerModel(MODEL_DIR, MODEL_SHA256, require_upper=MODEL_REQUIRE_UPPER)
+            kk = OnnxNerModel(
+                MODEL_DIR,
+                MODEL_SHA256,
+                labels=MODEL_LABELS,
+                scope=MODEL_SCOPE,
+                threshold=MODEL_THRESHOLD,
+                threads=1 if WORKERS > 1 else THREADS,
+                workers=WORKERS,
+            )
             person_multi = OnnxNerModel(
                 MULTI_MODEL_DIR,
                 MULTI_MODEL_SHA256,
@@ -655,8 +658,10 @@ def packaged_model() -> tuple["NerModel", ...]:
                 threads=1 if WORKERS > 1 else THREADS,
                 workers=WORKERS,
             )
-            org_kk = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS)
-            _PACKAGED = (RoutedNerModel("PERSON", (person_kk, person_multi)), org_kk)
+            _PACKAGED = (
+                RoutedNerModel("PERSON", (kk, person_multi)),
+                RoutedNerModel("ORGANIZATION", (kk,)),
+            )
         return _PACKAGED
 
 

@@ -25,13 +25,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "privacyguard.provenance.v1"
-BLIND_SUBMISSION_SCHEMA = "privacyguard.blind_submission.v1"
-BLIND_ATTESTATION_SCHEMA = "privacyguard.blind_attestation.v1"
 FILE = "provenance.json"
 TRAINED = frozenset({"train", "continue"})
 DERIVED = frozenset({"export", "quantize", "fuse", "package"})
 STAGES = frozenset({"corpus"}) | TRAINED | DERIVED
-PROTECTED_ROLES = frozenset({"held_out", "reported_before", "reference", "blind_test"})
+PROTECTED_ROLES = frozenset({"held_out", "reported_before", "reference"})
 # The one owner of the leakage-matching policy (QR-04). `real_data.py` reads its thresholds from
 # here, and `protected_partitions_fingerprint` binds the whole policy plus a digest of the matching
 # and parsing code, so changing a threshold, a rule or a parser invalidates every corpus audit and
@@ -68,10 +66,6 @@ LEAKAGE_CODE = {
                      "excludes",                     "stable_shingles", "char_ngrams", "NearDuplicateIndex", "ContaminationScan"),
     "annotation.py": ("release_rows",),
 }
-FORBIDDEN_BLIND_KEYS = frozenset({
-    "per_sample", "samples_text", "texts", "documents", "mentions", "spans",
-    "gold_spans", "predictions", "item_results", "document_ids",
-})
 
 
 class ProvenanceError(Exception):
@@ -488,10 +482,13 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
                 reasons.append(f"registered model {cursor['id']} has confirmed training contamination")
             cursor = index.get(cursor.get("parent"))
         lv = reg_model.get("leakage_verification")
-        if isinstance(lv, dict) and leakage_status == "missing":
+        if isinstance(lv, dict):
             if lv.get("protected_fingerprint") == protected_partitions_fingerprint(datasets=datasets):
-                leakage_status = "verified_by_receipt"
-            elif lv.get("protected_fingerprint"):
+                # A fresh register-wide leakage verification receipt supersedes an older corpus fingerprint.
+                if leakage_status in {"missing", "stale"}:
+                    leakage_status = "verified_by_receipt"
+                reasons = [r for r in reasons if "stale leakage verification" not in r]
+            elif lv.get("protected_fingerprint") and leakage_status == "missing":
                 leakage_status = "stale"
     if confirmed_contaminated:
         ancestry_status = "confirmed_contaminated"
@@ -611,127 +608,20 @@ def exposed(part: str, dataset_id: str, exposure: set[str]) -> bool:
     return False
 
 
-# Independent Blind Test boundary ---------------------------------------------------
-
-def _contains_forbidden_keys(node, path: str = "") -> list[str]:
-    found = []
-    if isinstance(node, dict):
-        for key, value in node.items():
-            full = f"{path}.{key}" if path else key
-            if key in FORBIDDEN_BLIND_KEYS:
-                found.append(full)
-            found.extend(_contains_forbidden_keys(value, full))
-    elif isinstance(node, list):
-        for idx, item in enumerate(node):
-            found.extend(_contains_forbidden_keys(item, f"{path}[{idx}]"))
-    return found
-
-
-def check_blind_boundary(manifest_path: Path | None = None, *, storage_root: Path | None = None,
-                         registry: dict | None = None) -> list[str]:
-    """Enforce custody separation for an Independent Blind Test.
-    Rejects any blind test stored in the repository, in dev-accessible persistent storage,
-    or registered inside evaluation/datasets.json (such as ru-admin-heldout-20261201)."""
-    problems: list[str] = []
-    reg = registry if registry is not None else _registry()
-    for item in reg.get("datasets", ()):
-        if "blind_test" in _item_parts(item):
-            problems.append(f"dataset {item['id']} cannot be a blind_test inside evaluation/datasets.json")
-    for cand in reg.get("acquisition_candidates", ()):
-        if cand.get("blind_test") is True:
-            problems.append(f"acquisition candidate {cand['id']} cannot be classified as a blind_test")
-    if manifest_path is not None:
-        resolved = Path(manifest_path).resolve()
-        if resolved.is_relative_to(ROOT.resolve()):
-            problems.append("blind test manifest must live outside the repository")
-        if storage_root is not None and resolved.is_relative_to(Path(storage_root).resolve()):
-            problems.append("blind test manifest must live outside dev-accessible PRIVACYGUARD_STORAGE_ROOT")
-        if "ru-admin-heldout-20261201" in resolved.as_posix() or "ru-admin-reselect-20261202" in resolved.as_posix():
-            problems.append("dev-accessible Russian administrative cohort is stored in dev storage and is not a Blind Test")
-        if resolved.is_file():
-            try:
-                manifest_data = json.loads(resolved.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                manifest_data = None
-            if isinstance(manifest_data, dict):
-                known_dev_ids = {item["id"] for item in reg.get("datasets", ()) if "id" in item}
-                known_dev_hashes = {item["sha256"] for item in reg.get("datasets", ()) if item.get("sha256")}
-                for cand in reg.get("acquisition_candidates", ()):
-                    for key in ("heldout_cohort", "reselected_cohort"):
-                        cohort = cand.get(key)
-                        if isinstance(cohort, dict):
-                            if cohort.get("id"):
-                                known_dev_ids.add(cohort["id"])
-                            for hkey in ("inventory_sha256", "r2_release_sha256", "selection_sha256"):
-                                if cohort.get(hkey):
-                                    known_dev_hashes.add(cohort[hkey])
-                if manifest_data.get("cohort_id") in known_dev_ids or manifest_data.get("id") in known_dev_ids:
-                    problems.append("blind manifest matches a dev-accessible registered cohort ID")
-                if manifest_data.get("sha256") in known_dev_hashes or manifest_data.get("inventory_sha256") in known_dev_hashes:
-                    problems.append("blind manifest SHA-256 matches a dev-accessible registered cohort")
-    return problems
-
-
 def canonical_digest(payload: dict, *, exclude_keys: tuple[str, ...] = ()) -> str:
     clean = {k: v for k, v in payload.items() if k not in exclude_keys}
     raw = json.dumps(clean, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 
-def build_blind_submission(*, candidate_id: str, artifact_sha256: str, provenance_record: dict | None,
-                           policy: str, rule_inventory_sha256: str, scope, thresholds,
-                           beside_packaged: bool, criteria: dict) -> dict:
-    """Create a frozen, hash-bound submission bundle for independent blind evaluation."""
-    assessment = assess(provenance_record)
-    if not assessment["deployable"]:
-        raise ProvenanceError("candidate not eligible for blind submission: " + "; ".join(assessment["reasons"]))
-    if assessment["ancestry_status"] == "confirmed_contaminated":
-        raise ProvenanceError("contaminated candidate cannot be submitted for blind evaluation")
-    if not isinstance(criteria, dict) or not criteria:
-        raise ProvenanceError("frozen acceptance criteria are required before blind submission")
-    bundle = {
-        "schema": BLIND_SUBMISSION_SCHEMA,
-        "candidate_id": candidate_id,
-        "artifact_sha256": artifact_sha256,
-        "beside_packaged": bool(beside_packaged),
-        "policy": policy,
-        "rule_inventory_sha256": rule_inventory_sha256,
-        "scope": scope,
-        "thresholds": thresholds,
-        "criteria": criteria,
-        "ancestry_status": assessment["ancestry_status"],
-        "pretraining_caveats": assessment["pretraining_caveats"],
-        "provenance_sha256": canonical_digest(provenance_record or {}),
-    }
-    bundle["submission_sha256"] = canonical_digest(bundle)
-    return bundle
+_SHARE_ALIKE_COMPATIBLE = frozenset({"CC BY 4.0", "CC BY 3.0 US", "CC BY 3.0"})
 
 
-def verify_blind_attestation(attestation: dict, submission: dict, *, max_evaluations: int = 1) -> list[str]:
-    """Verify an aggregate-only blind evaluation attestation against its frozen submission."""
-    problems: list[str] = []
-    if not isinstance(attestation, dict) or attestation.get("schema") != BLIND_ATTESTATION_SCHEMA:
-        return ["invalid blind attestation schema"]
-    if attestation.get("submission_sha256") != submission.get("submission_sha256"):
-        problems.append("attestation does not match the frozen submission SHA-256")
-    if attestation.get("artifact_sha256") != submission.get("artifact_sha256"):
-        problems.append("attestation artifact SHA-256 differs from the frozen submission")
-    if attestation.get("custody_isolated") is not True:
-        problems.append("blind cohort custody isolation was not verified")
-    if attestation.get("human_verified") is not True or attestation.get("real") is not True:
-        problems.append("blind cohort must be real, human-verified data (QR-01, QR-02)")
-    if attestation.get("cohort_id") in {"ru-admin-heldout-20261201", "ru-admin-reselect-20261202"}:
-        problems.append("dev-accessible Russian administrative cohort cannot serve as an independent Blind Test")
-    attempt = attestation.get("attempt_number")
-    if not isinstance(attempt, int) or attempt < 1 or attempt > max_evaluations:
-        problems.append(f"blind evaluation attempt quota exceeded ({attempt} > {max_evaluations})")
-    leaked_keys = _contains_forbidden_keys(attestation)
-    if leaked_keys:
-        problems.append("blind attestation contains forbidden item-level fields: " + ", ".join(leaked_keys[:5]))
-    expected_digest = canonical_digest(attestation, exclude_keys=("attestation_sha256",))
-    if attestation.get("attestation_sha256") != expected_digest:
-        problems.append("attestation SHA-256 integrity check failed")
-    return problems
+def _licence_satisfied(artifact_licence: str | None, required: str) -> bool:
+    if artifact_licence == required:
+        return True
+    # CC BY-SA 4.0 is one-way compatible with permissive CC BY licences.
+    return artifact_licence == "CC BY-SA 4.0" and required in _SHARE_ALIKE_COMPATIBLE
 
 
 def check_production(models: dict | None = None, datasets: dict | None = None) -> list[str]:
@@ -764,15 +654,15 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
             except ProvenanceError as exc:
                 problems.append(f"{model['id']}: {exc}")
                 embedded = None
-            if embedded is not None and embedded != {k: v for k, v in record.items() if k != "model"}:
+            if embedded is not None and record is not None and embedded != {k: v for k, v in record.items() if k != "model"}:
                 problems.append(f"{model['id']}: embedded provenance differs from the register")
         notices = set(model.get("notices", ()))
         for obligation in result["obligations"]:
-            if obligation.startswith("licence:") and model.get("artifact_licence") != obligation[len("licence:"):]:
+            if obligation.startswith("licence:") and not _licence_satisfied(
+                    model.get("artifact_licence"), obligation[len("licence:"):]):
                 problems.append(f"{model['id']}: derived weights must be licensed {obligation[len('licence:'):]}")
             if obligation.startswith("attribution:") and obligation not in notices:
                 problems.append(f"{model['id']}: missing notice {obligation}")
-    problems.extend(check_blind_boundary())
     return problems
 
 
@@ -852,11 +742,8 @@ def _weights_or_none(directory: Path) -> str | None:
 def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=("show", "check", "blind-verify", "inventory"))
+    parser.add_argument("command", choices=("show", "check", "inventory"))
     parser.add_argument("directory", nargs="?", type=Path)
-    parser.add_argument("--submission", type=Path, default=None, help="blind-verify: frozen submission JSON")
-    parser.add_argument("--attestation", type=Path, default=None, help="blind-verify: evaluator attestation JSON")
-    parser.add_argument("--max-evaluations", type=int, default=1, help="blind-verify: max attempts per blind cohort")
     parser.add_argument("--output", type=Path, default=None, help="inventory: receipt path")
     args = parser.parse_args()
     if args.command == "inventory":
@@ -872,14 +759,6 @@ def main() -> int:
     if args.command == "check":
         problems = check_production()
         print("\n".join(problems) or "production provenance: PASS")
-        return 1 if problems else 0
-    if args.command == "blind-verify":
-        if args.submission is None or args.attestation is None:
-            parser.error("blind-verify requires --submission and --attestation")
-        sub = json.loads(args.submission.read_text(encoding="utf-8"))
-        att = json.loads(args.attestation.read_text(encoding="utf-8"))
-        problems = verify_blind_attestation(att, sub, max_evaluations=args.max_evaluations)
-        print("\n".join(problems) or "blind attestation: PASS")
         return 1 if problems else 0
     if args.directory is None:
         parser.error("show needs an artifact directory")

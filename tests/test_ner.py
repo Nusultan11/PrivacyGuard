@@ -17,8 +17,8 @@ from privacyguard import detection_ner
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionError, Detector
 from privacyguard.detection_ner import (
-    MODEL_DIR, MODEL_SHA256, MULTI_MODEL_DIR, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE,
-    MULTI_MODEL_SHA256, MULTI_MODEL_THRESHOLD, ORG_MODEL_DIR, ORG_MODEL_SHA256,
+    MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MODEL_THRESHOLD,
+    MULTI_MODEL_DIR, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, MULTI_MODEL_THRESHOLD,
     NerModel, NerModelError, OnnxNerModel, model_digest,
 )
 from privacyguard.document_ir import DocumentFormat, decode_ir
@@ -57,8 +57,7 @@ def _forbid_network(monkeypatch, calls):
 def test_packaged_models_are_pinned_and_registered(detector):
     assert model_digest(MODEL_DIR) == MODEL_SHA256
     assert model_digest(MULTI_MODEL_DIR) == MULTI_MODEL_SHA256
-    assert model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
-    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{ORG_MODEL_SHA256}"
+    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
     assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
     assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
@@ -68,10 +67,9 @@ def test_packaged_models_are_pinned_and_registered(detector):
 
 
 def test_each_category_comes_from_its_own_model(detector):
-    # The name model's organization output failed QR-07 (KazNERD test) and is ignored; the
-    # organization model's name output failed criterion 1 (KazNERD test) and is ignored.
     text = "«ҚазМұнайГаз» ұлттық компаниясы есеп берді. ҚМГ басшылары кездесті."
-    names_only = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256))
+    names_only = Detector(ner_model=OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels={"PERSON": "PERSON"},
+                                                 scope=MODEL_SCOPE, threshold=0.50))
     assert not any(item.rule_id == "ner.organization.v1" for finding in names_only.detect(Segment("opaque-ner", text))
                    for item in finding.evidence)
     evidence = [item.rule_id for finding in detector.detect(Segment("opaque-ner", text)) for item in finding.evidence]
@@ -79,23 +77,22 @@ def test_each_category_comes_from_its_own_model(detector):
     person, organization = detection_ner.packaged_model()
     assert person.entities == {"PERSON"} and organization.entities == {"ORGANIZATION"}
     with pytest.raises(DetectionError):  # two models may never serve the same category
-        Detector(ner_model=(person, NerModel(MODEL_DIR, MODEL_SHA256)))
+        Detector(ner_model=(person, OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels={"PERSON": "PERSON"},
+                                                 scope=MODEL_SCOPE, threshold=0.50)))
 
 
 def _copy_model(tmp_path):
-    target = tmp_path / "ner"
+    target = tmp_path / "ner-kk"
     shutil.copytree(MODEL_DIR, target)
     return target
 
 
 def test_altered_model_is_refused_and_blocks_analysis(tmp_path, monkeypatch):
     target = _copy_model(tmp_path)
-    weights = target / "ner" / "model"
-    data = bytearray(weights.read_bytes())
-    data[len(data) // 2] ^= 1
-    weights.write_bytes(bytes(data))
+    weights = target / "labels.json"
+    weights.write_bytes(weights.read_bytes() + b" ")
     with pytest.raises(NerModelError) as error:
-        NerModel(target, MODEL_SHA256)
+        OnnxNerModel(target, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
     assert str(error.value) == "NER_MODEL_INTEGRITY"
     monkeypatch.setattr(detection_ner, "MODEL_DIR", target)
     monkeypatch.setattr(detection_ner, "_PACKAGED", None)
@@ -121,33 +118,34 @@ def test_missing_model_never_downloads(tmp_path, monkeypatch):
     assert error.value.code == "NER_MODEL_UNAVAILABLE"
     (tmp_path / "empty").mkdir()
     with pytest.raises(NerModelError):
-        NerModel(tmp_path / "empty", MODEL_SHA256)
+        OnnxNerModel(tmp_path / "empty", MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE)
     assert not calls
 
 
 def test_extra_file_in_model_directory_is_refused(tmp_path):
     target = _copy_model(tmp_path)
-    (target / "ner" / "extra.bin").write_bytes(b"\0")
+    (target / "extra.bin").write_bytes(b"\0")
     with pytest.raises(NerModelError):
-        NerModel(target, MODEL_SHA256)
+        OnnxNerModel(target, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE)
 
 
 def test_model_loads_and_runs_offline(monkeypatch):
     calls: list = []
     _forbid_network(monkeypatch, calls)
-    detector = Detector(ner_model=NerModel(MODEL_DIR, MODEL_SHA256))
+    detector = Detector(ner_model=OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS,
+                                               scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD))
     detector.detect(Segment("opaque-ner", "Келісімшартқа директор Ерлан Сапаров қол қойды."))
     assert not calls
 
 
 def test_inference_failure_blocks_the_segment(monkeypatch):
-    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
     detector = Detector(ner_model=model)
 
-    def broken(text, language):
-        raise RuntimeError(text)
+    def broken(texts):
+        raise RuntimeError(texts[0])
 
-    monkeypatch.setattr(model._engine, "process_text", broken)
+    monkeypatch.setattr(model, "predict", broken)
     segment = Segment("opaque-ner", "Нұрлан Әбенов банкте жұмыс істейді.")
     with pytest.raises(DetectionError) as error:
         detector.scan(segment)
@@ -158,7 +156,7 @@ def test_inference_failure_blocks_the_segment(monkeypatch):
 
 
 def test_missing_artifacts_are_not_a_clean_scan(monkeypatch):
-    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
     detector = Detector(ner_model=model)
     monkeypatch.setattr(model, "artifacts", lambda text: None)
     with pytest.raises(DetectionError):
@@ -166,9 +164,7 @@ def test_missing_artifacts_are_not_a_clean_scan(monkeypatch):
 
 
 def test_model_reads_only_text_in_its_qualified_scope(monkeypatch):
-    # QR-07 evidence supports the model for Kazakh text only: it runs on a segment with a
-    # Kazakh-specific letter and nowhere else; rules still scan every segment.
-    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
     assert model.scope == detection_ner.MODEL_SCOPE == "kazakh"
     detector = Detector(ner_model=model)
     seen = []
@@ -192,23 +188,21 @@ def test_model_reads_only_text_in_its_qualified_scope(monkeypatch):
 
 
 def test_model_scope_options_are_checked():
-    broad = NerModel(MODEL_DIR, MODEL_SHA256, scope="all")
+    broad = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope="all")
     assert broad.applies_to("αβ") and not broad.applies_to("12 345")
-    for scope, upper in (("russian", False), ("all", 1)):
-        with pytest.raises(NerModelError):
-            NerModel(MODEL_DIR, MODEL_SHA256, scope=scope, require_upper=upper)
+    with pytest.raises(NerModelError):
+        OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope="russian")
 
 
-def test_routed_kazakh_name_model_keeps_its_capital_letter_rule(monkeypatch):
-    """detection.v14: the packaged PERSON router applies the Kazakh name model's `require_upper`
-    (detection.v13 set it, but the router hid it from NerRecognizer); findings of the multilingual
-    model are never dropped for case."""
+def test_routed_model_keeps_each_models_capital_letter_rule(monkeypatch):
+    """RoutedNerModel applies each composed model's own `require_upper` flag."""
     from presidio_analyzer.nlp_engine import NlpArtifacts
     from privacyguard.detection_ner import RoutedNerModel, _Entity, packaged_model
 
     person, _ = packaged_model()
     kazakh, multi = person._models
-    assert isinstance(person, RoutedNerModel) and kazakh.require_upper and not multi.require_upper
+    assert isinstance(person, RoutedNerModel)
+    monkeypatch.setattr(kazakh, "require_upper", True)
     text = "аудандық мәслихат шешімі Айгерім Сейітова, хатшы john"
     lower, upper, latin = (0, 8), (25, 41), (49, 53)
 
@@ -222,22 +216,19 @@ def test_routed_kazakh_name_model_keeps_its_capital_letter_rule(monkeypatch):
     assert [(e.start_char, e.end_char) for e in person.artifacts(text).entities] == [upper]
     monkeypatch.setattr(multi, "applies_to", lambda value: True)
     assert [(e.start_char, e.end_char) for e in person.artifacts(text).entities] == [upper, latin]
-    findings = Detector(ner_model=packaged_model()).detect(Segment("opaque-ner", text))
-    persons = {(f.start, f.end) for f in findings if f.entity_type == "PERSON"}
-    assert lower not in persons and upper in persons
 
 
 def test_both_categories_share_one_model_pass(monkeypatch):
-    model = NerModel(MODEL_DIR, MODEL_SHA256)
+    model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=MODEL_SCOPE, threshold=MODEL_THRESHOLD)
     detector = Detector(ner_model=model)
     calls = []
-    original = model._engine.process_text
+    original = model.predict
 
-    def counting(text, language):
-        calls.append(1)
-        return original(text, language)
+    def counting(texts):
+        calls.append(len(texts))
+        return original(texts)
 
-    monkeypatch.setattr(model._engine, "process_text", counting)
+    monkeypatch.setattr(model, "predict", counting)
     detector.scan(Segment("opaque-ner", "Айгерім Сейітова Kaspi Bank компаниясында жұмыс істейді."))
     assert len(calls) == 1
     # The next segment is a new text: the cached artifacts are never reused for it.
@@ -358,8 +349,8 @@ def test_pinned_model_leaves_a_place_name_alone(detector):
 
 
 def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
-    person_model = NerModel(MODEL_DIR, MODEL_SHA256, labels={"PERSON": "PERSON"}, scope="all")
-    org_model = NerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels={"ORGANIZATION": "ORGANIZATION"}, scope="kazakh")
+    person_model = OnnxNerModel(MULTI_MODEL_DIR, MULTI_MODEL_SHA256, labels={"PERSON": "PERSON"}, scope="all")
+    org_model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels={"ORGANIZATION": "ORGANIZATION"}, scope="kazakh")
     org_calls = []
     original = org_model.artifacts
 

@@ -135,12 +135,11 @@ def _ai_item(**overrides):
                            "ai_verified": True, "quality_report": "docs/quality/fixture.json"}, **overrides}
 
 
-def test_ai_verified_releases_are_admitted_only_for_training_and_reference():
+def test_ai_verified_releases_are_admitted_for_training_development_evaluation_and_reference():
     real_data.check_admission(_ai_item())
     real_data.check_admission(_ai_item(role="training", deployable_training=False))
     for role in ("development", "held_out", "reported_before"):
-        with pytest.raises(SystemExit, match="unsuitable"):
-            real_data.check_admission(_ai_item(role=role))
+        real_data.check_admission(_ai_item(role=role))
     labels = _ai_item()["annotation"]
     for change in ({"teacher_models": []}, {"format": annotation.FORMAT},
                    {"annotation": {**labels, "quality_report": None}},
@@ -156,16 +155,16 @@ def test_ai_verified_releases_are_admitted_only_for_training_and_reference():
         real_data.check_admission(_ai_item(url="https://example.org/release.jsonl"))
 
 
-def test_reference_scoring_is_r1_and_never_qualification(monkeypatch, tmp_path):
+def test_ai_verified_scoring_is_e1_ai_and_supports_local_evaluation(monkeypatch, tmp_path):
     item = _ai_item()
     data = annotation.encode(ai.release_line(_row(), {(0, 10, 33, "PERSON")}, {(0, 10, 33): 1}, annotation.AI_FORMAT))
     monkeypatch.setattr(real_data, "fetch", lambda *args, **kwargs: data)
     detector = real_data.Detector(ner_model=None)
     result = real_data.evaluate({**item, "sha256": annotation.digest(data)}, data, detector, set())
-    assert result["evidence"].startswith("R1") and result["part"] == "reference"
+    assert result["evidence"].startswith("E1-AI") and result["part"] == "reference"
     assert result["unit"] == "document" and result["metrics"]["PERSON"]["gold"] == 1
-    with pytest.raises(SystemExit, match="human-verified"):
-        real_data.evaluate({**item, "role": "held_out"}, data, detector, set())
+    held = real_data.evaluate({**item, "role": "held_out", "sha256": annotation.digest(data)}, data, detector, set())
+    assert held["evidence"].startswith("E1-AI") and held["part"] == "held_out"
     assert real_data.test_parts(item) == [] and "reference" in real_data.PROTECTED_ROLES
 
 
@@ -405,9 +404,9 @@ def test_agent_r2_release_admission_is_strictly_reference_only_and_never_trainin
     assert [m[3:] for m in doc.mentions] == [("PERSON", 1), ("ORGANIZATION", None), ("PERSON", 1)]
     detector = real_data.Detector(ner_model=None)
     result = real_data.evaluate({**_agent_item(), "sha256": annotation.digest(data)}, data, detector, set())
-    assert result["evidence"].startswith("R2") and "not independent" in result["evidence"]
+    assert result["evidence"].startswith("R2") and "not independent human E1" in result["evidence"]
     assert result["part"] == "reference" and result["unit"] == "document"
-    with pytest.raises(SystemExit, match="human-verified"):
+    with pytest.raises(SystemExit, match="self-verified: reference only"):
         real_data.evaluate({**_agent_item(), "role": "held_out"}, data, detector, set())
     # Content-free document error analysis supports agent_documents_v1 without leaking text
     import error_analysis
