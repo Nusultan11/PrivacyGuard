@@ -60,8 +60,8 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
-    "russian-gpu": {"extractors": ["sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru", "rubert-tiny-news-ner-ru"],
-                    "adjudicator": "phi-4-mini-fp16", "verifier": "qwen2.5-7b-bnb"},
+    "russian-gpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru"],
+                    "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
 }
 
 
@@ -549,7 +549,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     every = {**roles, "extractors": sorted(specs)}
     used = sorted(specs) if stage in {"smoke", "screen", "pilot"} else sorted(
         set(roles["extractors"]) | {roles["adjudicator"], roles["verifier"]})
-    report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate"} else every,
+    report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
     if offline_cpu:
