@@ -1,0 +1,809 @@
+{
+  "question": "QR-07 criterion 4 resource cost of e5-small-l6-org-v2-fresh-20261207 (t=0.85, non_kazakh, ORGANIZATION-only) composed beside all shipped models against detection.v14 (analysis time <= 2x, model load <= 5 s, peak RSS growth <= 600 MB, installed size growth <= 250 MB)",
+  "evidence_class": "E4",
+  "version": "1.12.1",
+  "policy": "detection.v14",
+  "commit": "1513eec4416bf43c7ae908c8bb37062fcbffd7ba",
+  "candidate_digest": "61c7154204cd6db8da95a18526760f21bc9aa0f4143b0e253f8f4ef622cf5b35",
+  "artifact_bytes": 106349721,
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpus": 16,
+    "python": "3.12.3"
+  },
+  "isolation": "appcontainer",
+  "summary": {
+    "csv": {
+      "shipped_analyze_s": [
+        79.13,
+        80.54,
+        79.16
+      ],
+      "candidate_analyze_s": [
+        98.98,
+        99.22,
+        98.29
+      ],
+      "median_shipped_s": 79.16,
+      "median_candidate_s": 98.98,
+      "ratio_candidate_shipped": 1.25,
+      "rss_median_mb": {
+        "shipped": 1445,
+        "candidate": 1675,
+        "delta_mb": 230
+      },
+      "model_load_s_max": {
+        "shipped": 0.84,
+        "candidate": 1.44
+      },
+      "restored_equal": true
+    },
+    "kazakh": {
+      "shipped_analyze_s": [
+        82.04,
+        79.58,
+        79.91
+      ],
+      "candidate_analyze_s": [
+        80.74,
+        81.28,
+        80.02
+      ],
+      "median_shipped_s": 79.91,
+      "median_candidate_s": 80.74,
+      "ratio_candidate_shipped": 1.01,
+      "rss_median_mb": {
+        "shipped": 1501,
+        "candidate": 1724,
+        "delta_mb": 223
+      },
+      "model_load_s_max": {
+        "shipped": 0.86,
+        "candidate": 1.45
+      },
+      "restored_equal": true
+    },
+    "prose": {
+      "shipped_analyze_s": [
+        30.96,
+        30.74,
+        30.44
+      ],
+      "candidate_analyze_s": [
+        39.58,
+        40.61,
+        39.95
+      ],
+      "median_shipped_s": 30.74,
+      "median_candidate_s": 39.95,
+      "ratio_candidate_shipped": 1.3,
+      "rss_median_mb": {
+        "shipped": 1038,
+        "candidate": 1427,
+        "delta_mb": 389
+      },
+      "model_load_s_max": {
+        "shipped": 0.87,
+        "candidate": 1.37
+      },
+      "restored_equal": true
+    },
+    "prose-2": {
+      "shipped_analyze_s": [
+        49.3,
+        49.7,
+        52.87
+      ],
+      "candidate_analyze_s": [
+        67.2,
+        68.31,
+        72.27
+      ],
+      "median_shipped_s": 49.7,
+      "median_candidate_s": 68.31,
+      "ratio_candidate_shipped": 1.374,
+      "rss_median_mb": {
+        "shipped": 1081,
+        "candidate": 1470,
+        "delta_mb": 389
+      },
+      "model_load_s_max": {
+        "shipped": 0.82,
+        "candidate": 1.41
+      },
+      "restored_equal": true
+    }
+  },
+  "runs": {
+    "csv": {
+      "shipped": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.75
+          },
+          "analyze_seconds": 79.13,
+          "items": 57000,
+          "preview_page_seconds": 0.07,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 21.93,
+          "restore_seconds": 16.55,
+          "restored_equal": true,
+          "rss_mb": 1444,
+          "process_cpu_seconds": 263.0
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.8
+          },
+          "analyze_seconds": 80.54,
+          "items": 57000,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 22.07,
+          "restore_seconds": 16.63,
+          "restored_equal": true,
+          "rss_mb": 1445,
+          "process_cpu_seconds": 264.3
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.84
+          },
+          "analyze_seconds": 79.16,
+          "items": 57000,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 21.66,
+          "restore_seconds": 16.47,
+          "restored_equal": true,
+          "rss_mb": 1450,
+          "process_cpu_seconds": 233.8
+        }
+      ],
+      "candidate": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.41
+          },
+          "analyze_seconds": 98.98,
+          "items": 57000,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 22.87,
+          "restore_seconds": 16.6,
+          "restored_equal": true,
+          "rss_mb": 1675,
+          "process_cpu_seconds": 465.4
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.42
+          },
+          "analyze_seconds": 99.22,
+          "items": 57000,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 22.91,
+          "restore_seconds": 16.56,
+          "restored_equal": true,
+          "rss_mb": 1671,
+          "process_cpu_seconds": 464.0
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2180824,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.44
+          },
+          "analyze_seconds": 98.29,
+          "items": 57000,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 312,
+          "complete": true,
+          "protect_seconds": 22.7,
+          "restore_seconds": 16.34,
+          "restored_equal": true,
+          "rss_mb": 1675,
+          "process_cpu_seconds": 424.8
+        }
+      ]
+    },
+    "kazakh": {
+      "shipped": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.84
+          },
+          "analyze_seconds": 82.04,
+          "items": 57001,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 22.94,
+          "restore_seconds": 16.48,
+          "restored_equal": true,
+          "rss_mb": 1498,
+          "process_cpu_seconds": 116.6
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.82
+          },
+          "analyze_seconds": 79.58,
+          "items": 57001,
+          "preview_page_seconds": 0.07,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 22.98,
+          "restore_seconds": 15.89,
+          "restored_equal": true,
+          "rss_mb": 1501,
+          "process_cpu_seconds": 113.9
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.86
+          },
+          "analyze_seconds": 79.91,
+          "items": 57001,
+          "preview_page_seconds": 0.07,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 23.0,
+          "restore_seconds": 15.98,
+          "restored_equal": true,
+          "rss_mb": 1502,
+          "process_cpu_seconds": 113.9
+        }
+      ],
+      "candidate": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.45
+          },
+          "analyze_seconds": 80.74,
+          "items": 57001,
+          "preview_page_seconds": 0.07,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 23.17,
+          "restore_seconds": 16.09,
+          "restored_equal": true,
+          "rss_mb": 1724,
+          "process_cpu_seconds": 115.7
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.43
+          },
+          "analyze_seconds": 81.28,
+          "items": 57001,
+          "preview_page_seconds": 0.07,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 24.85,
+          "restore_seconds": 16.07,
+          "restored_equal": true,
+          "rss_mb": 1725,
+          "process_cpu_seconds": 117.3
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "csv",
+          "cells": 112004,
+          "bytes": 2292824,
+          "kazakh": true,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.43
+          },
+          "analyze_seconds": 80.02,
+          "items": 57001,
+          "preview_page_seconds": 0.06,
+          "preview_json_kb": 321,
+          "complete": true,
+          "protect_seconds": 22.83,
+          "restore_seconds": 15.87,
+          "restored_equal": true,
+          "rss_mb": 1719,
+          "process_cpu_seconds": 114.3
+        }
+      ]
+    },
+    "prose": {
+      "shipped": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.81
+          },
+          "analyze_seconds": 30.96,
+          "items": 507,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.28,
+          "restore_seconds": 0.87,
+          "restored_equal": true,
+          "rss_mb": 1060,
+          "process_cpu_seconds": 139.2
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.87
+          },
+          "analyze_seconds": 30.74,
+          "items": 507,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.27,
+          "restore_seconds": 0.87,
+          "restored_equal": true,
+          "rss_mb": 1035,
+          "process_cpu_seconds": 140.8
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.84
+          },
+          "analyze_seconds": 30.44,
+          "items": 507,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.27,
+          "restore_seconds": 0.87,
+          "restored_equal": true,
+          "rss_mb": 1038,
+          "process_cpu_seconds": 138.6
+        }
+      ],
+      "candidate": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.36
+          },
+          "analyze_seconds": 39.58,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.31,
+          "restore_seconds": 1.02,
+          "restored_equal": true,
+          "rss_mb": 1418,
+          "process_cpu_seconds": 199.9
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.37
+          },
+          "analyze_seconds": 40.61,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.3,
+          "restore_seconds": 0.88,
+          "restored_equal": true,
+          "rss_mb": 1519,
+          "process_cpu_seconds": 203.0
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 1,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.35
+          },
+          "analyze_seconds": 39.95,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.31,
+          "restore_seconds": 0.88,
+          "restored_equal": true,
+          "rss_mb": 1427,
+          "process_cpu_seconds": 198.0
+        }
+      ]
+    },
+    "prose-2": {
+      "shipped": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.82
+          },
+          "analyze_seconds": 49.3,
+          "same_items": true,
+          "items": 507,
+          "preview_page_seconds": 0.08,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.23,
+          "restore_seconds": 0.95,
+          "restored_equal": true,
+          "rss_mb": 1118,
+          "process_cpu_seconds": 306.7
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.77
+          },
+          "analyze_seconds": 49.7,
+          "same_items": true,
+          "items": 507,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.24,
+          "restore_seconds": 0.95,
+          "restored_equal": true,
+          "rss_mb": 1081,
+          "process_cpu_seconds": 308.6
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14",
+            "scope": "kazakh+non_kazakh",
+            "candidate": false,
+            "replace_kazakh": false,
+            "beside_packaged": false,
+            "threshold": null,
+            "model_load_seconds": 0.79
+          },
+          "analyze_seconds": 52.87,
+          "same_items": true,
+          "items": 507,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1328,
+          "complete": true,
+          "protect_seconds": 1.23,
+          "restore_seconds": 0.95,
+          "restored_equal": true,
+          "rss_mb": 1079,
+          "process_cpu_seconds": 318.3
+        }
+      ],
+      "candidate": [
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.39
+          },
+          "analyze_seconds": 67.2,
+          "same_items": true,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.32,
+          "restore_seconds": 0.89,
+          "restored_equal": true,
+          "rss_mb": 1468,
+          "process_cpu_seconds": 469.9
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.41
+          },
+          "analyze_seconds": 68.31,
+          "same_items": true,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.4,
+          "restore_seconds": 0.9,
+          "restored_equal": true,
+          "rss_mb": 1470,
+          "process_cpu_seconds": 488.1
+        },
+        {
+          "sandbox": "appcontainer",
+          "fixture": "prose",
+          "paragraphs": 1000,
+          "characters": 685818,
+          "bytes": 1132548,
+          "kazakh": false,
+          "jobs": 2,
+          "ner": {
+            "sha256": "7cc5b442e41d686852d17d387fc82575bc2246f432e9fe34fa88194f9718cc14+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27+1c8d71e582555739499f46c85c9854c453271c42d7bca513b30cbae2c244bb07+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28",
+            "scope": "kazakh+non_kazakh",
+            "candidate": true,
+            "replace_kazakh": false,
+            "beside_packaged": true,
+            "threshold": 0.85,
+            "model_load_seconds": 1.38
+          },
+          "analyze_seconds": 72.27,
+          "same_items": true,
+          "items": 511,
+          "preview_page_seconds": 0.01,
+          "preview_json_kb": 1338,
+          "complete": true,
+          "protect_seconds": 1.37,
+          "restore_seconds": 1.15,
+          "restored_equal": true,
+          "rss_mb": 1481,
+          "process_cpu_seconds": 486.5
+        }
+      ]
+    }
+  }
+}
