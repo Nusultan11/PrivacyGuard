@@ -19,6 +19,7 @@ from privacyguard.detection import DetectionError, Detector
 from privacyguard.detection_ner import (
     MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MODEL_THRESHOLD,
     MULTI_MODEL_DIR, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, MULTI_MODEL_THRESHOLD,
+    ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SCOPE, ORG_MODEL_SHA256, ORG_MODEL_THRESHOLD,
     NerModel, NerModelError, OnnxNerModel, model_digest,
 )
 from privacyguard.document_ir import DocumentFormat, decode_ir
@@ -57,7 +58,8 @@ def _forbid_network(monkeypatch, calls):
 def test_packaged_models_are_pinned_and_registered(detector):
     assert model_digest(MODEL_DIR) == MODEL_SHA256
     assert model_digest(MULTI_MODEL_DIR) == MULTI_MODEL_SHA256
-    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{MODEL_SHA256}"
+    assert model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
+    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{MODEL_SHA256}+{ORG_MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
     assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
     assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
@@ -404,10 +406,45 @@ def test_packaged_multilingual_model_finds_russian_and_english_names(detector, t
             and any(e.rule_id == "ner.person.v1" for e in f.evidence)
             for f in findings
         ), name
-    # Non-Kazakh ORGANIZATION stays rules-only (QR-07 criterion 3)
+    # Sentences with only personal names trigger no spurious organization findings.
     assert not any(
         e.rule_id == "ner.organization.v1" for f in findings for e in f.evidence
     )
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Сотрудники Сбербанка и Министерства финансов провели совещание в Москве.", ["Сбербанка", "Министерства финансов"]),
+    ("Microsoft and the European Commission announced a new compliance agreement.", ["Microsoft", "European Commission"]),
+])
+def test_packaged_org_model_finds_russian_and_english_organizations(detector, text, expected):
+    """Functional regression of the pinned ner-org model (E2), not quality evidence."""
+    findings = detector.detect(Segment("opaque-ner", text))
+    for org in expected:
+        start = text.index(org)
+        assert any(
+            f.start <= start and start + len(org) <= f.end
+            and f.entity_type == "ORGANIZATION"
+            and any(e.rule_id == "ner.organization.v1" for e in f.evidence)
+            for f in findings
+        ), org
+
+
+def test_org_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch):
+    calls: list = []
+    _forbid_network(monkeypatch, calls)
+    target = tmp_path / "ner-org"
+    shutil.copytree(ORG_MODEL_DIR, target)
+    (target / "labels.json").write_bytes((target / "labels.json").read_bytes() + b" ")
+    with pytest.raises(NerModelError) as err:
+        OnnxNerModel(target, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS,
+                     scope=ORG_MODEL_SCOPE, threshold=ORG_MODEL_THRESHOLD)
+    assert str(err.value) == "NER_MODEL_INTEGRITY"
+    monkeypatch.setattr(detection_ner, "ORG_MODEL_DIR", tmp_path / "absent-org")
+    monkeypatch.setattr(detection_ner, "_PACKAGED", None)
+    with pytest.raises(DetectionError) as det_err:
+        Detector()
+    assert det_err.value.code == "NER_MODEL_UNAVAILABLE"
+    assert not calls
 
 
 def test_non_kazakh_scope_skips_structured_non_name_cells():

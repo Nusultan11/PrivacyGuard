@@ -1,11 +1,14 @@
-"""Local statistical recognizers for personal and organization names (QR-07, D-13, D-34).
+"""Local statistical recognizers for personal and organization names (QR-07, D-13, D-34, D-35).
 
-Two SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
+Three SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
 - `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles PERSON (threshold 0.50) and ORGANIZATION (threshold 0.70)
   on segments containing Kazakh letters (`scope="kazakh"`).
 - `ner-multi` (`e5-small-l6-v4-20261128`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles PERSON (threshold 0.80) on non-Kazakh text
+  (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
+- `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.90) on non-Kazakh text
   (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
@@ -47,6 +50,13 @@ MULTI_MODEL_SHA256 = "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0
 MULTI_MODEL_LABELS = {"PERSON": "PERSON"}
 MULTI_MODEL_SCOPE = "non_kazakh"
 MULTI_MODEL_THRESHOLD = {"PERSON": 0.80}
+# Multilingual ONNX organization encoder (e5-small-l6-org-v2-fresh-20261207, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v16, D-35).
+ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
+ORG_MODEL_SHA256 = "948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
+ORG_MODEL_SCOPE = "non_kazakh"
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.90}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.
@@ -636,7 +646,8 @@ _PACKAGED_LOCK = threading.Lock()
 
 def packaged_model() -> tuple["NerModel", ...]:
     """The models shipped with PrivacyGuard (Kazakh PERSON+ORGANIZATION ONNX, multilingual
-    non-Kazakh PERSON ONNX), verified by SHA-256 and loaded once per process."""
+    non-Kazakh PERSON ONNX, multilingual non-Kazakh ORGANIZATION ONNX), verified by SHA-256 and
+    loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
@@ -658,9 +669,18 @@ def packaged_model() -> tuple["NerModel", ...]:
                 threads=1 if WORKERS > 1 else THREADS,
                 workers=WORKERS,
             )
+            org_multi = OnnxNerModel(
+                ORG_MODEL_DIR,
+                ORG_MODEL_SHA256,
+                labels=ORG_MODEL_LABELS,
+                scope=ORG_MODEL_SCOPE,
+                threshold=ORG_MODEL_THRESHOLD,
+                threads=1 if WORKERS > 1 else THREADS,
+                workers=WORKERS,
+            )
             _PACKAGED = (
                 RoutedNerModel("PERSON", (kk, person_multi)),
-                RoutedNerModel("ORGANIZATION", (kk,)),
+                RoutedNerModel("ORGANIZATION", (kk, org_multi)),
             )
         return _PACKAGED
 

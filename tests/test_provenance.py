@@ -1164,7 +1164,11 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
     assert rows["contaminated-run"]["deployable"] is False
     assert receipt["optuna_journals"][0]["records"] == 2
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
-    assert set(production) == {"e5-small-kk-screen-c-ai-20261207", "e5-small-l6-v4-20261128"}
+    assert set(production) == {
+        "e5-small-kk-screen-c-ai-20261207",
+        "e5-small-l6-v4-20261128",
+        "e5-small-l6-org-v2-fresh-20261207",
+    }
 
 
 def test_registered_ancestry_never_claims_more_than_the_evidence():

@@ -1,0 +1,25 @@
+{
+  "rows": 34215,
+  "prefetch_texts": 16,
+  "default_threads": 4,
+  "artifacts": {
+    "int8-embeddings-per-row-latin-cyrillic": {
+      "model_sha256": "b722be8d0d52a2f89a33909319fdb6150f1abc28d1c163c0729a338037180013",
+      "predict_threads_4_seconds": 279.6,
+      "predict_threads_2_seconds": 288.1,
+      "mentions": 45536,
+      "identical_rows": {
+        "predict_threads_2": 34215,
+        "prefetch_threads_1": 34215,
+        "prefetch_threads_4": 34215,
+        "prefetch_threads_8": 34215,
+        "prefetch_workers_4_threads_1": 34215
+      },
+      "prefetch_threads_1_seconds": 581.6,
+      "prefetch_threads_4_seconds": 396.8,
+      "prefetch_threads_8_seconds": 414.5,
+      "prefetch_workers_4_threads_1_seconds": 272.5,
+      "all_identical": true
+    }
+  }
+}

@@ -36,6 +36,7 @@ from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
     KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MODEL_THRESHOLD,
     MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, NER_RULES,
+    ORG_MODEL_LABELS, ORG_MODEL_SCOPE, ORG_MODEL_SHA256,
     NerModel, OnnxNerModel, model_digest,
 )
 from privacyguard.detection_prose import PROSE_RULES  # noqa: E402
@@ -2366,7 +2367,7 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
         ids = [record["model"]] if record and record.get("model") else []
         if (beside_packaged or replace_kazakh) and records:
             # Include packaged models so comparison can use the same samples as production.
-            for packaged_digest in (MULTI_MODEL_SHA256, MODEL_SHA256):
+            for packaged_digest in (MULTI_MODEL_SHA256, ORG_MODEL_SHA256, MODEL_SHA256):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -3019,7 +3020,8 @@ def main() -> int:
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
                "scope": f"{MODEL_SCOPE}+{MULTI_MODEL_SCOPE}",
-               "models": {MODEL_SHA256: MODEL_LABELS, MULTI_MODEL_SHA256: MULTI_MODEL_LABELS}}
+               "models": {MODEL_SHA256: MODEL_LABELS, MULTI_MODEL_SHA256: MULTI_MODEL_LABELS,
+                          ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
     elif args.ner == "none":
         detector, ner = Detector(ner_model=None), {"model": "none"}
     else:

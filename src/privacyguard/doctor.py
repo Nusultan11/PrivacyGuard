@@ -51,7 +51,7 @@ def _engine() -> str:
     from presidio_anonymizer import AnonymizerEngine
 
     AnonymizerEngine()
-    return "Presidio Analyzer, модели для поиска имён (каз., рус., англ.) и организаций (каз.) и Anonymizer работают локально"
+    return "Presidio Analyzer, модели для поиска имён и организаций (каз., рус., англ.) и Anonymizer работают локально"
 
 
 def _sandbox(sandbox) -> str:

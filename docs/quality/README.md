@@ -576,3 +576,35 @@ Evaluated once on the 13 `reported_before` test cohorts (`mapa-en-test` preserve
 | `ru-admin-reselect-20261202` | R2 diagnostic (mention) | 99.5 / 11.4 / 20.3% | 70.1 / 61.2 / 65.4% | **96.7 / 42.9 / 59.4%** | 20.9 / 17.1% | Diagnostic (+26.6 pp P) |
 
 `PERSON` across all 13 test cohorts and `kaznerd-test` `ORGANIZATION` showed zero regression (`±0.10` F1 max). **Decision:** `e5-small-l6-org-v2-fresh-20261207` and `e5-small-l6-org-v2-cont-20261207` are recorded as `rejected` in `evaluation/models.json` and preserved in persistent storage (no candidate code enters `src/`): while `v2-expanded` delivered +26.6 pp R2 Russian administrative precision (`70.1 → 96.7%`), +10.3 pp SEC filings F1 (`35.3 → 45.6%`), and +9.3 pp `wnut17-test` precision (`66.2 → 75.5%`), Russian general-news precision on `uner-ru-pud-test` (`67.8%`), social media `wnut17-test` (`75.5%`), and `crossner-literature-test` (`75.8%`) remained below `QR-07` targets, and independent RU+EN human-annotated `held_out` qualification remains `NOT_EVALUATED`.
+
+## 37. Russian and English `ORGANIZATION` encoder (`ner-org`) integration in 1.14.0 (`detection.v16`, D-35, 2026-12-08)
+
+**Controlled balanced-RU ablation (`h7-v3-bal-20261208`, Kaggle CPU).** While cloud GPU queues (Kaggle GPU > 5 h `QUEUED`, Colab T4 `503 Service Unavailable`) blocked scaling a larger Russian `QR-15` annotation batch, a controlled Kaggle CPU ablation trained `intfloat/multilingual-e5-small@6` (`e5-small-l6-org-v3-bal-20261208`, `en=30000`, `--complete-ru-repeat 6` = 27.3% Russian, `label_smoothing=0.05`, seed 0, `101.4 MiB`, ONNX parity `99.49%` vs FP32, route parity `34,215/34,215`; [export](ml/h7-ru-en-org-v2-20261207/v3-bal-ablation/export.json), [parity](ml/h7-ru-en-org-v2-20261207/v3-bal-ablation/parity.json)). On development, the preserved `e5-small-l6-org-v2-fresh-20261207` (`52,000` EN + `1,881` complete RU ×3, `label_smoothing=0.0`, Optuna best) strictly beat `e5-small-l6-org-v3-bal-20261208` on every development cohort at both `t=0.85` and `t=0.90` (`factrueval-2016` P 94.2 vs 84.8% at `0.85`, `tab-echr-dev` F1 76.0 vs 73.6% at `0.90`, `uner-en-ewt-dev` 52.3 vs 50.9%, `fewnerd-dev` 60.5 vs 53.3%, `wnut17-dev` 27.0 vs 21.2%, `mapa-en-dev` 26.3 vs 6.7%). `e5-small-l6-org-v3-bal-20261208` is recorded as `rejected`.
+
+**Threshold selection and `QR-07` qualification under 1.13.0 policy.** Under 1.13.0 proportionate scope-based `QR-07`, `e5-small-l6-org-v2-fresh-20261207` no longer needs `t=0.95` to satisfy a rigid floor on noisy `wnut17-dev`. On the application-path development sweep ([devsweep](ml/h7-ru-en-org-v2-20261207/devsweep/candidate-org0.90.json)), **`t=0.90`** keeps high precision (`factrueval-2016` 100.0% P / 65.6% F1, `tab-echr-dev` 95.9% P / 78.0% F1, `fewnerd-dev` 87.6% P / 61.1% F1, `uner-en-ewt-dev` 84.6% P / 53.7% F1) while substantially increasing recall and full protection over `t=0.95`.
+
+**Single frozen application-path evaluation (`--pipeline document --ner-beside-packaged`, `t=0.90`, `contamination-scan.v3` complete; [receipts](ml/h7-ru-en-org-v2-20261207/eval-090/)):**
+
+| Cohort | Evidence | `ner-org` (`t=0.90`) ORG P / R / F1 | Exact F1 / Fully protected | `PERSON` F1 |
+| --- | --- | ---: | ---: | ---: |
+| `factrueval-2016` (RU news) | E1 (`reported_before`) | **93.7 / 60.4 / 73.4%** | 60.5 / 54.6% | 93.8% |
+| `ru-admin-reselect-20261202` (RU admin, 57 docs) | R2 diagnostic (mention) | **89.9 / 54.5 / 67.8%** | 23.8 / 21.7% | 91.4% |
+| `tab-echr-test` (EN legal) | E1 (`reported_before`) | **94.4 / 53.1 / 68.0%** | 60.0 / 50.0% | 80.0% |
+| `ener-sec-filings-test` (EN financial) | E1 (`reported_before`) | **80.3 / 45.9 / 58.4%** | 45.5 / 38.3% | 81.9% |
+| `uner-en-ewt-test` (EN web) | E1 (`reported_before`) | **92.3 / 44.6 / 60.1%** | 55.9 / 44.2% | 87.4% |
+| `uner-en-pud-test` (EN news/wiki) | E1 (`reported_before`) | **92.0 / 34.6 / 50.3%** | 49.1 / 35.9% | 91.8% |
+| `wikigold-en-test` (EN wiki) | E1 (`reported_before`) | **95.2 / 37.9 / 54.2%** | 51.3 / 38.9% | 91.9% |
+| `fewnerd-test` (EN general) | E1 (`reported_before`) | **88.2 / 45.9 / 60.4%** | 54.1 / 44.8% | 87.1% |
+| `crossner-politics-test` | E1 (`reported_before`) | **96.6 / 58.8 / 73.1%** | 67.3 / 57.1% | 95.4% |
+| `crossner-science-test` | E1 (`reported_before`) | **92.7 / 68.2 / 78.5%** | 72.5 / 65.1% | 95.0% |
+| `crossner-ai-test` | E1 (`reported_before`) | **76.9 / 56.6 / 65.2%** | 60.1 / 56.0% | 93.2% |
+| `crossner-literature-test` | E1 (`reported_before`) | **81.5 / 43.3 / 56.5%** | 50.6 / 42.3% | 91.4% |
+| `crossner-music-test` | E1 (`reported_before`) | **88.8 / 16.2 / 27.4%** | 25.8 / 17.3% | 86.8% |
+| `btc-twitter` (EN social) | E1 (`reported_before`) | **86.5 / 33.3 / 48.1%** | 45.0 / 33.5% | 37.1% |
+| `wnut17-test` (EN social) | E1 (`reported_before`) | **66.3 / 23.9 / 35.1%** | 33.2 / 24.8% | 58.6% |
+| `uner-ru-pud-test` (RU news/wiki) | E1 (`reported_before`) | **59.7 / 27.6 / 37.8%** | 31.1 / 29.1% | 88.5% |
+| `mapa-en-test` (EN EU legal, 43 gold) | E1 (`held_out`, fresh) | **8.7 / 25.6 / 12.9%** | 12.9 / 25.6% | 46.3% |
+| `kaznerd-test` (KK news) | E1 (`reported_before`) | **89.1 / 88.1 / 88.6%** | 77.1 / 85.3% | 96.9% |
+| `kk-adilet-r2-20261204` (KK legal, 24/24) | R2 zero-leakage | **99.3 / 78.7 / 87.8%** | 69.9 / 70.0% | 61.7% |
+
+**Decision (`QR-07` PASS, shipped in 1.14.0 `detection.v16`, D-35):** `e5-small-l6-org-v2-fresh-20261207` (`src/privacyguard/models/ner-org`, `ORG_MODEL_SHA256 = 948e3c19...`, `threshold=0.90`, `scope="non_kazakh"`, `CC BY-SA 4.0`, 101.4 MiB) is promoted to `production`, composed with `ner-kk` via `RoutedNerModel`. It delivers +34 to +69 pp F1 across Russian and English administrative, legal, financial, news, web, and general-purpose domains, improves R2 Kazakh legal `ORGANIZATION` F1 (+1.03 pp to 87.8% with 1 FP), keeps `PERSON` and deterministic rules unchanged, and fits `QR-07` criterion 4 AppContainer load budgets (`load-v2-fresh.json`: 1.010–1.374× time, ≤ 1.45 s load, +223–389 MB RSS). Known limitations (`uner-ru-pud-test` 59.7% P, `wnut17-test` 66.3% P, `mapa-en-test` EU-institution schema mismatch) are disclosed in `STATE.md`, `README.md`, user guides, and UI help.

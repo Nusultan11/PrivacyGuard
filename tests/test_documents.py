@@ -660,9 +660,13 @@ def test_pdf_structure_tree_is_covered_and_removed_on_write():
 
 def test_quoted_organization_name_is_propagated_without_its_legal_form():
     # detection.v12 (D-25): later mentions of «ТОО «Береке Агро»» usually drop the legal form.
+    # Use rules-only engine so propagation is tested even when ner-org does not fire on the repeat.
+    from privacyguard.detection import Detector
+    from privacyguard.policies import PolicyEngine
+
     text = "Поставщик ТОО «Береке Агро» обязуется поставить товар.\nОплату Береке Агро получает в срок.\nберекет агро"
     ir = local(text.encode("utf-8"), "txt")
-    result = analyze_document(ir, access_granted=True)
+    result = analyze_document(ir, access_granted=True, engine=PolicyEngine(Detector(ner_model=None)))
     found = {(element.segment.text[span.finding.start:span.finding.end], span.finding.rule_id)
              for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans}
     assert ("Береке Агро", "doc.repeat.v1") in found
