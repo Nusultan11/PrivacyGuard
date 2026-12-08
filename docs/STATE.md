@@ -146,12 +146,12 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `release-1.13.0-20261208` |
-| Commit | `34b18860732656809592af9f47b8dc51f879fcec` |
+| Identifier | `release-1.14.0-20261208` |
+| Commit | `bfe91dae16a9bf99229291ff83f4c04bc0db3a90` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The 196,528,662-byte archive (SHA-256 `26009bea07e80f5dab2a18b66fee6c1e49c6ca5e4f366b923f31a3a30ae29ea3`) verified Git tree `313aca40fcb04013fc41766babe59f073ca8b356` against `HEAD^{tree}` automatically during `backup-source`. |
+| Restoration check | The 291,874,329-byte archive (SHA-256 `196d78bdb38db798aca519506fb90d9078b423320f9f9b83cdf78854a0673aa6`) verified Git tree `d9bf96cfcfef847dce0853db6e090e8fb9135aea` against `HEAD^{tree}` automatically during `backup-source`. |
 
-The preceding backup is `cycle-20261208-h7-org-v2` (commit `0ff33aacae1bc33ab2c2a627190be886395f1bee`), preceded by `kk-legal-ai-v1-20261207` (commit `cda1cbb13b824462b372adcb47abff1b35a97a11`), preceded by `cycle-20261207-h7-org` (commit `f12bf341a79470dbdb3df5987d03e9037ef34fa6`). The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
+The preceding backup is `release-1.13.0-20261208` (commit `34b18860732656809592af9f47b8dc51f879fcec`), preceded by `cycle-20261208-h7-org-v2` (commit `0ff33aacae1bc33ab2c2a627190be886395f1bee`), preceded by `kk-legal-ai-v1-20261207` (commit `cda1cbb13b824462b372adcb47abff1b35a97a11`), preceded by `cycle-20261207-h7-org` (commit `f12bf341a79470dbdb3df5987d03e9037ef34fa6`). The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
 `71a5c2dff70e9463ac0ea8b2effb9d694a1941c1`). The preceding transformer cycle archive is
 `kk-transformer-20261205` (commit `5efdd4f3d064dd3d387dd2121eff9dd8176870f4`).
 
