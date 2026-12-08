@@ -9,6 +9,7 @@
 <title>PrivacyGuard</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
+<script src="/i18n.js" defer></script>
 <script src="/app.js" defer></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
   <symbol id="i-settings" viewBox="0 0 20 20"><path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6"/><circle cx="11.5" cy="6" r="2"/><circle cx="8.5" cy="14" r="2"/></symbol>
   <symbol id="i-help" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="M8.1 8.1a2 2 0 1 1 2.9 1.8c-.6.3-1 .8-1 1.5v.3"/><path d="M10 13.9v.1"/></symbol>
   <symbol id="i-file" viewBox="0 0 20 20"><path d="M6 2.8h5.5L15 6.3v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.8a1 1 0 0 1 1-1z"/><path d="M11.3 2.9v3.6H15"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 20 20"><path d="M3 5.5a1 1 0 0 1 1-1h3.6l1.6 1.8H16a1 1 0 0 1 1 1v7.7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-upload" viewBox="0 0 20 20"><path d="M10 13V3.8M6.4 7.2 10 3.6l3.6 3.6"/><path d="M4 12.5v2.7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2.7"/></symbol>
   <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3.6v9.2M6.4 9.4 10 13l3.6-3.6"/><path d="M4 12.5v2.7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2.7"/></symbol>
   <symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4.5 6.5 10l5.5 5.5"/></symbol>
@@ -36,24 +38,29 @@
   <symbol id="i-offline" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="9.5" rx="1.2"/><path d="M7 16.5h6M10 13.5v3"/><path d="M7.4 8.9 9.2 10.6l3.4-3.5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></symbol>
   <symbol id="i-paste" viewBox="0 0 20 20"><rect x="4.5" y="4" width="11" height="13" rx="1.2"/><path d="M7.5 4V3h5v1M7.5 8.5h5M7.5 11.5h5M7.5 14.5h3"/></symbol>
+  <symbol id="i-org" viewBox="0 0 20 20"><path d="M3.5 16.5V6.5l6.5-3 6.5 3v10"/><path d="M7 16.5v-4h6v4M7 9h.1M10 9h.1M13 9h.1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 20 20"><path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9M3.6 5.5h.1M3.6 10h.1M3.6 14.5h.1"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.5 4.5v11l9-5.5z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="m5.2 5.2 9.6 9.6"/></symbol>
 </svg>
 
-<a class="skip" href="#main">Перейти к содержимому</a>
+<a class="skip" href="#main" data-i18n="skip">Перейти к содержимому</a>
 
 <header class="top">
-  <a class="brand" href="#" data-go="start" aria-label="PrivacyGuard: защитить документ">
+  <a class="brand" href="#" data-go="start" data-i18n-attr="aria-label:brandLabel" aria-label="PrivacyGuard: защитить документ">
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" class="brand-tile"/><path d="M12.5 9h-3.5v14h3.5M19.5 9h3.5v14h-3.5" class="brand-brackets"/><rect x="12.5" y="13.75" width="7" height="4.5" rx=".75" class="brand-bar"/></svg>
     <span class="brand-name">PrivacyGuard</span>
   </a>
-  <nav class="tabs" aria-label="Разделы">
-    <button type="button" class="nav-item" data-go="start"><svg aria-hidden="true"><use href="#i-protect"/></svg><span>Защитить</span></button>
-    <button type="button" class="nav-item" data-go="restore"><svg aria-hidden="true"><use href="#i-restore"/></svg><span>Восстановить</span></button>
-    <button type="button" class="nav-item" data-go="history"><svg aria-hidden="true"><use href="#i-history"/></svg><span>История</span></button>
+  <nav class="tabs" data-i18n-attr="aria-label:navLabel" aria-label="Разделы">
+    <button type="button" class="nav-item" data-go="start"><svg aria-hidden="true"><use href="#i-protect"/></svg><span data-i18n="navProtect">Защитить</span></button>
+    <button type="button" class="nav-item" data-go="restore"><svg aria-hidden="true"><use href="#i-restore"/></svg><span data-i18n="navRestore">Восстановить</span></button>
+    <button type="button" class="nav-item" data-go="history"><svg aria-hidden="true"><use href="#i-history"/></svg><span data-i18n="navHistory">История</span></button>
   </nav>
   <div class="top-end">
-    <span class="offline" title="Документы обрабатываются только на этом компьютере"><svg aria-hidden="true"><use href="#i-offline"/></svg><span>Без интернета</span></span>
-    <button type="button" class="nav-item nav-icon" data-go="help" aria-label="Справка" title="Справка"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
-    <button type="button" class="nav-item nav-icon" data-go="settings" aria-label="Настройки" title="Настройки"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+    <span class="offline" data-i18n-attr="title:offlineTitle" title="Документы обрабатываются только на этом компьютере"><svg aria-hidden="true"><use href="#i-offline"/></svg><span data-i18n="offline">Без интернета</span></span>
+    <button type="button" class="nav-item nav-icon" data-go="help" data-i18n-attr="aria-label:navHelp;title:navHelp" aria-label="Справка" title="Справка"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button type="button" class="nav-item nav-icon" data-go="settings" data-i18n-attr="aria-label:navSettings;title:navSettings" aria-label="Настройки" title="Настройки"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
   </div>
 </header>
 
@@ -61,113 +68,131 @@
   <div id="startup" class="notice notice-error" role="alert" hidden></div>
   <div id="connection" class="notice notice-error" role="alert" hidden></div>
 
-  <!-- Start: one drop zone; text by paste or by the secondary button -->
+  <!-- Start: one drop zone for one file, several files or a folder; text by paste or button -->
   <section id="view-start" class="view view-intake" aria-labelledby="start-title">
-    <h1 id="start-title" class="visually-hidden">Защитить документ</h1>
+    <h1 id="start-title" class="visually-hidden" data-i18n="startTitle">Защитить документ</h1>
+    <div id="profile-bar" class="profile-bar" hidden>
+      <svg aria-hidden="true"><use href="#i-org"/></svg>
+      <label for="profile-select" data-i18n="profileLabel">Профиль защиты</label>
+      <select id="profile-select"></select>
+      <span id="profile-fixed" class="profile-fixed" hidden></span>
+    </div>
     <div id="start-file" class="intake">
       <label id="drop" class="drop" for="file">
-        <input id="file" type="file" accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt">
+        <input id="file" type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt">
         <span class="demo" aria-hidden="true"><mark class="sample">Айгерим Сапарова</mark><svg><use href="#i-arrow"/></svg><span class="stamp">[ИМЯ-1]</span></span>
-        <span class="drop-title">Перетащите документ сюда</span>
-        <span class="button primary large"><svg aria-hidden="true"><use href="#i-upload"/></svg>Выбрать файл</span>
-        <span class="formats"><span>DOCX</span><span>XLSX</span><span>PPTX</span><span>PDF</span><span>CSV</span><span>TXT</span><span class="formats-size">до 16 МБ</span></span>
+        <span class="drop-title" data-i18n="dropTitle">Перетащите документы или папку сюда</span>
+        <span class="button primary large"><svg aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="chooseFiles">Выбрать файлы</span></span>
+        <span class="formats"><span>DOCX</span><span>XLSX</span><span>PPTX</span><span>PDF</span><span>CSV</span><span>TXT</span><span class="formats-size" data-i18n="upTo16">до 16 МБ</span></span>
       </label>
-      <button type="button" id="text-open" class="button quiet"><svg aria-hidden="true"><use href="#i-paste"/></svg>Вставить текст</button>
+      <div class="intake-row">
+        <button type="button" id="text-open" class="button quiet"><svg aria-hidden="true"><use href="#i-paste"/></svg><span data-i18n="pasteText">Вставить текст</span></button>
+        <label class="button quiet" for="folder"><svg aria-hidden="true"><use href="#i-folder"/></svg><span data-i18n="chooseFolder">Выбрать папку</span>
+          <input id="folder" type="file" webkitdirectory multiple class="visually-hidden"></label>
+      </div>
     </div>
     <form id="text-form" class="paste" hidden>
-      <label for="text-input" class="visually-hidden">Текст для проверки</label>
-      <textarea id="text-input" rows="12" placeholder="Вставьте письмо, договор или список"></textarea>
+      <label for="text-input" class="visually-hidden" data-i18n="textLabel">Текст для проверки</label>
+      <textarea id="text-input" rows="12" data-i18n-attr="placeholder:textPlaceholder" placeholder="Вставьте письмо, договор или список"></textarea>
       <div class="paste-foot">
-        <button type="button" id="text-cancel" class="button quiet">Отмена</button>
-        <button type="submit" class="button primary">Проверить</button>
+        <button type="button" id="text-cancel" class="button quiet" data-i18n="cancel">Отмена</button>
+        <button type="submit" class="button primary" data-i18n="check">Проверить</button>
       </div>
     </form>
-    <p class="assure"><svg aria-hidden="true"><use href="#i-lock"/></svg>Документ не покидает этот компьютер</p>
+    <p class="assure"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="assure">Документы не покидают этот компьютер</span></p>
   </section>
 
   <!-- Progress -->
   <section id="view-progress" class="view" hidden aria-labelledby="progress-title">
     <div class="progress" role="status" aria-live="polite">
-      <h1 id="progress-title" class="progress-title">Проверяем документ</h1>
+      <h1 id="progress-title" class="progress-title" data-i18n="checkingDocument">Проверяем документ</h1>
       <div class="meter" role="progressbar" aria-labelledby="progress-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div>
       <div class="progress-line">
-        <span id="progress-stage">Подготовка</span>
+        <span id="progress-stage" data-i18n="stage_prepare">Подготовка</span>
         <span id="progress-percent" class="num">0 %</span>
       </div>
-      <p id="progress-slow" class="hint" hidden>Большие документы проверяются несколько минут.</p>
-      <button type="button" id="progress-cancel" class="button" hidden>Отменить</button>
+      <p id="progress-slow" class="hint" hidden data-i18n="slow">Большие документы проверяются несколько минут.</p>
+      <button type="button" id="progress-cancel" class="button" hidden data-i18n="cancelAction">Отменить</button>
     </div>
   </section>
 
   <!-- Review -->
   <section id="view-review" class="view view-work" hidden aria-labelledby="review-title">
     <header class="workbar">
-      <button type="button" class="icon-button" id="review-back" aria-label="Закрыть документ" title="Закрыть документ"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button type="button" class="icon-button" id="review-back" data-i18n-attr="aria-label:closeDocument;title:closeDocument" aria-label="Закрыть документ" title="Закрыть документ"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
       <span id="review-format" class="format"></span>
       <h1 id="review-title" class="doc-title"></h1>
+      <span id="review-profile" class="chip-quiet" hidden></span>
     </header>
     <div id="review-warning" class="notice notice-warn" hidden></div>
 
     <div class="desk">
       <div class="paper-col">
-        <div class="paper-tools" role="toolbar" aria-label="Переход по найденным данным">
-          <ul class="legend" aria-label="Обозначения">
-            <li><mark class="sample">скрыть</mark></li>
-            <li><mark class="sample is-kept">оставить</mark></li>
-            <li><mark class="sample is-manual">добавлено</mark></li>
+        <div class="paper-tools" role="toolbar" data-i18n-attr="aria-label:findingsNav" aria-label="Переход по найденным данным">
+          <ul class="legend" data-i18n-attr="aria-label:legend" aria-label="Обозначения">
+            <li><mark class="sample" data-i18n="legendHide">скрыть</mark></li>
+            <li><mark class="sample is-kept" data-i18n="legendKeep">оставить</mark></li>
+            <li><mark class="sample is-manual" data-i18n="legendAdded">добавлено</mark></li>
           </ul>
           <span class="nav-found">
-            <button type="button" class="icon-button" id="prev-mark" aria-label="Предыдущая находка" aria-keyshortcuts="Alt+ArrowUp" title="Предыдущая (Alt+↑)"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
+            <button type="button" class="icon-button" id="prev-mark" data-i18n-attr="aria-label:prevMark;title:prevMarkKey" aria-label="Предыдущая находка" aria-keyshortcuts="Alt+ArrowUp" title="Предыдущая (Alt+↑)"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
             <span id="mark-pos" class="num" aria-live="polite"></span>
-            <button type="button" class="icon-button" id="next-mark" aria-label="Следующая находка" aria-keyshortcuts="Alt+ArrowDown" title="Следующая (Alt+↓)"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+            <button type="button" class="icon-button" id="next-mark" data-i18n-attr="aria-label:nextMark;title:nextMarkKey" aria-label="Следующая находка" aria-keyshortcuts="Alt+ArrowDown" title="Следующая (Alt+↓)"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
           </span>
         </div>
-        <article id="sheet" class="paper" aria-label="Документ с отмеченными данными" aria-describedby="paper-hint"></article>
-        <p id="paper-hint" class="paper-hint">Щелчок по отметке — оставить открытым. Выделите пропущенное — скрыть.</p>
-        <div id="pick" class="pick" role="dialog" aria-label="Скрыть выделенный фрагмент" hidden>
-          <label for="pick-category" class="visually-hidden">Что это</label>
+        <article id="sheet" class="paper" data-i18n-attr="aria-label:sheetLabel" aria-label="Документ с отмеченными данными" aria-describedby="paper-hint"></article>
+        <p id="paper-hint" class="paper-hint" data-i18n="paperHint">Щелчок по отметке — оставить открытым. Выделите пропущенное — скрыть.</p>
+        <div id="pick" class="pick" role="dialog" data-i18n-attr="aria-label:pickLabel" aria-label="Скрыть выделенный фрагмент" hidden>
+          <label for="pick-category" class="visually-hidden" data-i18n="whatIsIt">Что это</label>
           <select id="pick-category"></select>
-          <button type="button" id="pick-hide" class="button primary small">Скрыть везде</button>
-          <button type="button" id="pick-close" class="icon-button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+          <button type="button" id="pick-hide" class="button primary small" data-i18n="hideEverywhere">Скрыть везде</button>
+          <button type="button" id="pick-close" class="icon-button" data-i18n-attr="aria-label:close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
       </div>
 
-      <aside class="inspector" aria-label="Что будет скрыто">
+      <aside class="inspector" data-i18n-attr="aria-label:inspectorLabel" aria-label="Что будет скрыто">
         <div class="inspector-body">
           <div class="tally">
             <p id="tally-text" class="tally-text"></p>
             <div class="tally-bar" aria-hidden="true"><span id="tally-fill"></span></div>
           </div>
-          <div id="filter-wrap" class="search" hidden>
-            <svg aria-hidden="true"><use href="#i-search"/></svg>
-            <label for="filter" class="visually-hidden">Найти среди найденного</label>
-            <input id="filter" type="search" placeholder="Найти" autocomplete="off">
+          <div class="review-filters">
+            <div id="filter-wrap" class="search">
+              <svg aria-hidden="true"><use href="#i-search"/></svg>
+              <label for="filter" class="visually-hidden" data-i18n="findAmong">Найти среди найденного</label>
+              <input id="filter" type="search" data-i18n-attr="placeholder:find" placeholder="Найти" autocomplete="off">
+            </div>
+            <div class="chips-row" role="group" data-i18n-attr="aria-label:showLabel" aria-label="Показать">
+              <button type="button" class="chip-toggle" id="filter-attention" aria-pressed="false"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="needsAttention">Требуют внимания</span> <b id="attention-count" class="num"></b></button>
+              <button type="button" class="chip-toggle" id="filter-kept" aria-pressed="false"><span data-i18n="keptOnly">Оставленные</span> <b id="kept-count" class="num"></b></button>
+            </div>
           </div>
+          <div id="explain" class="explain" aria-live="polite" hidden></div>
           <div id="groups" class="groups"></div>
           <details class="manual" id="manual">
-            <summary><svg aria-hidden="true"><use href="#i-plus"/></svg>Скрыть другой фрагмент</summary>
+            <summary><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="hideOther">Скрыть другой фрагмент</span></summary>
             <form id="manual-form">
-              <label for="manual-text" class="visually-hidden">Фрагмент, как он написан в документе</label>
-              <input id="manual-text" maxlength="500" autocomplete="off" placeholder="Как написано в документе">
+              <label for="manual-text" class="visually-hidden" data-i18n="manualLabel">Фрагмент, как он написан в документе</label>
+              <input id="manual-text" maxlength="500" autocomplete="off" data-i18n-attr="placeholder:manualPlaceholder" placeholder="Как написано в документе">
               <div class="manual-row">
-                <label for="manual-category" class="visually-hidden">Что это</label>
+                <label for="manual-category" class="visually-hidden" data-i18n="whatIsIt">Что это</label>
                 <select id="manual-category"></select>
-                <button type="submit" class="button small">Скрыть везде</button>
+                <button type="submit" class="button small" data-i18n="hideEverywhere">Скрыть везде</button>
               </div>
             </form>
           </details>
-          <p class="caveat"><svg aria-hidden="true"><use href="#i-alert"/></svg><span>Автопоиск может пропустить данные. Просмотрите документ.</span></p>
+          <p class="caveat"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="caveat">Автопоиск может пропустить данные. Просмотрите документ.</span></p>
         </div>
         <div class="inspector-foot">
           <fieldset class="mode">
-            <legend class="visually-hidden">Способ защиты</legend>
+            <legend class="visually-hidden" data-i18n="modeLegend">Способ защиты</legend>
             <div class="segmented">
-              <label><input type="radio" name="mode" value="reversible" checked><span><svg aria-hidden="true"><use href="#i-key"/></svg>С возвратом</span></label>
-              <label><input type="radio" name="mode" value="final"><span><svg aria-hidden="true"><use href="#i-lock"/></svg>Без возврата</span></label>
+              <label><input type="radio" name="mode" value="reversible" checked><span><svg aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="modeReversibleShort">С возвратом</span></span></label>
+              <label><input type="radio" name="mode" value="final"><span><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="modeFinalShort">Без возврата</span></span></label>
             </div>
             <p id="mode-note" class="mode-note" aria-live="polite"></p>
           </fieldset>
-          <button type="button" id="protect" class="button primary wide large">Защитить</button>
+          <button type="button" id="protect" class="button primary wide large" data-i18n="protect">Защитить</button>
         </div>
       </aside>
     </div>
@@ -178,45 +203,85 @@
     <header class="workbar">
       <span class="result-mark" id="result-mark" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
       <div class="workbar-text">
-        <h1 id="result-title" class="doc-title">Документ защищён</h1>
+        <h1 id="result-title" class="doc-title" data-i18n="resultDone">Документ защищён</h1>
         <p id="result-lead" class="hint"></p>
       </div>
-      <button type="button" class="button" id="result-again"><svg aria-hidden="true"><use href="#i-plus"/></svg>Новый документ</button>
+      <button type="button" class="button" id="result-batch" hidden><svg aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="backToBatch">К списку файлов</span></button>
+      <button type="button" class="button" id="result-again"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="newDocument">Новый документ</span></button>
     </header>
     <div class="desk">
       <div class="paper-col">
-        <div id="compare" class="compare" tabindex="0" aria-label="Сравнение исходного и защищённого текста"></div>
+        <div id="compare" class="compare" tabindex="0" data-i18n-attr="aria-label:compareLabel" aria-label="Сравнение исходного и защищённого текста"></div>
       </div>
-      <aside class="inspector" aria-label="Итог">
+      <aside class="inspector" data-i18n-attr="aria-label:summaryLabel" aria-label="Итог">
         <div class="inspector-body">
-          <ul id="result-cats" class="chips" aria-label="Скрыто"></ul>
+          <ul id="result-cats" class="chips" data-i18n-attr="aria-label:hiddenLabel" aria-label="Скрыто"></ul>
           <ul id="result-list" class="facts"></ul>
         </div>
         <div class="inspector-foot">
-          <button type="button" id="save" class="button primary wide large"><svg aria-hidden="true"><use href="#i-download"/></svg><span id="save-label">Скачать</span></button>
+          <button type="button" id="save" class="button primary wide large"><svg aria-hidden="true"><use href="#i-download"/></svg><span id="save-label" data-i18n="download">Скачать</span></button>
+          <button type="button" id="copy-result" class="button wide" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyProtected">Копировать защищённый текст</span></button>
           <p id="save-note" class="hint save-note" aria-live="polite"></p>
         </div>
       </aside>
     </div>
   </section>
 
+  <!-- Batch: several files or a folder -->
+  <section id="view-batch" class="view" hidden aria-labelledby="batch-title">
+    <div class="page-bar">
+      <h1 id="batch-title" data-i18n="batchTitle">Несколько документов</h1>
+      <span id="batch-count" class="hint num"></span>
+      <div class="page-bar-end">
+        <button type="button" id="batch-add" class="button quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="addFiles">Добавить файлы</span></button>
+        <input id="batch-file" type="file" multiple accept=".pdf,.docx,.xlsx,.pptx,.csv,.txt" class="visually-hidden" tabindex="-1">
+        <button type="button" id="batch-clear" class="button quiet danger-text"><svg aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="batchClear">Закрыть список</span></button>
+      </div>
+    </div>
+    <div class="batch-controls">
+      <fieldset class="batch-mode">
+        <legend class="visually-hidden" data-i18n="batchModeLegend">Что сделать</legend>
+        <div class="segmented">
+          <label><input type="radio" name="batch-mode" value="protect" checked><span><svg aria-hidden="true"><use href="#i-protect"/></svg><span data-i18n="batchProtect">Защитить</span></span></label>
+          <label><input type="radio" name="batch-mode" value="inspect"><span><svg aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="batchInspect">Только проверить</span></span></label>
+        </div>
+      </fieldset>
+      <label class="check-line"><input type="checkbox" id="batch-reversible" checked><span data-i18n="batchReversible">С возвратом, где возможно</span></label>
+      <div class="batch-actions">
+        <button type="button" id="batch-start" class="button primary"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="batchStart">Начать</span></button>
+        <button type="button" id="batch-cancel" class="button" hidden><svg aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="cancelAction">Отменить</span></button>
+        <button type="button" id="batch-retry" class="button" hidden><svg aria-hidden="true"><use href="#i-restore"/></svg><span data-i18n="batchRetry">Повторить неудачные</span></button>
+        <button type="button" id="batch-export" class="button primary" hidden><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="batchExport">Скачать всё (ZIP)</span></button>
+      </div>
+    </div>
+    <div id="batch-progress" class="batch-progress" role="status" aria-live="polite" hidden>
+      <div class="meter" role="progressbar" aria-labelledby="batch-progress-text" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="batch-bar"></div></div>
+      <p id="batch-progress-text" class="hint"></p>
+    </div>
+    <div id="batch-summary" class="batch-summary" hidden></div>
+    <div class="batch-filter chips-row" role="group" data-i18n-attr="aria-label:showLabel" aria-label="Показать" id="batch-filter"></div>
+    <div id="batch-list" class="batch-list"></div>
+    <p class="page-note"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="batchNote">Каждый файл защищается отдельно по политике организации и проверяется после записи. Автопоиск может пропустить данные: откройте важные файлы и просмотрите их.</span></p>
+  </section>
+
   <!-- Restore: the same intake as the start, for labelled files and text -->
   <section id="view-restore" class="view view-intake" hidden aria-labelledby="restore-title">
-    <h1 id="restore-title" class="visually-hidden">Восстановить данные</h1>
+    <h1 id="restore-title" class="visually-hidden" data-i18n="restoreTitle">Восстановить данные</h1>
+    <div id="restore-forbidden" class="notice notice-warn" hidden></div>
     <div id="restore-file-pane" class="intake">
       <label id="restore-drop" class="drop" for="restore-file">
         <input id="restore-file" type="file" accept=".docx,.xlsx,.pptx,.csv,.txt">
         <span class="demo" aria-hidden="true"><span class="stamp">[ИМЯ-1]</span><svg><use href="#i-arrow"/></svg><span class="demo-plain">Айгерим Сапарова</span></span>
-        <span class="drop-title">Перетащите защищённый файл</span>
-        <span class="button primary large"><svg aria-hidden="true"><use href="#i-upload"/></svg>Выбрать файл</span>
+        <span class="drop-title" data-i18n="restoreDrop">Перетащите защищённый файл</span>
+        <span class="button primary large"><svg aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="chooseFile">Выбрать файл</span></span>
         <span class="formats"><span>DOCX</span><span>XLSX</span><span>PPTX</span><span>CSV</span><span>TXT</span></span>
       </label>
       <div class="intake-row">
-        <button type="button" id="restore-text-open" class="button quiet"><svg aria-hidden="true"><use href="#i-paste"/></svg>Вставить текст с метками</button>
+        <button type="button" id="restore-text-open" class="button quiet"><svg aria-hidden="true"><use href="#i-paste"/></svg><span data-i18n="pasteLabelled">Вставить текст с метками</span></button>
         <details id="restore-record-box" class="record-box">
-          <summary>Файл изменяли после защиты?</summary>
+          <summary data-i18n="fileChanged">Файл изменяли после защиты?</summary>
           <div class="field">
-            <label for="restore-file-record">Метки из документа</label>
+            <label for="restore-file-record" data-i18n="labelsFrom">Метки из документа</label>
             <select id="restore-file-record"></select>
           </div>
         </details>
@@ -224,14 +289,14 @@
     </div>
     <form id="restore-text-form" class="paste" hidden>
       <div class="field">
-        <label for="restore-record">Метки из документа</label>
+        <label for="restore-record" data-i18n="labelsFrom">Метки из документа</label>
         <select id="restore-record"></select>
       </div>
-      <label for="restore-text" class="visually-hidden">Текст с метками</label>
-      <textarea id="restore-text" rows="9" placeholder="Например: Позвоните [ИМЯ-1] по номеру [ТЕЛЕФОН-1]"></textarea>
+      <label for="restore-text" class="visually-hidden" data-i18n="labelledText">Текст с метками</label>
+      <textarea id="restore-text" rows="9" data-i18n-attr="placeholder:restorePlaceholder" placeholder="Например: Позвоните [ИМЯ-1] по номеру [ТЕЛЕФОН-1]"></textarea>
       <div class="paste-foot">
-        <button type="button" id="restore-text-cancel" class="button quiet">Отмена</button>
-        <button type="submit" class="button primary">Восстановить</button>
+        <button type="button" id="restore-text-cancel" class="button quiet" data-i18n="cancel">Отмена</button>
+        <button type="submit" class="button primary" data-i18n="restoreOk">Восстановить</button>
       </div>
     </form>
     <section id="restore-output" class="restored" hidden aria-live="polite" aria-labelledby="restore-output-title">
@@ -250,67 +315,210 @@
   <!-- History -->
   <section id="view-history" class="view" hidden aria-labelledby="history-title">
     <div class="page-bar">
-      <h1 id="history-title">История</h1>
+      <h1 id="history-title" data-i18n="navHistory">История</h1>
       <span id="history-count" class="hint num"></span>
       <div class="page-bar-end" id="history-tools" hidden>
         <div class="search">
           <svg aria-hidden="true"><use href="#i-search"/></svg>
-          <label for="history-filter" class="visually-hidden">Найти документ</label>
-          <input id="history-filter" type="search" placeholder="Найти" autocomplete="off">
+          <label for="history-filter" class="visually-hidden" data-i18n="findDocument">Найти документ</label>
+          <input id="history-filter" type="search" data-i18n-attr="placeholder:find" placeholder="Найти" autocomplete="off">
         </div>
-        <button type="button" id="history-clear" class="button quiet danger-text"><svg aria-hidden="true"><use href="#i-trash"/></svg>Удалить все</button>
+        <button type="button" id="history-clear" class="button quiet danger-text"><svg aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="deleteAll">Удалить все</span></button>
       </div>
     </div>
     <div id="history" class="records"></div>
-    <p class="page-note"><svg aria-hidden="true"><use href="#i-key"/></svg><span>Хранятся только ключи для возврата данных: 365 дней, зашифрованы для вашей учётной записи Windows. Сами документы не сохраняются.</span></p>
+    <p class="page-note"><svg aria-hidden="true"><use href="#i-key"/></svg><span id="history-note" data-i18n="historyNote">Хранятся только ключи для возврата данных, зашифрованные для вашей учётной записи Windows. Сами документы не сохраняются.</span></p>
   </section>
 
   <!-- Settings -->
   <section id="view-settings" class="view view-narrow" hidden aria-labelledby="settings-title">
-    <div class="page-bar"><h1 id="settings-title">Настройки</h1></div>
-    <section class="setting" aria-labelledby="theme-title">
-      <h2 id="theme-title">Оформление</h2>
-      <div class="themes" role="radiogroup" aria-labelledby="theme-title">
-        <label class="theme"><input type="radio" name="theme" value="system"><span class="theme-swatch is-system" aria-hidden="true"><i></i><i></i></span><span>Как в Windows</span></label>
-        <label class="theme"><input type="radio" name="theme" value="light"><span class="theme-swatch is-light" aria-hidden="true"><i></i><i></i></span><span>Светлое</span></label>
-        <label class="theme"><input type="radio" name="theme" value="dark"><span class="theme-swatch is-dark" aria-hidden="true"><i></i><i></i></span><span>Тёмное</span></label>
+    <div class="page-bar"><h1 id="settings-title" data-i18n="navSettings">Настройки</h1></div>
+    <section class="setting" aria-labelledby="language-title">
+      <h2 id="language-title" data-i18n="languageTitle">Язык</h2>
+      <div class="segmented languages" role="radiogroup" aria-labelledby="language-title">
+        <label><input type="radio" name="language" value="kk"><span lang="kk">Қазақша</span></label>
+        <label><input type="radio" name="language" value="ru"><span lang="ru">Русский</span></label>
+        <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
       </div>
+    </section>
+    <section class="setting" aria-labelledby="theme-title">
+      <h2 id="theme-title" data-i18n="themeTitle">Оформление</h2>
+      <div class="themes" role="radiogroup" aria-labelledby="theme-title">
+        <label class="theme"><input type="radio" name="theme" value="system"><span class="theme-swatch is-system" aria-hidden="true"><i></i><i></i></span><span data-i18n="themeSystem">Как в Windows</span></label>
+        <label class="theme"><input type="radio" name="theme" value="light"><span class="theme-swatch is-light" aria-hidden="true"><i></i><i></i></span><span data-i18n="themeLight">Светлое</span></label>
+        <label class="theme"><input type="radio" name="theme" value="dark"><span class="theme-swatch is-dark" aria-hidden="true"><i></i><i></i></span><span data-i18n="themeDark">Тёмное</span></label>
+      </div>
+    </section>
+    <section class="setting" aria-labelledby="org-title">
+      <div class="setting-head">
+        <h2 id="org-title" data-i18n="orgTitle">Политика защиты</h2>
+        <button type="button" id="open-admin" class="button"><svg aria-hidden="true"><use href="#i-org"/></svg><span data-i18n="adminOpen">Управление</span></button>
+      </div>
+      <dl id="org-facts" class="facts-table"></dl>
     </section>
     <section class="setting" aria-labelledby="selfcheck-title">
       <div class="setting-head">
-        <h2 id="selfcheck-title">Проверка программы</h2>
-        <button type="button" id="selfcheck" class="button">Проверить</button>
+        <h2 id="selfcheck-title" data-i18n="selfcheckTitle">Проверка программы</h2>
+        <button type="button" id="selfcheck" class="button" data-i18n="check">Проверить</button>
       </div>
       <ul id="checks" class="checks" aria-live="polite"></ul>
     </section>
     <section class="setting" aria-labelledby="storage-title">
-      <h2 id="storage-title">Хранение данных</h2>
+      <h2 id="storage-title" data-i18n="storageTitle">Хранение данных</h2>
       <dl class="facts-table">
-        <div><dt>Обработка</dt><dd id="about-sandbox">В изолированной среде Windows без доступа к интернету и к вашим файлам</dd></div>
-        <div><dt>Открытый документ</dt><dd>Только в памяти, закрывается через 30 минут без действий</dd></div>
-        <div><dt>Готовый файл</dt><dd>Только в памяти, 15 минут</dd></div>
-        <div><dt>Ключи возврата</dt><dd>Зашифрованы для вашей учётной записи Windows, 365 дней или до удаления в «Истории»</dd></div>
-        <div><dt>Интернет</dt><dd>Не используется</dd></div>
+        <div><dt data-i18n="storeProcessing">Обработка</dt><dd id="about-sandbox"></dd></div>
+        <div><dt data-i18n="storeOpen">Открытый документ</dt><dd data-i18n="storeOpenValue">Только в памяти, закрывается через 30 минут без действий</dd></div>
+        <div><dt data-i18n="storeResult">Готовый файл</dt><dd data-i18n="storeResultValue">Только в памяти, 15 минут</dd></div>
+        <div><dt data-i18n="storeKeys">Ключи возврата</dt><dd id="store-keys"></dd></div>
+        <div><dt data-i18n="storeLog">Журнал операций</dt><dd id="store-log"></dd></div>
+        <div><dt data-i18n="storeInternet">Интернет</dt><dd data-i18n="storeInternetValue">Не используется</dd></div>
       </dl>
     </section>
     <p id="version" class="hint about"></p>
   </section>
 
+  <!-- Administration: policy, profiles, dictionaries, patterns, test, log -->
+  <section id="view-admin" class="view" hidden aria-labelledby="admin-title">
+    <div class="page-bar">
+      <h1 id="admin-title" data-i18n="adminTitle">Управление защитой</h1>
+      <span id="admin-state" class="chip-quiet"></span>
+    </div>
+    <div id="admin-notice" class="notice notice-warn" hidden></div>
+    <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:adminSections" aria-label="Разделы управления">
+      <button type="button" role="tab" id="tab-policy" aria-controls="panel-policy" aria-selected="true" data-tab="policy" data-i18n="tabPolicy">Политика</button>
+      <button type="button" role="tab" id="tab-profiles" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" data-tab="profiles" data-i18n="tabProfiles">Профили отделов</button>
+      <button type="button" role="tab" id="tab-dictionary" aria-controls="panel-dictionary" aria-selected="false" tabindex="-1" data-tab="dictionary" data-i18n="tabDictionary">Словари</button>
+      <button type="button" role="tab" id="tab-patterns" aria-controls="panel-patterns" aria-selected="false" tabindex="-1" data-tab="patterns" data-i18n="tabPatterns">Шаблоны</button>
+      <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1" data-tab="test" data-i18n="tabTest">Проверка</button>
+      <button type="button" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1" data-tab="audit" data-i18n="tabAudit">Журнал и отчёты</button>
+    </div>
+
+    <div id="panel-policy" class="admin-panel" role="tabpanel" aria-labelledby="tab-policy">
+      <form id="policy-form" class="form-grid">
+        <div class="field"><label for="pol-name" data-i18n="polName">Название организации</label><input id="pol-name" maxlength="120" required></div>
+        <div class="field"><label for="pol-id" data-i18n="polId">Код политики (латиница)</label><input id="pol-id" maxlength="32" pattern="[a-z][a-z0-9_]{0,31}" required></div>
+        <div class="field"><label for="pol-version" data-i18n="polVersion">Версия</label><input id="pol-version" type="number" min="1" max="2147483647" required></div>
+        <div class="field"><label for="pol-default" data-i18n="polDefault">Профиль по умолчанию</label><select id="pol-default"></select></div>
+        <label class="check-line wide-field"><input type="checkbox" id="pol-choice"><span data-i18n="polChoice">Сотрудник может выбрать профиль своего отдела</span></label>
+        <div class="field"><label for="pol-restore" data-i18n="polRestore">Кто может восстанавливать данные</label>
+          <select id="pol-restore"><option value="all" data-i18n="restoreAll">Все сотрудники</option><option value="group" data-i18n="restoreGroup">Только участники группы Windows</option><option value="none" data-i18n="restoreNone">Никто (только защита)</option></select></div>
+        <div class="field" id="pol-group-field"><label for="pol-group" data-i18n="polGroup">Группа Windows</label>
+          <div class="inline"><input id="pol-group" maxlength="256"><button type="button" id="pol-group-check" class="button small" data-i18n="polGroupCheck">Найти</button></div>
+          <p id="pol-group-sid" class="hint"></p></div>
+        <div class="field"><label for="pol-audit" data-i18n="polAudit">Хранить журнал операций, дней</label><input id="pol-audit" type="number" min="1" max="3650" required></div>
+      </form>
+      <div class="admin-actions">
+        <button type="button" id="pol-save" class="button primary" data-i18n="saveDraft">Сохранить черновик</button>
+        <button type="button" id="pol-apply" class="button" data-i18n="applyLocal">Применить для меня</button>
+        <button type="button" id="pol-install" class="button" data-i18n="installMachine">Установить для всех на этом компьютере</button>
+        <button type="button" id="pol-export" class="button quiet" data-i18n="exportDeploy">Файл для развёртывания</button>
+        <button type="button" id="pol-export-source" class="button quiet" data-i18n="exportSource">Исходник для администратора</button>
+        <label class="button quiet" for="pol-import"><span data-i18n="importPolicy">Импорт…</span><input id="pol-import" type="file" accept=".json" class="visually-hidden"></label>
+        <button type="button" id="pol-remove-local" class="button quiet danger-text" data-i18n="removeLocal">Вернуть стандартную защиту</button>
+        <button type="button" id="pol-reset" class="button quiet danger-text" data-i18n="resetDraft">Новый черновик</button>
+      </div>
+      <p class="page-note"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="policyNote">Политика может только усиливать защиту: номера документов, ИИН, БИН, счета и карты скрываются всегда. В файле для развёртывания словари хранятся только в виде отпечатков — список терминов из него прочитать нельзя.</span></p>
+    </div>
+
+    <div id="panel-profiles" class="admin-panel" role="tabpanel" aria-labelledby="tab-profiles" hidden>
+      <div class="inline profile-pick">
+        <label for="prof-select" data-i18n="profileLabel">Профиль защиты</label>
+        <select id="prof-select"></select>
+        <button type="button" id="prof-add" class="button small"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="profAdd">Новый профиль</span></button>
+        <button type="button" id="prof-remove" class="button small quiet danger-text" data-i18n="profRemove">Удалить профиль</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="prof-name-ru">Атауы · Название · Name (RU)</label><input id="prof-name-ru" maxlength="80"></div>
+        <div class="field"><label for="prof-name-kk">KK</label><input id="prof-name-kk" maxlength="80" lang="kk"></div>
+        <div class="field"><label for="prof-name-en">EN</label><input id="prof-name-en" maxlength="80" lang="en"></div>
+        <label class="check-line"><input type="checkbox" id="prof-reversible"><span data-i18n="profReversible">Разрешить защиту с возвратом</span></label>
+        <div class="field"><label for="prof-days" data-i18n="profDays">Срок восстановления, дней</label><input id="prof-days" type="number" min="1" max="365"></div>
+      </div>
+      <table class="admin-table" id="prof-table">
+        <thead><tr><th scope="col" data-i18n="colCategory">Категория</th><th scope="col" data-i18n="colMode">Защита</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="page-note"><span data-i18n="modesNote">«Обязательно» — скрывается всегда, сотрудник не может оставить. «Скрывать» — скрывается, сотрудник может оставить открытым с подтверждением. «По выбору» — показывается, но по умолчанию остаётся открытым.</span></p>
+      <div class="admin-actions"><button type="button" class="button primary admin-save" data-i18n="saveDraft">Сохранить черновик</button></div>
+    </div>
+
+    <div id="panel-dictionary" class="admin-panel" role="tabpanel" aria-labelledby="tab-dictionary" hidden>
+      <form id="term-form" class="term-form">
+        <div class="field grow"><label for="term-text" data-i18n="termText">Термин, имя или название</label><input id="term-text" maxlength="200" autocomplete="off"></div>
+        <div class="field"><label for="term-category" data-i18n="termCategory">Категория</label><select id="term-category"></select></div>
+        <label class="check-line"><input type="checkbox" id="term-forms" checked><span data-i18n="termForms">С падежными формами</span></label>
+        <button type="submit" class="button primary"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add">Добавить</span></button>
+      </form>
+      <details class="bulk">
+        <summary data-i18n="bulkImport">Добавить списком</summary>
+        <p class="hint" data-i18n="bulkHint">По одному термину в строке. Можно указать категорию через точку с запятой: «Иванов Иван;PERSON». Подходит выгрузка из Excel (CSV).</p>
+        <label for="bulk-text" class="visually-hidden" data-i18n="bulkImport">Добавить списком</label>
+        <textarea id="bulk-text" rows="6"></textarea>
+        <div class="inline">
+          <label class="button quiet" for="bulk-file"><span data-i18n="bulkFile">Из файла…</span><input id="bulk-file" type="file" accept=".csv,.txt" class="visually-hidden"></label>
+          <button type="button" id="bulk-add" class="button" data-i18n="add">Добавить</button>
+        </div>
+      </details>
+      <div class="inline dictionary-head">
+        <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><label for="term-filter" class="visually-hidden" data-i18n="find">Найти</label><input id="term-filter" type="search" data-i18n-attr="placeholder:find" placeholder="Найти" autocomplete="off"></div>
+        <span id="term-count" class="hint num"></span>
+      </div>
+      <table class="admin-table" id="term-table">
+        <thead><tr><th scope="col" data-i18n="termText">Термин</th><th scope="col" data-i18n="termCategory">Категория</th><th scope="col" data-i18n="termForms">С падежными формами</th><th scope="col"><span class="visually-hidden" data-i18n="actions">Действия</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="sealed-note" class="page-note" hidden></p>
+      <div class="admin-actions"><button type="button" class="button primary admin-save" data-i18n="saveDraft">Сохранить черновик</button></div>
+    </div>
+
+    <div id="panel-patterns" class="admin-panel" role="tabpanel" aria-labelledby="tab-patterns" hidden>
+      <form id="pattern-form" class="term-form">
+        <div class="field"><label for="pattern-name" data-i18n="patternName">Название</label><input id="pattern-name" maxlength="80"></div>
+        <div class="field grow"><label for="pattern-regex" data-i18n="patternRegex">Шаблон (регулярное выражение)</label><input id="pattern-regex" maxlength="500" spellcheck="false" placeholder="ДОГ-\d{4}/\d{2}"></div>
+        <div class="field"><label for="pattern-category" data-i18n="termCategory">Категория</label><select id="pattern-category"></select></div>
+        <button type="submit" class="button primary"><svg aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add">Добавить</span></button>
+      </form>
+      <table class="admin-table" id="pattern-table">
+        <thead><tr><th scope="col" data-i18n="patternName">Название</th><th scope="col" data-i18n="patternRegex">Шаблон</th><th scope="col" data-i18n="termCategory">Категория</th><th scope="col"><span class="visually-hidden" data-i18n="actions">Действия</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="page-note"><span data-i18n="patternNote">Шаблоны подходят для внутренних номеров договоров, заявок и счетов. Шаблон, который совпадает с пустым текстом или проверяется слишком долго, не сохраняется.</span></p>
+      <div class="admin-actions"><button type="button" class="button primary admin-save" data-i18n="saveDraft">Сохранить черновик</button></div>
+    </div>
+
+    <div id="panel-test" class="admin-panel" role="tabpanel" aria-labelledby="tab-test" hidden>
+      <form id="test-form">
+        <label for="test-text" data-i18n="testLabel">Пример текста (не сохраняется)</label>
+        <textarea id="test-text" rows="7"></textarea>
+        <div class="inline"><button type="submit" class="button primary" data-i18n="testRun">Проверить словари и шаблоны</button></div>
+      </form>
+      <div id="test-result" class="test-result" aria-live="polite"></div>
+    </div>
+
+    <div id="panel-audit" class="admin-panel" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <form id="audit-form" class="audit-filters">
+        <div class="field"><label for="audit-from" data-i18n="auditFrom">С</label><input id="audit-from" type="date"></div>
+        <div class="field"><label for="audit-to" data-i18n="auditTo">По</label><input id="audit-to" type="date"></div>
+        <div class="field"><label for="audit-event" data-i18n="auditEvent">Операция</label><select id="audit-event"></select></div>
+        <div class="field"><label for="audit-outcome" data-i18n="auditOutcome">Итог</label><select id="audit-outcome"></select></div>
+        <button type="submit" class="button" data-i18n="auditShow">Показать</button>
+        <button type="button" id="audit-export" class="button quiet"><svg aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="auditExport">Выгрузить CSV</span></button>
+      </form>
+      <div id="audit-integrity" class="hint"></div>
+      <div id="audit-report" class="report-grid"></div>
+      <div class="table-scroll"><table class="admin-table" id="audit-table">
+        <thead><tr><th scope="col" data-i18n="auditTime">Время</th><th scope="col" data-i18n="auditEvent">Операция</th><th scope="col" data-i18n="auditOutcome">Итог</th><th scope="col" data-i18n="auditDetails">Подробности</th><th scope="col" data-i18n="auditPolicy">Политика</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <button type="button" id="audit-more" class="button quiet" hidden data-i18n="showMore">Показать дальше</button>
+      <p class="page-note"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-i18n="auditNote">Журнал хранится только на этом компьютере и не содержит названий файлов, значений, меток и имён. Это запись работы программы, а не оценка качества распознавания.</span></p>
+    </div>
+  </section>
+
   <!-- Help -->
   <section id="view-help" class="view view-narrow" hidden aria-labelledby="help-title">
-    <div class="page-bar"><h1 id="help-title">Справка</h1></div>
-    <div class="faq">
-      <details open><summary>Куда уходят мои документы?</summary><p>Никуда. PrivacyGuard работает только на этом компьютере. Документ открывается в изолированной среде Windows без доступа к интернету и к другим вашим файлам.</p></details>
-      <details><summary>Что PrivacyGuard находит?</summary><p>Имена и инициалы, телефоны, почту, адреса, организации, ИИН и БИН, ИНН, ОГРН, БИК, СНИЛС, счета, IBAN, карты, номера паспортов и удостоверений, криптокошельки, IP-адреса, суммы и условия договоров. Тексты на казахском, русском, английском и смешанные.</p></details>
-      <details><summary>Что делать, если программа что-то не нашла?</summary><p>Автопоиск находит не всё: имена и названия организаций на казахском, русском и английском ищут локальные модели, но в неформальных сообщениях, юридических актах и среди редких названий возможны пропуски; почтовые адреса и условия договоров ищутся только по правилам. Просмотрите документ перед защитой и выделите пропущенное мышью — фрагмент скроется во всём документе. В таблицах столбцы «ФИО», «Фамилия», «Имя», «Клиент» предлагаются целиком, а слова вроде «Итого» именами не считаются.</p></details>
-      <details><summary>Можно ли оставить что-то открытым?</summary><p>Да: щёлкните по отметке в документе или снимите флажок в списке. Номера документов, ИИН, БИН, ИНН, ОГРН, СНИЛС, счета и карты скрываются всегда.</p></details>
-      <details><summary>«С возвратом» или «Без возврата»?</summary><p>В обоих случаях данные в файле заменяются метками вроде [ИМЯ-1], и файл одинаково безопасно передавать. «С возвратом» сохраняет на этом компьютере зашифрованный ключ: исходные значения можно вернуть в течение 365 дней. «Без возврата» ключ не создаёт. PDF и документы, проверенные не полностью, защищаются только без возврата.</p></details>
-      <details><summary>Как вернуть исходные данные?</summary><p>Откройте «Восстановить» и выберите защищённый файл или вставьте текст с метками — например, ответ на ваше письмо. Это работает для документов, защищённых «С возвратом» на этом компьютере и в этой учётной записи Windows. PDF восстановить нельзя: из него данные удаляются.</p></details>
-      <details><summary>Почему документ проверен не полностью?</summary><p>Картинки, сканы, диаграммы, видео, вложенные объекты, формулы Excel со ссылками на другие файлы и некоторые элементы PDF (кривые, аннотации, слои) программа надёжно прочитать не может. Такой документ нельзя выдать в исходном формате. Можно сохранить проверенный текст без форматирования: непроверенные части в него не войдут.</p></details>
-      <details><summary>Что происходит с формулами, слайдами и графикой?</summary><p>В формулах Excel проверяется текст в кавычках; результаты формул удаляются, и Excel пересчитывает их при открытии. В PowerPoint проверяются слайды, таблицы, заметки, примечания, скрытые слайды и образцы; картинка-превью удаляется. В PDF текст удаляется из файла, на его месте рисуется чёрная полоса; текст, закрытый фигурой, показывается серым — проверьте его. Если найденное стоит в числе или ссылке формулы, в названии листа или диапазона, выдаётся только проверенный текст (TXT).</p></details>
-      <details><summary>Почему не открываются картинки и сканы?</summary><p>PrivacyGuard не распознаёт текст на изображениях и не может гарантировать, что на них не осталось личных данных. Используйте исходный документ Word или Excel либо PDF с выделяемым текстом.</p></details>
-      <details><summary>Программа работает неправильно</summary><p>Откройте «Настройки» и нажмите «Проверить». Если сообщение повторяется, запустите установщик PrivacyGuard ещё раз: история и ключи сохранятся.</p></details>
-    </div>
+    <div class="page-bar"><h1 id="help-title" data-i18n="navHelp">Справка</h1></div>
+    <div class="faq" id="faq"></div>
   </section>
 
   <div id="error" class="notice notice-error" role="alert" tabindex="-1" hidden></div>
@@ -323,8 +531,8 @@
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
     <div class="dialog-actions">
-      <button value="cancel" class="button">Отмена</button>
-      <button value="ok" id="confirm-ok" class="button primary">Продолжить</button>
+      <button value="cancel" class="button" data-i18n="cancel">Отмена</button>
+      <button value="ok" id="confirm-ok" class="button primary" data-i18n="continue">Продолжить</button>
     </div>
   </form>
 </dialog>

@@ -4,7 +4,7 @@ PrivacyGuard is a Windows program (it opens as a window in Microsoft Edge and wo
 
 Everything happens on your computer. Your documents are not sent to the internet.
 
-**На русском:** [руководство пользователя](docs/user/guide.ru.md). The program window is in Russian.
+**На русском:** [руководство пользователя](docs/user/guide.ru.md). **Қазақша:** [нұсқаулық](docs/user/guide.kk.md). The program window speaks Kazakh, Russian and English.
 
 ## Why you need it
 
@@ -17,7 +17,8 @@ Before you send a contract to a contractor, a customer table to a colleague, or 
 | Files | Word (DOCX), Excel (XLSX, including formulas), PowerPoint (PPTX: slides, tables, notes, comments, hidden slides), PDF with a text layer and simple graphics (tables, lines, fills), CSV, TXT, and pasted text. Up to 16 MB |
 | Languages of documents | Kazakh, Russian, English, and a mix of them |
 | Data | Names, phone numbers, e-mail, addresses, organizations, IIN, BIN, document numbers, Russian INN, OGRN, BIK and 20-digit accounts, SNILS, IBAN, card numbers, crypto wallets, IP addresses, amounts and contract terms |
-| Computer | Windows 10 or 11 (64-bit), 800 MB of free disk space. No administrator rights needed |
+| Computer | Windows 10 or 11 (64-bit), 800 MB of free disk space. No administrator rights needed for a personal installation |
+| Organizations | Protection policy with department profiles (HR, finance, legal, procurement, IT, management), mandatory categories, company dictionaries and patterns, restoration rights and retention; whole folders at once; Explorer and Send To; content-free operations log; unattended installation for Intune and Configuration Manager |
 
 ## Install
 
@@ -37,6 +38,14 @@ A **PrivacyGuard** shortcut appears on the desktop, and the program opens by its
 6. Choose **«С возвратом»** (Reversible — you can bring the data back later on this computer) or **«Без возврата»** (Irreversible).
 7. Click **«Защитить»** (Protect). Compare «Было» (Before) and «Стало» (After), then click **«Скачать»** (Download). A copy marked «защищено» (protected) goes to your downloads folder. Your original file does not change.
 
+## Many documents, Explorer and Office
+
+Drop several files or a folder on the window, or right-click documents in File Explorer and choose «PrivacyGuard: защитить» (protect). Each file is protected separately and verified; download them as one ZIP with the same folders and a report without values. For Outlook messages and Word passages, paste the text with Ctrl+V and click «Копировать защищённый текст» (Copy protected text) after protection.
+
+## For organizations
+
+Administrators author one policy in «Настройки» (Settings) → «Управление» (Manage): department profiles, categories that must always be hidden, company names, projects and internal codes, who may restore and for how long. The deployable file carries dictionary terms only as fingerprints; installed for all users, employees cannot weaken it. The operations log records what was done, never what documents contained. See the [administrator guide](docs/admin/deployment.md#enterprise-deployment-intune-configuration-manager).
+
 ## Bring the original data back
 
 Open **«Восстановить»** (Restore) at the top of the window and drop the protected file there. You can also paste text that contains labels, for example a reply someone sent you about the protected document, and pick the document it belongs to. Restoring works only on the computer and in the Windows account where the document was protected. Restoring is not available for PDF, because the hidden text is cut out of the file.
@@ -47,7 +56,8 @@ Open **«Восстановить»** (Restore) at the top of the window and dro
 - The program window talks only to this computer and is protected by a one-time key.
 - Documents and results stay only in memory: an open document is discarded after 30 minutes without any action in the window, a finished file after 15 minutes. On disk, PrivacyGuard keeps only encrypted restore keys. They are tied to your Windows account.
 - Every finished file is opened again and compared with the expected result. If the check fails, you do not get the file.
-- You can delete restore keys in **«История»** (History), one document at a time or all at once. After that, labels can no longer be turned back into the original data.
+- You can revoke or delete restore keys in **«История»** (History), one document at a time or all at once. After that, labels can no longer be turned back into the original data.
+- «Проверено после записи» (Verified after writing) means every marked value was replaced in the file. It does not mean automatic search found everything.
 
 ## Limitations
 
@@ -78,8 +88,8 @@ All messages and solutions are in the [user guide](docs/user/guide.md).
 
 ## Documentation
 
-- [User guide](docs/user/guide.md) ([на русском](docs/user/guide.ru.md)) — installation, everyday use, messages, removal.
-- [For administrators](docs/admin/deployment.md) — offline installation, data folders, updates, removal.
+- [User guide](docs/user/guide.md) ([на русском](docs/user/guide.ru.md), [қазақша](docs/user/guide.kk.md)) — installation, everyday use, folders, Explorer and Office, messages, removal.
+- [For administrators](docs/admin/deployment.md) — enterprise deployment, organization policy, offline installation, data folders, updates, rollback, diagnostics, removal.
 - [For developers](docs/developer/api.md) — programming interface, ML jobs, tests, backups.
 - [Quality report](docs/quality/README.md) — real datasets, method, results.
 - [Rules for contributors and AI agents](AGENTS.md) — the map of all project documents is in its section 2.

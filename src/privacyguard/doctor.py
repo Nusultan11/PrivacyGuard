@@ -64,7 +64,60 @@ def _sandbox(sandbox) -> str:
     return "Документы открываются в изолированной среде без сети и доступа к вашим файлам"
 
 
-def run_checks(workspace=None, sandbox=None, home: Path | None = None) -> list[dict]:
+_TRANSLATIONS = {
+    "Среда выполнения": ("Орындау ортасы", "Runtime"),
+    "Переустановите PrivacyGuard.": ("PrivacyGuard-ты қайта орнатыңыз.", "Reinstall PrivacyGuard."),
+    "Поиск конфиденциальных данных": ("Құпия деректерді іздеу", "Search for confidential data"),
+    "Изолированная среда": ("Оқшауланған орта", "Isolated environment"),
+    "Запустите установщик PrivacyGuard ещё раз: он настроит изолированную среду.": (
+        "PrivacyGuard орнатушысын қайта іске қосыңыз: ол оқшауланған ортаны баптайды.",
+        "Run the PrivacyGuard installer again: it sets up the isolated environment."),
+    "Запустите установщик PrivacyGuard ещё раз.": ("PrivacyGuard орнатушысын қайта іске қосыңыз.",
+                                                   "Run the PrivacyGuard installer again."),
+    "Хранилище восстановления": ("Қалпына келтіру қоймасы", "Restoration store"),
+    "Проверьте, что вы вошли в ту же учётную запись Windows, и перезапустите PrivacyGuard.": (
+        "Сол Windows тіркелгісімен кіргеніңізді тексеріп, PrivacyGuard-ты қайта іске қосыңыз.",
+        "Check that you are signed in to the same Windows account and restart PrivacyGuard."),
+    "Интернет": ("Интернет", "Internet"),
+    "PrivacyGuard не отправляет данные в интернет: окно связано только с этим компьютером": (
+        "PrivacyGuard деректерді интернетке жібермейді: терезе тек осы компьютермен байланысты",
+        "PrivacyGuard sends no data to the internet: the window talks only to this computer"),
+    "Presidio Analyzer, модели для поиска имён и организаций (каз., рус., англ.) и Anonymizer работают локально": (
+        "Presidio Analyzer, есімдер мен ұйымдарды іздеу модельдері (қаз., орыс., ағыл.) және Anonymizer жергілікті "
+        "жұмыс істейді",
+        "Presidio Analyzer, name and organization models (Kazakh, Russian, English) and Anonymizer run locally"),
+    "Документы открываются в изолированной среде без сети и доступа к вашим файлам": (
+        "Құжаттар желісіз және файлдарыңызға қолжетімсіз оқшауланған ортада ашылады",
+        "Documents open in an isolated environment without network or access to your files"),
+    "Хранилище ключей восстановления доступно": ("Қалпына келтіру кілттерінің қоймасы қолжетімді",
+                                                 "The restoration key store is available"),
+    "Политика организации": ("Ұйым саясаты", "Organization policy"),
+    "Обратитесь к администратору: политику нужно установить заново.": (
+        "Әкімшіге хабарласыңыз: саясатты қайта орнату керек.",
+        "Contact your administrator: the policy must be installed again."),
+}
+
+
+def _translate(item: dict, language: str) -> dict:
+    if language not in ("kk", "en"):
+        return item
+    index = 0 if language == "kk" else 1
+    return {key: _TRANSLATIONS[value][index] if type(value) is str and value in _TRANSLATIONS else value
+            for key, value in item.items()}
+
+
+def _policy(workspace, home: Path | None) -> str:
+    from .organization import load_active_policy
+    from .protection import default_home
+
+    active = workspace.policy if workspace is not None else load_active_policy(home or default_home())
+    if active.policy is None:
+        raise RuntimeError(active.error or "ORG_POLICY_INVALID")
+    policy = active.policy
+    return f"{policy.name} · {policy.policy_id} v{policy.version} ({policy.source})"
+
+
+def run_checks(workspace=None, sandbox=None, home: Path | None = None, language: str = "ru") -> list[dict]:
     from .app.launch import find_sandbox
 
     checks = [
@@ -100,9 +153,11 @@ def run_checks(workspace=None, sandbox=None, home: Path | None = None) -> list[d
 
     checks.append(_check("Хранилище восстановления", vault,
                          "Проверьте, что вы вошли в ту же учётную запись Windows, и перезапустите PrivacyGuard."))
+    checks.append(_check("Политика организации", lambda: _policy(workspace, home),
+                         "Обратитесь к администратору: политику нужно установить заново."))
     checks.append({"name": "Интернет", "ok": True, "fix": "",
                    "detail": "PrivacyGuard не отправляет данные в интернет: окно связано только с этим компьютером"})
-    return checks
+    return [_translate(item, language) for item in checks]
 
 
 def main() -> int:

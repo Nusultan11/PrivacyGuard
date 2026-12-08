@@ -42,9 +42,12 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks/removes non-overlapping exact occurrences (≤ 500 chars, category in `categories.CATEGORIES`). |
 | `protect(session_id, kept=..., reversible=..., text_only=...)` | Applies review, renders via Presidio `AnonymizerEngine`, writes and re-verifies in worker, returns `Output`; `summary["changes"]` holds before/after pairs with replaced ranges. Incomplete coverage forces TXT; PDF is always irreversible. |
 | `restore(name, blob, record_id=None)` / `restore_text(text, record_id)` | Restores labels in one Vault transaction; verifies restored files (`SR-04`). |
-| `history()`, `forget(record_id)`, `find_record(blob)`, `session(id)`, `close(id)` | History inspection, permanent scope tombstoning (the record stays if the tombstone fails), SHA-256 lookup, session management (`session(id)` renews the 30-minute idle limit). |
+| `history()`, `forget(record_id)`, `revoke(record_id)`, `find_record(blob)`, `session(id)`, `close(id)` | History with `state` (`active`, `revoked`, `expired`), permanent scope tombstoning (the record stays if the tombstone fails), revocation that keeps the record, SHA-256 lookup, session management (`session(id)` renews the 30-minute idle limit). |
+| `policy`, `set_policy(active)`, `restore_allowed()`, `enforce_retention()`, `audit` | Active organization policy (`organization.ActivePolicy`), restoration rights, expiry of records past their term, operations log (`audit.AuditLog`). `analyze(..., profile=...)` chooses a profile; `protect(..., language=...)` names outputs in `ru`, `kk` or `en`. |
 
-All failures raise `ProtectionError(code, details)` with no document content; `privacyguard.messages.explain(code)` returns plain-language Russian text. Tests may pass custom `key_store=` and `sealer=` to `Workspace(...)`.
+All failures raise `ProtectionError(code, details)` with no document content; `privacyguard.messages.explain(code, language)` returns plain-language text in Russian, Kazakh or English. Tests may pass custom `key_store=`, `sealer=`, `policy=` and `audit=` to `Workspace(...)`.
+
+Organization policies: `organization.template_source()` gives an administrator source; `compile_source(source)` returns the deployable document (dictionary terms as digests); `parse_policy(raw, source)` validates and compiles it; `load_active_policy(home)` finds the policy in force (`SR-18`).
 
 ## 3. Lower-level `ingestion` and `vault`
 
@@ -58,14 +61,18 @@ All failures raise `ProtectionError(code, details)` with no document content; `p
 
 ## 4. Window HTTP API (internal)
 
-`python -m privacyguard.app [--no-window] [--port N] [--home DIR]` binds `127.0.0.1` and requires `X-PrivacyGuard-Token` on all `/api/*` routes (`SR-06`):
-- `GET /api/status`, `GET /api/categories`, `POST /api/selfcheck`
-- `GET /api/settings`, `POST /api/settings` (`{"theme": "system" | "light" | "dark"}`, saved in `<home>/settings.json`; the served page carries the saved theme)
+`python -m privacyguard.app [--no-window] [--port N] [--home DIR] [--intake protect|inspect|restore PATH...]` binds `127.0.0.1` and requires `X-PrivacyGuard-Token` on all `/api/*` routes (`SR-06`). With `--intake` a running window of the same account receives the paths through `<home>/instance.json`:
+- `GET /api/status`, `GET /api/categories` (localized names and tags), `POST /api/selfcheck`, `GET /api/organization`
+- `GET /api/settings`, `POST /api/settings` (any of `{"theme": "system" | "light" | "dark", "language": "ru" | "kk" | "en", "profile": id | null}`, saved in `<home>/settings.json`; the served page carries the saved theme and language; a profile must be one the policy lets the person choose)
 - `POST /api/ping` (optional body `{"session": id}`, sent only after keyboard or mouse activity in the review; answers `"session": "active"` or `"expired"` with a plain-language error)
 - `POST /api/analyze` (`X-File-Name`), `POST /api/analyze-text`, `GET /api/jobs/<id>`, `POST /api/jobs/<id>/cancel` (analysis only; a result that still arrives closes its session)
 - `GET /api/sessions/<id>/preview[?offset=N]`, `POST /api/sessions/<id>/{protect,manual,unmark,close}`
 - `POST /api/restore` (`X-File-Name`, optional `X-Record`), `POST /api/restore-text`
-- `GET /api/history`, `DELETE /api/history/<id>`, `GET /api/downloads/<id>` (downloads and unfetched job results expire after 15 minutes)
+- `GET /api/history`, `DELETE /api/history/<id>`, `POST /api/history/<id>/revoke`, `GET /api/downloads/<id>` (downloads and unfetched job results expire after 15 minutes)
+- Batch: `POST /api/batch` (`{"mode": "protect" | "inspect", "reversible": bool}`), `GET|DELETE /api/batch/<id>`, `POST /api/batch/<id>/{files,configure,start,retry,cancel,export}` (`files`: body bytes, `X-File-Name`, optional `X-Relative-Path`), `POST /api/batch/<id>/items/<item>/{review,download}`; `POST /api/sessions/<id>/protect` with `"batch": [batch, item]` replaces that item's result
+- Intake: `POST /api/intake` (`{"mode", "paths"}`), `GET /api/intake`, `POST /api/intake/<id>/open`; `POST /api/ping` answers `"intake": N`
+- Audit: `GET /api/audit[?from&to&event&outcome&offset]`, `GET /api/audit/report[?from&to]`, `GET /api/audit/verify`, `POST /api/audit/export`
+- Administration: `GET /api/admin`, `POST /api/admin/{draft,reset,terms,test,import,export,apply,remove-local,install,group}`
 
 ## 5. Extending detection and ML
 
@@ -250,6 +257,9 @@ Installed window check (`QR-09`): start `<test>\PrivacyGuard\runtime\python.exe 
 Regression and load tools (synthetic inputs, never quality evidence):
 - `evaluation/detection_snapshot.py [--rules-only] <out.json>` — detector output snapshot; a refactor must give a byte-identical file against the previous commit (instructions in the script). `--rules-only` proves unchanged rules when the model changes.
 - `evaluation/load_app.py [--rows N] [--kazakh | --prose] [--jobs N]` — analyze, preview, protect, restore timings and RSS on a generated CSV (or mixed-length multilingual TXT; N documents at once) in the configured worker; compare with the previous commit on the same host and store the receipt in `docs/quality/`.
+- `evaluation/load_enterprise.py --out <json> [--runtime <runtime>]` — dictionary compilation, policy load, detector time with and without 1,000–50,000 terms, and batch throughput in the AppContainer worker.
+
+Administrator command line: `python -m privacyguard.admin {install-policy --file F [--sha256 H] | remove-policy | validate --file F | show-policy | diagnostics [--output F]}` (exit codes 0, 1, 2 invalid policy, 5 not elevated). `tests/test_enterprise.py` covers policies, dictionaries, restoration rights, retention, audit, batch, intake and administration.
 
 ## 7. Persistent storage and source backup
 

@@ -1,8 +1,8 @@
 # PrivacyGuard User Guide
 
-[README](../../README.md) · [Руководство на русском](guide.ru.md) · [Quality report](../quality/README.md)
+[README](../../README.md) · [Руководство на русском](guide.ru.md) · [Қазақша нұсқаулық](guide.kk.md) · [Quality report](../quality/README.md)
 
-The program window is in Russian. This guide quotes each button and message as it appears in the window, followed by its meaning in English.
+The window speaks Kazakh, Russian or English: choose «Язык» (Language) in «Настройки» (Settings); the first start follows the Windows language. This guide quotes the Russian window, followed by the meaning in English; the English window shows those meanings. Labels such as `[ИМЯ-1]` stay the same in every language.
 
 ## Install
 
@@ -66,6 +66,20 @@ Click «Защитить» (Protect); the button shows how many fragments will b
 
 If the document was not checked completely, for example because it contains pictures, charts, or formulas with links to other files, the program warns you and offers «Сохранить проверенный текст» (Save checked text) in TXT format. Unreadable parts are not included.
 
+## Several documents and folders
+
+Drop several files or a folder on «Защитить» (Protect), or click «Выбрать папку» (Choose a folder). The list «Несколько документов» (Several documents) opens. Choose «Защитить» (Protect) or «Только проверить» (Check only) and whether to protect «С возвратом, где возможно» (Restorable where possible), then click «Начать» (Start). Each file is checked and protected on its own, in the same isolated environment, and verified after writing; every finding is hidden except categories your organization keeps readable. Files that cannot be released in their original format are saved as checked text. The list shows each file's result and folder; «Отменить» (Cancel) stops the rest, «Повторить неудачные» (Retry failed files) tries failed ones again. «Проверить вручную» (Review) opens any file in the normal review; your choice replaces its automatic result. «Скачать всё (ZIP)» (Download all) gives one archive with the same folders and a report `PrivacyGuard-отчёт.csv` without any values. Up to 300 files and 256 MB at once; results stay in memory for 15 minutes after your last action.
+
+## From Explorer, Word, Excel, PowerPoint and Outlook
+
+Right-click a document in File Explorer: «PrivacyGuard: защитить» (protect), «PrivacyGuard: проверить» (check) or «PrivacyGuard: восстановить» (restore); for a folder, protect or check. «Отправить → PrivacyGuard» (Send to) takes several selected files at once. PrivacyGuard opens, or the open window takes the files. For an Outlook message or a passage of a Word document, copy the text and press Ctrl+V in the window; after protection click «Копировать защищённый текст» (Copy protected text) and paste it where you need it. Paste a reply with labels into «Восстановить» (Restore) to see the original values. An attachment can be dragged from Outlook into the window.
+
+## Your organization's policy
+
+Your organization can set a protection policy. On «Защитить» (Protect) you then see «Профиль защиты» (Protection profile), for example «Кадры» (HR) or «Финансы» (Finance), and can choose your department if allowed. Categories the policy makes mandatory show a lock and «обязательно» (mandatory) and cannot be left readable; some categories may be readable by default («По выбору», optional) — click them to hide. The policy can also add your company's names, projects, products and internal codes («Проект» Project, «Продукт» Product, «Внутренний термин» Internal term, «Внутренний код» Internal code), allow only permanent protection, shorten the restoration period or allow restoration only to some employees. «Настройки» (Settings) → «Политика защиты» (Protection policy) shows what applies to you.
+
+In the review, «Требуют внимания» (Needs attention) shows findings the program is unsure about, «Оставленные» (Kept) shows what you keep readable, and moving over a finding explains why it was found, for example «Из словаря организации» (From the organization dictionary) or «Найдено локальной моделью — проверьте» (Found by a local model — check it). «Проверено после записи» (Verified after writing) means that every marked value was replaced in the file, not that automatic search found everything.
+
 ## Restore
 
 «Восстановить» (Restore) works like «Защитить» (Protect):
@@ -77,13 +91,15 @@ The program asks «Показать исходные данные?» (Show origi
 
 ## History
 
-«История» (History) lists documents protected «С возвратом» (Reversible): name, date, number of hidden values, and until when they can be restored. Only the restore keys are kept, for 365 days; the documents themselves are not stored. «Восстановить» (Restore) opens the restore section with that document already chosen. The bin button permanently deletes that document's keys, and «Удалить все» (Delete all) does so for every listed document; the program asks you to confirm.
+«История» (History) lists documents protected «С возвратом» (Reversible): name, date, number of hidden values, profile, and until when they can be restored, or «срок истёк» (expired) and «отозвано» (revoked). Only the restore keys are kept, for at most 365 days or the shorter period your organization sets; the documents themselves are not stored. The «⊘» button «Отозвать» (Revoke) ends restoration at once but keeps the entry. «Восстановить» (Restore) opens the restore section with that document already chosen. The bin button permanently deletes that document's keys, and «Удалить все» (Delete all) does so for every listed document; the program asks you to confirm.
 
 ## Settings
 
 Open «Настройки» (Settings, the icon at the top right):
 
+- «Язык» (Language): Қазақша, Русский, English.
 - «Оформление» (Appearance): «Как в Windows» (Same as Windows), «Светлое» (Light), or «Тёмное» (Dark). The choice is saved on this computer.
+- «Политика защиты» (Protection policy): the policy, your profile, whether you may restore, and the organization dictionaries in force. «Управление» (Manage) opens policy management and the operations log; see the [administrator guide](../admin/deployment.md#organization-policy).
 - «Проверка программы» (Program check): click «Проверить» (Check). The program checks data search, the name recognition models, the isolated environment, and the restore key store, and tells you what to do if something is wrong.
 - «Хранение данных» (Data storage) says where documents are processed and how long open documents, finished files, and restore keys are kept.
 
@@ -122,6 +138,11 @@ Open «Настройки» (Settings, the icon at the top right):
 | «PrivacyGuard закрыт» (PrivacyGuard is closed) | The program stopped while the window was open | Start PrivacyGuard again from the desktop |
 | «Не удалось сохранить настройку» (The setting could not be saved) | The data folder is not writable at the moment | The appearance applies until the window closes; try again later |
 | «Не удалось завершить операцию» (The operation could not be completed) | PrivacyGuard stopped so as not to give out an unchecked result | Try again; if it repeats, «Настройки» (Settings) → «Проверить» (Check) |
+| «Восстановление вам недоступно» (Restoration is not available to you) | Your organization allows restoring only to certain employees | Ask your administrator or an employee who may restore |
+| «Политика организации повреждена / не найдена / могли изменить» (Organization policy damaged / not found / may have been changed) | The assigned policy is invalid, missing or changeable by non-administrators; PrivacyGuard stops until it is fixed | Contact your administrator |
+| «Слишком много файлов» (Too many files) | More than 300 files or 256 MB in one list | Split the folder |
+| «Пакет больше не доступен» (The batch is no longer available) | Batch results are kept 15 minutes after your last action | Add the files again |
+| «Журнал операций недоступен» (The operations log is unavailable) | A restoration could not be recorded, so nothing was shown | Check free disk space and try again |
 
 ## Uninstall
 
@@ -132,7 +153,7 @@ Open Windows **Settings → Apps → PrivacyGuard → Uninstall**. The program a
 | What | Where |
 | --- | --- |
 | Program | `%LOCALAPPDATA%\Programs\PrivacyGuard` |
-| Restore keys (encrypted with Windows DPAPI), history, and the appearance setting | `%LOCALAPPDATA%\PrivacyGuard\data` |
+| Restore keys (encrypted with Windows DPAPI), history, settings, operations log (no names or values) | `%LOCALAPPDATA%\PrivacyGuard\data` |
 | Window profile | `%LOCALAPPDATA%\PrivacyGuard\window` |
 
 The program does not write your documents or protected copies to disk. A file is saved only where you save it.

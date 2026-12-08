@@ -6,14 +6,15 @@ Guide for administrators installing, updating, diagnosing, or removing PrivacyGu
 
 ## Installer behavior
 
-The Windows distribution entry point is `PrivacyGuard-Setup.exe`. The current candidate status is recorded in [STATE](../STATE.md). Setup checks the Windows signature and timestamp before unpacking its embedded payload. The signed `installer\install.ps1` runs for the current user without admin rights.
+The Windows distribution entry point is `PrivacyGuard-Setup.exe`. The current candidate status is recorded in [STATE](../STATE.md). Setup checks the Windows signature and timestamp before unpacking its embedded payload. The signed `installer\install.ps1` runs for the current user without admin rights (`-Scope User`, default) or, run by an administrator or SYSTEM with `-Scope Machine` (Setup `--machine`), for every user from `%ProgramFiles%\PrivacyGuard`. Only the machine scope makes the program folder unchangeable by employees, which organization policy enforcement relies on (`SR-18`).
 1. Checks Windows 10/11 x64, 800 MB free space, and that PrivacyGuard is not running.
 2. Downloads pinned `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` and verifies embedded SHA-256 hashes.
 3. Installs the hash-locked wheels of `installer\requirements.lock` (`--require-hashes --only-binary=:all: --no-deps`).
 4. Copies `src\privacyguard` (including the SHA-256 pinned models in `models\`) into `runtime\Lib\site-packages`. Nothing is downloaded at run time.
 5. Creates AppContainer profile `PrivacyGuard.DocumentWorker` and grants read+execute (`(OI)(CI)RX`) only on the program folder.
 6. Runs `privacyguard.doctor` in the staging directory and again at the final path before committing the replacement. The installer refuses a downgrade and a nonempty destination without a PrivacyGuard runtime marker.
-7. Saves the previous copy in the sibling `PrivacyGuard.setup` transaction directory. A failed publication restores the prior version, and the next verified setup or maintenance run recovers an interrupted transaction. The transaction excludes the user data directory. After commit, setup creates Desktop and Start Menu shortcuts and registers the current user uninstall entry. Rerun the same verified setup to repair an interrupted shortcut or registration step.
+7. With `-PolicyFile` (machine scope) installs the organization policy through `privacyguard.admin install-policy`; an invalid policy stops setup and keeps the previous version.
+8. Saves the previous copy in the sibling `PrivacyGuard.setup` transaction directory. A failed publication restores the prior version, and the next verified setup or maintenance run recovers an interrupted transaction. The transaction excludes the user data directory. After commit, setup creates Desktop and Start Menu shortcuts (all users' folders for the machine scope), the Explorer verbs «PrivacyGuard: защитить / проверить / восстановить» for supported files and «защитить / проверить» for folders (HKCU or HKLM `Software\Classes`), the per-user Send To entry, and the uninstall entry with `UninstallString` and `QuietUninstallString`. `-NoExplorer` leaves out the Explorer verbs and Send To; `-Language ru|kk|en` sets their language (default: Windows UI language). Rerun the same verified setup to repair an interrupted shortcut or registration step.
 
 Measured installed size and install times: [STATE](../STATE.md).
 
@@ -27,7 +28,30 @@ To prepare an offline folder (`-WheelDir`) on an internet-connected machine:
 ```powershell
 python -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 --no-deps -r installer\requirements.lock -d offline
 ```
-Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline`. Transfer the folder and the verified Setup to the target computer. SHA-256 checks still run. For maintainer verification from a trusted source checkout, `installer\install.ps1` accepts `-InstallDir`, `-WheelDir`, `-NoShortcuts` and `-NoLaunch`.
+Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline`. Transfer the folder and the verified Setup to the target computer. SHA-256 checks still run. From a trusted source checkout, `installer\install.ps1` accepts `-InstallDir`, `-WheelDir`, `-Scope User|Machine`, `-PolicyFile`, `-Language`, `-AllowDowngrade`, `-NoExplorer`, `-NoShortcuts` and `-NoLaunch`. Exit codes: 0 installed, 1 failed (previous version kept), 1618 another PrivacyGuard setup running, 1641 administrator rights required.
+
+## Enterprise deployment (Intune, Configuration Manager)
+
+| Step | Command (run as SYSTEM or an administrator) |
+| --- | --- |
+| Install | `PrivacyGuard-Setup.exe --machine --policy policy.json [--offline <wheels>]` |
+| Detect | `installer\detect.ps1 -MinimumVersion 1.15.0 -Scope Machine` (exit 0 and one output line when installed) |
+| Update | Deploy the newer Setup with the same command; data and policy are kept |
+| Roll back | `installer\install.ps1 -Scope Machine -AllowDowngrade` from the kept older release; restoration keys and history are kept |
+| Replace the policy | `"%ProgramFiles%\PrivacyGuard\runtime\python.exe" -I -m privacyguard.admin install-policy --file policy.json` |
+| Uninstall | The registered `QuietUninstallString` (keeps every user's data) |
+
+Intune Win32 app: package Setup (and `policy.json`) with the Win32 Content Prep Tool, install behavior *System*, return codes 0 success, 1618 retry, 1641 failure; detection rule = custom script `detect.ps1`. Configuration Manager: application with the same command lines and the script detection method. Without a deployment agent an administrator can use «Настройки» → «Управление» → «Установить для всех на этом компьютере»; Windows asks for administrator rights.
+
+### Organization policy
+
+Author the policy in the window («Настройки» → «Управление»): organization name and code, version, default profile and whether employees may choose their department profile, who may restore (everyone, members of a Windows group, nobody), log retention, profiles (per category *обязательно* / *скрывать* / *по выбору*, reversible protection, restoration term), dictionaries (with optional word forms, bulk import from CSV/TXT) and patterns, tested on a sample in «Проверка». «Файл для развёртывания» exports `privacyguard-policy-<code>-v<version>.json`: dictionary terms appear only as keyed digests. «Исходник для администратора» exports the plain source; keep it in an administrators-only location. The draft itself is sealed with DPAPI for the authoring account.
+
+`privacyguard.admin validate --file policy.json` checks a policy without installing it. The managed location is `%ProgramData%\PrivacyGuard\policy.json`, or a path set in `HKLM\SOFTWARE\Policies\PrivacyGuard` value `PolicyFile` (REG_SZ) by Group Policy or Intune. `AllowLocalPolicy` (REG_DWORD 0) forbids personal policies when no managed one exists. The file and every folder above it must be changeable only by SYSTEM, Administrators or TrustedInstaller; `install-policy` sets that ACL. A missing, untrusted or invalid managed policy stops analysis and restoration with a plain message until it is fixed.
+
+### Diagnostics
+
+`"%ProgramFiles%\PrivacyGuard\runtime\python.exe" -I -m privacyguard.admin diagnostics --output report.json` writes versions, readiness checks, the policy identity (code, version, digest), the policy error if any, and the operations log integrity and counts. It contains no file names, values or account names and can be sent to support.
 
 ## Data locations and permissions
 
@@ -36,11 +60,16 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 | `%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` | Python, packages, PrivacyGuard, `privacyguard-runtime.json` | User; AppContainer RX only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\vault` | `authority.db`, `data.db` (AES-256-GCM), `keys\*.dpapi` | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` | File SHA-256, dates, DPAPI-sealed name and label map | User only |
-| `%LOCALAPPDATA%\PrivacyGuard\data\settings.json` | Window appearance (`system`, `light` or `dark`); no document data | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\settings.json` | Window theme, language and chosen profile; no document data | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\audit.db` | Operations log: time, operation, outcome, versions, counts; no names or values | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\organization` | Personal policy (`policy.json`, digests) and the DPAPI-sealed administrator draft | User only |
+| `%LOCALAPPDATA%\PrivacyGuard\data\instance.json` | Port and launch token of the running window (removed on exit) | User only |
+| `%ProgramData%\PrivacyGuard\policy.json` | Managed organization policy | Administrators write, users read |
+| `%ProgramFiles%\PrivacyGuard` (machine scope) | Program and runtime | Administrators write; users and AppContainer RX |
 | `%LOCALAPPDATA%\PrivacyGuard\cache` | Bounded ephemeral local cache (auto-pruned, max 256 MiB / 7 days) | User only |
 | `%LOCALAPPDATA%\PrivacyGuard\window` | Edge app profile (no cached responses) | User only |
 
-DPAPI keys work only in the same Windows account. Restore records expire after 365 days and are purged at start.
+DPAPI keys work only in the same Windows account. Restore records expire after the profile's term (at most 365 days) or the policy's shorter limit and are purged at start; there is no cross-user restoration.
 
 ## Persistent storage (maintainers only)
 
@@ -59,9 +88,9 @@ For a verified offline archive update, use `installer\update.ps1 -PackageDir <di
 
 ## Diagnostics and removal
 
-- UI: «Настройки» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready).
-- Launch options: `python -m privacyguard.app [--no-window] [--port N] [--home DIR]`.
-- Uninstall through Windows Settings → Apps → PrivacyGuard or the installed `uninstall.ps1 [-RemoveData | -KeepData]`. The registered installation owns the shortcuts, uninstall registration, and per-user AppContainer profile. `-KeepData` preserves the per-user PrivacyGuard folder. `-RemoveData` deletes it after explicit approval. An unregistered scratch install removes only its program files.
+- UI: «Настройки» → «Проверить». CLI: `"%LOCALAPPDATA%\Programs\PrivacyGuard\runtime\python.exe" -I -m privacyguard.doctor [--quiet]` (exit 0 = ready); the check includes the organization policy.
+- Launch options: `python -m privacyguard.app [--no-window] [--port N] [--home DIR] [--intake protect|inspect|restore PATH...]`.
+- Uninstall through Windows Settings → Apps → PrivacyGuard or the installed `uninstall.ps1 [-Scope User|Machine] [-RemoveData | -KeepData]`; it also removes the Explorer verbs and Send To entry. A machine-scope removal needs administrator rights and keeps every user's data folder. The registered installation owns the shortcuts, uninstall registration, and per-user AppContainer profile. `-KeepData` preserves the per-user PrivacyGuard folder. `-RemoveData` deletes it after explicit approval. An unregistered scratch install removes only its program files.
 
 ## Docker worker (optional, for library/CI)
 

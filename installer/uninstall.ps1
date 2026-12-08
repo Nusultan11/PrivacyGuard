@@ -1,10 +1,13 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Removes PrivacyGuard for the current user. Restore keys are deleted only with consent.
+  Removes PrivacyGuard. Restore keys are deleted only with consent (or -RemoveData).
+  -Scope Machine removes an installation for every user and needs administrator rights;
+  each user's own data folder is left untouched there.
 #>
 param(
     [string]$InstallDir = $PSScriptRoot,
+    [ValidateSet('', 'User', 'Machine')][string]$Scope = '',
     [switch]$RemoveData,
     [switch]$KeepData
 )
@@ -16,6 +19,16 @@ $ErrorActionPreference = 'Stop'
 Write-Host 'Удаление PrivacyGuard' -ForegroundColor Cyan
 $InstallDir = Resolve-InstallPath $InstallDir
 if ($KeepData -and $RemoveData) { throw 'CONFLICTING_DATA_OPTIONS' }
+if (-not $Scope) {
+    $marker = Get-InstalledMetadata $InstallDir
+    $Scope = if ($marker -and $marker.PSObject.Properties['scope']) { $marker.scope } else { 'User' }
+}
+Set-InstallScope $Scope
+if ($Scope -eq 'Machine') {
+    if (-not (Test-Elevated)) { Write-Host 'Нужны права администратора.' -ForegroundColor Red; exit 1641 }
+    if ($RemoveData) { throw 'MACHINE_DATA_PER_USER' }
+    $KeepData = $true
+}
 $mutex = Enter-Lifecycle
 try {
     if (Test-PrivacyGuardRunning $InstallDir) {
@@ -25,7 +38,7 @@ try {
     Repair-InstallTransaction $InstallDir
     if (-not (Get-InstalledVersion $InstallDir)) { throw 'INSTALL_NOT_FOUND' }
     $registered = Get-RegisteredInstall
-    $ownsProfile = $registered -eq $InstallDir -or (-not $registered -and $InstallDir -eq $DefaultInstallDir)
+    $ownsProfile = $Scope -eq 'User' -and ($registered -eq $InstallDir -or (-not $registered -and $InstallDir -eq $DefaultInstallDir))
     if ($RemoveData -and -not $ownsProfile) { throw 'SHARED_DATA_NOT_OWNED' }
     if ($ownsProfile) {
         Assert-LocalPath $PrivateDataDir
@@ -43,10 +56,11 @@ try {
     Set-Location -LiteralPath (Split-Path -Parent $InstallDir)
     Remove-Item -LiteralPath $InstallDir -Recurse -Force
     if ($registered -eq $InstallDir) {
-        foreach ($folder in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+        foreach ($folder in (Get-ShortcutFolders $Scope)) {
             $link = Join-Path $folder 'PrivacyGuard.lnk'
             if (Test-Path -LiteralPath $link) { Remove-Item -LiteralPath $link -Force }
         }
+        Unregister-ShellIntegration
         Remove-Item -LiteralPath $RegistrationKey -Recurse -Force
     }
     if ($RemoveData) {

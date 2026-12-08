@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_SCHEMA = "privacyguard.release.v1"
 FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
-INSTALLER_SCRIPTS = ("install.ps1", "lifecycle.ps1", "uninstall.ps1", "update.ps1", "sign_release.ps1")
+INSTALLER_SCRIPTS = ("install.ps1", "lifecycle.ps1", "uninstall.ps1", "update.ps1", "detect.ps1", "sign_release.ps1")
 RELEASE_INSTALLER_FILES = (*INSTALLER_SCRIPTS, "build_release.py", "requirements.lock", "privacyguard.ico")
 AUTHENTICODE_START = "# SIG # Begin signature block"
 ROSLYN_PACKAGE_SHA256 = "fe24ef31a6ffcb7c49383d2fd362763dee291ad9b9d98cc0c19ef80203b99ebc"

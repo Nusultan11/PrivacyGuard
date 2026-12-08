@@ -1,161 +1,38 @@
 "use strict";
 
 // PrivacyGuard window. Talks only to the local loopback server; keeps no document data after the window closes.
+// Interface text lives in i18n.js (Kazakh, Russian, English); `t(key, …)` reads the chosen language.
 (() => {
-  // Text ----------------------------------------------------------------------
-  // Dynamic interface strings live here so the window can be localised in one place.
-  const T = {
-    lostTitle: "PrivacyGuard закрыт",
-    lostDetail: "Связь с программой потеряна. Несохранённые результаты недоступны.",
-    lostAction: "Запустите PrivacyGuard снова с рабочего стола.",
-    failTitle: "Не удалось выполнить действие",
-    failAction: "Попробуйте ещё раз.",
-    tooBigTitle: "Документ слишком большой",
-    tooBigDetail: "Предел — 16 МБ.",
-    tooBigAction: "Разделите документ на несколько частей.",
-    checkingFile: (name) => `Проверяем «${name}»`,
-    checkingText: "Проверяем текст",
-    protecting: (name) => `Защищаем «${name}»`,
-    restoring: (name) => `Восстанавливаем «${name}»`,
-    preparing: "Подготовка",
-    percent: (n) => `${n} %`,
-    cancelling: "Отменяем…",
-    cancelled: "Проверка отменена",
-    waitJob: "Дождитесь окончания операции: она займёт несколько секунд.",
-    fragments: (n) => plural(n, "фрагмент", "фрагмента", "фрагментов"),
-    tally: (hidden, total) => total
-      ? `из ${num(total)} ${plural(total, "найденного", "найденных", "найденных")} будет скрыто`
-      : "ничего не найдено",
-    moreItems: (n) => `Показать ещё ${num(n)}`,
-    nothingFound: "Автопоиск ничего не нашёл. Выделите в документе то, что нужно скрыть.",
-    nothingMatches: "Ничего не нашлось.",
-    reason: { high: "точно", medium: "вероятно", low: "возможно", column: "по столбцу", manual: "добавлено вами" },
-    alwaysHidden: "всегда",
-    alwaysHiddenTitle: "Такие данные скрываются всегда",
-    remove: "Убрать отметку",
-    hideAll: (label) => `Скрыть все: ${label}`,
-    hideOne: (value) => `Скрыть: ${value}`,
-    collapse: (label) => `Свернуть или развернуть: ${label}`,
-    markHint: "щёлкните, чтобы оставить открытым",
-    markHintKept: "останется открытым; щёлкните, чтобы скрыть",
-    markHintLocked: "скрывается всегда",
-    markPos: (i, n) => n ? (i ? `${num(i)} из ${num(n)}` : `${num(n)} ${plural(n, "отметка", "отметки", "отметок")}`) : "нет отметок",
-    loading: "Загружаем документ…",
-    showMore: "Показать дальше",
-    noText: "В документе нет текста, который можно проверить.",
-    incompleteTitle: "Документ проверен не полностью",
-    incompleteDetail: "Эти части программа надёжно прочитать не может, поэтому исходный формат не выдаётся:",
-    incompleteAction: "Можно сохранить проверенный текст без форматирования.",
-    notesTitle: "Обратите внимание",
-    notes: {
-      ENCODING_CP1251: "Текст прочитан в кодировке Windows-1251.",
-      DELIMITER_GUESSED: "Разделитель столбцов определён по первой строке. Проверьте, что столбцы показаны правильно.",
-    },
-    modeReversible: "Вернуть данные можно на этом компьютере в течение 365 дней.",
-    modeFinal: "Исходные данные нигде не сохраняются.",
-    modePdf: "В PDF данные удаляются из файла — вернуть их нельзя.",
-    modePartial: "Документ проверен не полностью — только без возврата.",
-    protect: "Защитить",
-    protectCount: (n) => `Защитить · скрыть ${num(n)}`,
-    protectText: "Сохранить проверенный текст",
-    leaveTitle: "Закрыть документ?",
-    leaveText: "Ваши изменения в отметках не сохранятся.",
-    leaveOk: "Закрыть документ",
-    confirmKeptTitle: "Оставить данные открытыми?",
-    confirmKept: (n) => `${num(n)} ${T.fragments(n)} ${plural(n, "останется", "останутся", "останутся")} в документе как есть. Убедитесь, что их можно передавать.`,
-    confirmKeptOk: "Да, оставить",
-    confirmFinalTitle: "Защитить без возврата?",
-    confirmFinal: "Данные будут заменены метками, а исходные значения нигде не сохранятся. Вернуть их будет нельзя.",
-    confirmFinalOk: "Без возврата",
-    confirmPartialTitle: "Сохранить только проверенный текст?",
-    confirmPartial: "Форматирование, картинки и непроверенные части в файл не войдут. Исходный документ не изменится.",
-    confirmPartialOk: "Сохранить текст",
-    resultDone: "Документ защищён",
-    resultText: "Проверенный текст готов",
-    resultNothing: "Скрывать было нечего: содержимое не изменилось.",
-    resultKept: (n) => `Оставлено открытым по вашему выбору: ${num(n)}`,
-    resultMeta: "Сведения об авторе удалены",
-    resultVerified: "Проверено после записи: все отмеченные значения заменены",
-    resultPdf: "Текст удалён из PDF, на его месте чёрные полосы",
-    saveTextInstead: "Сохранить проверенный текст (TXT)",
-    resultFormulas: "Результаты формул удалены: Excel пересчитает их при открытии",
-    resultReversible: "Можно восстановить на этом компьютере в течение 365 дней",
-    resultFinal: "Без возврата: исходные значения не сохранены",
-    resultTextOnly: "Только текст: форматирование и непроверенные части не вошли",
-    compareBefore: "Было",
-    compareAfter: "Стало",
-    compareNone: "Текст не изменился.",
-    compareMore: (shown, total) => `Показаны первые ${shown} из ${total} изменённых фрагментов. В файле изменены все.`,
-    download: "Скачать",
-    downloadText: "Скачать текст",
-    left: (minutes) => `Доступно для скачивания ещё ${minutes} мин`,
-    saved: (name) => `«${name}» сохранён в «Загрузки»`,
-    expiredTitle: "Файл больше недоступен",
-    expiredAction: "Защитите документ ещё раз.",
-    reviewExpired: { title: "Документ больше не открыт", detail: "Документ закрыт после 30 минут без действий.", action: "Выберите документ заново." },
-    restoreConfirmTitle: "Показать исходные данные?",
-    restoreConfirmFile: "Метки в файле будут заменены исходными значениями. Сохраняйте восстановленный файл только там, где это безопасно.",
-    restoreConfirmText: "Метки будут заменены исходными значениями прямо на экране.",
-    restoreOk: "Восстановить",
-    restoreShow: "Показать",
-    restoreDone: (n) => `Восстановлено ${n} ${plural(n, "значение", "значения", "значений")}`,
-    restoreFileReady: "Файл доступен для скачивания 15 минут.",
-    restoreMissing: (n) => `${n} ${plural(n, "метка оставлена", "метки оставлены", "меток оставлены")} как есть: в этой записи для них нет ключей.`,
-    restoreSave: "Скачать",
-    restoreCopy: "Копировать",
-    restoreCopied: "Текст скопирован",
-    copyFailedTitle: "Не удалось скопировать текст",
-    copyFailedAction: "Выделите текст мышью и нажмите Ctrl+C.",
-    restoreNotFoundAction: "Если файл изменяли после защиты, выберите документ в списке «Метки из документа» и загрузите файл снова.",
-    restoreAutoRecord: "Определить по файлу",
-    restoreNoRecords: "Нет документов, которые можно восстановить",
-    restoreChoose: "Выберите документ",
-    restoreNeedRecord: "Выберите, из какого документа метки.",
-    restoreNeedText: "Вставьте текст с метками.",
-    historyEmpty: "Здесь появятся документы, защищённые «С возвратом».",
-    historyEmptyAction: "Защитить документ",
-    historyActive: (date) => `до ${date}`,
-    historyExpired: "срок истёк",
-    historyValues: (n) => `${n} ${plural(n, "значение", "значения", "значений")}`,
-    historyCount: (n) => num(n),
-    historyRestore: "Восстановить",
-    historyRestoreName: (name) => `Восстановить: ${name}`,
-    historyDelete: (name) => `Удалить ключи: ${name}`,
-    historyDeleteTitle: "Удалить ключи восстановления?",
-    historyDeleteText: (name) => `Метки в «${name}» и его копиях больше нельзя будет заменить исходными данными. Это действие нельзя отменить.`,
-    historyDeleteOk: "Удалить",
-    historyDeleted: "Ключи удалены",
-    historyClearTitle: "Удалить все ключи восстановления?",
-    historyFor: (n) => `${num(n)} ${plural(n, "документа", "документов", "документов")}`,
-    historyClearText: (n) => `Для ${T.historyFor(n)} больше нельзя будет вернуть исходные данные. Защищённые файлы останутся безопасными. Это действие нельзя отменить.`,
-    historyClearOk: "Удалить все",
-    historyCleared: (n) => `Удалены ключи для ${T.historyFor(n)}`,
-    historyNoMatch: "Нет документов с таким названием.",
-    untitled: "Без названия",
-    selfcheckRunning: "Проверяем…",
-    selfcheckBad: "Проблема",
-    themeSaved: "Оформление сохранено",
-    sandbox: {
-      appcontainer: "В изолированной среде Windows (AppContainer) без доступа к интернету и к вашим файлам",
-      docker: "В изолированном контейнере без доступа к сети",
-      none: "Изолированная среда недоступна, поэтому документы не обрабатываются",
-    },
-    version: (v) => `PrivacyGuard ${v} · поиск на основе Microsoft Presidio и локальных моделей`,
+  const I18N = window.PG_I18N;
+  let lang = I18N[document.documentElement.lang] ? document.documentElement.lang : "ru";
+  const t = (key, ...args) => {
+    const value = key in I18N[lang] ? I18N[lang][key] : I18N.ru[key];
+    if (typeof value === "function") return value(...args);
+    return value === undefined ? key : value;
   };
-  const num = (n) => n.toLocaleString("ru-RU");
-  const plural = (n, one, few, many) => {
-    const m10 = n % 10, m100 = n % 100;
-    if (m10 === 1 && m100 !== 11) return one;
-    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-    return many;
-  };
+  const num = (n) => Number(n).toLocaleString(t("locale"));
   const date = (seconds, withTime = false) => new Date(seconds * 1000)
-    .toLocaleString("ru-RU", withTime ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
+    .toLocaleString(t("locale"), withTime ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
   const FORMAT = { pdf: "PDF", docx: "DOCX", xlsx: "XLSX", pptx: "PPTX", csv: "CSV", txt: "TXT" };
-  const LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\]/g;
+  const PLACE = {
+    ru: { page: "Страница {0}", notes: "Заметки к слайду {0}", slide_comment: "Примечание к слайду {0}", slide: "Слайд {0}",
+      master: "Образец слайдов", cell: "Строка {0}, столбец {1}", line: "Строка {0}", comment: "Примечание", properties: "Свойства документа" },
+    kk: { page: "{0}-бет", notes: "{0}-слайдқа жазба", slide_comment: "{0}-слайдқа ескертпе", slide: "{0}-слайд",
+      master: "Слайд үлгісі", cell: "{0}-жол, {1}-баған", line: "{0}-жол", comment: "Ескертпе", properties: "Құжат қасиеттері" },
+    en: { page: "Page {0}", notes: "Notes to slide {0}", slide_comment: "Comment on slide {0}", slide: "Slide {0}",
+      master: "Slide master", cell: "Row {0}, column {1}", line: "Line {0}", comment: "Comment", properties: "Document properties" },
+  };
+  const place = (value) => {
+    if (!Array.isArray(value) || !value.length) return "";
+    const pattern = (PLACE[lang] || PLACE.ru)[value[0]];
+    return pattern ? pattern.replace(/\{(\d)\}/g, (_, index) => value[1 + Number(index)] ?? "") : "";
+  };
+  let LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|ПРОЕКТ|ПРОДУКТ|ТЕРМИН|КОД|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\]/g;
   const REVIEW_IDLE_MS = 30 * 60 * 1000;
   const RESULT_MS = 15 * 60 * 1000;
   const SLOW_MS = 8000;
+  const MAX_FILE = 16 * 1024 * 1024;
+  const SUPPORTED = /\.(pdf|docx|xlsx|pptx|csv|txt)$/i;
 
   // Plumbing ------------------------------------------------------------------
 
@@ -189,10 +66,23 @@
     return svg;
   };
 
-  const LOST = { title: T.lostTitle, detail: T.lostDetail, action: T.lostAction, lost: true };
+  // Static text: data-i18n sets textContent, data-i18n-attr sets "attribute:key;attribute:key".
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+    for (const node of document.querySelectorAll("[data-i18n-attr]")) {
+      for (const pair of node.dataset.i18nAttr.split(";")) {
+        const [attribute, key] = pair.split(":");
+        node.setAttribute(attribute, t(key));
+      }
+    }
+    renderFaq();
+  }
+
+  const lost = () => ({ title: t("lostTitle"), detail: t("lostDetail"), action: t("lostAction"), lost: true });
   function connectionLost() {
     const box = $("connection");
-    if (box.hidden) renderNotice(box, LOST);
+    if (box.hidden) renderNotice(box, lost());
   }
 
   async function api(method, path, body, headers = {}) {
@@ -207,10 +97,10 @@
       response = await fetch(path, init);
     } catch {
       connectionLost();
-      throw LOST;
+      throw lost();
     }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw data.error || { title: T.failTitle, detail: "", action: T.failAction };
+    if (!response.ok) throw data.error || { title: t("failTitle"), detail: "", action: t("failAction") };
     return data;
   }
 
@@ -223,7 +113,7 @@
   async function job(start, { title, cancellable = false }) {
     show("progress");
     $("progress-title").textContent = title;
-    setProgress(0.02, T.preparing);
+    setProgress(0.02, "prepare");
     const cancel = $("progress-cancel");
     const slow = $("progress-slow");
     cancel.hidden = true;
@@ -249,7 +139,7 @@
             if (status.state === "done" && status.result && status.result.session) closeSessionById(status.result.session);
             throw CANCELLED;
           }
-          setProgress(status.progress, status.stage);
+          setProgress(status.progress, status.stage_code, status.stage);
           if (status.state === "done") return status.result;
           if (status.state === "failed") throw status.error;
         }
@@ -267,15 +157,16 @@
     if (ticket.cancelled) return;
     ticket.cancelled = true;
     $("progress-cancel").setAttribute("aria-busy", "true");
-    $("progress-stage").textContent = T.cancelling;
+    $("progress-stage").textContent = t("cancelling");
     api("POST", `/api/jobs/${ticket.id}/cancel`).catch(() => { /* Already finished: the poll releases it. */ });
   }
 
-  function setProgress(value, stage) {
+  function setProgress(value, code, fallback) {
     const percent = Math.max(2, Math.min(100, Math.round(value * 100)));
     $("progress-bar").style.width = `${percent}%`;
-    $("progress-percent").textContent = T.percent(percent);
-    if (stage) $("progress-stage").textContent = stage;
+    $("progress-percent").textContent = t("percent", percent);
+    if (code) $("progress-stage").textContent = t(`stage_${code}`);
+    else if (fallback) $("progress-stage").textContent = fallback;
     document.querySelector("#view-progress .meter").setAttribute("aria-valuenow", String(percent));
   }
 
@@ -311,10 +202,12 @@
 
   const state = {
     session: null, kept: new Set(), dirty: false, categories: [], marks: [], marksById: new Map(), markIndex: -1,
-    nextPage: null, collapsed: new Set(), filter: "", result: null, reviewActivity: 0, view: "start", settings: {},
-    pendingRecord: null, showRecords: false, items: new Map(), groupLimit: new Map(), groupBoxes: new Map(),
+    nextPage: null, collapsed: new Set(), filter: "", attention: false, keptOnly: false, result: null, reviewActivity: 0,
+    view: "start", settings: {}, organization: null, pendingRecord: null, showRecords: false, items: new Map(),
+    groupLimit: new Map(), groupBoxes: new Map(), status: null, batch: null, batchFilter: "all", reviewTarget: null,
+    admin: null, adminTab: "policy", adminProfile: null, audit: { offset: 0, entries: [] },
   };
-  const NAV = { progress: "start", review: "start", result: "start" };
+  const NAV = { progress: "start", review: "start", result: "start", batch: "start", admin: "settings" };
 
   function show(view) {
     if (state.view === "review" && view !== "review" && view !== "progress") closeSession();
@@ -334,22 +227,26 @@
     $("pick").hidden = true;
     if (view === "history") loadHistory();
     if (view === "restore") {
+      renderRestoreRights();
       loadRecords(state.pendingRecord, state.showRecords);
       state.pendingRecord = null;
       state.showRecords = false;
     }
+    if (view === "settings") renderSettings();
+    if (view === "batch") renderBatch();
     window.scrollTo({ top: 0 });
   }
 
   // Navigation started by the person: protects an edited review and a running job.
   async function go(view) {
     if (state.view === "progress" && activeJob) {
-      if (!activeJob.cancellable) { toast(T.waitJob); return; }
+      if (!activeJob.cancellable) { toast(t("waitJob")); return; }
       cancelJob(activeJob);
     }
     if (state.view === "review" && view !== "review" && state.dirty
-        && !(await confirmDialog(T.leaveTitle, T.leaveText, T.leaveOk))) return;
+        && !(await confirmDialog(t("leaveTitle"), t("leaveText"), t("leaveOk")))) return;
     show(view);
+    if (view === "admin") await openAdmin();
     const heading = document.querySelector(`#view-${view} h1`);
     if (heading) {
       heading.tabIndex = -1;
@@ -359,7 +256,7 @@
 
   function renderNotice(target, error) {
     target.replaceChildren(...[
-      el("h3", { text: error.title || T.failTitle }),
+      el("h3", { text: error.title || t("failTitle") }),
       error.detail ? el("p", { text: error.detail }) : null,
       error.items && error.items.length ? el("ul", {}, ...error.items.map((item) => el("li", { text: item }))) : null,
       error.action ? el("p", { class: "action", text: error.action }) : null,
@@ -369,8 +266,8 @@
   function showError(error, back) {
     if (error === CANCELLED) {
       // Cancelled from the progress screen: back to the start. Cancelled by leaving it: stay there.
-      if (state.view === "progress") show("start");
-      toast(T.cancelled);
+      if (state.view === "progress") show(state.reviewTarget ? "batch" : "start");
+      toast(t("cancelled"));
       return;
     }
     if (back) show(back);
@@ -396,33 +293,69 @@
     if (focus) (on ? form.querySelector("textarea") : filePane.querySelector(".drop input")).focus();
   }
 
+  // Files from a drop: plain files keep their names; folders are walked (webkitGetAsEntry).
+  async function droppedFiles(transfer) {
+    const entries = [...(transfer.items || [])].map((item) => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
+    if (!entries.length || entries.every((entry) => entry.isFile)) {
+      return [...transfer.files].map((file) => ({ file, path: file.name }));
+    }
+    const result = [];
+    const walk = async (entry, prefix, depth) => {
+      if (result.length > 400 || depth > 16) return;
+      if (entry.isFile) {
+        const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+        if (file) result.push({ file, path: `${prefix}${file.name}` });
+        return;
+      }
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((resolve) => reader.readEntries(resolve, () => resolve([])));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child, `${prefix}${entry.name}/`, depth + 1);
+      }
+    };
+    for (const entry of entries) await walk(entry, "", 0);
+    return result;
+  }
+
   function setupDrop(zone, input, handler) {
-    input.addEventListener("change", () => { const file = input.files[0]; input.value = ""; handler(file); });
+    input.addEventListener("change", () => {
+      const files = [...input.files].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
+      input.value = "";
+      handler(files);
+    });
     for (const type of ["dragenter", "dragover"]) zone.addEventListener(type, (event) => { event.preventDefault(); zone.classList.add("is-over"); });
     for (const type of ["dragleave", "drop"]) zone.addEventListener(type, () => zone.classList.remove("is-over"));
-    zone.addEventListener("drop", (event) => { event.preventDefault(); handler(event.dataTransfer.files[0]); });
-    // A file dropped anywhere on the view is taken as well.
+    zone.addEventListener("drop", async (event) => { event.preventDefault(); handler(await droppedFiles(event.dataTransfer)); });
+    // Files dropped anywhere on the view are taken as well.
     const view = zone.closest(".view");
     view.addEventListener("dragover", (event) => event.preventDefault());
-    view.addEventListener("drop", (event) => {
+    view.addEventListener("drop", async (event) => {
       if (event.defaultPrevented) return;
       event.preventDefault();
-      handler(event.dataTransfer.files[0]);
+      handler(await droppedFiles(event.dataTransfer));
     });
   }
 
   // Start ---------------------------------------------------------------------
 
+  // One file opens for review; several files or a folder go to the batch list.
+  async function takeFiles(entries) {
+    if (!entries || !entries.length) return;
+    if (entries.length === 1 && !entries[0].path.includes("/")) { analyzeFile(entries[0].file); return; }
+    await addToBatch(entries, true);
+  }
+
   async function analyzeFile(file) {
     if (!file) return;
-    if (file.size > 16 * 1024 * 1024) {
-      showError({ title: T.tooBigTitle, detail: T.tooBigDetail, action: T.tooBigAction }, "start");
+    if (file.size > MAX_FILE) {
+      showError({ title: t("tooBigTitle"), detail: t("tooBigDetail"), action: t("tooBigAction") }, "start");
       return;
     }
     try {
       const data = await file.arrayBuffer();
       const view = await job(api("POST", "/api/analyze", data, { "X-File-Name": encodeURIComponent(file.name) }),
-        { title: T.checkingFile(file.name), cancellable: true });
+        { title: t("checkingFile", file.name), cancellable: true });
       await openReview(view);
     } catch (error) {
       showError(error, "start");
@@ -435,11 +368,12 @@
     const text = input.value;
     if (!text.trim()) { input.focus(); return; }
     try {
-      const view = await job(api("POST", "/api/analyze-text", { text }), { title: T.checkingText, cancellable: true });
+      const view = await job(api("POST", "/api/analyze-text", { text }), { title: t("checkingText"), cancellable: true });
       if (input.value === text) {
         input.value = "";
         textMode($("start-file"), $("text-form"), false, false);
       }
+      view.pasted = true;
       await openReview(view);
     } catch (error) { showError(error, "start"); }
   }
@@ -452,13 +386,19 @@
     form.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
     });
-    setupDrop($("drop"), $("file"), analyzeFile);
+    setupDrop($("drop"), $("file"), takeFiles);
+    $("folder").addEventListener("change", (event) => {
+      const input = event.currentTarget;
+      const files = [...input.files].map((file) => ({ file, path: file.webkitRelativePath || file.name }));
+      input.value = "";
+      if (files.length) addToBatch(files, true);
+    });
 
     const restorePane = $("restore-file-pane"), restoreForm = $("restore-text-form");
     $("restore-text-open").addEventListener("click", () => textMode(restorePane, restoreForm, true));
     $("restore-text-cancel").addEventListener("click", () => { $("restore-text").value = ""; textMode(restorePane, restoreForm, false); });
     restoreForm.addEventListener("submit", restoreText);
-    setupDrop($("restore-drop"), $("restore-file"), restoreFile);
+    setupDrop($("restore-drop"), $("restore-file"), (files) => files.length && restoreFile(files[0].file));
 
     // Ctrl+V outside a text field: a copied file is opened, copied text goes to the text form.
     document.addEventListener("paste", (event) => {
@@ -480,29 +420,79 @@
         textMode(restorePane, restoreForm, true);
       }
     });
+    $("profile-select").addEventListener("change", async (event) => {
+      try {
+        state.settings = await api("POST", "/api/settings", { profile: event.target.value });
+        await loadOrganization();
+        toast(t("profileSaved"));
+      } catch (error) { showError(error); }
+    });
   }
+
+  // Organization policy ---------------------------------------------------------
+
+  async function loadOrganization() {
+    try {
+      state.organization = await api("GET", "/api/organization");
+    } catch { state.organization = null; }
+    renderProfileBar();
+  }
+
+  function renderProfileBar() {
+    const org = state.organization;
+    const bar = $("profile-bar");
+    if (!org || !org.profiles || org.source === "built-in") { bar.hidden = true; return; }
+    bar.hidden = false;
+    const select = $("profile-select"), fixed = $("profile-fixed");
+    const current = org.profiles.find((profile) => profile.id === org.selected) || org.profiles[0];
+    if (org.allow_choice && org.profiles.length > 1) {
+      select.hidden = false;
+      fixed.hidden = true;
+      select.previousElementSibling.hidden = false;
+      select.replaceChildren(...org.profiles.map((profile) => el("option", { value: profile.id, text: profile.name })));
+      select.value = org.selected;
+    } else {
+      select.hidden = true;
+      select.previousElementSibling.hidden = true;
+      fixed.hidden = false;
+      fixed.textContent = t("profileFixed", current.name);
+    }
+  }
+
+  const selectedProfile = () => {
+    const org = state.organization;
+    return org && org.profiles ? org.profiles.find((profile) => profile.id === org.selected) : null;
+  };
 
   // Review --------------------------------------------------------------------
 
   async function openReview(view) {
     state.session = view;
     state.reviewActivity = Date.now();
-    state.kept = new Set();
+    // The organization profile may keep some categories readable by default (optional).
+    state.kept = new Set(view.items.filter((item) => item.default_keep && !item.locked).map((item) => item.id));
     state.dirty = false;
     state.filter = "";
+    state.attention = false;
+    state.keptOnly = false;
     state.collapsed = new Set();
     state.groupLimit = new Map();
     state.items = new Map(view.items.map((item) => [item.id, item]));
     state.markIndex = -1;
     $("filter").value = "";
+    for (const id of ["filter-attention", "filter-kept"]) $(id).setAttribute("aria-pressed", "false");
+    $("explain").hidden = true;
     $("review-title").textContent = view.name;
     $("review-format").textContent = FORMAT[view.format] || view.format.toUpperCase();
     $("review-format").dataset.format = view.format;
+    const chip = $("review-profile");
+    chip.hidden = !view.profile || !state.organization || state.organization.source === "built-in";
+    if (view.profile) chip.textContent = t("profileFixed", view.profile.name);
     const warning = $("review-warning");
     if (!view.complete) {
-      renderNotice(warning, { title: T.incompleteTitle, detail: T.incompleteDetail, items: view.issues, action: T.incompleteAction });
+      renderNotice(warning, { title: t("incompleteTitle"), detail: t("incompleteDetail"), items: view.issues, action: t("incompleteAction") });
     } else if (view.notes.length) {
-      renderNotice(warning, { title: T.notesTitle, items: view.notes.map((note) => T.notes[note] || note) });
+      renderNotice(warning, { title: t("notesTitle"), items: view.notes.map((note) => t(`note_${note}`)) });
     } else warning.hidden = true;
     const reversible = view.reversible_available;
     for (const radio of document.querySelectorAll('input[name="mode"]')) {
@@ -512,10 +502,9 @@
       } else radio.checked = !reversible;
     }
     renderMode();
-    $("filter-wrap").hidden = view.items.length < 8;
     renderGroups();
     show("review");
-    $("sheet").replaceChildren(el("p", { class: "empty", text: T.loading }));
+    $("sheet").replaceChildren(el("p", { class: "empty", text: t("loading") }));
     try {
       const page = await api("GET", `/api/sessions/${view.session}/preview`);
       if (state.session?.session === view.session) renderSheet(page, false);
@@ -531,44 +520,69 @@
     const note = $("mode-note");
     const mode = document.querySelector('input[name="mode"]:checked').value;
     const forced = !view.reversible_available;
-    note.textContent = forced ? (view.complete ? T.modePdf : T.modePartial)
-      : mode === "reversible" ? T.modeReversible : T.modeFinal;
+    const days = view.profile ? view.profile.retention_days : 365;
+    note.textContent = forced
+      ? (!view.reversible_policy ? t("modePolicy") : view.complete ? t("modePdf") : t("modePartial"))
+      : mode === "reversible" ? t("modeReversible", days) : t("modeFinal");
     note.classList.toggle("is-warn", forced || mode === "final");
   }
 
   const itemById = (id) => state.items.get(id);
   const GROUP_PAGE = 100;
   const occurrences = (items) => items.reduce((sum, item) => sum + item.count, 0);
+  // Findings a person should look at: model guesses, shape-only matches and repeats.
+  // The organization's own dictionary and patterns, labels and checksums are statements, not guesses.
+  const needsAttention = (item) => !item.locked && item.source === "detector"
+    && (item.confidence === "low" || ["model", "repeat", "format", "grammar"].includes(item.reason));
 
   function renderSummary() {
     const view = state.session;
     const total = occurrences(view.items);
     const hidden = occurrences(view.items.filter((item) => !state.kept.has(item.id)));
-    $("tally-text").replaceChildren(el("strong", { text: num(hidden) }), T.tally(hidden, total));
+    $("tally-text").replaceChildren(el("strong", { text: num(hidden) }), " ", t("tally", hidden, total));
     $("tally-fill").style.width = total ? `${Math.round((hidden / total) * 100)}%` : "0";
-    $("protect").textContent = !view.complete ? T.protectText : hidden ? T.protectCount(hidden) : T.protect;
+    $("protect").textContent = !view.complete ? t("protectText") : hidden ? t("protectCount", hidden) : t("protect");
+    $("attention-count").textContent = num(view.items.filter(needsAttention).length);
+    $("kept-count").textContent = num(view.items.filter((item) => state.kept.has(item.id)).length);
   }
 
   function reasonOf(item) {
-    const reason = item.source === "column" ? T.reason.column : item.source === "manual" ? T.reason.manual : T.reason[item.confidence];
-    const detail = item.hint ? `${reason} · ${item.hint}` : reason;
-    return `${detail}${item.count > 1 ? ` · ×${item.count}` : ""}`;
+    const parts = [t(`short_${item.reason}`)];
+    if (item.source === "detector" && item.reason !== "dictionary" && item.reason !== "pattern") parts.push(t(`conf_${item.confidence}`));
+    if (item.hint) parts.push(item.hint);
+    if (item.count > 1) parts.push(t("occurrences", item.count));
+    return parts.join(" · ");
+  }
+
+  function explainItem(item) {
+    const box = $("explain");
+    if (!item) { box.hidden = true; return; }
+    const lines = [el("strong", { text: `${item.label}: ` }), t(`reason_${item.reason}`)];
+    if (item.hint) lines.push(` (${item.hint})`);
+    if (item.mandatory) lines.push(el("span", { class: "explain-policy", text: ` · ${t("mandatoryTitle")}` }));
+    else if (item.locked) lines.push(el("span", { class: "explain-policy", text: ` · ${t("alwaysHiddenTitle")}` }));
+    else if (item.default_keep) lines.push(el("span", { class: "explain-policy", text: ` · ${t("optionalTitle")}` }));
+    box.replaceChildren(...lines);
+    box.hidden = false;
   }
 
   function renderGroups() {
     const view = state.session;
-    const query = state.filter.trim().toLocaleLowerCase("ru-RU");
+    const query = state.filter.trim().toLocaleLowerCase(t("locale"));
     const groups = new Map();
     for (const item of view.items) {
-      if (query && !item.value.toLocaleLowerCase("ru-RU").includes(query) && !item.label.toLocaleLowerCase("ru-RU").includes(query)) continue;
+      if (query && !item.value.toLocaleLowerCase(t("locale")).includes(query) && !item.label.toLocaleLowerCase(t("locale")).includes(query)) continue;
+      if (state.attention && !needsAttention(item)) continue;
+      if (state.keptOnly && !state.kept.has(item.id)) continue;
       if (!groups.has(item.category)) groups.set(item.category, { label: item.label, items: [] });
       groups.get(item.category).items.push(item);
     }
+    const filtered = Boolean(query || state.attention || state.keptOnly);
     const nodes = [];
     state.groupBoxes = new Map();
     for (const [category, group] of groups) {
       const editable = group.items.filter((item) => !item.locked);
-      const groupBox = el("input", { type: "checkbox", disabled: !editable.length, "aria-label": T.hideAll(group.label) });
+      const groupBox = el("input", { type: "checkbox", disabled: !editable.length, "aria-label": t("hideAll", group.label) });
       state.groupBoxes.set(category, { box: groupBox, items: group.items });
       syncGroup(category);
       groupBox.addEventListener("change", () => {
@@ -582,25 +596,27 @@
       const limit = state.groupLimit.get(category) || GROUP_PAGE;
       for (const item of group.items.slice(0, limit)) {
         const kept = state.kept.has(item.id);
-        const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked, "aria-label": T.hideOne(item.value) });
+        const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked, "aria-label": t("hideOne", item.value) });
         box.addEventListener("change", () => setKept(item.id, !box.checked));
+        box.addEventListener("focus", () => explainItem(item));
         const meta = item.locked
-          ? el("span", { class: "lock", title: T.alwaysHiddenTitle }, icon("lock"), T.alwaysHidden)
-          : el("span", { class: `meta${item.confidence === "low" && item.source === "detector" ? " is-low" : ""}`, text: reasonOf(item) });
+          ? el("span", { class: "lock", title: item.mandatory ? t("mandatoryTitle") : t("alwaysHiddenTitle") }, icon("lock"),
+            item.mandatory ? t("mandatory") : t("alwaysHidden"))
+          : el("span", { class: `meta${needsAttention(item) ? " is-low" : ""}`, text: reasonOf(item) });
         const classes = [kept ? "is-kept" : "", item.manual ? "is-manual" : ""].filter(Boolean).join(" ");
         const row = el("li", { class: classes || null, "data-item": item.id,
-          onmouseenter: () => focusItem(item.id), onmouseleave: () => focusItem(null) },
+          onmouseenter: () => { focusItem(item.id); explainItem(item); }, onmouseleave: () => focusItem(null) },
         el("label", {}, box, el("span", { class: "value", text: item.value })), meta);
-        if (item.manual) row.append(el("button", { type: "button", class: "button quiet small unmark", text: T.remove, onclick: () => unmark(item.id) }));
+        if (item.manual) row.append(el("button", { type: "button", class: "button quiet small unmark", text: t("remove"), onclick: () => unmark(item.id) }));
         list.append(row);
       }
       if (group.items.length > limit) {
         list.append(el("li", { class: "values-more" }, el("button", { type: "button", class: "button quiet small",
-          text: T.moreItems(Math.min(GROUP_PAGE, group.items.length - limit)),
+          text: t("moreItems", Math.min(GROUP_PAGE, group.items.length - limit)),
           onclick: () => { state.groupLimit.set(category, limit + GROUP_PAGE); renderGroups(); } })));
       }
-      const collapsed = state.collapsed.has(category) && !query;
-      const toggle = el("button", { type: "button", class: "group-toggle", "aria-expanded": String(!collapsed), "aria-label": T.collapse(group.label),
+      const collapsed = state.collapsed.has(category) && !filtered;
+      const toggle = el("button", { type: "button", class: "group-toggle", "aria-expanded": String(!collapsed), "aria-label": t("collapse", group.label),
         onclick: () => {
           state.collapsed.has(category) ? state.collapsed.delete(category) : state.collapsed.add(category);
           renderGroups();
@@ -611,7 +627,7 @@
           el("label", { title: description || null }, groupBox, el("span", { text: group.label })),
           el("span", { class: "group-count", text: num(occurrences(group.items)) })), list));
     }
-    if (!nodes.length) nodes.push(el("p", { class: "empty", text: query ? T.nothingMatches : T.nothingFound }));
+    if (!nodes.length) nodes.push(el("p", { class: "empty", text: filtered ? t("nothingMatches") : t("nothingFound") }));
     $("groups").replaceChildren(...nodes);
     renderSummary();
   }
@@ -677,8 +693,8 @@
         continue;
       }
       gridKey = null;
-      const where = item.where || "";
-      const isLine = where.startsWith("Строка");
+      const where = place(item.place);
+      const isLine = Array.isArray(item.place) && item.place[0] === "line";
       if (where && where !== lastWhere && !isLine) {
         nodes.push(el("span", { class: "where", text: where }));
         lastWhere = where;
@@ -688,12 +704,12 @@
     sheet.dataset.lastWhere = lastWhere;
     sheet.querySelector(".more")?.remove();
     if (!append) sheet.replaceChildren();
-    if (!append && !page.elements.length) nodes.push(el("p", { class: "empty", text: T.noText }));
+    if (!append && !page.elements.length) nodes.push(el("p", { class: "empty", text: t("noText") }));
     sheet.append(...nodes);
     state.nextPage = page.next;
     if (moreObserver) moreObserver.disconnect();
     if (page.next !== null && page.next !== undefined) {
-      const button = el("button", { type: "button", class: "button", text: T.showMore, onclick: loadMore });
+      const button = el("button", { type: "button", class: "button", text: t("showMore"), onclick: loadMore });
       const more = el("div", { class: "more" }, button);
       sheet.append(more);
       // Long documents load the next page as the person scrolls; the button stays for keyboard use.
@@ -735,7 +751,7 @@
   function paintMarks(id) {
     const item = itemById(id);
     const kept = state.kept.has(id);
-    const title = !item ? "" : `${item.label}: ${item.locked ? T.markHintLocked : kept ? T.markHintKept : T.markHint}`;
+    const title = !item ? "" : `${item.label}: ${item.locked ? t("markHintLocked") : kept ? t("markHintKept") : t("markHint")}`;
     for (const mark of state.marksById.get(id) || []) {
       mark.classList.toggle("is-kept", kept);
       mark.classList.toggle("is-manual", Boolean(item && item.manual));
@@ -746,7 +762,7 @@
 
   function updateMarkPosition() {
     const n = state.marks.length;
-    $("mark-pos").textContent = T.markPos(state.markIndex + 1, n);
+    $("mark-pos").textContent = t("markPos", state.markIndex + 1, n);
     $("prev-mark").disabled = !n;
     $("next-mark").disabled = !n;
   }
@@ -761,6 +777,7 @@
     mark.focus({ preventScroll: true });
     mark.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     focusRow(mark.dataset.item);
+    explainItem(itemById(mark.dataset.item));
     updateMarkPosition();
   }
 
@@ -789,10 +806,11 @@
     const session = data.session.session;
     if (state.session?.session !== session) return;
     const loadedCount = state.nextPage || 120;
+    const profile = state.session.profile;
     state.session = data.session;
+    state.session.profile = data.session.profile || profile;
     state.items = new Map(data.session.items.map((item) => [item.id, item]));
     for (const id of [...state.kept]) if (!itemById(id)) state.kept.delete(id);
-    $("filter-wrap").hidden = state.session.items.length < 8;
     renderGroups();
     const sheet = $("sheet");
     const scroll = sheet.scrollTop;
@@ -861,6 +879,7 @@
       state.markIndex = state.marks.indexOf(mark);
       updateMarkPosition();
       focusRow(mark.dataset.item);
+      explainItem(itemById(mark.dataset.item));
     });
     sheet.addEventListener("keydown", (event) => {
       const mark = event.target.closest && event.target.closest("mark");
@@ -885,6 +904,13 @@
     $("prev-mark").addEventListener("click", () => stepMark(-1));
     $("next-mark").addEventListener("click", () => stepMark(1));
     $("filter").addEventListener("input", (event) => { state.filter = event.target.value; renderGroups(); });
+    for (const [id, key] of [["filter-attention", "attention"], ["filter-kept", "keptOnly"]]) {
+      $(id).addEventListener("click", (event) => {
+        state[key] = !state[key];
+        event.currentTarget.setAttribute("aria-pressed", String(state[key]));
+        renderGroups();
+      });
+    }
     $("manual-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const text = $("manual-text").value.trim();
@@ -893,31 +919,31 @@
     });
     for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", renderMode);
     $("protect").addEventListener("click", protect);
-    $("review-back").addEventListener("click", () => go("start"));
+    $("review-back").addEventListener("click", () => go(state.reviewTarget ? "batch" : "start"));
   }
 
   async function protect() {
     const view = state.session;
     const mode = document.querySelector('input[name="mode"]:checked').value;
     const kept = occurrences(view.items.filter((item) => state.kept.has(item.id)));
-    if (!view.complete && !(await confirmDialog(T.confirmPartialTitle, T.confirmPartial, T.confirmPartialOk))) return;
-    if (kept && !(await confirmDialog(T.confirmKeptTitle, T.confirmKept(kept), T.confirmKeptOk))) return;
+    if (!view.complete && !(await confirmDialog(t("confirmPartialTitle"), t("confirmPartial"), t("confirmPartialOk")))) return;
+    if (kept && !(await confirmDialog(t("confirmKeptTitle"), t("confirmKept", kept), t("confirmKeptOk")))) return;
     if (view.complete && mode === "final" && view.reversible_available
-        && !(await confirmDialog(T.confirmFinalTitle, T.confirmFinal, T.confirmFinalOk, true))) return;
+        && !(await confirmDialog(t("confirmFinalTitle"), t("confirmFinal"), t("confirmFinalOk"), true))) return;
     if (state.session === view) await runProtect(view, mode === "reversible", !view.complete);
   }
 
   async function runProtect(view, reversible, textOnly) {
+    const body = { kept: [...state.kept], reversible, text_only: textOnly };
+    if (state.reviewTarget) body.batch = state.reviewTarget;
     try {
-      const result = await job(api("POST", `/api/sessions/${view.session}/protect`, {
-        kept: [...state.kept], reversible, text_only: textOnly,
-      }), { title: T.protecting(view.name) });
-      openResult(result);
+      const result = await job(api("POST", `/api/sessions/${view.session}/protect`, body), { title: t("protecting", view.name) });
+      openResult(result, view);
     } catch (error) {
       showError(error, "review");
       if (!textOnly && error && (error.code === "OUTPUT_UNSUPPORTED" || error.code === "OUTPUT_UNVERIFIED")) {
         // The original format cannot be released; the checked text can.
-        $("error").append(el("button", { type: "button", class: "button", text: T.saveTextInstead,
+        $("error").append(el("button", { type: "button", class: "button", text: t("saveTextInstead"),
           onclick: () => { hideError(); runProtect(view, false, true); } }));
       }
     }
@@ -951,70 +977,84 @@
   }
 
   const fact = (text, warning = false) => el("li", { class: warning ? "is-warning" : null }, icon(warning ? "alert" : "check"), el("span", { text }));
+  const categoryLabel = (id) => state.categories.find((entry) => entry.id === id)?.label || id;
 
   function renderExpiry() {
     if (!state.result || state.result.saved) return;
     const minutes = Math.max(1, Math.ceil((state.result.expires - Date.now()) / 60000));
-    $("save-note").textContent = T.left(minutes);
+    $("save-note").textContent = t("left", minutes);
   }
 
-  function openResult(result) {
+  function openResult(result, view) {
     const summary = result.summary;
-    const pdf = state.session && state.session.format === "pdf";
+    const pdf = view && view.format === "pdf";
+    const fromText = Boolean(view && view.pasted);
+    const days = view && view.profile ? view.profile.retention_days : 365;
+    const target = state.reviewTarget;
     closeSession();
     state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, saved: false };
-    $("result-title").textContent = summary.text_only ? T.resultText : T.resultDone;
+    $("result-title").textContent = summary.text_only ? t("resultText") : t("resultDone");
     $("result-mark").classList.toggle("is-text", Boolean(summary.text_only));
     $("result-lead").textContent = result.name;
-    $("result-cats").replaceChildren(...Object.entries(summary.protected)
-      .map(([label, count]) => el("li", {}, label, el("b", { text: num(count) }))));
+    $("result-cats").replaceChildren(...Object.entries(summary.categories || {})
+      .map(([category, count]) => el("li", {}, categoryLabel(category), el("b", { text: num(count) }))));
     const facts = [];
-    if (!summary.total) facts.push(fact(T.resultNothing));
-    if (summary.kept) facts.push(fact(T.resultKept(summary.kept), true));
-    if (!summary.text_only && summary.total) facts.push(fact(T.resultVerified));
-    if (pdf && !summary.text_only && summary.total) facts.push(fact(T.resultPdf));
-    if (summary.metadata_cleared) facts.push(fact(T.resultMeta));
-    if (summary.formulas_recalculated) facts.push(fact(T.resultFormulas));
-    if (summary.total) facts.push(summary.reversible ? fact(T.resultReversible) : fact(T.resultFinal, true));
-    if (summary.text_only) facts.push(fact(T.resultTextOnly, true));
+    if (!summary.total) facts.push(fact(t("resultNothing")));
+    if (summary.kept) facts.push(fact(t("resultKept", summary.kept), true));
+    if (!summary.text_only && summary.total) facts.push(fact(t("resultVerified")));
+    if (pdf && !summary.text_only && summary.total) facts.push(fact(t("resultPdf")));
+    if (summary.metadata_cleared) facts.push(fact(t("resultMeta")));
+    if (summary.formulas_recalculated) facts.push(fact(t("resultFormulas")));
+    if (summary.total) facts.push(summary.reversible ? fact(t("resultReversible", days)) : fact(t("resultFinal"), true));
+    if (summary.text_only) facts.push(fact(t("resultTextOnly"), true));
+    if (summary.total) facts.push(fact(t("resultNotComplete"), true));
+    const org = state.organization;
+    if (org && org.source && org.source !== "built-in") facts.push(fact(t("resultPolicy", org.name, org.version)));
     $("result-list").replaceChildren(...facts);
-    $("save-label").textContent = summary.text_only ? T.downloadText : T.download;
+    $("save-label").textContent = summary.text_only ? t("downloadText") : t("download");
     $("save").removeAttribute("aria-busy");
+    $("copy-result").hidden = !(fromText || (summary.text_only && result.size < 2 * 1024 * 1024));
+    $("result-batch").hidden = !target;
+    $("result-again").hidden = Boolean(target);
     renderExpiry();
 
     const changes = summary.changes || { items: [], total: 0 };
     const rows = changes.items.map((item) => el("div", { class: "compare-row" },
-      item.where ? el("div", { class: "compare-where", text: item.where }) : null,
+      place(item.place) ? el("div", { class: "compare-where", text: place(item.place) }) : null,
       el("div", {}, ...struck(item.before, item.removed)),
       el("div", {}, ...stamped(item.after, pdf && !summary.text_only))));
     $("compare").replaceChildren(...[
-      el("div", { class: "compare-head" }, el("span", { text: T.compareBefore }), el("span", { text: T.compareAfter })),
-      ...(rows.length ? rows : [el("p", { class: "empty", text: T.compareNone })]),
-      changes.total > changes.items.length ? el("p", { class: "more", text: T.compareMore(changes.items.length, changes.total) }) : null,
+      el("div", { class: "compare-head" }, el("span", { text: t("compareBefore") }), el("span", { text: t("compareAfter") })),
+      ...(rows.length ? rows : [el("p", { class: "empty", text: t("compareNone") })]),
+      changes.total > changes.items.length ? el("p", { class: "more", text: t("compareMore", changes.items.length, changes.total) }) : null,
     ].filter(Boolean));
     $("compare").scrollTop = 0;
     show("result");
     $("save").focus({ preventScroll: true });
   }
 
+  async function fetchDownload(id) {
+    let response;
+    try {
+      response = await fetch(`/api/downloads/${id}`, { headers: { "X-PrivacyGuard-Token": token }, cache: "no-store" });
+    } catch {
+      connectionLost();
+      throw lost();
+    }
+    if (!response.ok) throw (await response.json().catch(() => ({}))).error || { title: t("expiredTitle"), action: t("expiredAction") };
+    return response.blob();
+  }
+
   async function saveDownload(id, name, button) {
     if (button) button.setAttribute("aria-busy", "true");
     try {
-      let response;
-      try {
-        response = await fetch(`/api/downloads/${id}`, { headers: { "X-PrivacyGuard-Token": token }, cache: "no-store" });
-      } catch {
-        connectionLost();
-        throw LOST;
-      }
-      if (!response.ok) throw (await response.json().catch(() => ({}))).error || { title: T.expiredTitle, action: T.expiredAction };
-      const url = URL.createObjectURL(await response.blob());
+      const url = URL.createObjectURL(await fetchDownload(id));
       const link = el("a", { href: url, download: name });
       document.body.append(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast(T.saved(name));
+      toast(t("saved", name));
       return true;
     } catch (error) {
       showError(error);
@@ -1024,26 +1064,296 @@
     }
   }
 
+  async function copyResult(event) {
+    const result = state.result;
+    if (!result) return;
+    const button = event.currentTarget;
+    button.setAttribute("aria-busy", "true");
+    try {
+      const text = await (await fetchDownload(result.download)).text();
+      await navigator.clipboard.writeText(text.replace(/^PrivacyGuard:[^\n]*\n\n/, ""));
+      toast(t("copied"));
+    } catch (error) {
+      showError(error && error.title ? error : { title: t("copyFailedTitle"), action: t("copyFailedAction") });
+    } finally { button.removeAttribute("aria-busy"); }
+  }
+
+  // Batch -----------------------------------------------------------------------
+
+  let batchTimer = 0;
+
+  async function ensureBatch() {
+    if (state.batch) {
+      try {
+        state.batch = await api("GET", `/api/batch/${state.batch.id}`);
+        return state.batch;
+      } catch { state.batch = null; }
+    }
+    const mode = document.querySelector('input[name="batch-mode"]:checked').value;
+    state.batch = await api("POST", "/api/batch", { mode, reversible: $("batch-reversible").checked });
+    return state.batch;
+  }
+
+  async function addToBatch(entries, open) {
+    const files = entries.filter((entry) => SUPPORTED.test(entry.file.name) && !entry.file.name.startsWith("~$"));
+    const skipped = entries.length - files.length;
+    if (open) show("batch");
+    try {
+      await ensureBatch();
+      let added = 0;
+      for (const { file, path } of files) {
+        if (file.size > MAX_FILE) {
+          showError({ title: t("tooBigTitle"), detail: `${path} — ${t("tooBigDetail")}`, action: t("tooBigAction") });
+          continue;
+        }
+        await api("POST", `/api/batch/${state.batch.id}/files`, await file.arrayBuffer(), {
+          "X-File-Name": encodeURIComponent(file.name), "X-Relative-Path": encodeURIComponent(path) });
+        added += 1;
+      }
+      state.batch = await api("GET", `/api/batch/${state.batch.id}`);
+      renderBatch();
+      toast([t("batchAdded", added), skipped ? t("batchSkipped", skipped) : ""].filter(Boolean).join(" · "));
+    } catch (error) { showError(error); renderBatch(); }
+  }
+
+  function renderBatch() {
+    const batch = state.batch;
+    const list = $("batch-list");
+    const running = Boolean(batch && batch.state === "running");
+    const items = batch ? batch.items : [];
+    $("batch-count").textContent = items.length ? t("batchCount", items.length) : "";
+    for (const radio of document.querySelectorAll('input[name="batch-mode"]')) {
+      radio.disabled = running;
+      if (batch) radio.checked = radio.value === batch.mode;
+    }
+    $("batch-reversible").disabled = running || (batch && batch.mode === "inspect");
+    const queued = items.filter((item) => item.status === "queued").length;
+    const retry = items.filter((item) => item.status === "failed" || item.status === "cancelled").length;
+    const outputs = items.filter((item) => item.download).length;
+    $("batch-start").hidden = running || !queued;
+    $("batch-cancel").hidden = !running;
+    $("batch-retry").hidden = running || !retry;
+    $("batch-export").hidden = running || !outputs;
+    $("batch-clear").hidden = !batch;
+    const progress = $("batch-progress");
+    progress.hidden = !running;
+    if (running) {
+      const percent = Math.round(batch.progress * 100);
+      $("batch-bar").style.width = `${Math.max(2, percent)}%`;
+      progress.querySelector(".meter").setAttribute("aria-valuenow", String(percent));
+      const current = items.find((item) => item.id === batch.current);
+      $("batch-progress-text").textContent = [t("batchProgress", batch.finished, batch.total), current ? t("batchCurrent", current.name) : ""].filter(Boolean).join(" · ");
+    }
+    const summary = $("batch-summary");
+    const finished = batch && !running && batch.finished > 0;
+    summary.hidden = !finished;
+    if (finished) {
+      const count = (status) => items.filter((item) => item.status === status).length;
+      if (batch.mode === "inspect") {
+        const found = items.reduce((sum, item) => sum + ((item.summary && item.summary.findings) || 0), 0);
+        const partial = items.filter((item) => item.summary && !item.summary.complete).length;
+        summary.textContent = t("batchInspectSummary", count("inspected"), found, partial);
+      } else summary.textContent = t("batchSummary", count("done"), count("text"), count("failed") + count("rejected"));
+    }
+    // Status filter chips.
+    const statuses = [...new Set(items.map((item) => item.status))];
+    if (state.batchFilter !== "all" && !statuses.includes(state.batchFilter)) state.batchFilter = "all";
+    $("batch-filter").replaceChildren(...(statuses.length > 1 ? ["all", ...statuses] : []).map((status) => el("button", {
+      type: "button", class: "chip-toggle", "aria-pressed": String(state.batchFilter === status),
+      onclick: () => { state.batchFilter = status; renderBatch(); } },
+    status === "all" ? t("filterAll") : t(`status_${status}`), " ", el("b", { class: "num", text: num(status === "all" ? items.length : items.filter((item) => item.status === status).length) }))));
+    if (!items.length) {
+      list.replaceChildren(el("div", { class: "records-empty" }, icon("folder"), el("p", { text: t("batchEmpty") }),
+        el("button", { type: "button", class: "button primary", text: t("addFiles"), onclick: () => $("batch-file").click() })));
+      return;
+    }
+    const visible = items.filter((item) => state.batchFilter === "all" || item.status === state.batchFilter);
+    list.replaceChildren(...visible.map((item) => {
+      const extension = (item.name.split(".").pop() || "").toLowerCase();
+      const s = item.summary || {};
+      const details = [];
+      if (item.error) details.push(item.error.title);
+      if (s.findings !== undefined) details.push(t("batchFound", s.findings));
+      if (s.kept) details.push(t("batchKept", s.kept));
+      if (s.complete === false) details.push(t("batchPartial"));
+      if (s.fallback) details.push(t("batchFallback"));
+      if (item.reviewed) details.push(t("batchReviewed"));
+      if (s.categories && Object.keys(s.categories).length) {
+        details.push(Object.entries(s.categories).map(([category, count]) => `${categoryLabel(category)} ${num(count)}`).join(", "));
+      }
+      const canReview = !running && batch.mode === "protect" && ["done", "text", "failed", "cancelled"].includes(item.status);
+      return el("div", { class: `record batch-item status-${item.status}` },
+        el("span", { class: "format", "aria-hidden": "true", "data-format": extension, text: FORMAT[extension] || "" }),
+        el("div", { class: "batch-name" },
+          el("div", { class: "record-name", text: item.name }),
+          el("div", { class: "record-meta", text: [item.folder, details.join(" · ")].filter(Boolean).join(" — ") })),
+        el("span", { class: `status batch-status ${["failed", "rejected"].includes(item.status) ? "off bad" : item.status === "text" ? "warn" : ""}`,
+          text: t(`status_${item.status}`) }),
+        el("div", { class: "record-actions" },
+          canReview ? el("button", { type: "button", class: "button small", "aria-label": t("batchReviewName", item.name),
+            onclick: () => reviewBatchItem(item) }, icon("search"), t("batchReview")) : null,
+          item.download ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("batchDownloadName", item.name),
+            title: t("batchDownloadName", item.name), onclick: (event) => downloadBatchItem(item, event.currentTarget) }, icon("download")) : null));
+    }));
+  }
+
+  async function pollBatch() {
+    clearTimeout(batchTimer);
+    if (!state.batch) return;
+    try {
+      state.batch = await api("GET", `/api/batch/${state.batch.id}`);
+    } catch (error) {
+      state.batch = null;
+      if (state.view === "batch") showError(error);
+      renderBatch();
+      return;
+    }
+    if (state.view === "batch") renderBatch();
+    if (state.batch.state === "running") batchTimer = setTimeout(pollBatch, 700);
+  }
+
+  async function startBatch(retry) {
+    const batch = state.batch;
+    if (!batch) return;
+    const queued = batch.items.filter((item) => item.status === "queued").length;
+    if (!retry && batch.mode === "protect" && !(await confirmDialog(t("batchStartTitle", queued), t("batchStartText"), t("batchStart")))) return;
+    try {
+      state.batch = await api("POST", `/api/batch/${batch.id}/${retry ? "retry" : "start"}`);
+      renderBatch();
+      pollBatch();
+    } catch (error) { showError(error); }
+  }
+
+  async function reviewBatchItem(item) {
+    state.reviewTarget = [state.batch.id, item.id];
+    try {
+      const view = await job(api("POST", `/api/batch/${state.batch.id}/items/${item.id}/review`),
+        { title: t("checkingFile", item.name), cancellable: true });
+      await openReview(view);
+    } catch (error) {
+      state.reviewTarget = null;
+      showError(error, "batch");
+    }
+  }
+
+  async function downloadBatchItem(item, button) {
+    try {
+      const result = await api("POST", `/api/batch/${state.batch.id}/items/${item.id}/download`);
+      await saveDownload(result.download, result.name, button);
+    } catch (error) { showError(error); }
+  }
+
+  function setupBatch() {
+    $("batch-add").addEventListener("click", () => $("batch-file").click());
+    $("batch-file").addEventListener("change", (event) => {
+      const input = event.currentTarget;
+      const files = [...input.files].map((file) => ({ file, path: file.name }));
+      input.value = "";
+      addToBatch(files, false);
+    });
+    $("batch-start").addEventListener("click", () => startBatch(false));
+    $("batch-retry").addEventListener("click", () => startBatch(true));
+    $("batch-cancel").addEventListener("click", async () => {
+      try { await api("POST", `/api/batch/${state.batch.id}/cancel`); } catch (error) { showError(error); }
+    });
+    $("batch-export").addEventListener("click", async (event) => {
+      try {
+        const result = await api("POST", `/api/batch/${state.batch.id}/export`);
+        await saveDownload(result.download, result.name, event.currentTarget);
+      } catch (error) { showError(error); }
+    });
+    $("batch-clear").addEventListener("click", async () => {
+      if (!state.batch || !(await confirmDialog(t("batchClearTitle"), t("batchClearText"), t("batchClearOk"), true))) return;
+      api("DELETE", `/api/batch/${state.batch.id}`).catch(() => {});
+      state.batch = null;
+      renderBatch();
+    });
+    for (const radio of document.querySelectorAll('input[name="batch-mode"]')) radio.addEventListener("change", configureBatch);
+    $("batch-reversible").addEventListener("change", configureBatch);
+    // More files can be dropped anywhere on the batch view.
+    const view = $("view-batch");
+    view.addEventListener("dragover", (event) => { event.preventDefault(); view.classList.add("is-over"); });
+    view.addEventListener("dragleave", (event) => { if (event.target === view) view.classList.remove("is-over"); });
+    view.addEventListener("drop", async (event) => {
+      event.preventDefault();
+      view.classList.remove("is-over");
+      addToBatch(await droppedFiles(event.dataTransfer), false);
+    });
+    $("result-batch").addEventListener("click", () => {
+      state.reviewTarget = null;
+      go("batch");
+      pollBatch();
+    });
+  }
+
+  // The mode and the protection choice apply to a list until it starts.
+  async function configureBatch() {
+    const mode = document.querySelector('input[name="batch-mode"]:checked').value;
+    $("batch-reversible").disabled = mode === "inspect";
+    if (!state.batch || state.batch.state === "running") return;
+    try {
+      state.batch = await api("POST", `/api/batch/${state.batch.id}/configure`, { mode, reversible: $("batch-reversible").checked });
+      renderBatch();
+    } catch (error) { showError(error); }
+  }
+
+  // Explorer intake: files handed over while the window is open ------------------------
+
+  async function checkIntake() {
+    let entries;
+    try { ({ entries } = await api("GET", "/api/intake")); } catch { return; }
+    for (const entry of entries) {
+      if (state.view === "review" && state.dirty) return; // Never interrupt an edited review.
+      try {
+        const opened = await api("POST", `/api/intake/${entry.id}/open`);
+        toast([t("intakeOpened"), entry.skipped ? t("batchSkipped", entry.skipped) : ""].filter(Boolean).join(" · "));
+        if (opened.kind === "batch") {
+          state.batch = opened.batch;
+          show("batch");
+          if (state.batch.mode === "inspect") startBatch(true).catch(() => {});
+        } else if (opened.kind === "single") {
+          const view = await job(Promise.resolve(opened), { title: t("checkingFile", entry.name), cancellable: true });
+          await openReview(view);
+        } else {
+          if (!(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmFile"), t("restoreOk")))) continue;
+          const result = await job(Promise.resolve(opened), { title: t("restoring", entry.name) });
+          show("restore");
+          showRestored(t("restoreDone", result.summary.restored), `${result.name}. ${t("restoreFileReady")}`, null,
+            { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
+        }
+      } catch (error) { showError(error, "start"); }
+    }
+  }
+
   // Restore -------------------------------------------------------------------
+
+  function renderRestoreRights() {
+    const org = state.organization;
+    const box = $("restore-forbidden");
+    const denied = Boolean(org && org.restore && !org.restore.allowed);
+    if (denied) renderNotice(box, { title: t("restoreForbiddenTitle"), detail: t("restoreForbiddenDetail") });
+    else box.hidden = true;
+    $("restore-file-pane").classList.toggle("is-disabled", denied);
+  }
 
   async function loadRecords(selected, showChoice = false) {
     try {
       const { records } = await api("GET", "/api/history");
       const active = records.filter((record) => record.active);
       const options = () => active.map((record) => el("option", { value: record.id,
-        text: `${record.name || T.untitled} · ${date(record.created, true)}` }));
+        text: `${record.name || t("untitled")} · ${date(record.created, true)}` }));
       const select = $("restore-record");
       select.replaceChildren(...(active.length
-        ? [el("option", { value: "", text: T.restoreChoose }), ...options()]
-        : [el("option", { value: "", text: T.restoreNoRecords })]));
+        ? [el("option", { value: "", text: t("restoreChoose") }), ...options()]
+        : [el("option", { value: "", text: t("restoreNoRecords") })]));
       select.disabled = !active.length;
       if (selected) select.value = selected;
       else if (active.length === 1) select.value = active[0].id;
       const fileSelect = $("restore-file-record");
-      fileSelect.replaceChildren(el("option", { value: "", text: active.length ? T.restoreAutoRecord : T.restoreNoRecords }), ...options());
+      fileSelect.replaceChildren(el("option", { value: "", text: active.length ? t("restoreAutoRecord") : t("restoreNoRecords") }), ...options());
       fileSelect.disabled = !active.length;
       fileSelect.value = selected || "";
-      // A record chosen in «История», or needed after a miss, stays visible next to the drop zone.
+      // A record chosen in History, or needed after a miss, stays visible next to the drop zone.
       $("restore-record-box").open = Boolean(selected) || showChoice;
     } catch (error) { showError(error); }
   }
@@ -1071,23 +1381,23 @@
 
   async function restoreFile(file) {
     if (!file) return;
-    if (!(await confirmDialog(T.restoreConfirmTitle, T.restoreConfirmFile, T.restoreOk))) return;
+    if (!(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmFile"), t("restoreOk")))) return;
     const chosen = $("restore-file-record").value;
     try {
       const data = await file.arrayBuffer();
       const headers = { "X-File-Name": encodeURIComponent(file.name) };
       if (chosen) headers["X-Record"] = chosen;
-      const result = await job(api("POST", "/api/restore", data, headers), { title: T.restoring(file.name) });
+      const result = await job(api("POST", "/api/restore", data, headers), { title: t("restoring", file.name) });
       state.pendingRecord = chosen || null;
       show("restore");
       textMode($("restore-file-pane"), $("restore-text-form"), false, false);
-      const notes = [T.restoreFileReady];
-      if (result.summary.missing) notes.push(T.restoreMissing(result.summary.missing));
-      showRestored(T.restoreDone(result.summary.restored), `${result.name}. ${notes.join(" ")}`, null,
-        { icon: "download", label: T.restoreSave, run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
+      const notes = [t("restoreFileReady")];
+      if (result.summary.missing) notes.push(t("restoreMissing", result.summary.missing));
+      showRestored(t("restoreDone", result.summary.restored), `${result.name}. ${notes.join(" ")}`, null,
+        { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
     } catch (error) {
       const missed = Boolean(error && error.code === "RESTORE_NOT_FOUND");
-      if (missed) error.action = T.restoreNotFoundAction;
+      if (missed) error.action = t("restoreNotFoundAction");
       state.pendingRecord = chosen || null;
       state.showRecords = missed;
       showError(error, "restore");
@@ -1098,22 +1408,22 @@
     event.preventDefault();
     const record = $("restore-record").value;
     const text = $("restore-text").value;
-    if (!record) { showError({ title: T.restoreNeedRecord }); $("restore-record").focus(); return; }
-    if (!text.trim()) { showError({ title: T.restoreNeedText }); $("restore-text").focus(); return; }
-    if (!(await confirmDialog(T.restoreConfirmTitle, T.restoreConfirmText, T.restoreShow))) return;
+    if (!record) { showError({ title: t("restoreNeedRecord") }); $("restore-record").focus(); return; }
+    if (!text.trim()) { showError({ title: t("restoreNeedText") }); $("restore-text").focus(); return; }
+    if (!(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmText"), t("restoreShow")))) return;
     try {
       const result = await api("POST", "/api/restore-text", { text, record });
       hideError();
       const missing = [...text.matchAll(LABEL)].length - result.count;
-      showRestored(T.restoreDone(result.count), missing > 0 ? T.restoreMissing(missing) : "", result.text, {
+      showRestored(t("restoreDone", result.count), missing > 0 ? t("restoreMissing", missing) : "", result.text, {
         icon: "copy",
-        label: T.restoreCopy,
+        label: t("restoreCopy"),
         run: async () => {
           try {
             await navigator.clipboard.writeText(result.text);
-            toast(T.restoreCopied);
+            toast(t("copied"));
           } catch {
-            showError({ title: T.copyFailedTitle, action: T.copyFailedAction });
+            showError({ title: t("copyFailedTitle"), action: t("copyFailedAction") });
           }
         },
       });
@@ -1123,12 +1433,14 @@
   // History -------------------------------------------------------------------
 
   let historyRecords = [];
+  let restoreAllowed = true;
   async function loadHistory() {
     try {
-      const { records } = await api("GET", "/api/history");
-      historyRecords = records;
-      $("history-tools").hidden = !records.length;
-      $("history-count").textContent = records.length ? T.historyCount(records.length) : "";
+      const data = await api("GET", "/api/history");
+      historyRecords = data.records;
+      restoreAllowed = data.restore_allowed !== false;
+      $("history-tools").hidden = !historyRecords.length;
+      $("history-count").textContent = historyRecords.length ? num(historyRecords.length) : "";
       renderHistory();
     } catch (error) { showError(error); }
   }
@@ -1136,29 +1448,36 @@
   function renderHistory() {
     const target = $("history");
     if (!historyRecords.length) {
-      target.replaceChildren(el("div", { class: "records-empty" }, icon("history"), el("p", { text: T.historyEmpty }),
-        el("button", { type: "button", class: "button primary", text: T.historyEmptyAction, onclick: () => go("start") })));
+      target.replaceChildren(el("div", { class: "records-empty" }, icon("history"), el("p", { text: t("historyEmpty") }),
+        el("button", { type: "button", class: "button primary", text: t("historyEmptyAction"), onclick: () => go("start") })));
       return;
     }
-    const query = $("history-filter").value.trim().toLocaleLowerCase("ru-RU");
-    const records = historyRecords.filter((record) => !query || (record.name || "").toLocaleLowerCase("ru-RU").includes(query));
-    if (!records.length) { target.replaceChildren(el("div", { class: "records-empty" }, el("p", { text: T.historyNoMatch }))); return; }
+    const query = $("history-filter").value.trim().toLocaleLowerCase(t("locale"));
+    const records = historyRecords.filter((record) => !query || (record.name || "").toLocaleLowerCase(t("locale")).includes(query));
+    if (!records.length) { target.replaceChildren(el("div", { class: "records-empty" }, el("p", { text: t("historyNoMatch") }))); return; }
+    const profiles = new Map(((state.organization && state.organization.profiles) || []).map((profile) => [profile.id, profile.name]));
     target.replaceChildren(...records.map((record) => {
-      const name = record.name || T.untitled;
+      const name = record.name || t("untitled");
+      const meta = [date(record.created, true), t("historyValues", record.count)];
+      if (record.profile && profiles.has(record.profile)) meta.push(t("historyProfile", profiles.get(record.profile)));
       return el("div", { class: "record" },
         el("span", { class: "format", "aria-hidden": "true", "data-format": record.format, text: FORMAT[record.format] || "" }),
         el("div", {},
           el("div", { class: "record-name", text: name }),
-          el("div", { class: "record-meta", text: `${date(record.created, true)} · ${T.historyValues(record.count)}` })),
-        el("span", { class: `status${record.active ? "" : " off"}`, text: record.active ? T.historyActive(date(record.expires)) : T.historyExpired }),
+          el("div", { class: "record-meta", text: meta.join(" · ") })),
+        el("span", { class: `status${record.active ? "" : " off"}`, text: record.active ? t("historyActive", date(record.expires)) : t(`state_${record.state}`) }),
         el("div", { class: "record-actions" },
-          record.active ? el("button", { type: "button", class: "button small", "aria-label": T.historyRestoreName(name), onclick: async () => {
+          record.active && restoreAllowed ? el("button", { type: "button", class: "button small", "aria-label": t("historyRestoreName", name), onclick: async () => {
             state.pendingRecord = record.id;
             await go("restore");
-          } }, icon("restore"), T.historyRestore) : null,
-          el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": T.historyDelete(name), title: T.historyDelete(name), onclick: async () => {
-            if (!(await confirmDialog(T.historyDeleteTitle, T.historyDeleteText(name), T.historyDeleteOk, true))) return;
-            try { await api("DELETE", `/api/history/${record.id}`); toast(T.historyDeleted); loadHistory(); } catch (error) { showError(error); }
+          } }, icon("restore"), t("historyRestore")) : null,
+          record.active ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("historyRevokeName", name), title: t("historyRevokeName", name), onclick: async () => {
+            if (!(await confirmDialog(t("historyRevokeTitle"), t("historyRevokeText", name), t("historyRevokeOk"), true))) return;
+            try { await api("POST", `/api/history/${record.id}/revoke`); toast(t("historyRevoked")); loadHistory(); } catch (error) { showError(error); }
+          } }, icon("ban")) : null,
+          el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("historyDelete", name), title: t("historyDelete", name), onclick: async () => {
+            if (!(await confirmDialog(t("historyDeleteTitle"), t("historyDeleteText", name), t("historyDeleteOk"), true))) return;
+            try { await api("DELETE", `/api/history/${record.id}`); toast(t("historyDeleted")); loadHistory(); } catch (error) { showError(error); }
           } }, icon("trash"))));
     }));
   }
@@ -1167,7 +1486,7 @@
     const button = event.currentTarget;
     const records = [...historyRecords];
     if (!records.length) return;
-    if (!(await confirmDialog(T.historyClearTitle, T.historyClearText(records.length), T.historyClearOk, true))) return;
+    if (!(await confirmDialog(t("historyClearTitle"), t("historyClearText", records.length), t("historyClearOk"), true))) return;
     button.setAttribute("aria-busy", "true");
     let removed = 0;
     try {
@@ -1175,7 +1494,7 @@
         await api("DELETE", `/api/history/${record.id}`);
         removed += 1;
       }
-      toast(T.historyCleared(removed));
+      toast(t("historyCleared", removed));
     } catch (error) {
       showError(error);
     } finally {
@@ -1198,20 +1517,52 @@
     if (chrome) document.querySelector('meta[name="theme-color"]').setAttribute("content", chrome);
   }
 
-  async function saveTheme(event) {
-    const theme = event.target.value;
-    applyTheme(theme);
+  async function saveSetting(changes) {
     try {
-      state.settings = await api("POST", "/api/settings", { theme });
-      toast(T.themeSaved);
+      state.settings = await api("POST", "/api/settings", changes);
+      toast(t("settingSaved"));
     } catch (error) { showError(error); }
+  }
+
+  async function setLanguage(value) {
+    lang = I18N[value] ? value : "ru";
+    for (const radio of document.querySelectorAll('input[name="language"]')) radio.checked = radio.value === lang;
+    await saveSetting({ language: lang });
+    // Categories, organization names and error texts come from the server in the new language.
+    await loadCategories();
+    await loadOrganization();
+    applyI18n();
+    renderSettings();
+    if (state.status) $("version").textContent = t("version", state.status.version);
+  }
+
+  function renderSettings() {
+    const org = state.organization;
+    const facts = [];
+    const add = (term, value) => facts.push(el("div", {}, el("dt", { text: term }), el("dd", { text: value })));
+    if (org && org.error) {
+      add(t("orgPolicy"), org.error.title);
+    } else if (org && org.source) {
+      add(t("orgPolicy"), org.source === "built-in" ? t("orgSource_builtin")
+        : `${t("orgVersion", org.name, org.version)} — ${t(`orgSource_${org.source}`)}`);
+      const profile = selectedProfile();
+      if (profile && org.source !== "built-in") add(t("orgProfile"), profile.name);
+      add(t("orgRestore"), org.restore.mode === "none" ? t("orgRestoreNone") : org.restore.allowed ? t("orgRestoreAllowed") : t("orgRestoreDenied"));
+      if (org.dictionary_entries || org.patterns) add(t("orgDictionary"), t("orgDictionaryValue", org.dictionary_entries, org.patterns));
+    }
+    $("org-facts").replaceChildren(...facts);
+    const profile = selectedProfile();
+    $("store-keys").textContent = t("storeKeysValue", profile ? profile.retention_days : 365);
+    $("store-log").textContent = t("storeLogValue", org && org.audit_days ? org.audit_days : 180);
+    if (state.status) $("about-sandbox").textContent = t(`sandbox_${state.status.sandbox}`) || t("sandbox_none");
+    for (const radio of document.querySelectorAll('input[name="language"]')) radio.checked = radio.value === lang;
   }
 
   async function selfcheck(event) {
     const button = event.currentTarget;
     const list = $("checks");
     button.setAttribute("aria-busy", "true");
-    list.replaceChildren(el("li", { class: "pending", text: T.selfcheckRunning }));
+    list.replaceChildren(el("li", { class: "pending", text: t("selfcheckRunning") }));
     try {
       const { job: id } = await api("POST", "/api/selfcheck");
       let status;
@@ -1222,10 +1573,455 @@
       if (status.state === "failed") throw status.error;
       list.replaceChildren(...status.result.checks.map((check) => el("li", { class: check.ok ? "" : "bad" },
         icon(check.ok ? "check" : "alert"),
-        el("span", {}, check.ok ? null : el("strong", { text: `${T.selfcheckBad}: ` }), check.name),
+        el("span", {}, check.ok ? null : el("strong", { text: `${t("selfcheckBad")}: ` }), check.name),
         el("span", { class: "hint", text: check.ok ? check.detail : check.fix }))));
     } catch (error) { list.replaceChildren(); showError(error); }
     finally { button.removeAttribute("aria-busy"); }
+  }
+
+  function renderFaq() {
+    const faq = $("faq");
+    if (!faq) return;
+    faq.replaceChildren(...t("faq").map(([question, answer], index) =>
+      el("details", { open: index === 0 }, el("summary", { text: question }), el("p", { text: answer }))));
+  }
+
+  // Administration ------------------------------------------------------------------
+
+  const MODES = ["mandatory", "protect", "optional"];
+
+  async function openAdmin() {
+    try {
+      state.admin = await api("GET", "/api/admin");
+    } catch (error) { showError(error); return; }
+    const draft = state.admin.draft;
+    state.adminProfile = draft.profiles.some((profile) => profile.id === state.adminProfile) ? state.adminProfile : draft.profiles[0].id;
+    renderAdmin();
+    selectAdminTab(state.adminTab, false);
+  }
+
+  function renderAdmin() {
+    const admin = state.admin;
+    const org = admin.organization;
+    const draft = admin.draft;
+    $("admin-state").textContent = org.managed ? t("adminState_managed") : org.source === "local" ? t("adminState_local") : t("adminState_builtin");
+    const notice = $("admin-notice");
+    if (org.error) renderNotice(notice, org.error);
+    else if (!admin.can_apply_local) renderNotice(notice, { title: t("adminState_managed"), detail: t("adminManagedNotice") });
+    else notice.hidden = true;
+    $("pol-apply").hidden = !admin.can_apply_local;
+    $("pol-remove-local").hidden = !(admin.can_apply_local && org.source === "local");
+    $("pol-install").hidden = !admin.machine;
+    // Policy fields
+    $("pol-name").value = draft.name;
+    $("pol-id").value = draft.policy_id;
+    $("pol-version").value = draft.version;
+    $("pol-default").replaceChildren(...draft.profiles.map((profile) => el("option", { value: profile.id, text: profileName(profile) })));
+    $("pol-default").value = draft.default_profile || draft.profiles[0].id;
+    $("pol-choice").checked = draft.allow_profile_choice !== false;
+    const restore = draft.restore || { mode: "all" };
+    $("pol-restore").value = restore.mode;
+    $("pol-group").value = restore.group_name || restore.group_sid || "";
+    $("pol-group-sid").textContent = restore.group_sid ? t("groupFound", restore.group_sid) : "";
+    $("pol-group-field").hidden = restore.mode !== "group";
+    $("pol-audit").value = (draft.retention && draft.retention.audit_days) || 180;
+    renderProfileEditor();
+    renderTerms();
+    renderPatterns();
+    const categories = state.categories.filter((entry) => entry.selectable);
+    for (const id of ["term-category", "pattern-category"]) {
+      const select = $(id);
+      const value = select.value;
+      select.replaceChildren(...categories.map((entry) => el("option", { value: entry.id, text: entry.label })));
+      select.value = value || (id === "term-category" ? "CORPORATE_PROJECT" : "CORPORATE_ID");
+    }
+  }
+
+  const profileName = (profile) => profile.names[lang] || profile.names.ru || profile.id;
+
+  function readPolicyForm() {
+    const draft = state.admin.draft;
+    draft.name = $("pol-name").value.trim();
+    draft.policy_id = $("pol-id").value.trim();
+    draft.version = Number($("pol-version").value) || 1;
+    draft.default_profile = $("pol-default").value;
+    draft.allow_profile_choice = $("pol-choice").checked;
+    const mode = $("pol-restore").value;
+    draft.restore = { mode };
+    if (mode === "group") {
+      const sid = ($("pol-group-sid").dataset.sid || (draft.restore && draft.restore.group_sid) || "");
+      draft.restore.group_sid = sid;
+      draft.restore.group_name = $("pol-group").value.trim();
+    }
+    draft.retention = { audit_days: Number($("pol-audit").value) || 180 };
+    readProfileForm();
+  }
+
+  function currentProfile() {
+    return state.admin.draft.profiles.find((profile) => profile.id === state.adminProfile);
+  }
+
+  function renderProfileEditor() {
+    const draft = state.admin.draft;
+    $("prof-select").replaceChildren(...draft.profiles.map((profile) => el("option", { value: profile.id, text: profileName(profile) })));
+    $("prof-select").value = state.adminProfile;
+    const profile = currentProfile();
+    $("prof-name-ru").value = profile.names.ru || "";
+    $("prof-name-kk").value = profile.names.kk || "";
+    $("prof-name-en").value = profile.names.en || "";
+    $("prof-reversible").checked = profile.reversible !== false;
+    $("prof-days").value = profile.retention_days || 365;
+    const body = $("prof-table").querySelector("tbody");
+    body.replaceChildren(...state.categories.filter((entry) => entry.selectable).map((entry) => {
+      const mode = entry.locked ? "mandatory" : (profile.categories[entry.id] || "protect");
+      const select = el("select", { "aria-label": `${entry.label}: ${t("colMode")}`, disabled: entry.locked, "data-category": entry.id },
+        ...MODES.map((value) => el("option", { value, text: t(`mode${value[0].toUpperCase()}${value.slice(1)}`) })));
+      select.value = mode;
+      return el("tr", {}, el("th", { scope: "row" }, entry.label, entry.locked ? el("span", { class: "lock", title: t("alwaysHiddenTitle") }, icon("lock")) : null),
+        el("td", {}, select));
+    }));
+  }
+
+  function readProfileForm() {
+    const profile = currentProfile();
+    if (!profile) return;
+    profile.names = { ru: $("prof-name-ru").value.trim() || profile.id };
+    if ($("prof-name-kk").value.trim()) profile.names.kk = $("prof-name-kk").value.trim();
+    if ($("prof-name-en").value.trim()) profile.names.en = $("prof-name-en").value.trim();
+    profile.reversible = $("prof-reversible").checked;
+    profile.retention_days = Math.min(365, Math.max(1, Number($("prof-days").value) || 365));
+    for (const select of $("prof-table").querySelectorAll("select")) profile.categories[select.dataset.category] = select.value;
+  }
+
+  function renderTerms() {
+    const dictionary = state.admin.draft.dictionary;
+    const query = $("term-filter").value.trim().toLocaleLowerCase(t("locale"));
+    const terms = dictionary.terms.map((term, index) => ({ ...term, index }))
+      .filter((term) => !query || term.term.toLocaleLowerCase(t("locale")).includes(query));
+    $("term-count").textContent = t("termCount", dictionary.terms.length + dictionary.sealed.length);
+    const body = $("term-table").querySelector("tbody");
+    if (!terms.length) {
+      body.replaceChildren(el("tr", {}, el("td", { colspan: "4", class: "empty", text: query ? t("nothingMatches") : t("termsNone") })));
+    } else {
+      body.replaceChildren(...terms.slice(0, 500).map((term) => el("tr", {},
+        el("td", { text: term.term }), el("td", { text: categoryLabel(term.category) }),
+        el("td", { text: term.forms ? "✓" : "" }),
+        el("td", {}, el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("termRemove", term.term), title: t("termRemove", term.term),
+          onclick: () => { dictionary.terms.splice(term.index, 1); renderTerms(); saveDraft(); } }, icon("trash"))))));
+      if (terms.length > 500) body.append(el("tr", {}, el("td", { colspan: "4", class: "hint", text: t("termsHidden") })));
+    }
+    const sealed = $("sealed-note");
+    sealed.hidden = !dictionary.sealed.length;
+    if (dictionary.sealed.length) sealed.textContent = t("sealedNote", dictionary.sealed.length);
+  }
+
+  function renderPatterns() {
+    const patterns = state.admin.draft.patterns || [];
+    const body = $("pattern-table").querySelector("tbody");
+    body.replaceChildren(...(patterns.length ? patterns.map((pattern, index) => el("tr", {},
+      el("td", { text: pattern.name || pattern.id }), el("td", {}, el("code", { text: pattern.regex })),
+      el("td", { text: categoryLabel(pattern.category) }),
+      el("td", {}, el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("patternRemove", pattern.name || pattern.id),
+        title: t("patternRemove", pattern.name || pattern.id), onclick: () => { patterns.splice(index, 1); renderPatterns(); saveDraft(); } }, icon("trash")))))
+      : [el("tr", {}, el("td", { colspan: "4", class: "empty", text: t("patternsNone") }))]));
+  }
+
+  async function saveDraft(quiet = true) {
+    readPolicyForm();
+    try {
+      const data = await api("POST", "/api/admin/draft", state.admin.draft);
+      state.admin.draft = data.draft;
+      if (!quiet) toast(t("draftSaved"));
+      return true;
+    } catch (error) {
+      showError(error);
+      return false;
+    }
+  }
+
+  function selectAdminTab(name, focus = true) {
+    state.adminTab = name;
+    for (const tab of document.querySelectorAll(".admin-tabs [role=tab]")) {
+      const selected = tab.dataset.tab === name;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) tab.focus();
+    }
+    for (const panel of document.querySelectorAll(".admin-panel")) panel.hidden = panel.id !== `panel-${name}`;
+    if (name === "audit") loadAudit(true);
+  }
+
+  async function exportAdmin(kind, button) {
+    if (!(await saveDraft())) return;
+    try {
+      const result = await api("POST", "/api/admin/export", { kind });
+      await saveDownload(result.download, result.name, button);
+    } catch (error) { showError(error); }
+  }
+
+  async function adminReload(message) {
+    await loadOrganization();
+    await openAdmin();
+    if (message) toast(message);
+  }
+
+  function setupAdmin() {
+    $("open-admin").addEventListener("click", () => go("admin"));
+    const tabs = [...document.querySelectorAll(".admin-tabs [role=tab]")];
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => { readPolicyForm(); selectAdminTab(tab.dataset.tab); });
+      tab.addEventListener("keydown", (event) => {
+        const index = tabs.indexOf(tab);
+        const next = event.key === "ArrowRight" ? index + 1 : event.key === "ArrowLeft" ? index - 1 : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : null;
+        if (next === null) return;
+        event.preventDefault();
+        const target = tabs[(next + tabs.length) % tabs.length];
+        readPolicyForm();
+        selectAdminTab(target.dataset.tab);
+      });
+    }
+    $("pol-restore").addEventListener("change", (event) => { $("pol-group-field").hidden = event.target.value !== "group"; });
+    $("pol-group-check").addEventListener("click", async () => {
+      const name = $("pol-group").value.trim();
+      if (!name) { $("pol-group-sid").textContent = t("groupNeeded"); return; }
+      try {
+        const { sid } = await api("POST", "/api/admin/group", { name });
+        $("pol-group-sid").dataset.sid = sid;
+        $("pol-group-sid").textContent = t("groupFound", sid);
+        state.admin.draft.restore = { mode: "group", group_sid: sid, group_name: name };
+      } catch (error) { showError(error); }
+    });
+    for (const button of document.querySelectorAll(".admin-save")) button.addEventListener("click", () => saveDraft(false));
+    $("pol-save").addEventListener("click", () => saveDraft(false));
+    $("pol-apply").addEventListener("click", async () => {
+      if (!(await saveDraft())) return;
+      if (!(await confirmDialog(t("applyTitle"), t("applyText", state.admin.draft.version), t("applyOk")))) return;
+      try { await api("POST", "/api/admin/apply"); await adminReload(t("applied")); } catch (error) { showError(error); }
+    });
+    $("pol-install").addEventListener("click", async () => {
+      if (!(await saveDraft())) return;
+      if (!(await confirmDialog(t("installTitle"), t("installText"), t("installOk")))) return;
+      try {
+        await job(api("POST", "/api/admin/install"), { title: t("installMachine") });
+        show("admin");
+        await adminReload(t("installed"));
+      } catch (error) { showError(error, "admin"); }
+    });
+    $("pol-export").addEventListener("click", (event) => exportAdmin("deploy", event.currentTarget));
+    $("pol-export-source").addEventListener("click", (event) => exportAdmin("source", event.currentTarget));
+    $("pol-import").addEventListener("change", async (event) => {
+      const file = event.currentTarget.files[0];
+      event.currentTarget.value = "";
+      if (!file) return;
+      try {
+        const data = await api("POST", "/api/admin/import", await file.arrayBuffer());
+        state.admin.draft = data.draft;
+        state.adminProfile = data.draft.profiles[0].id;
+        renderAdmin();
+        toast(t("draftSaved"));
+      } catch (error) { showError(error); }
+    });
+    $("pol-remove-local").addEventListener("click", async () => {
+      if (!(await confirmDialog(t("removeLocalTitle"), t("removeLocalText"), t("removeLocalOk"), true))) return;
+      try { await api("POST", "/api/admin/remove-local"); await adminReload(t("removedLocal")); } catch (error) { showError(error); }
+    });
+    $("pol-reset").addEventListener("click", async () => {
+      if (!(await confirmDialog(t("resetTitle"), t("resetText"), t("resetOk"), true))) return;
+      try {
+        const data = await api("POST", "/api/admin/reset");
+        state.admin.draft = data.draft;
+        state.adminProfile = data.draft.profiles[0].id;
+        renderAdmin();
+      } catch (error) { showError(error); }
+    });
+    // Profiles
+    $("prof-select").addEventListener("change", (event) => { readProfileForm(); state.adminProfile = event.target.value; renderProfileEditor(); });
+    $("prof-add").addEventListener("click", () => {
+      readProfileForm();
+      const draft = state.admin.draft;
+      let index = draft.profiles.length + 1;
+      while (draft.profiles.some((profile) => profile.id === `profile_${index}`)) index += 1;
+      const base = currentProfile();
+      const profile = { id: `profile_${index}`, names: { ru: `${t("profileNew")} ${index}` }, categories: { ...base.categories },
+        reversible: true, retention_days: 365 };
+      draft.profiles.push(profile);
+      state.adminProfile = profile.id;
+      renderAdmin();
+      $("prof-name-ru").focus();
+    });
+    $("prof-remove").addEventListener("click", () => {
+      const draft = state.admin.draft;
+      if (draft.profiles.length < 2) { showError({ title: t("profileRemoveLast") }); return; }
+      draft.profiles = draft.profiles.filter((profile) => profile.id !== state.adminProfile);
+      if (!draft.profiles.some((profile) => profile.id === draft.default_profile)) draft.default_profile = draft.profiles[0].id;
+      state.adminProfile = draft.profiles[0].id;
+      renderAdmin();
+    });
+    // Dictionary
+    $("term-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const term = $("term-text").value.trim();
+      if (!term) { showError({ title: t("termEmpty") }); $("term-text").focus(); return; }
+      const category = $("term-category").value;
+      const terms = state.admin.draft.dictionary.terms;
+      if (terms.some((item) => item.term.toLocaleLowerCase() === term.toLocaleLowerCase() && item.category === category)) {
+        showError({ title: t("termDuplicate") });
+        return;
+      }
+      terms.push({ term, category, forms: $("term-forms").checked });
+      if (await saveDraft()) {
+        $("term-text").value = "";
+        hideError();
+        renderTerms();
+        $("term-text").focus();
+      } else terms.pop();
+    });
+    $("term-filter").addEventListener("input", renderTerms);
+    $("bulk-file").addEventListener("change", async (event) => {
+      const file = event.currentTarget.files[0];
+      event.currentTarget.value = "";
+      if (file) $("bulk-text").value = await file.text();
+    });
+    $("bulk-add").addEventListener("click", async () => {
+      const text = $("bulk-text").value;
+      if (!text.trim()) return;
+      if (!(await saveDraft())) return;
+      try {
+        const data = await api("POST", "/api/admin/terms", { text, category: $("term-category").value, forms: $("term-forms").checked });
+        state.admin.draft = data.draft;
+        $("bulk-text").value = "";
+        renderTerms();
+        toast(t("termsAdded", data.added, data.skipped, data.invalid));
+      } catch (error) { showError(error); }
+    });
+    // Patterns
+    $("pattern-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = $("pattern-name").value.trim(), regex = $("pattern-regex").value;
+      if (!name || !regex) { showError({ title: t("patternNeeded") }); return; }
+      const patterns = state.admin.draft.patterns = state.admin.draft.patterns || [];
+      let index = patterns.length + 1;
+      while (patterns.some((pattern) => pattern.id === `p${index}`)) index += 1;
+      patterns.push({ id: `p${index}`, name, category: $("pattern-category").value, regex });
+      if (await saveDraft()) {
+        $("pattern-name").value = "";
+        $("pattern-regex").value = "";
+        hideError();
+        renderPatterns();
+      } else patterns.pop();
+    });
+    // Test
+    $("test-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = $("test-text").value;
+      if (!text.trim()) { showError({ title: t("testNeedText") }); return; }
+      if (!(await saveDraft())) return;
+      try {
+        const { findings } = await api("POST", "/api/admin/test", { text });
+        const result = $("test-result");
+        if (!findings.length) { result.replaceChildren(el("p", { class: "empty", text: t("testNothing") })); return; }
+        const marked = el("p", { class: "paper test-paper" });
+        let cursor = 0;
+        for (const finding of findings) {
+          if (finding.start < cursor) continue;
+          marked.append(text.slice(cursor, finding.start), el("mark", { class: finding.source === "builtin" ? "" : "is-manual",
+            title: `${finding.label} · ${t(`testSource_${finding.source}`)}`, text: text.slice(finding.start, finding.end) }));
+          cursor = finding.end;
+        }
+        marked.append(text.slice(cursor));
+        result.replaceChildren(marked, el("ul", { class: "facts" }, ...findings.map((finding) =>
+          fact(`${finding.value} — ${finding.label} (${t(`testSource_${finding.source}`)})`, finding.source === "builtin"))));
+      } catch (error) { showError(error); }
+    });
+    // Audit
+    $("audit-event").replaceChildren(...["all", "analyze", "protect", "restore", "delete", "revoke", "expire", "policy"]
+      .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `event_${value}`, text: t(`event_${value}`) })));
+    $("audit-outcome").replaceChildren(...["all", "ok", "failed", "denied"]
+      .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `outcome_${value}`, text: t(`outcome_${value}`) })));
+    $("audit-form").addEventListener("submit", (event) => { event.preventDefault(); loadAudit(true); });
+    $("audit-more").addEventListener("click", () => loadAudit(false));
+    $("audit-export").addEventListener("click", async (event) => {
+      try {
+        const filters = auditFilters();
+        const result = await api("POST", "/api/audit/export", filters);
+        await saveDownload(result.download, result.name, event.currentTarget);
+      } catch (error) { showError(error); }
+    });
+  }
+
+  function auditFilters() {
+    const day = (id, end) => {
+      const value = $(id).value;
+      if (!value) return null;
+      const time = new Date(`${value}T00:00:00`).getTime() / 1000 + (end ? 86400 : 0);
+      return String(Math.floor(time));
+    };
+    return { from: day("audit-from", false), to: day("audit-to", true), event: $("audit-event").value || null, outcome: $("audit-outcome").value || null };
+  }
+
+  const query = (filters, extra = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries({ ...filters, ...extra })) if (value !== null && value !== undefined && value !== "") params.set(key, value);
+    const text = params.toString();
+    return text ? `?${text}` : "";
+  };
+
+  async function loadAudit(reset) {
+    const filters = auditFilters();
+    if (reset) state.audit = { offset: 0, entries: [] };
+    try {
+      const page = await api("GET", `/api/audit${query(filters, { offset: state.audit.offset })}`);
+      state.audit.entries.push(...page.entries);
+      state.audit.offset += page.entries.length;
+      $("audit-more").hidden = state.audit.offset >= page.total;
+      renderAuditRows();
+      if (reset) {
+        const report = await api("GET", `/api/audit/report${query({ from: filters.from, to: filters.to })}`);
+        renderReport(report);
+        const integrity = await api("GET", "/api/audit/verify");
+        const parts = [integrity.ok ? t("auditIntegrityOk", integrity.entries) : t("auditIntegrityBad")];
+        if (integrity.write_failures) parts.push(t("auditWriteFailures", integrity.write_failures));
+        $("audit-integrity").textContent = parts.join(" ");
+        $("audit-integrity").classList.toggle("is-bad", !integrity.ok);
+      }
+    } catch (error) { showError(error); }
+  }
+
+  function renderAuditRows() {
+    const body = $("audit-table").querySelector("tbody");
+    if (!state.audit.entries.length) {
+      body.replaceChildren(el("tr", {}, el("td", { colspan: "5", class: "empty", text: t("auditEmpty") })));
+      return;
+    }
+    body.replaceChildren(...state.audit.entries.map((entry) => {
+      const details = [];
+      if (entry.format) details.push(FORMAT[entry.format] || entry.format);
+      if (entry.mode) details.push(t(`mode_${entry.mode}`));
+      if (entry.coverage === "partial") details.push(t("coverage_partial"));
+      if (entry.verified) details.push(t("verified_yes"));
+      if (entry.findings) details.push(t("detailsFound", entry.findings));
+      if (entry.kept) details.push(t("detailsKept", entry.kept));
+      if (entry.code) details.push(entry.code);
+      const policy = entry.policy_id ? `${entry.policy_id} v${entry.policy_version}${entry.profile ? ` · ${entry.profile}` : ""}` : "";
+      return el("tr", { class: entry.outcome === "ok" ? "" : "is-bad" },
+        el("td", { class: "num", text: date(entry.ts, true) }), el("td", { text: t(`event_${entry.event}`) }),
+        el("td", { text: t(`outcome_${entry.outcome}`) }), el("td", { text: details.join(" · ") }), el("td", { class: "hint", text: policy }));
+    }));
+  }
+
+  function renderReport(report) {
+    const operations = report.operations || {};
+    const sum = (event, outcome) => (operations[event] || {})[outcome] || 0;
+    const failures = Object.values(operations).reduce((total, outcomes) => total + (outcomes.failed || 0) + (outcomes.denied || 0), 0);
+    const tile = (label, value) => el("div", { class: "report-tile" }, el("span", { class: "hint", text: label }), el("strong", { class: "num", text: num(value) }));
+    const list = (title, entries, label) => entries.length ? el("div", { class: "report-list" }, el("h3", { text: title }),
+      el("ul", {}, ...entries.sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, value]) => el("li", {}, el("span", { text: label(key) }), el("b", { class: "num", text: num(value) }))))) : null;
+    $("audit-report").replaceChildren(...[
+      tile(t("reportDocuments"), sum("protect", "ok")), tile(t("reportVerified"), report.verified || 0),
+      tile(t("reportPartial"), report.partial || 0), tile(t("reportRestores"), sum("restore", "ok")), tile(t("reportFailures"), failures),
+      list(t("reportCategories"), Object.entries(report.categories || {}), categoryLabel),
+      list(t("reportFailureCodes"), Object.entries(report.failures || {}), (code) => code),
+    ].filter(Boolean));
   }
 
   // Wiring --------------------------------------------------------------------
@@ -1248,7 +2044,7 @@
     state.kept.clear();
     state.filter = "";
     if (moreObserver) { moreObserver.disconnect(); moreObserver = null; }
-    for (const id of ["sheet", "groups", "review-title", "review-warning"]) $(id).replaceChildren();
+    for (const id of ["sheet", "groups", "review-title", "review-warning", "explain"]) $(id).replaceChildren();
     for (const id of ["filter", "manual-text"]) $(id).value = "";
     $("manual").open = false;
     delete $("pick").dataset.text;
@@ -1267,13 +2063,13 @@
         if (state.view === "review") state.reviewActivity = Date.now();
       }, { capture: true, passive: true });
     }
-    setInterval(async () => {
+    const tick = async () => {
       if (state.session && state.view === "review" && Date.now() - state.reviewActivity >= REVIEW_IDLE_MS) {
         if ($("confirm").open) $("confirm").close("cancel");
-        showError(T.reviewExpired, "start");
+        showError({ title: t("reviewExpiredTitle"), detail: t("reviewExpiredDetail"), action: t("reviewExpiredAction") }, "start");
       }
       if (state.result && Date.now() >= state.result.expires) {
-        showError({ title: T.expiredTitle, action: T.expiredAction }, "start");
+        showError({ title: t("expiredTitle"), action: t("expiredAction") }, "start");
       }
       renderExpiry();
       const session = state.session && state.view === "review" && active ? state.session.session : null;
@@ -1284,30 +2080,60 @@
           if ($("confirm").open) $("confirm").close("cancel");
           showError(answer.error, "start");
         }
+        if (answer.intake && !activeJob && !$("confirm").open) await checkIntake();
       } catch { /* A lost connection is announced by `api`. */ }
-    }, 15000);
+    };
+    setInterval(tick, 15000);
+    // Files from Explorer should open at once, not after the next quarter minute.
+    setInterval(async () => {
+      if (activeJob || $("confirm").open) return;
+      try {
+        const answer = await api("POST", "/api/ping");
+        if (answer.intake) await checkIntake();
+      } catch { /* Announced by `api`. */ }
+    }, 2000);
+  }
+
+  async function loadCategories() {
+    state.categories = await api("GET", "/api/categories");
+    const tags = state.categories.map((item) => item.tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
+    LABEL = new RegExp(`\\[(?:${tags.join("|")})-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\\]`, "g");
+    const options = () => state.categories.filter((item) => item.selectable || item.id === "SENSITIVE_OTHER")
+      .map((item) => el("option", { value: item.id, text: item.label }));
+    for (const id of ["manual-category", "pick-category"]) {
+      const value = $(id).value;
+      $(id).replaceChildren(...options());
+      $(id).value = value || "SENSITIVE_OTHER";
+    }
   }
 
   async function boot() {
     for (const control of document.querySelectorAll("[data-go]")) {
       control.addEventListener("click", (event) => { event.preventDefault(); go(control.dataset.go); });
     }
+    applyI18n();
     show("start");
     applyTheme(document.documentElement.dataset.theme || "system");
     setupIntake();
     setupReview();
+    setupBatch();
+    setupAdmin();
     $("result-again").addEventListener("click", () => go("start"));
     $("save").addEventListener("click", async (event) => {
       const result = state.result;
       if (!result) return;
       if (await saveDownload(result.download, result.name, event.currentTarget) && state.result === result) {
         result.saved = true;
-        $("save-note").textContent = T.saved(result.name);
+        $("save-note").textContent = t("saved", result.name);
       }
     });
+    $("copy-result").addEventListener("click", copyResult);
     $("history-filter").addEventListener("input", renderHistory);
     $("history-clear").addEventListener("click", clearHistory);
-    for (const radio of document.querySelectorAll('input[name="theme"]')) radio.addEventListener("change", saveTheme);
+    for (const radio of document.querySelectorAll('input[name="theme"]')) {
+      radio.addEventListener("change", (event) => { applyTheme(event.target.value); saveSetting({ theme: event.target.value }); });
+    }
+    for (const radio of document.querySelectorAll('input[name="language"]')) radio.addEventListener("change", (event) => setLanguage(event.target.value));
     $("selfcheck").addEventListener("click", selfcheck);
     startPing();
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTitleBar);
@@ -1317,21 +2143,24 @@
       if (event.key === "F5" || ((event.ctrlKey || event.metaKey) && (event.key === "r" || event.key === "R" || event.key === "к" || event.key === "К"))) event.preventDefault();
     });
     window.addEventListener("beforeunload", (event) => {
-      if ((state.view === "review" && state.dirty) || activeJob) event.preventDefault();
+      if ((state.view === "review" && state.dirty) || activeJob || (state.batch && state.batch.state === "running")) event.preventDefault();
     });
     try {
       const status = await api("GET", "/api/status");
-      $("version").textContent = T.version(status.version);
-      $("about-sandbox").textContent = T.sandbox[status.sandbox] || T.sandbox.none;
-      if (!status.ready) renderNotice($("startup"), status.error);
+      state.status = status;
+      $("version").textContent = t("version", status.version);
+      if (!status.ready && status.error) renderNotice($("startup"), status.error);
       state.settings = await api("GET", "/api/settings");
       applyTheme(state.settings.theme);
-      state.categories = await api("GET", "/api/categories");
-      const options = () => state.categories.map((item) => el("option", { value: item.id, text: item.label }));
-      for (const id of ["manual-category", "pick-category"]) {
-        $(id).replaceChildren(...options());
-        $(id).value = "SENSITIVE_OTHER";
+      if (state.settings.language && state.settings.language !== lang && I18N[state.settings.language]) {
+        lang = state.settings.language;
+        applyI18n();
+        $("version").textContent = t("version", status.version);
       }
+      await loadCategories();
+      await loadOrganization();
+      renderSettings();
+      await checkIntake();
     } catch (error) {
       if (!error.lost) renderNotice($("startup"), error);
     }

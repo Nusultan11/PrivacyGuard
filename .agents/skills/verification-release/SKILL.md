@@ -21,6 +21,7 @@ Every claim has matching evidence; every release is reproducible, pinned, verifi
 ## Requirements
 - Meet `QR-12` release criteria: tests pass (unavailable environments recorded as `NOT_VERIFIED`), fresh install passes `tests/test_product.py` and affected UI flows, `QR-08` holds, limitations and evidence class are disclosed.
 - Installer and Docker image stay hash/digest-pinned (`SR-13`); bump version in `pyproject.toml`, `src/privacyguard/__init__.py`, and `installer/install.ps1` together.
+- Installer scopes: per-user install is verifiable without rights; machine scope, managed policy installation and `QuietUninstallString` need an elevated account and stay `NOT_VERIFIED` without one. Measure enterprise load with `evaluation/load_enterprise.py`.
 - Use [QUALITY §1](../../../docs/QUALITY.md#1-status-vocabulary) status labels honestly.
 
 ## Prohibited

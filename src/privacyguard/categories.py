@@ -36,11 +36,61 @@ _ITEMS = (
     Category("IP_ADDRESS", "IP-адрес", "IP", False, "Сетевой адрес компьютера"),
     Category("COMMERCIAL_AMOUNT", "Сумма или цена", "СУММА", False, "Денежная сумма, цена, маржа"),
     Category("COMMERCIAL_TERMS", "Условия договора", "УСЛОВИЯ", False, "Коммерческие условия"),
+    Category("CORPORATE_PROJECT", "Проект", "ПРОЕКТ", False, "Внутренний проект организации"),
+    Category("CORPORATE_PRODUCT", "Продукт", "ПРОДУКТ", False, "Внутренний продукт или разработка"),
+    Category("CORPORATE_TERM", "Внутренний термин", "ТЕРМИН", False, "Служебный термин организации"),
+    Category("CORPORATE_ID", "Внутренний код", "КОД", False, "Внутренний номер или идентификатор организации"),
     Category("SENSITIVE_OTHER", "Другое", "СКРЫТО", False, "Фрагмент, отмеченный вручную"),
 )
 
 CATEGORIES = {item.entity_type: item for item in _ITEMS}
 REVIEW_ONLY = frozenset({"SENSITIVE_OTHER"})
+
+
+LANGUAGES = ("ru", "kk", "en")
+# Kazakh and English names of every category: (label, description). Russian lives in `Category`.
+_NAMES = {
+    "PERSON": (("Аты-жөні", "Адамның тегі, аты немесе инициалдары"), ("Name", "A person's surname, name or initials")),
+    "PHONE_NUMBER": (("Телефон", "Телефон нөмірі"), ("Phone", "Telephone number")),
+    "EMAIL_ADDRESS": (("Эл. пошта", "Электрондық пошта мекенжайы"), ("E-mail", "E-mail address")),
+    "ADDRESS": (("Мекенжай", "Пошта немесе тұрғылықты мекенжай"), ("Address", "Postal or home address")),
+    "ORGANIZATION": (("Ұйым", "Компания немесе мекеме атауы"), ("Organization", "Company or institution name")),
+    "KZ_IIN": (("ЖСН", "Жеке сәйкестендіру нөмірі (Қазақстан)"), ("IIN", "Individual identification number (Kazakhstan)")),
+    "KZ_BIN": (("БСН", "Бизнес-сәйкестендіру нөмірі (Қазақстан)"), ("BIN", "Business identification number (Kazakhstan)")),
+    "KZ_IDENTIFIER": (("ЖСН немесе БСН", "12 таңбалы сәйкестендіргіш (Қазақстан)"),
+                      ("IIN or BIN", "12-digit identifier (Kazakhstan)")),
+    "DOCUMENT_NUMBER": (("Құжат нөмірі", "Төлқұжат, жеке куәлік"), ("Document number", "Passport or identity card")),
+    "RU_SNILS": (("СНИЛС", "Сақтандыру нөмірі (Ресей)"), ("SNILS", "Insurance number (Russia)")),
+    "RU_INN": (("ИНН", "Салық төлеушінің нөмірі (Ресей)"), ("INN", "Taxpayer number (Russia)")),
+    "RU_OGRN": (("ОГРН", "Мемлекеттік тіркеу нөмірі (Ресей)"), ("OGRN", "State registration number (Russia)")),
+    "RU_BIK": (("БИК", "Банк сәйкестендіру коды (Ресей)"), ("BIK", "Bank identification code (Russia)")),
+    "RU_BANK_ACCOUNT": (("Банк шоты (РФ)", "20 таңбалы есеп айырысу шоты"), ("Bank account (RU)", "20-digit bank account")),
+    "IBAN_CODE": (("Банк шоты", "IBAN шот нөмірі"), ("Bank account", "IBAN account number")),
+    "CREDIT_CARD": (("Банк картасы", "Төлем картасының нөмірі"), ("Bank card", "Payment card number")),
+    "CRYPTO": (("Криптоәмиян", "Криптовалюта әмиянының мекенжайы"), ("Crypto wallet", "Cryptocurrency wallet address")),
+    "IP_ADDRESS": (("IP-мекенжай", "Компьютердің желілік мекенжайы"), ("IP address", "Network address of a computer")),
+    "COMMERCIAL_AMOUNT": (("Сома немесе баға", "Ақша сомасы, баға, үстеме"), ("Amount or price", "Money amount, price, margin")),
+    "COMMERCIAL_TERMS": (("Шарт талаптары", "Коммерциялық талаптар"), ("Contract terms", "Commercial terms")),
+    "CORPORATE_PROJECT": (("Жоба", "Ұйымның ішкі жобасы"), ("Project", "Internal project of the organization")),
+    "CORPORATE_PRODUCT": (("Өнім", "Ішкі өнім немесе әзірлеме"), ("Product", "Internal product or development")),
+    "CORPORATE_TERM": (("Ішкі термин", "Ұйымның қызметтік термині"), ("Internal term", "Internal term of the organization")),
+    "CORPORATE_ID": (("Ішкі код", "Ұйымның ішкі нөмірі немесе сәйкестендіргіші"),
+                     ("Internal code", "Internal number or identifier of the organization")),
+    "SENSITIVE_OTHER": (("Басқа", "Қолмен белгіленген үзінді"), ("Other", "Fragment marked by hand")),
+}
+
+
+def localized(entity_type: str, language: str = "ru") -> tuple[str, str]:
+    """(label, description) of a category in `ru`, `kk` or `en`; unknown categories stay neutral."""
+    item = describe(entity_type)
+    names = _NAMES.get(entity_type)
+    if language == "kk" and names:
+        return names[0]
+    if language == "en" and names:
+        return names[1]
+    if entity_type not in CATEGORIES:
+        return {"kk": ("Құпия деректер", ""), "en": ("Sensitive data", "")}.get(language, (item.label, ""))
+    return item.label, item.description
 
 
 def describe(entity_type: str) -> Category:
@@ -77,6 +127,28 @@ _RULE_HINTS = {
 }
 
 
-def rule_hint(rule_id: str) -> str:
-    """Short plain-Russian hint explaining why a commercial fragment was marked for review."""
-    return _RULE_HINTS.get(rule_id, "")
+_HINT_TRANSLATIONS = {
+    "цена или сумма": ("баға немесе сома", "price or amount"),
+    "цена или лимит": ("баға немесе лимит", "price or limit"),
+    "условия оплаты": ("төлем талаптары", "payment terms"),
+    "аванс или отсрочка": ("аванс немесе кейінге қалдыру", "advance or deferral"),
+    "скидка": ("жеңілдік", "discount"),
+    "конфиденциальность": ("құпиялылық", "confidentiality"),
+    "неустойка": ("тұрақсыздық айыбы", "penalty"),
+    "роялти или доля": ("роялти немесе үлес", "royalty or share"),
+    "лимит ответственности": ("жауапкершілік лимиті", "liability cap"),
+    "эксклюзивность": ("эксклюзивтілік", "exclusivity"),
+    "запрет на конкуренцию": ("бәсекелестікке тыйым", "non-compete"),
+    "запрет переманивания": ("қызметкерлерді азғыруға тыйым", "non-solicitation"),
+    "минимальный объём": ("ең аз көлем", "minimum commitment"),
+    "ценовое ограничение": ("баға шектеуі", "price restriction"),
+    "ограничение конкуренции": ("бәсекелестікті шектеу", "restriction of competition"),
+}
+
+
+def rule_hint(rule_id: str, language: str = "ru") -> str:
+    """Short plain hint explaining why a commercial fragment was marked for review."""
+    hint = _RULE_HINTS.get(rule_id, "")
+    if hint and language in ("kk", "en"):
+        return _HINT_TRANSLATIONS[hint][0 if language == "kk" else 1]
+    return hint

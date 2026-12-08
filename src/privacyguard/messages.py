@@ -1,6 +1,11 @@
-"""Plain-language explanations for stable error codes. No document content is ever included."""
+"""Plain-language explanations for stable error codes in Russian, Kazakh and English.
+
+No document content is ever included. Russian is the reference text; every code has all three.
+"""
 
 from dataclasses import dataclass
+
+LANGUAGES = ("ru", "kk", "en")
 
 
 @dataclass(frozen=True, slots=True)
@@ -10,193 +15,539 @@ class Explanation:
     action: str
 
 
-_DEFAULT = Explanation(
-    "Не удалось завершить операцию",
-    "PrivacyGuard остановил обработку, чтобы не выдать непроверенный результат.",
-    "Попробуйте ещё раз. Если ошибка повторяется, откройте «Настройки» и нажмите «Проверить».",
+def _e(ru: tuple[str, str, str], kk: tuple[str, str, str], en: tuple[str, str, str]) -> dict[str, Explanation]:
+    return {"ru": Explanation(*ru), "kk": Explanation(*kk), "en": Explanation(*en)}
+
+
+_DEFAULT = _e(
+    ("Не удалось завершить операцию",
+     "PrivacyGuard остановил обработку, чтобы не выдать непроверенный результат.",
+     "Попробуйте ещё раз. Если ошибка повторяется, откройте «Настройки» и нажмите «Проверить»."),
+    ("Операцияны аяқтау мүмкін болмады",
+     "Тексерілмеген нәтиже бермеу үшін PrivacyGuard өңдеуді тоқтатты.",
+     "Қайталап көріңіз. Қате қайталанса, «Баптаулар» бөлімін ашып, «Тексеру» түймесін басыңыз."),
+    ("The operation could not be completed",
+     "PrivacyGuard stopped so that it would not release an unverified result.",
+     "Try again. If the error repeats, open Settings and choose Check."),
+)
+
+_POLICY_FIX = (
+    "Обратитесь к администратору: политику нужно установить заново.",
+    "Әкімшіге хабарласыңыз: саясатты қайта орнату керек.",
+    "Contact your administrator: the policy must be installed again.",
 )
 
 _MESSAGES = {
-    "FILE_TYPE_UNSUPPORTED": Explanation(
-        "Этот тип файла не поддерживается",
-        "PrivacyGuard работает с файлами PDF, DOCX, XLSX, PPTX, CSV и TXT.",
-        "Сохраните документ в одном из этих форматов, например через «Файл → Сохранить как» в Word, Excel или PowerPoint.",
+    "FILE_TYPE_UNSUPPORTED": _e(
+        ("Этот тип файла не поддерживается", "PrivacyGuard работает с файлами PDF, DOCX, XLSX, PPTX, CSV и TXT.",
+         "Сохраните документ в одном из этих форматов, например через «Файл → Сохранить как» в Word, Excel "
+         "или PowerPoint."),
+        ("Бұл файл түрі қолдау көрсетілмейді", "PrivacyGuard PDF, DOCX, XLSX, PPTX, CSV және TXT файлдарымен жұмыс "
+         "істейді.", "Құжатты осы пішімдердің бірінде сақтаңыз, мысалы Word, Excel немесе PowerPoint бағдарламасында "
+         "«Файл → Басқаша сақтау» арқылы."),
+        ("This file type is not supported", "PrivacyGuard works with PDF, DOCX, XLSX, PPTX, CSV and TXT files.",
+         "Save the document in one of these formats, for example with File → Save As in Word, Excel or PowerPoint."),
     ),
-    "IMAGE_UNSUPPORTED": Explanation(
-        "Картинки и сканы не проверяются",
-        "PrivacyGuard не распознаёт текст на изображениях, поэтому не может гарантировать, что в защищённой "
-        "копии не останется личных данных.",
-        "Используйте документ с текстом: исходный файл Word или Excel, PDF с выделяемым текстом "
-        "или вставьте текст кнопкой «Вставить текст».",
+    "IMAGE_UNSUPPORTED": _e(
+        ("Картинки и сканы не проверяются",
+         "PrivacyGuard не распознаёт текст на изображениях, поэтому не может гарантировать, что в защищённой копии "
+         "не останется личных данных.",
+         "Используйте документ с текстом: исходный файл Word или Excel, PDF с выделяемым текстом или вставьте текст "
+         "кнопкой «Вставить текст»."),
+        ("Суреттер мен сканерленген құжаттар тексерілмейді",
+         "PrivacyGuard суреттердегі мәтінді танымайды, сондықтан қорғалған көшірмеде жеке деректер қалмайтынына "
+         "кепілдік бере алмайды.",
+         "Мәтіні бар құжатты пайдаланыңыз: Word немесе Excel файлы, мәтіні белгіленетін PDF, немесе «Мәтін қою» "
+         "түймесімен мәтінді қойыңыз."),
+        ("Pictures and scans are not checked",
+         "PrivacyGuard does not read text in images, so it cannot guarantee that no personal data remains in the "
+         "protected copy.",
+         "Use a document with text: the original Word or Excel file, a PDF with selectable text, or paste the text "
+         "with Paste text."),
     ),
-    "INPUT_INVALID": Explanation(
-        "Файл пустой или повреждён",
-        "Не удалось прочитать содержимое файла.",
-        "Проверьте, что файл открывается в обычной программе, и выберите его снова.",
+    "INPUT_INVALID": _e(
+        ("Файл пустой или повреждён", "Не удалось прочитать содержимое файла.",
+         "Проверьте, что файл открывается в обычной программе, и выберите его снова."),
+        ("Файл бос немесе бүлінген", "Файлдың мазмұнын оқу мүмкін болмады.",
+         "Файл әдеттегі бағдарламада ашылатынын тексеріп, оны қайта таңдаңыз."),
+        ("The file is empty or damaged", "The file content could not be read.",
+         "Check that the file opens in its usual program and choose it again."),
     ),
-    "FORMAT_INVALID": Explanation(
-        "Файл не соответствует своему типу",
-        "Содержимое файла не похоже на документ указанного формата или файл повреждён.",
-        "Откройте файл в Word, Excel или программе просмотра PDF и сохраните его заново.",
+    "FORMAT_INVALID": _e(
+        ("Файл не соответствует своему типу",
+         "Содержимое файла не похоже на документ указанного формата или файл повреждён.",
+         "Откройте файл в Word, Excel или программе просмотра PDF и сохраните его заново."),
+        ("Файл өз түріне сәйкес келмейді", "Файл мазмұны көрсетілген пішімдегі құжатқа ұқсамайды немесе бүлінген.",
+         "Файлды Word, Excel немесе PDF қарау бағдарламасында ашып, қайта сақтаңыз."),
+        ("The file does not match its type", "The content does not look like a document of this format, or it is "
+         "damaged.", "Open the file in Word, Excel or a PDF viewer and save it again."),
     ),
-    "RESOURCE_LIMIT": Explanation(
-        "Документ слишком большой",
-        "Размер файла или число страниц и ячеек превышает безопасный предел (16 МБ, 150 000 элементов).",
-        "Разделите документ на несколько частей и защитите их по очереди.",
+    "RESOURCE_LIMIT": _e(
+        ("Документ слишком большой",
+         "Размер файла или число страниц и ячеек превышает безопасный предел (16 МБ, 150 000 элементов).",
+         "Разделите документ на несколько частей и защитите их по очереди."),
+        ("Құжат тым үлкен", "Файл көлемі немесе беттер мен ұяшықтар саны қауіпсіз шектен асады (16 МБ, 150 000 "
+         "элемент).", "Құжатты бірнеше бөлікке бөліп, оларды кезекпен қорғаңыз."),
+        ("The document is too large", "The file size or the number of pages and cells exceeds the safe limit "
+         "(16 MB, 150,000 elements).", "Split the document into several parts and protect them one by one."),
     ),
-    "APP_BUSY": Explanation(
-        "Слишком много открытых проверок",
-        "PrivacyGuard ограничивает число документов и операций, которые одновременно держит в памяти.",
-        "Дождитесь завершения текущей операции или закройте проверку и попробуйте снова.",
+    "APP_BUSY": _e(
+        ("Слишком много открытых проверок",
+         "PrivacyGuard ограничивает число документов и операций, которые одновременно держит в памяти.",
+         "Дождитесь завершения текущей операции или закройте проверку и попробуйте снова."),
+        ("Ашық тексерулер тым көп", "PrivacyGuard жадта бір уақытта сақтайтын құжаттар мен операциялар санын "
+         "шектейді.", "Ағымдағы операцияның аяқталуын күтіңіз немесе тексеруді жауып, қайталап көріңіз."),
+        ("Too many open checks", "PrivacyGuard limits how many documents and operations it keeps in memory at once.",
+         "Wait for the current operation to finish, or close a check and try again."),
     ),
-    "ENCODING_INVALID": Explanation(
-        "Не удалось определить кодировку текста",
-        "Текст сохранён в кодировке, которую нельзя прочитать без потерь.",
-        "Сохраните файл в кодировке UTF-8, например в Блокноте через «Сохранить как».",
+    "ENCODING_INVALID": _e(
+        ("Не удалось определить кодировку текста", "Текст сохранён в кодировке, которую нельзя прочитать без потерь.",
+         "Сохраните файл в кодировке UTF-8, например в Блокноте через «Сохранить как»."),
+        ("Мәтін кодтауын анықтау мүмкін болмады", "Мәтін шығынсыз оқуға болмайтын кодтауда сақталған.",
+         "Файлды UTF-8 кодтауында сақтаңыз, мысалы Блокнотта «Басқаша сақтау» арқылы."),
+        ("The text encoding could not be determined", "The text is saved in an encoding that cannot be read "
+         "without loss.", "Save the file as UTF-8, for example in Notepad with Save As."),
     ),
-    "CSV_DIALECT_AMBIGUOUS": Explanation(
-        "Не удалось определить разделитель столбцов",
-        "В таблице CSV нельзя однозначно определить, чем разделены столбцы.",
-        "Сохраните таблицу из Excel в формате «CSV UTF-8 (разделитель — запятая)».",
+    "CSV_DIALECT_AMBIGUOUS": _e(
+        ("Не удалось определить разделитель столбцов",
+         "В таблице CSV нельзя однозначно определить, чем разделены столбцы.",
+         "Сохраните таблицу из Excel в формате «CSV UTF-8 (разделитель — запятая)»."),
+        ("Баған бөлгішін анықтау мүмкін болмады", "CSV кестесінде бағандардың немен бөлінгенін нақты анықтау мүмкін "
+         "емес.", "Кестені Excel-ден «CSV UTF-8 (үтірмен бөлінген)» пішімінде сақтаңыз."),
+        ("The column separator could not be determined", "It is unclear what separates the columns of this CSV "
+         "table.", "Save the table from Excel as CSV UTF-8 (comma delimited)."),
     ),
-    "CSV_STRUCTURE_INVALID": Explanation(
-        "Таблица CSV повреждена",
-        "В строках разное число столбцов или есть незакрытые кавычки.",
-        "Откройте файл в Excel, проверьте таблицу и сохраните её заново.",
+    "CSV_STRUCTURE_INVALID": _e(
+        ("Таблица CSV повреждена", "В строках разное число столбцов или есть незакрытые кавычки.",
+         "Откройте файл в Excel, проверьте таблицу и сохраните её заново."),
+        ("CSV кестесі бүлінген", "Жолдарда бағандар саны әртүрлі немесе жабылмаған тырнақшалар бар.",
+         "Файлды Excel-де ашып, кестені тексеріп, қайта сақтаңыз."),
+        ("The CSV table is damaged", "Rows have different numbers of columns or a quote is not closed.",
+         "Open the file in Excel, check the table and save it again."),
     ),
-    "OFFICE_ENCRYPTED_OR_LEGACY": Explanation(
-        "Файл защищён паролем или сохранён в старом формате",
-        "Зашифрованные файлы и форматы .doc, .xls, .ppt не обрабатываются.",
-        "Снимите пароль и сохраните документ как .docx, .xlsx или .pptx.",
+    "OFFICE_ENCRYPTED_OR_LEGACY": _e(
+        ("Файл защищён паролем или сохранён в старом формате",
+         "Зашифрованные файлы и форматы .doc, .xls, .ppt не обрабатываются.",
+         "Снимите пароль и сохраните документ как .docx, .xlsx или .pptx."),
+        ("Файл құпиясөзбен қорғалған немесе ескі пішімде сақталған",
+         "Шифрланған файлдар мен .doc, .xls, .ppt пішімдері өңделмейді.",
+         "Құпиясөзді алып тастап, құжатты .docx, .xlsx немесе .pptx ретінде сақтаңыз."),
+        ("The file is password-protected or in an old format",
+         "Encrypted files and the .doc, .xls and .ppt formats are not processed.",
+         "Remove the password and save the document as .docx, .xlsx or .pptx."),
     ),
-    "PDF_ENCRYPTED": Explanation(
-        "PDF защищён паролем",
-        "Зашифрованные PDF не обрабатываются.",
-        "Сохраните копию PDF без пароля и выберите её снова.",
+    "PDF_ENCRYPTED": _e(
+        ("PDF защищён паролем", "Зашифрованные PDF не обрабатываются.",
+         "Сохраните копию PDF без пароля и выберите её снова."),
+        ("PDF құпиясөзбен қорғалған", "Шифрланған PDF файлдары өңделмейді.",
+         "PDF көшірмесін құпиясөзсіз сақтап, оны қайта таңдаңыз."),
+        ("The PDF is password-protected", "Encrypted PDF files are not processed.",
+         "Save a copy of the PDF without a password and choose it again."),
     ),
-    "SANDBOX_UNAVAILABLE": Explanation(
-        "Защищённая среда обработки недоступна",
-        "Документы открываются только в изолированной среде без доступа к сети и вашим файлам. Она не запустилась.",
-        "Откройте «Настройки» и нажмите «Проверить». Если проблема не исчезла, переустановите PrivacyGuard.",
+    "SANDBOX_UNAVAILABLE": _e(
+        ("Защищённая среда обработки недоступна",
+         "Документы открываются только в изолированной среде без доступа к сети и вашим файлам. Она не запустилась.",
+         "Откройте «Настройки» и нажмите «Проверить». Если проблема не исчезла, переустановите PrivacyGuard."),
+        ("Қорғалған өңдеу ортасы қолжетімсіз",
+         "Құжаттар желіге және файлдарыңызға қолжетімі жоқ оқшауланған ортада ғана ашылады. Ол іске қосылмады.",
+         "«Баптаулар» бөлімін ашып, «Тексеру» түймесін басыңыз. Мәселе кетпесе, PrivacyGuard-ты қайта орнатыңыз."),
+        ("The protected processing environment is unavailable",
+         "Documents open only in an isolated environment without network or access to your files. It did not start.",
+         "Open Settings and choose Check. If the problem remains, reinstall PrivacyGuard."),
     ),
-    "PARSER_TIMEOUT": Explanation(
-        "Обработка заняла слишком много времени",
-        "Документ не удалось разобрать за отведённое время.",
-        "Разделите документ на части поменьше.",
+    "PARSER_TIMEOUT": _e(
+        ("Обработка заняла слишком много времени", "Документ не удалось разобрать за отведённое время.",
+         "Разделите документ на части поменьше."),
+        ("Өңдеу тым ұзаққа созылды", "Құжатты бөлінген уақыт ішінде талдау мүмкін болмады.",
+         "Құжатты кішірек бөліктерге бөліңіз."),
+        ("Processing took too long", "The document could not be read within the allowed time.",
+         "Split the document into smaller parts."),
     ),
-    "PARSER_FAILED": Explanation(
-        "Не удалось разобрать документ",
-        "Изолированная среда завершила разбор с ошибкой. Ваши данные не пострадали.",
-        "Сохраните документ заново в исходной программе и попробуйте ещё раз.",
+    "PARSER_FAILED": _e(
+        ("Не удалось разобрать документ", "Изолированная среда завершила разбор с ошибкой. Ваши данные не пострадали.",
+         "Сохраните документ заново в исходной программе и попробуйте ещё раз."),
+        ("Құжатты талдау мүмкін болмады", "Оқшауланған орта талдауды қатемен аяқтады. Деректеріңіз зардап шеккен жоқ.",
+         "Құжатты бастапқы бағдарламада қайта сақтап, қайталап көріңіз."),
+        ("The document could not be read", "The isolated environment stopped with an error. Your data is unaffected.",
+         "Save the document again in its program and try once more."),
     ),
-    "RESPONSE_INVALID": _DEFAULT,
-    "OUTPUT_UNSUPPORTED": Explanation(
-        "Этот документ нельзя сохранить в исходном формате",
-        "Часть найденных данных находится там, где её нельзя заменить, не сломав документ: например, в числе "
-        "или ссылке внутри формулы Excel, в названии листа или в имени диапазона Excel.",
-        "Сохраните проверенную текстовую версию (TXT).",
+    "OUTPUT_UNSUPPORTED": _e(
+        ("Этот документ нельзя сохранить в исходном формате",
+         "Часть найденных данных находится там, где её нельзя заменить, не сломав документ: например, в числе или "
+         "ссылке внутри формулы Excel, в названии листа или в имени диапазона Excel.",
+         "Сохраните проверенную текстовую версию (TXT)."),
+        ("Бұл құжатты бастапқы пішімде сақтау мүмкін емес",
+         "Табылған деректердің бір бөлігі құжатты бұзбай ауыстыруға болмайтын жерде: мысалы, Excel формуласындағы "
+         "санда немесе сілтемеде, парақ атауында немесе ауқым атауында.",
+         "Тексерілген мәтіндік нұсқаны (TXT) сақтаңыз."),
+        ("This document cannot be saved in its original format",
+         "Some findings are where they cannot be replaced without breaking the document: a number or reference "
+         "inside an Excel formula, a sheet name or an Excel range name.",
+         "Save the verified text version (TXT)."),
     ),
-    "OUTPUT_UNVERIFIED": Explanation(
-        "Защищённый файл не прошёл проверку",
-        "После записи PrivacyGuard проверяет результат повторно. Проверка не прошла, поэтому файл не выдан.",
-        "Сохраните проверенную текстовую версию (TXT).",
+    "OUTPUT_UNVERIFIED": _e(
+        ("Защищённый файл не прошёл проверку",
+         "После записи PrivacyGuard проверяет результат повторно. Проверка не прошла, поэтому файл не выдан.",
+         "Сохраните проверенную текстовую версию (TXT)."),
+        ("Қорғалған файл тексеруден өтпеді",
+         "Жазғаннан кейін PrivacyGuard нәтижені қайта тексереді. Тексеру өтпеді, сондықтан файл берілмеді.",
+         "Тексерілген мәтіндік нұсқаны (TXT) сақтаңыз."),
+        ("The protected file failed verification",
+         "After writing, PrivacyGuard checks the result again. The check failed, so the file was not released.",
+         "Save the verified text version (TXT)."),
     ),
-    "COVERAGE_INCOMPLETE": Explanation(
-        "Документ проверен не полностью",
-        "В документе есть части, которые PrivacyGuard не умеет надёжно читать. Они перечислены ниже.",
-        "Можно сохранить только проверенный текст (TXT) без форматирования. Проверьте его вручную перед передачей.",
+    "COVERAGE_INCOMPLETE": _e(
+        ("Документ проверен не полностью",
+         "В документе есть части, которые PrivacyGuard не умеет надёжно читать. Они перечислены ниже.",
+         "Можно сохранить только проверенный текст (TXT) без форматирования. Проверьте его вручную перед передачей."),
+        ("Құжат толық тексерілмеді",
+         "Құжатта PrivacyGuard сенімді оқи алмайтын бөліктер бар. Олар төменде көрсетілген.",
+         "Тек пішімделмеген тексерілген мәтінді (TXT) сақтауға болады. Бермес бұрын оны қолмен тексеріңіз."),
+        ("The document was not fully checked",
+         "The document has parts that PrivacyGuard cannot read reliably. They are listed below.",
+         "Only the verified text (TXT) without formatting can be saved. Check it yourself before sharing."),
     ),
-    "NER_MODEL_UNAVAILABLE": Explanation(
-        "Не работает поиск имён и названий организаций",
-        "Файлы моделей, которые находят имена людей и названия организаций, повреждены или удалены. "
-        "Без них проверка была бы неполной, поэтому PrivacyGuard остановил работу.",
-        "Запустите установщик PrivacyGuard ещё раз.",
+    "NER_MODEL_UNAVAILABLE": _e(
+        ("Не работает поиск имён и названий организаций",
+         "Файлы моделей, которые находят имена людей и названия организаций, повреждены или удалены. Без них "
+         "проверка была бы неполной, поэтому PrivacyGuard остановил работу.",
+         "Запустите установщик PrivacyGuard ещё раз."),
+        ("Есімдер мен ұйым атауларын іздеу жұмыс істемейді",
+         "Адам есімдері мен ұйым атауларын табатын модель файлдары бүлінген немесе жойылған. Оларсыз тексеру толық "
+         "болмас еді, сондықтан PrivacyGuard жұмысын тоқтатты.",
+         "PrivacyGuard орнатушысын қайта іске қосыңыз."),
+        ("Search for names and organizations is not working",
+         "The model files that find personal and organization names are damaged or missing. Without them the check "
+         "would be incomplete, so PrivacyGuard stopped.",
+         "Run the PrivacyGuard installer again."),
     ),
-    "DETECTION_TIMEOUT": Explanation(
-        "Проверка текста заняла слишком много времени",
-        "Один из фрагментов оказался слишком сложным для проверки.",
-        "Разделите документ на части поменьше.",
+    "DETECTION_TIMEOUT": _e(
+        ("Проверка текста заняла слишком много времени", "Один из фрагментов оказался слишком сложным для проверки.",
+         "Разделите документ на части поменьше."),
+        ("Мәтінді тексеру тым ұзаққа созылды", "Үзінділердің бірі тексеру үшін тым күрделі болып шықты.",
+         "Құжатты кішірек бөліктерге бөліңіз."),
+        ("Checking the text took too long", "One fragment was too complex to check.",
+         "Split the document into smaller parts."),
     ),
-    "REVIEW_LOCKED": Explanation(
-        "Эти данные нельзя оставить открытыми",
-        "Номера документов, ИИН, БИН, ИНН, ОГРН, СНИЛС, банковские счета и карты всегда скрываются.",
-        "Оставьте отметку на этих данных.",
+    "REVIEW_LOCKED": _e(
+        ("Эти данные нельзя оставить открытыми",
+         "Номера документов, ИИН, БИН, ИНН, ОГРН, СНИЛС, банковские счета и карты, а также категории, которые "
+         "ваша организация сделала обязательными, всегда скрываются.",
+         "Оставьте отметку на этих данных."),
+        ("Бұл деректерді ашық қалдыруға болмайды",
+         "Құжат нөмірлері, ЖСН, БСН, ИНН, ОГРН, СНИЛС, банк шоттары мен карталары, сондай-ақ ұйымыңыз міндетті "
+         "еткен санаттар әрқашан жасырылады.",
+         "Бұл деректердегі белгіні қалдырыңыз."),
+        ("This data cannot be left readable",
+         "Document numbers, IIN, BIN, INN, OGRN, SNILS, bank accounts and cards, and the categories your "
+         "organization made mandatory, are always hidden.",
+         "Keep the mark on this data."),
     ),
-    "REVIEW_OVERLAP": Explanation(
-        "Фрагмент пересекается с уже найденными данными",
-        "Выделенный текст частично совпадает с другой находкой.",
-        "Выделите фрагмент целиком, без соседних найденных значений.",
+    "REVIEW_OVERLAP": _e(
+        ("Фрагмент пересекается с уже найденными данными", "Выделенный текст частично совпадает с другой находкой.",
+         "Выделите фрагмент целиком, без соседних найденных значений."),
+        ("Үзінді табылған деректермен қиылысады", "Белгіленген мәтін басқа табылған мәнмен ішінара сәйкес келеді.",
+         "Көршілес табылған мәндерсіз үзіндіні толық белгілеңіз."),
+        ("The fragment overlaps data already found", "The selected text partly overlaps another finding.",
+         "Select the whole fragment without neighbouring findings."),
     ),
-    "REVIEW_INVALID": _DEFAULT,
-    "SESSION_EXPIRED": Explanation(
-        "Документ больше не открыт",
-        "Для безопасности PrivacyGuard держит документы в памяти только во время работы.",
-        "Выберите документ заново.",
+    "SESSION_EXPIRED": _e(
+        ("Документ больше не открыт", "Для безопасности PrivacyGuard держит документы в памяти только во время работы.",
+         "Выберите документ заново."),
+        ("Құжат енді ашық емес", "Қауіпсіздік үшін PrivacyGuard құжаттарды жадта тек жұмыс кезінде сақтайды.",
+         "Құжатты қайта таңдаңыз."),
+        ("The document is no longer open", "For safety, PrivacyGuard keeps documents in memory only while you work.",
+         "Choose the document again."),
     ),
-    "RESTORE_NOT_FOUND": Explanation(
-        "Не найдены данные для восстановления",
-        "Этот файл не защищался на этом компьютере или возможность восстановления уже удалена.",
-        "Выберите запись в истории вручную или используйте исходный документ.",
+    "RESTORE_NOT_FOUND": _e(
+        ("Не найдены данные для восстановления",
+         "Этот файл не защищался на этом компьютере или возможность восстановления уже удалена.",
+         "Выберите запись в истории вручную или используйте исходный документ."),
+        ("Қалпына келтіру деректері табылмады",
+         "Бұл файл осы компьютерде қорғалмаған немесе қалпына келтіру мүмкіндігі жойылған.",
+         "Тарихтан жазбаны қолмен таңдаңыз немесе бастапқы құжатты пайдаланыңыз."),
+        ("No restoration data was found",
+         "This file was not protected on this computer, or its restoration was already removed.",
+         "Choose the record in History yourself, or use the original document."),
     ),
-    "RESTORE_NO_LABELS": Explanation(
-        "В файле нет меток PrivacyGuard",
-        "Метки вида [ИМЯ-1] не найдены, восстанавливать нечего.",
-        "Выберите защищённый файл, который создал PrivacyGuard.",
+    "RESTORE_NO_LABELS": _e(
+        ("В файле нет меток PrivacyGuard", "Метки вида [ИМЯ-1] не найдены, восстанавливать нечего.",
+         "Выберите защищённый файл, который создал PrivacyGuard."),
+        ("Файлда PrivacyGuard белгілері жоқ", "[ИМЯ-1] түріндегі белгілер табылмады, қалпына келтіретін ештеңе жоқ.",
+         "PrivacyGuard жасаған қорғалған файлды таңдаңыз."),
+        ("The file has no PrivacyGuard labels", "No labels such as [ИМЯ-1] were found; there is nothing to restore.",
+         "Choose a protected file that PrivacyGuard created."),
     ),
-    "AUTH_SCOPE_INVALID": Explanation(
-        "Восстановление больше недоступно",
-        "Срок хранения истёк или возможность восстановления удалена.",
-        "Восстановить значения нельзя. Используйте исходный документ.",
+    "RESTORE_PDF": _e(
+        ("PDF восстановить нельзя", "Из PDF данные удаляются при защите, ключей для них нет.",
+         "Используйте исходный документ."),
+        ("PDF қалпына келтірілмейді", "Қорғау кезінде PDF-тен деректер жойылады, олар үшін кілттер жоқ.",
+         "Бастапқы құжатты пайдаланыңыз."),
+        ("A PDF cannot be restored", "Protection removes the data from a PDF; no keys exist for it.",
+         "Use the original document."),
     ),
-    "KEY_UNAVAILABLE": Explanation(
-        "Ключ защиты недоступен",
-        "Ключи хранятся в учётной записи Windows, в которой их создали.",
-        "Войдите в Windows под той же учётной записью.",
+    "RESTORE_FORBIDDEN": _e(
+        ("Восстановление вам недоступно",
+         "Политика вашей организации разрешает возвращать исходные данные только определённым сотрудникам.",
+         "Обратитесь к администратору или к сотруднику, которому разрешено восстановление."),
+        ("Қалпына келтіру сізге қолжетімсіз",
+         "Ұйымыңыздың саясаты бастапқы деректерді тек белгілі қызметкерлерге қайтаруға рұқсат етеді.",
+         "Әкімшіге немесе қалпына келтіруге рұқсаты бар қызметкерге хабарласыңыз."),
+        ("Restoration is not available to you",
+         "Your organization's policy allows only certain employees to bring back original data.",
+         "Contact your administrator or an employee who is allowed to restore."),
     ),
-    "FORBIDDEN": Explanation(
-        "Окно не связано с программой",
-        "Окно открыто не с ярлыка PrivacyGuard или было обновлено, поэтому программа не может подтвердить, что "
-        "это её окно.",
-        "Закройте это окно и запустите PrivacyGuard снова с рабочего стола.",
+    "AUTH_SCOPE_INVALID": _e(
+        ("Восстановление больше недоступно", "Срок хранения истёк или возможность восстановления отозвана или удалена.",
+         "Восстановить значения нельзя. Используйте исходный документ."),
+        ("Қалпына келтіру енді қолжетімсіз", "Сақтау мерзімі аяқталды немесе қалпына келтіру мүмкіндігі қайтарылды "
+         "не жойылды.", "Мәндерді қалпына келтіру мүмкін емес. Бастапқы құжатты пайдаланыңыз."),
+        ("Restoration is no longer available", "The retention period ended, or restoration was revoked or deleted.",
+         "The values cannot be restored. Use the original document."),
     ),
-    "SETTINGS_UNAVAILABLE": Explanation(
-        "Не удалось сохранить настройку",
-        "Папка данных PrivacyGuard сейчас недоступна для записи.",
-        "Оформление изменено до закрытия окна. Попробуйте сохранить его ещё раз позже.",
+    "KEY_UNAVAILABLE": _e(
+        ("Ключ защиты недоступен", "Ключи хранятся в учётной записи Windows, в которой их создали.",
+         "Войдите в Windows под той же учётной записью."),
+        ("Қорғау кілті қолжетімсіз", "Кілттер оларды жасаған Windows тіркелгісінде сақталады.",
+         "Windows жүйесіне сол тіркелгімен кіріңіз."),
+        ("The protection key is unavailable", "Keys are kept in the Windows account that created them.",
+         "Sign in to Windows with that same account."),
     ),
-    "JOB_NOT_FOUND": Explanation(
-        "Операция уже завершена",
-        "PrivacyGuard не нашёл эту операцию: она закончилась или результат больше не хранится.",
-        "Начните действие заново.",
+    "FORBIDDEN": _e(
+        ("Окно не связано с программой",
+         "Окно открыто не с ярлыка PrivacyGuard или было обновлено, поэтому программа не может подтвердить, что это "
+         "её окно.", "Закройте это окно и запустите PrivacyGuard снова с рабочего стола."),
+        ("Терезе бағдарламаға байланысты емес",
+         "Терезе PrivacyGuard белгішесінен ашылмаған немесе жаңартылған, сондықтан бағдарлама оның өз терезесі екенін "
+         "растай алмайды.", "Бұл терезені жауып, PrivacyGuard-ты жұмыс үстелінен қайта іске қосыңыз."),
+        ("This window is not connected to the program",
+         "The window was not opened from the PrivacyGuard shortcut or was reloaded, so the program cannot confirm "
+         "that it is its own window.", "Close this window and start PrivacyGuard again from the desktop."),
     ),
-    "VAULT_UNAVAILABLE": Explanation(
-        "Хранилище PrivacyGuard недоступно",
-        "Файлы хранилища повреждены или к ним нет доступа.",
-        "Откройте «Настройки» и нажмите «Проверить».",
+    "SETTINGS_UNAVAILABLE": _e(
+        ("Не удалось сохранить настройку", "Папка данных PrivacyGuard сейчас недоступна для записи.",
+         "Настройка действует до закрытия окна. Попробуйте сохранить её ещё раз позже."),
+        ("Баптауды сақтау мүмкін болмады", "PrivacyGuard деректер қалтасына қазір жазу мүмкін емес.",
+         "Баптау терезе жабылғанға дейін әрекет етеді. Кейінірек қайта сақтап көріңіз."),
+        ("The setting could not be saved", "The PrivacyGuard data folder cannot be written right now.",
+         "The setting applies until the window closes. Try saving it again later."),
+    ),
+    "JOB_NOT_FOUND": _e(
+        ("Операция уже завершена", "PrivacyGuard не нашёл эту операцию: она закончилась или результат больше не "
+         "хранится.", "Начните действие заново."),
+        ("Операция аяқталған", "PrivacyGuard бұл операцияны таппады: ол аяқталды немесе нәтиже енді сақталмайды.",
+         "Әрекетті қайта бастаңыз."),
+        ("The operation has already finished", "PrivacyGuard could not find this operation: it ended or its result "
+         "is no longer kept.", "Start the action again."),
+    ),
+    "VAULT_UNAVAILABLE": _e(
+        ("Хранилище PrivacyGuard недоступно", "Файлы хранилища повреждены или к ним нет доступа.",
+         "Откройте «Настройки» и нажмите «Проверить»."),
+        ("PrivacyGuard қоймасы қолжетімсіз", "Қойма файлдары бүлінген немесе оларға қолжетім жоқ.",
+         "«Баптаулар» бөлімін ашып, «Тексеру» түймесін басыңыз."),
+        ("The PrivacyGuard store is unavailable", "The store files are damaged or cannot be accessed.",
+         "Open Settings and choose Check."),
+    ),
+    "AUDIT_UNAVAILABLE": _e(
+        ("Журнал операций недоступен",
+         "Восстановление записывается в журнал до показа данных. Записать не удалось, поэтому данные не показаны.",
+         "Проверьте место на диске и повторите. Если ошибка повторяется, откройте «Настройки» и нажмите «Проверить»."),
+        ("Операциялар журналы қолжетімсіз",
+         "Қалпына келтіру деректер көрсетілмес бұрын журналға жазылады. Жазу мүмкін болмады, сондықтан деректер "
+         "көрсетілмеді.", "Дискідегі орынды тексеріп, қайталаңыз. Қате қайталанса, «Баптаулар» → «Тексеру»."),
+        ("The operations log is unavailable",
+         "Restoration is recorded before data is shown. The record could not be written, so nothing was shown.",
+         "Check the free disk space and try again. If it repeats, open Settings and choose Check."),
+    ),
+    "ORG_POLICY_INVALID": _e(
+        ("Политика организации повреждена",
+         "Файл политики защиты не прошёл проверку. Без действующей политики PrivacyGuard не обрабатывает документы.",
+         _POLICY_FIX[0]),
+        ("Ұйым саясаты бүлінген",
+         "Қорғау саясатының файлы тексеруден өтпеді. Жарамды саясатсыз PrivacyGuard құжаттарды өңдемейді.",
+         _POLICY_FIX[1]),
+        ("The organization policy is damaged",
+         "The protection policy file failed validation. Without a valid policy PrivacyGuard does not process "
+         "documents.", _POLICY_FIX[2]),
+    ),
+    "ORG_POLICY_UNTRUSTED": _e(
+        ("Политику организации могли изменить",
+         "Файл политики или его папку может изменять не только администратор, поэтому PrivacyGuard ему не доверяет.",
+         _POLICY_FIX[0]),
+        ("Ұйым саясаты өзгертілуі мүмкін",
+         "Саясат файлын немесе оның қалтасын әкімшіден басқа адам өзгерте алады, сондықтан PrivacyGuard оған сенбейді.",
+         _POLICY_FIX[1]),
+        ("The organization policy may have been changed",
+         "Someone other than an administrator can change the policy file or its folder, so PrivacyGuard does not "
+         "trust it.", _POLICY_FIX[2]),
+    ),
+    "ORG_POLICY_UNAVAILABLE": _e(
+        ("Политика организации не найдена",
+         "На этом компьютере назначена политика защиты, но её файл отсутствует или не читается.", _POLICY_FIX[0]),
+        ("Ұйым саясаты табылмады",
+         "Бұл компьютерге қорғау саясаты тағайындалған, бірақ оның файлы жоқ немесе оқылмайды.", _POLICY_FIX[1]),
+        ("The organization policy was not found",
+         "A protection policy is assigned to this computer, but its file is missing or unreadable.", _POLICY_FIX[2]),
+    ),
+    "ORG_POLICY_WEAKENS_LOCKED": _e(
+        ("Политика ослабляет обязательную защиту",
+         "Номера документов, ИИН, БИН, счета и карты должны скрываться всегда. Политика, которая разрешает их "
+         "оставлять, не применяется.", "Сделайте эти категории обязательными."),
+        ("Саясат міндетті қорғауды әлсіретеді",
+         "Құжат нөмірлері, ЖСН, БСН, шоттар мен карталар әрқашан жасырылуы тиіс. Оларды қалдыруға рұқсат беретін "
+         "саясат қолданылмайды.", "Бұл санаттарды міндетті етіңіз."),
+        ("The policy weakens mandatory protection",
+         "Document numbers, IIN, BIN, accounts and cards must always be hidden. A policy that allows keeping them "
+         "is not applied.", "Make these categories mandatory."),
+    ),
+    "ORG_POLICY_PATTERN_INVALID": _e(
+        ("Шаблон поиска не подходит",
+         "Шаблон пустой, совпадает с пустым текстом или проверяется слишком долго.",
+         "Упростите шаблон и проверьте его на примере."),
+        ("Іздеу үлгісі жарамсыз", "Үлгі бос, бос мәтінге сәйкес келеді немесе тым ұзақ тексеріледі.",
+         "Үлгіні жеңілдетіп, мысалда тексеріңіз."),
+        ("The search pattern cannot be used", "The pattern is empty, matches empty text or takes too long to check.",
+         "Simplify the pattern and test it on an example."),
+    ),
+    "ORG_POLICY_TERM_INVALID": _e(
+        ("Термин словаря не подходит",
+         "Термин должен содержать от 3 букв или цифр, не больше 8 слов и 200 знаков и не переносить строку.",
+         "Исправьте термин и сохраните снова."),
+        ("Сөздік термині жарамсыз",
+         "Терминде кемінде 3 әріп не сан, 8 сөзден және 200 таңбадан аспауы, жол ауыспауы тиіс.",
+         "Терминді түзетіп, қайта сақтаңыз."),
+        ("The dictionary term cannot be used",
+         "A term needs at least 3 letters or digits, at most 8 words and 200 characters, on one line.",
+         "Correct the term and save again."),
+    ),
+    "ORG_POLICY_TERM_CONFLICT": _e(
+        ("Термин записан в двух категориях", "Один и тот же термин нельзя отнести к разным категориям.",
+         "Оставьте термин только в одной категории и сохраните снова."),
+        ("Термин екі санатта жазылған", "Бір терминді әртүрлі санаттарға жатқызуға болмайды.",
+         "Терминді тек бір санатта қалдырып, қайта сақтаңыз."),
+        ("A term is listed in two categories", "The same term cannot belong to different categories.",
+         "Keep the term in one category only and save again."),
+    ),
+    "ORG_POLICY_DICTIONARY_TOO_LARGE": _e(
+        ("Словарь слишком большой", "В политике может быть не больше 50 000 терминов.",
+         "Удалите устаревшие термины или разделите словари по отделам."),
+        ("Сөздік тым үлкен", "Саясатта 50 000-нан аспайтын термин болуы мүмкін.",
+         "Ескірген терминдерді жойыңыз немесе сөздіктерді бөлімдерге бөліңіз."),
+        ("The dictionary is too large", "A policy can hold at most 50,000 terms.",
+         "Remove outdated terms or split dictionaries by department."),
+    ),
+    "ORG_POLICY_MANAGED": _e(
+        ("Политикой управляет администратор",
+         "На этом компьютере действует политика организации. Изменить её из окна нельзя.",
+         "Сохраните политику в файл и передайте её администратору для установки."),
+        ("Саясатты әкімші басқарады",
+         "Бұл компьютерде ұйым саясаты әрекет етеді. Оны терезеден өзгерту мүмкін емес.",
+         "Саясатты файлға сақтап, орнату үшін әкімшіге беріңіз."),
+        ("The policy is managed by an administrator",
+         "An organization policy is in force on this computer. It cannot be changed from the window.",
+         "Save the policy to a file and give it to your administrator to install."),
+    ),
+    "ORG_GROUP_NOT_FOUND": _e(
+        ("Группа Windows не найдена", "Такой группы нет на этом компьютере или в домене.",
+         "Введите имя группы так, как оно показано в Windows, или её идентификатор (SID)."),
+        ("Windows тобы табылмады", "Мұндай топ бұл компьютерде немесе доменде жоқ.",
+         "Топ атауын Windows-та көрсетілгендей немесе оның идентификаторын (SID) енгізіңіз."),
+        ("Windows group not found", "There is no such group on this computer or in the domain.",
+         "Enter the group name as Windows shows it, or its identifier (SID)."),
+    ),
+    "ORG_DRAFT_UNAVAILABLE": _e(
+        ("Черновик политики недоступен", "Черновик зашифрован для другой учётной записи Windows или повреждён.",
+         "Начните новый черновик или импортируйте политику из файла."),
+        ("Саясат жобасы қолжетімсіз", "Жоба басқа Windows тіркелгісі үшін шифрланған немесе бүлінген.",
+         "Жаңа жоба бастаңыз немесе саясатты файлдан импорттаңыз."),
+        ("The policy draft is unavailable", "The draft is encrypted for another Windows account or damaged.",
+         "Start a new draft or import a policy from a file."),
+    ),
+    "ORG_ELEVATION_DECLINED": _e(
+        ("Установка политики отменена", "Для установки политики для всех пользователей нужны права администратора.",
+         "Повторите и подтвердите запрос Windows или передайте файл политики администратору."),
+        ("Саясатты орнату тоқтатылды", "Барлық пайдаланушыларға саясат орнату үшін әкімші құқықтары қажет.",
+         "Қайталап, Windows сұрауын растаңыз немесе саясат файлын әкімшіге беріңіз."),
+        ("Policy installation was cancelled", "Installing a policy for all users needs administrator rights.",
+         "Try again and confirm the Windows prompt, or give the policy file to your administrator."),
+    ),
+    "BATCH_LIMIT": _e(
+        ("Слишком много файлов", "За один раз можно обработать до 300 файлов общим объёмом до 256 МБ.",
+         "Разделите папку на несколько частей."),
+        ("Файлдар тым көп", "Бір рет 300 файлға дейін, жалпы көлемі 256 МБ-қа дейін өңдеуге болады.",
+         "Қалтаны бірнеше бөлікке бөліңіз."),
+        ("Too many files", "Up to 300 files with a total of 256 MB can be processed at once.",
+         "Split the folder into several parts."),
+    ),
+    "BATCH_NOT_FOUND": _e(
+        ("Пакет больше не доступен",
+         "Результаты пакетной обработки хранятся в памяти 15 минут после последнего действия.",
+         "Добавьте файлы заново."),
+        ("Пакет енді қолжетімсіз", "Пакеттік өңдеу нәтижелері соңғы әрекеттен кейін 15 минут жадта сақталады.",
+         "Файлдарды қайта қосыңыз."),
+        ("The batch is no longer available", "Batch results stay in memory for 15 minutes after the last action.",
+         "Add the files again."),
+    ),
+    "BATCH_EMPTY": _e(
+        ("Нечего обрабатывать", "В очереди нет файлов, которые можно проверить.", "Добавьте файлы или папку."),
+        ("Өңдейтін ештеңе жоқ", "Кезекте тексеруге болатын файлдар жоқ.", "Файлдар немесе қалта қосыңыз."),
+        ("Nothing to process", "The queue has no files that can be checked.", "Add files or a folder."),
+    ),
+    "FILE_UNREADABLE": _e(
+        ("Файл не открывается", "Файл занят другой программой, удалён или к нему нет доступа.",
+         "Закройте файл в другой программе и попробуйте снова."),
+        ("Файл ашылмайды", "Файлды басқа бағдарлама пайдаланып жатыр, ол жойылған немесе оған қолжетім жоқ.",
+         "Файлды басқа бағдарламада жауып, қайталап көріңіз."),
+        ("The file cannot be opened", "The file is in use by another program, was deleted or cannot be accessed.",
+         "Close the file in the other program and try again."),
     ),
 }
+_MESSAGES["RESPONSE_INVALID"] = _DEFAULT
+_MESSAGES["REVIEW_INVALID"] = _DEFAULT
 
 
-def explain(code: str) -> Explanation:
-    return _MESSAGES.get(code, _DEFAULT)
+def explain(code: str, language: str = "ru") -> Explanation:
+    entry = _MESSAGES.get(code, _DEFAULT)
+    return entry.get(language, entry["ru"])
 
 
 _ISSUES = {
-    "PDF_IMAGE": "Изображения в PDF (текст на картинках не проверяется)",
-    "PDF_SCAN_ONLY": "Скан без текстового слоя",
-    "PDF_MIXED_CONTENT": "Страница с картинками и текстом",
-    "PDF_ATTACHMENT": "Вложенные файлы в PDF",
-    "PDF_FORM": "Поля формы PDF",
-    "PDF_FEATURE_UNSUPPORTED": "Особые элементы PDF: кривые и наклонные линии, аннотации, слои, прозрачность "
-                               "или нестандартные шрифты",
-    "PDF_TEXT_UNVERIFIED": "Текст PDF, который не удалось однозначно прочитать",
-    "OFFICE_PART_UNSUPPORTED": "Рисунки, диаграммы, видео, встроенные объекты или служебные части документа",
-    "OFFICE_MARKUP_UNSUPPORTED": "Особая разметка: поля, исправления, сноски или вложенные объекты",
-    "OFFICE_EXTERNAL_RELATIONSHIP": "Внешние ссылки на другие файлы или сайты",
-    "OFFICE_RELATIONSHIP_UNSUPPORTED": "Связанные части документа неизвестного типа",
-    "FORMULA_UNVERIFIED": "Формулы Excel со ссылками на другие файлы, сайты или надстройки",
+    "PDF_IMAGE": ("Изображения в PDF (текст на картинках не проверяется)",
+                  "PDF ішіндегі суреттер (суреттегі мәтін тексерілмейді)",
+                  "Images in the PDF (text in pictures is not checked)"),
+    "PDF_SCAN_ONLY": ("Скан без текстового слоя", "Мәтін қабаты жоқ сканерленген бет", "A scan without a text layer"),
+    "PDF_MIXED_CONTENT": ("Страница с картинками и текстом", "Суреті мен мәтіні бар бет",
+                          "A page with pictures and text"),
+    "PDF_ATTACHMENT": ("Вложенные файлы в PDF", "PDF ішіндегі тіркелген файлдар", "Files attached to the PDF"),
+    "PDF_FORM": ("Поля формы PDF", "PDF пішін өрістері", "PDF form fields"),
+    "PDF_FEATURE_UNSUPPORTED": ("Особые элементы PDF: кривые и наклонные линии, аннотации, слои, прозрачность или "
+                                "нестандартные шрифты",
+                                "PDF ерекше элементтері: қисықтар мен көлбеу сызықтар, аңдатпалар, қабаттар, "
+                                "мөлдірлік немесе стандартты емес қаріптер",
+                                "Special PDF elements: curves and diagonal lines, annotations, layers, transparency "
+                                "or unusual fonts"),
+    "PDF_TEXT_UNVERIFIED": ("Текст PDF, который не удалось однозначно прочитать",
+                            "Біржақты оқу мүмкін болмаған PDF мәтіні", "PDF text that could not be read unambiguously"),
+    "OFFICE_PART_UNSUPPORTED": ("Рисунки, диаграммы, видео, встроенные объекты или служебные части документа",
+                                "Суреттер, диаграммалар, бейне, ендірілген нысандар немесе құжаттың қызметтік бөліктері",
+                                "Pictures, charts, video, embedded objects or internal parts of the document"),
+    "OFFICE_MARKUP_UNSUPPORTED": ("Особая разметка: поля, исправления, сноски или вложенные объекты",
+                                  "Ерекше белгілеу: өрістер, түзетулер, сілтемелер немесе ендірілген нысандар",
+                                  "Special markup: fields, tracked changes, footnotes or embedded objects"),
+    "OFFICE_EXTERNAL_RELATIONSHIP": ("Внешние ссылки на другие файлы или сайты",
+                                     "Басқа файлдарға немесе сайттарға сыртқы сілтемелер",
+                                     "External links to other files or sites"),
+    "OFFICE_RELATIONSHIP_UNSUPPORTED": ("Связанные части документа неизвестного типа",
+                                        "Белгісіз түрдегі байланысты құжат бөліктері",
+                                        "Linked document parts of an unknown type"),
+    "FORMULA_UNVERIFIED": ("Формулы Excel со ссылками на другие файлы, сайты или надстройки",
+                           "Басқа файлдарға, сайттарға немесе қондырмаларға сілтейтін Excel формулалары",
+                           "Excel formulas that refer to other files, sites or add-ins"),
 }
+_UNKNOWN_ISSUE = ("Часть документа неизвестного типа", "Белгісіз түрдегі құжат бөлігі",
+                  "A part of the document of an unknown type")
 
 
-def describe_issue(code: str) -> str:
-    return _ISSUES.get(code, "Часть документа неизвестного типа")
+def describe_issue(code: str, language: str = "ru") -> str:
+    texts = _ISSUES.get(code, _UNKNOWN_ISSUE)
+    return texts[LANGUAGES.index(language) if language in LANGUAGES else 0]

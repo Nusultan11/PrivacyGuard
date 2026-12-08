@@ -1,6 +1,6 @@
 # PrivacyGuard Protection Policy
 
-Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v15`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, and `categories.py`).
+Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v17`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, `categories.py`, `organization.py`, and `corporate.py`).
 
 ## PR-01 Actions and precedence
 Spans receive one action: `ALLOW` (readable), `TOKENIZE` (reversible reference), `MASK` (irreversible label/removal), or `BLOCK` (operation stops). Strictest wins: `BLOCK` > `MASK` > `TOKENIZE` > `ALLOW`. Rule order MUST NOT affect results. Document decision is the strictest element decision.
@@ -13,7 +13,7 @@ Spans receive one action: `ALLOW` (readable), `TOKENIZE` (reversible reference),
 Trusted `CategoryRule` entries MAY only strengthen actions (per `PR-01`).
 
 ## PR-03 Unconfirmed matches
-Confirmed = `CHECKSUM_VALID`, `STRUCTURE_VALID`, or `CONTEXTUAL` from a trusted schema field (`field.*`) or review (`review.*`). Unconfirmed matches MUST receive at least `MASK` (`MATCH_UNCONFIRMED`).
+Confirmed = `CHECKSUM_VALID`, `STRUCTURE_VALID`, or `CONTEXTUAL` from a trusted schema field (`field.*`), review (`review.*`), or the organization's own dictionary or pattern (`corp.*`, [`PR-13`](#pr-13-corporate-dictionaries-and-patterns)). Unconfirmed matches MUST receive at least `MASK` (`MATCH_UNCONFIRMED`).
 
 ## PR-04 Unknown categories
 Categories neither scanned by a registered recognizer nor listed in `categories.py` MUST `BLOCK` (`CATEGORY_UNKNOWN`).
@@ -38,7 +38,14 @@ Regex timeout, missing/failing recognizer, or unrun required category/rule MUST 
 Review MUST NOT keep these categories readable: `KZ_IIN`, `KZ_BIN`, `KZ_IDENTIFIER`, `DOCUMENT_NUMBER`, `RU_SNILS`, `RU_INN`, `RU_OGRN`, `RU_BANK_ACCOUNT`, `IBAN_CODE`, `CREDIT_CARD`, `CRYPTO`, plus any unknown category (`locked=True` in `categories.py`).
 
 ## PR-10 Policy versions
-Current detection policy is `detection.v15`: replaces the two Kazakh spaCy models (`spacy-ner-v2`, `spacy-k50`) with the unified Kazakh quantized ONNX encoder `e5-small-kk-screen-c-ai-20261207` (`ner-kk`, `PERSON` at `0.50`, `ORGANIZATION` at `0.70`, trained on KazNERD, WikiANN kk, and calibrated AI-verified legal corpus `kk-legal-ai-v1`), keeping `ner-multi` unchanged for non-Kazakh `PERSON` (D-34). `detection.v14` applied the Kazakh name model's capital-letter rule behind the composed router; `detection.v13` added Kazakh state-body and initialled-name rules; `detection.v8` introduced `ner-multi`; `detection.v9`–`v12` changed table structure words, Russian requisites, and repeated names. Decision behavior changes, including adding, replacing, or re-scoping a statistical recognizer, MUST increment the version. Older versions (`stage3.v1`, `detection.v2`–`detection.v14`) remain valid for authorized local restoration only.
+Current detection policy is `detection.v17`: adds the corporate categories `CORPORATE_PROJECT`, `CORPORATE_PRODUCT`, `CORPORATE_TERM`, `CORPORATE_ID` and organization-confirmed `corp.*` evidence (`PR-13`); without an organization policy every finding is identical to `detection.v16`, which composed the Russian and English organization encoder `ner-org` (D-35). `detection.v15` replaced the two Kazakh spaCy models (`spacy-ner-v2`, `spacy-k50`) with the unified Kazakh quantized ONNX encoder `e5-small-kk-screen-c-ai-20261207` (`ner-kk`, `PERSON` at `0.50`, `ORGANIZATION` at `0.70`, trained on KazNERD, WikiANN kk, and calibrated AI-verified legal corpus `kk-legal-ai-v1`), keeping `ner-multi` unchanged for non-Kazakh `PERSON` (D-34). `detection.v14` applied the Kazakh name model's capital-letter rule behind the composed router; `detection.v13` added Kazakh state-body and initialled-name rules; `detection.v8` introduced `ner-multi`; `detection.v9`–`v12` changed table structure words, Russian requisites, and repeated names. Decision behavior changes, including adding, replacing, or re-scoping a statistical recognizer, MUST increment the version. Older versions (`stage3.v1`, `detection.v2`–`detection.v16`) remain valid for authorized local restoration only.
 
 ## PR-11 Column header suggestions
 The application MAY suggest whole cells under recognized first-row table headers (e.g. «ФИО», «Телефон», «ИИН»). Untrusted headers never alter policy directly; suggestions take effect only through human review. A cell whose findings are all parts of it in the header's own unlocked category (for example only a surname) is still suggested whole; a confirmed suggestion replaces those findings with the whole cell, and a kept suggestion leaves them in force.
+
+## PR-12 Organization profiles
+An organization policy ([`SR-18`](security-model.md#sr-18-organization-policy)) defines profiles (general, HR, finance, legal, procurement, IT, management, or its own). Each profile sets every selectable category to `mandatory` (never kept: review fails with `REVIEW_LOCKED`), `protect` (default behaviour), or `optional` (found and shown, readable by default, hidden on request), whether reversible protection is allowed, and the restoration term (1–365 days). Locked categories (`PR-09`) are always `mandatory`. The built-in profile changes nothing. A person may choose a profile only when the policy allows it; otherwise the default profile applies. Batch protection hides every finding except `optional` categories, then verifies each file (`SR-04`).
+
+## PR-13 Corporate dictionaries and patterns
+Dictionary terms (at most 8 words, 200 characters, 50,000 terms) and patterns (at most 64, 500 characters, refused if they match empty text or stall on probe input) are Presidio recognizers with rule IDs `corp.dict.<category>.v1` and `corp.pattern.<id>.v1`, priority 15 and validation `CONTEXTUAL`. A term matches whole words of the original segment (NFKC, case folding, «ё» = «е», separators of at most 3 characters, never across a line break); with word forms, each word also matches when it shares a stem left by removing one Russian or Kazakh case ending (at least four letters remain). One exact phrase cannot carry two categories (`DICTIONARY_CONFLICT`); when stems of different word-form terms coincide, the term listed first keeps the stem. Findings merge by union (`PR-05`) and a timeout blocks the segment (`PR-07`).
+

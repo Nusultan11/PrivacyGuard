@@ -704,7 +704,7 @@ def test_window_ping_keeps_an_active_review(server):
     status, _, body = call(base, "POST", "/api/ping", json.dumps({"session": session}).encode(), token)
     answer = json.loads(body)
     assert answer["session"] == "expired" and answer["error"]["code"] == "SESSION_EXPIRED"
-    assert json.loads(call(base, "POST", "/api/ping", b"", token)[2]) == {"ok": True}
+    assert json.loads(call(base, "POST", "/api/ping", b"", token)[2]) == {"ok": True, "intake": 0}
     assert call(base, "POST", "/api/ping", json.dumps({"session": 5}).encode(), token)[0] == 400
     for record in (None, 7, "x" * 65):
         status, _, body = call(base, "POST", "/api/restore-text",
@@ -718,20 +718,34 @@ def test_window_theme_is_validated_persisted_and_applied_before_paint(server, tm
     base, state = server
     path = tmp_path / "data" / "settings.json"
     state.settings_path = path
-    assert json.loads(call(base, "GET", "/api/settings", token=state.token)[2]) == {"theme": "system"}
-    for payload in (b'{"theme":"neon"}', b'{"theme":"dark","extra":1}', b'{"theme":1}', b"[]"):
+    default = {"theme": "system", "language": "ru", "profile": None}
+    state.settings = dict(default)
+    assert json.loads(call(base, "GET", "/api/settings", token=state.token)[2]) == default
+    for payload in (b'{"theme":"neon"}', b'{"theme":"dark","extra":1}', b'{"theme":1}', b"[]", b"{}",
+                    b'{"language":"de"}', b'{"profile":"nobody"}', b'{"profile":"../x"}'):
         status, _, body = call(base, "POST", "/api/settings", payload, state.token)
         assert status == 400 and json.loads(body)["error"]["code"] == "INPUT_INVALID"
     assert not path.exists()
     status, _, body = call(base, "POST", "/api/settings", b'{"theme":"dark"}', state.token)
-    assert status == 200 and json.loads(body) == {"theme": "dark"}
-    assert json.loads(path.read_text(encoding="utf-8")) == {"theme": "dark"}
+    saved = {**default, "theme": "dark"}
+    assert status == 200 and json.loads(body) == saved
+    assert json.loads(path.read_text(encoding="utf-8")) == saved
     assert b'<html lang="ru" data-theme="dark">' in call(base, "GET", "/")[2]
-    assert AppState(None, "none", "SANDBOX_UNAVAILABLE", path).settings == {"theme": "dark"}
+    status, _, body = call(base, "POST", "/api/settings", b'{"language":"kk","profile":"general"}', state.token)
+    assert status == 200 and json.loads(body)["language"] == "kk"
+    assert b'<html lang="kk" data-theme="dark">' in call(base, "GET", "/")[2]
+    # Errors come in the chosen language.
+    status, _, body = call(base, "POST", "/api/analyze", b"x", state.token, {"X-File-Name": "photo.png"})
+    title = wait(base, state.token, json.loads(body)["job"])["error"]["title"]
+    assert title == "Суреттер мен сканерленген құжаттар тексерілмейді"
+    assert AppState(None, "none", "SANDBOX_UNAVAILABLE", path).settings == {
+        "theme": "dark", "language": "kk", "profile": "general"}
+    from privacyguard.app.server import _default_language
+
     path.write_bytes(b"\xff not json")
-    assert AppState(None, "none", None, path).settings == {"theme": "system"}
+    assert AppState(None, "none", None, path).settings == {**default, "language": _default_language()}
     path.write_text('{"theme": "' + "x" * 5000 + '"}', encoding="utf-8")
-    assert AppState(None, "none", None, path).settings == {"theme": "system"}
+    assert AppState(None, "none", None, path).settings["theme"] == "system"
 
 
 def test_window_cancelled_analysis_releases_its_session(server):

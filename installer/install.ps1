@@ -1,7 +1,8 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Installs PrivacyGuard for the current Windows user without administrator rights.
+  Installs PrivacyGuard for the current Windows user (no administrator rights) or, with
+  -Scope Machine, for every user of the computer (administrators only; Intune, Configuration Manager).
 
 .DESCRIPTION
   1. Downloads the official Python 3.12 embeddable package and verifies its SHA-256.
@@ -14,11 +15,30 @@
 .PARAMETER WheelDir
   Folder for installation without internet: python-3.12.10-embed-amd64.zip, pip-26.3-py3-none-any.whl
   and every package of requirements.lock.
+
+.PARAMETER Scope
+  User (default): %LOCALAPPDATA%\Programs\PrivacyGuard, no administrator rights.
+  Machine: %ProgramFiles%\PrivacyGuard for every user; only administrators can change the program.
+
+.PARAMETER PolicyFile
+  Machine scope: install this organization policy (privacyguard.policy.v1) for every user.
+
+.PARAMETER AllowDowngrade
+  Replace a newer installed version (rollback to a kept release package). User data is kept.
+
+.NOTES
+  Exit codes: 0 installed; 1 failed (previous version kept); 1618 another PrivacyGuard setup is
+  running; 1641 administrator rights required for -Scope Machine.
 #>
 param(
-    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\PrivacyGuard'),
+    [string]$InstallDir = '',
     [string]$WheelDir = '',
-    [switch]$NoShortcuts,  # No shortcuts, no "Apps & features" entry, no launch.
+    [ValidateSet('User', 'Machine')][string]$Scope = 'User',
+    [string]$PolicyFile = '',
+    [ValidateSet('', 'ru', 'kk', 'en')][string]$Language = '',
+    [switch]$AllowDowngrade,
+    [switch]$NoExplorer,   # No Explorer menu or Send To entry.
+    [switch]$NoShortcuts,  # No shortcuts, no "Apps & features" entry, no Explorer entries, no launch.
     [switch]$NoLaunch
 )
 
@@ -27,9 +47,22 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.14.0'
+$Version = '1.15.0'
 $Source = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'lifecycle.ps1')
+Set-InstallScope $Scope
+if (-not $InstallDir) { $InstallDir = $DefaultInstallDir }
+if (-not $Language) {
+    $Language = switch ((Get-UICulture).TwoLetterISOLanguageName) { 'kk' { 'kk' } 'en' { 'en' } default { 'ru' } }
+}
+$ShellLabels = @{
+    ru = @{ Protect = 'PrivacyGuard: защитить'; Inspect = 'PrivacyGuard: проверить'; Restore = 'PrivacyGuard: восстановить'
+            SendTo = 'PrivacyGuard: защитить' }
+    kk = @{ Protect = 'PrivacyGuard: қорғау'; Inspect = 'PrivacyGuard: тексеру'; Restore = 'PrivacyGuard: қалпына келтіру'
+            SendTo = 'PrivacyGuard: қорғау' }
+    en = @{ Protect = 'PrivacyGuard: protect'; Inspect = 'PrivacyGuard: check'; Restore = 'PrivacyGuard: restore'
+            SendTo = 'PrivacyGuard: protect' }
+}[$Language]
 $PythonFile = 'python-3.12.10-embed-amd64.zip'
 $PythonUrl = "https://www.python.org/ftp/python/3.12.10/$PythonFile"
 $PythonSha = '4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3'
@@ -87,7 +120,14 @@ if (-not $drive) { $drive = (Get-Item $env:LOCALAPPDATA).PSDrive }
 if ($drive.Free -lt 800MB) {
     Stop-Install 'На диске меньше 800 МБ свободного места.' 'Освободите место на диске и запустите установку ещё раз.'
 }
-$mutex = Enter-Lifecycle
+if ($Scope -eq 'Machine' -and -not (Test-Elevated)) {
+    Write-Host 'Установка для всех пользователей требует прав администратора.' -ForegroundColor Red
+    exit 1641
+}
+if ($PolicyFile -and ($Scope -ne 'Machine' -or -not (Test-Path -LiteralPath $PolicyFile -PathType Leaf))) {
+    Stop-Install 'Политику организации можно установить только вместе с установкой для всех пользователей.' 'Укажите -Scope Machine и существующий файл политики.'
+}
+try { $mutex = Enter-Lifecycle } catch { Write-Host 'Другая установка PrivacyGuard уже выполняется.' -ForegroundColor Red; exit 1618 }
 try {
     if (-not $NoShortcuts -and (Get-RegisteredInstall) -and (Get-RegisteredInstall) -ne $InstallDir) {
         Stop-Install 'PrivacyGuard уже установлен в другой папке.' 'Выберите папку существующей установки.'
@@ -97,7 +137,7 @@ try {
     }
     Repair-InstallTransaction $InstallDir
     $current = Get-InstalledVersion $InstallDir
-    if ($current -gt [version]$Version) {
+    if ($current -gt [version]$Version -and -not $AllowDowngrade) {
         Stop-Install 'На компьютере уже установлена более новая версия.' 'Скачайте актуальный установщик PrivacyGuard.'
     }
     if (Test-Path -LiteralPath $InstallDir) {
@@ -160,7 +200,8 @@ try {
         if ($LASTEXITCODE -ne 0) {
             Stop-Install 'Не удалось выдать права изолированной среде.' 'Установите программу в папку внутри вашего профиля (по умолчанию так и есть).'
         }
-        $marker = @{ sandbox = 'appcontainer'; granted = $true; version = $Version; container = $sid; setup_id = $attempt } | ConvertTo-Json
+        $marker = @{ sandbox = 'appcontainer'; granted = $true; version = $Version; container = $sid; setup_id = $attempt
+                     scope = $Scope } | ConvertTo-Json
         [IO.File]::WriteAllText((Join-Path $runtime 'privacyguard-runtime.json'), $marker, (New-Object Text.UTF8Encoding $false))
 
         # 6. Self-check -------------------------------------------------------------------
@@ -196,11 +237,20 @@ try {
     $launcher = Join-Path $runtime 'pythonw.exe'
     $icon = Join-Path $InstallDir 'privacyguard.ico'
 
-    # 8. Shortcuts and uninstall entry -----------------------------------------------
+    # 8. Organization policy (machine scope) ---------------------------------------------
+    if ($PolicyFile) {
+        Write-Step 'Устанавливаем политику организации'
+        & (Join-Path $InstallDir 'runtime\python.exe') -I -m privacyguard.admin install-policy --file $PolicyFile | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Stop-Install 'Файл политики организации не прошёл проверку.' 'Проверьте файл командой privacyguard.admin validate и повторите установку.'
+        }
+    }
+
+    # 9. Shortcuts, Explorer entries and uninstall entry ------------------------------
     if (-not $NoShortcuts) {
         Write-Step 'Создаём ярлыки на рабочем столе и в меню «Пуск»'
         $shell = New-Object -ComObject WScript.Shell
-        foreach ($folder in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+        foreach ($folder in (Get-ShortcutFolders $Scope)) {
             $link = $shell.CreateShortcut((Join-Path $folder 'PrivacyGuard.lnk'))
             $link.TargetPath = $launcher
             $link.Arguments = '-I -m privacyguard.app'
@@ -208,6 +258,20 @@ try {
             $link.IconLocation = $icon
             $link.Description = 'Защита личных данных в документах'
             $link.Save()
+        }
+        if (-not $NoExplorer) {
+            Write-Step 'Добавляем PrivacyGuard в меню Проводника и «Отправить»'
+            Register-ShellIntegration $InstallDir $ShellLabels
+            if ($Scope -eq 'User') {
+                # Send To passes every selected file and folder to one launch.
+                $link = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('SendTo')) 'PrivacyGuard.lnk'))
+                $link.TargetPath = $launcher
+                $link.Arguments = '-I -m privacyguard.app --intake protect'
+                $link.WorkingDirectory = $runtime
+                $link.IconLocation = $icon
+                $link.Description = $ShellLabels.SendTo
+                $link.Save()
+            }
         }
     }
     if ($NoShortcuts) {
@@ -232,11 +296,15 @@ try {
     }
 "@
     }
-    $uninstallCommand = "`$ErrorActionPreference = 'Stop'; $uninstallCheck`n$uninstallPolicy; & '$uninstallScript'; exit `$LASTEXITCODE"
+    $uninstallCommand = "`$ErrorActionPreference = 'Stop'; $uninstallCheck`n$uninstallPolicy; & '$uninstallScript' -Scope $Scope; exit `$LASTEXITCODE"
     $uninstall = "`"$PSHOME\powershell.exe`" -NoProfile -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($uninstallCommand)))"
+    # Unattended removal (Intune, Configuration Manager) keeps restoration keys and history.
+    $quietCommand = $uninstallCommand.Replace("-Scope $Scope;", "-Scope $Scope -KeepData;")
+    $quietUninstall = "`"$PSHOME\powershell.exe`" -NoProfile -NonInteractive -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($quietCommand)))"
     foreach ($pair in @(
         @('DisplayName', 'PrivacyGuard'), @('DisplayVersion', $Version), @('Publisher', 'PrivacyGuard'),
-        @('InstallLocation', $InstallDir), @('DisplayIcon', $icon), @('UninstallString', $uninstall))) {
+        @('InstallLocation', $InstallDir), @('DisplayIcon', $icon), @('UninstallString', $uninstall),
+        @('QuietUninstallString', $quietUninstall))) {
         Set-ItemProperty -Path $key -Name $pair[0] -Value $pair[1]
     }
     Set-ItemProperty -Path $key -Name 'NoModify' -Value 1 -Type DWord

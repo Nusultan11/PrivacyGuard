@@ -51,3 +51,30 @@ def open_window(url: str, profile: Path) -> None:
                          stderr=subprocess.DEVNULL, close_fds=True)
     else:
         webbrowser.open(url)
+
+
+def focus_window() -> None:
+    """Bring an open PrivacyGuard window forward (Explorer started this process, so Windows allows it)."""
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    user = ctypes.windll.user32
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(handle, _parameter):
+        length = user.GetWindowTextLengthW(handle)
+        if length and user.IsWindowVisible(handle):
+            title = ctypes.create_unicode_buffer(length + 1)
+            user.GetWindowTextW(handle, title, length + 1)
+            if title.value.startswith("PrivacyGuard"):
+                found.append(handle)
+                return False
+        return True
+
+    user.EnumWindows(visit, 0)
+    if found:
+        user.ShowWindow(found[0], 9)  # SW_RESTORE
+        user.SetForegroundWindow(found[0])

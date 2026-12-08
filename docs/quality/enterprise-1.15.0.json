@@ -1,0 +1,67 @@
+{
+ "schema": "privacyguard.load.enterprise.v1",
+ "privacyguard": "1.15.0",
+ "generated": "2026-12-08T16:54:13Z",
+ "host": {
+  "python": "3.12.3",
+  "machine": "AMD64",
+  "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "cpus": 16
+ },
+ "evidence": "resource measurement on generated inputs; not recognition quality (QR-02)",
+ "dictionary": {
+  "0": {
+   "compile_seconds": 0.002,
+   "policy_bytes": 6049,
+   "load_seconds": 0.001,
+   "load_peak_mib": 0.1,
+   "text_words": 100000,
+   "segments": 8333,
+   "rules_median_seconds": 1.333,
+   "with_dictionary_median_seconds": 1.348,
+   "ratio": 1.011
+  },
+  "1000": {
+   "compile_seconds": 0.027,
+   "policy_bytes": 147685,
+   "load_seconds": 0.047,
+   "load_peak_mib": 1.3,
+   "text_words": 100000,
+   "segments": 8333,
+   "rules_median_seconds": 2.9,
+   "with_dictionary_median_seconds": 3.621,
+   "ratio": 1.249
+  },
+  "10000": {
+   "compile_seconds": 0.265,
+   "policy_bytes": 1419583,
+   "load_seconds": 0.611,
+   "load_peak_mib": 14.3,
+   "text_words": 100000,
+   "segments": 8333,
+   "rules_median_seconds": 2.802,
+   "with_dictionary_median_seconds": 3.604,
+   "ratio": 1.286
+  },
+  "50000": {
+   "compile_seconds": 1.577,
+   "policy_bytes": 7085319,
+   "load_seconds": 2.985,
+   "load_peak_mib": 72.2,
+   "text_words": 100000,
+   "segments": 8333,
+   "rules_median_seconds": 2.796,
+   "with_dictionary_median_seconds": 3.596,
+   "ratio": 1.286
+  }
+ },
+ "batch_appcontainer": {
+  "files": 30,
+  "rows_per_file": 250,
+  "median_seconds_per_file": 2.835,
+  "first_seconds": 4.404,
+  "last_seconds": 2.858,
+  "python_heap_peak_mib": 98.0,
+  "drift": 1.081
+ }
+}

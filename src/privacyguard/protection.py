@@ -25,13 +25,16 @@ from uuid import uuid4
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig, RecognizerResult
 
+from . import __version__
 from ._sandbox import Sandbox
+from .audit import AuditError, AuditLog
 from .categories import CATEGORIES, describe, rule_hint
 from .document_ir import MAX_INPUT, MAX_ITEMS, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
 from .ingestion import (
     DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
 )
-from .policies import Action, Profile
+from .organization import ActivePolicy, OrgPolicy, ProtectionProfile, current_user_in_group, load_active_policy
+from .policies import POLICY_VERSION, Action, PolicyEngine, Profile
 from .tokenization import Text, TokenRef
 from .validation import Validation
 from .vault import Permission, Scope, TrustedContext, Vault, VaultAuthority, VaultError
@@ -94,6 +97,21 @@ _CONFIDENCE = {
 }
 
 
+_TEXT_HEADER = {
+    "ru": "PrivacyGuard: проверенная текстовая версия документа. Форматирование и непроверенные части"
+          " (картинки, вложения, внедрённые объекты) в неё не входят.",
+    "kk": "PrivacyGuard: құжаттың тексерілген мәтіндік нұсқасы. Пішім мен тексерілмеген бөліктер"
+          " (суреттер, тіркемелер, ендірілген нысандар) оған кірмейді.",
+    "en": "PrivacyGuard: verified text version of the document. Formatting and unverified parts"
+          " (pictures, attachments, embedded objects) are not included.",
+}
+
+
+def _format_code(name: str) -> str:
+    suffix = Path(name).suffix.lower()
+    return _EXTENSIONS[suffix].value if suffix in _EXTENSIONS else ""
+
+
 class ProtectionError(Exception):
     """A stable, content-free code; `messages.explain` turns it into plain language."""
 
@@ -118,6 +136,10 @@ class Item:
     """`detector`, `column` (suggested by a table header and confirmed by review) or `manual`."""
     hint: str = ""
     """Optional plain-Russian explanation for commercial clauses or amounts."""
+    rule: str = ""
+    """Rule of the strongest evidence, for the review explanation (never a value)."""
+    default_keep: bool = False
+    """The organization profile marks the category optional: offered readable, hidden on request."""
 
     @property
     def label(self) -> str:
@@ -137,6 +159,8 @@ class Session:
     issues: tuple[str, ...]
     notes: tuple[str, ...]
     touched: float
+    policy: OrgPolicy = field(repr=False, default=None)
+    profile: ProtectionProfile = field(repr=False, default=None)
 
     @property
     def complete(self) -> bool:
@@ -186,6 +210,10 @@ class _History:
             db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, created INTEGER NOT NULL,"
                        " expires INTEGER NOT NULL, output_sha TEXT NOT NULL, payload BLOB NOT NULL)")
             db.execute("CREATE INDEX IF NOT EXISTS records_by_output ON records(output_sha, created)")
+            # 1.15 lifecycle: a revoked or expired record stays listed with its state until deleted.
+            columns = {row[1] for row in db.execute("PRAGMA table_info(records)")}
+            if "state" not in columns:
+                db.execute("ALTER TABLE records ADD COLUMN state TEXT NOT NULL DEFAULT 'active'")
 
     @contextmanager
     def _connect(self):
@@ -210,7 +238,8 @@ class _History:
         except OSError:
             raise ProtectionError("VAULT_UNAVAILABLE") from None
         with self._connect() as db:
-            db.execute("INSERT INTO records VALUES (?, ?, ?, ?, ?)", (record_id, created, expires, output_sha, sealed))
+            db.execute("INSERT INTO records (id, created, expires, output_sha, payload) VALUES (?, ?, ?, ?, ?)",
+                       (record_id, created, expires, output_sha, sealed))
 
     def get(self, record_id: str) -> dict | None:
         with self._connect() as db:
@@ -228,15 +257,34 @@ class _History:
                              (digest,)).fetchone()
         return None if row is None else row[0]
 
-    def list(self) -> list[tuple[str, int, int, dict]]:
+    def state(self, record_id: str) -> str | None:
         with self._connect() as db:
-            rows = db.execute("SELECT id, created, expires, payload FROM records ORDER BY created DESC").fetchall()
+            row = db.execute("SELECT state FROM records WHERE id=?", (record_id,)).fetchone()
+        return None if row is None else row[0]
+
+    def set_state(self, record_id: str, state: str, expires: int | None = None) -> None:
+        with self._connect() as db:
+            if expires is None:
+                db.execute("UPDATE records SET state=? WHERE id=?", (state, record_id))
+            else:
+                db.execute("UPDATE records SET state=?, expires=? WHERE id=?", (state, expires, record_id))
+
+    def due(self, now: int, limit_days: int) -> list[tuple[str, int, int]]:
+        """Active records past their term or past the organization's retention limit."""
+        with self._connect() as db:
+            return db.execute("SELECT id, created, expires FROM records WHERE state='active' AND"
+                              " (expires <= ? OR created + ? <= ?)", (now, limit_days * 86_400, now)).fetchall()
+
+    def list(self) -> list[tuple[str, int, int, dict, str]]:
+        with self._connect() as db:
+            rows = db.execute("SELECT id, created, expires, payload, state FROM records"
+                              " ORDER BY created DESC").fetchall()
         result = []
-        for record_id, created, expires, payload in rows:
+        for record_id, created, expires, payload, state in rows:
             try:
-                result.append((record_id, created, expires, json.loads(self._unseal(payload))))
+                result.append((record_id, created, expires, json.loads(self._unseal(payload)), state))
             except (OSError, ValueError):
-                result.append((record_id, created, expires, {"name": "", "unavailable": True}))
+                result.append((record_id, created, expires, {"name": "", "unavailable": True}, state))
         return result
 
     def remove(self, record_id: str) -> None:
@@ -255,7 +303,8 @@ class Workspace:
     """One local user's PrivacyGuard data directory and isolated document worker."""
 
     def __init__(self, home: Path, sandbox: Sandbox, *, key_store=None, sealer=None,
-                 clock: Callable[[], float] = time.time, session_limit: int | None = None) -> None:
+                 clock: Callable[[], float] = time.time, session_limit: int | None = None,
+                 policy: ActivePolicy | None = None, audit: AuditLog | None | bool = True) -> None:
         self._home = Path(home)
         self._sandbox = sandbox
         self._clock = clock
@@ -285,11 +334,97 @@ class Workspace:
         self._vault = Vault(authority_path, data_path, key_store)
         seal, unseal = sealer if sealer is not None else _windows_seal()
         self._history = _History(self._home / "history.db", seal, unseal)
+        self._active = policy if policy is not None else load_active_policy(self._home)
+        self._audit = AuditLog(self._home / "audit.db", clock=clock) if audit is True else (audit or None)
+        self.audit_failures = 0
+        self.enforce_retention()
+
+    # Organization policy and audit ------------------------------------------------
+
+    @property
+    def policy(self) -> ActivePolicy:
+        return self._active
+
+    @property
+    def audit(self) -> AuditLog | None:
+        return self._audit
+
+    def set_policy(self, active: ActivePolicy) -> None:
+        """Apply a newly loaded policy to later operations; open sessions keep the one they began with."""
+        with self._lock:
+            self._active = active
+        self.enforce_retention()
+        self._log("policy", "ok" if active.policy is not None else "failed", code=active.error or "")
+
+    def _require_policy(self) -> OrgPolicy:
+        active = self._active
+        if active.policy is None:
+            raise ProtectionError(active.error or "ORG_POLICY_INVALID")
+        return active.policy
+
+    def _log(self, event: str, outcome: str = "ok", *, strict: bool = False, policy: OrgPolicy | None = None,
+             **fields) -> None:
+        """Write an audit entry. With `strict` a failed write stops the operation (restoration)."""
+        if self._audit is None:
+            return
+        policy = policy if policy is not None else self._active.policy
+        try:
+            self._audit.record(event, outcome, app=__version__, detection=POLICY_VERSION, policy=policy, **fields)
+        except AuditError:
+            self.audit_failures += 1
+            if strict:
+                raise ProtectionError("AUDIT_UNAVAILABLE") from None
+
+    def enforce_retention(self) -> int:
+        """Revoke restoration for records past their term or the organization's retention limit."""
+        policy = self._active.policy
+        if policy is None:
+            return 0
+        limit = max(profile.retention_days for profile in policy.profiles.values())
+        now = int(self._clock())
+        revoked = 0
+        for record_id, created, expires in self._history.due(now, limit):
+            record = self._history.get(record_id)
+            if record is None:
+                continue
+            ends = min(expires, created + limit * 86_400)
+            if ends > now:
+                continue
+            try:
+                self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+            except ProtectionError:
+                continue  # Retried at the next start; the Vault still refuses expired scopes itself.
+            self._history.set_state(record_id, "expired", ends)
+            self._log("expire", policy=policy)
+            revoked += 1
+        if self._audit is not None:
+            try:
+                self._audit.purge(policy.audit_days)
+            except AuditError:
+                self.audit_failures += 1
+        return revoked
 
     # Analysis -----------------------------------------------------------------
 
-    def analyze(self, name: str, blob: bytes, *, progress: Progress | None = None) -> Session:
-        progress = progress or (lambda _stage, _value: None)
+    def analyze(self, name: str, blob: bytes, *, progress: Progress | None = None,
+                profile: str | None = None) -> Session:
+        policy = self._require_policy()
+        chosen = policy.profile(profile)
+        try:
+            session = self._analyze(name, blob, progress or (lambda _stage, _value: None), policy, chosen)
+        except ProtectionError as error:
+            self._log("analyze", "failed", code=error.code, policy=policy, profile=chosen.profile_id,
+                      format=_format_code(name))
+            raise
+        counts: dict[str, int] = {}
+        for item in session.items.values():
+            counts[item.entity_type] = counts.get(item.entity_type, 0) + len(item.occurrences)
+        self._log("analyze", policy=policy, profile=chosen.profile_id, format=session.format.value,
+                  coverage="complete" if session.complete else "partial", counts=counts)
+        return session
+
+    def _analyze(self, name: str, blob: bytes, progress: Progress, policy: OrgPolicy,
+                 profile: ProtectionProfile) -> Session:
         format = detect_format(name, blob)
         progress("Открываем документ в защищённой среде", 0.05)
         document, options, notes = self._ingest(blob, format)
@@ -303,15 +438,28 @@ class Workspace:
             if done[0] % step == 0 or done[0] == total:
                 progress("Ищем конфиденциальные данные", 0.2 + 0.75 * done[0] / total)
 
+        engine = None
+        if policy.corporate is not None:
+            from .detection import DetectionError, Detector
+
+            try:
+                engine = PolicyEngine(Detector(corporate=policy.corporate))
+            except DetectionError as error:
+                raise ProtectionError(error.code) from None
         analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
-                                    checkpoint=checkpoint)
+                                    checkpoint=checkpoint, engine=engine)
         if analysis.action is Action.BLOCK and analysis.reasons != ("COVERAGE_INCOMPLETE",):
             raise ProtectionError(analysis.reasons[0] if analysis.reasons else "POLICY_BLOCKED")
         items = self._items(document, analysis)
         _column_hints(document, items)
+        for item in items.values():
+            # The organization profile can only strengthen: a mandatory category is never kept, an
+            # optional one is offered readable and still hidden on request (D-36).
+            item.locked = item.locked or item.entity_type in profile.mandatory
+            item.default_keep = not item.locked and item.entity_type in profile.optional
         issues = tuple(sorted({code for _, code in document.coverage.unsupported}))
         session = Session(uuid4().hex, Path(name).name, format, blob, options, document, analysis, items,
-                          issues, notes, self._clock())
+                          issues, notes, self._clock(), policy, profile)
         with self._lock:
             self._expire()
             if self._session_limit is not None and len(self._sessions) >= self._session_limit:
@@ -320,14 +468,14 @@ class Workspace:
         progress("Готово", 1.0)
         return session
 
-    def analyze_text(self, text: str, *, progress: Progress | None = None) -> Session:
+    def analyze_text(self, text: str, *, progress: Progress | None = None, profile: str | None = None) -> Session:
         if type(text) is not str or not text.strip():
             raise ProtectionError("INPUT_INVALID")
         try:
             blob = text.encode("utf-8")
         except UnicodeError:
             raise ProtectionError("INPUT_INVALID") from None
-        return self.analyze("Текст.txt", blob, progress=progress)
+        return self.analyze("Текст.txt", blob, progress=progress, profile=profile)
 
     def _ingest(self, blob: bytes, format: DocumentFormat) -> tuple[DocumentIR, dict, tuple[str, ...]]:
         attempts: list[dict] = [{}]
@@ -372,7 +520,8 @@ class Workspace:
                 hint = rule_hint(finding.rule_id)
                 if item is None:
                     item = items[key] = Item(
-                        f"i{len(items) + 1}", finding.entity_type, value, confidence, locked, hint=hint
+                        f"i{len(items) + 1}", finding.entity_type, value, confidence, locked, hint=hint,
+                        rule=finding.rule_id,
                     )
                 else:
                     item.locked = item.locked or locked
@@ -480,7 +629,8 @@ class Workspace:
             # A whole-cell column suggestion is drawn over the findings inside it (longest first).
             entry = {"text": element.segment.text,
                      "marks": sorted(marks.get(path, ()), key=lambda mark: (mark[0], -mark[1], mark[2])),
-                     "hidden": element.locator.hidden, "where": _where(path, session.format, element)}
+                     "hidden": element.locator.hidden, "where": _where(path, session.format, element),
+                     "place": _place(path, session.format, element)}
             if element.kind is ValueKind.FORMULA:
                 entry["formula"] = True
             if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
@@ -493,14 +643,32 @@ class Workspace:
     # Protection ---------------------------------------------------------------
 
     def protect(self, session_id: str, *, kept: frozenset[str] = frozenset(), reversible: bool = True,
-                text_only: bool = False, progress: Progress | None = None) -> Output:
-        progress = progress or (lambda _stage, _value: None)
+                text_only: bool = False, progress: Progress | None = None, language: str = "ru") -> Output:
         with self._lock:
             session = self.session(session_id)
+        try:
+            output = self._protect(session, kept, reversible, text_only, progress or (lambda _s, _v: None),
+                                   language)
+        except ProtectionError as error:
+            self._log("protect", "failed", code=error.code, policy=session.policy,
+                      profile=session.profile.profile_id, format=session.format.value)
+            raise
+        summary = output.summary
+        self._log("protect", policy=session.policy, profile=session.profile.profile_id, format=session.format.value,
+                  mode="text" if summary["text_only"] else "reversible" if summary["reversible"] else "final",
+                  coverage="complete" if session.complete else "partial",
+                  verified=None if summary["text_only"] else True, counts=summary["categories"],
+                  kept=summary["kept"])
+        return output
+
+    def _protect(self, session: Session, kept: frozenset[str], reversible: bool, text_only: bool,
+                 progress: Progress, language: str) -> Output:
+        with self._lock:
             items = dict(session.items)
         if not session.complete:
             text_only = True
-        reversible = reversible and session.complete and session.format is not DocumentFormat.PDF
+        reversible = (reversible and session.complete and session.format is not DocumentFormat.PDF
+                      and session.profile.reversible)
         unknown = kept - items.keys()
         if unknown:
             raise ProtectionError("REVIEW_INVALID")
@@ -528,14 +696,16 @@ class Workspace:
         with ExitStack() as rollback:
             if reversible:
                 progress("Сохраняем ключи восстановления", 0.25)
-                record, labels = self._tokenize(session, reviewed, suffix, rollback)
+                record, labels = self._tokenize(session, reviewed, suffix, rollback,
+                                                session.profile.retention_days)
                 if not record["labels"]:
                     # No restorable values: keep neither a scope nor a history entry.
                     self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
                     record = None
             else:
                 labels = self._plain_labels(session, reviewed, suffix)
-            output = self._protect_output(session, items, kept, reviewed, labels, record is not None, text_only, progress)
+            output = self._protect_output(session, items, kept, reviewed, labels, record is not None, text_only,
+                                          progress, language)
             if record is not None:
                 self._history.add(record["id"], record["created"], record["expires"],
                                   hashlib.sha256(output.content).hexdigest(), record)
@@ -546,7 +716,7 @@ class Workspace:
 
     def _protect_output(self, session: Session, items: dict[str, Item], kept: frozenset[str],
                         reviewed: DocumentAnalysis, labels: dict, reversible: bool,
-                        text_only: bool, progress: Progress) -> Output:
+                        text_only: bool, progress: Progress, language: str = "ru") -> Output:
         edits, expected = self._render(session, reviewed, labels)
         summary = self._summary(session, items, kept, reviewed, reversible, text_only)
         # Labels are never empty, so an empty replacement is a cleared author or metadata field.
@@ -555,8 +725,8 @@ class Workspace:
         summary["formulas_recalculated"] = not text_only and any(path[-1] == _CACHE for path in edits)
         summary["changes"] = _comparison(session, edits, expected)
         if text_only:
-            content = self._text_export(session, expected).encode("utf-8")
-            name = _output_name(session.name, ".txt")
+            content = self._text_export(session, expected, language).encode("utf-8")
+            name = _output_name(session.name, ".txt", language)
             return Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
         content = session.blob
         try:
@@ -569,7 +739,7 @@ class Workspace:
             self._verify(session, content, expected)
         except IngestionError as error:
             raise ProtectionError(error.code.value) from None
-        return Output(_output_name(session.name, None), _MEDIA[session.format], content, summary)
+        return Output(_output_name(session.name, None, language), _MEDIA[session.format], content, summary)
 
     @staticmethod
     def _label_suffix(session: Session) -> str:
@@ -587,12 +757,12 @@ class Workspace:
                 for span in decision.spans}
 
     def _tokenize(self, session: Session, reviewed: DocumentAnalysis, suffix: str,
-                  rollback: ExitStack) -> tuple[dict, dict]:
+                  rollback: ExitStack, days: int = RESTORE_DAYS) -> tuple[dict, dict]:
         now = int(self._clock())
         record_id = uuid4().hex
         document = session.document
         scope = Scope("local", "owner", record_id, document.document_id, document.document_version)
-        expires = now + RESTORE_DAYS * 86_400
+        expires = now + min(days, RESTORE_DAYS) * 86_400
         with self._lock:
             try:
                 epoch = self._authority.enroll(scope, Permission.TOKENIZE | Permission.RESTORE, expires_at=expires)
@@ -625,6 +795,7 @@ class Workspace:
             "scope": [scope.tenant_id, scope.owner_user_id, scope.session_id, scope.document_id,
                       scope.document_version],
             "epoch": epoch, "labels": refs,
+            "policy": [session.policy.policy_id, session.policy.version, session.profile.profile_id],
         }
         return record, result
 
@@ -732,47 +903,92 @@ class Workspace:
     def _summary(session: Session, items: dict[str, Item], kept_ids: frozenset[str], reviewed: DocumentAnalysis,
                  reversible: bool, text_only: bool) -> dict:
         counts: dict[str, int] = {}
+        categories: dict[str, int] = {}
         for path, decision in reviewed.decisions:
             for span in decision.spans if path[-1] != _CACHE else ():
                 label = describe(span.finding.entity_type).label
                 counts[label] = counts.get(label, 0) + 1
+                categories[span.finding.entity_type] = categories.get(span.finding.entity_type, 0) + 1
         # Only what the person chose to keep; findings covered by a confirmed column suggestion are hidden.
         kept = sum(len(items[item_id].occurrences) for item_id in kept_ids)
         return {
-            "protected": counts, "total": sum(counts.values()), "kept": max(0, kept),
+            "protected": counts, "categories": categories, "total": sum(counts.values()), "kept": max(0, kept),
             "reversible": reversible, "text_only": text_only, "complete": session.complete,
             "issues": list(session.issues),
         }
 
     @staticmethod
-    def _text_export(session: Session, expected: dict) -> str:
+    def _text_export(session: Session, expected: dict, language: str = "ru") -> str:
         lines = []
         for element in session.document.elements:
             if _content(element):
                 value = expected[element.locator.path]
                 if value.strip():
                     lines.append(value)
-        header = ("PrivacyGuard: проверенная текстовая версия документа. Форматирование и непроверенные части"
-                  " (картинки, вложения, внедрённые объекты) в неё не входят.")
+        header = _TEXT_HEADER.get(language, _TEXT_HEADER["ru"])
         return header + "\n\n" + "\n".join(lines) + "\n"
 
     # Restoration --------------------------------------------------------------
 
     def history(self) -> list[dict]:
+        self.enforce_retention()
         now = int(self._clock())
-        return [{
-            "id": record_id, "created": created, "expires": expires, "name": payload.get("name", ""),
-            "format": payload.get("format", ""), "count": len(payload.get("labels", {})),
-            "active": expires > now and not payload.get("unavailable"),
-        } for record_id, created, expires, payload in self._history.list()]
+        result = []
+        for record_id, created, expires, payload, state in self._history.list():
+            policy = payload.get("policy") or ["", 0, ""]
+            active = state == "active" and expires > now and not payload.get("unavailable")
+            result.append({
+                "id": record_id, "created": created, "expires": expires, "name": payload.get("name", ""),
+                "format": payload.get("format", ""), "count": len(payload.get("labels", {})),
+                "active": active, "state": "active" if active else state if state != "active" else "expired",
+                "policy": policy[0], "policy_version": policy[1], "profile": policy[2],
+            })
+        return result
+
+    def restore_allowed(self) -> bool:
+        """Restoration rights of this Windows account under the organization policy (D-36)."""
+        policy = self._active.policy
+        if policy is None or policy.restore_mode == "none":
+            return False
+        return policy.restore_mode == "all" or current_user_in_group(policy.restore_group)
+
+    def _authorize_restore(self) -> OrgPolicy:
+        policy = self._require_policy()
+        if not self.restore_allowed():
+            self._log("restore", "denied", code="RESTORE_FORBIDDEN", policy=policy)
+            raise ProtectionError("RESTORE_FORBIDDEN")
+        return policy
+
+    def _active_record(self, record_id: str | None) -> dict:
+        record = self._history.get(record_id) if type(record_id) is str and record_id else None
+        if record is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        state = self._history.state(record_id)
+        if state != "active" or record["expires"] <= int(self._clock()):
+            self.enforce_retention()
+            raise ProtectionError("AUTH_SCOPE_INVALID")
+        return record
 
     def forget(self, record_id: str) -> None:
         record = self._history.get(record_id)
         if record is None:
             raise ProtectionError("RESTORE_NOT_FOUND")
         # SR-14: the record disappears only after its scope is tombstoned.
-        self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+        if self._history.state(record_id) == "active":
+            self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
         self._history.remove(record_id)
+        self._log("delete")
+
+    def revoke(self, record_id: str) -> None:
+        """End restoration for a record now; the record stays listed as revoked until deleted."""
+        record = self._history.get(record_id)
+        if record is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        if self._history.state(record_id) != "active":
+            return
+        self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+        self._history.set_state(record_id, "revoked")
+        self._log("revoke")
 
     def find_record(self, blob: bytes) -> str | None:
         return self._history.by_output(hashlib.sha256(blob).hexdigest())
@@ -799,26 +1015,40 @@ class Workspace:
         return dict(zip(known, parts[:-1]))
 
     def restore_text(self, text: str, record_id: str) -> tuple[str, int]:
-        record = self._history.get(record_id) if type(record_id) is str else None
-        if record is None:
-            raise ProtectionError("RESTORE_NOT_FOUND")
+        policy = self._authorize_restore()
+        record = self._active_record(record_id)
         if type(text) is not str or len(text) > MAX_INPUT:
             raise ProtectionError("INPUT_INVALID")
         found = {match[0] for match in LABEL.finditer(text)}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
-        values = self._values(record, found)
+        try:
+            values = self._values(record, found)
+        except ProtectionError as error:
+            self._log("restore", "failed", code=error.code, policy=policy, format="txt")
+            raise
         restored = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
-        return restored, sum(1 for match in LABEL.finditer(text) if match[0] in values)
+        count = sum(1 for match in LABEL.finditer(text) if match[0] in values)
+        # Restoration is accountable: no value is shown unless its entry is written (D-37).
+        self._log("restore", strict=True, policy=policy, format="txt", counts={"LABELS": count})
+        return restored, count
 
     def restore(self, name: str, blob: bytes, *, record_id: str | None = None,
-                progress: Progress | None = None) -> Output:
-        progress = progress or (lambda _stage, _value: None)
+                progress: Progress | None = None, language: str = "ru") -> Output:
+        policy = self._authorize_restore()
+        try:
+            output = self._restore(name, blob, record_id, progress or (lambda _stage, _value: None), language)
+        except ProtectionError as error:
+            self._log("restore", "failed", code=error.code, policy=policy, format=_format_code(name))
+            raise
+        self._log("restore", strict=True, policy=policy, format=_format_code(name), verified=True,
+                  counts={"LABELS": output.summary["restored"]})
+        return output
+
+    def _restore(self, name: str, blob: bytes, record_id: str | None, progress: Progress, language: str) -> Output:
         format = detect_format(name, blob)
         record_id = record_id or self.find_record(blob)
-        record = self._history.get(record_id) if record_id else None
-        if record is None:
-            raise ProtectionError("RESTORE_NOT_FOUND")
+        record = self._active_record(record_id)
         if format is DocumentFormat.PDF:
             raise ProtectionError("RESTORE_PDF")
         options = record.get("options", {})
@@ -866,7 +1096,7 @@ class Workspace:
         progress("Готово", 1.0)
         summary = {"restored": sum(len(spans) for path, spans in edits.items() if path[-1] != _CACHE),
                    "missing": len(found - values.keys())}
-        return Output(_restored_name(name), _MEDIA[format], content, summary, record_id)
+        return Output(_restored_name(name, language), _MEDIA[format], content, summary, record_id)
 
 
 class _Labels:
@@ -974,7 +1204,8 @@ def _comparison(session: Session, edits: dict, expected: dict) -> dict:
         total += 1
         if len(pairs) < _COMPARE_LIMIT:
             before = element.segment.text[:_COMPARE_CHARS]
-            pairs.append({"where": _where(path, session.format, element), "before": before,
+            pairs.append({"where": _where(path, session.format, element),
+                          "place": _place(path, session.format, element), "before": before,
                           "after": after[:_COMPARE_CHARS],
                           "removed": [[start, min(end, len(before))] for start, end, _ in edits.get(path, ())
                                       if start < len(before)]})
@@ -1017,39 +1248,58 @@ def _write_options(options: dict) -> dict:
     return {key: value for key, value in options.items() if key in ("encoding", "delimiter", "first_row_header")}
 
 
-def _output_name(name: str, suffix: str | None) -> str:
+_PROTECTED = {"ru": " (защищено)", "kk": " (қорғалған)", "en": " (protected)"}
+_RESTORED = {"ru": " (восстановлено)", "kk": " (қалпына келтірілген)", "en": " (restored)"}
+
+
+def _output_name(name: str, suffix: str | None, language: str = "ru") -> str:
     path = Path(name)
-    return f"{path.stem} (защищено){suffix or path.suffix}"
+    return f"{path.stem}{_PROTECTED.get(language, _PROTECTED['ru'])}{suffix or path.suffix}"
 
 
-def _restored_name(name: str) -> str:
+def _restored_name(name: str, language: str = "ru") -> str:
     path = Path(name)
-    stem = path.stem.replace(" (защищено)", "")
-    return f"{stem} (восстановлено){path.suffix}"
+    stem = path.stem
+    for marker in _PROTECTED.values():
+        stem = stem.replace(marker, "")
+    return f"{stem}{_RESTORED.get(language, _RESTORED['ru'])}{path.suffix}"
 
 
-def _where(path: tuple[str, ...], format: DocumentFormat, element) -> str:
-    """A short human location such as «Страница 2» or «Строка 5, столбец 3»."""
+def _place(path: tuple[str, ...], format: DocumentFormat, element) -> list:
+    """A location the window can name in any language: [kind, number…], or [] when it says nothing."""
     numbers = {part.split(".", 1)[0]: part.split(".", 1)[1] for part in path if "." in part}
     if format is DocumentFormat.PDF and "page" in numbers:
-        return f"Страница {numbers['page']}"
+        return ["page", numbers["page"]]
     if format is DocumentFormat.PPTX:
         if "slide" in numbers:
             slide = numbers["slide"]
-            return (f"Заметки к слайду {slide}" if "notes" in path else
-                    f"Примечание к слайду {slide}" if "comments" in numbers else f"Слайд {slide}")
+            return (["notes", slide] if "notes" in path else
+                    ["slide_comment", slide] if "comments" in numbers else ["slide", slide])
         if any(part.split(".", 1)[0] in ("slide_master", "slide_layout", "notes_master", "handout_master")
                for part in path):
-            return "Образец слайдов"
+            return ["master"]
     if "row" in numbers and "cell" in numbers:
-        return f"Строка {numbers['row']}, столбец {numbers['cell']}"
+        return ["cell", numbers["row"], numbers["cell"]]
     if format is DocumentFormat.TEXT and "paragraph" in numbers:
-        return f"Строка {numbers['paragraph']}"
+        return ["line", numbers["paragraph"]]
     if element.element_type is ElementType.COMMENT:
-        return "Примечание"
+        return ["comment"]
     if element.element_type is ElementType.METADATA:
-        return "Свойства документа"
-    return ""
+        return ["properties"]
+    return []
+
+
+_PLACES = {
+    "page": "Страница {0}", "notes": "Заметки к слайду {0}", "slide_comment": "Примечание к слайду {0}",
+    "slide": "Слайд {0}", "master": "Образец слайдов", "cell": "Строка {0}, столбец {1}", "line": "Строка {0}",
+    "comment": "Примечание", "properties": "Свойства документа",
+}
+
+
+def _where(path: tuple[str, ...], format: DocumentFormat, element) -> str:
+    """A short Russian location such as «Страница 2» or «Строка 5, столбец 3» (developer API)."""
+    place = _place(path, format, element)
+    return _PLACES[place[0]].format(*place[1:]) if place else ""
 
 
 def default_home() -> Path:

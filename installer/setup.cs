@@ -23,9 +23,20 @@ internal static class Setup
     private static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
+        // Unattended deployment (Intune, Configuration Manager): --machine [--policy <file>] [--no-launch].
         bool verifyOnly = args.Length == 1 && args[0] == "--verify";
-        bool offline = args.Length == 2 && args[0] == "--offline";
-        if (args.Length != 0 && !verifyOnly && !offline) return 2;
+        string wheels = null, policy = null;
+        bool machine = false, noLaunch = false;
+        for (int index = 0; index < args.Length && !verifyOnly; index++)
+        {
+            if (args[index] == "--offline" && index + 1 < args.Length && wheels == null) wheels = Path.GetFullPath(args[++index]);
+            else if (args[index] == "--policy" && index + 1 < args.Length && policy == null) policy = Path.GetFullPath(args[++index]);
+            else if (args[index] == "--machine") machine = true;
+            else if (args[index] == "--no-launch") noLaunch = true;
+            else return 2;
+        }
+        if (policy != null && !machine) return 2;
+        bool offline = wheels != null;
 
         Assembly assembly = typeof(Setup).Assembly;
         string signer;
@@ -86,15 +97,18 @@ internal static class Setup
                 if (-not (Get-ExecutionPolicy -List | Where-Object ExecutionPolicy -ne Undefined)) {
                     Set-ExecutionPolicy -Scope Process AllSigned -Force
                 }
-                if ($env:PRIVACYGUARD_SETUP_WHEELS) {
-                    & $env:PRIVACYGUARD_SETUP_FILE -WheelDir $env:PRIVACYGUARD_SETUP_WHEELS
-                } else {
-                    & $env:PRIVACYGUARD_SETUP_FILE
-                }
+                $options = @{}
+                if ($env:PRIVACYGUARD_SETUP_WHEELS) { $options['WheelDir'] = $env:PRIVACYGUARD_SETUP_WHEELS }
+                if ($env:PRIVACYGUARD_SETUP_SCOPE) { $options['Scope'] = $env:PRIVACYGUARD_SETUP_SCOPE }
+                if ($env:PRIVACYGUARD_SETUP_POLICY) { $options['PolicyFile'] = $env:PRIVACYGUARD_SETUP_POLICY }
+                if ($env:PRIVACYGUARD_SETUP_NOLAUNCH) { $options['NoLaunch'] = $true }
+                & $env:PRIVACYGUARD_SETUP_FILE @options
                 exit $LASTEXITCODE
             ";
-            return RunPowerShell(install, Path.Combine(staging, "installer", "install.ps1"), signer,
-                offline ? Path.GetFullPath(args[1]) : null);
+            Environment.SetEnvironmentVariable("PRIVACYGUARD_SETUP_SCOPE", machine ? "Machine" : "");
+            Environment.SetEnvironmentVariable("PRIVACYGUARD_SETUP_POLICY", policy ?? "");
+            Environment.SetEnvironmentVariable("PRIVACYGUARD_SETUP_NOLAUNCH", machine || noLaunch ? "1" : "");
+            return RunPowerShell(install, Path.Combine(staging, "installer", "install.ps1"), signer, wheels);
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException)
         {

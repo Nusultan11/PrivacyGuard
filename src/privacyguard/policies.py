@@ -12,7 +12,7 @@ from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v16"
+POLICY_VERSION = "detection.v17"
 REVIEW_PREFIX = "review."
 
 
@@ -124,8 +124,10 @@ def _decide_span(finding: Finding, profile: Profile, context: PolicyContext) -> 
             constraints.append((Action.TOKENIZE, "PROFILE_TOKENIZE"))
         if overrides:
             constraints.append((max(overrides, key=_RANK.__getitem__), "CATEGORY_RULE"))
+        # A trusted schema field, a person's review or the organization's own dictionary or pattern
+        # (`corp.*`, administrator-configured) states the category.
         confirmed = item.validation in _CONFIRMED or (
-            item.validation is Validation.CONTEXTUAL and item.rule_id.startswith(("field.", REVIEW_PREFIX))
+            item.validation is Validation.CONTEXTUAL and item.rule_id.startswith(("field.", REVIEW_PREFIX, "corp."))
         )
         if not confirmed:
             constraints.append((Action.MASK, "MATCH_UNCONFIRMED"))

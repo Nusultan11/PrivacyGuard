@@ -357,12 +357,21 @@ class Detector:
     """Run an immutable set of local rules; a failed scan returns no partial result."""
 
     def __init__(self, *, extra_rules: tuple[Rule, ...] = (),
-                 ner_model: NerModel | tuple[NerModel, ...] | None | object = PACKAGED) -> None:
+                 ner_model: NerModel | tuple[NerModel, ...] | None | object = PACKAGED,
+                 corporate=None) -> None:
         """`ner_model` is one model or a tuple of models with disjoint categories, each serving the
-        recognizers of its categories; `None` runs the rules alone (measurements and rule tests)."""
+        recognizers of its categories; `None` runs the rules alone (measurements and rule tests).
+        `corporate` adds an organization's dictionaries and patterns (`corporate.CorporateRules`)."""
         try:
             if type(extra_rules) is not tuple:
                 raise ValueError
+            from .corporate import CorporateRules
+
+            if corporate is not None and not isinstance(corporate, CorporateRules):
+                raise ValueError
+            if corporate is not None:
+                extra_rules = extra_rules + corporate.pattern_rules()
+            dictionaries = {language: corporate.recognizers(language) for language in LANGUAGES} if corporate else {}
             chosen = packaged_model() if ner_model is PACKAGED else ner_model
             models = () if chosen is None else chosen if type(chosen) is tuple else (chosen,)
             if not all(isinstance(model, NerModel) for model in models):
@@ -381,8 +390,10 @@ class Detector:
             registry = RecognizerRegistry(supported_languages=languages)
             rule_ids: set[str] = set()
             builtins = BASE_RULES + CONTEXT_RULES + PROSE_RULES
-            rules = builtins + PRESIDIO_RULES + ner_rules + extra_rules
+            dictionary_rules = tuple(recognizer.rule for recognizer in dictionaries.get(LANGUAGES[0], ()))
+            rules = builtins + PRESIDIO_RULES + ner_rules + extra_rules + dictionary_rules
             self._builtin_ids = frozenset(rule.rule_id for rule in builtins + PRESIDIO_RULES)
+            self.corporate_digest = None if corporate is None else corporate.digest
             self._ner_ids = frozenset(rule.rule_id for rule in ner_rules)
             self.ner_model_sha256 = "+".join(model.sha256 for model in models) or None
             self._models = models
@@ -397,6 +408,11 @@ class Detector:
                 if rule in ner_rules:
                     for language in rule.languages:
                         registry.add_recognizer(NerRecognizer(rule, language, owner[rule.entity_type]))
+                    continue
+                if rule in dictionary_rules:
+                    for language in rule.languages:
+                        registry.add_recognizer(next(item for item in dictionaries[language]
+                                                     if item.rule.rule_id == rule.rule_id))
                     continue
                 pattern = _compile_rule(rule)
                 for language in rule.languages:

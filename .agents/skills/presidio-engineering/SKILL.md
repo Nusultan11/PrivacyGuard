@@ -14,11 +14,12 @@ Detection and rendering stay on Presidio's registry and anonymizer, deterministi
 ## Decision rules
 1. Reuse first: Presidio predefined recognizers through the PrivacyGuard pattern pass (D-11). Write a local rule only for what Presidio lacks (KZ/RU validators, source-mapped Unicode).
 2. Gain precision by validation, not score tuning: checksum or structure for identifiers; context only from labeled fields.
-3. New category: `categories.py` entry with plain Russian name, tag, and `locked` decision (`PR-09`).
-4. Register every recognizer for every language mode; the execution plan must list it (`PR-07`).
-5. Match on `DetectionText`; map spans to the source; assert `text[start:end]`.
-6. Keep all evidence until resolution; overlaps merge by union (`PR-05`).
-7. Render only through `AnonymizerEngine` with the existing cross-check.
+3. New category: `categories.py` entry with plain names in Russian, Kazakh and English, tag, and `locked` decision (`PR-09`). Tags are the restoration contract: never rename one.
+4. Organization vocabulary enters only as `corporate.py` recognizers (`corp.*`, `PR-13`); the default detector without a policy must stay byte-identical.
+5. Register every recognizer for every language mode; the execution plan must list it (`PR-07`).
+6. Match on `DetectionText`; map spans to the source; assert `text[start:end]`.
+7. Keep all evidence until resolution; overlaps merge by union (`PR-05`).
+8. Render only through `AnonymizerEngine` with the existing cross-check.
 
 ## Requirements
 - `regex` module, 2 s timeout per pass (`SR-12`); bounded quantifiers; letter-aware boundaries for Cyrillic; prefilters skip only provably empty scans.

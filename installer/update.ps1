@@ -102,7 +102,10 @@ try {
             Stop-Update 'DOWNGRADE_REJECTED' "Версия $newVersion не новее установленной $currentVersion."
         }
         $extractedInstaller = Join-Path $extractDir 'installer\install.ps1'
-        $instParams = @{ InstallDir = $InstallDir; NoLaunch = $true }
+        $installed = Get-InstalledMetadata $InstallDir
+        $scope = if ($installed -and $installed.PSObject.Properties['scope']) { $installed.scope } else { 'User' }
+        $instParams = @{ InstallDir = $InstallDir; NoLaunch = $true; Scope = $scope }
+        if ($AllowSameOrDowngrade) { $instParams['AllowDowngrade'] = $true }
         if ($WheelDir) { $instParams['WheelDir'] = $WheelDir }
         if ($NoShortcuts) { $instParams['NoShortcuts'] = $true }
         try {
