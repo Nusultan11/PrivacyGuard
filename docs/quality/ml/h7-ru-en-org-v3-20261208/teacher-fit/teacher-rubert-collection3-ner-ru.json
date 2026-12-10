@@ -1,0 +1,33 @@
+{
+ "id": "rubert-collection3-ner-ru-fre",
+ "base": {
+  "id": "rubert-collection3-ner-ru",
+  "repo": "lsanochkin/rubert-finetuned-collection3",
+  "revision": "9327e9453e4f6a4f6bd096b5dad94cb3e532e99a",
+  "licence": "Apache-2.0"
+ },
+ "training": {
+  "dataset": "factrueval-2016",
+  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "part": "training",
+  "documents": 86
+ },
+ "labels": [
+  "O",
+  "B-PERSON",
+  "I-PERSON",
+  "B-ORGANIZATION",
+  "I-ORGANIZATION",
+  "B-LOCATION",
+  "I-LOCATION"
+ ],
+ "directory_sha256": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9",
+ "fit": {
+  "head_rows_copied": 7,
+  "windows": 485,
+  "steps": 248,
+  "lr": 4e-05,
+  "epochs": 8,
+  "batch": 16
+ }
+}

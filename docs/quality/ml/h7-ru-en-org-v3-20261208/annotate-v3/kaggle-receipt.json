@@ -1,0 +1,22 @@
+{
+  "job": "h7-v3-annotate-20261209",
+  "version": 1,
+  "source": {
+    "commit": "0d751bbc02746fe82c02243c5fe88d17e08b10bf",
+    "src_modified": true,
+    "source_tree_sha256": "84e28c9960f79f77efe9932977c3901480bc06c9d5936e51af853230e5279b64"
+  },
+  "source_dataset": "pg-src-e80f6bb84a1b4e9d5ec6",
+  "source_archive_sha256": "e80f6bb84a1b4e9d5ec636658f89a2c3d7c9188abfd6a926a46f085de95f404b",
+  "gpu": true,
+  "sources": [
+    "h7-v3-teacher-20261209"
+  ],
+  "private_releases": [
+    "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba"
+  ],
+  "kernel": "privacyguard-h7-v3-annotate-20261209",
+  "status": "privacyguard-h7-v3-annotate-20261209/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 8519
+}

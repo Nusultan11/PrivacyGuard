@@ -154,6 +154,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                      **({"jsonl_only": True} if jsonl_only else {})}
     if set(training_datasets or ()) - {item["id"] for item, _, _ in loaded if "training" in real_data.parts(item)}:
         raise SystemExit("training dataset selection contains no such training entry")
+    families = Counter(item["release_family"] for item, _, _ in loaded if item.get("release_family")
+                       and (training_datasets is None or item["id"] in training_datasets))
+    if any(count > 1 for count in families.values()):
+        raise SystemExit("select one release of each release family with --training-dataset: "
+                         + ", ".join(sorted(name for name, count in families.items() if count > 1)))
     counters: dict[str, Counter] = {}
     for item, samples, roles in real_data.without_document_leakage(loaded, blocked):
         if not set(real_data.parts(item)) & real_data.LEARNING_ROLES:
@@ -179,6 +184,9 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 if not mapped_labels:
                     counts[f"{part}_excluded_no_ner_labels"] += 1
                     continue
+                if item["format"] == real_data.annotation.AI_FORMAT and part == "training":
+                    # Uncertain regions stay masked tokens through to the learner (QR-02).
+                    mapped_labels[real_data.annotation.UNKNOWN] = real_data.annotation.UNKNOWN
             if spans is None:
                 counts[f"{part}_skipped_misaligned"] += 1
                 continue
@@ -257,6 +265,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 if part == "auxiliary" and not inner:
                     handle.write(json.dumps({**row, "spans": inner}, ensure_ascii=False) + "\n")
                     continue
+                unknown = [(s, e) for s, e, label in inner if label == real_data.annotation.UNKNOWN]
+                if unknown:
+                    row["unknown"] = [[s, e] for s, e in unknown]
+                    inner = [m for m in inner if m[2] != real_data.annotation.UNKNOWN]
+                    counts[f"{part}_unknown_regions"] += len(unknown)
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
@@ -281,7 +294,13 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                         for span in kept:
                             counts[f"auxiliary_{span.label_}"] += 1
                     continue
-                doc.ents = kept
+                if unknown:
+                    masked = [doc.char_span(s, e, alignment_mode="expand") for s, e in unknown]
+                    masked = [span for span in masked if span is not None
+                              and not any(span.start < k.end and k.start < span.end for k in kept)]
+                    doc.set_ents(kept, missing=filter_spans(masked), default="outside")
+                else:
+                    doc.ents = kept
                 if not jsonl_only:
                     bins[part].add(doc)
                 # Character spans of the kept mentions on the original line (training-serving consistency).

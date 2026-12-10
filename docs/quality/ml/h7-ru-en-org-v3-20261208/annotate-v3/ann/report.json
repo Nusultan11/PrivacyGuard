@@ -1,0 +1,220 @@
+{
+ "protocol": "ai-annotation-v3",
+ "stage": "annotate",
+ "profile": "russian-ft",
+ "rule": "ensemble vote>=3 of 4",
+ "calibration_sha256": "5e1cc674948b86365fb6b4fbb221a66d0e0a08ca87e05c80de1ef95cf4fd43c9",
+ "teachers": {
+  "xlm-roberta-large-ner-ru-fre": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873",
+  "sberbank-rubert-base-ner-ru-fre": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41",
+  "rubert-collection3-ner-ru-fre": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9",
+  "rubert-tiny-news-ner-ru-fre": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f"
+ },
+ "sources": [
+  "ruslawod-09-business",
+  "ruslawod-10",
+  "ruslawod-11",
+  "opennet-news-ru",
+  "ru-wikinews-part0",
+  "ud-ru-taiga-train-a",
+  "wikiner-ru-wp3",
+  "openlit-pushkin-a001"
+ ],
+ "offset": 0,
+ "limit": 100000,
+ "release": {
+  "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+  "bytes": 30139779,
+  "inventory_sha256": "8dc79ea13d19819d6c32c1f1a88fafb72e01da928c08c8e57e18e4f1d64e6d93",
+  "documents": 10004,
+  "sentences": 100000,
+  "counts_by_domain": {
+   "public-administration": 3993,
+   "business-tech-news": 1331,
+   "general-news": 1331,
+   "social-conversational-news-fiction": 1331,
+   "encyclopedia": 1331,
+   "literary-reference": 687
+  },
+  "mentions": {
+   "ORGANIZATION": 32433,
+   "PERSON": 24370
+  },
+  "mentions_by_domain": {
+   "business-tech-news": {
+    "ORGANIZATION": 5520,
+    "PERSON": 620
+   },
+   "encyclopedia": {
+    "ORGANIZATION": 3905,
+    "PERSON": 4585
+   },
+   "general-news": {
+    "ORGANIZATION": 8489,
+    "PERSON": 6270
+   },
+   "literary-reference": {
+    "PERSON": 7801,
+    "ORGANIZATION": 502
+   },
+   "public-administration": {
+    "ORGANIZATION": 13193,
+    "PERSON": 1632
+   },
+   "social-conversational-news-fiction": {
+    "PERSON": 3462,
+    "ORGANIZATION": 824
+   }
+  },
+  "uncertain_regions": 48055,
+  "uncertain_characters": 547874,
+  "characters": 13328820,
+  "documents_without_mentions": 435
+ },
+ "subsets": {
+  "matched": {
+   "sha256": null,
+   "bytes": 0,
+   "documents": 0,
+   "sentences": 0,
+   "counts_by_domain": {},
+   "mentions": {},
+   "uncertain_regions": 0
+  },
+  "narrow": {
+   "sha256": "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+   "bytes": 5981202,
+   "documents": 2001,
+   "sentences": 20004,
+   "counts_by_domain": {
+    "public-administration": 1319,
+    "literary-reference": 241,
+    "encyclopedia": 441
+   },
+   "mentions": {
+    "ORGANIZATION": 5670,
+    "PERSON": 4697
+   },
+   "uncertain_regions": 8195
+  },
+  "diverse": {
+   "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+   "bytes": 6036821,
+   "documents": 2002,
+   "sentences": 20008,
+   "counts_by_domain": {
+    "public-administration": 787,
+    "business-tech-news": 262,
+    "general-news": 275,
+    "social-conversational-news-fiction": 259,
+    "literary-reference": 153,
+    "encyclopedia": 266
+   },
+   "mentions": {
+    "ORGANIZATION": 6432,
+    "PERSON": 5122
+   },
+   "uncertain_regions": 9487
+  }
+ },
+ "pairwise_agreement": {
+  "rubert-collection3-ner-ru-fre|rubert-tiny-news-ner-ru-fre": {
+   "PERSON": {
+    "first": 26403,
+    "second": 28483,
+    "exact_agreement": 17695,
+    "exact_f1": 0.6448,
+    "overlap_f1": 0.8553
+   },
+   "ORGANIZATION": {
+    "first": 40788,
+    "second": 67576,
+    "exact_agreement": 19503,
+    "exact_f1": 0.36,
+    "overlap_f1": 0.6149
+   }
+  },
+  "rubert-collection3-ner-ru-fre|sberbank-rubert-base-ner-ru-fre": {
+   "PERSON": {
+    "first": 26403,
+    "second": 26887,
+    "exact_agreement": 22603,
+    "exact_f1": 0.8483,
+    "overlap_f1": 0.9226
+   },
+   "ORGANIZATION": {
+    "first": 40788,
+    "second": 39459,
+    "exact_agreement": 25392,
+    "exact_f1": 0.6328,
+    "overlap_f1": 0.8032
+   }
+  },
+  "rubert-collection3-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 26403,
+    "second": 26997,
+    "exact_agreement": 21623,
+    "exact_f1": 0.8099,
+    "overlap_f1": 0.9189
+   },
+   "ORGANIZATION": {
+    "first": 40788,
+    "second": 41470,
+    "exact_agreement": 24009,
+    "exact_f1": 0.5837,
+    "overlap_f1": 0.7536
+   }
+  },
+  "rubert-tiny-news-ner-ru-fre|sberbank-rubert-base-ner-ru-fre": {
+   "PERSON": {
+    "first": 28483,
+    "second": 26887,
+    "exact_agreement": 17601,
+    "exact_f1": 0.6358,
+    "overlap_f1": 0.8425
+   },
+   "ORGANIZATION": {
+    "first": 67576,
+    "second": 39459,
+    "exact_agreement": 18935,
+    "exact_f1": 0.3538,
+    "overlap_f1": 0.5887
+   }
+  },
+  "rubert-tiny-news-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 28483,
+    "second": 26997,
+    "exact_agreement": 18890,
+    "exact_f1": 0.681,
+    "overlap_f1": 0.8755
+   },
+   "ORGANIZATION": {
+    "first": 67576,
+    "second": 41470,
+    "exact_agreement": 19679,
+    "exact_f1": 0.3609,
+    "overlap_f1": 0.6264
+   }
+  },
+  "sberbank-rubert-base-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 26887,
+    "second": 26997,
+    "exact_agreement": 21457,
+    "exact_f1": 0.7964,
+    "overlap_f1": 0.8989
+   },
+   "ORGANIZATION": {
+    "first": 39459,
+    "second": 41470,
+    "exact_agreement": 21196,
+    "exact_f1": 0.5238,
+    "overlap_f1": 0.7127
+   }
+  }
+ },
+ "device": "cuda",
+ "seconds": 3528.0
+}

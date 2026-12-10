@@ -62,6 +62,8 @@ ROLES = {
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-gpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru"],
                     "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
+    "russian-cpu-v2": {"extractors": ["sberbank-rubert-base-ner-ru", "gliner-multi-v2.1", "xlm-roberta-large-ner-ru"],
+                       "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
 }
 
 
@@ -229,9 +231,9 @@ def ru_corpus_inventory(data_cache, sources, limit, *, pack=10, offset=0):
         for idx in range(0, len(segs), pack):
             chunk = segs[idx:idx + pack]
             docs.append({
-                "document_id": f"ru-ai-{sid}-{idx // pack:05d}",
-                "source_group": f"ru-ai-{sid}-{idx // pack:05d}",
-                "source_record": f"{sid}-{idx}-{idx + len(chunk)}",
+                "document_id": f"ru-ai-{sid}-o{offset}-{idx // pack:05d}" if offset else f"ru-ai-{sid}-{idx // pack:05d}",
+                "source_group": f"ru-ai-{sid}-o{offset}-{idx // pack:05d}" if offset else f"ru-ai-{sid}-{idx // pack:05d}",
+                "source_record": f"{sid}-o{offset}-{idx}-{idx + len(chunk)}",
                 "source_sha256": item["sha256"],
                 "domain": item["domain"],
                 "language": "ru",
@@ -250,9 +252,10 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     started = time.time()
     usage = {}
     kazakh = profile in {"kazakh", "kazakh-cpu"}
-    russian_cpu = profile in {"russian-cpu", "russian-gpu"}
+    russian_v2 = profile == "russian-cpu-v2"
+    russian_cpu = profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
     offline_cpu = kazakh or russian_cpu
-    guidelines = ai.KK_GUIDELINES if kazakh else ai.GUIDELINES
+    guidelines = ai.KK_GUIDELINES if kazakh else ai.RU_V2_GUIDELINES if russian_v2 else ai.GUIDELINES
     log = (out / "run.log").open("w", encoding="utf-8")
 
     def note(message):
@@ -287,7 +290,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             if missing:
                 call = backend(model)
                 backend_kind = specs[model].get("runtime", {}).get("backend")
-                step = 16 if backend_kind == "llama_cpp" else 32 if backend_kind == "hf_ner" else 256
+                step = 16 if backend_kind == "llama_cpp" else 32 if backend_kind in {"hf_ner", "gliner"} else 256
                 for start in range(0, len(missing), step):
                     batch = missing[start:start + step]
                     answer = call([conversations[i] for i in batch], max_tokens, temperature, seed)
@@ -329,14 +332,14 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         incomplete = set()
         passes = {}
         def _kk_clean(key, spans):
-            if not kazakh:
+            if not (kazakh or russian_v2):
                 return spans
             segs = doc[key]["segments"]
-            return {m for m in spans if not (len(segs[m[0]][m[1]:m[2]].split()) == 1 and segs[m[0]][m[1]:m[2]][0].islower())}
+            return {m for m in spans if not (len(segs[m[0]][m[1]:m[2]].split()) == 1 and not any(c.isupper() for c in segs[m[0]][m[1]:m[2]]))}
 
         for model in roles["extractors"]:
             responses, failed = generate(model, [ai.extract_prompt(doc[k], idx, guidelines) for k, idx in tasks],
-                                         "entities", with_line=True, max_tokens=768 if offline_cpu else 4096)
+                                         "entities", with_line=True, max_tokens=1024 if russian_v2 else 768 if offline_cpu else 4096)
             c = Counter()
             found = {key: set() for key in docs}
             for (key, indices), response in zip(tasks, responses):
@@ -369,7 +372,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         counts["majority"] = {f"{k}_of_{len(roles['extractors'])}": v for k, v in sorted(votes.items())}
         counts["clusters"] = len(clusters)
 
-        def adjudicate(items, label, *, verify=False):
+        def adjudicate(items, label, *, verify=False, verify_single_only=False):
             prompts = []
             for key, cluster in items:
                 i, s, e = ai.cluster_region(cluster)
@@ -377,7 +380,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 options = sorted({(line[m[1]:m[2]], m[3]) for m in cluster})
                 prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines))
             responses, failed = generate(roles["adjudicator"], prompts, "entities", with_line=False,
-                                         max_tokens=256 if offline_cpu else 4096)
+                                         max_tokens=512 if russian_v2 else 256 if offline_cpu else 4096)
             outcome, kinds = Counter({"unresolved": failed}), defaultdict(Counter)
             pending_verify = []
             for (key, cluster), response in zip(items, responses):
@@ -390,7 +393,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 result = ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
                 if mapped["unmapped"]:
                     outcome.update(mapped)
-                if verify and result:
+                if verify and result and (not verify_single_only or len(cluster) == 1):
                     pending_verify.append((key, cluster, kind, result))
                     continue
                 accepted[key] |= result
@@ -406,9 +409,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     line = doc[key]["segments"][i]
                     options = sorted({(line[m[1]:m[2]], m[3]) for m in result})
                     v_prompts.append(ai.adjudicate_prompt(doc[key], i, s, e, options, guidelines,
-                                                          omission=kazakh and len(cluster) == 1))
+                                                          omission=(kazakh or russian_v2) and len(cluster) == 1))
                 v_responses, v_failed = generate(roles["verifier"], v_prompts, "entities", with_line=False,
-                                                 max_tokens=256 if offline_cpu else 4096)
+                                                 max_tokens=512 if russian_v2 else 256 if offline_cpu else 4096)
                 outcome["verifier_unresolved"] += v_failed
                 for (key, cluster, kind, result), v_resp in zip(pending_verify, v_responses):
                     if v_resp is None:
@@ -427,54 +430,75 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     kinds[kind][decision] += 1
             counts[label] = {**dict(outcome), "by_kind": {k: dict(v) for k, v in sorted(kinds.items())}}
 
-        adjudicate(clusters, "adjudication", verify=offline_cpu)
+        adjudicate(clusters, "adjudication", verify=offline_cpu, verify_single_only=russian_v2)
         repeats = [(key, cluster) for key in docs for cluster in ai.unlabeled_repeats(doc[key], accepted[key])]
         counts["repeat_candidates"] = len(repeats)
-        adjudicate(repeats, "repeat_adjudication", verify=offline_cpu)
-        reviews, failed = generate(roles["adjudicator"],
-                                   [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
-                                   "entities", with_line=True, max_tokens=256 if offline_cpu else 4096)
-        c = Counter({"failed_chunks": failed})
-        proposals = []
-        for (key, indices), response in zip(tasks, reviews):
-            if response is None:
-                incomplete.add(key)
-                continue
-            mapped = Counter()
-            mentions = ai.map_entities(doc[key], indices, response, mapped, strict=False)
-            c.update(mapped)
-            for m in ai.flat(mentions):
-                if not any(a[0] == m[0] and a[1] < m[2] and m[1] < a[2] for a in accepted[key]):
-                    proposals.append((key, [m]))
-        prompts = [ai.adjudicate_prompt(doc[k], *ai.cluster_region(cl), [(doc[k]["segments"][cl[0][0]][
-            cl[0][1]:cl[0][2]], cl[0][3])], guidelines, omission=kazakh) for k, cl in proposals]
-        verdicts, failed = generate(roles["verifier"], prompts, "entities", with_line=False,
-                                    max_tokens=256 if offline_cpu else 4096)
-        c.update({"proposed": len(proposals), "verifier_unresolved": failed})
-        for (key, cluster), response in zip(proposals, verdicts):
-            if response is None:
-                incomplete.add(key)
-                continue
-            mapped = Counter()
-            result = _kk_clean(key, {m for m in ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
-                      if m[3] == cluster[0][3]})
-            if mapped["unmapped"]:
-                incomplete.add(key)
+        adjudicate(repeats, "repeat_adjudication", verify=offline_cpu, verify_single_only=russian_v2)
+        if russian_v2:
+            counts["omission_review"] = {"skipped": True}
+        else:
+            reviews, failed = generate(roles["adjudicator"],
+                                       [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
+                                       "entities", with_line=True, max_tokens=256 if offline_cpu else 4096)
+            c = Counter({"failed_chunks": failed})
+            proposals = []
+            for (key, indices), response in zip(tasks, reviews):
+                if response is None:
+                    incomplete.add(key)
+                    continue
+                mapped = Counter()
+                mentions = ai.map_entities(doc[key], indices, response, mapped, strict=False)
                 c.update(mapped)
-            c["confirmed" if result else "rejected"] += 1
-            accepted[key] |= result
-        counts["omission_review"] = dict(c)
+                for m in ai.flat(mentions):
+                    if not any(a[0] == m[0] and a[1] < m[2] and m[1] < a[2] for a in accepted[key]):
+                        proposals.append((key, [m]))
+            prompts = [ai.adjudicate_prompt(doc[k], *ai.cluster_region(cl), [(doc[k]["segments"][cl[0][0]][
+                cl[0][1]:cl[0][2]], cl[0][3])], guidelines, omission=kazakh) for k, cl in proposals]
+            verdicts, failed = generate(roles["verifier"], prompts, "entities", with_line=False,
+                                        max_tokens=256 if offline_cpu else 4096)
+            c.update({"proposed": len(proposals), "verifier_unresolved": failed})
+            for (key, cluster), response in zip(proposals, verdicts):
+                if response is None:
+                    incomplete.add(key)
+                    continue
+                mapped = Counter()
+                result = _kk_clean(key, {m for m in ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
+                          if m[3] == cluster[0][3]})
+                if mapped["unmapped"]:
+                    incomplete.add(key)
+                    c.update(mapped)
+                c["confirmed" if result else "rejected"] += 1
+                accepted[key] |= result
+            counts["omission_review"] = dict(c)
         final = {key: ai.flat(accepted[key]) for key in docs}
         link_items = []
         for key in docs:
             surfaces = sorted({doc[key]["segments"][m[0]][m[1]:m[2]] for m in final[key] if m[3] == "PERSON"})
             if len(surfaces) > 1:
                 link_items.append((key, surfaces))
-        responses, failed = generate(roles["adjudicator"], [ai.link_prompt(s) for _, s in link_items], "groups",
-                                     count=[len(s) for _, s in link_items], max_tokens=512 if offline_cpu else 4096)
-        counts["linking"] = {"documents": len(link_items), "unresolved": failed}
-        incomplete.update(key for (key, _), response in zip(link_items, responses) if response is None)
-        grouped = {key: (surfaces, response) for (key, surfaces), response in zip(link_items, responses)}
+        if russian_v2:
+            counts["linking"] = {"documents": len(link_items), "unresolved": 0, "method": "deterministic_stem"}
+            grouped = {}
+            for key, surfaces in link_items:
+                groups_list = []
+                for idx_s, surf in enumerate(surfaces, 1):
+                    stems = {w.lower()[:5] for w in surf.replace(".", " ").split() if len(w) >= 5}
+                    placed = False
+                    for g_stems, g_ids in groups_list:
+                        if stems and (stems & g_stems):
+                            g_stems |= stems
+                            g_ids.append(idx_s)
+                            placed = True
+                            break
+                    if not placed:
+                        groups_list.append((set(stems), [idx_s]))
+                grouped[key] = (surfaces, [g_ids for _, g_ids in groups_list])
+        else:
+            responses, failed = generate(roles["adjudicator"], [ai.link_prompt(s) for _, s in link_items], "groups",
+                                         count=[len(s) for _, s in link_items], max_tokens=512 if offline_cpu else 4096)
+            counts["linking"] = {"documents": len(link_items), "unresolved": failed}
+            incomplete.update(key for (key, _), response in zip(link_items, responses) if response is None)
+            grouped = {key: (surfaces, response) for (key, surfaces), response in zip(link_items, responses)}
         links = {}
         for key in docs:
             people = [m for m in final[key] if m[3] == "PERSON"]
@@ -568,7 +592,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                          ("kaznerd-train", "training", 480, 0))
             name, part, limit, pack = benchmark
             sets, notes = gold_sets([(name, name, part, pack)], sample_limit=limit)
-        elif russian_cpu and stage == "calibrate":
+        elif russian_cpu and stage in {"screen", "calibrate"}:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0)])
         else:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0),
@@ -1114,10 +1138,78 @@ def _hf_bnb_worker(connection, spec, log_path):
         connection.send(out)
 
 
+_GLINER_LABELS = [
+    "person",
+    "organization", "company", "government agency", "bank", "university", "political party", "media outlet",
+    "country", "city", "location", "job title", "law",
+]
+_GLINER_MAP = {
+    "person": "PERSON",
+    "organization": "ORGANIZATION",
+    "company": "ORGANIZATION",
+    "government agency": "ORGANIZATION",
+    "bank": "ORGANIZATION",
+    "university": "ORGANIZATION",
+    "political party": "ORGANIZATION",
+    "media outlet": "ORGANIZATION",
+}
+
+
+def _gliner_worker(connection, spec, log_path):
+    with log_path.open("ab") as log:
+        os.dup2(log.fileno(), 1)
+        os.dup2(log.fileno(), 2)
+    try:
+        import torch
+        from gliner import GLiNER
+        from huggingface_hub import snapshot_download
+
+        device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        model_path = snapshot_download(spec["repo"], revision=spec["revision"])
+        model = GLiNER.from_pretrained(model_path).to(dev)
+        model.eval()
+        threshold = float(spec["runtime"].get("gliner_threshold", 0.45))
+    except Exception as error:
+        connection.send((False, f"gliner startup raised {type(error).__name__}: {error}"))
+        raise
+    connection.send((True, device_str))
+    while (request := connection.recv()) is not None:
+        conversations, _max_tokens, _temperature, _seed = request
+        parsed = [_parse_numbered_lines(c) for c in conversations]
+        flat_items = [(ci, li, seg) for ci, lines in enumerate(parsed) for li, seg in lines]
+        per_conv = defaultdict(list)
+        batch_size = 32
+        with torch.no_grad():
+            for start in range(0, len(flat_items), batch_size):
+                batch = flat_items[start:start + batch_size]
+                texts = [seg for _, _, seg in batch]
+                preds = model.batch_predict_entities(texts, _GLINER_LABELS, threshold=threshold, flat_ner=True)
+                for (ci, li, seg), ents in zip(batch, preds):
+                    snapped = []
+                    for ent in ents:
+                        cat = _GLINER_MAP.get(str(ent.get("label", "")).lower())
+                        if cat is None:
+                            continue
+                        s, e = int(ent["start"]), int(ent["end"])
+                        while s > 0 and ai._word(seg[s - 1]) and ai._word(seg[s]):
+                            s -= 1
+                        while e < len(seg) and ai._word(seg[e]) and ai._word(seg[e - 1]):
+                            e += 1
+                        s, e = ai.trim(seg, s, e)
+                        if s < e:
+                            snapped.append((s, e, cat))
+                    flat_spans = [(m[1], m[2], m[3]) for m in ai.flat([(0, s, e, c) for s, e, c in snapped])]
+                    per_conv[ci].append((li, seg, flat_spans))
+        connection.send([_encode_ner_response(sorted(per_conv[ci])) for ci in range(len(conversations))])
+
+
 def offline_worker(connection, spec, log_path):
     backend = spec["runtime"].get("backend")
     if backend == "hf_ner":
         return _hf_ner_worker(connection, spec, log_path)
+    if backend == "gliner":
+        return _gliner_worker(connection, spec, log_path)
     if backend == "llama_cpp":
         return _llama_cpp_worker(connection, spec, log_path)
     if backend == "hf_bnb":
@@ -1217,6 +1309,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
     parser.add_argument("--model", help="single-model Kazakh smoke or screen")
+    parser.add_argument("--encoders-only", action="store_true", help="screen only hf_ner/gliner encoders")
     parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh calibration")
     parser.add_argument("--ru-sources", default="", help="comma-separated Russian training dataset IDs for stage=ru-corpus")
     parser.add_argument("--ru-limit", type=int, default=0, help="maximum Russian sentences for stage=ru-corpus")
@@ -1231,7 +1324,7 @@ def main():
     args = parser.parse_args()
     specs = registry_specs(args.profile)
     is_kk = args.profile in {"kazakh", "kazakh-cpu"}
-    is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu"}
+    is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
     is_offline = is_kk or is_ru_cpu
     if args.model:
         if not is_offline or args.stage not in {"smoke", "screen"}:
@@ -1239,6 +1332,8 @@ def main():
         if args.model not in specs:
             parser.error(f"unknown model for profile {args.profile}: {args.model}")
         specs = {args.model: specs[args.model]}
+    if args.encoders_only:
+        specs = {k: v for k, v in specs.items() if v.get("runtime", {}).get("backend") in {"hf_ner", "gliner"}}
     if is_kk and args.stage == "annotate":
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
     if args.profile == "kaggle" and args.stage in {"screen", "calibrate", "ru-corpus"}:

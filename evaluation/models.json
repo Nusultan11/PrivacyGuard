@@ -2287,15 +2287,15 @@
       },
       "ancestry_status": "unverifiable_external_pretraining",
       "leakage_verification": {
-        "audit_date": "2026-12-07",
-        "receipt": "docs/quality/ml/h7-ru-en-org-v2-20261207/leakage/scan-audit.json",
-        "receipt_sha256": "c639b04360e499590ce2dc94bf66d861923ccf6d0f7069c35ecacbf0237794c9",
+        "audit_date": "2026-12-09",
+        "receipt": "docs/quality/ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json",
+        "receipt_sha256": "0137f3c7e2118ef90c07349282345f0892a2d0c10f49522969c91c6b21904265",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "7a7462361398a0aa67efb84e4b197f826213f5865b3fac7b4448f4100d91c135",
+        "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
-        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150)."
+        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402."
       },
       "invalidated_claims": [
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
@@ -3057,15 +3057,15 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-07",
-        "receipt": "docs/quality/ml/h7-ru-en-org-v2-20261207/leakage/scan-audit.json",
-        "receipt_sha256": "c639b04360e499590ce2dc94bf66d861923ccf6d0f7069c35ecacbf0237794c9",
+        "audit_date": "2026-12-09",
+        "receipt": "docs/quality/ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json",
+        "receipt_sha256": "0137f3c7e2118ef90c07349282345f0892a2d0c10f49522969c91c6b21904265",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "7a7462361398a0aa67efb84e4b197f826213f5865b3fac7b4448f4100d91c135",
+        "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150)."
+        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402."
       }
     },
     {
@@ -4600,15 +4600,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-07",
-        "receipt": "docs/quality/ml/h7-ru-en-org-v2-20261207/leakage/scan-audit.json",
-        "receipt_sha256": "c639b04360e499590ce2dc94bf66d861923ccf6d0f7069c35ecacbf0237794c9",
+        "audit_date": "2026-12-09",
+        "receipt": "docs/quality/ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json",
+        "receipt_sha256": "0137f3c7e2118ef90c07349282345f0892a2d0c10f49522969c91c6b21904265",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "7a7462361398a0aa67efb84e4b197f826213f5865b3fac7b4448f4100d91c135",
+        "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
-        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150)."
+        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402."
       }
     },
     {
@@ -5094,12 +5094,14 @@
       "runtime": {
         "profiles": [
           "kazakh-cpu",
-          "russian-cpu"
+          "russian-cpu",
+          "russian-cpu-v2"
         ],
         "backend": "llama_cpp",
         "gguf_file": "qwen2.5-1.5b-instruct-q8_0.gguf",
         "kazakh-cpu": {},
-        "russian-cpu": {}
+        "russian-cpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "Official Q8_0 GGUF of non-thinking Qwen2.5-1.5B-Instruct (Apache-2.0) used as fast JSON-constrained CPU-native adjudicator, omission reviewer and PERSON linker on Kaggle CPU.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5161,12 +5163,14 @@
       "runtime": {
         "profiles": [
           "kazakh-cpu",
-          "russian-cpu"
+          "russian-cpu",
+          "russian-cpu-v2"
         ],
         "backend": "llama_cpp",
         "gguf_file": "Phi-4-mini-instruct-Q4_K_M.gguf",
         "kazakh-cpu": {},
-        "russian-cpu": {}
+        "russian-cpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "4-bit GGUF of Microsoft Phi-4-mini-instruct (3.8B, MIT) used as CPU-native independent verifier for Kazakh and Russian non-majority adjudications and omission proposals.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5184,11 +5188,13 @@
       "runtime": {
         "profiles": [
           "russian-cpu",
-          "russian-gpu"
+          "russian-gpu",
+          "russian-cpu-v2"
         ],
         "backend": "hf_ner",
         "russian-cpu": {},
-        "russian-gpu": {}
+        "russian-gpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "MIT-licensed XLM-RoBERTa-Large Russian NER extractor (PER, ORG, LOC) used as independent architecture pass in the russian-cpu QR-15 annotation profile.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5206,11 +5212,13 @@
       "runtime": {
         "profiles": [
           "russian-cpu",
-          "russian-gpu"
+          "russian-gpu",
+          "russian-cpu-v2"
         ],
         "backend": "hf_ner",
         "russian-cpu": {},
-        "russian-gpu": {}
+        "russian-gpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "Apache-2.0 Sberbank ruBERT-base Russian NER extractor (PER, ORG, LOC) used as second independent extraction pass in the russian-cpu QR-15 annotation profile.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5228,11 +5236,13 @@
       "runtime": {
         "profiles": [
           "russian-cpu",
-          "russian-gpu"
+          "russian-gpu",
+          "russian-cpu-v2"
         ],
         "backend": "hf_ner",
         "russian-cpu": {},
-        "russian-gpu": {}
+        "russian-gpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "MIT-licensed ruBERT-tiny2 Russian NER extractor (PER, ORG, LOC, GEOPOLIT, MEDIA) used as third independent extraction pass in the russian-cpu QR-15 annotation profile.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5337,12 +5347,35 @@
       "exposure": "Published DeepPavlov ruBERT-base token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
       "runtime": {
         "profiles": [
-          "russian-gpu"
+          "russian-gpu",
+          "russian-cpu-v2"
         ],
         "backend": "hf_ner",
-        "russian-gpu": {}
+        "russian-gpu": {},
+        "russian-cpu-v2": {}
       },
       "note": "Apache-2.0 DeepPavlov ruBERT-base Russian NER extractor (PER, ORG, LOC) used as second extraction pass in the russian-gpu QR-15 profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "gliner-multi-v2.1",
+      "repo": "urchade/gliner_multi-v2.1",
+      "revision": "443d26d654e0324125a96bebd8e796c14ff2efe6",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/urchade/gliner_multi-v2.1/blob/443d26d654e0324125a96bebd8e796c14ff2efe6/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published multilingual DeBERTa-v3 span-based zero-shot NER model trained on Pile-NER (Apache-2.0). Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "runtime": {
+        "profiles": [
+          "russian-cpu-v2"
+        ],
+        "backend": "gliner",
+        "gliner_threshold": 0.45,
+        "russian-cpu-v2": {}
+      },
+      "note": "Apache-2.0 multilingual zero-shot span-based NER extractor (209M DeBERTa-v3) providing an independent architecture and domain-general ORGANIZATION/PERSON recall in russian-cpu-v2.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     },
@@ -5563,6 +5596,186 @@
       },
       "note": "Mistral AI and NVIDIA 12B multilingual instruct model, FP16 over two T4 GPUs.",
       "result": "Kaggle 2x T4, 2026-12-01 (job ai-annot-full): 116/116 pilot chunks parsed. Alone against FactRuEval training human labels: PERSON overlap precision 97.07%, recall 53.39% (gold 560); ORGANIZATION overlap precision 53.20%, recall 51.17% (gold 598). Far below the QR-15 gate; 5.4 h for 1,080 corpus chunks on T4. Its outputs are not used for any release.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "xlm-roberta-large-ner-ru-fre",
+      "repo": "privacyguard-local/xlm-roberta-large-ner-ru-fre",
+      "revision": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/yqelz/xml-roberta-large-ner-russian/blob/4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "base": {
+        "id": "xlm-roberta-large-ner-ru",
+        "repo": "yqelz/xml-roberta-large-ner-russian",
+        "revision": "4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6",
+        "licence": "MIT"
+      },
+      "training": {
+        "dataset": "factrueval-2016",
+        "part": "training",
+        "documents": 86,
+        "licence": "MIT"
+      },
+      "exposure": "Fine-tune of xlm-roberta-large-ner-ru on the FactRuEval-2016 training part (86 documents; PERSON, ORGANIZATION, LOCATION) by evaluation/teacher_ft.py fit. FactRuEval development is its calibration benchmark; never trained on FactRuEval development or reported_before, UNER Russian PUD, RusLawOD reserve shards, or any registered held_out/reference part. Base exposure: Published XLM-RoBERTa-Large token-classification model fine-tuned on WikiANN Russian. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "artifacts": [
+        {
+          "location": "kaggle",
+          "path": "h7-v3-teacher-20261209/fit/teachers/xlm-roberta-large-ner-ru",
+          "digest": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873"
+        },
+        {
+          "location": "persistent_storage",
+          "path": "models/checkpoints/xlm-roberta-large-ner-ru-fre-d8a65113",
+          "digest": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873"
+        }
+      ],
+      "runtime": {
+        "profiles": [
+          "russian-ft"
+        ],
+        "backend": "local_teacher",
+        "checkpoint": "xlm-roberta-large-ner-ru",
+        "russian-ft": {}
+      },
+      "note": "Schema-aligned Russian annotation teacher (protocol ai-annotation-v3, docs/quality/README.md section 38). Directory digest pinned as revision; teacher_ft.py refuses a mismatching directory.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "sberbank-rubert-base-ner-ru-fre",
+      "repo": "privacyguard-local/sberbank-rubert-base-ner-ru-fre",
+      "revision": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/viktor-shcherb/sberbank-rubert-base-collection3/blob/65ccbf8d2d25229c3858631bb24bb794c0c6907c/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "base": {
+        "id": "sberbank-rubert-base-ner-ru",
+        "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+        "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+        "licence": "Apache-2.0"
+      },
+      "training": {
+        "dataset": "factrueval-2016",
+        "part": "training",
+        "documents": 86,
+        "licence": "MIT"
+      },
+      "exposure": "Fine-tune of sberbank-rubert-base-ner-ru on the FactRuEval-2016 training part (86 documents; PERSON, ORGANIZATION, LOCATION) by evaluation/teacher_ft.py fit. FactRuEval development is its calibration benchmark; never trained on FactRuEval development or reported_before, UNER Russian PUD, RusLawOD reserve shards, or any registered held_out/reference part. Base exposure: Published Sberbank ruBERT-base token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "artifacts": [
+        {
+          "location": "kaggle",
+          "path": "h7-v3-teacher-20261209/fit/teachers/sberbank-rubert-base-ner-ru",
+          "digest": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41"
+        },
+        {
+          "location": "persistent_storage",
+          "path": "models/checkpoints/sberbank-rubert-base-ner-ru-fre-6cf04ce3",
+          "digest": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41"
+        }
+      ],
+      "runtime": {
+        "profiles": [
+          "russian-ft"
+        ],
+        "backend": "local_teacher",
+        "checkpoint": "sberbank-rubert-base-ner-ru",
+        "russian-ft": {}
+      },
+      "note": "Schema-aligned Russian annotation teacher (protocol ai-annotation-v3, docs/quality/README.md section 38). Directory digest pinned as revision; teacher_ft.py refuses a mismatching directory.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "rubert-collection3-ner-ru-fre",
+      "repo": "privacyguard-local/rubert-collection3-ner-ru-fre",
+      "revision": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/lsanochkin/rubert-finetuned-collection3/blob/9327e9453e4f6a4f6bd096b5dad94cb3e532e99a/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "base": {
+        "id": "rubert-collection3-ner-ru",
+        "repo": "lsanochkin/rubert-finetuned-collection3",
+        "revision": "9327e9453e4f6a4f6bd096b5dad94cb3e532e99a",
+        "licence": "Apache-2.0"
+      },
+      "training": {
+        "dataset": "factrueval-2016",
+        "part": "training",
+        "documents": 86,
+        "licence": "MIT"
+      },
+      "exposure": "Fine-tune of rubert-collection3-ner-ru on the FactRuEval-2016 training part (86 documents; PERSON, ORGANIZATION, LOCATION) by evaluation/teacher_ft.py fit. FactRuEval development is its calibration benchmark; never trained on FactRuEval development or reported_before, UNER Russian PUD, RusLawOD reserve shards, or any registered held_out/reference part. Base exposure: Published DeepPavlov ruBERT-base token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "artifacts": [
+        {
+          "location": "kaggle",
+          "path": "h7-v3-teacher-20261209/fit/teachers/rubert-collection3-ner-ru",
+          "digest": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9"
+        },
+        {
+          "location": "persistent_storage",
+          "path": "models/checkpoints/rubert-collection3-ner-ru-fre-54ff4db4",
+          "digest": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9"
+        }
+      ],
+      "runtime": {
+        "profiles": [
+          "russian-ft"
+        ],
+        "backend": "local_teacher",
+        "checkpoint": "rubert-collection3-ner-ru",
+        "russian-ft": {}
+      },
+      "note": "Schema-aligned Russian annotation teacher (protocol ai-annotation-v3, docs/quality/README.md section 38). Directory digest pinned as revision; teacher_ft.py refuses a mismatching directory.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "rubert-tiny-news-ner-ru-fre",
+      "repo": "privacyguard-local/rubert-tiny-news-ner-ru-fre",
+      "revision": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/r1char9/ner-rubert-tiny-news/blob/b5bfb41d74e1d0faa24457c7f5ebae834661b138/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "base": {
+        "id": "rubert-tiny-news-ner-ru",
+        "repo": "r1char9/ner-rubert-tiny-news",
+        "revision": "b5bfb41d74e1d0faa24457c7f5ebae834661b138",
+        "licence": "MIT"
+      },
+      "training": {
+        "dataset": "factrueval-2016",
+        "part": "training",
+        "documents": 86,
+        "licence": "MIT"
+      },
+      "exposure": "Fine-tune of rubert-tiny-news-ner-ru on the FactRuEval-2016 training part (86 documents; PERSON, ORGANIZATION, LOCATION) by evaluation/teacher_ft.py fit. FactRuEval development is its calibration benchmark; never trained on FactRuEval development or reported_before, UNER Russian PUD, RusLawOD reserve shards, or any registered held_out/reference part. Base exposure: Published ruBERT-tiny2 token-classification model fine-tuned on Collection3 Russian news. Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
+      "artifacts": [
+        {
+          "location": "kaggle",
+          "path": "h7-v3-teacher-20261209/fit/teachers/rubert-tiny-news-ner-ru",
+          "digest": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f"
+        },
+        {
+          "location": "persistent_storage",
+          "path": "models/checkpoints/rubert-tiny-news-ner-ru-fre-1c881ca8",
+          "digest": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f"
+        }
+      ],
+      "runtime": {
+        "profiles": [
+          "russian-ft"
+        ],
+        "backend": "local_teacher",
+        "checkpoint": "rubert-tiny-news-ner-ru",
+        "russian-ft": {}
+      },
+      "note": "Schema-aligned Russian annotation teacher (protocol ai-annotation-v3, docs/quality/README.md section 38). Directory digest pinned as revision; teacher_ft.py refuses a mismatching directory.",
       "pretraining_disclosure": "undisclosed_external_corpus",
       "ancestry_status": "unverifiable_external_pretraining"
     }

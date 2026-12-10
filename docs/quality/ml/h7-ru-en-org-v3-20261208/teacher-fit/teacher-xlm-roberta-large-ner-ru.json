@@ -1,0 +1,33 @@
+{
+ "id": "xlm-roberta-large-ner-ru-fre",
+ "base": {
+  "id": "xlm-roberta-large-ner-ru",
+  "repo": "yqelz/xml-roberta-large-ner-russian",
+  "revision": "4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6",
+  "licence": "MIT"
+ },
+ "training": {
+  "dataset": "factrueval-2016",
+  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "part": "training",
+  "documents": 86
+ },
+ "labels": [
+  "O",
+  "B-PERSON",
+  "I-PERSON",
+  "B-ORGANIZATION",
+  "I-ORGANIZATION",
+  "B-LOCATION",
+  "I-LOCATION"
+ ],
+ "directory_sha256": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873",
+ "fit": {
+  "head_rows_copied": 7,
+  "windows": 488,
+  "steps": 488,
+  "lr": 2e-05,
+  "epochs": 8,
+  "batch": 8
+ }
+}

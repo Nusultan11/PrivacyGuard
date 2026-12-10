@@ -20,6 +20,7 @@ import annotate_run  # noqa: E402
 import annotation  # noqa: E402
 import provenance  # noqa: E402
 import real_data  # noqa: E402
+import teacher_ft  # noqa: E402
 
 LINE = "Назначить Петрова Олега Ивановича директором ООО «Звезда» (далее - Общество)."
 DOCUMENT = {"segments": [LINE, "Подписал: О.И. Петров", "Петрова О.И. уведомить; ООО «Звезда» уведомить."]}
@@ -189,10 +190,16 @@ def test_annotation_models_are_registered_pinned_and_gate_deployable_teaching():
     entries = models["annotation_models"]
     assert {entry["id"] for entry in entries} >= {"gpt-oss-120b", "qwen3-32b", "qwen3-235b-a22b-instruct-2507-fp8"}
     for entry in entries:
-        assert len(entry["revision"]) == 40 and entry["licence_url"].startswith("https://huggingface.co/")
         runtime = entry["runtime"]
+        if runtime.get("backend") == "local_teacher":
+            # A local fine-tune is pinned by its directory digest and names its pinned public base.
+            assert len(entry["revision"]) == 64 and len(entry["base"]["revision"]) == 40
+            assert any(artifact["digest"] == entry["revision"] for artifact in entry["artifacts"])
+        else:
+            assert len(entry["revision"]) == 40
+        assert entry["licence_url"].startswith("https://huggingface.co/")
         assert type(entry["deployable_teacher"]) is bool
-        assert set(runtime["profiles"]) <= set(annotate_run.ROLES) and all(profile in runtime for profile in runtime["profiles"])
+        assert set(runtime["profiles"]) <= set(annotate_run.ROLES) | {teacher_ft.PROFILE} and all(profile in runtime for profile in runtime["profiles"])
     record = {"schema": provenance.SCHEMA, "stage": "train", "corpus": {
         "purpose": "deployment", "datasets": [{"id": "fixture-ai", "sha256": "0" * 64, "parts": {"training": 1}}]}}
     datasets = {"fixture-ai": _ai_item(role="training", deployable_training=True, obligations=["attribution:x y"])}
@@ -470,3 +477,104 @@ def test_russian_cpu_profile_is_registered_and_calibration_gate_enforces_thresho
     bad = json.loads(json.dumps(good))
     bad["quality_against_human"]["factrueval-development"]["workflow"]["ORGANIZATION"]["overlap"]["precision"] = 0.75
     assert not annotate_run.ru_calibration_passed(bad)
+
+
+def test_teacher_ensemble_accepts_majority_resolves_boundaries_and_masks_single_proposals():
+    line = "Банк России и компания Вектор встретились в Москве, сообщил Иван Петров."
+    def at(text, label):
+        s = line.index(text)
+        return (0, s, s + len(text), label)
+    passes = {
+        "a": {at("Банк России", "ORGANIZATION"), at("Вектор", "ORGANIZATION"), at("Москве", "LOCATION"),
+              at("Иван Петров", "PERSON")},
+        "b": {at("Банк России", "ORGANIZATION"), at("компания Вектор", "ORGANIZATION"), at("Москве", "ORGANIZATION"),
+              at("Петров", "PERSON")},
+        "c": {at("Банк", "ORGANIZATION"), at("Москве", "LOCATION"), at("Иван Петров", "PERSON")},
+    }
+    accepted, uncertain = ai.ensemble(passes, need=2)
+    surfaces = {(line[s:e], label) for _, s, e, label in accepted}
+    # Majority span wins; the competing majority LOCATION is a confirmed non-target, not uncertain.
+    assert ("Банк России", "ORGANIZATION") in surfaces and ("Иван Петров", "PERSON") in surfaces
+    assert not any(label == "LOCATION" for _, label in surfaces)
+    assert not any(line[s:e] == "Москве" for _, s, e in uncertain)
+    # "Вектор" vs "компания Вектор": two annotators of one category agree on an overlapping name.
+    assert ("Вектор", "ORGANIZATION") in surfaces or ("компания Вектор", "ORGANIZATION") in surfaces
+    alone = {"a": {at("Вектор", "ORGANIZATION")}, "b": set(), "c": set()}
+    accepted, uncertain = ai.ensemble(alone, need=2)
+    assert not accepted and {line[s:e] for _, s, e in uncertain} == {"Вектор"}
+
+
+def _ai_release(mentions, uncertain):
+    row = {"document_id": "d-1", "source_group": "g-1", "source_record": "r-1", "source_sha256": "0" * 64,
+           "domain": "news", "language": "ru", "segments": ["Банк России и Вектор подписали договор."]}
+    return annotation.encode(ai.release_line(row, mentions, {}, annotation.AI_FORMAT, uncertain=uncertain))
+
+
+def test_ai_release_uncertain_regions_are_validated_and_yielded_as_unknown_spans():
+    release = _ai_release({(0, 0, 11, "ORGANIZATION")}, {(0, 14, 20)})
+    (doc,) = annotation.release_rows(release, annotation.AI_FORMAT)
+    assert doc.uncertain == ((0, 14, 20),)
+    text, spans = doc
+    assert (14, 20, annotation.UNKNOWN) in spans and (0, 11, "ORGANIZATION") in spans
+    with pytest.raises(annotation.AnnotationError, match="UNCERTAIN_OVERLAPS_MENTION"):
+        list(annotation.release_rows(_ai_release({(0, 0, 11, "ORGANIZATION")}, {(0, 5, 13)}), annotation.AI_FORMAT))
+    with pytest.raises(annotation.AnnotationError, match="INVALID_BOUNDARY"):
+        list(annotation.release_rows(_ai_release(set(), {(0, 13, 20)}), annotation.AI_FORMAT))
+    # Releases without the field keep the previous byte format.
+    plain = annotation.encode(ai.release_line(json.loads(release)["document"], set(), {}, annotation.AI_FORMAT))
+    assert b"uncertain" not in plain and list(annotation.release_rows(plain, annotation.AI_FORMAT))[0].uncertain == ()
+
+
+class _OrgDetector:
+    def detect(self, segment, *, language):
+        from privacyguard.detection import Evidence, Finding
+
+        # "Банк России" (gold), "Вектор" (uncertain region), "договор" (outside every annotation).
+        return tuple(Finding(segment.segment_id, s, e, (Evidence("ORGANIZATION", s, e, "fixture.rule", 1.0, None, 1),),
+                             False) for s, e in ((0, 11), (14, 20), (31, 38)))
+
+
+def test_findings_inside_uncertain_regions_are_neither_correct_nor_false_positives():
+    data = _ai_release({(0, 0, 11, "ORGANIZATION")}, {(0, 14, 20)})
+    item = _ai_item(role="held_out", domain="news", sha256=annotation.digest(data))
+    result = real_data.evaluate(item, data, _OrgDetector(), set())
+    org = result["metrics"]["ORGANIZATION"]
+    assert org["gold"] == 1 and org["predicted"] == 2 and org["exact"]["precision"] == 0.5
+    assert result["document_privacy"]["findings_inside_uncertain_regions_unscored"] == 1
+    plain = _ai_release({(0, 0, 11, "ORGANIZATION")}, set())
+    unmasked = real_data.evaluate({**item, "sha256": annotation.digest(plain)}, plain, _OrgDetector(), set())
+    assert unmasked["metrics"]["ORGANIZATION"]["predicted"] == 3
+    assert unmasked["document_privacy"]["findings_inside_uncertain_regions_unscored"] == 0
+
+
+def test_teacher_annotation_requires_passing_calibration_and_releases_uncertain_regions(monkeypatch, tmp_path):
+    import teacher_ft
+
+    line = "Совет директоров ПАО «Ромашка» и Вектор одобрили сделку."
+    rows = [{"document_id": "ru-ai-x-00000", "source_group": "ru-ai-x-00000", "source_record": "x-0-1",
+             "source_sha256": "0" * 64, "domain": "general-news", "language": "ru", "segments": [line]}]
+    teachers = {name: ({"repo": f"local/{name}", "revision": name * 8, "licence": "MIT"}, tmp_path)
+                for name in ("t1", "t2", "t3")}
+    company, other = line.index("ПАО «Ромашка»"), line.index("Вектор")
+    votes = {"t1": [(company, company + 13, "ORGANIZATION"), (other, other + 6, "ORGANIZATION")],
+             "t2": [(company, company + 13, "ORGANIZATION")], "t3": [(company + 4, company + 13, "ORGANIZATION")]}
+    monkeypatch.setattr(teacher_ft, "registered_teachers", lambda ids, root: {i: teachers[i] for i in ids})
+    monkeypatch.setattr(teacher_ft, "teacher_passes", lambda found, segments, device: {
+        name: [votes[name] for _ in segments] for name in found})
+    monkeypatch.setattr(annotate_run, "ru_corpus_inventory", lambda cache, sources, limit, offset=0: rows)
+    calibration = {"stage": "calibrate", "training_gate_passed": False, "rule": "ensemble vote>=2 of 3",
+                   "teachers": {name: {"revision": spec["revision"]} for name, (spec, _) in teachers.items()}}
+    path = tmp_path / "calibration.json"
+    path.write_text(json.dumps(calibration), encoding="utf-8")
+    args = type("Args", (), dict(calibration=path, teachers=["t1", "t2", "t3"], need=2, teacher_root=tmp_path,
+                                 cache=tmp_path, sources=["x"], limit=10, offset=0, out=tmp_path / "out",
+                                 match_release=None, subset_sentences=0))
+    with pytest.raises(SystemExit, match="did not pass"):
+        teacher_ft.run_annotate(args)
+    path.write_text(json.dumps({**calibration, "training_gate_passed": True}), encoding="utf-8")
+    teacher_ft.run_annotate(args)
+    (doc,) = annotation.release_rows((tmp_path / "out" / "private" / "release.jsonl").read_bytes(), annotation.AI_FORMAT)
+    assert [line[s:e] for _, s, e, _, _ in doc.mentions] == ["ПАО «Ромашка»"]
+    assert [line[s:e] for _, s, e in doc.uncertain] == ["Вектор"]
+    report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    assert report["release"]["uncertain_regions"] == 1 and "Ромашка" not in json.dumps(report, ensure_ascii=False)

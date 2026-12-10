@@ -69,6 +69,67 @@ EXTRACT_FORMAT = """Return JSON only: {"entities": [{"line": <line number>, "tex
 "type": "PERSON" | "ORGANIZATION"}]}. List every entity of every line; when the same text occurs \
 twice in one line, list it once. Return {"entities": []} when there are none."""
 
+RU_V2_GUIDELINES = """You annotate named entities in original Russian documents (news, business, \
+legal, administrative, financial, literary, conversational, and encyclopedic text). Label exactly two categories.
+
+PERSON: a proper name of a specific human being, as written, in any grammatical case: full names, a \
+surname alone, a first name alone, a first name with patronymic, or initials with a surname in either \
+order ("И.И. Иванов", "Иванов И.И.", "В. Путин"). Exclude titles, positions, ranks, roles, and honorifics \
+("министр", "директор", "генерал-майор", "гражданин", "Президент Российской Федерации" without a name). \
+Exclude a person's name embedded inside an organization, street, award, ship, or document name.
+
+ORGANIZATION: a proper name of a specific, named organization or institutional body:
+- Companies, banks, funds, media outlets, and enterprises with or without their legal form \
+  ("ООО «Ромашка»", "ПАО «Сбербанк»", "Яндекс", "Газпром", "Коммерсантъ", "РИА Новости");
+- State bodies, ministries, services, agencies, courts, parliaments, governments, central banks, \
+  municipal administrations, commissions, councils, and committees with their proper name \
+  ("Министерство финансов Российской Федерации", "Правительство Российской Федерации", \
+  "Федеральная налоговая служба", "Верховный Суд Российской Федерации", "Государственная Дума", \
+  "Правительство Москвы", "Банк России");
+- Universities, schools, hospitals, political parties, unions, sports clubs, and international organizations \
+  ("МГУ", "Единая Россия", "ООН", "Евросоюз", "НАТО", "ФНС России", "Минфин России", "ОАО «РЖД»").
+Strictly EXCLUDE:
+- Countries, regions, cities, and geopolitical territories ("Россия", "Российская Федерация", "США", \
+  "Москва", "Татарстан") when they denote a country/place rather than a named organization;
+- Generic or common-noun references ("министерство", "комиссия", "компания", "организация", "суд", \
+  "банк", "правительство", "полиция", "органы власти", "заказчик");
+- Job titles and offices ("Президент", "Премьер-министр", "Генеральный прокурор", "губернатор");
+- Laws, codes, decrees, programs, products, software, brands/devices, books, films, awards, and events.
+
+Spans: copy exact characters from the line without normalizing case endings. Include legal form + quoted \
+name together when adjacent ("ООО «Ромашка»"). Annotate the longest complete name only once. Do not include \
+trailing punctuation or outer brackets around an abbreviation: "(ФНС России)" -> "ФНС России".
+
+Illustrative synthetic examples:
+- "[0] Директор ООО «Вектор» И.И. Смирнов направил запрос в Министерство финансов Российской Федерации (Минфин России)."
+  -> [{"line": 0, "text": "ООО «Вектор»", "type": "ORGANIZATION"}, {"line": 0, "text": "И.И. Смирнов", "type": "PERSON"}, {"line": 0, "text": "Министерство финансов Российской Федерации", "type": "ORGANIZATION"}, {"line": 0, "text": "Минфин России", "type": "ORGANIZATION"}]
+- "[0] Представители Банка России и компании Яндекс обсудили новый закон в Москве."
+  -> [{"line": 0, "text": "Банка России", "type": "ORGANIZATION"}, {"line": 0, "text": "Яндекс", "type": "ORGANIZATION"}]
+- "[0] Президент и министерство одобрили программу развития в России."
+  -> []"""
+
+RU_V2_ADJUDICATE_FORMAT = """Several annotators disagreed about the part of the TARGET line between ⟦ and ⟧. \
+The options are their proposals. Decide from the text and the guidelines which PERSON or ORGANIZATION \
+entities that part contains, with exact inflected boundaries from the TARGET line. Reject generic nouns, \
+countries/cities, job titles, laws, products, and events. Return JSON only: \
+{"entities": [{"text": "<exact span from the TARGET line>", "type": "PERSON" | "ORGANIZATION"}]}, \
+or {"entities": []} if none."""
+
+RU_V2_REVIEW_FORMAT = """The entities already annotated in these lines are listed below them. Inspect each \
+line carefully for any MISSING specific PERSON or ORGANIZATION entity (especially named ministries, courts, \
+state bodies, agencies, companies, banks, media outlets, political parties, universities, international \
+organizations, or abbreviations). Do NOT propose countries, cities, generic nouns, job titles, laws, or \
+products. Return JSON only: {"entities": [{"line": <line number>, "text": "<exact span>", \
+"type": "PERSON" | "ORGANIZATION"}]}, or {"entities": []} when nothing is missing."""
+
+RU_V2_VERIFY_OMISSION_FORMAT = """One annotator proposed the span between ⟦ and ⟧ in the TARGET line. \
+Confirm it when it names a specific PERSON or a specific ORGANIZATION (company, bank, media outlet, \
+ministry, court, state agency, municipal body, university, political party, union, sports club, \
+international organization, or organization abbreviation — with or without legal form or quotes). \
+Reject ONLY if it is a country/city/region (GPE), generic common noun, job title/position, law/document, \
+product, or event. Return JSON only: {"entities": [{"text": "<exact span from the TARGET line>", \
+"type": "PERSON" | "ORGANIZATION"}]}, or {"entities": []} if it should be rejected."""
+
 KK_GUIDELINES = """Annotate original Kazakh text, including legal, administrative and news prose.
 Inspect each line for ORGANIZATION and inspect it separately for PERSON before returning the combined list.
 
@@ -224,7 +285,7 @@ def numbered(document, indices):
 # Prompts -------------------------------------------------------------------------
 
 def extract_prompt(document, indices, guidelines=GUIDELINES):
-    output = EXTRACT_FORMAT if guidelines == GUIDELINES else f"{KK_EXTRACT_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
+    output = EXTRACT_FORMAT if guidelines in {GUIDELINES, RU_V2_GUIDELINES} else f"{KK_EXTRACT_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
     return [{"role": "system", "content": f"{guidelines}\n\n{output}"},
             {"role": "user", "content": f"Lines:\n{numbered(document, indices)}"}]
 
@@ -236,8 +297,12 @@ def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES, *
     before = segments[i - 1][-CONTEXT_CHARACTERS:] if i > 0 else ""
     after = segments[i + 1][:CONTEXT_CHARACTERS] if i + 1 < len(segments) else ""
     listed = "\n".join(f"{n}. \"{text}\" — {label}" for n, (text, label) in enumerate(options, 1))
-    fmt = (ADJUDICATE_FORMAT if guidelines == GUIDELINES else
-           KK_VERIFY_OMISSION_FORMAT if omission else KK_ADJUDICATE_FORMAT)
+    if guidelines == GUIDELINES:
+        fmt = ADJUDICATE_FORMAT
+    elif guidelines == RU_V2_GUIDELINES:
+        fmt = RU_V2_VERIFY_OMISSION_FORMAT if omission else RU_V2_ADJUDICATE_FORMAT
+    else:
+        fmt = KK_VERIFY_OMISSION_FORMAT if omission else KK_ADJUDICATE_FORMAT
     return [{"role": "system", "content": f"{guidelines}\n\n{fmt}"},
             {"role": "user", "content": f"Previous line: {before}\nTARGET line: {target}\nNext line: {after}\n\n"
                                         f"Options:\n{listed or '(none)'}"}]
@@ -246,7 +311,12 @@ def adjudicate_prompt(document, i, start, end, options, guidelines=GUIDELINES, *
 def review_prompt(document, indices, accepted, guidelines=GUIDELINES):
     known = "\n".join(f"line {i}: \"{document['segments'][i][s:e]}\" — {label}"
                       for i, s, e, label in sorted(accepted) if i in set(indices))
-    output = REVIEW_FORMAT if guidelines == GUIDELINES else f"{KK_REVIEW_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
+    if guidelines == GUIDELINES:
+        output = REVIEW_FORMAT
+    elif guidelines == RU_V2_GUIDELINES:
+        output = RU_V2_REVIEW_FORMAT
+    else:
+        output = f"{KK_REVIEW_FORMAT}\n{KK_OCCURRENCE_FORMAT}"
     return [{"role": "system", "content": f"{guidelines}\n\n{output}"},
             {"role": "user", "content": f"Lines:\n{numbered(document, indices)}\n\nAlready annotated:\n"
                                         f"{known or '(nothing)'}"}]
@@ -469,6 +539,47 @@ def vote(passes):
     return accepted, clusters
 
 
+def ensemble(passes, *, need=None, categories=CATEGORIES):
+    """Fine-tuned teacher ensemble (protocol ai-annotation-v3): (accepted, uncertain).
+
+    Passes may carry auxiliary categories (LOCATION) that compete with the targets. A span with at
+    least `need` identical votes is accepted. Overlapping candidates that together reach `need`
+    distinct annotators of one category are accepted with their most voted span (ties: longest).
+    Any other overlapping candidate group becomes an uncertain region (segment, start, end) unless
+    an accepted span already covers it: QR-02 forbids teaching uncertain tokens as negatives. Only
+    target categories are returned; an accepted auxiliary span is a confirmed non-target."""
+    names = sorted(passes)
+    need = need or (len(names) // 2 + 1)
+    votes, who = Counter(), defaultdict(set)
+    for name in names:
+        for m in set(passes[name]):
+            votes[m] += 1
+            who[m].add(name)
+    accepted = set(flat(m for m, n in votes.items() if n >= need))
+    rest = sorted(m for m in votes if not any(a[0] == m[0] and a[1] < m[2] and m[1] < a[2] for a in accepted))
+    clusters = []
+    for m in rest:
+        if clusters and clusters[-1][0][0] == m[0] and any(c[1] < m[2] and m[1] < c[2] for c in clusters[-1]):
+            clusters[-1].append(m)
+        else:
+            clusters.append([m])
+    uncertain = set()
+    for cluster in clusters:
+        by_label = defaultdict(set)
+        for m in cluster:
+            by_label[m[3]] |= who[m]
+        winners = [label for label, people in by_label.items() if len(people) >= need]
+        if len(winners) == 1:
+            label = winners[0]
+            best = max((m for m in cluster if m[3] == label), key=lambda m: (votes[m], m[2] - m[1], -m[1]))
+            accepted.add(best)
+        elif any(m[3] in categories for m in cluster):
+            uncertain.add((cluster[0][0], min(m[1] for m in cluster), max(m[2] for m in cluster)))
+    targets = {m for m in flat(accepted) if m[3] in categories}
+    uncertain = {u for u in uncertain if not any(a[0] == u[0] and a[1] < u[2] and u[1] < a[2] for a in targets)}
+    return targets, uncertain
+
+
 _LEGAL_FORM = re.compile(r"^(?:ПАО|ОАО|ЗАО|АО|ООО|НАО|ФГУП|ФГБУ|ФГУ|ГУП|МУП|АНО|НКО|ФКУ|ГБУ|ГКУ|МБУ)\s", re.IGNORECASE)
 _INITIALS = re.compile(r"(?:^|\s)[А-ЯЁA-Z]\.\s?(?:[А-ЯЁA-Z]\.)?")
 
@@ -607,12 +718,16 @@ def _round(value):
     return None if value is None else round(value, 4)
 
 
-def release_line(row, mentions, links, release_format):
-    """One release record: the inventory row and its mentions [segment, start, end, category, entity]."""
+def release_line(row, mentions, links, release_format, uncertain=None):
+    """One release record: the inventory row and its mentions [segment, start, end, category, entity],
+    plus uncertain regions [segment, start, end] when the workflow records them (ai-annotation-v3)."""
     ordered = []
     for i, s, e, label in sorted(mentions):
         ordered.append([i, s, e, label, links.get((i, s, e)) if label == "PERSON" else None])
-    return {"format": release_format, "categories": sorted(CATEGORIES), "document": row, "mentions": ordered}
+    line = {"format": release_format, "categories": sorted(CATEGORIES), "document": row, "mentions": ordered}
+    if uncertain is not None:
+        line["uncertain"] = [list(region) for region in sorted(uncertain)]
+    return line
 
 
 def fingerprint(value):

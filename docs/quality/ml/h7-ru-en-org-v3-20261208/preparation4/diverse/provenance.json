@@ -1,0 +1,202 @@
+{
+  "datasets": [
+    {
+      "deployable_training": true,
+      "id": "btc-twitter",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1370,
+        "training": 5182
+      },
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+    },
+    {
+      "deployable_training": true,
+      "id": "factrueval-2016",
+      "parts": {
+        "auxiliary": 0,
+        "development": 105,
+        "training": 481
+      },
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+    },
+    {
+      "deployable_training": null,
+      "id": "fewnerd-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 17811,
+        "training": 0
+      },
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+    },
+    {
+      "deployable_training": true,
+      "id": "fewnerd-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 5181
+      },
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+    },
+    {
+      "deployable_training": null,
+      "id": "kaznerd-valid",
+      "parts": {
+        "auxiliary": 0,
+        "development": 10980,
+        "training": 0
+      },
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+    },
+    {
+      "deployable_training": null,
+      "id": "mapa-en-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 96,
+        "training": 0
+      },
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+    },
+    {
+      "deployable_training": true,
+      "id": "mapa-en-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 830
+      },
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+    },
+    {
+      "deployable_training": true,
+      "id": "masc-3.0.0-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 5181
+      },
+      "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+    },
+    {
+      "deployable_training": true,
+      "id": "ru-ai-v3-diverse",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 19538
+      },
+      "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef"
+    },
+    {
+      "deployable_training": null,
+      "id": "tab-echr-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1012,
+        "training": 0
+      },
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+    },
+    {
+      "deployable_training": true,
+      "id": "tab-echr-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 5182
+      },
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+    },
+    {
+      "deployable_training": null,
+      "id": "uner-en-ewt-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1839,
+        "training": 0
+      },
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+    },
+    {
+      "deployable_training": true,
+      "id": "uner-en-ewt-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 5182
+      },
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+    },
+    {
+      "deployable_training": null,
+      "id": "wnut17-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1002,
+        "training": 0
+      },
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+    },
+    {
+      "deployable_training": true,
+      "id": "wnut17-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 3262
+      },
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+    }
+  ],
+  "files": {
+    "auxiliary.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development.jsonl": "904caf17e5830338405260c1fc104dfefe56d90b52d21eb80219b8d7b8af6f36",
+    "training.jsonl": "eba3f5713569b71cfc4f98dade1d447cab797348424417fed111183f1f559c03"
+  },
+  "leakage_audit": {
+    "checks": [
+      "exact",
+      "normalized",
+      "line_normalized",
+      "shingle_8_substantive",
+      "near_duplicate_jaccard",
+      "near_duplicate_containment",
+      "near_duplicate_short",
+      "repository_shingles",
+      "dev_vs_train_near_duplicate"
+    ],
+    "datasets_register_sha256": "0de83229bb26ccba737bd3fa14cbe3e4bbd14ecb2d95c6976297b23ca9732615",
+    "protected_datasets": [
+      "btc-twitter",
+      "crossner-ai-test",
+      "crossner-literature-test",
+      "crossner-music-test",
+      "crossner-politics-test",
+      "crossner-science-test",
+      "ener-sec-filings-test",
+      "factrueval-2016",
+      "fewnerd-test",
+      "kaznerd-test",
+      "kaznerd-train",
+      "kk-adilet-r2-20261204",
+      "mapa-en-test",
+      "ru-admin-reselect-20261202",
+      "ru-multidomain-e1ai-heldout-20261208",
+      "ru-multidomain-e1ai-heldout-20261209",
+      "tab-echr-test",
+      "uner-en-ewt-test",
+      "uner-en-pud-test",
+      "uner-ru-pud-test",
+      "wikigold-en-test",
+      "wnut17-test"
+    ],
+    "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
+    "scan_version": "contamination-scan.v3"
+  },
+  "purpose": "deployment",
+  "schema": "privacyguard.provenance.v1",
+  "stage": "corpus"
+}

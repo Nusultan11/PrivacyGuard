@@ -1,0 +1,165 @@
+{
+ "protocol": "ai-annotation-v3",
+ "stage": "annotate",
+ "profile": "russian-ft",
+ "rule": "ensemble vote>=3 of 4",
+ "calibration_sha256": "5e1cc674948b86365fb6b4fbb221a66d0e0a08ca87e05c80de1ef95cf4fd43c9",
+ "teachers": {
+  "xlm-roberta-large-ner-ru-fre": "d8a651134e7c8afe34ca7f63fbf18bb9aceee6ea2c75b9929bb69b13536ee873",
+  "sberbank-rubert-base-ner-ru-fre": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41",
+  "rubert-collection3-ner-ru-fre": "54ff4db40504df0058f1c4cd4416e5d0693258993a7664a2e52ba6d4a86b70c9",
+  "rubert-tiny-news-ner-ru-fre": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f"
+ },
+ "sources": [
+  "ruslawod-09-business",
+  "ruslawod-10",
+  "ruslawod-11",
+  "opennet-news-ru",
+  "ru-wikinews-part0",
+  "ud-ru-taiga-train-a",
+  "wikiner-ru-wp3",
+  "openlit-pushkin-a001"
+ ],
+ "offset": 30000,
+ "limit": 4000,
+ "release": {
+  "sha256": "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+  "bytes": 1255042,
+  "inventory_sha256": "5f43a97aab42455552b554a4b9e80f1a5a627691004c24aa494a1e73564274b6",
+  "documents": 402,
+  "sentences": 4000,
+  "counts_by_domain": {
+   "public-administration": 201,
+   "business-tech-news": 67,
+   "general-news": 67,
+   "encyclopedia": 67
+  },
+  "mentions": {
+   "PERSON": 716,
+   "ORGANIZATION": 1614
+  },
+  "mentions_by_domain": {
+   "business-tech-news": {
+    "ORGANIZATION": 291,
+    "PERSON": 26
+   },
+   "encyclopedia": {
+    "ORGANIZATION": 178,
+    "PERSON": 250
+   },
+   "general-news": {
+    "ORGANIZATION": 503,
+    "PERSON": 330
+   },
+   "public-administration": {
+    "PERSON": 110,
+    "ORGANIZATION": 642
+   }
+  },
+  "uncertain_regions": 2136,
+  "uncertain_characters": 25033,
+  "characters": 555906,
+  "documents_without_mentions": 9
+ },
+ "subsets": {},
+ "pairwise_agreement": {
+  "rubert-collection3-ner-ru-fre|rubert-tiny-news-ner-ru-fre": {
+   "PERSON": {
+    "first": 783,
+    "second": 882,
+    "exact_agreement": 571,
+    "exact_f1": 0.6859,
+    "overlap_f1": 0.8745
+   },
+   "ORGANIZATION": {
+    "first": 2019,
+    "second": 3293,
+    "exact_agreement": 988,
+    "exact_f1": 0.372,
+    "overlap_f1": 0.6335
+   }
+  },
+  "rubert-collection3-ner-ru-fre|sberbank-rubert-base-ner-ru-fre": {
+   "PERSON": {
+    "first": 783,
+    "second": 800,
+    "exact_agreement": 670,
+    "exact_f1": 0.8465,
+    "overlap_f1": 0.9343
+   },
+   "ORGANIZATION": {
+    "first": 2019,
+    "second": 1939,
+    "exact_agreement": 1260,
+    "exact_f1": 0.6367,
+    "overlap_f1": 0.814
+   }
+  },
+  "rubert-collection3-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 783,
+    "second": 772,
+    "exact_agreement": 645,
+    "exact_f1": 0.8296,
+    "overlap_f1": 0.9209
+   },
+   "ORGANIZATION": {
+    "first": 2019,
+    "second": 2003,
+    "exact_agreement": 1192,
+    "exact_f1": 0.5927,
+    "overlap_f1": 0.7616
+   }
+  },
+  "rubert-tiny-news-ner-ru-fre|sberbank-rubert-base-ner-ru-fre": {
+   "PERSON": {
+    "first": 882,
+    "second": 800,
+    "exact_agreement": 575,
+    "exact_f1": 0.6837,
+    "overlap_f1": 0.865
+   },
+   "ORGANIZATION": {
+    "first": 3293,
+    "second": 1939,
+    "exact_agreement": 971,
+    "exact_f1": 0.3712,
+    "overlap_f1": 0.6156
+   }
+  },
+  "rubert-tiny-news-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 882,
+    "second": 772,
+    "exact_agreement": 588,
+    "exact_f1": 0.711,
+    "overlap_f1": 0.8815
+   },
+   "ORGANIZATION": {
+    "first": 3293,
+    "second": 2003,
+    "exact_agreement": 943,
+    "exact_f1": 0.3561,
+    "overlap_f1": 0.6348
+   }
+  },
+  "sberbank-rubert-base-ner-ru-fre|xlm-roberta-large-ner-ru-fre": {
+   "PERSON": {
+    "first": 800,
+    "second": 772,
+    "exact_agreement": 643,
+    "exact_f1": 0.8181,
+    "overlap_f1": 0.9065
+   },
+   "ORGANIZATION": {
+    "first": 1939,
+    "second": 2003,
+    "exact_agreement": 1062,
+    "exact_f1": 0.5388,
+    "overlap_f1": 0.7314
+   }
+  }
+ },
+ "device": "cuda",
+ "seconds": 306.5
+}

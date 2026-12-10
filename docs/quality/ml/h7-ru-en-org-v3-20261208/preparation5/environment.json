@@ -1,0 +1,28 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "c13621f6157108717c676960e222b3906f6f4d8f2b442b26e12b7a27fe32fa73",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "918c5c7f06f5b4685535b381c8488c8be01ffc8e4c41f3cad3c092aaf881ee31",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; EN='--training-dataset factrueval-2016 --training-dataset tab-echr-train --training-dataset uner-en-ewt-train --training-dataset btc-twitter --training-dataset wnut17-train --training-dataset fewnerd-train --training-dataset mapa-en-train --training-dataset masc-3.0.0-train'; P='python -u evaluation/train_ner.py prepare --cache /kaggle/temp/cache --jsonl-only'; $P --work @OUT/v2lab $EN --training-dataset ru-ai-complete-v2 --training-budget en=30000; $P --work @OUT/v3eq $EN --training-dataset ru-ai-complete-v3 --training-budget en=30000 ru=7302; $P --work @OUT/narrow $EN --training-dataset ru-ai-v3-narrow --training-budget en=30000"
+  ],
+  "seconds": 4366.5,
+  "exit_code": 0
+}

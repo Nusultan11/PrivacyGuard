@@ -1,0 +1,2315 @@
+{
+  "format": "privacyguard_leakage_scan_audit_v1",
+  "scan_version": "contamination-scan.v3",
+  "policy": {
+    "scan_version": "contamination-scan.v3",
+    "boilerplate_shingle_df": 50,
+    "min_line_match_words": 4,
+    "document_min_words": 100,
+    "document_line_overlap_share": 0.2,
+    "document_shingle_overlap_share": 0.2,
+    "document_rare_line_min_words": 40,
+    "document_rare_line_max_df": 2,
+    "near_duplicate_jaccard": 0.75,
+    "near_duplicate_containment": 0.85,
+    "short_char_ngram_jaccard": 0.78,
+    "entity_context_overlap": true,
+    "entity_context_max_df": 2,
+    "learning_side": "strict_substantive"
+  },
+  "leakage_code_sha256": "ba4a53858580dfc18dfbf0a95899d4e9f0b261bd70c5049b2f168ead2f94659b",
+  "protected_fingerprint": "10ea800b7589736a6f7622bcf7942e53afc5f444236014397bdac0610f15399b",
+  "datasets_register_sha256": "0de83229bb26ccba737bd3fa14cbe3e4bbd14ecb2d95c6976297b23ca9732615",
+  "source": {
+    "commit": "0d751bbc02746fe82c02243c5fe88d17e08b10bf",
+    "src_modified": true,
+    "source_tree_sha256": "f40919dbc1a5bb82ddfd2cefde03b2e9b4e97ca3cdf92b1474d4d387125977d1"
+  },
+  "inventory": [
+    {
+      "id": "tab-echr-test",
+      "language": "en",
+      "domain": "echr-judgments",
+      "source_family": "en-echr",
+      "format": "tab",
+      "role": "reported_before",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "bytes": 13103290,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 127,
+      "parts": {
+        "reported_before": 127
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "uner-en-ewt-test",
+      "language": "en",
+      "domain": "web",
+      "source_family": "en-ewt",
+      "format": "uner",
+      "role": "reported_before",
+      "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
+      "bytes": 623751,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 2077,
+      "parts": {
+        "reported_before": 2077
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "uner-ru-pud-test",
+      "language": "ru",
+      "domain": "parallel-treebank",
+      "source_family": "ud-pud-parallel",
+      "format": "uner",
+      "role": "reported_before",
+      "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
+      "bytes": 669214,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1000,
+      "parts": {
+        "reported_before": 1000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "kaznerd-test",
+      "language": "kk",
+      "domain": "television-news",
+      "source_family": "kk-kaznerd",
+      "format": "kaznerd",
+      "role": "reported_before",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "bytes": 1991014,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 11307,
+      "parts": {
+        "reported_before": 11307
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "kaznerd-train",
+      "language": "kk",
+      "domain": "television-news",
+      "source_family": "kk-kaznerd",
+      "format": "kaznerd",
+      "role": "split",
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "bytes": 15984398,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 90228,
+      "parts": {
+        "reported_before": 13543,
+        "training": 76685
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "kaznerd-valid",
+      "language": "kk",
+      "domain": "television-news",
+      "source_family": "kk-kaznerd",
+      "format": "kaznerd",
+      "role": "development",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "bytes": 1979548,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 11167,
+      "parts": {
+        "development": 11167
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "tab-echr-train",
+      "language": "en",
+      "domain": "echr-judgments",
+      "source_family": "en-echr",
+      "format": "tab",
+      "role": "training",
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+      "bytes": 47503662,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1014,
+      "parts": {
+        "training": 1014
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "tab-echr-dev",
+      "language": "en",
+      "domain": "echr-judgments",
+      "source_family": "en-echr",
+      "format": "tab",
+      "role": "development",
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "bytes": 12643092,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 127,
+      "parts": {
+        "development": 127
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "factrueval-2016",
+      "language": "ru",
+      "domain": "news",
+      "source_family": "ru-factrueval",
+      "format": "factrueval",
+      "role": "split",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "bytes": 2858526,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 254,
+      "parts": {
+        "development": 18,
+        "reported_before": 150,
+        "training": 86
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "uner-en-ewt-dev",
+      "language": "en",
+      "domain": "web",
+      "source_family": "en-ewt",
+      "format": "uner",
+      "role": "development",
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "bytes": 620415,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 2001,
+      "parts": {
+        "development": 2001
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "uner-en-ewt-train",
+      "language": "en",
+      "domain": "web",
+      "source_family": "en-ewt",
+      "format": "uner",
+      "role": "training",
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+      "bytes": 4718581,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 12543,
+      "parts": {
+        "training": 12543
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "btc-twitter",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-twitter-btc",
+      "format": "conll_archive",
+      "role": "split",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "bytes": 39998695,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 9340,
+      "parts": {
+        "development": 1386,
+        "reported_before": 1392,
+        "training": 6562
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "wnut17-test",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-wnut17",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
+      "bytes": 192425,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1287,
+      "parts": {
+        "reported_before": 1287
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "wnut17-train",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-wnut17",
+      "format": "conll",
+      "role": "training",
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+      "bytes": 493781,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 3394,
+      "parts": {
+        "training": 3394
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "wnut17-dev",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-wnut17",
+      "format": "conll",
+      "role": "development",
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "bytes": 114749,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1009,
+      "parts": {
+        "development": 1009
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "wikiner-ru-wp3",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "source_family": "ru-wikipedia",
+      "format": "wikiner",
+      "role": "training",
+      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+      "bytes": 7856559,
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and link inference",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 203287,
+      "parts": {
+        "training": 203287
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ruslawod-11",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "format": "ruslawod",
+      "role": "training",
+      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+      "bytes": 213067351,
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body in any grammatical case as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 9338,
+      "parts": {
+        "training": 9338
+      },
+      "parse_counts": {
+        "acts": 10670,
+        "acts_labeled": 9338,
+        "mentions_PER": 5105,
+        "mentions_ORG": 28349,
+        "acts_without_text": 55,
+        "acts_excluded_private_subject": 788,
+        "acts_without_projected_mentions": 489
+      },
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ruslawod-10",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "format": "ruslawod",
+      "role": "training",
+      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+      "bytes": 599088095,
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (evaluation/real_data.py ruslawod_samples)",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 26321,
+      "parts": {
+        "training": 26321
+      },
+      "parse_counts": {
+        "acts": 30000,
+        "acts_labeled": 26321,
+        "mentions_PER": 14514,
+        "mentions_ORG": 78799,
+        "acts_excluded_private_subject": 2093,
+        "acts_without_projected_mentions": 1422,
+        "acts_without_text": 164
+      },
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ruslawod-09-business",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "format": "ruslawod_company",
+      "role": "training",
+      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+      "bytes": 599191796,
+      "annotation": {
+        "method": "Distant supervision from official acts: project signer and public-body metadata and mark explicit corporate legal form plus quoted name.",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 26382,
+      "parts": {
+        "training": 26382
+      },
+      "parse_counts": {
+        "acts": 30000,
+        "acts_labeled": 26382,
+        "mentions_PER": 14479,
+        "mentions_ORG": 81134,
+        "acts_excluded_private_subject": 2089,
+        "acts_without_projected_mentions": 1369,
+        "company_mentions_projected": 2590,
+        "acts_without_text": 160
+      },
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "openlit-pushkin-a001",
+      "language": "ru",
+      "domain": "literary-reference",
+      "source_family": "ru-openlit",
+      "format": "openlit",
+      "role": "training",
+      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+      "bytes": 9190657,
+      "annotation": {
+        "method": "Publisher DeepPavlov preannotation with specialist revision and verification; outermost spans only.",
+        "coverage": "partial",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1567,
+      "parts": {
+        "training": 1567
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "uner-en-pud-test",
+      "language": "en",
+      "domain": "parallel-treebank",
+      "source_family": "ud-pud-parallel",
+      "format": "uner",
+      "role": "reported_before",
+      "sha256": "71fc0e18011e930f9a1a2fb68089d732eb2035a5840677d300626c8a1dedd2fb",
+      "bytes": 462120,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1000,
+      "parts": {
+        "reported_before": 1000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "wikigold-en-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "source_family": "en-wikipedia",
+      "format": "wikigold",
+      "role": "reported_before",
+      "sha256": "c797a64d0cf73ed058363f77671486bcfd413e70fda1726ad4a6ba624455225f",
+      "bytes": 318530,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1841,
+      "parts": {
+        "reported_before": 1841
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "fewnerd-train",
+      "language": "en",
+      "domain": "encyclopedia",
+      "source_family": "en-wikipedia",
+      "format": "fewnerd",
+      "role": "training",
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+      "bytes": 16873779,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 131767,
+      "parts": {
+        "training": 131767
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "fewnerd-dev",
+      "language": "en",
+      "domain": "encyclopedia",
+      "source_family": "en-wikipedia",
+      "format": "fewnerd",
+      "role": "development",
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+      "bytes": 2424344,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 18824,
+      "parts": {
+        "development": 18824
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "fewnerd-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "source_family": "en-wikipedia",
+      "format": "fewnerd",
+      "role": "reported_before",
+      "sha256": "b7ad746fcbeb68fcc235ba7142d7c3723ea2dc39930089e947284defecf300c6",
+      "bytes": 4823735,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 37648,
+      "parts": {
+        "reported_before": 37648
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "wikiann-ru-train",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "source_family": "ru-wikipedia",
+      "format": "wikiann",
+      "role": "training",
+      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+      "bytes": 1625463,
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 20000,
+      "parts": {
+        "training": 20000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "wikiann-kk-train",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "format": "wikiann",
+      "role": "training",
+      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+      "bytes": 72513,
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1000,
+      "parts": {
+        "training": 1000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "wikiann-kk-validation",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "format": "wikiann",
+      "role": "training",
+      "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+      "bytes": 74067,
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1000,
+      "parts": {
+        "training": 1000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "wikiann-kk-test",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "format": "wikiann",
+      "role": "training",
+      "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+      "bytes": 71310,
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 1000,
+      "parts": {
+        "training": 1000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "crossner-politics-test",
+      "language": "en",
+      "domain": "encyclopedia-politics",
+      "source_family": "en-wikipedia",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
+      "bytes": 325917,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 651,
+      "parts": {
+        "reported_before": 651
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "crossner-science-test",
+      "language": "en",
+      "domain": "encyclopedia-science",
+      "source_family": "en-wikipedia",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
+      "bytes": 220459,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 543,
+      "parts": {
+        "reported_before": 543
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "crossner-music-test",
+      "language": "en",
+      "domain": "encyclopedia-music",
+      "source_family": "en-wikipedia",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
+      "bytes": 208331,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 465,
+      "parts": {
+        "reported_before": 465
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "crossner-ai-test",
+      "language": "en",
+      "domain": "encyclopedia-ai",
+      "source_family": "en-wikipedia",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+      "bytes": 134455,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 431,
+      "parts": {
+        "reported_before": 431
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "crossner-literature-test",
+      "language": "en",
+      "domain": "encyclopedia-literature",
+      "source_family": "en-wikipedia",
+      "format": "conll",
+      "role": "reported_before",
+      "sha256": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e",
+      "bytes": 155256,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 416,
+      "parts": {
+        "reported_before": 416
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "ener-sec-filings-test",
+      "language": "en",
+      "domain": "sec-corporate-filings",
+      "source_family": "en-sec-edgar",
+      "format": "ener_sec",
+      "role": "reported_before",
+      "sha256": "d8ba0d0cb143dbc36567707e7e74d0cf511708490232e2a02f2a1a5b80ae4ca4",
+      "bytes": 3762841,
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 11640,
+      "parts": {
+        "reported_before": 11640
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": false
+    },
+    {
+      "id": "kz-legal-corpus-kk",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-zan-gov",
+      "format": "kz_legal_kk",
+      "role": "training",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "bytes": 811879589,
+      "annotation": {
+        "method": "distant supervision from explicit Kazakh legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 47627,
+      "parts": {
+        "training": 47627
+      },
+      "parse_counts": {
+        "records": 82743,
+        "paragraphs_labeled": 47627,
+        "mentions_ORG": 52348,
+        "excluded_private_subject": 287,
+        "truncated_stream": 1
+      },
+      "issues": [
+        "truncated_stream=1"
+      ],
+      "quarantined_corrupt_source": true,
+      "deployable_training": false
+    },
+    {
+      "id": "kz-legal-corpus-ru",
+      "language": "ru",
+      "domain": "public-administration-kz",
+      "source_family": "kz-zan-gov",
+      "format": "kz_legal_ru",
+      "role": "training",
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "bytes": 811879589,
+      "annotation": {
+        "method": "distant supervision from explicit KZ/RU legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 150791,
+      "parts": {
+        "training": 150791
+      },
+      "parse_counts": {
+        "records": 82743,
+        "paragraphs_labeled": 150791,
+        "mentions_ORG": 167345,
+        "excluded_private_subject": 604,
+        "truncated_stream": 1
+      },
+      "issues": [
+        "truncated_stream=1"
+      ],
+      "quarantined_corrupt_source": true,
+      "deployable_training": false
+    },
+    {
+      "id": "ru-admin-reselect-20261202",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod-reserve-reselect",
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+      "bytes": 1033768,
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification following docs/developer/annotation-guide.ru.md (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true
+      },
+      "parsed_samples": 120,
+      "parts": {
+        "reference": 120
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "mapa-en-train",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "source_family": "eu-eurlex",
+      "format": "mapa",
+      "role": "training",
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+      "bytes": 22116076,
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 893,
+      "parts": {
+        "training": 893
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "mapa-en-dev",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "source_family": "eu-eurlex",
+      "format": "mapa",
+      "role": "development",
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+      "bytes": 2874796,
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 98,
+      "parts": {
+        "development": 98
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "mapa-en-test",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "source_family": "eu-eurlex",
+      "format": "mapa",
+      "role": "held_out",
+      "sha256": "9498f67f080b1745b5b41feb32f66beb30e2bd2ca024306a910a7c59c3134d14",
+      "bytes": 7717849,
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 408,
+      "parts": {
+        "held_out": 408
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "kk-adilet-r2-20261204",
+      "language": "kk",
+      "domain": "public-administration",
+      "source_family": "kk-adilet-legalrag",
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+      "bytes": 107316,
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification following docs/developer/annotation-guide.ru.md applied to Kazakh (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true
+      },
+      "parsed_samples": 24,
+      "parts": {
+        "reference": 24
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "kk-legalrag-distant-v2",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "format": "kk_legal_chunks",
+      "role": "training",
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "bytes": 256066186,
+      "annotation": {
+        "method": "distant supervision by deterministic detection.v13 rules (no model, no teacher)",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 80908,
+      "parts": {
+        "training": 80908
+      },
+      "parse_counts": {
+        "acts": 6735,
+        "acts_used": 5022,
+        "sentences_unlabelled": 64850,
+        "mentions_ORG": 21657,
+        "mentions_PER": 5841,
+        "sentences_labelled": 16058,
+        "sentences_excluded_for_leakage": 6500,
+        "acts_excluded_private_subject": 43,
+        "acts_reserved_for_evaluation": 1648,
+        "acts_without_sentences": 22
+      },
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "kk-legal-ai-v1",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+      "bytes": 391660,
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-cpu workflow (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Q8_0 adjudicator/omission reviewer/linker, independent Phi-4-mini-Q4_K_M verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 31,
+      "parts": {
+        "training": 31
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "masc-3.0.0-train",
+      "language": "en",
+      "domain": "multi-genre",
+      "source_family": "en-masc",
+      "format": "masc",
+      "role": "training",
+      "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493",
+      "bytes": 36358521,
+      "annotation": {
+        "method": "GATE ANNIE initialization with manual correction and gazetteer post-processing (MASC 3.0.0 GrAF NE layer)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 7401,
+      "parts": {
+        "training": 7401
+      },
+      "parse_counts": {
+        "overlaps_dropped": 367,
+        "chunks": 7401,
+        "docs": 392
+      },
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-ai-complete-v1",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v1",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+      "bytes": 395079,
+      "annotation": {
+        "method": "QR-15 multi-family russian-gpu workflow (3 Russian NER encoders + independent Phi-4-mini-instruct adjudicator/omission reviewer/linker + independent Qwen2.5-7B-Instruct verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 141,
+      "parts": {
+        "training": 141
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ud-ru-taiga-train-a",
+      "language": "ru",
+      "domain": "social-conversational-news-fiction",
+      "source_family": "ru-ud-taiga",
+      "format": "conllu_text",
+      "role": "training",
+      "sha256": "48205ec38c2d6c530415dc27f1277e37db296b8ed37b0acfbed7586ce7d0351f",
+      "bytes": 35944376,
+      "annotation": {
+        "method": "unlabeled real source text (syntax treebank without NER spans)",
+        "coverage": "unlabeled",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 25377,
+      "parts": {
+        "training": 25377
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "opennet-news-ru",
+      "language": "ru",
+      "domain": "business-tech-news",
+      "source_family": "ru-opennet-news",
+      "format": "parquet_text",
+      "role": "training",
+      "sha256": "798ade0a867be05f6556a29e833d0a8f5d045e39912fcbe82e5fb4e9f6686186",
+      "bytes": 41897302,
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 48954,
+      "parts": {
+        "training": 48954
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-wikinews-part0",
+      "language": "ru",
+      "domain": "general-news",
+      "source_family": "ru-wikinews",
+      "format": "parquet_text",
+      "role": "training",
+      "sha256": "2f0be1bc041b47188b832dde27a16888d5b5ad5d34fbb2a8d57b3692f2d7b381",
+      "bytes": 154269826,
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false,
+        "ai_verified": null,
+        "self_verified": null
+      },
+      "parsed_samples": 200000,
+      "parts": {
+        "training": 200000
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-ai-complete-v2",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v2",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+      "bytes": 2030088,
+      "annotation": {
+        "method": "QR-15 3-family russian-cpu-v2 workflow (sberbank-rubert-base-ner-ru + gliner-multi-v2.1 + xlm-roberta-large-ner-ru + qwen2.5-1.5b-instruct-gguf adjudicator + phi-4-mini-gguf verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 697,
+      "parts": {
+        "training": 697
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261208",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-e1ai-heldout-20261208",
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "sha256": "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+      "bytes": 138457,
+      "annotation": {
+        "method": "QR-15 3-family russian-cpu-v2 workflow (sberbank-rubert-base-ner-ru + gliner-multi-v2.1 + xlm-roberta-large-ner-ru + qwen2.5-1.5b-instruct-gguf adjudicator + phi-4-mini-gguf verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 48,
+      "parts": {
+        "held_out": 48
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    },
+    {
+      "id": "ru-ai-complete-v3",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v3",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+      "bytes": 30139779,
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 10004,
+      "parts": {
+        "training": 10004
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-ai-v3-narrow",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v3",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+      "bytes": 5981202,
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 2001,
+      "parts": {
+        "training": 2001
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-ai-v3-diverse",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v3",
+      "format": "ai_documents_v1",
+      "role": "training",
+      "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+      "bytes": 6036821,
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 2002,
+      "parts": {
+        "training": 2002
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": true
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261209",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-e1ai-heldout-20261209",
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "sha256": "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+      "bytes": 1255042,
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false
+      },
+      "parsed_samples": 402,
+      "parts": {
+        "held_out": 402
+      },
+      "parse_counts": {},
+      "issues": [],
+      "quarantined_corrupt_source": false,
+      "deployable_training": null
+    }
+  ],
+  "parts": {
+    "tab-echr-test/reported_before": {
+      "dataset": "tab-echr-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "tab",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 1,
+      "eligible": 1,
+      "eligible_v2_policy": 78,
+      "excluded_entity_context": 77,
+      "excluded_line_normalized": 18,
+      "excluded_near_duplicate_containment": 1,
+      "excluded_shingle_8_substantive": 30,
+      "mentions_ORGANIZATION": 1995,
+      "mentions_ORGANIZATION_unseen_surface": 302,
+      "mentions_PERSON": 1018,
+      "mentions_PERSON_unseen_surface": 500,
+      "samples": 127
+    },
+    "uner-en-ewt-test/reported_before": {
+      "dataset": "uner-en-ewt-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "uner",
+      "sha256": "821ad826d5f503ac03b4edc3fbc2174f21fbb005ec25863caf2051c434616d6e",
+      "evidence": "E1 human-verified",
+      "clean": 1885,
+      "eligible": 1885,
+      "eligible_v2_policy": 1885,
+      "excluded_exact": 115,
+      "excluded_line_normalized": 12,
+      "excluded_near_duplicate_containment": 8,
+      "excluded_near_duplicate_jaccard": 1,
+      "excluded_near_duplicate_short": 1,
+      "excluded_normalized": 45,
+      "excluded_shingle_8_substantive": 10,
+      "mentions_ORGANIZATION": 322,
+      "mentions_ORGANIZATION_unseen_surface": 95,
+      "mentions_PERSON": 449,
+      "mentions_PERSON_unseen_surface": 138,
+      "samples": 2077
+    },
+    "uner-ru-pud-test/reported_before": {
+      "dataset": "uner-ru-pud-test",
+      "part": "reported_before",
+      "language": "ru",
+      "format": "uner",
+      "sha256": "d073d41a26d2677f5d35f8d0e97f5710f59147628a50b9ce97870041347d7213",
+      "evidence": "E1 human-verified",
+      "clean": 995,
+      "eligible": 995,
+      "eligible_v2_policy": 995,
+      "excluded_near_duplicate_containment": 1,
+      "excluded_shingle_8_substantive": 4,
+      "mentions_ORGANIZATION": 276,
+      "mentions_ORGANIZATION_unseen_surface": 57,
+      "mentions_PERSON": 414,
+      "mentions_PERSON_unseen_surface": 132,
+      "samples": 1000
+    },
+    "kaznerd-test/reported_before": {
+      "dataset": "kaznerd-test",
+      "part": "reported_before",
+      "language": "kk",
+      "format": "kaznerd",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "evidence": "E1 human-verified",
+      "clean": 10774,
+      "eligible": 10774,
+      "eligible_v2_policy": 10774,
+      "excluded_exact": 293,
+      "excluded_near_duplicate_containment": 42,
+      "excluded_near_duplicate_jaccard": 45,
+      "excluded_near_duplicate_short": 19,
+      "excluded_normalized": 25,
+      "excluded_shingle_8_substantive": 109,
+      "mentions_ORGANIZATION": 735,
+      "mentions_ORGANIZATION_unseen_surface": 171,
+      "mentions_PERSON": 1332,
+      "mentions_PERSON_unseen_surface": 282,
+      "samples": 11307
+    },
+    "kaznerd-train/reported_before": {
+      "dataset": "kaznerd-train",
+      "part": "reported_before",
+      "language": "kk",
+      "format": "kaznerd",
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "evidence": "E1 human-verified",
+      "clean": 11041,
+      "eligible": 11041,
+      "eligible_v2_policy": 11041,
+      "excluded_exact": 60,
+      "excluded_line_normalized": 1,
+      "excluded_near_duplicate_containment": 476,
+      "excluded_near_duplicate_jaccard": 840,
+      "excluded_near_duplicate_short": 240,
+      "excluded_normalized": 4,
+      "excluded_shingle_8_substantive": 881,
+      "mentions_ORGANIZATION": 944,
+      "mentions_ORGANIZATION_unseen_surface": 145,
+      "mentions_PERSON": 1627,
+      "mentions_PERSON_unseen_surface": 266,
+      "samples": 13543
+    },
+    "factrueval-2016/reported_before": {
+      "dataset": "factrueval-2016",
+      "part": "reported_before",
+      "language": "ru",
+      "format": "factrueval",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 10,
+      "clean": 85,
+      "eligible": 95,
+      "eligible_v2_policy": 112,
+      "excluded_entity_context": 17,
+      "excluded_line_normalized": 22,
+      "excluded_normalized": 1,
+      "excluded_shingle_8_substantive": 15,
+      "mentions_ORGANIZATION": 2154,
+      "mentions_ORGANIZATION_unseen_surface": 309,
+      "mentions_PERSON": 1472,
+      "mentions_PERSON_unseen_surface": 258,
+      "samples": 150
+    },
+    "btc-twitter/reported_before": {
+      "dataset": "btc-twitter",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll_archive",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "evidence": "E1 human-verified",
+      "clean": 1364,
+      "eligible": 1364,
+      "eligible_v2_policy": 1364,
+      "excluded_near_duplicate_containment": 3,
+      "excluded_near_duplicate_jaccard": 13,
+      "excluded_shingle_8_substantive": 12,
+      "mentions_ORGANIZATION": 582,
+      "mentions_ORGANIZATION_unseen_surface": 133,
+      "mentions_PERSON": 1111,
+      "mentions_PERSON_unseen_surface": 468,
+      "samples": 1392
+    },
+    "wnut17-test/reported_before": {
+      "dataset": "wnut17-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "2aa79b764e56ec9264a1b30fdd9b70195bd00ff400b62edd8f399d5f13c178f0",
+      "evidence": "E1 human-verified",
+      "clean": 1279,
+      "eligible": 1279,
+      "eligible_v2_policy": 1279,
+      "excluded_line_normalized": 1,
+      "excluded_normalized": 6,
+      "excluded_shingle_8_substantive": 1,
+      "mentions_ORGANIZATION": 231,
+      "mentions_ORGANIZATION_unseen_surface": 68,
+      "mentions_PERSON": 429,
+      "mentions_PERSON_unseen_surface": 222,
+      "samples": 1287
+    },
+    "uner-en-pud-test/reported_before": {
+      "dataset": "uner-en-pud-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "uner",
+      "sha256": "71fc0e18011e930f9a1a2fb68089d732eb2035a5840677d300626c8a1dedd2fb",
+      "evidence": "E1 human-verified",
+      "clean": 998,
+      "eligible": 998,
+      "eligible_v2_policy": 998,
+      "excluded_normalized": 1,
+      "excluded_shingle_8_substantive": 1,
+      "mentions_ORGANIZATION": 235,
+      "mentions_ORGANIZATION_unseen_surface": 43,
+      "mentions_PERSON": 414,
+      "mentions_PERSON_unseen_surface": 124,
+      "samples": 1000
+    },
+    "wikigold-en-test/reported_before": {
+      "dataset": "wikigold-en-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "wikigold",
+      "sha256": "c797a64d0cf73ed058363f77671486bcfd413e70fda1726ad4a6ba624455225f",
+      "evidence": "E1 human-verified",
+      "clean": 1812,
+      "eligible": 1812,
+      "eligible_v2_policy": 1812,
+      "excluded_exact": 17,
+      "excluded_near_duplicate_containment": 4,
+      "excluded_shingle_8_substantive": 8,
+      "mentions_ORGANIZATION": 898,
+      "mentions_ORGANIZATION_unseen_surface": 432,
+      "mentions_PERSON": 934,
+      "mentions_PERSON_unseen_surface": 592,
+      "samples": 1841
+    },
+    "fewnerd-test/reported_before": {
+      "dataset": "fewnerd-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "fewnerd",
+      "sha256": "b7ad746fcbeb68fcc235ba7142d7c3723ea2dc39930089e947284defecf300c6",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 4,
+      "clean": 32325,
+      "eligible": 32329,
+      "eligible_v2_policy": 32329,
+      "excluded_exact": 4139,
+      "excluded_line_normalized": 19,
+      "excluded_near_duplicate_containment": 84,
+      "excluded_near_duplicate_jaccard": 15,
+      "excluded_near_duplicate_short": 8,
+      "excluded_normalized": 67,
+      "excluded_shingle_8_substantive": 987,
+      "mentions_ORGANIZATION": 19078,
+      "mentions_ORGANIZATION_unseen_surface": 6519,
+      "mentions_PERSON": 21565,
+      "mentions_PERSON_unseen_surface": 7740,
+      "samples": 37648
+    },
+    "crossner-politics-test/reported_before": {
+      "dataset": "crossner-politics-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "05cadc5e129d394f7f92b4a052cf4b6ea4c60878d32a833e500cf046c297455f",
+      "evidence": "E1 human-verified",
+      "clean": 636,
+      "eligible": 636,
+      "eligible_v2_policy": 636,
+      "excluded_exact": 1,
+      "excluded_near_duplicate_containment": 1,
+      "excluded_shingle_8_substantive": 13,
+      "mentions_ORGANIZATION": 1466,
+      "mentions_ORGANIZATION_unseen_surface": 558,
+      "mentions_PERSON": 839,
+      "mentions_PERSON_unseen_surface": 455,
+      "samples": 651
+    },
+    "crossner-science-test/reported_before": {
+      "dataset": "crossner-science-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "3616d59d4d2b9dbf4c1126f8d8ba47ff97886223c95f93649bfd527343e64ced",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 1,
+      "clean": 517,
+      "eligible": 518,
+      "eligible_v2_policy": 518,
+      "excluded_exact": 1,
+      "excluded_shingle_8_substantive": 24,
+      "mentions_ORGANIZATION": 403,
+      "mentions_ORGANIZATION_unseen_surface": 199,
+      "mentions_PERSON": 701,
+      "mentions_PERSON_unseen_surface": 553,
+      "samples": 543
+    },
+    "crossner-music-test/reported_before": {
+      "dataset": "crossner-music-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "c66e345f959ac65593f76c6b1bd8c6d75f2a6f0bc197389b2e6700d101fd094c",
+      "evidence": "E1 human-verified",
+      "clean": 451,
+      "eligible": 451,
+      "eligible_v2_policy": 451,
+      "excluded_near_duplicate_containment": 1,
+      "excluded_shingle_8_substantive": 13,
+      "mentions_ORGANIZATION": 670,
+      "mentions_ORGANIZATION_unseen_surface": 233,
+      "mentions_PERSON": 595,
+      "mentions_PERSON_unseen_surface": 301,
+      "samples": 465
+    },
+    "crossner-ai-test/reported_before": {
+      "dataset": "crossner-ai-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "7595ad386e0a98067100fe47f86811b38867a236011fee97cfaa90f778c37bcf",
+      "evidence": "E1 human-verified",
+      "clean": 425,
+      "eligible": 425,
+      "eligible_v2_policy": 425,
+      "excluded_near_duplicate_containment": 1,
+      "excluded_shingle_8_substantive": 5,
+      "mentions_ORGANIZATION": 173,
+      "mentions_ORGANIZATION_unseen_surface": 67,
+      "mentions_PERSON": 227,
+      "mentions_PERSON_unseen_surface": 181,
+      "samples": 431
+    },
+    "crossner-literature-test/reported_before": {
+      "dataset": "crossner-literature-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "conll",
+      "sha256": "77267f8b3e8afe993865c64cfc605f65671f6a0ac9cba65de970f12180fed20e",
+      "evidence": "E1 human-verified",
+      "clean": 407,
+      "eligible": 407,
+      "eligible_v2_policy": 407,
+      "excluded_shingle_8_substantive": 9,
+      "mentions_ORGANIZATION": 110,
+      "mentions_ORGANIZATION_unseen_surface": 45,
+      "mentions_PERSON": 742,
+      "mentions_PERSON_unseen_surface": 354,
+      "samples": 416
+    },
+    "ener-sec-filings-test/reported_before": {
+      "dataset": "ener-sec-filings-test",
+      "part": "reported_before",
+      "language": "en",
+      "format": "ener_sec",
+      "sha256": "d8ba0d0cb143dbc36567707e7e74d0cf511708490232e2a02f2a1a5b80ae4ca4",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 1,
+      "clean": 11584,
+      "eligible": 11585,
+      "eligible_v2_policy": 11585,
+      "excluded_line_normalized": 7,
+      "excluded_near_duplicate_containment": 7,
+      "excluded_normalized": 9,
+      "excluded_shingle_8_substantive": 32,
+      "mentions_ORGANIZATION": 4374,
+      "mentions_ORGANIZATION_unseen_surface": 2906,
+      "mentions_PERSON": 632,
+      "mentions_PERSON_unseen_surface": 471,
+      "samples": 11640
+    },
+    "ru-admin-reselect-20261202/reference": {
+      "dataset": "ru-admin-reselect-20261202",
+      "part": "reference",
+      "language": "ru",
+      "format": "agent_documents_v1",
+      "sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+      "evidence": "R2 single-agent self-verified reference: protected diagnostic and supporting local-qualification evidence, not independent human E1",
+      "boilerplate_overlap_kept": 5,
+      "eligible": 5,
+      "eligible_v2_policy": 57,
+      "excluded_document_leakage": 115,
+      "mentions_ORGANIZATION": 2780,
+      "mentions_ORGANIZATION_unseen_surface": 481,
+      "mentions_PERSON": 1756,
+      "mentions_PERSON_unseen_surface": 785,
+      "samples": 120
+    },
+    "mapa-en-test/held_out": {
+      "dataset": "mapa-en-test",
+      "part": "held_out",
+      "language": "en",
+      "format": "mapa",
+      "sha256": "9498f67f080b1745b5b41feb32f66beb30e2bd2ca024306a910a7c59c3134d14",
+      "evidence": "E1 human-verified",
+      "boilerplate_overlap_kept": 8,
+      "clean": 360,
+      "eligible": 368,
+      "eligible_v2_policy": 368,
+      "excluded_exact": 10,
+      "excluded_near_duplicate_containment": 3,
+      "excluded_normalized": 2,
+      "excluded_shingle_8_substantive": 25,
+      "mentions_ORGANIZATION": 47,
+      "mentions_ORGANIZATION_unseen_surface": 23,
+      "mentions_PERSON": 64,
+      "mentions_PERSON_unseen_surface": 39,
+      "samples": 408
+    },
+    "kk-adilet-r2-20261204/reference": {
+      "dataset": "kk-adilet-r2-20261204",
+      "part": "reference",
+      "language": "kk",
+      "format": "agent_documents_v1",
+      "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+      "evidence": "R2 single-agent self-verified reference: protected diagnostic and supporting local-qualification evidence, not independent human E1",
+      "boilerplate_overlap_kept": 21,
+      "clean": 3,
+      "eligible": 24,
+      "eligible_v2_policy": 24,
+      "mentions_ORGANIZATION": 183,
+      "mentions_ORGANIZATION_unseen_surface": 74,
+      "mentions_PERSON": 54,
+      "mentions_PERSON_unseen_surface": 24,
+      "samples": 24
+    },
+    "ru-multidomain-e1ai-heldout-20261208/held_out": {
+      "dataset": "ru-multidomain-e1ai-heldout-20261208",
+      "part": "held_out",
+      "language": "ru",
+      "format": "ai_documents_v1",
+      "sha256": "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+      "evidence": "E1-AI calibrated AI-verified: admissible for local-product evaluation and qualification, reported apart from human E1",
+      "eligible": 0,
+      "eligible_v2_policy": 0,
+      "excluded_document_leakage": 48,
+      "mentions_ORGANIZATION": 293,
+      "mentions_ORGANIZATION_unseen_surface": 0,
+      "mentions_PERSON": 116,
+      "mentions_PERSON_unseen_surface": 0,
+      "samples": 48
+    },
+    "ru-multidomain-e1ai-heldout-20261209/held_out": {
+      "dataset": "ru-multidomain-e1ai-heldout-20261209",
+      "part": "held_out",
+      "language": "ru",
+      "format": "ai_documents_v1",
+      "sha256": "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+      "evidence": "E1-AI calibrated AI-verified: admissible for local-product evaluation and qualification, reported apart from human E1",
+      "eligible": 0,
+      "eligible_v2_policy": 0,
+      "excluded_document_leakage": 402,
+      "mentions_ORGANIZATION": 1614,
+      "mentions_ORGANIZATION_unseen_surface": 0,
+      "mentions_PERSON": 716,
+      "mentions_PERSON_unseen_surface": 0,
+      "samples": 402
+    }
+  },
+  "totals": {
+    "boilerplate_overlap_kept": 51,
+    "eligible": 76992,
+    "eligible_v2_policy": 77138,
+    "excluded_entity_context": 94,
+    "excluded_line_normalized": 80,
+    "excluded_near_duplicate_containment": 632,
+    "excluded_shingle_8_substantive": 2179,
+    "mentions_ORGANIZATION": 39563,
+    "mentions_ORGANIZATION_unseen_surface": 12860,
+    "mentions_PERSON": 37207,
+    "mentions_PERSON_unseen_surface": 13885,
+    "samples": 86520,
+    "clean": 76941,
+    "excluded_exact": 4636,
+    "excluded_near_duplicate_jaccard": 914,
+    "excluded_near_duplicate_short": 268,
+    "excluded_normalized": 160,
+    "excluded_document_leakage": 565
+  },
+  "document_leakage": {
+    "blocked": 582,
+    "blocked_v2_policy": 527
+  },
+  "scan": {
+    "version": "contamination-scan.v3",
+    "fingerprint": "1a8962f4f01502e87f8cc38ef1cf4c197582db553c38bc739afb135525e8889b",
+    "status": "complete",
+    "evaluated_samples": 84101,
+    "learning_texts": 934984,
+    "sources": [
+      {
+        "owner": "kaznerd-train/training",
+        "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+        "texts": 76685,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 31.8
+      },
+      {
+        "owner": "kaznerd-valid/development",
+        "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+        "texts": 11167,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 4.1
+      },
+      {
+        "owner": "tab-echr-train/training",
+        "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+        "texts": 1014,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 14.0
+      },
+      {
+        "owner": "tab-echr-dev/development",
+        "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+        "texts": 127,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 1.5
+      },
+      {
+        "owner": "factrueval-2016/training",
+        "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+        "texts": 86,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "factrueval-2016/development",
+        "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+        "texts": 18,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "uner-en-ewt-dev/development",
+        "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+        "texts": 2001,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.4
+      },
+      {
+        "owner": "uner-en-ewt-train/training",
+        "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+        "texts": 12543,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 2.2
+      },
+      {
+        "owner": "btc-twitter/training",
+        "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+        "texts": 6562,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 1.2
+      },
+      {
+        "owner": "btc-twitter/development",
+        "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+        "texts": 1386,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.6
+      },
+      {
+        "owner": "wnut17-train/training",
+        "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+        "texts": 3394,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.4
+      },
+      {
+        "owner": "wnut17-dev/development",
+        "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+        "texts": 1009,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.2
+      },
+      {
+        "owner": "wikiner-ru-wp3/training",
+        "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+        "texts": 203287,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 31.0
+      },
+      {
+        "owner": "ruslawod-11/training",
+        "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+        "texts": 9338,
+        "parse_counts": {
+          "acts": 10670,
+          "acts_labeled": 9338,
+          "mentions_PER": 5105,
+          "mentions_ORG": 28349,
+          "acts_without_text": 55,
+          "acts_excluded_private_subject": 788,
+          "acts_without_projected_mentions": 489
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 74.2
+      },
+      {
+        "owner": "ruslawod-10/training",
+        "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+        "texts": 26321,
+        "parse_counts": {
+          "acts": 30000,
+          "acts_labeled": 26321,
+          "mentions_PER": 14514,
+          "mentions_ORG": 78799,
+          "acts_excluded_private_subject": 2093,
+          "acts_without_projected_mentions": 1422,
+          "acts_without_text": 164
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 226.0
+      },
+      {
+        "owner": "ruslawod-09-business/training",
+        "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+        "texts": 26382,
+        "parse_counts": {
+          "acts": 30000,
+          "acts_labeled": 26382,
+          "mentions_PER": 14479,
+          "mentions_ORG": 81134,
+          "acts_excluded_private_subject": 2089,
+          "acts_without_projected_mentions": 1369,
+          "company_mentions_projected": 2590,
+          "acts_without_text": 160
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 235.1
+      },
+      {
+        "owner": "openlit-pushkin-a001/training",
+        "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+        "texts": 1567,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.6
+      },
+      {
+        "owner": "fewnerd-train/training",
+        "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+        "texts": 131767,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 28.0
+      },
+      {
+        "owner": "fewnerd-dev/development",
+        "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+        "texts": 18824,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 3.7
+      },
+      {
+        "owner": "wikiann-ru-train/training",
+        "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+        "texts": 20000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 2.2
+      },
+      {
+        "owner": "wikiann-kk-train/training",
+        "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+        "texts": 1000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "wikiann-kk-validation/training",
+        "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+        "texts": 1000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "wikiann-kk-test/training",
+        "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+        "texts": 1000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.3
+      },
+      {
+        "owner": "mapa-en-train/training",
+        "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+        "texts": 893,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.7
+      },
+      {
+        "owner": "mapa-en-dev/development",
+        "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+        "texts": 98,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.1
+      },
+      {
+        "owner": "kk-legalrag-distant-v2/training",
+        "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+        "texts": 80908,
+        "parse_counts": {
+          "acts": 6735,
+          "acts_used": 5022,
+          "sentences_unlabelled": 64850,
+          "mentions_ORG": 21657,
+          "mentions_PER": 5841,
+          "sentences_labelled": 16058,
+          "sentences_excluded_for_leakage": 6500,
+          "acts_excluded_private_subject": 43,
+          "acts_reserved_for_evaluation": 1648,
+          "acts_without_sentences": 22
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 217.8
+      },
+      {
+        "owner": "kk-legal-ai-v1/training",
+        "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+        "texts": 31,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.1
+      },
+      {
+        "owner": "masc-3.0.0-train/training",
+        "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493",
+        "texts": 7401,
+        "parse_counts": {
+          "overlaps_dropped": 367,
+          "chunks": 7401,
+          "docs": 392
+        },
+        "complete": true,
+        "issues": [],
+        "seconds": 21.1
+      },
+      {
+        "owner": "ru-ai-complete-v1/training",
+        "sha256": "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+        "texts": 141,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.1
+      },
+      {
+        "owner": "ud-ru-taiga-train-a/training",
+        "sha256": "48205ec38c2d6c530415dc27f1277e37db296b8ed37b0acfbed7586ce7d0351f",
+        "texts": 25377,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 2.2
+      },
+      {
+        "owner": "opennet-news-ru/training",
+        "sha256": "798ade0a867be05f6556a29e833d0a8f5d045e39912fcbe82e5fb4e9f6686186",
+        "texts": 48954,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 41.1
+      },
+      {
+        "owner": "ru-wikinews-part0/training",
+        "sha256": "2f0be1bc041b47188b832dde27a16888d5b5ad5d34fbb2a8d57b3692f2d7b381",
+        "texts": 200000,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 166.9
+      },
+      {
+        "owner": "ru-ai-complete-v2/training",
+        "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+        "texts": 697,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 0.6
+      },
+      {
+        "owner": "ru-ai-complete-v3/training",
+        "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+        "texts": 10004,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 9.6
+      },
+      {
+        "owner": "ru-ai-v3-narrow/training",
+        "sha256": "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+        "texts": 2001,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 2.0
+      },
+      {
+        "owner": "ru-ai-v3-diverse/training",
+        "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+        "texts": 2002,
+        "parse_counts": {},
+        "complete": true,
+        "issues": [],
+        "seconds": 1.9
+      }
+    ],
+    "incomplete_sources": [],
+    "quarantined_sources_excluded": [
+      "kz-legal-corpus-kk",
+      "kz-legal-corpus-ru"
+    ],
+    "seconds": 1123.1,
+    "peak_rss_mib": 4306.2,
+    "decisions_by_kind": {
+      "entity_context": 146,
+      "line_normalized": 521,
+      "shingle_8_substantive": 2221,
+      "near_duplicate_containment": 628,
+      "line_normalized_boilerplate": 12,
+      "exact": 4460,
+      "normalized": 152,
+      "near_duplicate_jaccard": 888,
+      "near_duplicate_short": 261,
+      "shingle_8_boilerplate": 39
+    },
+    "mention_surfaces": {
+      "surfaces": 50957,
+      "seen_in_learning_text": 28699
+    },
+    "reused": false
+  },
+  "seconds": 4111.6
+}

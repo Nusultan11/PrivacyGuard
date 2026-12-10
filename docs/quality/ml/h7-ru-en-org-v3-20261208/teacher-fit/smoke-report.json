@@ -1,0 +1,495 @@
+{
+ "protocol": "ai-annotation-v3",
+ "stage": "teacher-fit",
+ "dataset": {
+  "id": "factrueval-2016",
+  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "training": {
+   "documents": 6,
+   "segments": 28,
+   "mentions": {
+    "ORGANIZATION": 34,
+    "LOCATION": 44,
+    "PERSON": 20
+   }
+  },
+  "development": {
+   "documents": 2,
+   "segments": 8,
+   "mentions": {
+    "LOCATION": 12,
+    "PERSON": 16,
+    "ORGANIZATION": 4
+   }
+  }
+ },
+ "folds": 2,
+ "fold_documents": {
+  "0": 3,
+  "1": 3
+ },
+ "seed": 0,
+ "device": "1x Tesla T4",
+ "fit": {
+  "large": {
+   "lr": 2e-05,
+   "epochs": 1,
+   "batch": 8
+  },
+  "base": {
+   "lr": 4e-05,
+   "epochs": 1,
+   "batch": 16
+  }
+ },
+ "max_tokens": 256,
+ "teachers": {
+  "rubert-tiny-news-ner-ru": {
+   "base": {
+    "repo": "r1char9/ner-rubert-tiny-news",
+    "revision": "b5bfb41d74e1d0faa24457c7f5ebae834661b138",
+    "licence": "MIT"
+   },
+   "fit": {
+    "head_rows_copied": 9,
+    "windows": 28,
+    "steps": 2,
+    "lr": 4e-05,
+    "epochs": 1,
+    "batch": 16
+   },
+   "seconds": 4.5,
+   "directory_sha256": "cb4568e7dbcf65564ab4dd720d3d603e4fabddbbfa47e2611c4068681887a651",
+   "zero_shot_development": {
+    "PERSON": {
+     "gold": 16,
+     "predicted": 18,
+     "exact": {
+      "precision": 0.8333,
+      "recall": 0.9375,
+      "f1": 0.8824
+     },
+     "overlap": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.6078,
+       0.9416
+      ],
+      "exact_recall": [
+       0.7167,
+       0.9889
+      ],
+      "overlap_precision": [
+       0.8241,
+       1.0
+      ],
+      "overlap_recall": [
+       0.8064,
+       1.0
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 4,
+     "predicted": 6,
+     "exact": {
+      "precision": 0.3333,
+      "recall": 0.5,
+      "f1": 0.4
+     },
+     "overlap": {
+      "precision": 0.6667,
+      "recall": 0.75,
+      "f1": 0.7059
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.0968,
+       0.7
+      ],
+      "exact_recall": [
+       0.15,
+       0.85
+      ],
+      "overlap_precision": [
+       0.3,
+       0.9032
+      ],
+      "overlap_recall": [
+       0.3006,
+       0.9544
+      ]
+     }
+    }
+   },
+   "out_of_fold_training": {
+    "PERSON": {
+     "gold": 20,
+     "predicted": 20,
+     "exact": {
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9
+     },
+     "overlap": {
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.699,
+       0.9721
+      ],
+      "exact_recall": [
+       0.699,
+       0.9721
+      ],
+      "overlap_precision": [
+       0.699,
+       0.9721
+      ],
+      "overlap_recall": [
+       0.699,
+       0.9721
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 34,
+     "predicted": 29,
+     "exact": {
+      "precision": 0.2414,
+      "recall": 0.2059,
+      "f1": 0.2222
+     },
+     "overlap": {
+      "precision": 0.8966,
+      "recall": 0.8235,
+      "f1": 0.8585
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.1222,
+       0.4211
+      ],
+      "exact_recall": [
+       0.1035,
+       0.368
+      ],
+      "overlap_precision": [
+       0.7361,
+       0.9642
+      ],
+      "overlap_recall": [
+       0.6649,
+       0.9165
+      ]
+     }
+    }
+   },
+   "development": {
+    "PERSON": {
+     "gold": 16,
+     "predicted": 16,
+     "exact": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875
+     },
+     "overlap": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.6398,
+       0.965
+      ],
+      "exact_recall": [
+       0.6398,
+       0.965
+      ],
+      "overlap_precision": [
+       0.8064,
+       1.0
+      ],
+      "overlap_recall": [
+       0.8064,
+       1.0
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 4,
+     "predicted": 6,
+     "exact": {
+      "precision": 0.3333,
+      "recall": 0.5,
+      "f1": 0.4
+     },
+     "overlap": {
+      "precision": 0.5,
+      "recall": 0.75,
+      "f1": 0.6
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.0968,
+       0.7
+      ],
+      "exact_recall": [
+       0.15,
+       0.85
+      ],
+      "overlap_precision": [
+       0.1876,
+       0.8124
+      ],
+      "overlap_recall": [
+       0.3006,
+       0.9544
+      ]
+     }
+    }
+   }
+  }
+ },
+ "ensemble_out_of_fold_training": {
+  "vote>=1": {
+   "quality": {
+    "PERSON": {
+     "gold": 20,
+     "predicted": 20,
+     "exact": {
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9
+     },
+     "overlap": {
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1": 0.9
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.699,
+       0.9721
+      ],
+      "exact_recall": [
+       0.699,
+       0.9721
+      ],
+      "overlap_precision": [
+       0.699,
+       0.9721
+      ],
+      "overlap_recall": [
+       0.699,
+       0.9721
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 34,
+     "predicted": 29,
+     "exact": {
+      "precision": 0.2414,
+      "recall": 0.2059,
+      "f1": 0.2222
+     },
+     "overlap": {
+      "precision": 0.8966,
+      "recall": 0.8235,
+      "f1": 0.8585
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.1222,
+       0.4211
+      ],
+      "exact_recall": [
+       0.1035,
+       0.368
+      ],
+      "overlap_precision": [
+       0.7361,
+       0.9642
+      ],
+      "overlap_recall": [
+       0.6649,
+       0.9165
+      ]
+     }
+    }
+   },
+   "uncertain_regions": 0,
+   "uncertain_character_share": 0.0,
+   "missed_target_mentions": 8,
+   "missed_inside_uncertain": 0,
+   "false_negative_supervision": 8
+  }
+ },
+ "ensemble_development": {
+  "vote>=1": {
+   "quality": {
+    "PERSON": {
+     "gold": 16,
+     "predicted": 16,
+     "exact": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1": 0.875
+     },
+     "overlap": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.6398,
+       0.965
+      ],
+      "exact_recall": [
+       0.6398,
+       0.965
+      ],
+      "overlap_precision": [
+       0.8064,
+       1.0
+      ],
+      "overlap_recall": [
+       0.8064,
+       1.0
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 4,
+     "predicted": 6,
+     "exact": {
+      "precision": 0.3333,
+      "recall": 0.5,
+      "f1": 0.4
+     },
+     "overlap": {
+      "precision": 0.5,
+      "recall": 0.75,
+      "f1": 0.6
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.0968,
+       0.7
+      ],
+      "exact_recall": [
+       0.15,
+       0.85
+      ],
+      "overlap_precision": [
+       0.1876,
+       0.8124
+      ],
+      "overlap_recall": [
+       0.3006,
+       0.9544
+      ]
+     }
+    }
+   },
+   "uncertain_regions": 0,
+   "uncertain_character_share": 0.0,
+   "missed_target_mentions": 1,
+   "missed_inside_uncertain": 0,
+   "false_negative_supervision": 1
+  }
+ },
+ "ensemble_out_of_fold_plus_development": {
+  "vote>=1": {
+   "quality": {
+    "PERSON": {
+     "gold": 36,
+     "predicted": 36,
+     "exact": {
+      "precision": 0.8889,
+      "recall": 0.8889,
+      "f1": 0.8889
+     },
+     "overlap": {
+      "precision": 0.9444,
+      "recall": 0.9444,
+      "f1": 0.9444
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.7468,
+       0.9559
+      ],
+      "exact_recall": [
+       0.7468,
+       0.9559
+      ],
+      "overlap_precision": [
+       0.8186,
+       0.9846
+      ],
+      "overlap_recall": [
+       0.8186,
+       0.9846
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 38,
+     "predicted": 35,
+     "exact": {
+      "precision": 0.2571,
+      "recall": 0.2368,
+      "f1": 0.2466
+     },
+     "overlap": {
+      "precision": 0.8286,
+      "recall": 0.8158,
+      "f1": 0.8221
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.1416,
+       0.4207
+      ],
+      "exact_recall": [
+       0.1299,
+       0.3921
+      ],
+      "overlap_precision": [
+       0.6732,
+       0.919
+      ],
+      "overlap_recall": [
+       0.6658,
+       0.9078
+      ]
+     }
+    }
+   },
+   "uncertain_regions": 0,
+   "uncertain_character_share": 0.0,
+   "missed_target_mentions": 9,
+   "missed_inside_uncertain": 0,
+   "false_negative_supervision": 9
+  }
+ },
+ "teacher_subsets_out_of_fold_plus_development": {},
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 8.6,
+  "torch": "2.11.0+cu130"
+ }
+}

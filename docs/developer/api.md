@@ -197,6 +197,19 @@ the product lock. Run `annotate_run.py smoke --profile kazakh` for transport, or
 Supply separate `--out`, `--cache` and `--data-cache` paths when using `colab_run.py job`.
 The benchmark and release are described in [quality §31](../quality/README.md#31-kazakh-legal-annotation-research).
 
+#### Schema-aligned Russian teachers (`russian-ft`, protocol `ai-annotation-v3`)
+
+`evaluation/teacher_ft.py` replaces generative adjudication for Russian with fine-tuned encoder teachers ([quality §38](../quality/README.md#38-schema-aligned-russian-annotation-teachers-and-the-v3-corpus-2026-12-09)):
+
+```powershell
+# 1. Fit: 5-fold document-grouped cross-fitting on FactRuEval training, every ensemble rule and teacher subset scored out of fold; final teachers saved privately
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <fit-job> --gpu --data-only -- python evaluation/teacher_ft.py fit --teachers <id> ... --out @OUT/fit --cache /kaggle/temp/cache
+# 2. Register each saved teacher in models.json annotation_models (backend local_teacher, revision = directory digest), then calibrate on FactRuEval development (frozen gate RU_GATE) and annotate
+.\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --source <fit-job> -- bash -c 'python evaluation/teacher_ft.py calibrate --teacher-root @IN/<fit-job>/fit/teachers --teachers <ids> --need 2 --out @OUT/cal --cache /kaggle/temp/cache && python evaluation/teacher_ft.py annotate --calibration @OUT/cal/report.json --teacher-root @IN/<fit-job>/fit/teachers --teachers <ids> --need 2 --sources <ru ids> --limit <n> --out @OUT/ann --cache /kaggle/temp/cache'
+```
+
+`annotate` accepts only a passing calibration with the same teachers, digests and rule. Releases carry `uncertain` regions (`[segment, start, end]`): candidates proposed by a minority of teachers and contradicted by no majority. `train_ner.py prepare` keeps them as `unknown` character ranges of `training` rows and `train_transformer.py` masks their tokens (`-100`); `--unknown-as-negative` is the ablation that teaches them as negatives. Uncertain regions are never evaluation gold. `--match-release` and `--subset-sentences` write controlled same-text and equal-budget domain subsets.
+
 #### Direct single-agent self-verified annotation (R2, `QR-15`)
 
 When producing an R2 diagnostic reference directly on approved public research documents without external annotation models or human reviewers:

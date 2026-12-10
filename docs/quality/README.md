@@ -608,3 +608,95 @@ Evaluated once on the 13 `reported_before` test cohorts (`mapa-en-test` preserve
 | `kk-adilet-r2-20261204` (KK legal, 24/24) | R2 zero-leakage | **99.3 / 78.7 / 87.8%** | 69.9 / 70.0% | 61.7% |
 
 **Decision (`QR-07` PASS, shipped in 1.14.0 `detection.v16`, D-35):** `e5-small-l6-org-v2-fresh-20261207` (`src/privacyguard/models/ner-org`, `ORG_MODEL_SHA256 = 948e3c19...`, `threshold=0.90`, `scope="non_kazakh"`, `CC BY-SA 4.0`, 101.4 MiB) is promoted to `production`, composed with `ner-kk` via `RoutedNerModel`. It delivers +34 to +69 pp F1 across Russian and English administrative, legal, financial, news, web, and general-purpose domains, improves R2 Kazakh legal `ORGANIZATION` F1 (+1.03 pp to 87.8% with 1 FP), keeps `PERSON` and deterministic rules unchanged, and fits `QR-07` criterion 4 AppContainer load budgets (`load-v2-fresh.json`: 1.010–1.374× time, ≤ 1.45 s load, +223–389 MB RSS). Known limitations (`uner-ru-pud-test` 59.7% P, `wnut17-test` 66.3% P, `mapa-en-test` EU-institution schema mismatch) are disclosed in `STATE.md`, `README.md`, user guides, and UI help.
+
+## 38. Schema-aligned Russian annotation teachers and the v3 corpus (2026-12-09)
+
+This cycle attacks the Russian semantic `ORGANIZATION` data bottleneck left by [§36](#36-russian-and-english-organization-corpus-expansion-and-v2-candidate-evaluation-2026-12-08)–[§37](#37-russian-and-english-organization-encoder-ner-org-integration-in-1140-detectionv16-d-35-2026-12-08): 1,881 complete Russian learning rows against 52,000 English, and `QR-15` AI annotation at `ORGANIZATION` overlap P/R `83.58 / 61.62%` (`russian-gpu` v3) or `83.78 / 69.70%` (`russian-cpu-v2`). Receipts: [`ml/h7-ru-en-org-v3-20261208/`](ml/h7-ru-en-org-v3-20261208/).
+
+### 38.1 Diagnosis
+
+- **Schema mismatch, not capacity**: off-the-shelf Russian extractors follow Collection3 or WikiANN guidelines. On FactRuEval development their `ORGANIZATION` overlap recall was `58.6–65.7%` (zero-shot `xlm-roberta-large-ner-ru` `41.0 / 65.7%` P/R; `sberbank-rubert-base-ner-ru` `88.1 / 58.6%`). The misses are systematic: state bodies, courts and ministries written as descriptive phrases; organization names that embed a location (labelled `LOCATION` by WikiANN-style models); abbreviations and quoted names with a legal form.
+- **Boundaries**: about one third of the remaining `ORGANIZATION` errors are boundary disagreements (legal form, quotes, nested `X при Y` constructions), so exact F1 trails overlap F1 by 7–10 pp.
+- **Completeness**: v2 resolved single-extractor proposals with small instruction models. Rejected proposals became confirmed negatives, so the learner was trained on false negatives.
+- **Domain transfer**: v1/v2 covered few registers. Public administration and encyclopedia dominated, so news, business and conversational text were thin.
+- **Datasets**: a Hugging Face search for new eligible Russian NER data found nothing admissible. `TryDotAtwo/russian-legal-ner`, `graviada/russian-ner-runne` and the `llaim-ru-legal-ner` lineage were already excluded in `datasets.json`, and the `llaim` annotation-model entry was removed from `models.json`.
+
+### 38.2 Fine-tuned teachers and calibrated ensemble (`ai-annotation-v3`, profile `russian-ft`)
+
+`evaluation/teacher_ft.py fit` fine-tunes the four registered open Russian encoders on the human FactRuEval-2016 `training` part (86 documents, 485 segments; PERSON / ORGANIZATION and the competing LOCATION). It estimates quality by document-grouped 5-fold cross-fitting and scores every ensemble rule on the out-of-fold predictions; FactRuEval `development` stays out of every fit, and `reported_before` is never read. Kaggle T4 `h7-v3-teacher-20261209` (1,662 s, [report](ml/h7-ru-en-org-v3-20261208/teacher-fit/report.json)). The teachers are registered as `*-ner-ru-fre` annotation models, pinned by directory SHA-256 and archived in persistent storage.
+
+| Teacher (fine-tuned) | Out-of-fold ORG overlap P / R | Development ORG overlap P / R |
+| --- | ---: | ---: |
+| `xlm-roberta-large-ner-ru-fre` | 88.8 / 89.3% | 88.9 / 90.9% |
+| `rubert-collection3-ner-ru-fre` | 86.6 / 83.3% | 81.9 / 78.8% |
+| `sberbank-rubert-base-ner-ru-fre` | 85.7 / 82.4% | 80.0 / 80.8% |
+| `rubert-tiny-news-ner-ru-fre` | 75.8 / 81.6% | 64.3 / 80.8% |
+
+The ensemble rule was chosen on out-of-fold + development predictions (697 gold `ORGANIZATION`) before annotation:
+
+- vote ≥ 2 of 4: `86.7 / 86.7%`;
+- **vote ≥ 3 of 4: `92.4 / 81.5%`, exact F1 `77.6%`** (selected);
+- vote ≥ 4: `97.2 / 68.7%`.
+
+Within an overlap cluster, a label that reaches the vote takes its most-voted span. A cluster without a majority becomes an **uncertain region**: it is released, masked from the loss (`-100`), and never a negative. It covers 84 of the 157 out-of-fold misses at 2.3% of characters.
+
+**Calibration (frozen gate, FactRuEval development, [report](ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json))**:
+
+| Category | Overlap P / R / F1 | Exact P / R / F1 |
+| --- | ---: | ---: |
+| `PERSON` | 100.0 / 97.0 / 98.5% | 99.0 / 95.0 / 96.9% |
+| `ORGANIZATION` | **91.9 / 78.8 / 84.8%** | 90.5 / 67.7 / 77.5% |
+
+`training_gate_passed = true`. 10 of the 24 missed gold mentions lie inside uncertain regions, leaving 14 false-negative supervisions. Against v2 (`83.8 / 69.7%`) this is +8.1 pp precision and +9.1 pp recall, with Wilson 95% intervals `83.4–96.2%` (P) and `69.7–85.7%` (R) on 99 gold mentions.
+
+### 38.3 Corpus `ru-ai-complete-v3` and the fresh E1-AI held-out
+
+Kaggle T4 `h7-v3-annotate-20261209` (8,519 s) annotated deterministic round-robin inventories from eight admitted `deployable_training` sources ([report](ml/h7-ru-en-org-v3-20261208/annotate-v3/ann/report.json)):
+
+- **`ru-ai-complete-v3`** (`fbc183b6…`): 10,004 complete 10-sentence documents, 100,000 sentences.
+  - Domains: 3,993 public-administration/corporate acts, and 1,331 each of business-tech news, general news, social/conversational/news/fiction (Taiga) and encyclopedia, plus 687 literary-reference.
+  - Mentions: 32,433 `ORGANIZATION`, 24,370 `PERSON`.
+  - 48,055 uncertain regions (4.1% of characters); 435 documents without mentions serve as confirmed negatives.
+  - Scale versus v2: 14.7× the sentences and 11.2× the `ORGANIZATION` mentions.
+- **Ablation subsets** at an equal budget of about 20,000 sentences:
+  - `ru-ai-v3-narrow`: three pre-v2 domain groups, 5,670 ORG;
+  - `ru-ai-v3-diverse`: all six domain groups, 6,432 ORG.
+- **`ru-multidomain-e1ai-heldout-20261209`** (`held_out`, `e0f79a66…`): 402 documents (4,000 sentences) at per-source offset 30,000. It is disjoint from v3 (offsets 0 to about 13,300), v2 (0–1,625) and the 2026-12-08 held-out (offset 20,000): 1,614 `ORGANIZATION` and 716 `PERSON` mentions, 2,136 uncertain regions excluded from scoring. **Evidence class E1-AI**: it shares the four v3 teachers, so it measures agreement with the calibrated ensemble, not human truth. It is always reported separately from E1.
+- **Pairwise teacher agreement on the corpus** (`ORGANIZATION` overlap F1): 0.59–0.80. The tiny model proposes 1.6× more spans than the others, so the 3-of-4 vote is not dominated by any single teacher.
+- **Grouped splits**: AI document releases are not split by `split`; isolation comes from disjoint source offset windows instead. Russian model selection uses the human FactRuEval `development` part, and final scoring uses the separate held-out releases and the human `reported_before` cohorts.
+
+### 38.4 Release families and whole-source digests in document leakage
+
+The first v3 preparation (`h7-v3-prep2-20261209`) excluded **every** Russian AI document (15,410). Two causes:
+
+1. AI release rows record the digest of the whole multi-document source file as `source_sha256`, so all documents drawn from one source matched across v1, v2, v3 and both held-out releases.
+2. The subsets and successive re-annotations are alternative labellings of the same learning text, and so collided with their parent.
+
+`document_leakage` now:
+
+- ignores a `source_sha256` equal to a registered dataset's own digest (such documents are still compared by whole text, lines and 8-word shingles, and the link stays when the source entry is absent);
+- treats training-only entries sharing a `release_family` as one source.
+
+The register rejects a `release_family` on any non-training entry, and `train_ner.prepare` refuses two releases of one family in one corpus. Protected entries remain their own source, so text, source-record or source-group overlap with them still blocks both sides (`tests/test_ml_pipeline.py::test_release_families_and_whole_source_digests_keep_text_level_leakage_checks`).
+
+### 38.5 Origin exemption for released documents
+
+The register-wide scan `h7-v3-scan3-20261209` ([scan-audit.json](ml/h7-ru-en-org-v3-20261208/leakage/scan3/scan-audit.json)) found **0 eligible documents** in both fresh E1-AI held-outs (`20261208` 0/48, `20261209` 0/402). Each one was blocked by `document_leakage`, because its sentences are, verbatim, sentences of the raw registered source it was cut from (`ruslawod-*`, `wikiner-ru-wp3`, `opennet-news-ru`, `ru-wikinews-part0`). That source is registered with a training role, so every held-out cut from it looked like learned text. The check was conservative, but it made the held-outs unusable without making any result more honest.
+
+`document_leakage` and `ContaminationScan` now take the **origin** of a released document into account. The origin is the register entry whose digest equals the document's `source_sha256` (`registered_origins`, `document_origins`):
+
+- **Exempt:** a document is not matched against its own origin. Origin texts are removed per sample from the owners and from the document frequency of lines and shingles.
+- **Still checked:**
+  - every other learning and legacy source;
+  - every other release, including other windows of the same origin.
+- **Copies:** the same text added twice keeps only the origins both copies share.
+- **Exposure:** in evaluation, a document part is `skipped_exposed` for any lineage whose exposure includes a learning part of an origin. A model that learned from the raw source is never scored on documents cut from it.
+- **Unchanged:**
+  - training documents never use the exemption;
+  - `train_ner.prepare` still removes from training any origin sample that duplicates protected text.
+
+Tests: `tests/test_fresh_eval.py::test_scan_never_matches_a_document_against_the_dataset_it_was_cut_from` and `::test_document_leakage_ignores_the_origin_dataset_and_exposure_follows_the_origin`.
+
+The same scan reduced `factrueval-2016/reported_before` from 146 to **95** eligible documents. The new news sources (`opennet-news-ru`, `ru-wikinews-part0`) contain FactRuEval test text: 22 line-normalized, 15 substantive-shingle and 17 entity-context matches. Those documents are excluded from every later FactRuEval result. The production and candidate models are compared on the same 95 documents.
+
+The rerun `h7-v3-scan4-20261209` with the origin exemption ([scan-audit.json](ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json), `protected_fingerprint: 2e6d0736…`) leaves every earlier protected part at its scan3 eligible count. Only the two held-outs change: `ru-multidomain-e1ai-heldout-20261208` 35/48 (12 document-leakage, 1 near-duplicate) and `ru-multidomain-e1ai-heldout-20261209` **243/402**. The remaining 159 documents share text with another source or another release and stay excluded. The production models' `leakage_verification` now binds this receipt.

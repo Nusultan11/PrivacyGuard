@@ -84,6 +84,9 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
                     tags.append(-100)
                     continue
                 tag = -100 if row.get("annotation", {}).get("coverage") == "partial" else 0
+                # Uncertain regions of an AI release are unknown, never negative (QR-02).
+                if any(start < e and s < end for s, e in row.get("unknown", ())):
+                    tag = -100
                 for index, (s, e, label) in enumerate(row["spans"]):
                     if start < e and s < end:
                         tag = LABELS.index(("I-" if index in opened else "B-") + label)
@@ -380,8 +383,10 @@ def _dropout(model_id: str, value: float, revision=None) -> dict:
 
 
 def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
-          max_partial_per_dataset: int | None = None):
+          max_partial_per_dataset: int | None = None, unknown_as_negative: bool = False):
     training = read(directory / "training.jsonl")
+    if unknown_as_negative:  # ablation: teach uncertain regions as negatives (the pre-v3 behaviour)
+        training = [{k: v for k, v in row.items() if k != "unknown"} for row in training]
     if complete_ru_repeat > 1:
         ru_complete = [row for row in training if row.get("language") == "ru"]
         for _ in range(complete_ru_repeat - 1):
@@ -429,6 +434,7 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
         "max_epochs": getattr(args, "max_epochs", None),
         "objective_dataset": getattr(args, "objective_dataset", None),
         "no_label_smoothing": bool(getattr(args, "no_label_smoothing", False)),
+        "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False)),
     }
     payload.update(_objective_options(args))
     return provenance.canonical_digest(payload)
@@ -451,7 +457,8 @@ def screen(args) -> None:
     repeat = getattr(args, "complete_ru_repeat", 1)
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
-    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
+                                 getattr(args, "unknown_as_negative", False))
     params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight, **_objective_options(args)}
     results = {}
     for model_id in args.models:
@@ -473,7 +480,8 @@ def tune(args) -> None:
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     fingerprint = _study_fingerprint(corpus_prov_sha, args, repeat=repeat, pweight=pweight, max_partial=max_partial)
-    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial)
+    train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
+                                 getattr(args, "unknown_as_negative", False))
     base, _ = _base(args.model)
     tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
     cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
@@ -557,7 +565,8 @@ def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
     corpus, _ = _verify_corpus(args.data, include_partial=args.include_partial)
     max_partial = getattr(args, "max_partial_per_dataset", None)
-    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial)
+    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial,
+                                 getattr(args, "unknown_as_negative", False))
     raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
                   if Path(args.params).is_file() else json.loads(args.params))
     if "best_params" in raw_params and isinstance(raw_params["best_params"], dict):
@@ -596,12 +605,14 @@ def train(args) -> None:
                 base_model=_base(args.model)[0], unverified=[],
                 settings={"model": args.model, "revision": revision, "params": params, "seed": seed,
                           "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
-                          "max_partial_per_dataset": max_partial}))
+                          "max_partial_per_dataset": max_partial,
+                          "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False))}))
         _write(args.out / "train.json", {"model": args.model, "revision": revision,
                                          "init_checkpoint": str(init_checkpoint) if init_checkpoint else None,
                                          "params": params, "include_partial": args.include_partial,
                                          "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
                                          "max_partial_per_dataset": max_partial,
+                                         "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False)),
                                          "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
 
@@ -941,6 +952,8 @@ def main() -> int:
                         help="loss weight multiplier for partial-coverage auxiliary rows (default 1.0)")
     parser.add_argument("--complete-ru-repeat", type=int, default=1,
                         help="repeat complete-label Russian training rows to balance partial-label batches")
+    parser.add_argument("--unknown-as-negative", action="store_true",
+                        help="ablation: train uncertain AI regions as negatives instead of masking them")
     parser.add_argument("--max-partial-per-dataset", type=int, default=None,
                         help="optional deterministic hash cap per partial auxiliary dataset")
     parser.add_argument("--out", type=Path, required=True)

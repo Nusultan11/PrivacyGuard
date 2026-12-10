@@ -28,6 +28,10 @@ SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,95}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 LANGUAGE = re.compile(r"[a-z]{2,8}(?:-[a-z0-9]{1,8})*\Z")
 TARGETS = CATEGORIES.keys() - REVIEW_ONLY
+# Uncertain regions of an AI release (protocol ai-annotation-v3): tokens the calibrated workflow
+# could neither confirm as a mention nor as a non-mention. Learning masks them; they are never
+# negative supervision (QR-02) and never evaluation gold.
+UNKNOWN = "UNKNOWN"
 
 
 class AnnotationError(ValueError):
@@ -102,6 +106,8 @@ class Document:
     targets: frozenset[str]
     # Segment index, local start/end, category, and document-local entity number (PERSON only).
     mentions: tuple[tuple[int, int, int, str, int | None], ...] = field(default=(), repr=False)
+    # Segment index and local start/end of uncertain regions (AI releases only), yielded as UNKNOWN spans.
+    uncertain: tuple[tuple[int, int, int], ...] = field(default=(), repr=False)
 
     def __iter__(self):
         offsets = []
@@ -110,7 +116,8 @@ class Document:
             offsets.append(offset)
             offset += len(segment.text) + 1
         yield "\n".join(segment.text for segment in self.segments)
-        yield [(offsets[i] + start, offsets[i] + end, label) for i, start, end, label, _ in self.mentions]
+        yield sorted([(offsets[i] + start, offsets[i] + end, label) for i, start, end, label, _ in self.mentions]
+                     + [(offsets[i] + start, offsets[i] + end, UNKNOWN) for i, start, end in self.uncertain])
 
 
 def document(row, targets):
@@ -194,20 +201,46 @@ def review(records, source_hash, data, expected):
     return value["reviewer"], reviewed
 
 
+def uncertain_regions(doc, values, found):
+    """Validated uncertain regions [segment, start, end]: in bounds, trimmed, disjoint from every
+    mention and from each other."""
+    require(isinstance(values, list) and len(values) <= 20_000, "INVALID_UNCERTAIN")
+    regions = []
+    for value in values:
+        require(isinstance(value, list) and len(value) == 3, "INVALID_UNCERTAIN")
+        i, start, end = value
+        require(type(i) is int and 0 <= i < len(doc.segments), "INVALID_SEGMENT_INDEX")
+        try:
+            surface = doc.segments[i].read_span(start, end)
+        except (TypeError, ValueError):
+            raise AnnotationError("INVALID_OFFSET") from None
+        require(not blank(surface[0]) and not blank(surface[-1]) and "\n" not in surface, "INVALID_BOUNDARY")
+        regions.append((i, start, end))
+    regions.sort()
+    for a, b in zip(regions, regions[1:]):
+        require(a[0] != b[0] or a[2] <= b[1], "OVERLAPPING_UNCERTAIN")
+    require(not any(r[0] == m[0] and r[1] < m[2] and m[1] < r[2] for r in regions for m in found),
+            "UNCERTAIN_OVERLAPS_MENTION")
+    return tuple(regions)
+
+
 def release_rows(data, release_format=FORMAT):
     require(0 < len(data) <= MAX_BYTES and data.endswith(b"\n"), "INVALID_RELEASE")
     seen = set()
     for line in data[:-1].split(b"\n"):
         value = decode(line)
-        fields(value, "format categories document mentions", "INVALID_RELEASE")
+        if release_format == AI_FORMAT and isinstance(value, dict) and "uncertain" in value:
+            fields(value, "format categories document mentions uncertain", "INVALID_RELEASE")
+        else:
+            fields(value, "format categories document mentions", "INVALID_RELEASE")
         require(value["format"] == release_format, "INVALID_FORMAT")
         doc = document(value["document"], categories(value["categories"]))
         require(doc.document_id not in seen, "DUPLICATE_DOCUMENT")
         seen.add(doc.document_id)
+        found = mentions(doc, value["mentions"], with_surface=False, require_links=release_format in LINKED_FORMATS)
         yield Document(doc.document_id, doc.source_group, doc.source_record, doc.source_sha256, doc.domain,
-                       doc.language, doc.segments, doc.targets,
-                       mentions(doc, value["mentions"], with_surface=False,
-                                require_links=release_format in LINKED_FORMATS))
+                       doc.language, doc.segments, doc.targets, found,
+                       uncertain_regions(doc, value["uncertain"], found) if "uncertain" in value else ())
 
 
 def verify_raw_sources(records, raw_path):

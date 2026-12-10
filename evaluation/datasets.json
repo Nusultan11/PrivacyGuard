@@ -1586,7 +1586,440 @@
         "self_verified": false,
         "quality_report": "docs/quality/ml/h7-ru-en-org-v2-20261207/ru-calibrate-v3/report.json"
       },
-      "source_family": "ru-ai-v1"
+      "source_family": "ru-ai-v1",
+      "release_family": "ru-ai-complete"
+    },
+    {
+      "id": "ud-ru-taiga-train-a",
+      "domain": "social-conversational-news-fiction",
+      "name": "Universal Dependencies Russian Taiga, training shard A (unlabeled source text)",
+      "language": "ru",
+      "real": true,
+      "provenance": "25,377 original Russian sentences across social media, user reviews, Q&A, blogs, news, fiction, and poetry from UD Russian Taiga (HSE/Vyshka, commit 445ea57e47a3). Admitted as unlabeled real source text for QR-15 AI annotation; official test split (ru_taiga-ud-test.conllu) stays reserved outside training.",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_Russian-Taiga/445ea57e47a3/ru_taiga-ud-train-a.conllu",
+      "sha256": "48205ec38c2d6c530415dc27f1277e37db296b8ed37b0acfbed7586ce7d0351f",
+      "parsed_samples": 25377,
+      "format": "conllu_text",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "rights_review": "Reviewed 2026-12-08. UD Russian Taiga is published under CC BY-SA 4.0 with no non-commercial restriction. Admitted as unlabeled real source text for QR-15 AI annotation; derived weights ship under CC BY-SA 4.0 with attribution.",
+      "annotation": {
+        "method": "unlabeled real source text (syntax treebank without NER spans)",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "source_family": "ru-ud-taiga"
+    },
+    {
+      "id": "opennet-news-ru",
+      "domain": "business-tech-news",
+      "name": "OpenNet.ru Russian IT and business news articles 2000-2024 (unlabeled source text)",
+      "language": "ru",
+      "real": true,
+      "provenance": "48,954 original Russian IT, technology, corporate, and regulatory news articles published by The OpenNET Project (opennet.ru, commit 69cf0c56ca9c). Every article carries explicit CC BY 3.0 licensing.",
+      "licence": "CC BY 3.0",
+      "licence_url": "https://huggingface.co/datasets/hausmer/opennet-news-ru/blob/69cf0c56ca9c/README.md",
+      "url": "https://huggingface.co/datasets/hausmer/opennet-news-ru/resolve/69cf0c56ca9c/data/train-00000-of-00001.parquet",
+      "sha256": "798ade0a867be05f6556a29e833d0a8f5d045e39912fcbe82e5fb4e9f6686186",
+      "parsed_samples": 48954,
+      "format": "parquet_text",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by/3.0/legalcode",
+      "rights_review": "Reviewed 2026-12-08. Verified all 48,954 rows declare CC BY 3.0 with attribution to opennet.ru. Admitted as unlabeled real source text for QR-15 AI annotation.",
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "source_family": "ru-opennet-news"
+    },
+    {
+      "id": "ru-wikinews-part0",
+      "domain": "general-news",
+      "name": "Russian Wikinews articles, shard 0 (unlabeled source text)",
+      "language": "ru",
+      "real": true,
+      "provenance": "200,000 original Russian Wikinews articles covering general, business, financial, political, scientific, and international news (ai-allforever/wiki-ru-en-news-books commit 5155f5e52950, underlying Russian Wikinews CC BY 2.5).",
+      "licence": "CC BY 4.0 (compilation); CC BY 2.5 (Russian Wikinews)",
+      "licence_url": "https://huggingface.co/datasets/ai-allforever/wiki-ru-en-news-books/blob/5155f5e52950/README.md",
+      "url": "https://huggingface.co/datasets/ai-allforever/wiki-ru-en-news-books/resolve/5155f5e52950/data/ruwikinews/part-00000.parquet",
+      "sha256": "2f0be1bc041b47188b832dde27a16888d5b5ad5d34fbb2a8d57b3692f2d7b381",
+      "parsed_samples": 200000,
+      "format": "parquet_text",
+      "role": "training",
+      "labels": {
+        "PER": "PERSON",
+        "ORG": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)"
+      ],
+      "rights_review_url": "https://creativecommons.org/licenses/by/2.5/legalcode",
+      "rights_review": "Reviewed 2026-12-08. Russian Wikinews articles are published under CC BY 2.5 and the compilation under CC BY 4.0. Leakage against FactRuEval-2016 is strictly filtered by contamination-scan.v3.",
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "source_family": "ru-wikinews"
+    },
+    {
+      "id": "ru-ai-complete-v2",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "business-tech-news",
+        "general-news",
+        "social-conversational-news-fiction",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "Russian multi-domain QR-15 AI-verified PERSON/ORGANIZATION corpus (v2, 6,820 sentences)",
+      "language": "ru",
+      "real": true,
+      "provenance": "697 complete 10-sentence documents (6,820 sentences across 6 domain groups: 249 public-administration/corporate acts from ruslawod-09-business/10/11, 89 business-tech-news from opennet-news-ru, 87 general-news from ru-wikinews-part0, 91 social-conversational-news-fiction from ud-ru-taiga-train-a, 90 encyclopedia from wikiner-ru-wp3, 91 literary-reference from openlit-pushkin-a001; 2,897 ORGANIZATION and 2,219 PERSON mentions; 94.7% document completion rate across 4 non-overlapping Kaggle CPU shards s0-s3). Annotated under QR-15 protocol ai-annotation-v2 (profile russian-cpu-v2) after passing calibration on factrueval-2016/development (docs/quality/ml/h7-ru-en-org-v3-20261208/calibrate-v3/report.json: training_gate_passed=true, PERSON 97.89/93.00% overlap P/R, ORGANIZATION 83.78/69.70% overlap P/R and 74.32/55.56% exact P/R).",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; all five annotation models Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-ai-complete-v2-release.jsonl"
+      },
+      "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+      "parsed_samples": 697,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "sberbank-rubert-base-ner-ru",
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-ner-ru",
+        "qwen2.5-1.5b-instruct-gguf",
+        "phi-4-mini-gguf"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-09: inherits rights from eight admitted deployable_training real Russian sources. All five teacher models are open-weight, ungated, permissive (Apache-2.0 / MIT) with deployable_teacher=true and disjoint from PrivacyGuard shipped models. Stored privately in persistent storage; aggregate receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 3-family russian-cpu-v2 workflow (sberbank-rubert-base-ner-ru + gliner-multi-v2.1 + xlm-roberta-large-ner-ru + qwen2.5-1.5b-instruct-gguf adjudicator + phi-4-mini-gguf verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/calibrate-v3/report.json"
+      },
+      "source_family": "ru-ai-v2",
+      "release_family": "ru-ai-complete"
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261208",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "business-tech-news",
+        "general-news",
+        "public-administration",
+        "encyclopedia"
+      ],
+      "name": "Fresh isolated Russian multi-domain E1-AI held-out evaluation cohort (2026-12-08)",
+      "language": "ru",
+      "real": true,
+      "provenance": "48 complete 10-sentence documents (460 sentences across 4 domains: 13 business-tech-news, 13 general-news, 9 public-administration, 13 encyclopedia; 293 ORGANIZATION and 116 PERSON mentions; sampled at offset 20,000, strictly disjoint from training offsets 0-1,625 and verified under contamination-scan.v3). Annotated under calibrated QR-15 protocol ai-annotation-v2 (profile russian-cpu-v2, training_gate_passed=true). Disclosed teacher correlation: shares the same 5 annotation teachers as ru-ai-complete-v2 (QR-15); always reported separately from human E1 cohorts.",
+      "licence": "CC BY-SA 4.0 (Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; all five annotation models Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://huggingface.co/datasets/hausmer/opennet-news-ru/blob/69cf0c56ca9c/README.md",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-multidomain-e1ai-heldout-20261208-release.jsonl"
+      },
+      "sha256": "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+      "parsed_samples": 48,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "teacher_models": [
+        "sberbank-rubert-base-ner-ru",
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-ner-ru",
+        "qwen2.5-1.5b-instruct-gguf",
+        "phi-4-mini-gguf"
+      ],
+      "obligations": [
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0"
+      ],
+      "rights_review": "2026-12-09: isolated multi-domain Russian E1-AI held_out evaluation cohort (QR-15). Stored privately in persistent storage; strictly excluded from training and development by contamination-scan.v3.",
+      "annotation": {
+        "method": "QR-15 3-family russian-cpu-v2 workflow (sberbank-rubert-base-ner-ru + gliner-multi-v2.1 + xlm-roberta-large-ner-ru + qwen2.5-1.5b-instruct-gguf adjudicator + phi-4-mini-gguf verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/calibrate-v3/report.json"
+      },
+      "source_family": "ru-e1ai-heldout-20261208"
+    },
+    {
+      "id": "ru-ai-complete-v3",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "business-tech-news",
+        "general-news",
+        "social-conversational-news-fiction",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "Russian multi-domain QR-15 AI-verified PERSON/ORGANIZATION corpus (v3, 100,000 sentences)",
+      "language": "ru",
+      "real": true,
+      "provenance": "10,004 complete 10-sentence documents (100,000 sentences, per-source offsets 0 to about 13,300; 3,993 public-administration/corporate acts from ruslawod-09-business/10/11, 1,331 business-tech-news (opennet-news-ru), 1,331 general-news (ru-wikinews-part0), 1,331 social-conversational-news-fiction (ud-ru-taiga-train-a), 1,331 encyclopedia (wikiner-ru-wp3), 687 literary-reference (openlit-pushkin-a001); 32,433 ORGANIZATION and 24,370 PERSON mentions; 48,055 uncertain regions = 4.1% of characters; 435 documents without mentions as confirmed negatives). Kaggle T4 h7-v3-annotate-20261209. Annotated under QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives) after calibration on factrueval-2016/development (annotate-v3/cal/report.json: training_gate_passed=true; ORGANIZATION 91.9/78.8% overlap P/R; out-of-fold factrueval training + development ORGANIZATION 92.4/81.5% overlap P/R, exact F1 77.6%).",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-ai-complete-v3-release.jsonl"
+      },
+      "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+      "parsed_samples": 10004,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-09: inherits rights from eight admitted deployable_training real Russian sources; the four teachers are local fine-tunes of open-weight permissive models (MIT / Apache-2.0, deployable_teacher=true) on FactRuEval-2016 training (research licence admitted as training data). Stored privately in persistent storage; receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "source_family": "ru-ai-v3",
+      "release_family": "ru-ai-complete"
+    },
+    {
+      "id": "ru-ai-v3-narrow",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "ru-ai-complete-v3 narrow-domain ablation subset (20,004 sentences)",
+      "language": "ru",
+      "real": true,
+      "provenance": "Ablation subset of ru-ai-complete-v3 (identical labels; same documents never combined with the parent in one corpus): 2,001 documents from the three pre-v2 domain groups only (1,319 public-administration, 441 encyclopedia, 241 literary-reference; 5,670 ORGANIZATION, 4,697 PERSON) at the same sentence budget as ru-ai-v3-diverse, for the domain-diversity comparison.",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-ai-v3-narrow-release.jsonl"
+      },
+      "sha256": "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+      "parsed_samples": 2001,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-09: inherits rights from eight admitted deployable_training real Russian sources; the four teachers are local fine-tunes of open-weight permissive models (MIT / Apache-2.0, deployable_teacher=true) on FactRuEval-2016 training (research licence admitted as training data). Stored privately in persistent storage; receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "source_family": "ru-ai-v3",
+      "release_family": "ru-ai-complete"
+    },
+    {
+      "id": "ru-ai-v3-diverse",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "business-tech-news",
+        "general-news",
+        "social-conversational-news-fiction",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "ru-ai-complete-v3 diverse-domain ablation subset (20,008 sentences)",
+      "language": "ru",
+      "real": true,
+      "provenance": "Ablation subset of ru-ai-complete-v3 (identical labels; never combined with the parent in one corpus): 2,002 documents across all six domain groups (787 public-administration, 262 business-tech-news, 275 general-news, 259 social-conversational-news-fiction, 153 literary-reference, 266 encyclopedia; 6,432 ORGANIZATION, 5,122 PERSON) at the same sentence budget as ru-ai-v3-narrow.",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-ai-v3-diverse-release.jsonl"
+      },
+      "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+      "parsed_samples": 2002,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-09: inherits rights from eight admitted deployable_training real Russian sources; the four teachers are local fine-tunes of open-weight permissive models (MIT / Apache-2.0, deployable_teacher=true) on FactRuEval-2016 training (research licence admitted as training data). Stored privately in persistent storage; receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "source_family": "ru-ai-v3",
+      "release_family": "ru-ai-complete"
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261209",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "business-tech-news",
+        "general-news",
+        "public-administration",
+        "encyclopedia"
+      ],
+      "name": "Fresh isolated Russian multi-domain E1-AI held-out evaluation cohort (v3 teachers, 2026-12-09)",
+      "language": "ru",
+      "real": true,
+      "provenance": "402 complete 10-sentence documents (4,000 sentences sampled at per-source offset 30,000, strictly disjoint from ru-ai-complete-v3 offsets 0 to about 13,300, ru-ai-complete-v2 offsets 0-1,625 and ru-multidomain-e1ai-heldout-20261208 at offset 20,000; 201 public-administration, 67 business-tech-news, 67 general-news, 67 encyclopedia; 1,614 ORGANIZATION and 716 PERSON mentions; 2,136 uncertain regions excluded from scoring). Annotated under QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives) after calibration on factrueval-2016/development (annotate-v3/cal/report.json: training_gate_passed=true; ORGANIZATION 91.9/78.8% overlap P/R; out-of-fold factrueval training + development ORGANIZATION 92.4/81.5% overlap P/R, exact F1 77.6%). Disclosed teacher correlation: same four teachers as ru-ai-complete-v3, so it measures agreement with the teacher ensemble, not human truth; always reported as E1-AI, separately from human E1 cohorts (QR-15).",
+      "licence": "CC BY-SA 4.0 (Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; all five annotation models Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://huggingface.co/datasets/hausmer/opennet-news-ru/blob/69cf0c56ca9c/README.md",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/ru-multidomain-e1ai-heldout-20261209-release.jsonl"
+      },
+      "sha256": "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+      "parsed_samples": 402,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "obligations": [
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0"
+      ],
+      "rights_review": "2026-12-09: isolated multi-domain Russian E1-AI held_out evaluation cohort (QR-15). Stored privately in persistent storage; excluded from training and development by contamination-scan.v3.",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "source_family": "ru-e1ai-heldout-20261209"
     }
   ],
   "acquisition_candidates": [

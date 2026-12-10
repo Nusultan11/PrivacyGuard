@@ -825,6 +825,32 @@ def test_document_group_partitions_and_cross_registry_leakage():
     assert len(real_data.document_leakage([(item, docs[:1], ["training"]), (second, docs[1:], ["held_out"])])) == 2
 
 
+def test_release_families_and_whole_source_digests_keep_text_level_leakage_checks():
+    whole_source = "7" * 64
+    first = _document(source_sha256=whole_source, segments=["Первый документ про Qora"])
+    other = _document(document_id="fixture-2", source_group="series-2", source_record="original-2",
+                      source_sha256=whole_source, segments=["Совсем другой текст"])
+    source = {"id": "source-file", "format": "conll", "sha256": whole_source}
+    v1 = _document_item(id="v1", role="training", release_family="fam")
+    v2 = _document_item(id="v2", role="training", release_family="fam")
+    docs_a = real_data.registered_samples(v1, _document_release(first) + _document_release(other))
+    docs_b = real_data.registered_samples(v2, _document_release(first))
+    nothing = (source, [], None)
+    # Two releases of one family hold alternative labels of the same document: no exclusion.
+    assert real_data.document_leakage([(v1, docs_a, ["training"] * 2), (v2, docs_b, ["training"]), nothing]) == set()
+    # A protected entry stays its own source: the same text, or the same source record, still blocks both.
+    held = _document_item(id="held")
+    assert real_data.document_leakage([(v1, docs_a, ["training"] * 2), (held, docs_b, ["held_out"]), nothing]) == {
+        ("v1", "training", "fixture-1"), ("held", "held_out", "fixture-1")}
+    # A digest naming a whole registered source file links nothing; distinct texts stay independent.
+    unrelated = real_data.registered_samples(held, _document_release(_document(
+        document_id="fixture-3", source_group="series-3", source_record="original-3",
+        source_sha256=whole_source, segments=["Третий независимый текст"])))
+    assert real_data.document_leakage([(v1, docs_a, ["training"] * 2), (held, unrelated, ["held_out"]), nothing]) == set()
+    # Without the registered source, the shared digest still links them (fail closed).
+    assert real_data.document_leakage([(v1, docs_a, ["training"] * 2), (held, unrelated, ["held_out"])])
+
+
 def test_document_scoring_preserves_segments_and_reports_repeated_protection():
     from privacyguard.detection import Finding, Evidence
 
@@ -1386,3 +1412,40 @@ def test_parse_masc_resolves_graf_spans_flattens_overlaps_and_keeps_line_crossin
     rows = list(real_data.parse_masc(buf.getvalue()))
     assert rows == [(txt, [(0, 9, "org"), (14, 19, "person"), (23, 28, "location")])]
     assert real_data.PARSE_COUNTS["masc"]["overlaps_dropped"] == 1
+
+
+def test_uncertain_ai_regions_reach_the_learner_as_masked_tokens(monkeypatch, tmp_path):
+    item = _document_item(id="ai-ru", role="training", format=annotation.AI_FORMAT, language="ru",
+                          labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},
+                          annotation={"method": "ai-annotation-v3", "coverage": "complete", "human_verified": False,
+                                      "ai_verified": True})
+    text = "Вектор и Банк России подписали договор"
+    release = annotation.encode({"format": annotation.AI_FORMAT, "categories": ["ORGANIZATION", "PERSON"],
+                                 "document": _document(language="ru", segments=[text]),
+                                 "mentions": [[0, 9, 20, "ORGANIZATION", None]], "uncertain": [[0, 0, 6]]})
+    held_out = _document_item(id="held-out", format="conll", language="ru")
+    monkeypatch.setattr(train_ner, "load", lambda cache: [
+        (hold, samples, [hold["role"]] * len(samples)) for hold, samples in (
+            (item, real_data.registered_samples(item, release)), (held_out, [("Другой текст", [])]))])
+    result = train_ner.prepare(tmp_path / "corpus", purpose="research")
+    assert result["datasets"]["ai-ru"]["training_unknown_regions"] == 1
+    rows, _ = train_transformer._data(tmp_path / "corpus")
+    assert rows[0]["unknown"] == [[0, 6]] and rows[0]["spans"] == [[9, 20, "ORGANIZATION"]]
+    negative, _ = train_transformer._data(tmp_path / "corpus", unknown_as_negative=True)
+    assert "unknown" not in negative[0]
+
+    def tokenizer(*args, **kwargs):
+        return {"input_ids": [[1, 2, 3, 4]], "offset_mapping": [[(0, 6), (7, 8), (9, 13), (0, 0)]],
+                "special_tokens_mask": [[0, 0, 0, 1]]}
+
+    assert train_transformer.encode(tokenizer, rows)[0]["labels"] == [
+        -100, 0, onnx_ner.LABELS.index("B-ORGANIZATION"), -100]
+    assert train_transformer.encode(tokenizer, negative)[0]["labels"][0] == 0
+
+
+def test_release_family_is_training_only():
+    item = next(entry for entry in real_data.load_registry()["datasets"] if entry["id"] == "ru-ai-complete-v3")
+    real_data.check_admission(item)
+    for broken in ({**item, "role": "held_out"}, {**item, "release_family": "Not A Slug"}):
+        with pytest.raises(SystemExit, match="release_family"):
+            real_data.check_admission(broken)

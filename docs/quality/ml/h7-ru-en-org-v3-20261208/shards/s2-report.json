@@ -1,0 +1,317 @@
+{
+ "stage": "ru-corpus",
+ "protocol": "ai-annotation-v2",
+ "roles": {
+  "extractors": [
+   "sberbank-rubert-base-ner-ru",
+   "gliner-multi-v2.1",
+   "xlm-roberta-large-ner-ru"
+  ],
+  "adjudicator": "qwen2.5-1.5b-instruct-gguf",
+  "verifier": "phi-4-mini-gguf"
+ },
+ "guidelines_sha256": "91de6eb8811eb5f7c30a0e9977f0da9974c5bc6afc4131c07b28a5aceb60aacb",
+ "models": {
+  "gliner-multi-v2.1": {
+   "repo": "urchade/gliner_multi-v2.1",
+   "revision": "443d26d654e0324125a96bebd8e796c14ff2efe6",
+   "licence": "Apache-2.0"
+  },
+  "phi-4-mini-gguf": {
+   "repo": "unsloth/Phi-4-mini-instruct-GGUF",
+   "revision": "78eb92a46fc37e6b524df991ed9aca9bc6aa7b80",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+   "licence": "Apache-2.0"
+  },
+  "sberbank-rubert-base-ner-ru": {
+   "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+   "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+   "licence": "Apache-2.0"
+  },
+  "xlm-roberta-large-ner-ru": {
+   "repo": "yqelz/xml-roberta-large-ner-russian",
+   "revision": "4e03a3a079f5bfdb678eb9ee01235e25a7aef5f6",
+   "licence": "MIT"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [],
+  "cuda": null,
+  "packages": {
+   "torch": "2.11.0+cpu",
+   "transformers": "5.20.2",
+   "llama-cpp-python": "0.3.38"
+  }
+ },
+ "counts": {
+  "chunks": 214,
+  "segments": 1800,
+  "extract:sberbank-rubert-base-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 1317
+  },
+  "extract:gliner-multi-v2.1": {
+   "failed_chunks": 0,
+   "mentions": 1357
+  },
+  "extract:xlm-roberta-large-ner-ru": {
+   "failed_chunks": 0,
+   "mentions": 1851
+  },
+  "minority_resolved_by_majority": {
+   "boundary: bracketed abbreviation joined or separate": 8,
+   "boundary: bracketed abbreviation joined or separate, category also differs": 1,
+   "boundary: initials included or not": 16,
+   "boundary: nested or extended name": 153,
+   "boundary: nested or extended name, category also differs": 7,
+   "boundary: partly overlapping spans": 2,
+   "boundary: quotation marks included or not": 9,
+   "same span, PERSON versus ORGANIZATION": 18
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 376,
+   "ORGANIZATION:3_of_3": 184,
+   "PERSON:2_of_3": 159,
+   "PERSON:3_of_3": 379
+  },
+  "clusters": 1280,
+  "adjudication": {
+   "unresolved": 7,
+   "kept_option": 246,
+   "unmapped": 9,
+   "rejected_all": 1013,
+   "corrected": 14,
+   "verifier_unresolved": 0,
+   "by_kind": {
+    "boundary: bracketed abbreviation joined or separate": {
+     "kept_option": 7
+    },
+    "boundary: bracketed abbreviation joined or separate, category also differs": {
+     "kept_option": 1
+    },
+    "boundary: initials included or not": {
+     "kept_option": 5,
+     "corrected": 1
+    },
+    "boundary: initials included or not, category also differs": {
+     "kept_option": 1
+    },
+    "boundary: nested or extended name": {
+     "kept_option": 150,
+     "corrected": 8,
+     "rejected_all": 1
+    },
+    "boundary: nested or extended name, category also differs": {
+     "kept_option": 18,
+     "corrected": 1,
+     "rejected_all": 1
+    },
+    "boundary: partly overlapping spans": {
+     "kept_option": 2,
+     "corrected": 1
+    },
+    "boundary: quotation marks included or not": {
+     "kept_option": 4
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "kept_option": 15
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 89,
+     "kept_option": 5
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 3,
+     "rejected_all": 575,
+     "kept_option": 22,
+     "corrected": 1
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 174,
+     "kept_option": 10,
+     "corrected": 1
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "rejected_all": 7,
+     "kept_option": 1
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "unresolved": 4,
+     "rejected_all": 17
+    },
+    "single proposal: PERSON abbreviation": {
+     "rejected_all": 11,
+     "kept_option": 1
+    },
+    "single proposal: PERSON initials-and-name": {
+     "rejected_all": 2
+    },
+    "single proposal: PERSON multiword-name": {
+     "rejected_all": 79,
+     "kept_option": 3
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 57,
+     "kept_option": 1,
+     "corrected": 1
+    }
+   }
+  },
+  "repeat_candidates": 7,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "verifier_unresolved": 0,
+   "rejected_all": 7,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 2
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 3
+    },
+    "single proposal: PERSON abbreviation": {
+     "rejected_all": 1
+    }
+   }
+  },
+  "omission_review": {
+   "skipped": true
+  },
+  "linking": {
+   "documents": 81,
+   "unresolved": 0,
+   "method": "deterministic_stem"
+  },
+  "final_mentions": 1358,
+  "incomplete_documents": {
+   "ru-corpus": 6
+  }
+ },
+ "pairwise_agreement": {
+  "ru-corpus": {
+   "sberbank-rubert-base-ner-ru|gliner-multi-v2.1": {
+    "PERSON": {
+     "first": 594,
+     "second": 687,
+     "exact_agreement": 470,
+     "exact_f1": 0.7338,
+     "overlap_f1": 0.8251
+    },
+    "ORGANIZATION": {
+     "first": 723,
+     "second": 670,
+     "exact_agreement": 283,
+     "exact_f1": 0.4063,
+     "overlap_f1": 0.5406
+    }
+   },
+   "sberbank-rubert-base-ner-ru|xlm-roberta-large-ner-ru": {
+    "PERSON": {
+     "first": 594,
+     "second": 508,
+     "exact_agreement": 399,
+     "exact_f1": 0.7241,
+     "overlap_f1": 0.8521
+    },
+    "ORGANIZATION": {
+     "first": 723,
+     "second": 1343,
+     "exact_agreement": 329,
+     "exact_f1": 0.3185,
+     "overlap_f1": 0.5281
+    }
+   },
+   "gliner-multi-v2.1|xlm-roberta-large-ner-ru": {
+    "PERSON": {
+     "first": 687,
+     "second": 508,
+     "exact_agreement": 427,
+     "exact_f1": 0.7146,
+     "overlap_f1": 0.7757
+    },
+    "ORGANIZATION": {
+     "first": 670,
+     "second": 1343,
+     "exact_agreement": 316,
+     "exact_f1": 0.314,
+     "overlap_f1": 0.4426
+    }
+   }
+  }
+ },
+ "calibration_sha256": "de7673242f98ffae959a2aa47a9618107e4ded8e05b81fbd41d3c4e207cca655",
+ "sources": [
+  "ruslawod-09-business",
+  "ruslawod-10",
+  "ruslawod-11",
+  "opennet-news-ru",
+  "ru-wikinews-part0",
+  "ud-ru-taiga-train-a",
+  "wikiner-ru-wp3",
+  "openlit-pushkin-a001"
+ ],
+ "offset": 1100,
+ "release": {
+  "sha256": "3c7288f8124f907706082894fa46abc3bb03b8790d6ab1414ea573f308bebd0d",
+  "inventory_sha256": "e6b5ae14fcaba20176b9a4ae48c2efa00c5921e30a25d0314b9c81955366c64f",
+  "selected_documents": 184,
+  "released_documents": 178,
+  "released_sentences": 1740,
+  "counts_by_domain": {
+   "public-administration": 65,
+   "business-tech-news": 23,
+   "general-news": 22,
+   "social-conversational-news-fiction": 23,
+   "encyclopedia": 22,
+   "literary-reference": 23
+  },
+  "mentions": {
+   "ORGANIZATION": 747,
+   "PERSON": 570
+  }
+ },
+ "usage": {
+  "sberbank-rubert-base-ner-ru": {
+   "calls": 214,
+   "seconds": 298.1,
+   "device": "cpu",
+   "cached": 0
+  },
+  "gliner-multi-v2.1": {
+   "calls": 214,
+   "seconds": 600.7,
+   "device": "cpu",
+   "cached": 0
+  },
+  "xlm-roberta-large-ner-ru": {
+   "calls": 214,
+   "seconds": 999.3,
+   "device": "cpu",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-instruct-gguf": {
+   "calls": 1292,
+   "seconds": 12847.4,
+   "device": "cpu (4 threads)",
+   "cached": 3
+  },
+  "phi-4-mini-gguf": {
+   "calls": 1051,
+   "seconds": 12229.9,
+   "device": "cpu (4 threads)",
+   "cached": 3
+  }
+ },
+ "environment": {
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 27332.1
+ }
+}

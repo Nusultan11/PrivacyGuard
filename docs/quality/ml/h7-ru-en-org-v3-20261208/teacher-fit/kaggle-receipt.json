@@ -1,0 +1,18 @@
+{
+  "job": "h7-v3-teacher-20261209",
+  "version": 1,
+  "source": {
+    "commit": "0d751bbc02746fe82c02243c5fe88d17e08b10bf",
+    "src_modified": true,
+    "source_tree_sha256": "05d20ae576e5ebceac4c39c832ddeb4a105dce8f54a906e7eb39ee74ea9c9a15"
+  },
+  "source_dataset": "pg-src-0e63deefe1d8dfbb400e",
+  "source_archive_sha256": "0e63deefe1d8dfbb400ed28c1e38f81950e95f5d26cc68b438e7c4f7c45c5e2b",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-h7-v3-teacher-20261209",
+  "status": "privacyguard-h7-v3-teacher-20261209/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 2693
+}

@@ -229,3 +229,48 @@ def test_kazakh_tier_b_allows_only_non_rare_minor_overlap_with_the_quarantined_c
     assert counts["excluded_rare_text_shared_with_quarantined_corpus"] == 1
     assert counts["excluded_substantive_share_with_quarantined_corpus"] == 1
     assert [row["tier"] for row in by_family["kk-maslikhat-decision"]] == ["a", "b"]
+
+
+def test_scan_never_matches_a_document_against_the_dataset_it_was_cut_from():
+    doc = ("Совет утвердил новый порядок выдачи разрешений на строительство жилых домов.\n"
+           "Комиссия рассмотрит заявления граждан в течение тридцати рабочих дней.")
+    own = real_data.ContaminationScan()
+    own.add(doc, None, frozenset({"origin"}))
+    for line in doc.splitlines():
+        own.scan("origin/training", line)
+    own.complete()
+    assert real_data.ContaminationScan.key(doc) not in own.decisions()
+    other = real_data.ContaminationScan()
+    other.add(doc, None, frozenset({"origin"}))
+    for line in doc.splitlines():
+        other.scan("origin/training", line)
+    other.scan("other/training", doc.splitlines()[0])
+    other.complete()
+    kind, owners = other.decisions()[real_data.ContaminationScan.key(doc)]
+    assert real_data.excludes(kind) and owners == ["other/training"]
+    # The same text without an origin keeps every match: copies share only common origins.
+    twice = real_data.ContaminationScan()
+    twice.add(doc, None, frozenset({"origin"}))
+    twice.add(doc, None)
+    twice.scan("origin/training", doc.splitlines()[0])
+    twice.complete()
+    assert twice.decisions()[real_data.ContaminationScan.key(doc)][1] == ["origin/training"]
+    assert real_data.sample_key(doc, None, frozenset({"origin"})) != real_data.sample_key(doc)
+
+
+def test_document_leakage_ignores_the_origin_dataset_and_exposure_follows_the_origin():
+    item, data = _release_item(), _release()
+    docs = real_data.registered_samples(item, data)
+    origin_digest = docs[0].source_sha256
+    legacy = [("Qora called Vesk", [])]
+
+    def blocked(legacy_digest):
+        source = {"id": "legacy-source", "format": "conll", "role": "training", "sha256": legacy_digest}
+        return real_data.document_leakage([(source, legacy, None), (item, docs, real_data.partition(item, docs))])
+
+    assert blocked(origin_digest) == set()
+    assert blocked("1" * 64) == {("fixture-docs", "held_out", "fixture-1")}
+    registry = {"datasets": [item, {"id": "legacy-source", "sha256": origin_digest}]}
+    origins = real_data.registered_origins(registry)
+    assert real_data.document_origins(item, docs[0], origins) == {"legacy-source"}
+    assert real_data.document_origins(item, ("plain text", []), origins) == frozenset()

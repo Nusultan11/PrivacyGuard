@@ -1,0 +1,33 @@
+{
+ "id": "rubert-tiny-news-ner-ru-fre",
+ "base": {
+  "id": "rubert-tiny-news-ner-ru",
+  "repo": "r1char9/ner-rubert-tiny-news",
+  "revision": "b5bfb41d74e1d0faa24457c7f5ebae834661b138",
+  "licence": "MIT"
+ },
+ "training": {
+  "dataset": "factrueval-2016",
+  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "part": "training",
+  "documents": 86
+ },
+ "labels": [
+  "O",
+  "B-PERSON",
+  "I-PERSON",
+  "B-ORGANIZATION",
+  "I-ORGANIZATION",
+  "B-LOCATION",
+  "I-LOCATION"
+ ],
+ "directory_sha256": "1c881ca84d37c6fddd862df2c88f98478f61b9d2244011e61917447a7663979f",
+ "fit": {
+  "head_rows_copied": 9,
+  "windows": 485,
+  "steps": 248,
+  "lr": 4e-05,
+  "epochs": 8,
+  "batch": 16
+ }
+}

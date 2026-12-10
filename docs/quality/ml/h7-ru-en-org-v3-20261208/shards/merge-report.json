@@ -1,0 +1,19 @@
+{
+  "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+  "bytes": 2030088,
+  "documents": 697,
+  "sentences": 6820,
+  "counts_by_domain": {
+    "public-administration": 249,
+    "business-tech-news": 89,
+    "general-news": 87,
+    "social-conversational-news-fiction": 91,
+    "encyclopedia": 90,
+    "literary-reference": 91
+  },
+  "mentions": {
+    "PERSON": 2219,
+    "ORGANIZATION": 2897
+  },
+  "docs_with_zero_mentions": 18
+}

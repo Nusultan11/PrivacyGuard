@@ -1,0 +1,28 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+  "pip_freeze_sha256": "2d9426a34984ea90011b344755cbcb44cfa36ef112d2f87679eee4dd49e8657c",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "e80f6bb84a1b4e9d5ec636658f89a2c3d7c9188abfd6a926a46f085de95f404b",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; python evaluation/teacher_ft.py calibrate --teacher-root @IN/h7-v3-teacher-20261209/fit/teachers --teachers xlm-roberta-large-ner-ru-fre sberbank-rubert-base-ner-ru-fre rubert-collection3-ner-ru-fre rubert-tiny-news-ner-ru-fre --need 3 --out @OUT/cal --cache /kaggle/temp/cache; python evaluation/teacher_ft.py annotate --calibration @OUT/cal/report.json --teacher-root @IN/h7-v3-teacher-20261209/fit/teachers --teachers xlm-roberta-large-ner-ru-fre sberbank-rubert-base-ner-ru-fre rubert-collection3-ner-ru-fre rubert-tiny-news-ner-ru-fre --need 3 --sources ruslawod-09-business ruslawod-10 ruslawod-11 opennet-news-ru ru-wikinews-part0 ud-ru-taiga-train-a wikiner-ru-wp3 openlit-pushkin-a001 --limit 100000 --offset 0 --match-release $PRIVACYGUARD_PRIVATE_RELEASES/datasets/processed/ru-ai-complete-v2-release.jsonl --subset-sentences 20000 --out @OUT/ann --cache /kaggle/temp/cache; python evaluation/teacher_ft.py annotate --calibration @OUT/cal/report.json --teacher-root @IN/h7-v3-teacher-20261209/fit/teachers --teachers xlm-roberta-large-ner-ru-fre sberbank-rubert-base-ner-ru-fre rubert-collection3-ner-ru-fre rubert-tiny-news-ner-ru-fre --need 3 --sources ruslawod-09-business ruslawod-10 ruslawod-11 opennet-news-ru ru-wikinews-part0 ud-ru-taiga-train-a wikiner-ru-wp3 openlit-pushkin-a001 --limit 4000 --offset 30000 --out @OUT/heldout --cache /kaggle/temp/cache"
+  ],
+  "seconds": 3919.0,
+  "exit_code": 0
+}

@@ -1,0 +1,33 @@
+{
+ "id": "sberbank-rubert-base-ner-ru-fre",
+ "base": {
+  "id": "sberbank-rubert-base-ner-ru",
+  "repo": "viktor-shcherb/sberbank-rubert-base-collection3",
+  "revision": "65ccbf8d2d25229c3858631bb24bb794c0c6907c",
+  "licence": "Apache-2.0"
+ },
+ "training": {
+  "dataset": "factrueval-2016",
+  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+  "part": "training",
+  "documents": 86
+ },
+ "labels": [
+  "O",
+  "B-PERSON",
+  "I-PERSON",
+  "B-ORGANIZATION",
+  "I-ORGANIZATION",
+  "B-LOCATION",
+  "I-LOCATION"
+ ],
+ "directory_sha256": "6cf04ce301fab16f41975543ed7a5a66ab6076ac1d6f2f9f2ef8472563a50a41",
+ "fit": {
+  "head_rows_copied": 7,
+  "windows": 485,
+  "steps": 248,
+  "lr": 4e-05,
+  "epochs": 8,
+  "batch": 16
+ }
+}
