@@ -1796,6 +1796,15 @@ def document_origins(item: dict, sample, origins: dict[str, str]) -> frozenset[s
     return frozenset({origin} - {item["id"], None})
 
 
+def origin_exposed_documents(item: dict, part: str, samples, origins: dict[str, str],
+                             exposure: set[str]) -> set[tuple]:
+    """(dataset, part, document) keys of released documents whose source dataset the evaluated
+    lineage learned from (any learning or auxiliary role). Such documents are never scored for it."""
+    return {(item["id"], part, sample.document_id) for sample in samples
+            if any(provenance.exposed(role, origin, exposure) for origin in document_origins(item, sample, origins)
+                   for role in LEARNING_ROLES | {"auxiliary"})}
+
+
 def mention_surfaces(text: str, spans) -> set[str]:
     """Normalized surfaces (`normalized`) of the annotated mentions of `text`, for mention exposure."""
     surfaces = set()
@@ -2534,8 +2543,10 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset(), *, prepared_development=None,
              contamination: dict | None = None, pipeline: str = "detector",
-             surface_exposure: dict | None = None, mention_level: bool = False) -> dict:
-    """Score one part. `surface_exposure` (surface_key -> learning-text frequency from the complete
+             surface_exposure: dict | None = None, mention_level: bool = False,
+             exposed_origin=frozenset()) -> dict:
+    """Score one part. `exposed_origin` holds (dataset, part, document) keys of released documents cut
+    from a source the evaluated lineage learned from (`origin_exposed_documents`); they are never scored. `surface_exposure` (surface_key -> learning-text frequency from the complete
     `ContaminationScan`) splits every gold mention into `unseen` (its normalized surface never occurs in
     a scanned learning text) and `seen`. `mention_level` keeps documents that are excluded only for shared
     entity context or cross-release document leakage, so their unseen mentions can be scored; the overall
@@ -2587,6 +2598,11 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         if (part or item["role"]) != "development":
             raise ValueError("prepared development rows cannot supply test evidence")
         chosen = prepared_development
+    key = part or item["role"]
+    exposed_chosen = [entry for entry in chosen if isinstance(entry[1], annotation.Document)
+                      and (item["id"], key, entry[1].document_id) in exposed_origin]
+    chosen = [entry for entry in chosen if not (isinstance(entry[1], annotation.Document)
+                                                and (item["id"], key, entry[1].document_id) in exposed_origin)]
     eligible = [(position, sample) for position, sample in chosen if mention_level
                 or not isinstance(sample, annotation.Document)
                 or (item["id"], part or item["role"], sample.document_id) not in blocked]
@@ -2892,6 +2908,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         "excluded_entity_context_overlap": entity_context,
         "boilerplate_overlap_kept": boilerplate_only,
         "excluded_document_leakage": excluded_documents,
+        "excluded_exposed_origin": len(exposed_chosen),
         "samples_with_kazakh_letter": kazakh, "characters": characters, "seconds": round(elapsed, 2),
         "characters_per_second": round(characters / elapsed) if elapsed else None, "metrics": metrics,
         "document_privacy": document_privacy,
@@ -3186,6 +3203,8 @@ def main() -> int:
     blocked = (document_leakage(streamed_parts(registry, cache_dir, storage)) if
                any(item["format"] in annotation.DOCUMENT_FORMATS for item in registry["datasets"]) else set())
     selected, skipped_contaminated, skipped_exposed = [], [], []
+    origin_exposed: set[tuple] = set()
+    origin_exposed_counts: dict[str, int] = {}
     origins = registered_origins(registry)
     for item in registry["datasets"]:
         if args.only and item["id"] not in args.only:
@@ -3199,12 +3218,16 @@ def main() -> int:
                 continue
             data = fetch(item, cache_dir, storage=storage)
             samples = dataset_samples(item, data, part if item.get("split") else None)
-            # A document release is exposed to every lineage that learned from the source it was cut from.
-            if args.split in {"test", "reference"} and any(
-                    provenance.exposed(role, origin, exposure) for sample in samples
-                    for origin in document_origins(item, sample, origins) for role in LEARNING_ROLES | {"auxiliary"}):
-                skipped_exposed.append(f"{item['id']}/{part}")
-                continue
+            # A released document is exposed to every lineage that learned from the source it was cut
+            # from: it is never scored for this lineage; a part with no unexposed document is skipped.
+            if args.split in {"test", "reference"}:
+                exposed_ids = origin_exposed_documents(item, part, samples, origins, exposure)
+                if exposed_ids and len(exposed_ids) == len(samples):
+                    skipped_exposed.append(f"{item['id']}/{part}")
+                    continue
+                if exposed_ids:
+                    origin_exposed |= exposed_ids
+                    origin_exposed_counts[f"{item['id']}/{part}"] = len(exposed_ids)
             selected.append((item, part, data, len(samples)))
     # Leakage decisions for every evaluated sample, from one streamed pass over the learning parts.
     contamination, scan_receipt, surface_exposure = None, None, None
@@ -3235,7 +3258,8 @@ def main() -> int:
         result = evaluate(item, data, detector, shingles, part if item.get("split") else None, args.language_mode,
                           frozenset(paired), limit, per_sample=args.per_sample, blocked=blocked,
                           contamination=contamination, pipeline=args.pipeline,
-                          surface_exposure=surface_exposure, mention_level=args.mention_level)
+                          surface_exposure=surface_exposure, mention_level=args.mention_level,
+                          exposed_origin=frozenset(origin_exposed))
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
@@ -3279,6 +3303,7 @@ def main() -> int:
                          {"status": "not_applicable", "reason": "development split: selection evidence only"}),
         "results": results, "skipped_contaminated_for_this_model": skipped_contaminated,
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
+                    "excluded_exposed_origin_documents": origin_exposed_counts,
                     "evidence_classes": sorted({r.get("evidence", "") for r in results if r.get("evidence")}),
                     "independent_qualification": independent},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],

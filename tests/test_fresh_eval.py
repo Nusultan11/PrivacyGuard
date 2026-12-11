@@ -274,3 +274,16 @@ def test_document_leakage_ignores_the_origin_dataset_and_exposure_follows_the_or
     origins = real_data.registered_origins(registry)
     assert real_data.document_origins(item, docs[0], origins) == {"legacy-source"}
     assert real_data.document_origins(item, ("plain text", []), origins) == frozenset()
+
+
+def test_only_documents_cut_from_a_learned_source_are_excluded():
+    item, data = _release_item(), _release()
+    docs = real_data.registered_samples(item, data)
+    origin_digest = docs[0].source_sha256
+    registry = {"datasets": [item, {"id": "legacy-source", "sha256": origin_digest}]}
+    origins = real_data.registered_origins(registry)
+    from_origin = [doc for doc in docs if doc.source_sha256 == origin_digest]
+    exposed = real_data.origin_exposed_documents(item, "held_out", docs, origins, {"legacy-source/training"})
+    assert exposed == {("fixture-docs", "held_out", doc.document_id) for doc in from_origin}
+    assert real_data.origin_exposed_documents(item, "held_out", docs, origins, {"other/training"}) == set()
+    assert real_data.origin_exposed_documents(item, "held_out", docs, origins, set()) == set()
