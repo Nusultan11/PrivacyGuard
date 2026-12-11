@@ -1,0 +1,29 @@
+{
+  "job": "h7-v3-base-prod2-20261211",
+  "version": 1,
+  "source": {
+    "commit": "fc264d5e3a3eed48c77e049df4b05b5779c81011",
+    "src_modified": false,
+    "source_tree_sha256": "bd918335105311b3a6a14c14d903ddb2b86508abcf6d4840c563e170aea358ed"
+  },
+  "source_dataset": "pg-src-0878024a390b050368df",
+  "source_archive_sha256": "0878024a390b050368df5778e1c6e72665c92856ac31c3b45a0add58f952b9b3",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+    "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+    "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+    "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+    "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259"
+  ],
+  "kernel": "privacyguard-h7-v3-base-prod2-20261211",
+  "status": "privacyguard-h7-v3-base-prod2-20261211/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 2208
+}
