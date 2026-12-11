@@ -1,12 +1,12 @@
 """Local statistical recognizers for personal and organization names (QR-07, D-13, D-34, D-35).
 
 Three SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
+- `ner-person` (`e5-small-person-v5c-20261211`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
+  and mixed text (`scope="all"`, D-41).
 - `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings) handles PERSON (threshold 0.50) and ORGANIZATION (threshold 0.70)
-  on segments containing Kazakh letters (`scope="kazakh"`).
-- `ner-multi` (`e5-small-l6-v4-20261128`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings) handles PERSON (threshold 0.80) on non-Kazakh text
-  (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
+  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.70) on segments containing Kazakh
+  letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
 - `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.90) on non-Kazakh text
   (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
@@ -40,16 +40,17 @@ MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner-kk"
 # ORGANIZATION on Kazakh text (scope="kazakh"), trained on KazNERD, WikiANN kk, and calibrated
 # AI-verified legal corpus kk-legal-ai-v1 (detection.v15, D-34).
 MODEL_SHA256 = "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
-MODEL_LABELS = {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}
-MODEL_THRESHOLD = {"PERSON": 0.50, "ORGANIZATION": 0.70}
+MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
+MODEL_THRESHOLD = {"ORGANIZATION": 0.70}
 MODEL_REQUIRE_UPPER = False
-# Multilingual ONNX encoder (e5-small-l6-v4-20261128, evaluation/models.json): PERSON on non-Kazakh
-# text (Russian, English, mixed) passed QR-07 on all 13 admitted test parts (docs/quality/ml/v4-20261128).
-MULTI_MODEL_DIR = MODEL_DIR.parent / "ner-multi"
-MULTI_MODEL_SHA256 = "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28"
-MULTI_MODEL_LABELS = {"PERSON": "PERSON"}
-MULTI_MODEL_SCOPE = "non_kazakh"
-MULTI_MODEL_THRESHOLD = {"PERSON": 0.80}
+# Trilingual ONNX PERSON encoder (e5-small-person-v5c-20261211, evaluation/models.json): PERSON on
+# Kazakh, Russian, English and mixed text; replaces ner-multi and the PERSON route of ner-kk
+# (detection.v18, D-41, docs/quality/ml/person-v5-20261209).
+PERSON_MODEL_DIR = MODEL_DIR.parent / "ner-person"
+PERSON_MODEL_SHA256 = "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4"
+PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
+PERSON_MODEL_SCOPE = "all"
+PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
 # Multilingual ONNX organization encoder (e5-small-l6-org-v2-fresh-20261207, evaluation/models.json):
 # ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v16, D-35).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
@@ -225,6 +226,50 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
         if start < end and any(char.isalpha() for char in text[start:end]):
             result.append((start, end, category, sum(scores) / len(scores)))
     return result
+
+
+# Input views a model may declare in its labels.json ("view"); the view is part of the artifact
+# (its digest) and is applied identically in training (evaluation/train_transformer.py --view).
+VIEWS = ("unglue-v1",)
+
+
+def glue_view(text: str) -> tuple[str, list[int] | None]:
+    """`unglue-v1`: the text a model reads, with a blank inserted where text extraction glued words
+    together, and for each character of the view the offset of its source character (an inserted
+    blank points at the character after it). `None` when nothing was inserted.
+
+    Glued places: an upper-case letter or a digit right after at least three lower-case letters
+    («директорыВ.И. Тараскин2017», "SaparovaAigerim"), and an upper-case word right after a digit
+    («2017Қазақстан»). Short lower-case runs keep their capitals ("McDonald", "DiCaprio",
+    "MacArthur", "iPhone"). Inserting blanks never changes or removes a source character, so every
+    mention maps back to the source text exactly."""
+    cuts = []
+    for index in range(1, len(text)):
+        char, before = text[index], text[index - 1]
+        if (char.isupper() or char.isdigit()) and index >= 3 and before.islower() \
+                and text[index - 2].islower() and text[index - 3].islower():
+            cuts.append(index)
+        elif char.isupper() and before.isdigit() and index + 1 < len(text) and text[index + 1].islower():
+            cuts.append(index)
+    if not cuts:
+        return text, None
+    parts, origin, previous = [], [], 0
+    for cut in cuts:
+        parts.append(text[previous:cut])
+        origin.extend(range(previous, cut))
+        parts.append(" ")
+        origin.append(cut)
+        previous = cut
+    parts.append(text[previous:])
+    origin.extend(range(previous, len(text)))
+    return "".join(parts), origin
+
+
+def view_offsets(origin: list[int] | None, start: int, end: int) -> tuple[int, int]:
+    """Source offsets of a view range [start, end)."""
+    if origin is None:
+        return start, end
+    return origin[start], origin[end - 1] + 1
 
 
 def merge_spans(spans) -> list[tuple[int, int, str, float]]:
@@ -452,13 +497,16 @@ class OnnxNerModel(NerModel):
                                                    providers=["CPUExecutionProvider"])
             inputs = {item.name for item in session.get_inputs()}
             pad = config["pad_token_id"]
+            view = config.get("view")
             valid = (tuple(config["labels"]) == LABELS and type(pad) is int
+                     and (view is None or view in VIEWS)
                      and {"input_ids", "attention_mask"} <= inputs
                      and [item.name for item in session.get_outputs()] == ["logits"])
         except Exception:
             valid = False
         if not valid:
             raise NerModelError("NER_MODEL_INVALID")
+        self.view = view
         self.sha256, self.scope, self.entities = actual, scope_repr, frozenset(labels.values())
         self._labels, self._label_scopes, self._thresholds = dict(labels), label_scopes, thresholds
         self._active_scopes = tuple(dict.fromkeys(label_scopes.values()))
@@ -480,30 +528,32 @@ class OnnxNerModel(NerModel):
     def predict(self, texts: list[str]) -> list[list[tuple[int, int, str, float]]]:
         """Mentions of every text: windows of each line, batched by length, merged per text."""
         np = self._numpy
-        line_meta: list[tuple[int, int, str]] = []
+        unglue = getattr(self, "view", None) == "unglue-v1"
+        line_meta: list[tuple[int, int, str, list[int] | None]] = []
         lines: list[str] = []
         for index, text in enumerate(texts):
             offset = 0
             for line in text.split("\n"):
                 if line.strip():
-                    line_meta.append((index, offset, line))
-                    lines.append(line)
+                    read, origin = glue_view(line) if unglue else (line, None)
+                    line_meta.append((index, offset, read, origin))
+                    lines.append(read)
                 offset += len(line) + 1
         found: list[list] = [[] for _ in texts]
         if not lines:
             return found
         with self._tok_lock:
             encodings = self._tokenizer.encode_batch(lines)
-        windows = []  # (text index, line offset, line, encoding)
-        for (index, offset, line), encoding in zip(line_meta, encodings):
+        windows = []  # (text index, line offset, line as read, encoding, view origin)
+        for (index, offset, line, origin), encoding in zip(line_meta, encodings):
             for part in [encoding, *encoding.overflowing]:
-                windows.append((index, offset, line, part))
+                windows.append((index, offset, line, part, origin))
         order = sorted(range(len(windows)), key=lambda i: len(windows[i][3].ids))
         for chunk in _batches([windows[i] for i in order]):
             width = max(len(item[3].ids) for item in chunk)
             ids = np.full((len(chunk), width), self._pad, dtype=np.int64)
             mask = np.zeros((len(chunk), width), dtype=np.int64)
-            for row, (_, _, _, encoding) in enumerate(chunk):
+            for row, (_, _, _, encoding, _) in enumerate(chunk):
                 ids[row, :len(encoding.ids)] = encoding.ids
                 mask[row, :len(encoding.ids)] = 1
             feed = {"input_ids": ids, "attention_mask": mask}
@@ -517,13 +567,14 @@ class OnnxNerModel(NerModel):
             logits = logits - logits.max(axis=-1, keepdims=True)
             probabilities = np.exp(logits)
             probabilities /= probabilities.sum(axis=-1, keepdims=True)
-            for row, (index, offset, line, encoding) in enumerate(chunk):
+            for row, (index, offset, line, encoding, origin) in enumerate(chunk):
                 count = len(encoding.ids)
                 if not tags[row, :count].any():
                     continue
                 offsets = [(a, b) if special == 0 else (0, 0) for (a, b), special
                            in zip(encoding.offsets, encoding.special_tokens_mask)]
                 for start, end, category, score in decode_window(line, offsets, probabilities[row, :count]):
+                    start, end = view_offsets(origin, start, end)
                     found[index].append((start + offset, end + offset, category, score))
         return [merge_spans(spans) for spans in found]
 
@@ -624,7 +675,7 @@ class RoutedNerModel(NerModel):
         if len(matched) == 1:
             return self._own_rules(matched[0], matched[0].artifacts(text), text)
         # Merge entities across all applicable models (e.g. mixed KZ + EN paragraph where
-        # Kazakh spaCy covers Kazakh names and ner-multi covers English/Russian names).
+        # ner-kk covers Kazakh organizations and ner-org covers English/Russian ones).
         combined = []
         seen: set[tuple[str, int, int]] = set()
         for model in matched:
@@ -645,9 +696,8 @@ _PACKAGED_LOCK = threading.Lock()
 
 
 def packaged_model() -> tuple["NerModel", ...]:
-    """The models shipped with PrivacyGuard (Kazakh PERSON+ORGANIZATION ONNX, multilingual
-    non-Kazakh PERSON ONNX, multilingual non-Kazakh ORGANIZATION ONNX), verified by SHA-256 and
-    loaded once per process."""
+    """The models shipped with PrivacyGuard (trilingual PERSON ONNX, Kazakh ORGANIZATION ONNX,
+    multilingual non-Kazakh ORGANIZATION ONNX), verified by SHA-256 and loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
@@ -660,12 +710,12 @@ def packaged_model() -> tuple["NerModel", ...]:
                 threads=1 if WORKERS > 1 else THREADS,
                 workers=WORKERS,
             )
-            person_multi = OnnxNerModel(
-                MULTI_MODEL_DIR,
-                MULTI_MODEL_SHA256,
-                labels=MULTI_MODEL_LABELS,
-                scope=MULTI_MODEL_SCOPE,
-                threshold=MULTI_MODEL_THRESHOLD,
+            person = OnnxNerModel(
+                PERSON_MODEL_DIR,
+                PERSON_MODEL_SHA256,
+                labels=PERSON_MODEL_LABELS,
+                scope=PERSON_MODEL_SCOPE,
+                threshold=PERSON_MODEL_THRESHOLD,
                 threads=1 if WORKERS > 1 else THREADS,
                 workers=WORKERS,
             )
@@ -679,7 +729,7 @@ def packaged_model() -> tuple["NerModel", ...]:
                 workers=WORKERS,
             )
             _PACKAGED = (
-                RoutedNerModel("PERSON", (kk, person_multi)),
+                RoutedNerModel("PERSON", (person,)),
                 RoutedNerModel("ORGANIZATION", (kk, org_multi)),
             )
         return _PACKAGED

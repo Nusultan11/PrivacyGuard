@@ -1,0 +1,18 @@
+{
+  "job": "person-en-ann3-20261210",
+  "version": 1,
+  "source": {
+    "commit": "e55c2dfd9ccaf600403b8eae12bebbab69f0f941",
+    "src_modified": true,
+    "source_tree_sha256": "ce2daae4066879508581d6447dbbb155155453501323680d2d9afb45e9cf5bfd"
+  },
+  "source_dataset": "pg-src-79cdd71739dcb2bf93f2",
+  "source_archive_sha256": "79cdd71739dcb2bf93f2518372cf16033508bc9784cefd4182699882586480f0",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-person-en-ann3-20261210",
+  "status": "privacyguard-person-en-ann3-20261210/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 3990
+}

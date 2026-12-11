@@ -1,0 +1,20 @@
+{
+  "job": "person-v5a-view-case-20261209",
+  "version": 1,
+  "source": {
+    "commit": "e55c2dfd9ccaf600403b8eae12bebbab69f0f941",
+    "src_modified": true,
+    "source_tree_sha256": "0a06f1b6644058ac54a50c58bffda51e70af60f93bf605af7f2ed758ac648e8a"
+  },
+  "source_dataset": "pg-src-01cee7108730a1a2cdb6",
+  "source_archive_sha256": "01cee7108730a1a2cdb6e6fdbf483d10b11a65a1cd197a1f73440a748e32a09f",
+  "gpu": false,
+  "sources": [
+    "person-v5a-prep-20261209"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-person-v5a-view-case-20261209",
+  "status": "privacyguard-person-v5a-view-case-20261209/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 42026
+}

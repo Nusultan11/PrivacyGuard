@@ -382,8 +382,76 @@ def _dropout(model_id: str, value: float, revision=None) -> dict:
     return {key: value for key in keys}
 
 
+def _uppercase_views(rows: list[dict], prob: float) -> list[dict]:
+    """Deterministic training-only case-robust views of real human-written rows (QR-02 compliant).
+    Teaches ALL-CAPS headers and mixed-case legal signatures with ALL-CAPS surnames without
+    fabricating any source text; only transforms rows where uppercasing preserves exact char offsets."""
+    if prob <= 0.0:
+        return []
+    views = []
+    for row in rows:
+        if row.get("annotation", {}).get("coverage") == "partial":
+            continue
+        spans = row.get("spans") or []
+        if not spans:
+            continue
+        text = row["text"]
+        digest = int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
+        if digest < prob:
+            # Span-level ALL-CAPS view for PERSON mentions (matches legal signatures like "төрағасы СӘРСЕНОВ").
+            person_spans = [(s, e) for s, e, lab in spans if lab == "PERSON"]
+            if person_spans:
+                chars = list(text)
+                ok = True
+                for s, e in person_spans:
+                    seg = text[s:e]
+                    up = seg.upper()
+                    if len(up) != len(seg):
+                        ok = False
+                        break
+                    chars[s:e] = list(up)
+                transformed = "".join(chars)
+                if ok and transformed != text:
+                    views.append({**row, "text": transformed})
+        if digest < prob * 0.5:
+            # Whole-sentence ALL-CAPS view (matches ALL-CAPS headings, tables, party blocks).
+            up_all = text.upper()
+            if len(up_all) == len(text) and up_all != text:
+                views.append({**row, "text": up_all})
+    return views
+
+
+# Input view declared by the exported artifact (detection_ner.VIEWS); set from --view in main().
+VIEW: str | None = None
+
+
+def view_rows(rows: list[dict], view: str | None = None) -> list[dict]:
+    """Rows as the model reads them under `view` (detection_ner.glue_view), mentions moved with
+    their characters, so training, development scoring and the shipped runtime see one text."""
+    view = VIEW if view is None else view
+    if view is None:
+        return rows
+    from privacyguard.detection_ner import VIEWS, glue_view
+
+    if view not in VIEWS:
+        raise SystemExit(f"unknown input view {view!r}")
+    result = []
+    for row in rows:
+        text, origin = glue_view(row["text"])
+        if origin is None:
+            result.append(row)
+            continue
+        position = [0] * len(row["text"])
+        for index, source in enumerate(origin):
+            position[source] = index  # the source character, not the blank inserted before it
+        spans = [[position[s], position[e - 1] + 1, *rest] for s, e, *rest in row["spans"]]
+        result.append({**row, "text": text, "spans": spans})
+    return result
+
+
 def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
-          max_partial_per_dataset: int | None = None, unknown_as_negative: bool = False):
+          max_partial_per_dataset: int | None = None, unknown_as_negative: bool = False,
+          complete_kk_legal_repeat: int = 1, uppercase_prob: float = 0.0):
     training = read(directory / "training.jsonl")
     if unknown_as_negative:  # ablation: teach uncertain regions as negatives (the pre-v3 behaviour)
         training = [{k: v for k, v in row.items() if k != "unknown"} for row in training]
@@ -391,6 +459,12 @@ def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
         ru_complete = [row for row in training if row.get("language") == "ru"]
         for _ in range(complete_ru_repeat - 1):
             training.extend(ru_complete)
+    if complete_kk_legal_repeat > 1:
+        kk_legal = [row for row in training if row.get("dataset", "").startswith("kk-legal-")]
+        for _ in range(complete_kk_legal_repeat - 1):
+            training.extend(kk_legal)
+    if uppercase_prob > 0.0:
+        training.extend(_uppercase_views(training, uppercase_prob))
     if include_partial:
         by_ds: dict[str, list[dict]] = defaultdict(list)
         with open(directory / "auxiliary.jsonl", encoding="utf-8") as handle:
@@ -406,7 +480,7 @@ def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
                 rows.sort(key=lambda r: hashlib.sha256(r["text"].encode("utf-8")).hexdigest())
                 rows = rows[:max_partial_per_dataset]
             training.extend(rows)
-    return training, read(directory / "development.jsonl")
+    return view_rows(training), view_rows(read(directory / "development.jsonl"))
 
 
 def _verify_corpus(directory: Path, *, include_partial: bool = False, need_train: bool = True) -> tuple[dict, str]:
@@ -429,6 +503,9 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
         "revision": args.revision,
         "include_partial": bool(args.include_partial),
         "complete_ru_repeat": repeat,
+        "complete_kk_legal_repeat": getattr(args, "complete_kk_legal_repeat", 1),
+        "uppercase_prob": getattr(args, "uppercase_prob", 0.0),
+        "view": getattr(args, "view", None),
         "max_partial_per_dataset": max_partial,
         "partial_weight": pweight,
         "max_epochs": getattr(args, "max_epochs", None),
@@ -455,10 +532,12 @@ def screen(args) -> None:
     """Each candidate encoder with the same default fine-tuning (controlled comparison)."""
     _verify_corpus(args.data, include_partial=args.include_partial)
     repeat = getattr(args, "complete_ru_repeat", 1)
+    kk_legal_repeat = getattr(args, "complete_kk_legal_repeat", 1)
+    uppercase_prob = getattr(args, "uppercase_prob", 0.0)
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
-                                 getattr(args, "unknown_as_negative", False))
+                                 getattr(args, "unknown_as_negative", False), kk_legal_repeat, uppercase_prob)
     params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight, **_objective_options(args)}
     results = {}
     for model_id in args.models:
@@ -477,11 +556,13 @@ def tune(args) -> None:
 
     _, corpus_prov_sha = _verify_corpus(args.data, include_partial=args.include_partial)
     repeat = getattr(args, "complete_ru_repeat", 1)
+    kk_legal_repeat = getattr(args, "complete_kk_legal_repeat", 1)
+    uppercase_prob = getattr(args, "uppercase_prob", 0.0)
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     fingerprint = _study_fingerprint(corpus_prov_sha, args, repeat=repeat, pweight=pweight, max_partial=max_partial)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
-                                 getattr(args, "unknown_as_negative", False))
+                                 getattr(args, "unknown_as_negative", False), kk_legal_repeat, uppercase_prob)
     base, _ = _base(args.model)
     tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
     cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
@@ -565,8 +646,11 @@ def train(args) -> None:
     """The selected configuration with several seeds; seed variance shows whether the result is stable."""
     corpus, _ = _verify_corpus(args.data, include_partial=args.include_partial)
     max_partial = getattr(args, "max_partial_per_dataset", None)
-    train_rows, dev_rows = _data(args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial,
-                                 getattr(args, "unknown_as_negative", False))
+    train_rows, dev_rows = _data(
+        args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial,
+        getattr(args, "unknown_as_negative", False),
+        getattr(args, "complete_kk_legal_repeat", 1), getattr(args, "uppercase_prob", 0.0),
+    )
     raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
                   if Path(args.params).is_file() else json.loads(args.params))
     if "best_params" in raw_params and isinstance(raw_params["best_params"], dict):
@@ -799,7 +883,8 @@ def export(args) -> None:
             tokenizer.backend_tokenizer.save(str(target / "tokenizer.json"))
             pad_id = tokenizer.pad_token_id
         (target / "labels.json").write_text(json.dumps({"labels": list(LABELS), "pad_token_id": pad_id,
-                                                        "base_model": args.base_model}, indent=2) + "\n",
+                                                        "base_model": args.base_model,
+                                                        **({"view": VIEW} if VIEW else {})}, indent=2) + "\n",
                                             encoding="utf-8")
         provenance.stamp(target, provenance.derive("export" if name == "fp32" else "quantize", source=origin,
                                                    unverified=unverified, settings={"variant": name}))
@@ -877,7 +962,7 @@ def parity(args) -> None:
         except provenance.ProvenanceError as exc:
             raise SystemExit(f"parity blocked by checkpoint provenance gate: {exc}") from None
 
-    dev_rows = read(args.data / "development.jsonl")
+    dev_rows = view_rows(read(args.data / "development.jsonl"))
     texts = [row["text"] for row in dev_rows]
     labels = {label[2:]: label[2:] for label in ALL if label != "O"}
     unfused = {}
@@ -954,6 +1039,12 @@ def main() -> int:
                         help="repeat complete-label Russian training rows to balance partial-label batches")
     parser.add_argument("--unknown-as-negative", action="store_true",
                         help="ablation: train uncertain AI regions as negatives instead of masking them")
+    parser.add_argument("--complete-kk-legal-repeat", type=int, default=1,
+                        help="repeat complete-label Kazakh legal training rows (kk-legal-*)")
+    parser.add_argument("--view", choices=("unglue-v1",), default=None,
+                        help="input view the model reads (detection_ner.glue_view); written to labels.json")
+    parser.add_argument("--uppercase-prob", type=float, default=0.0,
+                        help="deterministic training-only ALL-CAPS case-augmentation probability on real rows")
     parser.add_argument("--max-partial-per-dataset", type=int, default=None,
                         help="optional deterministic hash cap per partial auxiliary dataset")
     parser.add_argument("--out", type=Path, required=True)
@@ -999,6 +1090,8 @@ def main() -> int:
         parser.error("--objective-languages must be unique")
     if args.trial_chunk is not None and (not args.journal or args.trial_chunk < 1):
         parser.error("--trial-chunk requires --journal and a positive limit")
+    global VIEW
+    VIEW = args.view
     args.out.mkdir(parents=True, exist_ok=True)
     {"screen": screen, "tune": tune, "train": train, "export": export, "parity": parity}[args.command](args)
     return 0

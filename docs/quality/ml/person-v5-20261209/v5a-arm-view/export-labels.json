@@ -1,0 +1,14 @@
+{
+  "labels": [
+    "O",
+    "B-PERSON",
+    "I-PERSON",
+    "B-ORGANIZATION",
+    "I-ORGANIZATION",
+    "B-LOCATION",
+    "I-LOCATION"
+  ],
+  "pad_token_id": 1,
+  "base_model": "intfloat/multilingual-e5-small@6",
+  "view": "unglue-v1"
+}

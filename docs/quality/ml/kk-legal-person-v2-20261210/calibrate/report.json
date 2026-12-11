@@ -1,0 +1,506 @@
+{
+ "stage": "calibrate",
+ "protocol": "ai-annotation-v2",
+ "workflow_options": {
+  "input_view": "unglue-v1",
+  "majority_fallback": true,
+  "attempts": 3
+ },
+ "roles": {
+  "extractors": [
+   "xlm-roberta-large-kaznerd",
+   "kk-bert-small-morph-bpe-kaznerd",
+   "kk-bert-small-unigram-kaznerd"
+  ],
+  "adjudicator": "qwen2.5-1.5b-fp16",
+  "verifier": "phi-4-mini-fp16"
+ },
+ "guidelines_sha256": "145cd9122284e8d046061961ecd41aa41d1b72f7482eca1445a6a9582905782c",
+ "models": {
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-morph-bpe-kaznerd",
+   "revision": "5b2b742be554e02d39b6627f67bc3903bcc81778",
+   "licence": "Apache-2.0"
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-unigram-kaznerd",
+   "revision": "8336a8145906eeb1171b79eacc30f9e9fa4a1801",
+   "licence": "Apache-2.0"
+  },
+  "phi-4-mini-fp16": {
+   "repo": "microsoft/Phi-4-mini-instruct",
+   "revision": "cfbefacb99257ffa30c83adab238a50856ac3083",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-fp16": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+   "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+   "licence": "Apache-2.0"
+  },
+  "xlm-roberta-large-kaznerd": {
+   "repo": "yeshpanovrustem/xlm-roberta-large-kaznerd",
+   "revision": "11a9cc854f82546f5f03850178b015e344f08dc1",
+   "licence": "CC-BY-4.0"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "cuda": "13.0",
+  "packages": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2"
+  }
+ },
+ "sets": {
+  "kaznerd-valid": {
+   "dataset": "kaznerd-valid",
+   "part": "development",
+   "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+   "documents": 160,
+   "segments": 1600,
+   "gold_mentions": 276,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 160,
+  "segments": 1600,
+  "extract:xlm-roberta-large-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 280
+  },
+  "extract:kk-bert-small-morph-bpe-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 292
+  },
+  "extract:kk-bert-small-unigram-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 290
+  },
+  "minority_resolved_by_majority": {
+   "boundary: nested or extended name": 21,
+   "boundary: nested or extended name, category also differs": 2,
+   "boundary: partly overlapping spans": 1
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 25,
+   "ORGANIZATION:3_of_3": 68,
+   "PERSON:2_of_3": 18,
+   "PERSON:3_of_3": 166
+  },
+  "clusters": 39,
+  "adjudication": {
+   "unresolved": 0,
+   "verifier_unresolved": 0,
+   "majority_fallback": 10,
+   "rejected_all": 29,
+   "by_kind": {
+    "boundary: nested or extended name": {
+     "majority_fallback": 10
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 7
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 12
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 9
+    }
+   }
+  },
+  "repeat_candidates": 1,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "verifier_unresolved": 0,
+   "rejected_all": 1,
+   "by_kind": {
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 1
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 0,
+   "unmapped": 2,
+   "proposed": 6,
+   "verifier_unresolved": 0,
+   "rejected": 6
+  },
+  "linking": {
+   "documents": 43,
+   "unresolved": 2
+  },
+  "final_mentions": 288,
+  "incomplete_documents": {
+   "kaznerd-valid": 2
+  },
+  "input_view": "unglue-v1"
+ },
+ "quality_against_human": {
+  "kaznerd-valid": {
+   "single_annotators": {
+    "xlm-roberta-large-kaznerd": {
+     "PERSON": {
+      "gold": 182,
+      "predicted": 185,
+      "exact": {
+       "precision": 0.9676,
+       "recall": 0.9835,
+       "f1": 0.9755
+      },
+      "overlap": {
+       "precision": 0.9892,
+       "recall": 0.9945,
+       "f1": 0.9918
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.9311,
+        0.9851
+       ],
+       "exact_recall": [
+        0.9527,
+        0.9944
+       ],
+       "overlap_precision": [
+        0.9614,
+        0.997
+       ],
+       "overlap_recall": [
+        0.9695,
+        0.999
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 94,
+      "predicted": 95,
+      "exact": {
+       "precision": 0.9053,
+       "recall": 0.9149,
+       "f1": 0.9101
+      },
+      "overlap": {
+       "precision": 0.9263,
+       "recall": 0.9362,
+       "f1": 0.9312
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.8297,
+        0.9494
+       ],
+       "exact_recall": [
+        0.841,
+        0.9562
+       ],
+       "overlap_precision": [
+        0.8556,
+        0.9639
+       ],
+       "overlap_recall": [
+        0.8677,
+        0.9704
+       ]
+      }
+     }
+    },
+    "kk-bert-small-morph-bpe-kaznerd": {
+     "PERSON": {
+      "gold": 182,
+      "predicted": 187,
+      "exact": {
+       "precision": 0.9091,
+       "recall": 0.9341,
+       "f1": 0.9214
+      },
+      "overlap": {
+       "precision": 0.9572,
+       "recall": 0.9725,
+       "f1": 0.9648
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.8592,
+        0.9425
+       ],
+       "exact_recall": [
+        0.8883,
+        0.9619
+       ],
+       "overlap_precision": [
+        0.9179,
+        0.9782
+       ],
+       "overlap_recall": [
+        0.9373,
+        0.9882
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 94,
+      "predicted": 105,
+      "exact": {
+       "precision": 0.7048,
+       "recall": 0.7872,
+       "f1": 0.7437
+      },
+      "overlap": {
+       "precision": 0.8095,
+       "recall": 0.883,
+       "f1": 0.8447
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.6115,
+        0.7835
+       ],
+       "exact_recall": [
+        0.6941,
+        0.8578
+       ],
+       "overlap_precision": [
+        0.724,
+        0.8732
+       ],
+       "overlap_recall": [
+        0.8025,
+        0.9334
+       ]
+      }
+     }
+    },
+    "kk-bert-small-unigram-kaznerd": {
+     "PERSON": {
+      "gold": 182,
+      "predicted": 187,
+      "exact": {
+       "precision": 0.9144,
+       "recall": 0.9396,
+       "f1": 0.9268
+      },
+      "overlap": {
+       "precision": 0.9679,
+       "recall": 0.9725,
+       "f1": 0.9702
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.8655,
+        0.9466
+       ],
+       "exact_recall": [
+        0.895,
+        0.9659
+       ],
+       "overlap_precision": [
+        0.9318,
+        0.9852
+       ],
+       "overlap_recall": [
+        0.9373,
+        0.9882
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 94,
+      "predicted": 103,
+      "exact": {
+       "precision": 0.767,
+       "recall": 0.8404,
+       "f1": 0.802
+      },
+      "overlap": {
+       "precision": 0.8544,
+       "recall": 0.9255,
+       "f1": 0.8885
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.6767,
+        0.8381
+       ],
+       "exact_recall": [
+        0.7533,
+        0.9008
+       ],
+       "overlap_precision": [
+        0.7735,
+        0.9097
+       ],
+       "overlap_recall": [
+        0.8542,
+        0.9635
+       ]
+      }
+     }
+    }
+   },
+   "workflow": {
+    "PERSON": {
+     "gold": 182,
+     "predicted": 187,
+     "exact": {
+      "precision": 0.9412,
+      "recall": 0.967,
+      "f1": 0.9539
+     },
+     "overlap": {
+      "precision": 0.9786,
+      "recall": 0.989,
+      "f1": 0.9838
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.8978,
+       0.9668
+      ],
+      "exact_recall": [
+       0.93,
+       0.9848
+      ],
+      "overlap_precision": [
+       0.9463,
+       0.9917
+      ],
+      "overlap_recall": [
+       0.9608,
+       0.997
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 94,
+     "predicted": 101,
+     "exact": {
+      "precision": 0.8218,
+      "recall": 0.883,
+      "f1": 0.8513
+     },
+     "overlap": {
+      "precision": 0.901,
+      "recall": 0.9574,
+      "f1": 0.9284
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.7358,
+       0.8842
+      ],
+      "exact_recall": [
+       0.8025,
+       0.9334
+      ],
+      "overlap_precision": [
+       0.8273,
+       0.9453
+      ],
+      "overlap_recall": [
+       0.8956,
+       0.9833
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pairwise_agreement": {
+  "kaznerd-valid": {
+   "xlm-roberta-large-kaznerd|kk-bert-small-morph-bpe-kaznerd": {
+    "PERSON": {
+     "first": 185,
+     "second": 187,
+     "exact_agreement": 173,
+     "exact_f1": 0.9301,
+     "overlap_f1": 0.9651
+    },
+    "ORGANIZATION": {
+     "first": 95,
+     "second": 105,
+     "exact_agreement": 75,
+     "exact_f1": 0.75,
+     "overlap_f1": 0.85
+    }
+   },
+   "xlm-roberta-large-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 185,
+     "second": 187,
+     "exact_agreement": 175,
+     "exact_f1": 0.9409,
+     "overlap_f1": 0.9677
+    },
+    "ORGANIZATION": {
+     "first": 95,
+     "second": 103,
+     "exact_agreement": 79,
+     "exact_f1": 0.798,
+     "overlap_f1": 0.8939
+    }
+   },
+   "kk-bert-small-morph-bpe-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 187,
+     "second": 187,
+     "exact_agreement": 168,
+     "exact_f1": 0.8984,
+     "overlap_f1": 0.9439
+    },
+    "ORGANIZATION": {
+     "first": 105,
+     "second": 103,
+     "exact_agreement": 75,
+     "exact_f1": 0.7212,
+     "overlap_f1": 0.8413
+    }
+   }
+  }
+ },
+ "usage": {
+  "xlm-roberta-large-kaznerd": {
+   "calls": 160,
+   "seconds": 47.5,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "calls": 160,
+   "seconds": 17.3,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "calls": 160,
+   "seconds": 13.4,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-fp16": {
+   "calls": 249,
+   "seconds": 391.5,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "phi-4-mini-fp16": {
+   "calls": 46,
+   "seconds": 115.3,
+   "device": "1x Tesla T4",
+   "cached": 0
+  }
+ },
+ "training_gate_passed": true,
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 614.5
+ }
+}

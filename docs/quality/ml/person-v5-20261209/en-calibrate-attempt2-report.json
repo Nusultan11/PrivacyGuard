@@ -1,0 +1,551 @@
+{
+ "stage": "calibrate",
+ "protocol": "ai-annotation-v2",
+ "workflow_options": {
+  "input_view": "unglue-v1",
+  "majority_fallback": true,
+  "attempts": 3
+ },
+ "roles": {
+  "extractors": [
+   "bert-large-ner-en",
+   "roberta-large-ner-en",
+   "distilbert-ner-en"
+  ],
+  "adjudicator": "qwen2.5-1.5b-fp16",
+  "verifier": "phi-4-mini-fp16"
+ },
+ "guidelines_sha256": "ca217fc4255d02c3fbbb8cac3b0b7ad97bfb014b718e53968c888d993c07cafd",
+ "models": {
+  "bert-large-ner-en": {
+   "repo": "dslim/bert-large-NER",
+   "revision": "6fe43d9ec0bba0f67e367ecd74399216fc409c7f",
+   "licence": "MIT"
+  },
+  "distilbert-ner-en": {
+   "repo": "elastic/distilbert-base-cased-finetuned-conll03-english",
+   "revision": "ac68e05b23b29ba32563ab18b633bb1423d859f8",
+   "licence": "Apache-2.0"
+  },
+  "phi-4-mini-fp16": {
+   "repo": "microsoft/Phi-4-mini-instruct",
+   "revision": "cfbefacb99257ffa30c83adab238a50856ac3083",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-fp16": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+   "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+   "licence": "Apache-2.0"
+  },
+  "roberta-large-ner-en": {
+   "repo": "Jean-Baptiste/roberta-large-ner-english",
+   "revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548",
+   "licence": "MIT"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "cuda": "13.0",
+  "packages": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2"
+  }
+ },
+ "sets": {
+  "tab-echr-dev": {
+   "dataset": "tab-echr-dev",
+   "part": "development",
+   "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+   "documents": 25,
+   "segments": 913,
+   "gold_mentions": 662,
+   "mentions_crossing_lines_excluded": 0
+  }
+ },
+ "counts": {
+  "chunks": 114,
+  "segments": 913,
+  "extract:bert-large-ner-en": {
+   "failed_chunks": 0,
+   "mentions": 889
+  },
+  "extract:roberta-large-ner-en": {
+   "failed_chunks": 0,
+   "mentions": 817
+  },
+  "extract:distilbert-ner-en": {
+   "failed_chunks": 0,
+   "mentions": 975
+  },
+  "minority_resolved_by_majority": {
+   "boundary: initials included or not": 16,
+   "boundary: nested or extended name": 144,
+   "boundary: nested or extended name, category also differs": 6,
+   "same span, PERSON versus ORGANIZATION": 4
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 158,
+   "ORGANIZATION:3_of_3": 411,
+   "PERSON:2_of_3": 61,
+   "PERSON:3_of_3": 178
+  },
+  "clusters": 250,
+  "adjudication": {
+   "unresolved": 0,
+   "unmapped": 30,
+   "rejected_all": 210,
+   "majority_fallback": 29,
+   "verifier_unresolved": 0,
+   "kept_option": 11,
+   "by_kind": {
+    "boundary: nested or extended name": {
+     "rejected_all": 2,
+     "majority_fallback": 25,
+     "kept_option": 5
+    },
+    "boundary: nested or extended name, category also differs": {
+     "majority_fallback": 3,
+     "kept_option": 1
+    },
+    "boundary: partly overlapping spans": {
+     "majority_fallback": 1
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 27
+    },
+    "single proposal: ORGANIZATION initials-and-name": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 28,
+     "kept_option": 4
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 95,
+     "kept_option": 1
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "rejected_all": 26
+    },
+    "single proposal: PERSON abbreviation": {
+     "rejected_all": 3
+    },
+    "single proposal: PERSON initials-and-name": {
+     "rejected_all": 2
+    },
+    "single proposal: PERSON multiword-name": {
+     "rejected_all": 1
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 5
+    },
+    "single proposal: PERSON one-lowercase-word": {
+     "rejected_all": 19
+    }
+   }
+  },
+  "repeat_candidates": 43,
+  "repeat_adjudication": {
+   "unresolved": 0,
+   "unmapped": 3,
+   "rejected_all": 43,
+   "verifier_unresolved": 0,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 4
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "rejected_all": 6
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "rejected_all": 31
+    },
+    "single proposal: PERSON initials-and-name": {
+     "rejected_all": 2
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 0,
+   "unmapped": 3,
+   "proposed": 4,
+   "verifier_unresolved": 0,
+   "rejected": 4
+  },
+  "linking": {
+   "documents": 25,
+   "unresolved": 2
+  },
+  "final_mentions": 852,
+  "incomplete_documents": {
+   "tab-echr-dev": 2
+  },
+  "input_view": "unglue-v1"
+ },
+ "quality_against_human": {
+  "tab-echr-dev": {
+   "single_annotators": {
+    "bert-large-ner-en": {
+     "PERSON": {
+      "gold": 246,
+      "predicted": 255,
+      "exact": {
+       "precision": 0.8,
+       "recall": 0.8293,
+       "f1": 0.8144
+      },
+      "overlap": {
+       "precision": 0.9922,
+       "recall": 0.9634,
+       "f1": 0.9776
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7466,
+        0.8445
+       ],
+       "exact_recall": [
+        0.7773,
+        0.8711
+       ],
+       "overlap_precision": [
+        0.9719,
+        0.9978
+       ],
+       "overlap_recall": [
+        0.9319,
+        0.9806
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 416,
+      "predicted": 634,
+      "exact": {
+       "precision": 0.3927,
+       "recall": 0.5986,
+       "f1": 0.4743
+      },
+      "overlap": {
+       "precision": 0.5568,
+       "recall": 0.7861,
+       "f1": 0.6518
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.3555,
+        0.4313
+       ],
+       "exact_recall": [
+        0.5508,
+        0.6446
+       ],
+       "overlap_precision": [
+        0.5179,
+        0.595
+       ],
+       "overlap_recall": [
+        0.7441,
+        0.8228
+       ]
+      }
+     }
+    },
+    "roberta-large-ner-en": {
+     "PERSON": {
+      "gold": 246,
+      "predicted": 265,
+      "exact": {
+       "precision": 0.8038,
+       "recall": 0.8659,
+       "f1": 0.8337
+      },
+      "overlap": {
+       "precision": 0.9132,
+       "recall": 0.9797,
+       "f1": 0.9453
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7518,
+        0.8471
+       ],
+       "exact_recall": [
+        0.8176,
+        0.9029
+       ],
+       "overlap_precision": [
+        0.8731,
+        0.9415
+       ],
+       "overlap_recall": [
+        0.9533,
+        0.9913
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 416,
+      "predicted": 552,
+      "exact": {
+       "precision": 0.4547,
+       "recall": 0.6034,
+       "f1": 0.5186
+      },
+      "overlap": {
+       "precision": 0.5978,
+       "recall": 0.7596,
+       "f1": 0.6691
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.4136,
+        0.4964
+       ],
+       "exact_recall": [
+        0.5556,
+        0.6492
+       ],
+       "overlap_precision": [
+        0.5564,
+        0.6379
+       ],
+       "overlap_recall": [
+        0.7163,
+        0.7982
+       ]
+      }
+     }
+    },
+    "distilbert-ner-en": {
+     "PERSON": {
+      "gold": 246,
+      "predicted": 256,
+      "exact": {
+       "precision": 0.8438,
+       "recall": 0.878,
+       "f1": 0.8606
+      },
+      "overlap": {
+       "precision": 0.9297,
+       "recall": 0.9634,
+       "f1": 0.9463
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.7942,
+        0.8831
+       ],
+       "exact_recall": [
+        0.8312,
+        0.9132
+       ],
+       "overlap_precision": [
+        0.8916,
+        0.9551
+       ],
+       "overlap_recall": [
+        0.9319,
+        0.9806
+       ]
+      }
+     },
+     "ORGANIZATION": {
+      "gold": 416,
+      "predicted": 719,
+      "exact": {
+       "precision": 0.3741,
+       "recall": 0.6466,
+       "f1": 0.474
+      },
+      "overlap": {
+       "precision": 0.4993,
+       "recall": 0.8173,
+       "f1": 0.6199
+      },
+      "wilson_95ci": {
+       "exact_precision": [
+        0.3395,
+        0.4101
+       ],
+       "exact_recall": [
+        0.5995,
+        0.691
+       ],
+       "overlap_precision": [
+        0.4629,
+        0.5358
+       ],
+       "overlap_recall": [
+        0.7773,
+        0.8515
+       ]
+      }
+     }
+    }
+   },
+   "workflow": {
+    "PERSON": {
+     "gold": 246,
+     "predicted": 243,
+     "exact": {
+      "precision": 0.9218,
+      "recall": 0.9106,
+      "f1": 0.9162
+     },
+     "overlap": {
+      "precision": 0.9918,
+      "recall": 0.9756,
+      "f1": 0.9836
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.8811,
+       0.9494
+      ],
+      "exact_recall": [
+       0.8683,
+       0.9402
+      ],
+      "overlap_precision": [
+       0.9705,
+       0.9977
+      ],
+      "overlap_recall": [
+       0.9478,
+       0.9888
+      ]
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 416,
+     "predicted": 609,
+     "exact": {
+      "precision": 0.4253,
+      "recall": 0.6226,
+      "f1": 0.5054
+     },
+     "overlap": {
+      "precision": 0.5747,
+      "recall": 0.8005,
+      "f1": 0.6691
+     },
+     "wilson_95ci": {
+      "exact_precision": [
+       0.3866,
+       0.4649
+      ],
+      "exact_recall": [
+       0.5751,
+       0.6679
+      ],
+      "overlap_precision": [
+       0.5351,
+       0.6134
+      ],
+      "overlap_recall": [
+       0.7594,
+       0.8361
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pairwise_agreement": {
+  "tab-echr-dev": {
+   "bert-large-ner-en|roberta-large-ner-en": {
+    "PERSON": {
+     "first": 255,
+     "second": 265,
+     "exact_agreement": 201,
+     "exact_f1": 0.7731,
+     "overlap_f1": 0.9481
+    },
+    "ORGANIZATION": {
+     "first": 634,
+     "second": 552,
+     "exact_agreement": 492,
+     "exact_f1": 0.8297,
+     "overlap_f1": 0.8988
+    }
+   },
+   "bert-large-ner-en|distilbert-ner-en": {
+    "PERSON": {
+     "first": 255,
+     "second": 256,
+     "exact_agreement": 192,
+     "exact_f1": 0.7515,
+     "overlap_f1": 0.953
+    },
+    "ORGANIZATION": {
+     "first": 634,
+     "second": 719,
+     "exact_agreement": 467,
+     "exact_f1": 0.6903,
+     "overlap_f1": 0.8418
+    }
+   },
+   "roberta-large-ner-en|distilbert-ner-en": {
+    "PERSON": {
+     "first": 265,
+     "second": 256,
+     "exact_agreement": 202,
+     "exact_f1": 0.7754,
+     "overlap_f1": 0.9213
+    },
+    "ORGANIZATION": {
+     "first": 552,
+     "second": 719,
+     "exact_agreement": 432,
+     "exact_f1": 0.6798,
+     "overlap_f1": 0.8065
+    }
+   }
+  }
+ },
+ "usage": {
+  "bert-large-ner-en": {
+   "calls": 114,
+   "seconds": 55.1,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "roberta-large-ner-en": {
+   "calls": 114,
+   "seconds": 54.3,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "distilbert-ner-en": {
+   "calls": 114,
+   "seconds": 17.6,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-fp16": {
+   "calls": 411,
+   "seconds": 400.9,
+   "device": "1x Tesla T4",
+   "cached": 31
+  },
+  "phi-4-mini-fp16": {
+   "calls": 231,
+   "seconds": 193.8,
+   "device": "1x Tesla T4",
+   "cached": 34
+  }
+ },
+ "training_gate_passed": true,
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 747.8
+ }
+}

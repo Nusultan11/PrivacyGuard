@@ -1,0 +1,14 @@
+    76.9s xlm-roberta-large-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+    94.2s kk-bert-small-morph-bpe-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+   107.6s kk-bert-small-unigram-kaznerd entities attempt 0: 160/160 parsed, 0 cached
+   160.6s qwen2.5-1.5b-fp16 entities attempt 0: 39/39 parsed, 0 cached
+   237.2s phi-4-mini-fp16 entities attempt 0: 39/39 parsed, 0 cached
+   252.7s qwen2.5-1.5b-fp16 entities attempt 0: 1/1 parsed, 0 cached
+   270.9s phi-4-mini-fp16 entities attempt 0: 1/1 parsed, 0 cached
+   523.0s qwen2.5-1.5b-fp16 entities attempt 0: 159/160 parsed, 0 cached
+   566.1s qwen2.5-1.5b-fp16 entities attempt 1: 0/1 parsed, 0 cached
+   572.6s qwen2.5-1.5b-fp16 entities attempt 2: 1/1 parsed, 0 cached
+   593.1s phi-4-mini-fp16 entities attempt 0: 6/6 parsed, 0 cached
+   610.4s qwen2.5-1.5b-fp16 groups attempt 0: 41/43 parsed, 0 cached
+   612.0s qwen2.5-1.5b-fp16 groups attempt 1: 0/2 parsed, 0 cached
+   614.4s qwen2.5-1.5b-fp16 groups attempt 2: 0/2 parsed, 0 cached

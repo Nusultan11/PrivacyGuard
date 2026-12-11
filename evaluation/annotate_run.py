@@ -25,6 +25,7 @@ import json
 import multiprocessing
 import os
 import platform
+import re
 import subprocess
 import sys
 import time
@@ -58,6 +59,10 @@ ROLES = {
                "adjudicator": "qwen3-14b-awq", "verifier": "phi-4-bnb"},
     "kazakh-cpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
+    "kazakh-gpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
+                   "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
+    "english-gpu": {"extractors": ["bert-large-ner-en", "roberta-large-ner-en", "distilbert-ner-en"],
+                    "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-gpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru"],
@@ -137,6 +142,194 @@ def kk_legal_inventory(data_cache, limit):
     ]
 
 
+def kk_legal_person_inventory(data_cache, limit, *, exclude_first_v1: int = 40):
+    """Select PERSON-rich cohort-disjoint Kazakh legal acts (disjoint from kk-legal-ai-v1 and
+    kk-adilet-r2-20261204) stratified across act-code prefixes."""
+    import re
+    import real_data
+    from kk_legal_eda import SOURCE
+
+    v1_ids = {row["source_record"] for row in kk_legal_inventory(data_cache, exclude_first_v1)}
+    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == SOURCE)
+    data = real_data.fetch(item, data_cache)
+    excluded, regions, sentences = real_data.kk_legal_exclusions()
+    if regions:
+        raise SystemExit("The pinned cohort-disjoint selection is required.")
+    acts = defaultdict(list)
+    for record, text, _ in real_data.kk_legal_sentences(data, excluded, labels=False, exclude_regions=False,
+                                                       excluded_sentences=sentences, source_order=True):
+        acts[record].append(text)
+    if sum(map(len, acts.values())) != item["parsed_samples"]:
+        raise SystemExit("The pinned legal sentence count did not reproduce.")
+    init_re = re.compile(r"(?-i:[А-ЯӘҒҚҢӨҰҮҺІЁ]\.\s*(?:[А-ЯӘҒҚҢӨҰҮҺІЁ]\.\s*)?[А-ЯӘҒҚҢӨҰҮҺІЁ][а-яәғқңөұүһіё]{2,})")
+    patr_re = re.compile(r"[А-ЯӘҒҚҢӨҰҮҺІЁ][а-яәғқңөұүһіё]+(?:ұлы|улы|қызы|кызы|ович|евич|овна|евна)\b")
+    kk_letters = frozenset("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+    families = defaultdict(list)
+    for record, segs in acts.items():
+        if f"adilet-{record.lower()}" in v1_ids or not (3 <= len(segs) <= 50):
+            continue
+        joined = "\n".join(segs)
+        if kk_letters.isdisjoint(joined):
+            continue
+        signals = len(init_re.findall(joined)) + len(patr_re.findall(joined))
+        if signals >= 3:
+            families[record[0]].append((signals, record))
+    for family in families.values():
+        # Deterministic sort: highest PERSON signal density, tie-break by SHA-256
+        family.sort(key=lambda pair: (pair[0], hashlib.sha256(pair[1].encode()).hexdigest()))
+    selected, seen_norms = [], set()
+    total_avail = sum(len(f) for f in families.values())
+    while len(selected) < min(limit, total_avail):
+        progressed = False
+        for _, family in sorted(families.items()):
+            while family:
+                _, record = family.pop()
+                norms = [real_data.normalized(s) for s in acts[record]]
+                if norms and sum(1 for n in norms if n in seen_norms) / len(norms) > 0.5:
+                    continue
+                seen_norms.update(norms)
+                selected.append(record)
+                progressed = True
+                break
+            if len(selected) == limit:
+                break
+        if not progressed:
+            break
+    return [
+        {"document_id": f"kk-legal-per-{record.lower()}", "source_group": f"adilet-{record.lower()}",
+         "source_record": f"adilet-{record.lower()}", "source_sha256": item["sha256"],
+         "domain": f"adilet-{record[0].lower()}", "language": "kk", "segments": acts[record]}
+        for record in selected
+    ]
+
+
+def kk_legal_person_inventory_v2(data_cache, limit):
+    """Kazakh legal acts for the PERSON cycle of 2026-12-09, disjoint from kk-legal-ai-v1 (its 40
+    selected acts), the 50 acts selected for kk-legal-person-ai-v1 and kk-adilet-r2-20261204.
+
+    Strata by name signals in the source text (initialled names, patronymics, capital-letter
+    surnames after initials): half with at least three, three tenths with one or two, one fifth
+    with none, so the release also teaches legal text without names. Inside a stratum acts are
+    ordered by a salted SHA-256 of their record (never by a detector), round-robin over act-code
+    families; an act repeating more than half of an already selected act's lines is skipped."""
+    import re
+    import real_data
+    from kk_legal_eda import SOURCE
+
+    taken = {row["source_record"] for row in kk_legal_inventory(data_cache, 40)}
+    taken |= {row["source_record"] for row in kk_legal_person_inventory(data_cache, 50)}
+    item = next(item for item in real_data.load_registry()["datasets"] if item["id"] == SOURCE)
+    data = real_data.fetch(item, data_cache)
+    excluded, regions, sentences = real_data.kk_legal_exclusions()
+    if regions:
+        raise SystemExit("The pinned cohort-disjoint selection is required.")
+    acts = defaultdict(list)
+    for record, text, _ in real_data.kk_legal_sentences(data, excluded, labels=False, exclude_regions=False,
+                                                       excluded_sentences=sentences, source_order=True):
+        acts[record].append(text)
+    if sum(map(len, acts.values())) != item["parsed_samples"]:
+        raise SystemExit("The pinned legal sentence count did not reproduce.")
+    upper = "А-ЯӘҒҚҢӨҰҮҺІЁ"
+    signals = re.compile(rf"(?-i:[{upper}]\.\s*(?:[{upper}]\.\s*)?[{upper}](?:[а-яәғқңөұүһіё]{{2,}}|[{upper}]{{2,}}))"
+                         rf"|[{upper}][а-яәғқңөұүһіё]+(?:ұлы|улы|қызы|кызы|ович|евич|овна|евна)\b")
+    kk_letters = frozenset("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+    strata = {"rich": defaultdict(list), "some": defaultdict(list), "none": defaultdict(list)}
+    for record, segs in acts.items():
+        if f"adilet-{record.lower()}" in taken or not (3 <= len(segs) <= 50):
+            continue
+        joined = "\n".join(segs)
+        if kk_letters.isdisjoint(joined):
+            continue
+        count = len(signals.findall(joined))
+        stratum = "rich" if count >= 3 else "some" if count else "none"
+        strata[stratum][record[0]].append(record)
+    for families in strata.values():
+        for family in families.values():
+            family.sort(key=lambda record: hashlib.sha256(f"pg-person-20261209|{record}".encode()).hexdigest(),
+                        reverse=True)
+    quotas = {"rich": round(limit * 0.5), "some": round(limit * 0.3)}
+    quotas["none"] = limit - quotas["rich"] - quotas["some"]
+    selected, seen_norms, stratum_of = [], set(), {}
+    for stratum, quota in quotas.items():
+        families, chosen = strata[stratum], 0
+        while chosen < quota and any(families.values()):
+            for _, family in sorted(families.items()):
+                while family:
+                    record = family.pop()
+                    norms = [real_data.normalized(segment) for segment in acts[record]]
+                    if norms and sum(norm in seen_norms for norm in norms) / len(norms) > 0.5:
+                        continue
+                    seen_norms.update(norms)
+                    selected.append(record)
+                    stratum_of[record] = stratum
+                    chosen += 1
+                    break
+                if chosen == quota:
+                    break
+    return [
+        {"document_id": f"kk-legal-per2-{record.lower()}", "source_group": f"adilet-{record.lower()}",
+         # The act's own text (its lines as released), so each act is its own source document.
+         "source_record": f"adilet-{record.lower()}", "source_sha256": document_sha256(acts[record]),
+         "domain": f"adilet-{record[0].lower()}-{stratum_of[record]}", "language": "kk",
+         "segments": acts[record]}
+        for record in selected
+    ]
+
+
+def document_sha256(segments) -> str:
+    """SHA-256 of one source document as released: its lines joined by line breaks (UTF-8)."""
+    return hashlib.sha256("\n".join(segments).encode("utf-8")).hexdigest()
+
+
+# English EU case law (judgments of the Court of Justice and the General Court), CC BY 4.0, pinned.
+EURLEX_EN_CASELAW = {
+    "id": "eurlex-en-caselaw", "licence": "CC BY 4.0", "format": "eurlex_jsonl_xz",
+    "url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/resolve/"
+           "4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/data/en/caselaw.jsonl.xz",
+    "sha256": "a7fcc8eaaeb2712542357e3642d0e2928dd4e67318a11105cc1e43a28a08bfce",
+}
+
+
+def en_legal_inventory(data_cache, limit, *, lines=40):
+    """English court documents for the PERSON cycle of 2026-12-09: judgments of the Court of Justice
+    (CELEX type CJ) and of the General Court (TJ), the first `lines` non-empty lines of each (title,
+    composition of the court, parties, agents and counsel, opening grounds), ordered by a salted
+    SHA-256 of the CELEX number (never by a detector); documents repeating more than half of an
+    already selected document's lines are skipped."""
+    import lzma
+    import real_data
+
+    data = real_data.fetch(EURLEX_EN_CASELAW, data_cache)
+    candidates = []
+    for line in lzma.decompress(data).decode("utf-8").splitlines():
+        if not line.strip():
+            continue
+        record = json.loads(line)
+        celex = str(record.get("celex") or "")
+        kind = celex[5:7] if len(celex) > 7 and celex.startswith("6") else ""
+        if kind not in {"CJ", "TJ"}:
+            continue
+        segments = [segment.strip() for segment in str(record.get("text") or "").split("\n") if segment.strip()]
+        if len(segments) < 20:
+            continue
+        candidates.append((hashlib.sha256(f"pg-person-20261209|{celex}".encode()).hexdigest(), celex, kind,
+                           segments[:lines]))
+    candidates.sort()
+    selected, seen = [], set()
+    for _, celex, kind, segments in candidates:
+        norms = [real_data.normalized(segment) for segment in segments]
+        if sum(norm in seen for norm in norms) / len(norms) > 0.5:
+            continue
+        seen.update(norms)
+        slug = celex.lower()
+        selected.append({"document_id": f"eurlex-{slug}", "source_group": f"eurlex-{slug}",
+                         "source_record": f"eurlex-{slug}", "source_sha256": document_sha256(segments),
+                         "domain": f"eurlex-{kind.lower()}", "language": "en", "segments": segments})
+        if len(selected) == limit:
+            break
+    return selected
+
+
 def kk_calibration_passed(report):
     benchmark = report["quality_against_human"]["kaznerd-valid"]["workflow"]
     incomplete = report["counts"]["incomplete_documents"].get("kaznerd-valid", 0)
@@ -146,6 +339,32 @@ def kk_calibration_passed(report):
             for scheme, threshold in (("overlap", 0.85), ("exact", 0.80))
             for metric in ("precision", "recall"))
         for metrics in (benchmark[category] for category in ai.CATEGORIES)
+    )
+
+
+_HONORIFIC = re.compile(r"(?:Mr|Mrs|Ms|Miss|Mme|Mlle|Dr|Sir|Lord|Lady|Dame|Prof|Professor)\.?\s+(?=\S)")
+
+
+def strip_honorific(segments, mention):
+    """A gold mention without a leading honorific, the boundary the English guidelines use."""
+    i, s, e, *rest = mention
+    match = _HONORIFIC.match(segments[i], s)
+    return (i, match.end() if match and match.end() < e else s, e, *rest)
+
+
+def en_calibration_passed(report):
+    """English workflow admission on human-labelled court judgments (tab-echr-dev), for PERSON only:
+    the English release supplies PERSON labels (its ORGANIZATION labels are not admitted; the
+    CoNLL-2003 extractors mark courts and governments that TAB does not). Gold names are compared
+    without a leading honorific (TAB includes "Mr", the guidelines exclude it). Gates as for the
+    Kazakh workflow (frozen 2026-12-09 after the first run, which used the TAB boundary as is)."""
+    benchmark = report["quality_against_human"]["tab-echr-dev"]["workflow"]
+    incomplete = report["counts"]["incomplete_documents"].get("tab-echr-dev", 0)
+    per = benchmark["PERSON"]
+    return (
+        incomplete <= 0.10 * report["sets"]["tab-echr-dev"]["documents"] and per["gold"] >= 50
+        and all((per[scheme][metric] or 0) >= threshold for scheme, threshold in (("overlap", 0.85), ("exact", 0.80))
+                for metric in ("precision", "recall"))
     )
 
 
@@ -242,6 +461,62 @@ def ru_corpus_inventory(data_cache, sources, limit, *, pack=10, offset=0):
     return docs
 
 
+# Workflow options (PERSON cycle 2026-12-09), off by default so earlier receipts stay reproducible:
+# INPUT_VIEW: annotators read detection_ner.glue_view of every segment (blanks where extraction
+# glued words); mentions are mapped back to the source offsets before release.
+# MAJORITY_FALLBACK: a disputed cluster that at least two extractors marked with one category is
+# never dropped when the adjudicator or verifier rejects every option; the characters at least two
+# of them cover become the mention (an unknown name never turns into a negative example).
+INPUT_VIEW: str | None = None
+MAJORITY_FALLBACK = False
+# Sampling attempts for a malformed answer (temperature, seed); --retries 3 adds a third one.
+ATTEMPTS = ((0.0, 0), (0.3, 1), (0.7, 2))
+RETRIES = 2
+
+
+def majority_regions(line, cluster, voters, index):
+    """Mentions of a cluster supported by at least two extractors: per category, the characters
+    covered by spans of at least two extractors, trimmed like every other mention."""
+    found = set()
+    for label in sorted({m[3] for m in cluster}):
+        coverage, supporting = Counter(), 0
+        for spans in voters:
+            covered = {p for m in spans if m[3] == label for p in range(m[1], m[2])}
+            if covered:
+                supporting += 1
+                coverage.update(covered)
+        if supporting < 2:
+            continue
+        positions = sorted(p for p, n in coverage.items() if n >= 2)
+        regions, start = [], None
+        for p in positions:
+            if start is None:
+                start = previous = p
+            elif p != previous + 1:
+                regions.append((start, previous + 1))
+                start = previous = p
+            else:
+                previous = p
+        if start is not None:
+            regions.append((start, previous + 1))
+        for s, e in regions:
+            if label == "PERSON":
+                # Initials a minority included stay with the name («И.И. Рожнов», «Рожнов И.И.»).
+                for m in cluster:
+                    if m[3] == label and m[1] < e and s < m[2]:
+                        if m[1] < s and _INITIALS_ONLY.fullmatch(line[m[1]:s]):
+                            s = m[1]
+                        if e < m[2] and _INITIALS_ONLY.fullmatch(line[e:m[2]]):
+                            e = m[2]
+            s, e = ai.trim(line, s, e)
+            if s < e and any(char.isalpha() for char in line[s:e]):
+                found.add((index, s, e, label))
+    return found
+
+
+_INITIALS_ONLY = re.compile(r"\s*(?:[^\W\d_]\.\s*){1,3}")
+
+
 def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None, selection=None,
             commit=lambda: None, profile="kaggle", legal_acts=0, calibration=None,
             ru_sources=None, ru_limit=0, ru_offset=0):
@@ -251,11 +526,13 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     private.mkdir(parents=True, exist_ok=False)
     started = time.time()
     usage = {}
-    kazakh = profile in {"kazakh", "kazakh-cpu"}
+    kazakh = profile in {"kazakh", "kazakh-cpu", "kazakh-gpu"}
     russian_v2 = profile == "russian-cpu-v2"
     russian_cpu = profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    offline_cpu = kazakh or russian_cpu
-    guidelines = ai.KK_GUIDELINES if kazakh else ai.RU_V2_GUIDELINES if russian_v2 else ai.GUIDELINES
+    english = profile == "english-gpu"
+    offline_cpu = kazakh or russian_cpu or english
+    guidelines = (ai.KK_GUIDELINES if kazakh else ai.RU_V2_GUIDELINES if russian_v2
+                  else ai.EN_GUIDELINES if english else ai.GUIDELINES)
     log = (out / "run.log").open("w", encoding="utf-8")
 
     def note(message):
@@ -277,7 +554,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         cached privately, so a repeated run reuses completed work."""
         results = [None] * len(conversations)
         pending = list(range(len(conversations)))
-        for attempt, (temperature, seed) in enumerate(((0.0, 0), (0.3, 1))):
+        for attempt, (temperature, seed) in enumerate(ATTEMPTS[:RETRIES]):
             if not pending:
                 break
             begin = time.time()
@@ -290,10 +567,12 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             if missing:
                 call = backend(model)
                 backend_kind = specs[model].get("runtime", {}).get("backend")
-                step = 16 if backend_kind == "llama_cpp" else 32 if backend_kind in {"hf_ner", "gliner"} else 256
+                step = {"llama_cpp": 16, "hf_ner": 32, "gliner": 32, "hf_bnb": 64}.get(backend_kind, 256)
                 for start in range(0, len(missing), step):
                     batch = missing[start:start + step]
                     answer = call([conversations[i] for i in batch], max_tokens, temperature, seed)
+                    if len(missing) > step:
+                        note(f"{model} {key} attempt {attempt}: {start + len(batch)}/{len(missing)} generated")
                     usage.setdefault(model, {"calls": 0, "seconds": 0.0})["device"] = answer["device"]
                     for i, text in zip(batch, answer["texts"], strict=True):
                         if not text:
@@ -372,6 +651,11 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         counts["majority"] = {f"{k}_of_{len(roles['extractors'])}": v for k, v in sorted(votes.items())}
         counts["clusters"] = len(clusters)
 
+        def fallback(key, cluster):
+            i = cluster[0][0]
+            voters = [[m for m in cluster if m in passes[x][key]] for x in roles["extractors"]]
+            return majority_regions(doc[key]["segments"][i], cluster, voters, i)
+
         def adjudicate(items, label, *, verify=False, verify_single_only=False):
             prompts = []
             for key, cluster in items:
@@ -393,6 +677,13 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 result = ai.resolve(doc[key], ai.cluster_region(cluster), response, accepted[key], mapped)
                 if mapped["unmapped"]:
                     outcome.update(mapped)
+                if not result and MAJORITY_FALLBACK:
+                    result = _kk_clean(key, fallback(key, cluster))
+                    if result:
+                        accepted[key] |= result
+                        outcome["majority_fallback"] += 1
+                        kinds[kind]["majority_fallback"] += 1
+                        continue
                 if verify and result and (not verify_single_only or len(cluster) == 1):
                     pending_verify.append((key, cluster, kind, result))
                     continue
@@ -422,6 +713,13 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     confirmed = ai.resolve(doc[key], ai.cluster_region(list(result)), v_resp, accepted[key], v_mapped)
                     confirmed = _kk_clean(key, {m for m in confirmed if any(
                         r[0] == m[0] and r[1] < m[2] and m[1] < r[2] and r[3] == m[3] for r in result)})
+                    if not confirmed and MAJORITY_FALLBACK:
+                        confirmed = _kk_clean(key, fallback(key, cluster))
+                        if confirmed:
+                            accepted[key] |= confirmed
+                            outcome["majority_fallback"] += 1
+                            kinds[kind]["majority_fallback"] += 1
+                            continue
                     accepted[key] |= confirmed
                     candidates = set(cluster)
                     decision = ("rejected_all" if not confirmed else "kept_option" if confirmed <= candidates
@@ -439,7 +737,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         else:
             reviews, failed = generate(roles["adjudicator"],
                                        [ai.review_prompt(doc[k], idx, accepted[k], guidelines) for k, idx in tasks],
-                                       "entities", with_line=True, max_tokens=256 if offline_cpu else 4096)
+                                       "entities", with_line=True, max_tokens=768 if offline_cpu else 4096)
             c = Counter({"failed_chunks": failed})
             proposals = []
             for (key, indices), response in zip(tasks, reviews):
@@ -495,7 +793,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                 grouped[key] = (surfaces, [g_ids for _, g_ids in groups_list])
         else:
             responses, failed = generate(roles["adjudicator"], [ai.link_prompt(s) for _, s in link_items], "groups",
-                                         count=[len(s) for _, s in link_items], max_tokens=512 if offline_cpu else 4096)
+                                         count=[len(s) for _, s in link_items], max_tokens=768 if offline_cpu else 4096)
             counts["linking"] = {"documents": len(link_items), "unresolved": failed}
             incomplete.update(key for (key, _), response in zip(link_items, responses) if response is None)
             grouped = {key: (surfaces, response) for (key, surfaces), response in zip(link_items, responses)}
@@ -518,6 +816,34 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         commit()
         return final, links, passes, counts, incomplete
 
+    if INPUT_VIEW is not None:
+        from privacyguard.detection_ner import VIEWS, glue_view, view_offsets
+
+        if INPUT_VIEW not in VIEWS:
+            raise SystemExit(f"unknown input view {INPUT_VIEW!r}")
+        annotate = run
+
+        def run(sets, roles, *, extract_only=False):  # noqa: F811 - the viewed workflow
+            origins, viewed = {}, {}
+            for name, documents in sets.items():
+                viewed[name] = []
+                for k, document in enumerate(documents):
+                    pairs = [glue_view(segment) for segment in document["segments"]]
+                    origins[(name, k)] = [origin for _, origin in pairs]
+                    viewed[name].append({key: value for key, value in document.items() if key != "gold"}
+                                        | {"segments": [text for text, _ in pairs]})
+            final, links, passes, counts, incomplete = annotate(viewed, roles, extract_only=extract_only)
+
+            def back(key, m):
+                return (m[0], *view_offsets(origins[key][m[0]], m[1], m[2]), *m[3:])
+
+            final = {key: ai.flat({back(key, m) for m in mentions}) for key, mentions in final.items()}
+            links = {key: {back(key, span)[:3]: n for span, n in spans.items()} for key, spans in links.items()}
+            passes = {model: {key: {back(key, m) for m in mentions} for key, mentions in per.items()}
+                      for model, per in passes.items()}
+            counts["input_view"] = INPUT_VIEW
+            return final, links, passes, counts, incomplete
+
     def gold_sets(names, sample_limit=None):
         import real_data
 
@@ -530,6 +856,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             if sample_limit is not None:
                 samples = sorted(samples, key=lambda sample: hashlib.sha256(sample[0].encode()).digest())[:sample_limit]
             documents, crossing = ai.gold_documents(name, samples, item["labels"], preserve_offsets=kazakh)
+            if english:  # TAB includes honorifics in names ("Mr Cengiz Polat"); the guidelines exclude them
+                documents = [{**d, "gold": sorted(strip_honorific(d["segments"], m) for m in d["gold"])}
+                             for d in documents]
             if pack:
                 packed = []
                 for start in range(0, len(documents), pack):
@@ -573,7 +902,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     every = {**roles, "extractors": sorted(specs)}
     used = sorted(specs) if stage in {"smoke", "screen", "pilot"} else sorted(
         set(roles["extractors"]) | {roles["adjudicator"], roles["verifier"]})
-    report = {"stage": stage, "protocol": ai.PROTOCOL, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal"} else every,
+    report = {"stage": stage, "protocol": ai.PROTOCOL,
+              "workflow_options": {"input_view": INPUT_VIEW, "majority_fallback": MAJORITY_FALLBACK,
+                                   "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "en-legal"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
     if offline_cpu:
@@ -592,6 +923,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                          ("kaznerd-train", "training", 480, 0))
             name, part, limit, pack = benchmark
             sets, notes = gold_sets([(name, name, part, pack)], sample_limit=limit)
+        elif english and stage == "calibrate":
+            # English court judgments with human labels (development part), first 25 by text digest.
+            sets, notes = gold_sets([("tab-echr-dev", "tab-echr-dev", "development", 0)], sample_limit=25)
         elif russian_cpu and stage in {"screen", "calibrate"}:
             sets, notes = gold_sets([("factrueval-development", "factrueval-2016", "development", 0)])
         else:
@@ -624,10 +958,35 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                                    "released_sentences": sum(len(d.segments) for d in documents),
                                    "counts_by_domain": dict(Counter(d.domain for d in documents)),
                                    "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
-    elif stage == "legal":
+    elif stage == "en-legal":
+        if not calibration or not en_calibration_passed(calibration):
+            raise SystemExit("English benchmark quality did not meet the frozen training admission criteria.")
+        rows = en_legal_inventory(data_cache, legal_acts)
+        (private / "inventory.jsonl").write_bytes(annotation.encode(rows))
+        name = "eurlex-en-caselaw"
+        sets = {name: ai.document_rows({"documents": rows})}
+        final, links, passes, counts, incomplete = run(sets, roles)
+        release = b"".join(annotation.encode(ai.release_line(row, final[(name, k)], links[(name, k)],
+                                                               annotation.AI_FORMAT))
+                           for k, row in enumerate(rows) if (name, k) not in incomplete)
+        documents = list(annotation.release_rows(release, annotation.AI_FORMAT)) if release else []
+        if documents:
+            (private / "en-legal-release.jsonl").write_bytes(release)
+        report.update({"counts": counts, "pairwise_agreement": pairwise(sets, passes, roles),
+                       "calibration_sha256": ai.fingerprint(calibration), "source": EURLEX_EN_CASELAW,
+                       "release": {"sha256": annotation.digest(release) if documents else None,
+                                   "inventory_sha256": annotation.digest(annotation.encode(rows)),
+                                   "selected_documents": len(rows), "released_documents": len(documents),
+                                   "released_sentences": sum(len(d.segments) for d in documents),
+                                   "counts_by_domain": dict(Counter(d.domain for d in documents)),
+                                   "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
+    elif stage in {"legal", "legal-person", "legal-person-v2"}:
         if not calibration or not kk_calibration_passed(calibration):
             raise SystemExit("Kazakh benchmark quality did not meet the frozen training admission criteria.")
-        rows = kk_legal_inventory(data_cache, legal_acts)
+        rows = (kk_legal_person_inventory_v2(data_cache, legal_acts) if stage == "legal-person-v2"
+                else kk_legal_person_inventory(data_cache, legal_acts) if stage == "legal-person"
+                else kk_legal_inventory(data_cache, legal_acts))
+        (private / "inventory.jsonl").write_bytes(annotation.encode(rows))
         name = "kk-legalrag-distant-v2"
         sets = {name: ai.document_rows({"documents": rows})}
         final, links, passes, counts, incomplete = run(sets, roles)
@@ -694,7 +1053,9 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                        "pairwise_agreement": pairwise(sets, passes, roles)})
     report["usage"] = usage
     if stage == "calibrate":
-        report["training_gate_passed"] = ru_calibration_passed(report) if russian_cpu else kk_calibration_passed(report)
+        report["training_gate_passed"] = (ru_calibration_passed(report) if russian_cpu
+                                          else en_calibration_passed(report) if english
+                                          else kk_calibration_passed(report))
     report["environment"] = {"python": platform.python_version(), "platform": platform.platform(),
                              "seconds": round(time.time() - started, 1)}
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -996,6 +1357,8 @@ def _hf_ner_worker(connection, spec, log_path):
                     existing = tokenizer._tokenizer.post_processor
                     tokenizer._tokenizer.post_processor = Sequence([existing, tpl]) if existing is not None else tpl
         id2label = {int(k): v for k, v in model.config.id2label.items()}
+        if spec["runtime"].get("io_labels"):  # IO tagging without prefixes ("PER", "ORG"): inside tags
+            id2label = {k: v if v == "O" or "-" in v else f"I-{v}" for k, v in id2label.items()}
         max_len = min(getattr(model.config, "max_position_embeddings", 512) - 2, 510)
         word_split = bool(spec["runtime"].get("word_split"))
         word_re = re.compile(r"\S+")
@@ -1110,7 +1473,7 @@ def _hf_bnb_worker(connection, spec, log_path):
         )
         model.eval()
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
-        batch_size = int(spec["runtime"].get("russian-gpu", {}).get("batch_size", 4))
+        batch_size = int(spec["runtime"].get(spec.get("profile", "russian-gpu"), {}).get("batch_size", 4))
     except Exception as error:
         connection.send((False, f"hf_bnb startup raised {type(error).__name__}: {error}"))
         raise
@@ -1120,21 +1483,32 @@ def _hf_bnb_worker(connection, spec, log_path):
         torch.manual_seed(seed)
         prompts = [tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True)
                    for c in conversations]
-        out = []
-        with torch.no_grad():
-            for start in range(0, len(prompts), batch_size):
-                batch_prompts = prompts[start:start + batch_size]
+        gen_kwargs = {"max_new_tokens": min(int(max_tokens), 768), "pad_token_id": tokenizer.pad_token_id}
+        if temperature and temperature > 0:
+            gen_kwargs.update({"do_sample": True, "temperature": float(temperature)})
+        else:
+            gen_kwargs["do_sample"] = False
+
+        def run(batch_prompts):
+            # Long legal prompts can exceed T4 memory at the configured batch size: halve and retry
+            # instead of losing the whole run; a single prompt that still does not fit is re-raised.
+            try:
                 enc = tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=True, max_length=3072)
                 enc = {k: v.to(model.device) for k, v in enc.items()}
                 in_len = enc["input_ids"].shape[1]
-                gen_kwargs = {"max_new_tokens": min(int(max_tokens), 768), "pad_token_id": tokenizer.pad_token_id}
-                if temperature and temperature > 0:
-                    gen_kwargs.update({"do_sample": True, "temperature": float(temperature)})
-                else:
-                    gen_kwargs["do_sample"] = False
                 ids = model.generate(**enc, **gen_kwargs)
-                for row in ids:
-                    out.append(tokenizer.decode(row[in_len:], skip_special_tokens=True).strip())
+                return [tokenizer.decode(row[in_len:], skip_special_tokens=True).strip() for row in ids]
+            except torch.OutOfMemoryError:
+                if len(batch_prompts) == 1:
+                    raise
+            torch.cuda.empty_cache()
+            half = len(batch_prompts) // 2
+            return run(batch_prompts[:half]) + run(batch_prompts[half:])
+
+        out = []
+        with torch.no_grad():
+            for start in range(0, len(prompts), batch_size):
+                out.extend(run(prompts[start:start + batch_size]))
         connection.send(out)
 
 
@@ -1273,8 +1647,8 @@ class OfflineModels:
             self.device = detail
         return self.generate
 
-    def receive(self):
-        if not self.connection.poll(1500):
+    def receive(self, timeout=1500):
+        if not self.connection.poll(timeout):
             raise SystemExit(f"{self.model}: inference timed out")
         try:
             return self.connection.recv()
@@ -1283,7 +1657,8 @@ class OfflineModels:
 
     def generate(self, conversations, max_tokens, temperature, seed):
         self.connection.send((conversations, max_tokens, temperature, seed))
-        return {"device": self.device, "texts": self.receive()}
+        # Long legal prompts take tens of seconds each on a T4: wait in proportion to the request.
+        return {"device": self.device, "texts": self.receive(max(1500, 30 * len(conversations)))}
 
     def stop(self):
         if self.process is None:
@@ -1304,7 +1679,8 @@ class OfflineModels:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "ru-corpus", "full"),
+    parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "legal-person", "legal-person-v2",
+                                          "en-legal", "ru-corpus", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
@@ -1315,6 +1691,13 @@ def main():
     parser.add_argument("--ru-limit", type=int, default=0, help="maximum Russian sentences for stage=ru-corpus")
     parser.add_argument("--ru-offset", type=int, default=0, help="per-source sentence offset for sharded stage=ru-corpus")
     parser.add_argument("--calibration", type=Path, help="passed calibrate report.json for stage=legal or stage=ru-corpus")
+    parser.add_argument("--view", choices=("unglue-v1",), default=None,
+                        help="annotators read this input view of every segment; mentions map back to the source")
+    parser.add_argument("--retries", type=int, choices=(2, 3), default=2,
+                        help="sampling attempts for a malformed model answer (3 adds temperature 0.7, seed 2)")
+    parser.add_argument("--majority-fallback", action="store_true",
+                        help="keep the majority-covered characters of a cluster two extractors marked when every "
+                             "option is rejected")
     parser.add_argument("--cache", type=Path, default=Path("/kaggle/working/private-cache"))
     parser.add_argument("--data-cache", type=Path, default=Path("/kaggle/temp/datasets"))
     parser.add_argument("--shards", type=Path)
@@ -1322,10 +1705,15 @@ def main():
     parser.add_argument("--resume", nargs="*", default=[], type=Path,
                         help="cache folders of earlier runs to copy into --cache first")
     args = parser.parse_args()
-    specs = registry_specs(args.profile)
-    is_kk = args.profile in {"kazakh", "kazakh-cpu"}
+    global INPUT_VIEW, MAJORITY_FALLBACK, RETRIES
+    INPUT_VIEW, MAJORITY_FALLBACK, RETRIES = args.view, args.majority_fallback, args.retries
+    specs = {model: {**spec, "profile": args.profile} for model, spec in registry_specs(args.profile).items()}
+    is_kk = args.profile in {"kazakh", "kazakh-cpu", "kazakh-gpu"}
     is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    is_offline = is_kk or is_ru_cpu
+    is_en = args.profile == "english-gpu"
+    is_offline = is_kk or is_ru_cpu or is_en
+    if args.stage == "en-legal" and (not is_en or not args.calibration or args.legal_acts < 1):
+        parser.error("stage=en-legal requires --profile english-gpu, --calibration, and --legal-acts >= 1")
     if args.model:
         if not is_offline or args.stage not in {"smoke", "screen"}:
             parser.error("--model applies only to offline smoke and screen")
@@ -1338,10 +1726,12 @@ def main():
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
     if args.profile == "kaggle" and args.stage in {"screen", "calibrate", "ru-corpus"}:
         parser.error("Screen, calibration, and ru-corpus are available for offline profiles.")
-    if args.legal_acts and (args.stage not in {"full", "legal"} or not is_kk or args.legal_acts < 1):
-        parser.error("--legal-acts requires the Kazakh full or legal workflow")
-    if args.stage == "legal" and (not is_kk or not args.calibration or args.legal_acts < 1):
-        parser.error("stage=legal requires a Kazakh profile, --calibration, and --legal-acts >= 1")
+    if args.legal_acts and (args.stage not in {"full", "legal", "legal-person", "legal-person-v2", "en-legal"}
+                            or not (is_kk or is_en) or args.legal_acts < 1):
+        parser.error("--legal-acts requires the Kazakh full, legal, or legal-person workflow")
+    if args.stage in {"legal", "legal-person", "legal-person-v2"} and (not is_kk or not args.calibration
+                                                                       or args.legal_acts < 1):
+        parser.error("stage=legal/legal-person requires a Kazakh profile, --calibration, and --legal-acts >= 1")
     ru_sources = [s.strip() for s in args.ru_sources.split(",") if s.strip()]
     if args.stage == "ru-corpus" and (not is_ru_cpu or not args.calibration or not ru_sources or args.ru_limit < 1):
         parser.error("stage=ru-corpus requires --profile russian-cpu, --calibration, --ru-sources, and --ru-limit >= 1")

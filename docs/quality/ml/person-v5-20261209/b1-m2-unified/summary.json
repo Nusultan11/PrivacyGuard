@@ -1,0 +1,26 @@
+{
+  "m2-r050": {
+    "returncode": 0,
+    "seconds": 1482.0
+  },
+  "m2-r070": {
+    "returncode": 0,
+    "seconds": 1441.1
+  },
+  "m2-r085": {
+    "returncode": 0,
+    "seconds": 1443.2
+  },
+  "m2-u070": {
+    "returncode": 0,
+    "seconds": 1463.6
+  },
+  "m2-r070-ref": {
+    "returncode": 0,
+    "seconds": 1522.8
+  },
+  "m2-u070-ref": {
+    "returncode": 0,
+    "seconds": 708.3
+  }
+}

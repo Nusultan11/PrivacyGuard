@@ -1,6 +1,6 @@
 {
   "artifact": {
-    "sha256": "1db89b7222fa5c44fde58ad95f9e1a08f21ed254a8ec83ac7a580baf54d56676"
+    "sha256": "75efdd388d862566c1219df837afe329e3d4625c47a076ff8d526bee11e5eebf"
   },
   "base_model": null,
   "corpus": null,
@@ -11,7 +11,7 @@
   },
   "source": {
     "artifact": {
-      "sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69"
+      "sha256": "6c9a755fc47baee8e3677156b225d77ef556f7ee493ff9427a29a9a07065d24c"
     },
     "base_model": "intfloat/multilingual-e5-small",
     "corpus": {
@@ -21,7 +21,7 @@
           "id": "btc-twitter",
           "parts": {
             "auxiliary": 0,
-            "development": 1373,
+            "development": 1370,
             "training": 0
           },
           "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
@@ -41,7 +41,7 @@
           "id": "fewnerd-dev",
           "parts": {
             "auxiliary": 0,
-            "development": 17833,
+            "development": 17811,
             "training": 0
           },
           "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
@@ -52,7 +52,7 @@
           "parts": {
             "auxiliary": 0,
             "development": 0,
-            "training": 20338
+            "training": 15008
           },
           "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
         },
@@ -62,7 +62,7 @@
           "parts": {
             "auxiliary": 0,
             "development": 0,
-            "training": 25000
+            "training": 69291
           },
           "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
         },
@@ -71,16 +71,106 @@
           "id": "kaznerd-valid",
           "parts": {
             "auxiliary": 0,
-            "development": 11026,
+            "development": 10980,
             "training": 0
           },
           "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
         },
         {
           "deployable_training": true,
+          "id": "kk-legal-ai-v1",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 807
+          },
+          "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+        },
+        {
+          "deployable_training": true,
+          "id": "kk-legal-person-ai-v2",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 1902
+          },
+          "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+        },
+        {
+          "deployable_training": null,
+          "id": "mapa-en-dev",
+          "parts": {
+            "auxiliary": 0,
+            "development": 96,
+            "training": 0
+          },
+          "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+        },
+        {
+          "deployable_training": true,
+          "id": "mapa-en-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 830
+          },
+          "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+        },
+        {
+          "deployable_training": true,
+          "id": "masc-3.0.0-train",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 15008
+          },
+          "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+        },
+        {
+          "deployable_training": true,
+          "id": "openlit-pushkin-a001",
+          "parts": {
+            "auxiliary": 1080,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+        },
+        {
+          "deployable_training": true,
+          "id": "opennyai-legal-train",
+          "parts": {
+            "auxiliary": 7930,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+        },
+        {
+          "deployable_training": true,
+          "id": "ru-ai-complete-v2",
+          "parts": {
+            "auxiliary": 0,
+            "development": 0,
+            "training": 890
+          },
+          "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba"
+        },
+        {
+          "deployable_training": true,
+          "id": "ruslawod-09-business",
+          "parts": {
+            "auxiliary": 41416,
+            "development": 0,
+            "training": 0
+          },
+          "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+        },
+        {
+          "deployable_training": true,
           "id": "ruslawod-10",
           "parts": {
-            "auxiliary": 1406902,
+            "auxiliary": 39550,
             "development": 0,
             "training": 0
           },
@@ -90,7 +180,7 @@
           "deployable_training": true,
           "id": "ruslawod-11",
           "parts": {
-            "auxiliary": 505981,
+            "auxiliary": 15051,
             "development": 0,
             "training": 0
           },
@@ -101,7 +191,7 @@
           "id": "tab-echr-dev",
           "parts": {
             "auxiliary": 0,
-            "development": 1077,
+            "development": 1012,
             "training": 0
           },
           "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
@@ -112,7 +202,7 @@
           "parts": {
             "auxiliary": 0,
             "development": 0,
-            "training": 14957
+            "training": 14477
           },
           "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
         },
@@ -121,7 +211,7 @@
           "id": "uner-en-ewt-dev",
           "parts": {
             "auxiliary": 0,
-            "development": 1842,
+            "development": 1839,
             "training": 0
           },
           "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
@@ -132,7 +222,7 @@
           "parts": {
             "auxiliary": 0,
             "development": 0,
-            "training": 11437
+            "training": 11415
           },
           "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
         },
@@ -140,7 +230,7 @@
           "deployable_training": true,
           "id": "wikiann-kk-train",
           "parts": {
-            "auxiliary": 891,
+            "auxiliary": 600,
             "development": 0,
             "training": 0
           },
@@ -150,7 +240,7 @@
           "deployable_training": true,
           "id": "wikiann-ru-train",
           "parts": {
-            "auxiliary": 18288,
+            "auxiliary": 13004,
             "development": 0,
             "training": 0
           },
@@ -160,7 +250,7 @@
           "deployable_training": true,
           "id": "wikiner-ru-wp3",
           "parts": {
-            "auxiliary": 199300,
+            "auxiliary": 79783,
             "development": 0,
             "training": 0
           },
@@ -182,18 +272,54 @@
           "parts": {
             "auxiliary": 0,
             "development": 0,
-            "training": 3268
+            "training": 3262
           },
           "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
         }
       ],
       "files": {
-        "auxiliary.jsonl": "893506722197f7175466ebe287943a93fd7e0c33656666f2dc5e2e88573bab1d",
-        "auxiliary.spacy": "01a072db28fdfef820a273e5e667c8e68cf9b8c1dc4f7583dbaff33758628fb7",
-        "development.jsonl": "c0753007c34cd293b608ecae36e41c2e8e1fc8247782576bd787707ae30a6dc8",
-        "development.spacy": "cea443073f7193d37f054fac52c0c23de6bc8d28912bcf4bb9bccdf043d363c7",
-        "training.jsonl": "bfdba6f58e277bceced242148397718df1c862dc273b2f58566b45853936e83a",
-        "training.spacy": "2a5911062ec1f9e99c95d67789a67b93baeb4141ed46b6eeba923ff57f019f99"
+        "auxiliary.jsonl": "b4826d0af5bcd1b0b98369a17e09b06bd025e1bd59fdde9b24600518e0a2b9a9",
+        "development.jsonl": "904caf17e5830338405260c1fc104dfefe56d90b52d21eb80219b8d7b8af6f36",
+        "training.jsonl": "148dbfc9c89d4474c594bfa052d5641ed176467b6d9cb9439d8f3747fda1beb6"
+      },
+      "leakage_audit": {
+        "checks": [
+          "exact",
+          "normalized",
+          "line_normalized",
+          "shingle_8_substantive",
+          "near_duplicate_jaccard",
+          "near_duplicate_containment",
+          "near_duplicate_short",
+          "repository_shingles",
+          "dev_vs_train_near_duplicate"
+        ],
+        "datasets_register_sha256": "1a47068f910c2075bf6cd7e7fc9f8aa4e3fd1a6e96cdc1ac2ec86054daf5438b",
+        "protected_datasets": [
+          "btc-twitter",
+          "crossner-ai-test",
+          "crossner-literature-test",
+          "crossner-music-test",
+          "crossner-politics-test",
+          "crossner-science-test",
+          "ener-sec-filings-test",
+          "factrueval-2016",
+          "fewnerd-test",
+          "kaznerd-test",
+          "kaznerd-train",
+          "kk-adilet-r2-20261204",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "tab-echr-test",
+          "uner-en-ewt-test",
+          "uner-en-pud-test",
+          "uner-ru-pud-test",
+          "wikigold-en-test",
+          "wnut17-test"
+        ],
+        "protected_fingerprint": "cd3161cfa0a159a6d2837596366c57fb2a07825737f659603ed61e794fd360c6",
+        "scan_version": "contamination-scan.v3"
       },
       "purpose": "deployment",
       "schema": "privacyguard.provenance.v1",
@@ -202,20 +328,30 @@
     "include_partial": true,
     "schema": "privacyguard.provenance.v1",
     "settings": {
+      "complete_ru_repeat": 2,
+      "max_partial_per_dataset": 8000,
       "model": "intfloat/multilingual-e5-small@6",
       "params": {
         "batch_size": 32,
-        "dropout": 0.0861,
+        "dropout": 0.1,
         "epochs": 3,
-        "label_smoothing": 0.0523,
+        "label_smoothing": 0.0,
         "learning_rate": 5e-05,
-        "lr": 0.00010647,
-        "o_weight": 1.2438,
+        "o_weight": 1.0,
+        "objective_category": "PERSON",
+        "objective_languages": [
+          "en",
+          "ru",
+          "kk"
+        ],
+        "objective_threshold": 0.7,
         "partial_weight": 0.35,
-        "warmup": 0.0465,
-        "weight_decay": 0.00114
+        "precision_floor": 0.9,
+        "privacy_weight": 0.25,
+        "warmup": 0.1,
+        "weight_decay": 0.01
       },
-      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "revision": "c007d7ef6fd86656326059b28395a7a03a7c5846",
       "seed": 0
     },
     "source": null,

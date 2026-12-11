@@ -35,7 +35,7 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 | Step | Command (run as SYSTEM or an administrator) |
 | --- | --- |
 | Install | `PrivacyGuard-Setup.exe --machine --policy policy.json [--offline <wheels>]` |
-| Detect | `installer\detect.ps1 -MinimumVersion 1.15.0 -Scope Machine` (exit 0 and one output line when installed) |
+| Detect | `installer\detect.ps1 -MinimumVersion 1.16.0 -Scope Machine` (exit 0 and one output line when installed) |
 | Update | Deploy the newer Setup with the same command; data and policy are kept |
 | Roll back | `installer\install.ps1 -Scope Machine -AllowDowngrade` from the kept older release; restoration keys and history are kept |
 | Replace the policy | `"%ProgramFiles%\PrivacyGuard\runtime\python.exe" -I -m privacyguard.admin install-policy --file policy.json` |

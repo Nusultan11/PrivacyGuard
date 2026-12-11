@@ -1,0 +1,1663 @@
+{
+  "seconds": 770.5,
+  "reports": {
+    "kaznerd-valid/development": {
+      "dataset": "kaznerd-valid",
+      "samples": 11167,
+      "gold_person": 1352,
+      "pred_person": 1377,
+      "packaged_person": {
+        "precision": 0.9666,
+        "recall": 0.9837,
+        "f1": 0.9751,
+        "exact_f1": 0.9593,
+        "protected_fully": 0.9822
+      },
+      "boundary_types": {
+        "exact": 1309,
+        "pred_wider": 19,
+        "pred_narrower": 2
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "active_model_predicted_O": 16,
+        "other_model_would_catch_ge0.5": 8,
+        "covered_as_ORGANIZATION": 3,
+        "active_model_below_threshold_0.70-0.80": 3,
+        "active_model_wrong_class_LOCATION": 2,
+        "active_model_below_threshold_0.30-0.50": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 18,
+        "multiword-name": 4
+      },
+      "fp_reasons": {
+        "on_nothing": 25,
+        "on_gold_LOCATION": 16,
+        "on_gold_ORGANIZATION": 5
+      },
+      "fp_rules": {
+        "ner.person.v1": 45,
+        "prose.person.patronymic.v1": 1
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 40,
+        "one-lowercase-word": 3,
+        "multiword-name": 2,
+        "name-with-patronymic": 1
+      },
+      "routing_stats": {
+        "gold_in_kk_segment": 1351,
+        "missed_in_kk_segment": 22,
+        "gold_in_mixed_script": 15,
+        "gold_in_non_kk_segment": 1
+      },
+      "length_buckets": {
+        "120-350": {
+          "gold": 201,
+          "found": 194,
+          "missed": 7
+        },
+        "40-120": {
+          "gold": 1072,
+          "found": 1057,
+          "missed": 15
+        },
+        "<40": {
+          "gold": 79,
+          "found": 79
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.9632,
+          "R": 0.9867,
+          "F1": 0.9748,
+          "pred": 1387
+        },
+        "0.4": {
+          "P": 0.9646,
+          "R": 0.9867,
+          "F1": 0.9755,
+          "pred": 1385
+        },
+        "0.5": {
+          "P": 0.9674,
+          "R": 0.9859,
+          "F1": 0.9766,
+          "pred": 1380
+        },
+        "0.6": {
+          "P": 0.9729,
+          "R": 0.9815,
+          "F1": 0.9772,
+          "pred": 1366
+        },
+        "0.7": {
+          "P": 0.9778,
+          "R": 0.9778,
+          "F1": 0.9778,
+          "pred": 1354
+        },
+        "0.8": {
+          "P": 0.9822,
+          "R": 0.9763,
+          "F1": 0.9792,
+          "pred": 1346
+        },
+        "0.9": {
+          "P": 0.9902,
+          "R": 0.9697,
+          "F1": 0.9798,
+          "pred": 1326
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.9678,
+          "R": 0.9756,
+          "F1": 0.9717,
+          "pred": 1366
+        },
+        "0.4": {
+          "P": 0.9685,
+          "R": 0.9756,
+          "F1": 0.972,
+          "pred": 1365
+        },
+        "0.5": {
+          "P": 0.9713,
+          "R": 0.9734,
+          "F1": 0.9723,
+          "pred": 1358
+        },
+        "0.6": {
+          "P": 0.9783,
+          "R": 0.9652,
+          "F1": 0.9717,
+          "pred": 1337
+        },
+        "0.7": {
+          "P": 0.9819,
+          "R": 0.9608,
+          "F1": 0.9712,
+          "pred": 1326
+        },
+        "0.8": {
+          "P": 0.9871,
+          "R": 0.9578,
+          "F1": 0.9722,
+          "pred": 1315
+        },
+        "0.9": {
+          "P": 0.9898,
+          "R": 0.9327,
+          "F1": 0.9604,
+          "pred": 1275
+        }
+      }
+    },
+    "tab-echr-dev/development": {
+      "dataset": "tab-echr-dev",
+      "samples": 127,
+      "gold_person": 1212,
+      "pred_person": 1208,
+      "packaged_person": {
+        "precision": 0.9462,
+        "recall": 0.9414,
+        "f1": 0.9438,
+        "exact_f1": 0.9041,
+        "protected_fully": 0.9282
+      },
+      "boundary_types": {
+        "exact": 1094,
+        "pred_narrower": 15,
+        "pred_wider": 31,
+        "pred_wider_includes_title": 20,
+        "pred_shifted": 1
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "active_model_predicted_O": 30,
+        "active_model_below_threshold_0.70-0.80": 23,
+        "other_model_would_catch_ge0.5": 20,
+        "active_model_below_threshold_0.50-0.70": 14,
+        "active_model_wrong_class_ORGANIZATION": 3,
+        "active_model_wrong_class_LOCATION": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 43,
+        "multiword-name": 21,
+        "one-allcaps-word": 6,
+        "one-lowercase-word": 1
+      },
+      "fp_reasons": {
+        "on_nothing": 53,
+        "on_gold_ORGANIZATION": 11,
+        "on_gold_LOCATION": 1
+      },
+      "fp_rules": {
+        "ner.person.v1": 61,
+        "prose.person.initials.v1": 4
+      },
+      "fp_shapes": {
+        "one-allcaps-word": 24,
+        "one-capitalized-word": 17,
+        "multiword-name": 11,
+        "initials-and-name": 9,
+        "multiword-allcaps": 3,
+        "multiword-hyphen-or-apostrophe": 1
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 1212,
+        "missed_in_non_kk_segment": 71
+      },
+      "length_buckets": {
+        "350+": {
+          "gold": 1212,
+          "found": 1141,
+          "missed": 71
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.9194,
+          "R": 0.849,
+          "F1": 0.8828,
+          "pred": 1291
+        },
+        "0.4": {
+          "P": 0.9226,
+          "R": 0.8449,
+          "F1": 0.882,
+          "pred": 1279
+        },
+        "0.5": {
+          "P": 0.9297,
+          "R": 0.8366,
+          "F1": 0.8807,
+          "pred": 1237
+        },
+        "0.6": {
+          "P": 0.939,
+          "R": 0.8144,
+          "F1": 0.8722,
+          "pred": 1164
+        },
+        "0.7": {
+          "P": 0.9523,
+          "R": 0.7789,
+          "F1": 0.8569,
+          "pred": 1070
+        },
+        "0.8": {
+          "P": 0.9609,
+          "R": 0.7046,
+          "F1": 0.813,
+          "pred": 921
+        },
+        "0.9": {
+          "P": 0.972,
+          "R": 0.5371,
+          "F1": 0.6919,
+          "pred": 678
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.9144,
+          "R": 0.9719,
+          "F1": 0.9423,
+          "pred": 1296
+        },
+        "0.4": {
+          "P": 0.9151,
+          "R": 0.9719,
+          "F1": 0.9426,
+          "pred": 1295
+        },
+        "0.5": {
+          "P": 0.9185,
+          "R": 0.9719,
+          "F1": 0.9445,
+          "pred": 1288
+        },
+        "0.6": {
+          "P": 0.9262,
+          "R": 0.9695,
+          "F1": 0.9473,
+          "pred": 1273
+        },
+        "0.7": {
+          "P": 0.9344,
+          "R": 0.9604,
+          "F1": 0.9472,
+          "pred": 1250
+        },
+        "0.8": {
+          "P": 0.9462,
+          "R": 0.9414,
+          "F1": 0.9438,
+          "pred": 1208
+        },
+        "0.9": {
+          "P": 0.964,
+          "R": 0.9035,
+          "F1": 0.9327,
+          "pred": 1138
+        }
+      }
+    },
+    "factrueval-2016/development": {
+      "dataset": "factrueval-2016",
+      "samples": 18,
+      "gold_person": 100,
+      "pred_person": 95,
+      "packaged_person": {
+        "precision": 0.9684,
+        "recall": 0.93,
+        "f1": 0.9488,
+        "exact_f1": 0.8718,
+        "protected_fully": 0.92
+      },
+      "boundary_types": {
+        "exact": 85,
+        "pred_wider": 7,
+        "pred_narrower": 1
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "active_model_below_threshold_0.70-0.80": 2,
+        "other_model_would_catch_ge0.5": 2,
+        "active_model_below_threshold_0.50-0.70": 2,
+        "active_model_wrong_class_LOCATION": 2,
+        "active_model_wrong_class_ORGANIZATION": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 5,
+        "multiword-name": 1,
+        "multiword-hyphen-or-apostrophe": 1
+      },
+      "fp_reasons": {
+        "on_gold_LOCATION": 2,
+        "on_nothing": 1
+      },
+      "fp_rules": {
+        "ner.person.v1": 3
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 3
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 100,
+        "gold_in_mixed_script": 38,
+        "missed_in_non_kk_segment": 7,
+        "missed_in_mixed_script": 2
+      },
+      "length_buckets": {
+        "350+": {
+          "gold": 100,
+          "found": 93,
+          "missed": 7
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.8482,
+          "R": 0.95,
+          "F1": 0.8962,
+          "pred": 112
+        },
+        "0.4": {
+          "P": 0.8482,
+          "R": 0.95,
+          "F1": 0.8962,
+          "pred": 112
+        },
+        "0.5": {
+          "P": 0.8519,
+          "R": 0.93,
+          "F1": 0.8892,
+          "pred": 108
+        },
+        "0.6": {
+          "P": 0.8679,
+          "R": 0.93,
+          "F1": 0.8979,
+          "pred": 106
+        },
+        "0.7": {
+          "P": 0.901,
+          "R": 0.92,
+          "F1": 0.9104,
+          "pred": 101
+        },
+        "0.8": {
+          "P": 0.9167,
+          "R": 0.9,
+          "F1": 0.9083,
+          "pred": 96
+        },
+        "0.9": {
+          "P": 0.9655,
+          "R": 0.86,
+          "F1": 0.9097,
+          "pred": 87
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.9057,
+          "R": 0.97,
+          "F1": 0.9367,
+          "pred": 106
+        },
+        "0.4": {
+          "P": 0.9057,
+          "R": 0.97,
+          "F1": 0.9367,
+          "pred": 106
+        },
+        "0.5": {
+          "P": 0.9057,
+          "R": 0.97,
+          "F1": 0.9367,
+          "pred": 106
+        },
+        "0.6": {
+          "P": 0.9314,
+          "R": 0.96,
+          "F1": 0.9455,
+          "pred": 102
+        },
+        "0.7": {
+          "P": 0.9592,
+          "R": 0.95,
+          "F1": 0.9546,
+          "pred": 98
+        },
+        "0.8": {
+          "P": 0.9684,
+          "R": 0.93,
+          "F1": 0.9488,
+          "pred": 95
+        },
+        "0.9": {
+          "P": 0.9778,
+          "R": 0.9,
+          "F1": 0.9373,
+          "pred": 90
+        }
+      }
+    },
+    "uner-en-ewt-dev/development": {
+      "dataset": "uner-en-ewt-dev",
+      "samples": 2001,
+      "gold_person": 343,
+      "pred_person": 315,
+      "packaged_person": {
+        "precision": 0.9429,
+        "recall": 0.863,
+        "f1": 0.9011,
+        "exact_f1": 0.8845,
+        "protected_fully": 0.8601
+      },
+      "boundary_types": {
+        "exact": 291,
+        "pred_wider": 4,
+        "pred_narrower": 1
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "other_model_would_catch_ge0.5": 21,
+        "active_model_predicted_O": 12,
+        "active_model_wrong_class_ORGANIZATION": 9,
+        "active_model_below_threshold_0.70-0.80": 9,
+        "active_model_below_threshold_0.50-0.70": 8,
+        "active_model_wrong_class_LOCATION": 5,
+        "active_model_below_threshold_0.30-0.50": 4,
+        "covered_as_ORGANIZATION": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 30,
+        "multiword-name": 11,
+        "one-lowercase-word": 4,
+        "one-allcaps-word": 2
+      },
+      "fp_reasons": {
+        "on_nothing": 12,
+        "on_gold_ORGANIZATION": 3,
+        "on_gold_LOCATION": 3
+      },
+      "fp_rules": {
+        "ner.person.v1": 17,
+        "prose.person.given.en.v1": 1
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 14,
+        "multiword-name": 2,
+        "one-lowercase-word": 2
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 343,
+        "missed_in_non_kk_segment": 47
+      },
+      "length_buckets": {
+        "40-120": {
+          "gold": 115,
+          "missed": 21,
+          "found": 94
+        },
+        "120-350": {
+          "gold": 89,
+          "found": 83,
+          "missed": 6
+        },
+        "<40": {
+          "gold": 139,
+          "missed": 20,
+          "found": 119
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.6771,
+          "R": 0.8776,
+          "F1": 0.7644,
+          "pred": 446
+        },
+        "0.4": {
+          "P": 0.6912,
+          "R": 0.8746,
+          "F1": 0.7722,
+          "pred": 434
+        },
+        "0.5": {
+          "P": 0.7304,
+          "R": 0.8688,
+          "F1": 0.7936,
+          "pred": 408
+        },
+        "0.6": {
+          "P": 0.7652,
+          "R": 0.8484,
+          "F1": 0.8046,
+          "pred": 379
+        },
+        "0.7": {
+          "P": 0.8052,
+          "R": 0.8105,
+          "F1": 0.8079,
+          "pred": 344
+        },
+        "0.8": {
+          "P": 0.8419,
+          "R": 0.7638,
+          "F1": 0.801,
+          "pred": 310
+        },
+        "0.9": {
+          "P": 0.8726,
+          "R": 0.6618,
+          "F1": 0.7527,
+          "pred": 259
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.8858,
+          "R": 0.9242,
+          "F1": 0.9046,
+          "pred": 359
+        },
+        "0.4": {
+          "P": 0.8908,
+          "R": 0.9242,
+          "F1": 0.9072,
+          "pred": 357
+        },
+        "0.5": {
+          "P": 0.8997,
+          "R": 0.9125,
+          "F1": 0.9061,
+          "pred": 349
+        },
+        "0.6": {
+          "P": 0.9088,
+          "R": 0.898,
+          "F1": 0.9034,
+          "pred": 340
+        },
+        "0.7": {
+          "P": 0.9299,
+          "R": 0.8863,
+          "F1": 0.9076,
+          "pred": 328
+        },
+        "0.8": {
+          "P": 0.9457,
+          "R": 0.8601,
+          "F1": 0.9008,
+          "pred": 313
+        },
+        "0.9": {
+          "P": 0.9614,
+          "R": 0.7988,
+          "F1": 0.8726,
+          "pred": 285
+        }
+      }
+    },
+    "btc-twitter/development": {
+      "dataset": "btc-twitter",
+      "samples": 1386,
+      "gold_person": 1187,
+      "pred_person": 266,
+      "packaged_person": {
+        "precision": 0.9549,
+        "recall": 0.214,
+        "f1": 0.3496,
+        "exact_f1": 0.318,
+        "protected_fully": 0.198
+      },
+      "boundary_types": {
+        "exact": 231,
+        "pred_wider": 4,
+        "pred_narrower": 19
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "active_model_predicted_O": 814,
+        "other_model_would_catch_ge0.5": 238,
+        "active_model_wrong_class_LOCATION": 42,
+        "active_model_below_threshold_0.50-0.70": 33,
+        "active_model_wrong_class_ORGANIZATION": 22,
+        "active_model_below_threshold_0.70-0.80": 17,
+        "covered_as_ORGANIZATION": 12,
+        "covered_as_EMAIL_ADDRESS": 4,
+        "active_model_below_threshold_0.30-0.50": 4,
+        "active_model_below_threshold_<0.30": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 682,
+        "one-lowercase-word": 217,
+        "multiword-name": 21,
+        "one-allcaps-word": 8,
+        "one-hyphen-or-apostrophe": 2,
+        "multiword-hyphen-or-apostrophe": 2,
+        "multiword-allcaps": 1
+      },
+      "fp_reasons": {
+        "on_nothing": 9,
+        "on_gold_ORGANIZATION": 2,
+        "on_gold_LOCATION": 1
+      },
+      "fp_rules": {
+        "ner.person.v1": 12
+      },
+      "fp_shapes": {
+        "one-lowercase-word": 3,
+        "multiword-name": 3,
+        "multiword-allcaps": 2,
+        "one-capitalized-word": 2,
+        "spaced-initials-and-name": 1,
+        "one-allcaps-word": 1
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 1187,
+        "missed_in_non_kk_segment": 933
+      },
+      "length_buckets": {
+        "120-350": {
+          "gold": 460,
+          "missed": 350,
+          "found": 110
+        },
+        "40-120": {
+          "gold": 615,
+          "found": 133,
+          "missed": 482
+        },
+        "<40": {
+          "gold": 112,
+          "found": 11,
+          "missed": 101
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.7133,
+          "R": 0.4347,
+          "F1": 0.5402,
+          "pred": 729
+        },
+        "0.4": {
+          "P": 0.7296,
+          "R": 0.433,
+          "F1": 0.5435,
+          "pred": 710
+        },
+        "0.5": {
+          "P": 0.7653,
+          "R": 0.4103,
+          "F1": 0.5342,
+          "pred": 639
+        },
+        "0.6": {
+          "P": 0.7944,
+          "R": 0.3791,
+          "F1": 0.5133,
+          "pred": 569
+        },
+        "0.7": {
+          "P": 0.8289,
+          "R": 0.3429,
+          "F1": 0.4851,
+          "pred": 491
+        },
+        "0.8": {
+          "P": 0.871,
+          "R": 0.3024,
+          "F1": 0.449,
+          "pred": 411
+        },
+        "0.9": {
+          "P": 0.9103,
+          "R": 0.2334,
+          "F1": 0.3715,
+          "pred": 301
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.8886,
+          "R": 0.2595,
+          "F1": 0.4017,
+          "pred": 350
+        },
+        "0.4": {
+          "P": 0.8902,
+          "R": 0.257,
+          "F1": 0.3988,
+          "pred": 346
+        },
+        "0.5": {
+          "P": 0.895,
+          "R": 0.2561,
+          "F1": 0.3983,
+          "pred": 343
+        },
+        "0.6": {
+          "P": 0.9099,
+          "R": 0.2468,
+          "F1": 0.3883,
+          "pred": 322
+        },
+        "0.7": {
+          "P": 0.9281,
+          "R": 0.2283,
+          "F1": 0.3665,
+          "pred": 292
+        },
+        "0.8": {
+          "P": 0.9549,
+          "R": 0.214,
+          "F1": 0.3496,
+          "pred": 266
+        },
+        "0.9": {
+          "P": 0.973,
+          "R": 0.1828,
+          "F1": 0.3078,
+          "pred": 222
+        }
+      }
+    },
+    "wnut17-dev/development": {
+      "dataset": "wnut17-dev",
+      "samples": 1009,
+      "gold_person": 470,
+      "pred_person": 237,
+      "packaged_person": {
+        "precision": 0.9494,
+        "recall": 0.4809,
+        "f1": 0.6384,
+        "exact_f1": 0.5884,
+        "protected_fully": 0.4532
+      },
+      "boundary_types": {
+        "exact": 208,
+        "pred_narrower": 13,
+        "pred_wider": 5
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "other_model_would_catch_ge0.5": 121,
+        "active_model_predicted_O": 116,
+        "active_model_below_threshold_0.50-0.70": 53,
+        "active_model_below_threshold_0.70-0.80": 45,
+        "active_model_wrong_class_ORGANIZATION": 14,
+        "active_model_below_threshold_0.30-0.50": 12,
+        "active_model_wrong_class_LOCATION": 4,
+        "covered_as_ORGANIZATION": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 129,
+        "one-lowercase-word": 63,
+        "multiword-name": 37,
+        "one-allcaps-word": 10,
+        "multiword-allcaps": 2,
+        "multiword-hyphen-or-apostrophe": 2,
+        "spaced-initials-and-name": 1
+      },
+      "fp_reasons": {
+        "on_nothing": 10,
+        "on_gold_ORGANIZATION": 1,
+        "on_gold_LOCATION": 1
+      },
+      "fp_rules": {
+        "ner.person.v1": 12
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 7,
+        "one-lowercase-word": 3,
+        "multiword-name": 2
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 470,
+        "missed_in_non_kk_segment": 244
+      },
+      "length_buckets": {
+        "40-120": {
+          "gold": 268,
+          "found": 129,
+          "missed": 139
+        },
+        "<40": {
+          "gold": 115,
+          "missed": 68,
+          "found": 47
+        },
+        "120-350": {
+          "gold": 87,
+          "missed": 37,
+          "found": 50
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.7742,
+          "R": 0.7191,
+          "F1": 0.7457,
+          "pred": 434
+        },
+        "0.4": {
+          "P": 0.7925,
+          "R": 0.7191,
+          "F1": 0.754,
+          "pred": 424
+        },
+        "0.5": {
+          "P": 0.8237,
+          "R": 0.7,
+          "F1": 0.7568,
+          "pred": 397
+        },
+        "0.6": {
+          "P": 0.8571,
+          "R": 0.6553,
+          "F1": 0.7428,
+          "pred": 357
+        },
+        "0.7": {
+          "P": 0.8882,
+          "R": 0.617,
+          "F1": 0.7282,
+          "pred": 322
+        },
+        "0.8": {
+          "P": 0.8922,
+          "R": 0.5213,
+          "F1": 0.6581,
+          "pred": 269
+        },
+        "0.9": {
+          "P": 0.9126,
+          "R": 0.4085,
+          "F1": 0.5644,
+          "pred": 206
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.8886,
+          "R": 0.7149,
+          "F1": 0.7923,
+          "pred": 377
+        },
+        "0.4": {
+          "P": 0.8949,
+          "R": 0.7085,
+          "F1": 0.7909,
+          "pred": 371
+        },
+        "0.5": {
+          "P": 0.9045,
+          "R": 0.6872,
+          "F1": 0.781,
+          "pred": 356
+        },
+        "0.6": {
+          "P": 0.9167,
+          "R": 0.634,
+          "F1": 0.7496,
+          "pred": 324
+        },
+        "0.7": {
+          "P": 0.934,
+          "R": 0.5745,
+          "F1": 0.7114,
+          "pred": 288
+        },
+        "0.8": {
+          "P": 0.9492,
+          "R": 0.4787,
+          "F1": 0.6364,
+          "pred": 236
+        },
+        "0.9": {
+          "P": 0.9636,
+          "R": 0.3404,
+          "F1": 0.5031,
+          "pred": 165
+        }
+      }
+    },
+    "fewnerd-dev/development": {
+      "dataset": "fewnerd-dev",
+      "samples": 4000,
+      "gold_person": 2258,
+      "pred_person": 2067,
+      "packaged_person": {
+        "precision": 0.9178,
+        "recall": 0.8379,
+        "f1": 0.876,
+        "exact_f1": 0.849,
+        "protected_fully": 0.8198
+      },
+      "boundary_types": {
+        "exact": 1836,
+        "pred_wider": 15,
+        "pred_narrower": 41,
+        "pred_wider_includes_title": 1
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "other_model_would_catch_ge0.5": 204,
+        "active_model_predicted_O": 91,
+        "active_model_below_threshold_0.50-0.70": 90,
+        "active_model_below_threshold_0.70-0.80": 81,
+        "active_model_wrong_class_ORGANIZATION": 52,
+        "active_model_wrong_class_LOCATION": 37,
+        "active_model_below_threshold_0.30-0.50": 15,
+        "covered_as_ORGANIZATION": 10
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 239,
+        "multiword-name": 114,
+        "one-hyphen-or-apostrophe": 4,
+        "multiword-allcaps": 3,
+        "multiword-hyphen-or-apostrophe": 3,
+        "initials-and-name": 1,
+        "one-allcaps-word": 1,
+        "one-lowercase-word": 1
+      },
+      "fp_reasons": {
+        "on_nothing": 109,
+        "on_gold_ORGANIZATION": 43,
+        "on_gold_LOCATION": 18
+      },
+      "fp_rules": {
+        "ner.person.v1": 139,
+        "prose.person.given.en.v1": 28,
+        "prose.person.initials.v1": 3
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 82,
+        "multiword-name": 74,
+        "initials-and-name": 8,
+        "one-hyphen-or-apostrophe": 3,
+        "multiword-hyphen-or-apostrophe": 2,
+        "one-allcaps-word": 1
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 2258,
+        "missed_in_non_kk_segment": 366
+      },
+      "length_buckets": {
+        "120-350": {
+          "gold": 1430,
+          "missed": 238,
+          "found": 1192
+        },
+        "350+": {
+          "gold": 106,
+          "found": 92,
+          "missed": 14
+        },
+        "40-120": {
+          "gold": 704,
+          "found": 592,
+          "missed": 112
+        },
+        "<40": {
+          "gold": 18,
+          "found": 16,
+          "missed": 2
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.6073,
+          "R": 0.9105,
+          "F1": 0.7286,
+          "pred": 3443
+        },
+        "0.4": {
+          "P": 0.6174,
+          "R": 0.9066,
+          "F1": 0.7346,
+          "pred": 3372
+        },
+        "0.5": {
+          "P": 0.654,
+          "R": 0.8937,
+          "F1": 0.7553,
+          "pred": 3133
+        },
+        "0.6": {
+          "P": 0.696,
+          "R": 0.8698,
+          "F1": 0.7733,
+          "pred": 2859
+        },
+        "0.7": {
+          "P": 0.7353,
+          "R": 0.8428,
+          "F1": 0.7854,
+          "pred": 2618
+        },
+        "0.8": {
+          "P": 0.7839,
+          "R": 0.8069,
+          "F1": 0.7953,
+          "pred": 2342
+        },
+        "0.9": {
+          "P": 0.845,
+          "R": 0.7281,
+          "F1": 0.7822,
+          "pred": 1955
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.8823,
+          "R": 0.919,
+          "F1": 0.9002,
+          "pred": 2370
+        },
+        "0.4": {
+          "P": 0.8854,
+          "R": 0.9176,
+          "F1": 0.9012,
+          "pred": 2357
+        },
+        "0.5": {
+          "P": 0.8947,
+          "R": 0.9119,
+          "F1": 0.9032,
+          "pred": 2317
+        },
+        "0.6": {
+          "P": 0.9077,
+          "R": 0.8937,
+          "F1": 0.9007,
+          "pred": 2233
+        },
+        "0.7": {
+          "P": 0.9177,
+          "R": 0.8707,
+          "F1": 0.8936,
+          "pred": 2150
+        },
+        "0.8": {
+          "P": 0.9314,
+          "R": 0.8339,
+          "F1": 0.88,
+          "pred": 2027
+        },
+        "0.9": {
+          "P": 0.9505,
+          "R": 0.7391,
+          "F1": 0.8316,
+          "pred": 1758
+        }
+      }
+    },
+    "ru-admin-reselect-20261202/reference": {
+      "dataset": "ru-admin-reselect-20261202",
+      "samples": 120,
+      "gold_person": 1756,
+      "pred_person": 1561,
+      "packaged_person": {
+        "precision": 0.9865,
+        "recall": 0.8776,
+        "f1": 0.9289,
+        "exact_f1": 0.9002,
+        "protected_fully": 0.8753
+      },
+      "boundary_types": {
+        "exact": 1493,
+        "pred_wider": 44,
+        "pred_narrower": 4
+      },
+      "glued_before_gold": 157,
+      "glued_pred_wider": 11,
+      "miss_reasons": {
+        "other_model_would_catch_ge0.5": 127,
+        "active_model_wrong_class_ORGANIZATION": 104,
+        "active_model_wrong_class_LOCATION": 62,
+        "covered_as_ORGANIZATION": 30,
+        "active_model_below_threshold_0.50-0.70": 23,
+        "active_model_below_threshold_0.70-0.80": 21,
+        "active_model_below_threshold_0.30-0.50": 5
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 211,
+        "multiword-name": 4
+      },
+      "fp_reasons": {
+        "on_nothing": 18,
+        "on_gold_ORGANIZATION": 3
+      },
+      "fp_rules": {
+        "ner.person.v1": 14,
+        "prose.person.initial.cyrillic.v1": 4,
+        "prose.person.given.ru.v1": 3
+      },
+      "fp_shapes": {
+        "multiword-name": 9,
+        "one-capitalized-word": 8,
+        "multiword-allcaps": 3,
+        "one-hyphen-or-apostrophe": 1
+      },
+      "routing_stats": {
+        "gold_in_non_kk_segment": 1756,
+        "gold_in_mixed_script": 577,
+        "missed_in_non_kk_segment": 215,
+        "missed_in_mixed_script": 55
+      },
+      "length_buckets": {
+        "350+": {
+          "gold": 1742,
+          "found": 1527,
+          "missed": 215
+        },
+        "120-350": {
+          "gold": 14,
+          "found": 14
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.8948,
+          "R": 0.9413,
+          "F1": 0.9175,
+          "pred": 1902
+        },
+        "0.4": {
+          "P": 0.8962,
+          "R": 0.9408,
+          "F1": 0.9179,
+          "pred": 1898
+        },
+        "0.5": {
+          "P": 0.9045,
+          "R": 0.9385,
+          "F1": 0.9212,
+          "pred": 1874
+        },
+        "0.6": {
+          "P": 0.9249,
+          "R": 0.9288,
+          "F1": 0.9269,
+          "pred": 1811
+        },
+        "0.7": {
+          "P": 0.9371,
+          "R": 0.918,
+          "F1": 0.9275,
+          "pred": 1766
+        },
+        "0.8": {
+          "P": 0.9629,
+          "R": 0.8958,
+          "F1": 0.9281,
+          "pred": 1672
+        },
+        "0.9": {
+          "P": 0.9814,
+          "R": 0.8554,
+          "F1": 0.9141,
+          "pred": 1559
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.8617,
+          "R": 0.9043,
+          "F1": 0.8825,
+          "pred": 1866
+        },
+        "0.4": {
+          "P": 0.8859,
+          "R": 0.9038,
+          "F1": 0.8947,
+          "pred": 1814
+        },
+        "0.5": {
+          "P": 0.9347,
+          "R": 0.9015,
+          "F1": 0.9178,
+          "pred": 1714
+        },
+        "0.6": {
+          "P": 0.9719,
+          "R": 0.8958,
+          "F1": 0.9323,
+          "pred": 1638
+        },
+        "0.7": {
+          "P": 0.9862,
+          "R": 0.8855,
+          "F1": 0.9332,
+          "pred": 1594
+        },
+        "0.8": {
+          "P": 0.991,
+          "R": 0.8713,
+          "F1": 0.9273,
+          "pred": 1559
+        },
+        "0.9": {
+          "P": 0.9946,
+          "R": 0.832,
+          "F1": 0.9061,
+          "pred": 1474
+        }
+      }
+    },
+    "mapa-en-dev/development": {
+      "dataset": "mapa-en-dev",
+      "samples": 98,
+      "gold_person": 16,
+      "pred_person": 5,
+      "packaged_person": {
+        "precision": 1.0,
+        "recall": 0.3125,
+        "f1": 0.4762,
+        "exact_f1": 0.4762,
+        "protected_fully": 0.3125
+      },
+      "boundary_types": {
+        "exact": 5
+      },
+      "glued_before_gold": 0,
+      "glued_pred_wider": 0,
+      "miss_reasons": {
+        "active_model_predicted_O": 8,
+        "other_model_would_catch_ge0.5": 5,
+        "active_model_wrong_class_LOCATION": 1,
+        "active_model_below_threshold_0.50-0.70": 1,
+        "active_model_below_threshold_0.70-0.80": 1
+      },
+      "miss_shapes": {
+        "one-capitalized-word": 8,
+        "multiword-allcaps": 2,
+        "multiword-name": 1
+      },
+      "fp_reasons": {},
+      "fp_rules": {},
+      "fp_shapes": {},
+      "routing_stats": {
+        "gold_in_non_kk_segment": 16,
+        "missed_in_non_kk_segment": 11
+      },
+      "length_buckets": {
+        "40-120": {
+          "gold": 4,
+          "missed": 2,
+          "found": 2
+        },
+        "<40": {
+          "gold": 9,
+          "missed": 7,
+          "found": 2
+        },
+        "350+": {
+          "gold": 2,
+          "found": 1,
+          "missed": 1
+        },
+        "120-350": {
+          "gold": 1,
+          "missed": 1
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.7333,
+          "R": 0.625,
+          "F1": 0.6748,
+          "pred": 15
+        },
+        "0.4": {
+          "P": 0.7692,
+          "R": 0.5625,
+          "F1": 0.6498,
+          "pred": 13
+        },
+        "0.5": {
+          "P": 0.8333,
+          "R": 0.5625,
+          "F1": 0.6716,
+          "pred": 12
+        },
+        "0.6": {
+          "P": 0.875,
+          "R": 0.375,
+          "F1": 0.525,
+          "pred": 8
+        },
+        "0.7": {
+          "P": 0.8333,
+          "R": 0.25,
+          "F1": 0.3846,
+          "pred": 6
+        },
+        "0.8": {
+          "P": 1.0,
+          "R": 0.25,
+          "F1": 0.4,
+          "pred": 5
+        },
+        "0.9": {
+          "P": 1.0,
+          "R": 0.25,
+          "F1": 0.4,
+          "pred": 4
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 1.0,
+          "R": 0.4375,
+          "F1": 0.6087,
+          "pred": 7
+        },
+        "0.4": {
+          "P": 1.0,
+          "R": 0.4375,
+          "F1": 0.6087,
+          "pred": 7
+        },
+        "0.5": {
+          "P": 1.0,
+          "R": 0.4375,
+          "F1": 0.6087,
+          "pred": 7
+        },
+        "0.6": {
+          "P": 1.0,
+          "R": 0.4375,
+          "F1": 0.6087,
+          "pred": 7
+        },
+        "0.7": {
+          "P": 1.0,
+          "R": 0.375,
+          "F1": 0.5455,
+          "pred": 6
+        },
+        "0.8": {
+          "P": 1.0,
+          "R": 0.3125,
+          "F1": 0.4762,
+          "pred": 5
+        },
+        "0.9": {
+          "P": 1.0,
+          "R": 0.125,
+          "F1": 0.2222,
+          "pred": 2
+        }
+      }
+    },
+    "kk-adilet-r2-20261204/reference": {
+      "dataset": "kk-adilet-r2-20261204",
+      "samples": 24,
+      "gold_person": 54,
+      "pred_person": 27,
+      "packaged_person": {
+        "precision": 0.9259,
+        "recall": 0.463,
+        "f1": 0.6173,
+        "exact_f1": 0.3457,
+        "protected_fully": 0.463
+      },
+      "boundary_types": {
+        "pred_wider": 11,
+        "exact": 14
+      },
+      "glued_before_gold": 29,
+      "glued_pred_wider": 2,
+      "miss_reasons": {
+        "active_model_predicted_O": 20,
+        "covered_as_ORGANIZATION": 5,
+        "other_model_would_catch_ge0.5": 5,
+        "active_model_below_threshold_0.70-0.80": 4,
+        "active_model_below_threshold_0.30-0.50": 3,
+        "active_model_wrong_class_ORGANIZATION": 2
+      },
+      "miss_shapes": {
+        "one-allcaps-word": 19,
+        "one-capitalized-word": 8,
+        "multiword-name": 2
+      },
+      "fp_reasons": {
+        "on_gold_ORGANIZATION": 2
+      },
+      "fp_rules": {
+        "ner.person.v1": 2
+      },
+      "fp_shapes": {
+        "one-capitalized-word": 1,
+        "multiword-name": 1
+      },
+      "routing_stats": {
+        "gold_in_kk_segment": 54,
+        "missed_in_kk_segment": 29,
+        "gold_in_mixed_script": 13,
+        "missed_in_mixed_script": 6
+      },
+      "length_buckets": {
+        "350+": {
+          "gold": 54,
+          "found": 25,
+          "missed": 29
+        }
+      },
+      "raw_kk_sweep": {
+        "0.3": {
+          "P": 0.9091,
+          "R": 0.5185,
+          "F1": 0.6604,
+          "pred": 33
+        },
+        "0.4": {
+          "P": 0.9091,
+          "R": 0.5185,
+          "F1": 0.6604,
+          "pred": 33
+        },
+        "0.5": {
+          "P": 0.931,
+          "R": 0.463,
+          "F1": 0.6184,
+          "pred": 29
+        },
+        "0.6": {
+          "P": 0.9643,
+          "R": 0.463,
+          "F1": 0.6256,
+          "pred": 28
+        },
+        "0.7": {
+          "P": 0.963,
+          "R": 0.4444,
+          "F1": 0.6082,
+          "pred": 27
+        },
+        "0.8": {
+          "P": 1.0,
+          "R": 0.4074,
+          "F1": 0.5789,
+          "pred": 24
+        },
+        "0.9": {
+          "P": 1.0,
+          "R": 0.2593,
+          "F1": 0.4118,
+          "pred": 14
+        }
+      },
+      "raw_multi_sweep": {
+        "0.3": {
+          "P": 0.7647,
+          "R": 0.4815,
+          "F1": 0.5909,
+          "pred": 34
+        },
+        "0.4": {
+          "P": 0.7647,
+          "R": 0.4815,
+          "F1": 0.5909,
+          "pred": 34
+        },
+        "0.5": {
+          "P": 0.7812,
+          "R": 0.463,
+          "F1": 0.5814,
+          "pred": 32
+        },
+        "0.6": {
+          "P": 0.8571,
+          "R": 0.4444,
+          "F1": 0.5854,
+          "pred": 28
+        },
+        "0.7": {
+          "P": 0.88,
+          "R": 0.4074,
+          "F1": 0.557,
+          "pred": 25
+        },
+        "0.8": {
+          "P": 0.8571,
+          "R": 0.3333,
+          "F1": 0.48,
+          "pred": 21
+        },
+        "0.9": {
+          "P": 0.875,
+          "R": 0.2593,
+          "F1": 0.4,
+          "pred": 16
+        }
+      }
+    }
+  },
+  "extras": {
+    "opennyai_github": {
+      "train": {
+        "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565",
+        "bytes": 5679862,
+        "docs": 10995,
+        "labels": {
+          "RESPONDENT": 3862,
+          "LAWYER": 3505,
+          "PETITIONER": 3068,
+          "OTHER_PERSON": 2653,
+          "PROVISION": 2384,
+          "COURT": 2367,
+          "JUDGE": 2325,
+          "DATE": 1885,
+          "STATUTE": 1804,
+          "ORG": 1441,
+          "GPE": 1398,
+          "PRECEDENT": 1351,
+          "CASE_NUMBER": 1040,
+          "WITNESS": 881
+        }
+      },
+      "dev": {
+        "sha256": "ad4e2da4290fdb97bff9c089605b6f5bdb23b10bdcf0767c2e92f1f18ea76b95",
+        "bytes": 608331,
+        "docs": 1074,
+        "labels": {
+          "LAWYER": 506,
+          "COURT": 282,
+          "RESPONDENT": 266,
+          "OTHER_PERSON": 263,
+          "PROVISION": 257,
+          "STATUTE": 221,
+          "DATE": 216,
+          "PETITIONER": 181,
+          "GPE": 178,
+          "PRECEDENT": 173,
+          "ORG": 155,
+          "JUDGE": 154,
+          "CASE_NUMBER": 118,
+          "WITNESS": 58
+        }
+      }
+    },
+    "kk_legal_person_pool": {
+      "total_acts": 5009,
+      "stats": {
+        "eligible_acts_3_60": 4195,
+        "acts_with_ge1_person_signal": 3051,
+        "acts_with_ge3_person_signals": 816,
+        "acts_with_ge5_person_signals": 323
+      },
+      "by_prefix": {
+        "H": {
+          "acts_ge1": 9,
+          "signals": 14
+        },
+        "K": {
+          "acts_ge1": 3,
+          "signals": 8
+        },
+        "O": {
+          "acts_ge1": 10,
+          "signals": 20
+        },
+        "P": {
+          "acts_ge1": 95,
+          "signals": 118
+        },
+        "R": {
+          "acts_ge1": 5,
+          "signals": 10
+        },
+        "S": {
+          "acts_ge1": 166,
+          "signals": 1878
+        },
+        "T": {
+          "acts_ge1": 3,
+          "signals": 4
+        },
+        "U": {
+          "acts_ge1": 60,
+          "signals": 159
+        },
+        "V": {
+          "acts_ge1": 2554,
+          "signals": 6722
+        },
+        "Y": {
+          "acts_ge1": 1,
+          "signals": 1
+        },
+        "Z": {
+          "acts_ge1": 145,
+          "signals": 339
+        }
+      },
+      "rich_acts_ge3_count": 816,
+      "rich_acts_ge3_total_sentences": 16546,
+      "rich_acts_ge3_total_init": 5301,
+      "rich_acts_ge3_total_patr": 943
+    }
+  }
+}

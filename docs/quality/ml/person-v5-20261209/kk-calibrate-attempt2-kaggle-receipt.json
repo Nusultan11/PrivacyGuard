@@ -1,0 +1,17 @@
+{
+  "job": "person-kk-ann3-20261209",
+  "version": 1,
+  "source": {
+    "recorded": false,
+    "note": "kaggle_run.py could not read Kaggle's push reply; the prepared kernel folder was pushed by hand with `kaggle kernels push`. The code is identified only by source_archive_sha256 (kept as the content-addressed source dataset)."
+  },
+  "source_dataset": "pg-src-01cee7108730a1a2cdb6",
+  "source_archive_sha256": "01cee7108730a1a2cdb6e6fdbf483d10b11a65a1cd197a1f73440a748e32a09f",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-person-kk-ann3-20261209",
+  "status": "privacyguard-person-kk-ann3-20261209/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 2443
+}

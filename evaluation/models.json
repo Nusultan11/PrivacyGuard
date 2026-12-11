@@ -1949,10 +1949,507 @@
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-l6-v3-20261128"
     },
     {
+      "id": "e5-small-person-v5c-20261211",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "parent": null,
+      "status": "production",
+      "scope": "PERSON on all Kazakh, Russian, English and mixed text (scope=all, threshold=0.70, unglue-v1 view); replaces e5-small-l6-v4-20261128 and the PERSON route of ner-kk (detection.v18, D-41); ORGANIZATION and LOCATION outputs ignored",
+      "training": "v5c corpus (Kaggle person-v5c-prep-20261211: 20 deployable datasets incl. QR-15 E1-AI kk-legal-person-ai-v2 and kk-legal-ai-v1, budget kk=72000 en=60000 ru=20000, contamination-scan.v3, 912 documents excluded for leakage); fixed parameters (lr 5e-5, batch 32, 3 epochs) with partial auxiliary rows (weight 0.35) and the unglue-v1 view chosen in the controlled v5a arm study; seeds 0/1/2 objective 0.8588/0.8570/0.8557 (mean 0.8572, sd 0.0016), Kaggle CPU (person-v5c-s0/s1/s2-20261211)",
+      "artifact_licence": "CC BY-SA 4.0",
+      "notices": [
+        "attribution:American National Corpus (MASC 3.0.0), CC BY 3.0 US, https://anc.org/data/masc/",
+        "attribution:Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD",
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "attribution:MAPA EUR-Lex corpus, de Gibert Bonet et al. (2022), joelniklaus/mapa, CC BY 4.0; EUR-Lex, European Union",
+        "attribution:OpenNyAI Legal NER, Kalamkar et al. (2022), Apache-2.0, https://github.com/Legal-NLP-EkStep/legal_NER",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:Russian Wikipedia contributors, CC BY-SA 3.0, https://ru.wikipedia.org",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:WikiNER, Nothman, Ringland, Radford, Murphy and Curran (2013), CC BY 4.0, doi:10.6084/m9.figshare.5462500.v1",
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
+      ],
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "fewnerd-train/training",
+          "kaznerd-train/training",
+          "kk-legal-ai-v1/training",
+          "kk-legal-person-ai-v2/training",
+          "mapa-en-train/training",
+          "masc-3.0.0-train/training",
+          "openlit-pushkin-a001/training",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v2/training",
+          "ruslawod-09-business/training",
+          "ruslawod-10/training",
+          "ruslawod-11/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-train/training",
+          "wikiann-ru-train/training",
+          "wikiner-ru-wp3/training",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "fewnerd-dev/development",
+          "kaznerd-valid/development",
+          "mapa-en-dev/development",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "crossner-ai-test/reported_before",
+          "crossner-literature-test/reported_before",
+          "crossner-music-test/reported_before",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "ener-sec-filings-test/reported_before",
+          "factrueval-2016/reported_before",
+          "fewnerd-test/reported_before",
+          "kaznerd-test/reported_before",
+          "kaznerd-train/reported_before",
+          "kk-adilet-r2-20261204/reference",
+          "mapa-en-test/held_out",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208/held_out",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "packaged ONNX int8-embeddings-per-row-latin-cyrillic encoder (101.39 MiB, 100% route parity on 34,215 rows)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-person",
+          "digest": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4"
+        },
+        {
+          "kind": "packaged ONNX encoder copy; sha256 is directory digest (detection_ner.model_digest)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-person-v5c-onnx-b2e39bdd",
+          "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4"
+        },
+        {
+          "kind": "PyTorch seed-0 parent (provenance.weights_digest)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-person-v5c-pytorch-6c9a755f",
+          "sha256": "6c9a755fc47baee8e3677156b225d77ef556f7ee493ff9427a29a9a07065d24c"
+        },
+        {
+          "kind": "job output",
+          "location": "kaggle",
+          "kaggle": "person-v5c-s0-20261211/output"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/person-v5-20261209/prep-v5c/",
+        "docs/quality/ml/person-v5-20261209/v5a-arm-base/",
+        "docs/quality/ml/person-v5-20261209/v5a-arm-view/",
+        "docs/quality/ml/person-v5-20261209/v5a-arm-view-case/",
+        "docs/quality/ml/person-v5-20261209/v5c-train/",
+        "docs/quality/ml/person-v5-20261209/v5c-dev/",
+        "docs/quality/ml/person-v5-20261209/v5c-test/",
+        "docs/quality/ml/kk-legal-person-v2-20261210/"
+      ],
+      "result": "QR-07 PASS (1.16.0, detection.v18, D-41), threshold 0.70 frozen on development before one test/reference run (document pipeline, PERSON overlap, shipped -> candidate): E1 mapa-en-test held_out P/R/F1 90.5/31.1/46.3 -> 73.3/75.4/74.4, document leakage 67.4 -> 54.3%; kaznerd-test F1 96.9 -> 97.8; uner-en-pud 91.8 -> 94.2; uner-en-ewt 87.4 -> 89.6; fewnerd-test 87.1 -> 87.6; ener-sec 81.9 -> 85.7; wnut17 58.6 -> 64.6; regressions factrueval-2016 93.8 -> 92.5, uner-ru-pud 88.5 -> 87.2 (P 90.4 -> 84.8, R 86.7 -> 89.8, fully protected documents 58.5 -> 61.0%), crossner-music 86.8 -> 85.4. R2 kk-adilet-r2-20261204 (used in v5a arm selection, disclosed) P/R/F1 92.3/46.2/61.5 -> 100/73.1/84.4. ORGANIZATION unchanged. Document leakage rate (all categories) lower on 14 of 18 test parts with gold, equal on 3, higher on kaznerd-train reported_before (7.05 -> 7.45%); ru-multidomain-e1ai-heldout-20261208 had no eligible PERSON gold (NOT_EVALUATED).",
+      "reuse": "production trilingual PERSON recognizer (src/privacyguard/models/ner-person)",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "provenance": {
+        "artifact": {
+          "sha256": "75efdd388d862566c1219df837afe329e3d4625c47a076ff8d526bee11e5eebf"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "6c9a755fc47baee8e3677156b225d77ef556f7ee493ff9427a29a9a07065d24c"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 482
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "fewnerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 15008
+                },
+                "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 69291
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 807
+                },
+                "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-person-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1902
+                },
+                "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": true,
+                "id": "mapa-en-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 830
+                },
+                "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+              },
+              {
+                "deployable_training": true,
+                "id": "masc-3.0.0-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 15008
+                },
+                "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+              },
+              {
+                "deployable_training": true,
+                "id": "openlit-pushkin-a001",
+                "parts": {
+                  "auxiliary": 1080,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+              },
+              {
+                "deployable_training": true,
+                "id": "opennyai-legal-train",
+                "parts": {
+                  "auxiliary": 7930,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+              },
+              {
+                "deployable_training": true,
+                "id": "ru-ai-complete-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 890
+                },
+                "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "ruslawod-09-business",
+                "parts": {
+                  "auxiliary": 41416,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+              },
+              {
+                "deployable_training": true,
+                "id": "ruslawod-10",
+                "parts": {
+                  "auxiliary": 39550,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+              },
+              {
+                "deployable_training": true,
+                "id": "ruslawod-11",
+                "parts": {
+                  "auxiliary": 15051,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1012,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": true,
+                "id": "tab-echr-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 14477
+                },
+                "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1839,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": true,
+                "id": "uner-en-ewt-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11415
+                },
+                "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-kk-train",
+                "parts": {
+                  "auxiliary": 600,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiann-ru-train",
+                "parts": {
+                  "auxiliary": 13004,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+              },
+              {
+                "deployable_training": true,
+                "id": "wikiner-ru-wp3",
+                "parts": {
+                  "auxiliary": 79783,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              },
+              {
+                "deployable_training": true,
+                "id": "wnut17-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 3262
+                },
+                "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "b4826d0af5bcd1b0b98369a17e09b06bd025e1bd59fdde9b24600518e0a2b9a9",
+              "development.jsonl": "904caf17e5830338405260c1fc104dfefe56d90b52d21eb80219b8d7b8af6f36",
+              "training.jsonl": "148dbfc9c89d4474c594bfa052d5641ed176467b6d9cb9439d8f3747fda1beb6"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "1a47068f910c2075bf6cd7e7fc9f8aa4e3fd1a6e96cdc1ac2ec86054daf5438b",
+              "protected_datasets": [
+                "btc-twitter",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "ener-sec-filings-test",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "ru-multidomain-e1ai-heldout-20261208",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "cd3161cfa0a159a6d2837596366c57fb2a07825737f659603ed61e794fd360c6",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": true,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "complete_ru_repeat": 2,
+            "max_partial_per_dataset": 8000,
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.1,
+              "epochs": 3,
+              "label_smoothing": 0.0,
+              "learning_rate": 5e-05,
+              "o_weight": 1.0,
+              "objective_category": "PERSON",
+              "objective_languages": [
+                "en",
+                "ru",
+                "kk"
+              ],
+              "objective_threshold": 0.7,
+              "partial_weight": 0.35,
+              "precision_floor": 0.9,
+              "privacy_weight": 0.25,
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "revision": "c007d7ef6fd86656326059b28395a7a03a7c5846",
+            "seed": 0
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "leakage_verification": {
+        "audit_date": "2026-12-11",
+        "receipt": "docs/quality/ml/person-v5-20261209/leakage/scan-audit.json",
+        "receipt_sha256": "16fc3edcd248eb14f36cc759b2e483d68c1798a69e55b5334266b1ff13145c09",
+        "protected_fingerprint": "bf9ce7b697329dea80bf3b824efd58102a193555a148c918cc7b03ca0795f4c5",
+        "scan_version": "contamination-scan.v3",
+        "corpus_receipt": "docs/quality/ml/person-v5-20261209/prep-v5c/prepare-receipt.json",
+        "corpus_receipt_sha256": "aa6f6de1d87ca1eaccbfd549d5932f8200e61febe8159c4d40bde8a555ee3e43",
+        "verdict": "VALID",
+        "note": "contamination-scan.v3 (Kaggle person-v5c-scan-20261211, status complete, 946,048 learning texts) after admitting kk-legal-person-ai-v2 and opennyai-legal-train and adding parse_opennyai_spacy: every protected part keeps its h7-v3-scan4 eligible count except mapa-en-test 367/408 (was 368), kk-adilet-r2-20261204 23/24 (was 24), fewnerd-test 32,326 (was 32,329) and ener-sec-filings-test 11,584 (was 11,585)."
+      }
+    },
+    {
       "id": "e5-small-l6-v4-20261128",
       "family": "intfloat/multilingual-e5-small@6 (MIT, first 6 layers), token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
       "parent": null,
-      "status": "production",
+      "status": "superseded",
       "scope": "PERSON on non-Kazakh segments (scope=non_kazakh, threshold=0.80) composed via RoutedNerModel beside packaged Kazakh spaCy ner (PERSON) and ner-org (ORGANIZATION); ORGANIZATION and LOCATION outputs ignored (QR-07 criterion 3)",
       "training": "v4 corpus (pg-prepare-v4-20261128: 75,482 complete + partial aux across 11 deployable datasets, btc-twitter excluded from training due to @handle poisoning); Optuna-tuned hyperparameters (tune-e5-l4, 10 trials), 3 seeds 0-2 (objective 0.7431-0.7507, spread 0.0076), Kaggle T4 GPU (pg-train-e5-l6-v4-20261128)",
       "artifact_licence": "CC BY-SA 4.0",
@@ -2012,8 +2509,8 @@
       },
       "artifacts": [
         {
-          "kind": "packaged ONNX int8-embeddings-per-row-latin-cyrillic encoder (101.39 MiB, 99.63% PyTorch parity, 100% route parity)",
-          "location": "repository",
+          "kind": "packaged ONNX int8-embeddings-per-row-latin-cyrillic encoder (101.39 MiB, 99.63% PyTorch parity, 100% route parity); removed from the package in 1.16.0, last shipped at commit 0d751bb",
+          "location": "git history",
           "path": "src/privacyguard/models/ner-multi",
           "digest": "0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28"
         },
@@ -2053,7 +2550,7 @@
         "docs/quality/load-1.5.0.json"
       ],
       "result": "QR-07 PASS for non-Kazakh PERSON (scope=non_kazakh, t=0.80) beside packaged Kazakh spaCy on the 11 non-Kazakh test cohorts (training corpus pg-prepare-v4-20261128 verified clean of exact/normalized/8-shingle leakage; pretrained base is unverifiable_external_pretraining; all 13 cohorts are now reported_before): tab-echr-test F1 94.58% (P 93.60%), uner-en-ewt-test 87.07% (P 95.01%), uner-en-pud-test 91.50% (P 96.25%), wikigold-en-test 91.67% (P 95.28%), fewnerd-test 86.74% (P 89.94%), crossner-politics-test 95.13% (P 96.00%), crossner-science-test 94.22% (P 95.46%), btc-twitter/reported_before 36.80% (P 92.75%), wnut17-test 58.61% (P 92.50%), uner-ru-pud-test 88.56% (P 90.23%), factrueval-2016 93.83% (P 95.77%). Historical Kazakh rows in test-cand-p.json (kaznerd-train/held_out 99.23% and kaznerd-test 94.81% +0.19) are INVALIDATED due to the fixed --ner-beside-packaged lineage bug (true Kazakh PERSON F1 unchanged at 1.4.0's 94.62%). Concurrent route parity 34,258/34,258 (100%); load max ratio 1.866x, RSS +282 MB. Non-Kazakh ORGANIZATION failed QR-07 and is not shipped.",
-      "reuse": "Production multilingual PERSON encoder; any descendant inherits this exposure and needs fresh held-out cohorts for new claims.",
+      "reuse": "superseded by e5-small-person-v5c-20261211 in 1.16.0 (detection.v18); rollback copy in persistent storage",
       "limitations": [
         "ORGANIZATION outputs are not shipped for Russian or English (failed QR-07 criterion 2 on wnut17-test and uner-en-pud-test); Russian/English organizations use deterministic rules only",
         "Social-media recall is lower than formal/news text (btc-twitter 22.95%, wnut17-test 42.89%) to maintain >92% precision without tagging @handles"
@@ -2763,7 +3260,7 @@
       "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
       "parent": null,
       "status": "production",
-      "scope": "PERSON (threshold 0.50) and ORGANIZATION (threshold 0.70) on segments with a Kazakh-specific letter (scope=kazakh), composed with ner-multi (detection.v15, D-34)",
+      "scope": "ORGANIZATION (threshold 0.70) on segments with a Kazakh-specific letter (scope=kazakh), composed with ner-org; its PERSON output is unused since detection.v18 (D-41), PERSON threshold 0.50 in detection.v15-v17 (D-34)",
       "training": "corpus C of Kaggle kk-legal-prep-20261207 (corpus A plus 809 complete QR-15 AI-verified legal sentences from kk-legal-ai-v1), default parameters, 3 epochs, seed 0, Kaggle CPU (kk-screen-c-20261207/2)",
       "exposure": {
         "training": [
@@ -2821,7 +3318,7 @@
         "docs/quality/ml/kk-legal-annotation-20261206/eval-c/"
       ],
       "result": "QR-07 PASS (1.13.0, detection.v15, D-34): replaces spacy-ner-v2 and spacy-k50 on Kazakh scope (P 0.50, O 0.70). 100% ONNX int8 parity on 34,215 rows. E1 kaznerd-valid (document pipeline): PERSON overlap P/F1 96.66/97.51% (vs 95.97/95.50%), ORGANIZATION 87.23/86.36% (vs 82.27/77.80%). Zero-leakage R2 kk-adilet-r2-20261204 (24 acts): ORGANIZATION P/R/F1 99.32/77.05/86.78% (1 FP vs shipped 95.27/75.41/84.18%), PERSON P/F1 92.59/61.73% (2 FPs vs shipped 47.62/41.67%).",
-      "reuse": "production Kazakh PERSON+ORGANIZATION recognizer (src/privacyguard/models/ner-kk)",
+      "reuse": "production Kazakh ORGANIZATION recognizer (src/privacyguard/models/ner-kk); PERSON route replaced by e5-small-person-v5c-20261211 (detection.v18)",
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "register",
       "provenance": {
@@ -3057,15 +3554,15 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-09",
-        "receipt": "docs/quality/ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json",
-        "receipt_sha256": "0137f3c7e2118ef90c07349282345f0892a2d0c10f49522969c91c6b21904265",
+        "audit_date": "2026-12-11",
+        "receipt": "docs/quality/ml/person-v5-20261209/leakage/scan-audit.json",
+        "receipt_sha256": "16fc3edcd248eb14f36cc759b2e483d68c1798a69e55b5334266b1ff13145c09",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
+        "protected_fingerprint": "bf9ce7b697329dea80bf3b824efd58102a193555a148c918cc7b03ca0795f4c5",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402."
+        "note": "contamination-scan.v3 (Kaggle person-v5c-scan-20261211, status complete, 946,048 learning texts) after admitting kk-legal-person-ai-v2 and opennyai-legal-train and adding parse_opennyai_spacy: every protected part keeps its h7-v3-scan4 eligible count except mapa-en-test 367/408 (was 368), kk-adilet-r2-20261204 23/24 (was 24), fewnerd-test 32,326 (was 32,329) and ener-sec-filings-test 11,584 (was 11,585)."
       }
     },
     {
@@ -4600,15 +5097,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-09",
-        "receipt": "docs/quality/ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json",
-        "receipt_sha256": "0137f3c7e2118ef90c07349282345f0892a2d0c10f49522969c91c6b21904265",
+        "audit_date": "2026-12-11",
+        "receipt": "docs/quality/ml/person-v5-20261209/leakage/scan-audit.json",
+        "receipt_sha256": "16fc3edcd248eb14f36cc759b2e483d68c1798a69e55b5334266b1ff13145c09",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "2e6d073640539390385c8f93e3c8312bdf424984e25dc20468563a589884d56f",
+        "protected_fingerprint": "bf9ce7b697329dea80bf3b824efd58102a193555a148c918cc7b03ca0795f4c5",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
-        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402."
+        "note": "contamination-scan.v3 (Kaggle person-v5c-scan-20261211, status complete, 946,048 learning texts) after admitting kk-legal-person-ai-v2 and opennyai-legal-train and adding parse_opennyai_spacy: every protected part keeps its h7-v3-scan4 eligible count except mapa-en-test 367/408 (was 368), kk-adilet-r2-20261204 23/24 (was 24), fewnerd-test 32,326 (was 32,329) and ener-sec-filings-test 11,584 (was 11,585)."
       }
     },
     {
@@ -5026,11 +5523,13 @@
       "runtime": {
         "profiles": [
           "kazakh",
-          "kazakh-cpu"
+          "kazakh-cpu",
+          "kazakh-gpu"
         ],
         "backend": "hf_ner",
         "kazakh": {},
-        "kazakh-cpu": {}
+        "kazakh-cpu": {},
+        "kazakh-gpu": {}
       },
       "note": "Official ISSAI XLM-RoBERTa-Large Kazakh NER extractor (560M, CC-BY-4.0) used alongside independent Morph-BPE BERT and Qwen3-14B extractors + LLM adjudication/verification.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5048,12 +5547,14 @@
       "runtime": {
         "profiles": [
           "kazakh",
-          "kazakh-cpu"
+          "kazakh-cpu",
+          "kazakh-gpu"
         ],
         "backend": "hf_ner",
         "word_split": true,
         "kazakh": {},
-        "kazakh-cpu": {}
+        "kazakh-cpu": {},
+        "kazakh-gpu": {}
       },
       "note": "Native Kazakh BERT-Small with morphological BPE tokenizer (Apache-2.0) used as an independent encoder family alongside XLM-RoBERTa-Large and Qwen3-14B.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5071,12 +5572,14 @@
       "runtime": {
         "profiles": [
           "kazakh",
-          "kazakh-cpu"
+          "kazakh-cpu",
+          "kazakh-gpu"
         ],
         "backend": "hf_ner",
         "word_split": true,
         "kazakh": {},
-        "kazakh-cpu": {}
+        "kazakh-cpu": {},
+        "kazakh-gpu": {}
       },
       "note": "Native Kazakh BERT-Small with Unigram tokenizer (Apache-2.0, 87.99% KazNERD test seqeval F1) used as third independent extraction pass alongside XLM-RoBERTa-Large and Morph-BPE BERT, with independent Qwen3-14B adjudication and Phi-4 verification.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -5303,10 +5806,14 @@
       "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
         "profiles": [
-          "russian-gpu"
+          "russian-gpu",
+          "kazakh-gpu"
         ],
         "backend": "hf_bnb",
         "russian-gpu": {
+          "batch_size": 8
+        },
+        "kazakh-gpu": {
           "batch_size": 8
         }
       },
@@ -5380,6 +5887,67 @@
       "ancestry_status": "unverifiable_external_pretraining"
     },
     {
+      "id": "bert-large-ner-en",
+      "repo": "dslim/bert-large-NER",
+      "revision": "6fe43d9ec0bba0f67e367ecd74399216fc409c7f",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/dslim/bert-large-NER/blob/6fe43d9ec0bba0f67e367ecd74399216fc409c7f/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published English token-classification model fine-tuned on CoNLL-2003 (Reuters news). Not trained on MAPA, TAB ECHR, EUR-Lex or any PrivacyGuard evaluation part, and disjoint from PrivacyGuard shipped models and their ancestors. The three English extractors share CoNLL-2003 training data and differ in architecture (BERT, RoBERTa, DistilBERT).",
+      "runtime": {
+        "profiles": [
+          "english-gpu"
+        ],
+        "backend": "hf_ner",
+        "english-gpu": {}
+      },
+      "note": "MIT BERT-large English NER extractor (PER, ORG, LOC, MISC) in the english-gpu QR-15 profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "roberta-large-ner-en",
+      "repo": "Jean-Baptiste/roberta-large-ner-english",
+      "revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548",
+      "licence": "MIT",
+      "licence_url": "https://huggingface.co/Jean-Baptiste/roberta-large-ner-english/blob/8f3abc1ef81ffbbb0e80568d4fed1dd10d459548/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published English token-classification model fine-tuned on CoNLL-2003 (Reuters news). Not trained on MAPA, TAB ECHR, EUR-Lex or any PrivacyGuard evaluation part, and disjoint from PrivacyGuard shipped models and their ancestors. The three English extractors share CoNLL-2003 training data and differ in architecture (BERT, RoBERTa, DistilBERT).",
+      "runtime": {
+        "profiles": [
+          "english-gpu"
+        ],
+        "backend": "hf_ner",
+        "english-gpu": {},
+        "io_labels": true
+      },
+      "note": "MIT RoBERTa-large English NER extractor with IO tags (PER, ORG, LOC, MISC) in the english-gpu QR-15 profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
+      "id": "distilbert-ner-en",
+      "repo": "elastic/distilbert-base-cased-finetuned-conll03-english",
+      "revision": "ac68e05b23b29ba32563ab18b633bb1423d859f8",
+      "licence": "Apache-2.0",
+      "licence_url": "https://huggingface.co/elastic/distilbert-base-cased-finetuned-conll03-english/blob/ac68e05b23b29ba32563ab18b633bb1423d859f8/README.md",
+      "deployable_teacher": true,
+      "obligations": [],
+      "exposure": "Published English token-classification model fine-tuned on CoNLL-2003 (Reuters news). Not trained on MAPA, TAB ECHR, EUR-Lex or any PrivacyGuard evaluation part, and disjoint from PrivacyGuard shipped models and their ancestors. The three English extractors share CoNLL-2003 training data and differ in architecture (BERT, RoBERTa, DistilBERT).",
+      "runtime": {
+        "profiles": [
+          "english-gpu"
+        ],
+        "backend": "hf_ner",
+        "english-gpu": {}
+      },
+      "note": "Apache-2.0 DistilBERT English NER extractor (PER, ORG, LOC, MISC) in the english-gpu QR-15 profile.",
+      "pretraining_disclosure": "undisclosed_external_corpus",
+      "ancestry_status": "unverifiable_external_pretraining"
+    },
+    {
       "id": "qwen2.5-1.5b-fp16",
       "repo": "Qwen/Qwen2.5-1.5B-Instruct",
       "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
@@ -5390,11 +5958,19 @@
       "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
         "profiles": [
-          "russian-gpu"
+          "russian-gpu",
+          "kazakh-gpu",
+          "english-gpu"
         ],
         "backend": "hf_bnb",
         "russian-gpu": {
           "batch_size": 16
+        },
+        "kazakh-gpu": {
+          "batch_size": 16
+        },
+        "english-gpu": {
+          "batch_size": 4
         }
       },
       "note": "FP16 Qwen2.5-1.5B-Instruct (Apache-2.0) used as fast batched GPU third extractor (distinct LLM family), adjudicator, omission reviewer, and PERSON linker in the russian-gpu QR-15 profile on Colab T4.",
@@ -5412,11 +5988,19 @@
       "exposure": "Public FactRuEval-2016 and RusLawOD text may have appeared in pretraining. No PrivacyGuard corpus or benchmark has been used to tune this registered checkpoint.",
       "runtime": {
         "profiles": [
-          "russian-gpu"
+          "russian-gpu",
+          "kazakh-gpu",
+          "english-gpu"
         ],
         "backend": "hf_bnb",
         "russian-gpu": {
           "batch_size": 8
+        },
+        "kazakh-gpu": {
+          "batch_size": 8
+        },
+        "english-gpu": {
+          "batch_size": 2
         }
       },
       "note": "FP16 Microsoft Phi-4-mini-instruct (3.8B, MIT) used as fast batched GPU independent verifier in the russian-gpu QR-15 profile on Colab T4.",

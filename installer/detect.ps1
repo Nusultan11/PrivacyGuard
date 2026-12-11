@@ -6,7 +6,7 @@
   Exit 0 with output = installed; exit 1 without output = not installed.
 #>
 param(
-    [string]$MinimumVersion = '1.15.0',
+    [string]$MinimumVersion = '1.16.0',
     [ValidateSet('User', 'Machine')][string]$Scope = 'Machine'
 )
 $ErrorActionPreference = 'Stop'

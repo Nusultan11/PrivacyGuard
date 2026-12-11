@@ -1,0 +1,40 @@
+{
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "Tesla T4, 15360 MiB\nTesla T4, 15360 MiB",
+  "pip_freeze_sha256": "40128d662d9c9cf5982d2c21951aba0381ba35faf274d4d050e36812ccffb2af",
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "135635917d9b8e628c256364c0db8fdf74b0cd3462a61573068f4f6918e63034",
+  "command": [
+    "python",
+    "evaluation/person_kk_annotate_job.py",
+    "--out",
+    "@OUT",
+    "--acts",
+    "120",
+    "--stage",
+    "legal-person-v2",
+    "--profile",
+    "kazakh-gpu",
+    "--view",
+    "unglue-v1",
+    "--majority-fallback",
+    "--retries",
+    "3"
+  ],
+  "seconds": 11989.1,
+  "exit_code": 0
+}

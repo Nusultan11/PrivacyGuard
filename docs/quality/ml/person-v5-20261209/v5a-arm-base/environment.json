@@ -1,0 +1,34 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "9cda71b66d1582bc8f742631b06e48a8c078d86838904424bd9760baf3c22246",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "5b4c59c539a8ad81ea2e0c2b67673723c88c611c617f89feab9fd504e90d8a23",
+  "command": [
+    "python",
+    "evaluation/person_v5_train_job.py",
+    "--data",
+    "@IN/person-v5a-prep-20261209/corpus-v5a",
+    "--out",
+    "@OUT",
+    "--arms",
+    "base",
+    "--seeds"
+  ],
+  "seconds": 41913.7,
+  "exit_code": 0
+}

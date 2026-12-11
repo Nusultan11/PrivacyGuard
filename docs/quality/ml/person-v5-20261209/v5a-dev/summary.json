@@ -1,0 +1,30 @@
+{
+ "v5a-r060": {
+  "returncode": 0,
+  "seconds": 1714.7
+ },
+ "v5a-r070": {
+  "returncode": 0,
+  "seconds": 1671.8
+ },
+ "v5a-r080": {
+  "returncode": 0,
+  "seconds": 1727.5
+ },
+ "v5a-r090": {
+  "returncode": 0,
+  "seconds": 1734.6
+ },
+ "v5a-u070": {
+  "returncode": 0,
+  "seconds": 1736.4
+ },
+ "v5a-r070-ref": {
+  "returncode": 0,
+  "seconds": 1715.7
+ },
+ "v5a-u070-ref": {
+  "returncode": 0,
+  "seconds": 808.8
+ }
+}

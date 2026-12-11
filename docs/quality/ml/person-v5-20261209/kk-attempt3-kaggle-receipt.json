@@ -1,0 +1,18 @@
+{
+  "job": "person-kk-ann4-20261210",
+  "version": 1,
+  "source": {
+    "commit": "e55c2dfd9ccaf600403b8eae12bebbab69f0f941",
+    "src_modified": true,
+    "source_tree_sha256": "675db7b6ce2352120543cc6a6b05283444398dfee483e46f522d9114119dff6c"
+  },
+  "source_dataset": "pg-src-4f019ecf3efc9787ea71",
+  "source_archive_sha256": "4f019ecf3efc9787ea719a6183318c8a687b1817d539443d6a0453e7a54de37d",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "kernel": "privacyguard-person-kk-ann4-20261210",
+  "status": "privacyguard-person-kk-ann4-20261210/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": null,
+  "wall_seconds": 10359
+}

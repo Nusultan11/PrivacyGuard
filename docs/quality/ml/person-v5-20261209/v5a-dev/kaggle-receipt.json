@@ -1,0 +1,27 @@
+{
+ "job": "person-v5a-dev-20261209",
+ "version": 1,
+ "source": {
+  "commit": "e55c2dfd9ccaf600403b8eae12bebbab69f0f941",
+  "src_modified": true,
+  "source_tree_sha256": "570aefd25daf9ba12bf7268c2ad7739f132d5f25673ebfdde1b9045aab4d98e4"
+ },
+ "source_dataset": "pg-src-1ce052c5658a12264cf3",
+ "source_archive_sha256": "1ce052c5658a12264cf38cc6938f88cc7023c7d6ce5ef8d0a9ab3a3bdc232e6a",
+ "gpu": false,
+ "sources": [
+  "person-v5a-view-20261209"
+ ],
+ "private_releases": [
+  "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+  "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+  "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+  "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+  "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+  "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47"
+ ],
+ "kernel": "privacyguard-person-v5a-dev-20261209",
+ "status": "privacyguard-person-v5a-dev-20261209/1 has status \"kernelworkerstatus.complete\"",
+ "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+ "wall_seconds": 11211
+}

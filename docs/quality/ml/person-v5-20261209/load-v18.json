@@ -1,0 +1,233 @@
+{
+  "purpose": "QR-07 criterion 4 / QR-10: 1.15.0 (detection.v17) vs 1.16.0 (detection.v18) on the same host, AppContainer runtimes installed by installer/install.ps1; synthetic fixtures, time and resources only",
+  "host": {
+    "cpu_count": 16,
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "baseline": {
+    "version": "1.15.0",
+    "commit": "248cd7f",
+    "ner_sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+  },
+  "candidate": {
+    "version": "1.16.0",
+    "ner_sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+  },
+  "budget": {
+    "analysis_time_ratio_max": 2.0,
+    "model_load_seconds_max": 5,
+    "rss_growth_mb_max": 600,
+    "installed_size_growth_mb_max": 250
+  },
+  "installed_size_growth_mb": 0.0,
+  "summary": {
+    "csv": {
+      "analysis_time_ratio": 1.5,
+      "cpu_ratio": 2.079,
+      "rss_growth_mb": -4,
+      "model_load_seconds": 1.55
+    },
+    "--kazakh": {
+      "analysis_time_ratio": 1.884,
+      "cpu_ratio": 4.439,
+      "rss_growth_mb": 13,
+      "model_load_seconds": 1.56
+    },
+    "--prose --rows 3000": {
+      "analysis_time_ratio": 1.328,
+      "cpu_ratio": 1.432,
+      "rss_growth_mb": -52,
+      "model_load_seconds": 1.58
+    }
+  },
+  "runs": [
+    {
+      "label": "base",
+      "args": "",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.75
+        },
+        "analyze_seconds": 98.42,
+        "items": 57000,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 372,
+        "complete": true,
+        "protect_seconds": 23.75,
+        "restore_seconds": 16.52,
+        "restored_equal": true,
+        "rss_mb": 1891,
+        "process_cpu_seconds": 562.5
+      }
+    },
+    {
+      "label": "cand",
+      "args": "",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2180824,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "all",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.55
+        },
+        "analyze_seconds": 147.65,
+        "items": 57000,
+        "preview_page_seconds": 0.07,
+        "preview_json_kb": 372,
+        "complete": true,
+        "protect_seconds": 22.05,
+        "restore_seconds": 16.63,
+        "restored_equal": true,
+        "rss_mb": 1887,
+        "process_cpu_seconds": 1169.4
+      }
+    },
+    {
+      "label": "base",
+      "args": "--kazakh",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.57
+        },
+        "analyze_seconds": 84.99,
+        "items": 72041,
+        "preview_page_seconds": 0.09,
+        "preview_json_kb": 381,
+        "complete": true,
+        "protect_seconds": 25.52,
+        "restore_seconds": 16.33,
+        "restored_equal": true,
+        "rss_mb": 1911,
+        "process_cpu_seconds": 293.5
+      }
+    },
+    {
+      "label": "cand",
+      "args": "--kazakh",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 112004,
+        "bytes": 2292824,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "all",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.56
+        },
+        "analyze_seconds": 160.14,
+        "items": 57003,
+        "preview_page_seconds": 0.08,
+        "preview_json_kb": 374,
+        "complete": true,
+        "protect_seconds": 23.52,
+        "restore_seconds": 15.84,
+        "restored_equal": true,
+        "rss_mb": 1924,
+        "process_cpu_seconds": 1302.8
+      }
+    },
+    {
+      "label": "base",
+      "args": "--prose --rows 3000",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "prose",
+        "paragraphs": 3000,
+        "characters": 2059459,
+        "bytes": 3399763,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+0b662c149179bd35f208655949e59fcef803a960214191c99ed6f439a0358e28+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "kazakh+non_kazakh",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.56
+        },
+        "analyze_seconds": 200.67,
+        "items": 504,
+        "preview_page_seconds": 0.02,
+        "preview_json_kb": 2746,
+        "complete": true,
+        "protect_seconds": 3.33,
+        "restore_seconds": 1.82,
+        "restored_equal": true,
+        "rss_mb": 3069,
+        "process_cpu_seconds": 2625.5
+      }
+    },
+    {
+      "label": "cand",
+      "args": "--prose --rows 3000",
+      "result": {
+        "sandbox": "appcontainer",
+        "fixture": "prose",
+        "paragraphs": 3000,
+        "characters": 2059459,
+        "bytes": 3399763,
+        "kazakh": false,
+        "jobs": 1,
+        "ner": {
+          "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+          "scope": "all",
+          "candidate": false,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "threshold": null,
+          "model_load_seconds": 1.58
+        },
+        "analyze_seconds": 266.41,
+        "items": 380,
+        "preview_page_seconds": 0.02,
+        "preview_json_kb": 2728,
+        "complete": true,
+        "protect_seconds": 3.33,
+        "restore_seconds": 1.96,
+        "restored_equal": true,
+        "rss_mb": 3017,
+        "process_cpu_seconds": 3759.8
+      }
+    }
+  ]
+}

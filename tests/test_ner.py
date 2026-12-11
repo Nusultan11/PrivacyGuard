@@ -18,7 +18,7 @@ from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionError, Detector
 from privacyguard.detection_ner import (
     MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256, MODEL_THRESHOLD,
-    MULTI_MODEL_DIR, MULTI_MODEL_LABELS, MULTI_MODEL_SCOPE, MULTI_MODEL_SHA256, MULTI_MODEL_THRESHOLD,
+    PERSON_MODEL_DIR, PERSON_MODEL_LABELS, PERSON_MODEL_SCOPE, PERSON_MODEL_SHA256, PERSON_MODEL_THRESHOLD,
     ORG_MODEL_DIR, ORG_MODEL_LABELS, ORG_MODEL_SCOPE, ORG_MODEL_SHA256, ORG_MODEL_THRESHOLD,
     NerModel, NerModelError, OnnxNerModel, model_digest,
 )
@@ -57,9 +57,9 @@ def _forbid_network(monkeypatch, calls):
 
 def test_packaged_models_are_pinned_and_registered(detector):
     assert model_digest(MODEL_DIR) == MODEL_SHA256
-    assert model_digest(MULTI_MODEL_DIR) == MULTI_MODEL_SHA256
+    assert model_digest(PERSON_MODEL_DIR) == PERSON_MODEL_SHA256
     assert model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
-    assert detector.ner_model_sha256 == f"{MODEL_SHA256}+{MULTI_MODEL_SHA256}+{MODEL_SHA256}+{ORG_MODEL_SHA256}"
+    assert detector.ner_model_sha256 == f"{PERSON_MODEL_SHA256}+{MODEL_SHA256}+{ORG_MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
     assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
     assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
@@ -181,7 +181,7 @@ def test_model_reads_only_text_in_its_qualified_scope(monkeypatch):
                "Договор подписал директор Ерлан Сапаров.", "Meeting with John Carter.")
     for text in outside:
         report = detector.scan(Segment("opaque-ner", text))
-        assert "ner.person.v1" in report.rules_run
+        assert "ner.organization.v1" in report.rules_run
     assert not seen
     for text in ("Айгерім", "ұлы", "Сапаров Ерлан Қайратұлы", "HEAD office Нұр-Сұлтан", "ІІМ"):
         seen.clear()
@@ -201,15 +201,16 @@ def test_routed_model_keeps_each_models_capital_letter_rule(monkeypatch):
     from presidio_analyzer.nlp_engine import NlpArtifacts
     from privacyguard.detection_ner import RoutedNerModel, _Entity, packaged_model
 
-    person, _ = packaged_model()
-    kazakh, multi = person._models
-    assert isinstance(person, RoutedNerModel)
+    _, organization = packaged_model()
+    kazakh, multi = organization._models
+    assert isinstance(organization, RoutedNerModel)
+    person = organization
     monkeypatch.setattr(kazakh, "require_upper", True)
     text = "аудандық мәслихат шешімі Айгерім Сейітова, хатшы john"
     lower, upper, latin = (0, 8), (25, 41), (49, 53)
 
     def fake(spans):
-        return lambda value: NlpArtifacts(entities=[_Entity("PERSON", s, e) for s, e in spans], tokens=None,
+        return lambda value: NlpArtifacts(entities=[_Entity("ORGANIZATION", s, e) for s, e in spans], tokens=None,
                                           tokens_indices=[], lemmas=[], nlp_engine=None, language="xx")
 
     monkeypatch.setattr(kazakh, "artifacts", fake([lower, upper]))
@@ -280,9 +281,13 @@ def test_lone_surrogate_never_reaches_the_model():
 
 
 def test_long_segment_is_bounded(detector):
+    # The document path (`ingestion`) prefetches, so the name and organization models run side by
+    # side; since detection.v18 Kazakh text has two model passes (ner-person, ner-kk) instead of one.
     text = ("Өтініш беруші Нұрлан Әбенов «Қазақтелеком» АҚ-қа шағым түсірді. " * 3500)[:250_000]
+    segment = Segment("opaque-ner", text)
     started = time.perf_counter()
-    findings = detector.detect(Segment("opaque-ner", text))
+    detector.prefetch([segment])
+    findings = detector.detect(segment)
     assert time.perf_counter() - started < 60
     assert all(0 <= f.start < f.end <= len(text) for f in findings)
 
@@ -351,7 +356,7 @@ def test_pinned_model_leaves_a_place_name_alone(detector):
 
 
 def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
-    person_model = OnnxNerModel(MULTI_MODEL_DIR, MULTI_MODEL_SHA256, labels={"PERSON": "PERSON"}, scope="all")
+    person_model = OnnxNerModel(PERSON_MODEL_DIR, PERSON_MODEL_SHA256, labels={"PERSON": "PERSON"}, scope="all")
     org_model = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels={"ORGANIZATION": "ORGANIZATION"}, scope="kazakh")
     org_calls = []
     original = org_model.artifacts
@@ -366,26 +371,26 @@ def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
     assert org_calls == []
 
 
-def test_multilingual_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch):
-    target = tmp_path / "ner-multi"
-    shutil.copytree(MULTI_MODEL_DIR, target)
+def test_person_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch):
+    target = tmp_path / "ner-person"
+    shutil.copytree(PERSON_MODEL_DIR, target)
     # Tamper labels.json -> NER_MODEL_INTEGRITY
     (target / "labels.json").write_bytes((target / "labels.json").read_bytes() + b" ")
     with pytest.raises(NerModelError) as error:
-        OnnxNerModel(target, MULTI_MODEL_SHA256, labels=MULTI_MODEL_LABELS,
-                     scope=MULTI_MODEL_SCOPE, threshold=MULTI_MODEL_THRESHOLD)
+        OnnxNerModel(target, PERSON_MODEL_SHA256, labels=PERSON_MODEL_LABELS,
+                     scope=PERSON_MODEL_SCOPE, threshold=PERSON_MODEL_THRESHOLD)
     assert str(error.value) == "NER_MODEL_INTEGRITY"
     # Missing directory never downloads
     calls: list = []
     _forbid_network(monkeypatch, calls)
-    monkeypatch.setattr(detection_ner, "MULTI_MODEL_DIR", tmp_path / "absent-multi")
+    monkeypatch.setattr(detection_ner, "PERSON_MODEL_DIR", tmp_path / "absent-person")
     monkeypatch.setattr(detection_ner, "_PACKAGED", None)
     with pytest.raises(DetectionError) as det_err:
         Detector()
     assert det_err.value.code == "NER_MODEL_UNAVAILABLE"
     # Offline loading and inference of the genuine model makes zero network calls
-    model = OnnxNerModel(MULTI_MODEL_DIR, MULTI_MODEL_SHA256, labels=MULTI_MODEL_LABELS,
-                         scope=MULTI_MODEL_SCOPE, threshold=MULTI_MODEL_THRESHOLD)
+    model = OnnxNerModel(PERSON_MODEL_DIR, PERSON_MODEL_SHA256, labels=PERSON_MODEL_LABELS,
+                         scope=PERSON_MODEL_SCOPE, threshold=PERSON_MODEL_THRESHOLD)
     det = Detector(ner_model=model)
     assert det.detect(Segment("opaque-ner", "Вчера Иван Петров встретился с Марией Сидоровой."))
     assert not calls
@@ -395,8 +400,8 @@ def test_multilingual_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatc
     ("Вчера Иван Петров и Мария Сидорова обсудили условия договора.", ["Иван Петров", "Мария Сидорова"]),
     ("Yesterday John Carter met Sarah Mitchell to review the contract.", ["John Carter", "Sarah Mitchell"]),
 ])
-def test_packaged_multilingual_model_finds_russian_and_english_names(detector, text, expected):
-    """Functional regression of the pinned ner-multi model (E2), not quality evidence."""
+def test_packaged_person_model_finds_russian_and_english_names(detector, text, expected):
+    """Functional regression of the pinned ner-person model (E2), not quality evidence."""
     findings = detector.detect(Segment("opaque-ner", text))
     for name in expected:
         start = text.index(name)
@@ -410,6 +415,29 @@ def test_packaged_multilingual_model_finds_russian_and_english_names(detector, t
     assert not any(
         e.rule_id == "ner.organization.v1" for f in findings for e in f.evidence
     )
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Бұйрыққа Асқар Жұмабекұлы Серікбаев қол қойды.", ["Асқар Жұмабекұлы Серікбаев"]),
+    ("Келісімшартты директорСерік Ахметов бекітті.", ["Серік Ахметов"]),
+    ("Договор подписали Айгерим Сапарова и John Carter.", ["Айгерим Сапарова", "John Carter"]),
+])
+def test_packaged_person_model_finds_kazakh_glued_and_mixed_names(detector, text, expected):
+    """detection.v18: one trilingual PERSON model on Kazakh, glued and mixed text (E2, not quality evidence)."""
+    findings = detector.detect(Segment("opaque-ner", text))
+    for name in expected:
+        start = text.index(name)
+        assert any(f.start <= start and start + len(name) <= f.end and f.entity_type == "PERSON"
+                   and any(e.rule_id == "ner.person.v1" for e in f.evidence) for f in findings), name
+
+
+def test_kazakh_model_no_longer_routes_person():
+    """detection.v18: ner-kk serves ORGANIZATION only; PERSON has one route, the trilingual model."""
+    person, organization = detection_ner.packaged_model()
+    assert person.entities == frozenset({"PERSON"}) and len(person._models) == 1
+    assert person._models[0].sha256 == PERSON_MODEL_SHA256 and person._models[0].scope == "all"
+    assert MODEL_LABELS == {"ORGANIZATION": "ORGANIZATION"}
+    assert {m.sha256 for m in organization._models} == {MODEL_SHA256, ORG_MODEL_SHA256}
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -467,7 +495,10 @@ def test_structured_elements_drop_model_names_on_one_word_lines(detector, struct
     names = [text[f.start:f.end] for f in detector.detect(Segment("opaque-ner", text), structured=structured)
              if f.entity_type == "PERSON"]
     assert names[0] == "Иванов" and "Айгерим Сапарова" in names  # No comma inside the label.
-    assert ("Итого" in names) is not structured
+    # In table structure a structure word is never a name; detection.v18's name model also leaves
+    # «Итого» alone in running text, so only the structured case is a requirement.
+    if structured:
+        assert "Итого" not in names
     for single in ("Итого", "ИТОГО", "Сальдо", "Max"):
         found = detector.detect(Segment("opaque-ner", single), structured=True)
         assert not any(e.rule_id == "ner.person.v1" for f in found for e in f.evidence), single
@@ -489,3 +520,38 @@ def test_one_word_line_counts_identifier_parts_as_words():
 
 
 
+
+
+def test_unglue_view_inserts_blanks_only_at_glued_places_and_maps_back():
+    from privacyguard.detection_ner import glue_view, view_offsets
+
+    text = "директорыВ.И. Тараскин2017 жылғы, РеспубликасыныңПрезиденті Н. НазарбаевҚазақстан"
+    view, origin = glue_view(text)
+    assert view == "директоры В.И. Тараскин 2017 жылғы, Республикасының Президенті Н. Назарбаев Қазақстан"
+    assert len(origin) == len(view)
+    assert all(view[i] == text[origin[i]] for i in range(len(view)) if not (view[i] == " " and text[origin[i]] != " "))
+    start = view.index("В.И. Тараскин")
+    assert text[slice(*view_offsets(origin, start, start + len("В.И. Тараскин")))] == "В.И. Тараскин"
+    start = view.index("Н. Назарбаев")
+    assert text[slice(*view_offsets(origin, start, start + len("Н. Назарбаев")))] == "Н. Назарбаев"
+    for unchanged in ("McDonald DiCaprio MacArthur iPhone", "A.B. Smith", "обычный текст", "2017 жыл"):
+        assert glue_view(unchanged) == (unchanged, None)
+    assert glue_view("SaparovaAigerim")[0] == "Saparova Aigerim"
+    assert glue_view("2017Қазақстан")[0] == "2017 Қазақстан"
+
+
+def test_unknown_input_view_is_refused(tmp_path):
+    import shutil
+
+    from privacyguard.detection_ner import PERSON_MODEL_DIR, NerModelError, OnnxNerModel, model_digest
+
+    target = tmp_path / "model"
+    shutil.copytree(PERSON_MODEL_DIR, target)
+    config = json.loads((target / "labels.json").read_text(encoding="utf-8"))
+    (target / "labels.json").write_text(json.dumps({**config, "view": "lowercase"}), encoding="utf-8")
+    with pytest.raises(NerModelError):
+        OnnxNerModel(target, model_digest(target), labels={"PERSON": "PERSON"}, scope="all")
+    (target / "labels.json").write_text(json.dumps({**config, "view": "unglue-v1"}), encoding="utf-8")
+    model = OnnxNerModel(target, model_digest(target), labels={"PERSON": "PERSON"}, scope="all")
+    glued = "Приказ подписал директорИван Петров вчера."
+    assert "Иван Петров" in [glued[s:e] for s, e, *_ in model.predict([glued])[0]]

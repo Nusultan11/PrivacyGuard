@@ -273,10 +273,10 @@ def main() -> int:
 
             model = beside_packaged_models(model)
         elif args.replace_kazakh:
-            multi = OnnxNerModel(detection_ner.MULTI_MODEL_DIR, detection_ner.MULTI_MODEL_SHA256,  # spaCy never loaded
-                                 labels=detection_ner.MULTI_MODEL_LABELS, scope=detection_ner.MULTI_MODEL_SCOPE,
-                                 threshold=detection_ner.MULTI_MODEL_THRESHOLD)
-            model = tuple(detection_ner.RoutedNerModel(c, (model, multi) if c == "PERSON" else (model,))
+            person = OnnxNerModel(detection_ner.PERSON_MODEL_DIR, detection_ner.PERSON_MODEL_SHA256,  # spaCy never loaded
+                                 labels=detection_ner.PERSON_MODEL_LABELS, scope=detection_ner.PERSON_MODEL_SCOPE,
+                                 threshold=detection_ner.PERSON_MODEL_THRESHOLD)
+            model = tuple(detection_ner.RoutedNerModel(c, (model, person) if c == "PERSON" else (model,))
                           for c in sorted(model.entities))
         detection.packaged_model = lambda: model
     else:

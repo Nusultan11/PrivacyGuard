@@ -1481,6 +1481,77 @@
       "exposure_note": "The three encoder extractors were fine-tuned upstream on public KazNERD (news domain) and not on Adilet legal acts. Calibration scores on kaznerd-valid reflect in-domain news exposure and are disclosed as such; independent human-annotated Kazakh legal quality remains NOT_EVALUATED (QR-15)."
     },
     {
+      "id": "kk-legal-person-ai-v2",
+      "domain": "public-administration-kz",
+      "domains": [
+        "adilet-h-none",
+        "adilet-h-some",
+        "adilet-k-none",
+        "adilet-k-some",
+        "adilet-o-none",
+        "adilet-o-some",
+        "adilet-p-none",
+        "adilet-p-some",
+        "adilet-s-none",
+        "adilet-s-rich",
+        "adilet-s-some",
+        "adilet-t-none",
+        "adilet-t-some",
+        "adilet-u-none",
+        "adilet-u-some",
+        "adilet-v-none",
+        "adilet-v-rich",
+        "adilet-v-some",
+        "adilet-z-none",
+        "adilet-z-rich",
+        "adilet-z-some"
+      ],
+      "name": "Kazakh Legal Text Chunks (Adilet acts in Kazakh), QR-15 AI-verified PERSON/ORGANIZATION corpus, PERSON-stratified (v2)",
+      "language": "kk",
+      "real": true,
+      "provenance": "69 complete original Kazakh-language normative acts (1,975 sentences; 230 PERSON and 911 ORGANIZATION spans) released from 120 acts selected from the cohort-disjoint learning source kk-legalrag-distant-v2, excluding the 40 kk-legal-ai-v1 acts, the 50 withdrawn kk-legal-person-ai-v1 acts and every kk-adilet-r2-20261204 act. Selection is stratified by PERSON-name density estimated before annotation (rich >=3 / some / none = 50/30/20 %) in salted SHA-256 order (evaluation/annotate_run.py kk_legal_person_inventory_v2); 51 acts with any incomplete chunk were excluded fail-closed. Annotated on Kaggle 2x T4 (person-kk-ann5-20261210, docs/quality/ml/kk-legal-person-v2-20261210/legal/report.json) under QR-15 protocol ai-annotation-v2 (profile kazakh-gpu, input view unglue-v1, majority fallback, three generation attempts) after passing the frozen kaznerd-valid calibration gate (docs/quality/ml/kk-legal-person-v2-20261210/calibrate/report.json: PERSON exact P/R 94.1/96.7 %, overlap 97.9/98.9 %; ORGANIZATION overlap 90.1/95.7 %; 2/160 incomplete). Two earlier attempts failed the incomplete-document gate (docs/quality/ml/person-v5-20261209/kk-calibrate-attempt*-report.json). Each act carries its own source_sha256. The release serves training only: its acts also occur in the registered training source kk-legalrag-distant-v2, so the leakage scan would exclude any development or held-out part of it; fresh Kazakh legal PERSON evaluation stays with kk-adilet-r2-20261204 (R2).",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct); MIT (Phi-4-mini-instruct); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "private_release": {
+        "storage": "datasets/processed/kk-legal-person-ai-v2-release.jsonl"
+      },
+      "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+      "parsed_samples": 69,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "qwen2.5-1.5b-fp16",
+        "phi-4-mini-fp16"
+      ],
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review": "2026-12-10: inherits cohort-disjoint official Kazakh legal act rights from kk-legalrag-distant-v2 (CC BY 4.0 processing; official acts excluded from copyright under art. 8 of the Kazakh copyright law; private-subject acts excluded). All five teacher models are open-weight, ungated, permissive (CC-BY-4.0, Apache-2.0, MIT) with deployable_teacher=true and disjoint from PrivacyGuard shipped models. Stored privately in persistent storage; aggregate receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-gpu workflow on the unglue-v1 input view (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Instruct FP16 adjudicator/omission reviewer/linker, independent Phi-4-mini-Instruct FP16 verifier; majority regions replace a cluster both LLMs reject)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-legal-person-v2-20261210/calibrate/report.json"
+      },
+      "source_family": "kz-adilet",
+      "exposure_note": "The three encoder extractors were fine-tuned upstream on public KazNERD (news domain) and not on Adilet legal acts; the shipped ner-kk model shares KazNERD training data with them. Calibration scores on kaznerd-valid reflect in-domain news exposure.  independent human-annotated Kazakh legal quality remains NOT_EVALUATED (QR-15)."
+    },
+    {
       "id": "masc-3.0.0-train",
       "domain": "multi-genre",
       "domains": [
@@ -1797,6 +1868,45 @@
         "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/calibrate-v3/report.json"
       },
       "source_family": "ru-e1ai-heldout-20261208"
+    },
+    {
+      "id": "opennyai-legal-train",
+      "domain": "indian-legal-judgments",
+      "name": "OpenNyAI Indian Legal NER (Legal-NLP-EkStep/legal_NER), combined preamble and judgment training split",
+      "language": "en",
+      "real": true,
+      "provenance": "10,995 original English Indian court judgment sentences (9,435) and complete case preambles (1,560) from 1950-2017 (Kalamkar et al., NLLP@EMNLP 2022, Legal-NLP-EkStep/legal_NER commit a25ca29c). Machine-initialized with spaCy and human-corrected. Mapped as partial coverage: only unambiguous personal-name roles (JUDGE, LAWYER, WITNESS, OTHER_PERSON -> PERSON), ORG/COURT -> ORGANIZATION, and GPE -> auxiliary LOCATION are projected; PETITIONER, RESPONDENT, PRECEDENT, and unlabeled tokens remain masked (-100) so non-annotated or mixed-type mentions never become negative examples (QR-02).",
+      "licence": "Apache-2.0",
+      "licence_url": "https://github.com/Legal-NLP-EkStep/legal_NER/blob/a25ca29c876cd96d9d3a2635e424eadf95c4986a/LICENSE",
+      "url": "https://raw.githubusercontent.com/Legal-NLP-EkStep/legal_NER/a25ca29c876cd96d9d3a2635e424eadf95c4986a/training/Combined_Data_Judgement_Preamble_spacy_format/train.spacy",
+      "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565",
+      "parsed_samples": 10995,
+      "format": "opennyai_spacy",
+      "role": "training",
+      "labels": {
+        "JUDGE": "PERSON",
+        "LAWYER": "PERSON",
+        "WITNESS": "PERSON",
+        "OTHER_PERSON": "PERSON",
+        "ORG": "ORGANIZATION",
+        "COURT": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "GPE": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "obligations": [
+        "attribution:OpenNyAI Legal NER, Kalamkar et al. (2022), Apache-2.0, https://github.com/Legal-NLP-EkStep/legal_NER"
+      ],
+      "rights_review_url": "https://github.com/Legal-NLP-EkStep/legal_NER/blob/a25ca29c876cd96d9d3a2635e424eadf95c4986a/LICENSE",
+      "rights_review": "Reviewed 2026-12-08. Official GitHub release licensed Apache-2.0; underlying Indian Supreme Court and High Court judgments are public judicial records (Indian Copyright Act s. 52(1)(q)(iv)). Admitted for deployable partial training only (QR-01, QR-02); excluded from E1 evaluation.",
+      "annotation": {
+        "method": "spaCy preannotation with legal-expert human correction; unambiguous PERSON/ORG/GPE subset only",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "source_family": "en-opennyai-legal"
     },
     {
       "id": "ru-ai-complete-v3",
@@ -2375,6 +2485,17 @@
         "receipt_sha256": "dc83b94005fbdb15b9ffeed7ad00e31f7a5dd8b9c5f6814e232e9ce953d1b618",
         "method": "evaluation/heldout_cohort.py kk-learning-select (Kaggle kk-learn-select-20261204): every sentence the parser would read streamed through contamination-scan.v3 against every Kazakh protected and development part and the 43 reserve acts, every owner of an excluding decision recorded; such sentences excluded (4,250), and whole acts excluded when they share rare text with a document that the cross-release document check blocks only with this source (1,581); converged in 3 rounds"
       }
+    },
+    {
+      "id": "kk-legal-person-ai-v1",
+      "languages": [
+        "kk"
+      ],
+      "domain": "public-administration-kz",
+      "source": "private release datasets/processed/kk-legal-person-ai-v1-release.jsonl (persistent storage, kept)",
+      "sha256": "463f03192c9978a849ee85b2dc6e22f10d1ba9c9809e21bd45b7aca93dcc4e4c",
+      "status": "withdrawn 2026-12-09 (maintainer decision); never used by a committed model",
+      "decision": "QR-15 kazakh-gpu release of 14 acts (476 sentences, 20 PERSON) from the 2026-12-08 PERSON session. Withdrawn from the register before any commit: complete-coverage labels miss evident personal names (initialled Russian and Kazakh names in several acts), so as training data it would teach real names as negatives (QR-02), and its corpus-level source_sha256 excluded kk-legal-ai-v1 under document-level leakage control. The file stays in persistent storage with this SHA-256; Kazakh legal PERSON data is re-annotated by the 2026-12-09 workflow (input view unglue-v1, majority fallback, per-document source SHA-256)."
     }
   ],
   "excluded": [

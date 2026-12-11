@@ -8,7 +8,7 @@ Type: research record. Decisions and decisive numbers of every measurement cycle
 | --- | --- |
 | `PERSON`, Kazakh (KazNERD) | 1.2.0 name model: F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (within [`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)); in-domain television news ([§4](#4-results-test-sets)) |
 | `ORGANIZATION`, Kazakh | 1.3.0 organization model: F1 12.3 → 79.3 % on a fresh KazNERD part, 12.8 → 75.5 % on KazNERD test ([§5.6](#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); 1.12.0 state-body rules (`detection.v13`): KazNERD test 78.1 → 79.0 %, R2 Kazakh local acts 46.8 → 84.2 % (diagnostic, [§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)) |
-| `PERSON`, Russian / English / mixed | 1.5.0 `e5-small-l6-v4-20261128`: `QR-07` `PASS` on 11 non-Kazakh test cohorts ([§16](#16-multilingual-e5-small6-qualification-and-150-release-qr-07-pass)) |
+| `PERSON`, Kazakh / Russian / English / mixed | 1.16.0 `e5-small-person-v5c-20261211` (`ner-person`, one model for all text): `QR-07` `PASS`; `mapa-en-test` F1 46.3 → 74.4 %, Kazakh legal acts (R2) recall 46.2 → 73.1 % at 100 % precision, `uner-ru-pud-test` precision −5.6 points ([§39](#39-trilingual-person-encoder-ner-person-in-1160-detectionv18-d-41-2026-12-11)). Earlier: 1.5.0 `e5-small-l6-v4-20261128` ([§16](#16-multilingual-e5-small6-qualification-and-150-release-qr-07-pass)) |
 | `ORGANIZATION`, Russian / English | Rules only. Every model candidate failed `QR-07` precision (§16, §17, §24); Russian business and administrative quality `NOT_EVALUATED` |
 | Formal identifiers, contacts, addresses, commercial terms | `NOT_EVALUATED` on real data ([§6](#6-not-evaluated)); external profile `BLOCK` (`QR-06`) |
 | Legal and administrative documents (2026-12-04 baseline) | E1 `mapa-en-test` (English EU judgments, fresh `held_out`): `PERSON` overlap F1 46.3 % (recall 31.2 %), `ORGANIZATION` 4.4 %. R2 Kazakh local acts: `PERSON` F1 25.0 % (precision 26.0 %), `ORGANIZATION` 46.8 %; with `detection.v13` 36.0 % and 84.2 % ([§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)). Unseen names found at least as often as seen ones on TAB and Russian acts ([§28](#28-fresh-evaluation-corpus-and-production-baseline-2026-12-04)) |
@@ -700,3 +700,147 @@ Tests: `tests/test_fresh_eval.py::test_scan_never_matches_a_document_against_the
 The same scan reduced `factrueval-2016/reported_before` from 146 to **95** eligible documents. The new news sources (`opennet-news-ru`, `ru-wikinews-part0`) contain FactRuEval test text: 22 line-normalized, 15 substantive-shingle and 17 entity-context matches. Those documents are excluded from every later FactRuEval result. The production and candidate models are compared on the same 95 documents.
 
 The rerun `h7-v3-scan4-20261209` with the origin exemption ([scan-audit.json](ml/h7-ru-en-org-v3-20261208/leakage/scan-audit.json), `protected_fingerprint: 2e6d0736…`) leaves every earlier protected part at its scan3 eligible count. Only the two held-outs change: `ru-multidomain-e1ai-heldout-20261208` 35/48 (12 document-leakage, 1 near-duplicate) and `ru-multidomain-e1ai-heldout-20261209` **243/402**. The remaining 159 documents share text with another source or another release and stay excluded. The production models' `leakage_verification` now binds this receipt.
+
+## 39. Trilingual `PERSON` encoder (`ner-person`) in 1.16.0 (`detection.v18`, D-41, 2026-12-11)
+
+Receipts: [ml/person-v5-20261209/](ml/person-v5-20261209/) and [ml/kk-legal-person-v2-20261210/](ml/kk-legal-person-v2-20261210/). Every report holds aggregate counts only.
+
+### 39.1 Error analysis
+
+Diagnosis of the shipped configuration on development and reference data ([person-diag.json](ml/person-v5-20261209/diag-20261208/person-diag.json), 2026-12-08):
+
+- **Kazakh legal acts:** 29 of 54 gold names in `kk-adilet-r2-20261204` were glued to the word before them by text extraction («директорыВ.И. Тараскин»). Of 25 misses, 19 were surnames in capitals. The Kazakh model predicted `O` for 20 of them.
+- **English EU judgments:** 8 of the 11 misses in `mapa-en-dev` were single capitalised surnames that the active model predicted as `O`.
+- **Social media and Few-NERD:** most misses were one-word names. Many were scored below the 0.80 threshold or caught only by the other model's route.
+
+Two causes follow. The script route sent Kazakh legal text to a model that saw little legal text and no glued input. The non-Kazakh model had seen few legal surnames.
+
+### 39.2 Data
+
+`kk-legal-person-ai-v2` (`E1-AI`, `ai_documents_v1`, `SHA-256` `86ad8c45…`) comes from the `kazakh-gpu` `QR-15` workflow on Kaggle T4 GPUs:
+- three KazNERD encoders extracted the mentions;
+- `qwen2.5-1.5b` adjudicated, reviewed omissions and linked mentions;
+- `phi-4-mini` verified them;
+- the `unglue-v1` input view was used, with a majority fallback when the adjudicator failed.
+
+Calibration on frozen `kaznerd-valid` passed with 2 of 160 chunks incomplete:
+- `PERSON` exact P/R 94.1 / 96.7 %, overlap 97.9 / 98.9 %;
+- `ORGANIZATION` overlap 90.1 / 95.7 %.
+
+Release: 69 of 120 stratified Adilet acts (51 incomplete acts were excluded fail-closed), 1,975 sentences, 230 `PERSON` and 911 `ORGANIZATION` mentions.
+
+The acts are drawn from the training source `kk-legalrag-distant-v2`, so the release is `training`-only: any evaluation part would be excluded by the document-leakage scan. The earlier `kk-legal-person-ai-v1` was withdrawn and kept only as an acquisition candidate.
+
+The English EUR-Lex caselaw annotation (`english-gpu`, 60 acts) has not run yet: the weekly Kaggle GPU quota was exhausted. It is not in this model.
+
+### 39.3 Controlled arms (`v5a`, Kaggle CPU)
+
+The corpus is fixed. Every arm uses the same configuration: `multilingual-e5-small@6`, lr 5e-5, batch 32, 3 epochs, partial auxiliary rows at weight 0.35. Each arm changes one cause.
+
+| Arm | Development objective | FactRuEval F1 | KazNERD F1 | MAPA EN F1 | WNUT F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| base | 0.8315 | 91.6 | 97.7 | 70.3 | 74.1 |
+| + `unglue-v1` view | **0.8578** | 93.9 | 97.8 | 70.6 | 73.3 |
+| + view + capital-letter augmentation | 0.8505 | 95.0 | 96.9 | 71.0 | 58.2 |
+
+The view was selected. Capital-letter augmentation helped FactRuEval but cut WNUT recall from 60.6 % to 42.2 %.
+
+On development and reference data, union with the Kazakh model's `PERSON` output lowered recall on Kazakh legal acts compared with replacement (77.8 % against 85.2 %). Replacement was chosen.
+
+### 39.4 Final model (`v5c`)
+
+**Corpus** (`person-v5c-prep-20261211`):
+- 20 deployable datasets, including `kk-legal-person-ai-v2`;
+- budget kk 72,000 / en 60,000 / ru 20,000;
+- `contamination-scan.v3`, 912 documents excluded for leakage;
+- provenance check `deployable`, leakage verification `fresh`, test exposure none.
+
+**Seeds 0/1/2:** objective 0.8588 / 0.8570 / 0.8557 (mean 0.8572, sd 0.0016).
+
+**Export:** seed 0 as int8 per-row Latin+Cyrillic embeddings with the view declared in `labels.json`. Route parity 34,215 / 34,215 rows identical. Digest `b2e39bdd…`, 101.4 MiB.
+
+**Threshold:** 0.70, chosen on development only.
+
+Development, `PERSON` overlap F1, with v5a at 0.70 for comparison:
+
+| Dataset | v5a | 0.60 | **0.70** | 0.75 | 0.80 | 0.90 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mapa-en-dev` | 70.6 | 68.4 | **72.2** | 68.6 | 66.7 | 57.1 |
+| `kaznerd-valid` | 97.9 | 97.9 | **98.0** | 98.0 | 97.9 | 97.8 |
+| `factrueval-2016` | 95.0 | 93.7 | **95.0** | 95.5 | 96.0 | 93.8 |
+| `fewnerd-dev` | 89.5 | 89.4 | **89.4** | 89.1 | 88.6 | 86.1 |
+| `uner-en-ewt-dev` | 89.3 | 89.5 | **89.5** | 88.5 | 88.5 | 87.8 |
+| `wnut17-dev` | 73.3 | 75.4 | **71.5** | 69.2 | 66.0 | 56.1 |
+
+- At 0.60, precision on FactRuEval (89.8 %) and Few-NERD (88.1 %) falls below the 90 % floor of the objective.
+- At 0.70, Few-NERD precision is 89.9 % (disclosed).
+
+### 39.5 Frozen test and reference run (one run, `person-v5c-test-20261211`)
+
+Document pipeline, `PERSON` overlap, shipped `detection.v17` → candidate. [Shipped](ml/person-v5-20261209/v5c-test/shipped-test.json), [candidate](ml/person-v5-20261209/v5c-test/v5c-r070-test.json), [reference](ml/person-v5-20261209/v5c-test/v5c-r070-ref.json).
+
+| Part | Evidence | Gold | P | R | F1 |
+| --- | --- | ---: | --- | --- | --- |
+| `mapa-en-test` (`held_out`) | E1 | 61 | 90.5 → 73.3 | 31.1 → **75.4** | 46.3 → **74.4** |
+| `kaznerd-test` | E1 | 1,032 | 96.6 → 98.2 | 97.2 → 97.4 | 96.9 → 97.8 |
+| `uner-en-pud-test` | E1 | 414 | 97.0 → 95.7 | 87.2 → 92.8 | 91.8 → 94.2 |
+| `uner-en-ewt-test` | E1 | 401 | 95.9 → 96.3 | 80.3 → 83.8 | 87.4 → 89.6 |
+| `ener-sec-filings-test` | E1 | 628 | 81.4 → 79.9 | 82.5 → 92.4 | 81.9 → 85.7 |
+| `wnut17-test` | E1 | 429 | 92.5 → 90.0 | 42.9 → 50.3 | 58.6 → 64.6 |
+| `fewnerd-test` | E1 | 16,835 | 90.9 → 88.1 | 83.7 → 87.0 | 87.1 → 87.6 |
+| `wikigold-en-test` | E1 | 931 | 95.9 → 94.5 | 88.3 → 90.9 | 92.0 → 92.6 |
+| `crossner-*` (5 parts) | E1 | 3,049 | candidate 83.3–96.0 | candidate 87.6–95.1 | candidate 85.4–95.2 (music 86.8 → 85.4, others within −0.2 or better) |
+| `factrueval-2016` | E1 | 1,443 | 95.9 → 93.7 | 91.8 → 91.4 | 93.8 → **92.5** |
+| `uner-ru-pud-test` | E1 | 413 | 90.4 → **84.8** | 86.7 → 89.8 | 88.5 → **87.2** |
+| `btc-twitter` | E1 | 1,083 | 92.7 → 89.4 | 23.2 → 25.4 | 37.1 → 39.6 |
+| `kk-adilet-r2-20261204` | R2 | 52 | 92.3 → **100** | 46.2 → **73.1** | 61.5 → **84.4** |
+| `ru-admin-reselect-20261202` | R2 | 7 | 100 → 100 | 100 → 100 | 100 → 100 |
+
+**Kazakh legal acts.** Exact-span recall rose from 25.0 % to 51.9 %. Fully protected names rose only from 55.8 % to 59.6 %: many names are covered in part.
+
+**Document leakage rate** (all categories) fell on 14 of 18 test parts with gold, for example `mapa-en-test` 67.4 → 54.3 %, `crossner-literature` 36.3 → 29.4 % and `uner-en-pud` 38.9 → 35.0 %. It was equal on 3 parts and higher on `kaznerd-train` (`reported_before`, 7.05 → 7.45 %).
+
+**`ORGANIZATION`** overlap F1 was identical on every part, except `wnut17-test` (35.1 → 34.6 %).
+
+`ru-multidomain-e1ai-heldout-20261208` had no eligible `PERSON` gold (`NOT_EVALUATED`).
+
+**Disclosure:**
+- `kk-adilet-r2-20261204` is R2 single-agent self-verified data. It informed the v5a choice of replacement over union, so it is not independent of selection.
+- `mapa-en-test` was measured once before, in 2026-12-04, with the shipped configuration only.
+- Russian `PERSON` precision on parallel Wikipedia/news (`uner-ru-pud-test`) fell by 5.6 points.
+
+### 39.6 Decision
+
+`QR-07` `PASS` within scope (`PERSON`, Kazakh, Russian, English, mixed):
+- **Criterion 1, demonstrated gain:** English legal and Kazakh legal names, protected documents.
+- **Criterion 2, proportionate balance:** precision is at least 88 % on every E1 part except four: `mapa-en-test` 73.3 % (where recall rose 31 → 75 %), SEC filings 79.9 %, CrossNER music 83.3 % and `uner-ru-pud` 84.8 %. `tab-echr-test` has 2 gold names, both found, with one false positive in both systems.
+- **Criterion 3, regressions:** limited to the Russian and music cohorts above. Organization quality unchanged. Deterministic rules unchanged.
+
+Shipped as `ner-person` in 1.16.0 (`detection.v18`, D-41). `e5-small-l6-v4-20261128` is `superseded`: its rollback copy is in persistent storage and Git history.
+
+### 39.7 Resources and installed check
+
+**Load** ([load-v18.json](ml/person-v5-20261209/load-v18.json)): 1.15.0 against 1.16.0 on the same host, AppContainer runtimes installed by `installer/install.ps1`.
+
+| Fixture | Analysis time | Process CPU time | RSS |
+| --- | ---: | ---: | ---: |
+| 28,000-row CSV | 1.50× | 2.08× | −4 MB |
+| 28,000-row CSV with Kazakh surnames | **1.88×** | 4.44× | +13 MB |
+| 3,000 mixed paragraphs | 1.33× | 1.43× | −52 MB |
+
+- Model load takes 1.56 s; installed size is unchanged.
+- This is within the `QR-07` criterion 4 budget (≤ 2×), but close to it on Kazakh tables.
+- The cost comes from two encoder passes on Kazakh text and from the name model reading table cells that `ner-multi` skipped (bare e-mail, URL, quantity: the `non_kazakh` scope filter).
+- Restricting `ner-person` to the same filter is a possible optimization. It needs its own measurement.
+
+**Installed check (`QR-09`):** scratch install, pasted mixed text. Five names were found, including a glued Kazakh name; the text was protected and all 7 values were restored exactly. `tests/test_product.py` passed 72 tests.
+
+### 39.8 Leakage re-verification
+
+Admitting `kk-legal-person-ai-v2` and `opennyai-legal-train` and adding `parse_opennyai_spacy` changed the bound leakage code digest, so every production `leakage_verification` became stale.
+
+Register-wide `contamination-scan.v3` re-run (Kaggle `person-v5c-scan-20261211`, status complete, 946,048 learning texts, [scan-audit.json](ml/person-v5-20261209/leakage/scan-audit.json)):
+- protected fingerprint `bf9ce7b6…`;
+- every protected part keeps its earlier eligible count except four: `mapa-en-test` 367/408 (was 368), `kk-adilet-r2-20261204` 23/24 (was 24), `fewnerd-test` −3 and `ener-sec-filings-test` −1.
+
+The production `leakage_verification` of all three shipped models was refreshed; `provenance.py check` PASS.
