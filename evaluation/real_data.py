@@ -18,6 +18,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.request
@@ -2279,6 +2280,13 @@ def sample_key(text: str, spans=None, exempt=frozenset()) -> str:
     return hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+def _receipt_digest(receipt: dict) -> str:
+    """Detect accidental cache corruption. The cache remains a trusted local research input."""
+    encoded = json.dumps({k: v for k, v in receipt.items() if k != "cache_sha256"},
+                         ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 def _cached_receipt_valid(cached: dict, fingerprint: str) -> bool:
     """Accept a cached scan receipt only when complete, same version & fingerprint, and zero source issues."""
     if not isinstance(cached, dict):
@@ -2286,7 +2294,7 @@ def _cached_receipt_valid(cached: dict, fingerprint: str) -> bool:
     if (cached.get("status") != "complete" or cached.get("version") != SCAN_VERSION
             or cached.get("fingerprint") != fingerprint):
         return False
-    if cached.get("incomplete_sources"):
+    if cached.get("incomplete_sources") != []:
         return False
     sources = cached.get("sources")
     if not isinstance(sources, list):
@@ -2294,10 +2302,21 @@ def _cached_receipt_valid(cached: dict, fingerprint: str) -> bool:
     for src in sources:
         if not isinstance(src, dict) or src.get("complete") is not True or src.get("issues"):
             return False
-        pc = src.get("parse_counts") or {}
-        if any(pc.get(k, 0) > 0 for k in FATAL_PARSE_COUNTS):
+        pc = src.get("parse_counts")
+        if not isinstance(pc, dict) or any(pc.get(k, 0) != 0 for k in FATAL_PARSE_COUNTS):
             return False
-    return isinstance(cached.get("decisions"), dict)
+    decisions = cached.get("decisions")
+    if not isinstance(decisions, dict) or not isinstance(cached.get("surface_exposure"), dict):
+        return False
+    if any(not isinstance(entry, list) or len(entry) != 2 or entry[0] not in SCAN_KINDS
+           or not isinstance(entry[1], list) or not entry[1] for entry in decisions.values()):
+        return False
+    if dict(Counter(entry[0] for entry in decisions.values())) != cached.get("decisions_by_kind"):
+        return False
+    try:
+        return cached.get("cache_sha256") == _receipt_digest(cached)
+    except (ValueError, RecursionError):
+        return False
 
 
 def contamination_decisions(registry: dict, texts, cache, storage=None, digests=(), *,
@@ -2314,20 +2333,27 @@ def contamination_decisions(registry: dict, texts, cache, storage=None, digests=
     sources = list(learning_parts(registry, digests, model_exposure=model_exposure))
     quarantined = quarantined_learning_sources(registry, digests, model_exposure=model_exposure)
     named = [(f"{item['id']}/{part or item['role']}", item.get("sha256", "unpinned")) for item, part in sources]
-    fingerprint = scan_fingerprint((sample_key(text, spans, exempt) for text, spans, exempt in samples), named)
+    # Identical bytes can have a different split, parser configuration or pinned row count.
+    definitions = [(owner, hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest())
+                   for (owner, _), (item, _) in zip(named, sources, strict=True)]
+    fingerprint = scan_fingerprint((sample_key(text, spans, exempt) for text, spans, exempt in samples), definitions)
     path = store / f"contamination-{fingerprint[:16]}.json" if store is not None else None
     if path is not None and path.is_file():
         try:
             cached = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             cached = None
-        if _cached_receipt_valid(cached, fingerprint):
+        if (_cached_receipt_valid(cached, fingerprint)
+                and [(src.get("owner"), src.get("sha256") or "unpinned") for src in cached["sources"]] == named
+                and cached["quarantined_sources_excluded"] == quarantined):
             decisions = {key: (kind, owners) for key, (kind, owners) in cached["decisions"].items()}
-            return decisions, {**{k: v for k, v in cached.items() if k != "decisions"}, "reused": True}
+            return decisions, {**{k: v for k, v in cached.items() if k not in ("decisions", "cache_sha256")},
+                               "reused": True}
     scan = ContaminationScan()
     scan.quarantined_sources_excluded = quarantined
     for text, spans, exempt in samples:
         scan.add(text, spans, exempt)
+    del samples
     for item, part in sources:
         data = fetch(item, cache, storage=storage)
         scan.scan_source(item, part, data)
@@ -2338,9 +2364,12 @@ def contamination_decisions(registry: dict, texts, cache, storage=None, digests=
     receipt = scan.receipt(fingerprint)  # raises SystemExit if incomplete
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        partial_path = path.with_suffix(".partial")
-        partial_path.write_text(json.dumps(receipt, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-        os.replace(partial_path, path)
+        with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+            partial_path = Path(staging) / path.name
+            with partial_path.open("w", encoding="utf-8", newline="\n") as handle:
+                json.dump({**receipt, "cache_sha256": _receipt_digest(receipt)}, handle, ensure_ascii=False)
+                handle.write("\n")
+            os.replace(partial_path, path)
     return scan.decisions(), {**{k: v for k, v in receipt.items() if k != "decisions"}, "reused": False}
 
 

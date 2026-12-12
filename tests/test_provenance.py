@@ -733,6 +733,15 @@ def test_contamination_decisions_are_cached_by_fingerprint_and_never_reused_when
     assert changed["reused"] is False and changed["fingerprint"] != receipt["fingerprint"]
     # A truncated or tampered receipt is ignored, never trusted.
     stored = tmp_path / f"contamination-{receipt['fingerprint'][:16]}.json"
+    for key, value in (("decisions", {}), ("sources", []), ("surface_exposure", {"abc": 0})):
+        changed_cache = json.loads(stored.read_text(encoding="utf-8"))
+        changed_cache[key] = value
+        stored.write_text(json.dumps(changed_cache), encoding="utf-8")
+        actual, recovered = real_data.contamination_decisions({"datasets": [item]}, evaluated, None, store=tmp_path)
+        assert not recovered["reused"] and actual == first
+    with pytest.raises(SystemExit, match="incomplete"):
+        real_data.contamination_decisions({"datasets": [{**item, "parsed_samples": 99}]}, evaluated, None,
+                                          store=tmp_path)
     stored.write_text(json.dumps({"status": "partial", "fingerprint": receipt["fingerprint"]}), encoding="utf-8")
     _, rescanned = real_data.contamination_decisions({"datasets": [item]}, evaluated, None, store=tmp_path)
     assert rescanned["reused"] is False
