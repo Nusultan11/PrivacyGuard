@@ -1,0 +1,258 @@
+{
+  "evidence": "development parts only (selection evidence, not test evidence); mean over seeds 0 and 1",
+  "job": "h7-v3-train5-20261212",
+  "corpora": "preparation6 (protected fingerprint bf9ce7b6...)",
+  "arms": {
+    "v2lab": {
+      "objective_mean": 0.4013,
+      "objective_by_seed": [
+        0.4158,
+        0.3868
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.5942,
+        "kaznerd-valid": 0.3725,
+        "tab-echr-dev": 0.7931,
+        "fewnerd-dev": 0.6337,
+        "uner-en-ewt-dev": 0.5968,
+        "btc-twitter": 0.4702,
+        "mapa-en-dev": 0.4033,
+        "wnut17-dev": 0.3383
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9183,
+        "kaznerd-valid": 0.8777,
+        "tab-echr-dev": 0.8602,
+        "fewnerd-dev": 0.8637,
+        "uner-en-ewt-dev": 0.8833,
+        "btc-twitter": 0.6799,
+        "mapa-en-dev": 0.6866,
+        "wnut17-dev": 0.7049
+      }
+    },
+    "v3eq": {
+      "objective_mean": 0.4328,
+      "objective_by_seed": [
+        0.4298,
+        0.4358
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.6574,
+        "kaznerd-valid": 0.3885,
+        "tab-echr-dev": 0.7968,
+        "fewnerd-dev": 0.6482,
+        "uner-en-ewt-dev": 0.6252,
+        "btc-twitter": 0.4772,
+        "mapa-en-dev": 0.4415,
+        "wnut17-dev": 0.3898
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9164,
+        "kaznerd-valid": 0.8673,
+        "tab-echr-dev": 0.8622,
+        "fewnerd-dev": 0.8636,
+        "uner-en-ewt-dev": 0.8841,
+        "btc-twitter": 0.6799,
+        "mapa-en-dev": 0.6945,
+        "wnut17-dev": 0.694
+      }
+    },
+    "narrow": {
+      "objective_mean": 0.4881,
+      "objective_by_seed": [
+        0.4727,
+        0.5035
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.7528,
+        "kaznerd-valid": 0.4316,
+        "tab-echr-dev": 0.7955,
+        "fewnerd-dev": 0.6435,
+        "uner-en-ewt-dev": 0.6364,
+        "btc-twitter": 0.478,
+        "mapa-en-dev": 0.3399,
+        "wnut17-dev": 0.3821
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9217,
+        "kaznerd-valid": 0.8884,
+        "tab-echr-dev": 0.8724,
+        "fewnerd-dev": 0.8701,
+        "uner-en-ewt-dev": 0.8891,
+        "btc-twitter": 0.6812,
+        "mapa-en-dev": 0.7538,
+        "wnut17-dev": 0.7325
+      }
+    },
+    "diverse": {
+      "objective_mean": 0.465,
+      "objective_by_seed": [
+        0.4556,
+        0.4745
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.6982,
+        "kaznerd-valid": 0.4315,
+        "tab-echr-dev": 0.801,
+        "fewnerd-dev": 0.6442,
+        "uner-en-ewt-dev": 0.616,
+        "btc-twitter": 0.4659,
+        "mapa-en-dev": 0.4612,
+        "wnut17-dev": 0.352
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9171,
+        "kaznerd-valid": 0.896,
+        "tab-echr-dev": 0.8632,
+        "fewnerd-dev": 0.8625,
+        "uner-en-ewt-dev": 0.8923,
+        "btc-twitter": 0.6643,
+        "mapa-en-dev": 0.6967,
+        "wnut17-dev": 0.6895
+      }
+    },
+    "diverse-uneg": {
+      "objective_mean": 0.4558,
+      "objective_by_seed": [
+        0.4595,
+        0.4521
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.6922,
+        "kaznerd-valid": 0.3554,
+        "tab-echr-dev": 0.7976,
+        "fewnerd-dev": 0.6502,
+        "uner-en-ewt-dev": 0.6426,
+        "btc-twitter": 0.4647,
+        "mapa-en-dev": 0.2864,
+        "wnut17-dev": 0.3884
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9231,
+        "kaznerd-valid": 0.8911,
+        "tab-echr-dev": 0.8632,
+        "fewnerd-dev": 0.871,
+        "uner-en-ewt-dev": 0.8832,
+        "btc-twitter": 0.6834,
+        "mapa-en-dev": 0.7048,
+        "wnut17-dev": 0.7087
+      }
+    },
+    "v3-32k": {
+      "objective_mean": 0.4629,
+      "objective_by_seed": [
+        0.4665,
+        0.4594
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.7081,
+        "kaznerd-valid": 0.4863,
+        "tab-echr-dev": 0.8022,
+        "fewnerd-dev": 0.6569,
+        "uner-en-ewt-dev": 0.6603,
+        "btc-twitter": 0.4744,
+        "mapa-en-dev": 0.4695,
+        "wnut17-dev": 0.4131
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9277,
+        "kaznerd-valid": 0.9002,
+        "tab-echr-dev": 0.8744,
+        "fewnerd-dev": 0.8712,
+        "uner-en-ewt-dev": 0.889,
+        "btc-twitter": 0.6806,
+        "mapa-en-dev": 0.7248,
+        "wnut17-dev": 0.7225
+      }
+    },
+    "v3-32k-uneg": {
+      "objective_mean": 0.4952,
+      "objective_by_seed": [
+        0.477,
+        0.5135
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.7202,
+        "kaznerd-valid": 0.395,
+        "tab-echr-dev": 0.7888,
+        "fewnerd-dev": 0.653,
+        "uner-en-ewt-dev": 0.6343,
+        "btc-twitter": 0.4625,
+        "mapa-en-dev": 0.3821,
+        "wnut17-dev": 0.3692
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9415,
+        "kaznerd-valid": 0.885,
+        "tab-echr-dev": 0.8654,
+        "fewnerd-dev": 0.8731,
+        "uner-en-ewt-dev": 0.8883,
+        "btc-twitter": 0.6861,
+        "mapa-en-dev": 0.7434,
+        "wnut17-dev": 0.7173
+      }
+    },
+    "v3-all": {
+      "objective_mean": 0.5347,
+      "objective_by_seed": [
+        0.5085,
+        0.5609
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.7489,
+        "kaznerd-valid": 0.4679,
+        "tab-echr-dev": 0.7824,
+        "fewnerd-dev": 0.6293,
+        "uner-en-ewt-dev": 0.6485,
+        "btc-twitter": 0.44,
+        "mapa-en-dev": 0.3833,
+        "wnut17-dev": 0.3697
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9467,
+        "kaznerd-valid": 0.8977,
+        "tab-echr-dev": 0.8609,
+        "fewnerd-dev": 0.8694,
+        "uner-en-ewt-dev": 0.8854,
+        "btc-twitter": 0.6816,
+        "mapa-en-dev": 0.7143,
+        "wnut17-dev": 0.7211
+      }
+    },
+    "v3-all-en52": {
+      "objective_mean": 0.4521,
+      "objective_by_seed": [
+        0.4724,
+        0.4318
+      ],
+      "organization_f1": {
+        "factrueval-2016": 0.7433,
+        "kaznerd-valid": 0.4897,
+        "tab-echr-dev": 0.7886,
+        "fewnerd-dev": 0.6765,
+        "uner-en-ewt-dev": 0.6481,
+        "btc-twitter": 0.4751,
+        "mapa-en-dev": 0.3196,
+        "wnut17-dev": 0.4229
+      },
+      "person_f1": {
+        "factrueval-2016": 0.9438,
+        "kaznerd-valid": 0.8978,
+        "tab-echr-dev": 0.8845,
+        "fewnerd-dev": 0.8779,
+        "uner-en-ewt-dev": 0.8911,
+        "btc-twitter": 0.6723,
+        "mapa-en-dev": 0.7263,
+        "wnut17-dev": 0.7194
+      }
+    }
+  },
+  "comparisons": {
+    "annotation_quality (v2lab -> v3eq, equal Russian size)": "v3 labels raise objective 0.401 -> 0.433 and FactRuEval ORG F1 0.594 -> 0.657",
+    "scale (v3eq -> v3-32k -> v3-all)": "objective 0.433 -> 0.463 -> 0.535; FactRuEval ORG F1 0.657 -> 0.708 -> 0.749",
+    "domain (narrow vs diverse, equal size)": "mixed: narrow higher objective (0.488 vs 0.465) and FactRuEval, lower MAPA legal (0.340 vs 0.461)",
+    "negative supervision (unknown-as-negative)": "inconsistent objective (diverse -0.009, v3-32k +0.032) and lower KazNERD ORG in both (-0.076, -0.091); not adopted",
+    "language balance (v3-all -> v3-all-en52)": "more English lowers the ru+en objective 0.535 -> 0.452 while raising Few-NERD and WNUT; not adopted",
+    "selected": "v3-all for hyperparameter search"
+  }
+}

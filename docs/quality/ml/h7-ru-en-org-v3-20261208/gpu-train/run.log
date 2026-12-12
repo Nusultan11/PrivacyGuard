@@ -1,0 +1,18 @@
+== arm v2lab (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6b-20261212/v2lab) gpu1  05:18:20
+== arm v3-all (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/v3-all) gpu0  05:18:20
+== done v2lab exit 0 05:28:21
+== arm v3-all-en52 (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/v3-all-en52) gpu1  05:28:21
+== done v3-all exit 0 05:47:30
+== arm v3eq (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6b-20261212/v3eq) gpu0  05:47:30
+== done v3eq exit 0 05:56:27
+== arm diverse (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/diverse) gpu0  05:56:27
+== done v3-all-en52 exit 0 06:01:27
+== arm v3-32k (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/v3-32k) gpu1  06:01:27
+== done diverse exit 0 06:08:07
+== arm diverse-uneg (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/diverse) gpu0 --unknown-as-negative 06:08:07
+== done v3-32k exit 0 06:15:39
+== arm v3-32k-uneg (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6a-20261212/v3-32k) gpu1 --unknown-as-negative 06:15:39
+== done diverse-uneg exit 0 06:19:48
+== arm narrow (/kaggle/input/notebooks/nurs2005/privacyguard-h7-v3-prep6b-20261212/narrow) gpu0  06:19:48
+== done v3-32k-uneg exit 0 06:29:52
+== done narrow exit 0 06:31:23
