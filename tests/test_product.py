@@ -371,6 +371,10 @@ def test_prefetch_failure_blocks_review_without_exposing_input(workspace, monkey
         workspace.analyze_text("Private fragment")
     assert error.value.code == "COVERAGE_INCOMPLETE"
     assert "Private fragment" not in repr(error.value)
+    from privacyguard.messages import explain
+
+    for language in ("kk", "ru", "en"):
+        assert "TXT" not in explain(error.value.code, language).action
 
 
 def test_writer_tampering_is_caught(workspace, monkeypatch):
