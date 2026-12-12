@@ -1,0 +1,23 @@
+{
+  "configurations": {
+    "def2": {
+      "mean": 0.549,
+      "seeds": {
+        "def2-s0": 0.5424,
+        "def2-s1": 0.5486,
+        "def2-s2": 0.5561
+      }
+    },
+    "hpo": {
+      "mean": 0.5107,
+      "seeds": {
+        "hpo-s0": 0.5413,
+        "hpo-s1": 0.4853,
+        "hpo-s2": 0.5054
+      }
+    }
+  },
+  "selected_configuration": "def2",
+  "selected_seed_run": "def2-s2",
+  "rule": "highest 3-seed mean development objective, then the highest seed of that configuration"
+}

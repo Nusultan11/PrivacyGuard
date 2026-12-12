@@ -1,0 +1,253 @@
+{
+  "model": "intfloat/multilingual-e5-small@6",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "init_checkpoint": null,
+  "params": {
+    "learning_rate": 0.00010621574628672611,
+    "batch_size": 64,
+    "epochs": 4,
+    "warmup": 0.018274746940604054,
+    "weight_decay": 0.07799983892655814,
+    "dropout": 0.036972721618008283,
+    "o_weight": 1.7008257097177433,
+    "label_smoothing": 0.0,
+    "partial_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+      "ru",
+      "en"
+    ],
+    "precision_floor": 0.88,
+    "privacy_weight": 0.25,
+    "objective_threshold": 0.85
+  },
+  "include_partial": false,
+  "complete_ru_repeat": 1,
+  "max_partial_per_dataset": null,
+  "unknown_as_negative": false,
+  "runs": {
+    "2": {
+      "objective": 0.5054,
+      "metrics": {
+        "btc-twitter": {
+          "ORGANIZATION": {
+            "gold": 614,
+            "predicted": 267,
+            "precision": 0.809,
+            "recall": 0.3485,
+            "f1": 0.4872,
+            "exact_precision": 0.7678,
+            "protected_fully": 0.3355,
+            "exact_recall": 0.3339
+          },
+          "PERSON": {
+            "gold": 1171,
+            "predicted": 688,
+            "precision": 0.9201,
+            "recall": 0.5423,
+            "f1": 0.6824,
+            "exact_precision": 0.8968,
+            "protected_fully": 0.5329,
+            "exact_recall": 0.5269
+          }
+        },
+        "factrueval-2016": {
+          "ORGANIZATION": {
+            "gold": 88,
+            "predicted": 69,
+            "precision": 0.8841,
+            "recall": 0.6932,
+            "f1": 0.7771,
+            "exact_precision": 0.7246,
+            "protected_fully": 0.6705,
+            "exact_recall": 0.5682
+          },
+          "PERSON": {
+            "gold": 98,
+            "predicted": 102,
+            "precision": 0.9216,
+            "recall": 0.9796,
+            "f1": 0.9497,
+            "exact_precision": 0.8922,
+            "protected_fully": 0.9796,
+            "exact_recall": 0.9286
+          }
+        },
+        "fewnerd-dev": {
+          "ORGANIZATION": {
+            "gold": 9053,
+            "predicted": 5764,
+            "precision": 0.8369,
+            "recall": 0.5298,
+            "f1": 0.6488,
+            "exact_precision": 0.7474,
+            "protected_fully": 0.4962,
+            "exact_recall": 0.4759
+          },
+          "PERSON": {
+            "gold": 10070,
+            "predicted": 9072,
+            "precision": 0.9131,
+            "recall": 0.8206,
+            "f1": 0.8644,
+            "exact_precision": 0.8786,
+            "protected_fully": 0.8006,
+            "exact_recall": 0.7916
+          }
+        },
+        "kaznerd-valid": {
+          "ORGANIZATION": {
+            "gold": 737,
+            "predicted": 411,
+            "precision": 0.6302,
+            "recall": 0.3528,
+            "f1": 0.4523,
+            "exact_precision": 0.5182,
+            "protected_fully": 0.3284,
+            "exact_recall": 0.289
+          },
+          "PERSON": {
+            "gold": 1191,
+            "predicted": 1076,
+            "precision": 0.9312,
+            "recall": 0.8421,
+            "f1": 0.8845,
+            "exact_precision": 0.9089,
+            "protected_fully": 0.8338,
+            "exact_recall": 0.8212
+          }
+        },
+        "mapa-en-dev": {
+          "ORGANIZATION": {
+            "gold": 27,
+            "predicted": 17,
+            "precision": 0.6471,
+            "recall": 0.4074,
+            "f1": 0.5,
+            "exact_precision": 0.5882,
+            "protected_fully": 0.3704,
+            "exact_recall": 0.3704
+          },
+          "PERSON": {
+            "gold": 16,
+            "predicted": 17,
+            "precision": 0.6471,
+            "recall": 0.6875,
+            "f1": 0.6667,
+            "exact_precision": 0.5882,
+            "protected_fully": 0.6875,
+            "exact_recall": 0.625
+          }
+        },
+        "tab-echr-dev": {
+          "ORGANIZATION": {
+            "gold": 1075,
+            "predicted": 755,
+            "precision": 0.9325,
+            "recall": 0.6474,
+            "f1": 0.7642,
+            "exact_precision": 0.8291,
+            "protected_fully": 0.6047,
+            "exact_recall": 0.5823
+          },
+          "PERSON": {
+            "gold": 418,
+            "predicted": 387,
+            "precision": 0.9096,
+            "recall": 0.8421,
+            "f1": 0.8745,
+            "exact_precision": 0.8372,
+            "protected_fully": 0.811,
+            "exact_recall": 0.7751
+          }
+        },
+        "uner-en-ewt-dev": {
+          "ORGANIZATION": {
+            "gold": 223,
+            "predicted": 151,
+            "precision": 0.7682,
+            "recall": 0.5202,
+            "f1": 0.6203,
+            "exact_precision": 0.7086,
+            "protected_fully": 0.5022,
+            "exact_recall": 0.4798
+          },
+          "PERSON": {
+            "gold": 294,
+            "predicted": 266,
+            "precision": 0.9211,
+            "recall": 0.8333,
+            "f1": 0.875,
+            "exact_precision": 0.906,
+            "protected_fully": 0.8265,
+            "exact_recall": 0.8197
+          }
+        },
+        "wnut17-dev": {
+          "ORGANIZATION": {
+            "gold": 73,
+            "predicted": 40,
+            "precision": 0.525,
+            "recall": 0.2877,
+            "f1": 0.3717,
+            "exact_precision": 0.475,
+            "protected_fully": 0.274,
+            "exact_recall": 0.2603
+          },
+          "PERSON": {
+            "gold": 467,
+            "predicted": 261,
+            "precision": 0.9119,
+            "recall": 0.5139,
+            "f1": 0.6574,
+            "exact_precision": 0.8544,
+            "protected_fully": 0.4925,
+            "exact_recall": 0.4775
+          }
+        },
+        "_calibration": {
+          "PERSON": {
+            "n": 11869,
+            "ece": 0.0616
+          },
+          "ORGANIZATION": {
+            "n": 7474,
+            "ece": 0.1182
+          }
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.1038,
+          "objective": 0.2516,
+          "seconds": 146
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0272,
+          "objective": 0.3257,
+          "seconds": 300
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0159,
+          "objective": 0.5054,
+          "seconds": 450
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.0097,
+          "objective": 0.4966,
+          "seconds": 601
+        }
+      ],
+      "parameters": 106861831,
+      "train_windows": 128656,
+      "seconds": 601,
+      "device": "Tesla T4",
+      "cuda_peak_allocated_bytes": 3124148224
+    }
+  },
+  "checkpoint": "checkpoint-seed2"
+}
