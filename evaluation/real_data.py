@@ -3242,6 +3242,10 @@ def main() -> int:
                              "the candidate on Kazakh text")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
+    parser.add_argument("--paired-with", nargs="*", default=None, type=Path, metavar="DIR",
+                        help="also exclude every part and document the lineage of these candidate directories "
+                             "(composed with the shipped models) learned from, so that a baseline is scored on "
+                             "the candidate's frozen cohort (paired_bootstrap.py)")
     parser.add_argument("--exclude-seen-by", nargs="*", default=None, metavar="SHA256",
                         help="test: also exclude texts these reference models were trained on (paired systems)")
     parser.add_argument("--pipeline", choices=("detector", "document"), default="detector",
@@ -3339,6 +3343,15 @@ def main() -> int:
     else:
         origin = lineage(args.ner, ner_path)
     exposure = set(origin["exposure"])
+    paired_cohort = []
+    for other in args.paired_with or ():
+        # Score on the cohort of a paired candidate: its lineage (with the shipped models) is excluded too.
+        other_origin = lineage(str(other), other, beside_packaged=True)
+        if not other_origin["known"]:
+            raise SystemExit(f"--paired-with {other.name}: unknown lineage ({other_origin['reasons']})")
+        exposure |= set(other_origin["exposure"])
+        digests = tuple(dict.fromkeys((*digests, model_digest(other))))
+        paired_cohort.append({"model": other.name, "sha256": model_digest(other), "models": other_origin["models"]})
     shingles = repository_shingles()
     references = (reference_texts(registry, cache_dir, storage, args.exclude_seen_by)
                   if args.split == "test" and args.exclude_seen_by else {})
@@ -3428,6 +3441,7 @@ def main() -> int:
         "split": args.split, "ner": ner, "sample_limit": args.sample_limit, "pipeline": args.pipeline,
         "mention_level": args.mention_level,
         "excluded_seen_by": list(args.exclude_seen_by or ()),
+        "paired_with": paired_cohort,
         "method": {
             "unit": "entity mention; overlap = any character overlap with a gold mention of the same category",
             "protected_fully": "share of gold mentions completely inside some finding of any category, i.e. hidden",

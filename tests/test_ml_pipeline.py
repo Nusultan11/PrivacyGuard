@@ -293,6 +293,34 @@ def test_kaggle_artifact_needs_provenance_and_is_a_reproducible_tar(monkeypatch,
     assert f"ARTIFACTS = {digests!r}" in script and '.replace("@ART/", "/kaggle/temp/artifacts/")' in script
 
 
+def test_real_data_baseline_scores_on_a_paired_candidate_cohort(monkeypatch, tmp_path):
+    output, candidate = tmp_path / "paired.json", tmp_path / "cand"
+    candidate.mkdir()
+    monkeypatch.setattr(sys, "argv", ["real_data.py", "--split", "development", "--output", str(output),
+                                      "--paired-with", str(candidate)])
+    monkeypatch.setattr(real_data, "resolve_storage_root", lambda *a, **k: None)
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"datasets": [], "not_evaluated": [], "excluded": []})
+    monkeypatch.setattr(real_data, "repository_shingles", lambda: set())
+    monkeypatch.setattr(real_data, "model_digest", lambda path: "c" * 64)
+    seen = []
+
+    def lineage(ner, path=None, **kwargs):
+        seen.append((ner, kwargs))
+        if ner == "packaged":
+            return {"known": True, "exposure": ["base-train"]}
+        return {"known": True, "exposure": ["cand-train"], "models": ["cand"], "reasons": []}
+
+    monkeypatch.setattr(real_data, "lineage", lineage)
+    assert real_data.main() == 0
+    assert seen[1] == (str(candidate), {"beside_packaged": True})
+    assert json.loads(output.read_text(encoding="utf-8"))["paired_with"] == [
+        {"model": "cand", "sha256": "c" * 64, "models": ["cand"]}]
+    monkeypatch.setattr(real_data, "lineage", lambda ner, path=None, **k: (
+        {"known": True, "exposure": []} if ner == "packaged" else {"known": False, "reasons": ["missing"]}))
+    with pytest.raises(SystemExit, match="unknown lineage"):
+        real_data.main()
+
+
 def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
     output = tmp_path / "packaged.json"
     monkeypatch.setattr(sys, "argv", ["real_data.py", "--split", "development", "--output", str(output)])
