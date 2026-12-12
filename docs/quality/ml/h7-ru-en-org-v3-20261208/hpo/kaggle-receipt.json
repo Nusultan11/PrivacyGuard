@@ -1,0 +1,20 @@
+{
+  "job": "h7-v3-tune-20261212",
+  "version": 1,
+  "source": {
+    "commit": "c893bde079b88f57d18086b446b3229f69559df0",
+    "src_modified": false,
+    "source_tree_sha256": "86eec4c7324b2f9cd388e8601910bc2c687d7f8b207daa584c166c86671ad7fb"
+  },
+  "source_dataset": "pg-src-f10f703f529b1113efd7",
+  "source_archive_sha256": "f10f703f529b1113efd7ccfb9d539d46476e8d46d394db8c3c7ba79b96013e51",
+  "gpu": true,
+  "sources": [
+    "h7-v3-prep6a-20261212"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-h7-v3-tune-20261212",
+  "status": "privacyguard-h7-v3-tune-20261212/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "wall_seconds": 12999
+}
