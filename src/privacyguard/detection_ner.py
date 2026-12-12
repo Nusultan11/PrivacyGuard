@@ -633,21 +633,23 @@ class OnnxNerModel(NerModel):
                                tokens_indices=[], lemmas=[], nlp_engine=None, language="xx",
                                scores=[score for *_, score in kept])
 
-    def prefetch(self, texts, *, encodings=None) -> None:
-        """Start inference for the in-scope texts of the next document part in the background."""
+    def _prepare(self, texts):
         pending = tuple(text for text in dict.fromkeys(texts) if self.applies_to(text))
         if getattr(self._local, "prefetched_key", None) == pending and getattr(self._local, "steps", None):
-            return
+            return ()
         self.release()
-        steps = {}
-        size = 48 if encodings is not None else PREFETCH_TEXTS
-        for begin in range(0, len(pending), size):
-            chunk = list(pending[begin:begin + size])
-            future = (self._executor.submit(self.predict, chunk, encodings=encodings)
-                      if encodings is not None else self._executor.submit(self.predict, chunk))
-            steps.update((text, (future, position)) for position, text in enumerate(chunk))
-        self._local.steps = steps
         self._local.prefetched_key = pending
+        return pending
+
+    def _submit(self, texts, **options):
+        future = self._executor.submit(self.predict, list(texts), **options)
+        self._local.steps.update((text, (future, position)) for position, text in enumerate(texts))
+
+    def prefetch(self, texts) -> None:
+        """Start inference for a standalone research model."""
+        pending = self._prepare(texts)
+        for begin in range(0, len(pending), PREFETCH_TEXTS):
+            self._submit(pending[begin:begin + PREFETCH_TEXTS])
 
     def release(self) -> None:
         steps = getattr(self._local, "steps", None)
@@ -739,12 +741,22 @@ _PACKAGED_LOCK = threading.Lock()
 def prefetch_models(models, texts):
     """Share encodings within this document part only. Each distinct encoder still runs."""
     caches = {}
-    for model in dict.fromkeys(m for route in models for m in (
-            route._models if isinstance(route, RoutedNerModel) else (route,))):
+    plans = {}
+    leaves = {}
+    for route in models:
+        for model in route._models if isinstance(route, RoutedNerModel) else (route,):
+            leaves[model] = None
+    for model in leaves:
         if isinstance(model, OnnxNerModel) and getattr(model, "_packaged", False):
-            model.prefetch(texts, encodings=caches.setdefault(model._tokenizer, {}))
+            plans[model] = model._prepare(texts)
         else:
             model.prefetch(texts)
+    # FIFO workers must see the first batch of every route early. Otherwise the first
+    # organization cell waits for all PERSON batches before the rule scan can continue.
+    for begin in range(0, max(map(len, plans.values()), default=0), BATCH):
+        for model, pending in plans.items():
+            if begin < len(pending):
+                model._submit(pending[begin:begin + BATCH], encodings=caches.setdefault(model._tokenizer, {}))
 
 
 def packaged_model() -> tuple["NerModel", ...]:

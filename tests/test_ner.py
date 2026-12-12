@@ -331,6 +331,30 @@ def test_structured_scope_handles_long_non_matches():
         assert not detection_ner._scope_matches("non_kazakh", value)
 
 
+def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, monkeypatch):
+    from concurrent.futures import Future
+
+    name, org = detection_ner.packaged_model()
+    models = (name._models[0], *org._models)
+    calls = []
+    for model in models:
+        def record(texts, *, encodings, current=model):
+            calls.append((current, len(texts), encodings))
+            future = Future()
+            current._local.steps.update((text, (future, i)) for i, text in enumerate(texts))
+
+        monkeypatch.setattr(model, "_submit", record)
+    segments = [Segment(str(i), f"Әсел Smith {i}") for i in range(detection_ner.BATCH + 1)]
+    try:
+        detector.prefetch(segments)
+        detector.prefetch(segments)
+        assert [m for m, _, _ in calls] == list(models) * 2
+        assert all(cache is calls[0][2] for _, _, cache in calls)
+        assert [count for _, count, _ in calls] == [detection_ner.BATCH] * 3 + [1] * 3
+    finally:
+        detector.release()
+
+
 def test_long_segment_is_bounded(detector):
     # The document path (`ingestion`) prefetches, so the name and organization models run side by
     # side; since detection.v18 Kazakh text has two model passes (ner-person, ner-kk) instead of one.
