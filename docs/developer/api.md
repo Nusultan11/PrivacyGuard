@@ -111,8 +111,11 @@ Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detec
 
 For paired comparisons use the same harness on both sides. Part keys, categories, source hashes, scored positions, language, pipeline and bootstrap units must match. Linked documents are drawn together by source group. Each document still contributes separately to the zero-leakage rate. The NumPy PCG64 seed and linear percentile method are recorded. Earlier group-indicator receipts require the original harness for replay. A corrupt or outdated contamination cache triggers a new scan. Reserve shard reads require temporary disk space for one verified shard per active reader.
 
-For an ORGANIZATION-only candidate, use `--ner-labels '{"ORGANIZATION":"ORGANIZATION"}'` with
-`--ner-beside-packaged` in `real_data.py` and `error_analysis.py`. This preserves the shipped
+To replace the shipped non-Kazakh ORGANIZATION model, use `--ner-labels '{"ORGANIZATION":"ORGANIZATION"}'`
+with `--ner-replace-organization` in `real_data.py` (`--replace-organization` in `dev_sweep.py`). The
+Kazakh organization and PERSON models stay shipped, and the replaced model's exposure and contamination
+apply so that both systems are scored on the same samples. For an ORGANIZATION-only candidate added to
+the shipped models instead, use `--ner-beside-packaged` in `real_data.py` and `error_analysis.py`. This preserves the shipped
 multilingual PERSON route and the Kazakh models. Sweeps whose candidates predict PERSON retain
 their existing non-Kazakh PERSON replacement behavior. Exposure checks for both configurations
 include the three shipped models so the comparison can use the same evaluation samples.

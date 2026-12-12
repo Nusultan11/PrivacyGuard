@@ -90,6 +90,8 @@ def main() -> int:
     parser.add_argument("--pipeline", choices=("detector", "document"), default="detector")
     parser.add_argument("--replace-kazakh", action="store_true",
                         help="compose a Kazakh-scope candidate in place of the shipped Kazakh spaCy models")
+    parser.add_argument("--replace-organization", action="store_true",
+                        help="an ORGANIZATION-only candidate in place of the shipped multilingual organization model")
     argv = sys.argv[1:]
     if argv[:1] == ["--select"]:
         chooser = argparse.ArgumentParser()
@@ -103,6 +105,8 @@ def main() -> int:
         return 0
     split = argv.index("--") if "--" in argv else len(argv)
     args, extra = parser.parse_args(argv[:split]), argv[split + 1:]
+    if args.replace_kazakh and args.replace_organization:
+        parser.error("--replace-kazakh and --replace-organization exclude each other")
     grid = {category: [float(v) for v in values.split(",")]
             for category, _, values in (part.partition("=") for part in args.grid.split("/"))}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -113,7 +117,9 @@ def main() -> int:
     for values in itertools.product(*(grid[c] for c in categories)):
         thresholds = dict(zip(categories, values))
         name = "candidate-" + "-".join(f"{c[:3].lower()}{v}" for c, v in thresholds.items()) + ".json"
-        run([*common, "--ner", args.candidate, "--ner-replace-kazakh" if args.replace_kazakh else "--ner-beside-packaged",
+        mode = ("--ner-replace-kazakh" if args.replace_kazakh else
+                "--ner-replace-organization" if args.replace_organization else "--ner-beside-packaged")
+        run([*common, "--ner", args.candidate, mode,
              "--ner-labels", args.labels or json.dumps(MULTI_LABELS), "--ner-scope", args.scope, "--ner-threshold", json.dumps(thresholds),
              "--output", str(args.output / name)])
         reports[json.dumps(thresholds, sort_keys=True)] = name
