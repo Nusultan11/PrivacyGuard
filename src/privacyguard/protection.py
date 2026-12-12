@@ -1190,9 +1190,13 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
                 same.setdefault(element.segment.text, []).append(path)
         texts = {element.locator.path: element.segment.text for element in document.elements}
         for item in grouped.values():
-            for path, start, end in list(item.occurrences):
-                item.occurrences.extend((other, start, end) for other in same.get(texts[path], ())
-                                        if (other, start, end) not in item.occurrences)
+            # Expand each shared value/span only once, in first-seen order. A column
+            # can reference the same shared string in every row.
+            original = set(item.occurrences)
+            groups = dict.fromkeys((texts[path], start, end) for path, start, end in item.occurrences)
+            for value, start, end in groups:
+                item.occurrences.extend((other, start, end) for other in same.get(value, ())
+                                        if (other, start, end) not in original)
     items.update((item.item_id, item) for item in grouped.values())
 
 

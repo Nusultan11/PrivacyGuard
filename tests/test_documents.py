@@ -30,6 +30,28 @@ def elements_by_path(ir):
     return {element.locator.path: element for element in ir.elements}
 
 
+@pytest.mark.parametrize("section", [1, 2, 3])
+@pytest.mark.parametrize("bad", [["row.999"], ["row.1", 1], ["row.1", ["cell.1"]], "document"])
+def test_worker_references_must_be_exact_inventory_paths(section, bad):
+    wire = json.loads(json.dumps(extract(b"a,b\n", DocumentFormat.CSV, [None, ",", False])))
+    if section == 1:
+        wire[1][-1] = bad
+    elif section == 2:
+        wire[1].pop()
+        wire[2].append([bad, Issue.FORMULA_UNVERIFIED.value])
+    else:
+        wire[3][0][0] = bad
+    with pytest.raises(ValueError):
+        decode_ir(wire, "test", 1, DocumentFormat.CSV)
+
+
+def test_worker_paths_are_canonical_only_within_one_document():
+    ir = local(b"a,b\n", "csv", delimiter=",")
+    paths = {item.path: item.path for item in ir.coverage.inventory}
+    assert all(paths[path] is path for path in ir.coverage.processed)
+    assert all(paths[e.locator.path] is e.locator.path for e in ir.elements)
+
+
 def test_csv_values_and_source_offsets():
     original = 'First;Second\r\n"🙂;e\u0301";"a""b\r\n"\r\n;\r\n'
     ir = local(b"\xef\xbb\xbf" + original.encode(), "csv", header=True)

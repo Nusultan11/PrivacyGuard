@@ -302,6 +302,24 @@ def test_docx_keeps_markup_and_clears_author(workspace):
     assert "Почта: aigerim.saparova@example.kz" in restored.values()
 
 
+def test_repeated_column_suggestions_keep_order_and_expand_each_shared_value_once():
+    from types import SimpleNamespace
+    from privacyguard.document_ir import DocumentElement, Locator, ValueKind
+    from privacyguard.protection import _column_hints
+
+    def cell(path, text):
+        return DocumentElement(Locator(path), ValueKind.TEXT, Segment("s", text))
+
+    shared = ("workbook", "string.1")
+    rows = [("workbook", "sheet.1", f"row.{i}", "cell.1") for i in range(1, 1002)]
+    extra = ("workbook", "sheet.1", "row.2", "cell.2")
+    elements = [cell(shared, "Sample"), cell(rows[0], "ФИО"),
+                *(cell(path, "Sample") for path in rows[1:]), cell(extra, "Sample")]
+    items = {}
+    _column_hints(SimpleNamespace(elements=elements), items)
+    assert items["c1"].occurrences == [(path, 0, 6) for path in [*rows[1:], shared, extra]]
+
+
 def test_xlsx_shared_strings_numbers_and_header_hints(workspace):
     session = workspace.analyze("book.xlsx", xlsx_bytes())
     email = next(item for item in session.items.values() if item.entity_type == "EMAIL_ADDRESS")

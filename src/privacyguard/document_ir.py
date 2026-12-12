@@ -224,15 +224,25 @@ def decode_ir(
         if type(kind) is not str or kind not in _INVENTORY_KINDS:
             raise ValueError
         items.append(InventoryItem(_path(path), kind))
-    required = {item.path for item in items}
-    done = frozenset(_path(path) for path in processed)
-    issues = tuple((_path(path), Issue(code)) for path, code in unsupported)
+    catalog = {item.path: item for item in items}
+
+    def reference(raw: object) -> Path:
+        # Only exact references to already validated inventory paths are legal. Keep
+        # one tuple (and one set of component strings) per path in the resulting IR.
+        if type(raw) is not list or not 1 <= len(raw) <= 24 or any(type(part) is not str for part in raw):
+            raise ValueError
+        item = catalog.get(tuple(raw))
+        if item is None:
+            raise ValueError
+        return item.path
+
+    done = frozenset(reference(path) for path in processed)
+    issues = tuple((reference(path), Issue(code)) for path, code in unsupported)
     failed = {path for path, _ in issues}
-    catalog = {item.path: item.kind for item in items}
     if (
-        len(required) != len(items) or len(done) != len(processed)
-        or len(failed) != len(issues) or required != done | failed or done & failed
-        or catalog.get(("document",)) != "document" or ("document",) not in done
+        len(catalog) != len(items) or len(done) != len(processed)
+        or len(failed) != len(issues) or len(done) + len(failed) != len(catalog) or done & failed
+        or ("document",) not in done or catalog[("document",)].kind != "document"
     ):
         raise ValueError
     anchors = {
@@ -240,17 +250,17 @@ def decode_ir(
         DocumentFormat.XLSX: {"sheet"}, DocumentFormat.PPTX: {"slide"}, DocumentFormat.CSV: {"row", "header_row"},
         DocumentFormat.TEXT: {"body"},
     }
-    if not anchors[format].intersection(catalog.values()):
+    if not any(item.kind in anchors[format] for item in items):
         raise ValueError
     elements = []
     seen: set[Path] = set()
     issue_by_path = dict(issues)
     previous_source_end = -1
     for raw_path, raw_kind, value, lexeme, bbox, source, fragments, hidden in records:
-        path = _path(raw_path)
+        path = reference(raw_path)
         kind = ValueKind(raw_kind)
         if (
-            path not in required or path in seen
+            path in seen or catalog[path].kind != "value"
             # Only a formula outside the verified grammar may be an unprocessed value.
             or (path in failed and (kind is not ValueKind.FORMULA
                                     or issue_by_path[path] is not Issue.FORMULA_UNVERIFIED))
@@ -295,8 +305,7 @@ def decode_ir(
         segment = Segment(f"{document_id}:{version}:{len(elements) + 1}", value)
         elements.append(DocumentElement(locator, kind, segment, lexeme))
         seen.add(path)
-    expected_values = {item.path for item in items if item.kind == "value"}
-    if seen != expected_values:
+    if len(seen) != sum(item.kind == "value" for item in items):
         raise ValueError
     return DocumentIR(
         document_id, version, format, CoverageReport(tuple(items), done, issues), tuple(elements),

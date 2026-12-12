@@ -57,6 +57,7 @@ def ingest_document(
     raw = parse_isolated(sandbox, header, blob)
     try:
         response = json.loads(raw.decode("utf-8"), parse_constant=_nonfinite)
+        del raw  # Do not retain the wire buffer while building the validated IR.
         if type(response) is not list or len(response) != 2:
             raise ValueError
         status, payload = response
@@ -260,10 +261,13 @@ def apply_review(
                 or type(span.entity_type) is not str or span.entity_type not in CATEGORIES):
             raise ReviewError("REVIEW_INVALID")
         by_path.setdefault(span.path, []).append(span)
-    known = {(path, span.finding.start, span.finding.end)
-             for path, decision in analysis.decisions for span in decision.spans}
-    if not keep <= known:
-        raise ReviewError("REVIEW_INVALID")
+    if keep:
+        unknown = set(keep)
+        for path, decision in analysis.decisions:
+            for span in decision.spans:
+                unknown.discard((path, span.finding.start, span.finding.end))
+        if unknown:
+            raise ReviewError("REVIEW_INVALID")
     context = PolicyContext(channel=Channel.LOCAL, access_granted=True, coverage_complete=True)
     decisions = []
     for path, decision in analysis.decisions:
