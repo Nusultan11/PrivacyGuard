@@ -29,12 +29,14 @@ families, selected against every registered Kazakh learning source in two tiers 
 import argparse
 import hashlib
 import json
+import os
 import re
 import statistics
 import sys
 import tempfile
 import unicodedata
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -263,15 +265,34 @@ def _copy_verified(source, destination, expected, name):
         raise SystemExit(f"checksum mismatch for {name}")
 
 
+_MEMORY_SNAPSHOT = 32 * 1024 * 1024
+
+
+@contextmanager
+def _verified_snapshot(path, expected):
+    """Verify and consume the same bytes, even if the cache changes during a read."""
+    with path.open("rb") as source:
+        if os.fstat(source.fileno()).st_size <= _MEMORY_SNAPSHOT:
+            data = source.read(_MEMORY_SNAPSHOT + 1)
+            if len(data) <= _MEMORY_SNAPSHOT:
+                if hashlib.sha256(data).hexdigest() != expected:
+                    raise SystemExit(f"checksum mismatch for {path.name}")
+                yield data
+                return
+            del data
+            source.seek(0)
+        with tempfile.TemporaryFile() as snapshot:
+            _copy_verified(source, snapshot, expected, path.name)
+            snapshot.seek(0)
+            yield snapshot
+
+
 def shard_rows(path, expected):
     import pyarrow.parquet  # research dependency, as in real_data.parse_ruslawod
 
-    # Parse exactly the bytes checked, even when the source cache is replaced concurrently.
-    with tempfile.TemporaryFile() as snapshot:
-        with path.open("rb") as source:
-            _copy_verified(source, snapshot, expected, path.name)
-        snapshot.seek(0)
-        with pyarrow.parquet.ParquetFile(snapshot) as parquet:
+    with _verified_snapshot(path, expected) as snapshot:
+        reader = pyarrow.BufferReader(snapshot) if isinstance(snapshot, bytes) else snapshot
+        with pyarrow.parquet.ParquetFile(reader) as parquet:
             for batch in parquet.iter_batches(columns=COLUMNS, batch_size=2048):
                 yield from batch.to_pylist()
 

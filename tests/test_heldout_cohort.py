@@ -44,6 +44,22 @@ def test_verified_shard_download_streams_and_publishes_only_after_pin_check(tmp_
     assert path.read_bytes() == data
 
 
+@pytest.mark.parametrize("limit", [4, 5])
+def test_verified_snapshot_survives_cache_changes(tmp_path, monkeypatch, limit):
+    import hashlib
+
+    path = tmp_path / "fixture.parquet"
+    path.write_bytes(b"first")
+    sha = hashlib.sha256(b"first").hexdigest()
+    monkeypatch.setattr(heldout_cohort, "_MEMORY_SNAPSHOT", limit)
+    with heldout_cohort._verified_snapshot(path, sha) as snapshot:
+        path.write_bytes(b"other")
+        assert (snapshot if isinstance(snapshot, bytes) else snapshot.read()) == b"first"
+    with pytest.raises(SystemExit, match="checksum mismatch"):
+        with heldout_cohort._verified_snapshot(path, sha):
+            pytest.fail("unverified bytes exposed")
+
+
 def _act(identifier, date, number, heading, text):
     return {"pravogovruNd": identifier, "docdateIPS": date, "docNumberIPS": number, "headingIPS": heading,
             "doc_typeIPS": "Постановление", "textIPS": text}
