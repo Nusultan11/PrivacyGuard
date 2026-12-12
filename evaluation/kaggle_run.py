@@ -57,7 +57,7 @@ ARTIFACTS = {artifacts!r}
 OUT = "/kaggle/working"
 # Research artifacts from the workstation or Colab (SR-16): one tar each, extracted after a SHA-256 check.
 for name, digest in ARTIFACTS.items():
-    for path in glob.glob("/kaggle/input/**/artifact-" + digest[:20] + ".tar", recursive=True):
+    for path in glob.glob("/kaggle/input/**/artifact-" + digest[:20] + ".bin", recursive=True):
         if hashlib.sha256(open(path, "rb").read()).hexdigest() == digest:
             with tarfile.open(path) as archive:
                 archive.extractall("/kaggle/temp/artifacts/" + name, filter="data")
@@ -325,7 +325,7 @@ def upload_private_releases(work: Path, user: str, ids: list[str]) -> tuple[list
 
 def upload_artifacts(work: Path, user: str, folders: list[Path]) -> tuple[list[str], dict[str, str]]:
     """Upload research artifact folders (an exported candidate trained on Colab, for example), each
-    as a private dataset holding one tar named by its SHA-256. A folder must carry an intact
+    as a private dataset holding one tar (named *.bin) by its SHA-256. A folder must carry an intact
     `provenance.json` (QR-14); the job reads it as `@ART/<folder name>`. Returns the dataset
     references and {folder name: tar SHA-256}."""
     sys.path.insert(0, str(ROOT / "src"))
@@ -349,13 +349,14 @@ def upload_artifacts(work: Path, user: str, folders: list[Path]) -> tuple[list[s
                     archive.addfile(info, handle)
         data = buffer.getvalue()
         digest = hashlib.sha256(data).hexdigest()
-        reference = f"{user}/pg-art-{digest[:20]}"
+        # A tar named *.bin: Kaggle unpacks uploaded *.tar files, which would lose the SHA-256 check.
+        reference = f"{user}/pg-artifact-{digest[:20]}"
         if "ready" not in _kaggle("datasets", "status", reference, check=False).lower():
             target = work / f"artifact-{digest[:12]}"
             target.mkdir(parents=True, exist_ok=True)
             for old in target.iterdir():
                 old.unlink()
-            (target / f"artifact-{digest[:20]}.tar").write_bytes(data)
+            (target / f"artifact-{digest[:20]}.bin").write_bytes(data)
             meta = {"title": f"PrivacyGuard artifact {digest[:12]}", "id": reference,
                     "licenses": [{"name": "other"}], "isPrivate": True}
             (target / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")

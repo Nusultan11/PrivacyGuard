@@ -281,8 +281,8 @@ def test_kaggle_artifact_needs_provenance_and_is_a_reproducible_tar(monkeypatch,
     assert not created
     monkeypatch.setattr(provenance, "require_parent_integrity", lambda *a, **k: {})
     references, digests = kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])
-    assert references == [f"user/pg-art-{digests['candidate'][:20]}"] and len(created) == 1
-    tar = next(created[0].glob("artifact-*.tar"))
+    assert references == [f"user/pg-artifact-{digests['candidate'][:20]}"] and len(created) == 1
+    tar = next(created[0].glob("artifact-*.bin"))
     assert hashlib.sha256(tar.read_bytes()).hexdigest() == digests["candidate"]
     with tarfile.open(tar) as archive:
         assert sorted(archive.getnames()) == ["model.onnx", "sub/labels.json"]
