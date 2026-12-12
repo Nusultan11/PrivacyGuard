@@ -199,7 +199,9 @@ def build_archive(*, data_only: bool = False, baseline: str | None = None) -> tu
         files = [name for name in files if not name.startswith("src/privacyguard/models/")]
     tree = hashlib.sha256()
     for name in files:
-        tree.update(f"{name}\0{hashlib.sha256((ROOT / name).read_bytes()).hexdigest()}\n".encode())
+        with (ROOT / name).open("rb") as handle:
+            checksum = hashlib.file_digest(handle, "sha256").hexdigest()
+        tree.update(f"{name}\0{checksum}\n".encode())
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "evaluation"], cwd=ROOT,
                                 capture_output=True, text=True).stdout.strip())

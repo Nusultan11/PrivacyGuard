@@ -156,7 +156,7 @@ def weights_digest(directory: Path) -> str:
     digest = hashlib.sha256()
     for path in files:
         relative = path.relative_to(directory).as_posix()
-        digest.update(f"{relative}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
+        digest.update(f"{relative}\0{file_sha256(path)}\n".encode())
     return digest.hexdigest()
 
 
