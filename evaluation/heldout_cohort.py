@@ -32,6 +32,7 @@ import json
 import re
 import statistics
 import sys
+import tempfile
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -162,8 +163,6 @@ def select(reserve, learning, counts=None, *, external_shingles: set[bytes] | No
         learning_texts.add(" ".join(words(text)))
         for sh in shingles(text):
             learning_shingle_df[sh] += 1
-    learning_shingles = set(learning_shingle_df)
-    substantive_shingles = {sh for sh, df in learning_shingle_df.items() if df <= SUBSTANTIVE_SHINGLE_DF}
     ext_shingles = external_shingles or set()
     ext_texts = external_texts or set()
     families, candidates = Families(), []
@@ -206,13 +205,15 @@ def select(reserve, learning, counts=None, *, external_shingles: set[bytes] | No
         if ext_shingles and (own_shingles & ext_shingles):
             counts["excluded_external_ru_corpus_overlap"] += 1
             continue
-        if own_shingles and len(own_shingles & learning_shingles) / len(own_shingles) >= NEAR_DUPLICATE:
+        matches = [learning_shingle_df[sh] for sh in own_shingles if sh in learning_shingle_df]
+        if own_shingles and len(matches) / len(own_shingles) >= NEAR_DUPLICATE:
             counts["excluded_near_duplicate_of_learning_text"] += 1
             continue
-        if own_shingles and len(own_shingles & substantive_shingles) / len(own_shingles) >= SUBSTANTIVE_NEAR_DUPLICATE:
+        substantive = sum(df <= SUBSTANTIVE_SHINGLE_DF for df in matches)
+        if own_shingles and substantive / len(own_shingles) >= SUBSTANTIVE_NEAR_DUPLICATE:
             counts["excluded_substantive_near_duplicate_of_learning_text"] += 1
             continue
-        if own_shingles & learning_shingles:
+        if matches:
             counts["eligible_with_some_learning_shingle"] += 1
         candidates.append({"id": identifier, "keys": sorted(heading_keys), "family": family_of(row, text),
                            "doc_type": row.get("doc_typeIPS") or "", "year": (row.get("docdateIPS") or "")[-4:],
@@ -253,15 +254,26 @@ def describe(rows):
             "decades": dict(sorted(Counter(row["year"][:3] + "0s" for row in rows if row["year"]).items()))}
 
 
+def _copy_verified(source, destination, expected, name):
+    digest = hashlib.sha256()
+    while block := source.read(1024 * 1024):
+        digest.update(block)
+        destination.write(block)
+    if digest.hexdigest() != expected:
+        raise SystemExit(f"checksum mismatch for {name}")
+
+
 def shard_rows(path, expected):
     import pyarrow.parquet  # research dependency, as in real_data.parse_ruslawod
 
-    data = path.read_bytes()
-    if hashlib.sha256(data).hexdigest() != expected:
-        raise SystemExit(f"checksum mismatch for {path.name}")
-    import io
-    for batch in pyarrow.parquet.ParquetFile(io.BytesIO(data)).iter_batches(columns=COLUMNS, batch_size=2048):
-        yield from batch.to_pylist()
+    # Parse exactly the bytes checked, even when the source cache is replaced concurrently.
+    with tempfile.TemporaryFile() as snapshot:
+        with path.open("rb") as source:
+            _copy_verified(source, snapshot, expected, path.name)
+        snapshot.seek(0)
+        with pyarrow.parquet.ParquetFile(snapshot) as parquet:
+            for batch in parquet.iter_batches(columns=COLUMNS, batch_size=2048):
+                yield from batch.to_pylist()
 
 
 def pins():
@@ -297,14 +309,16 @@ def command_download(args):
     args.out.mkdir(parents=True, exist_ok=True)
     for shard, (url, sha) in sorted(shard_urls().items()):
         target = args.out / f"ruslawod_{shard}.parquet"
-        if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == sha:
-            continue
+        if target.is_file():
+            with target.open("rb") as handle:
+                if hashlib.file_digest(handle, "sha256").hexdigest() == sha:
+                    continue
         request = urllib.request.Request(url, headers={"User-Agent": "privacyguard-evaluation"})
-        with urllib.request.urlopen(request, timeout=600) as response:
-            data = response.read()
-        if hashlib.sha256(data).hexdigest() != sha:
-            raise SystemExit(f"checksum mismatch for shard {shard}")
-        target.write_bytes(data)
+        with tempfile.TemporaryDirectory(dir=args.out) as staging:
+            pending = Path(staging) / target.name
+            with urllib.request.urlopen(request, timeout=600) as response, pending.open("wb") as out:
+                _copy_verified(response, out, sha, f"shard {shard}")
+            pending.replace(target)
     print(f"shards={len(shard_urls())}")
     return 0
 

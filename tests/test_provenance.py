@@ -153,6 +153,20 @@ def test_registered_production_models_pass_and_tampering_is_detected():
     assert any("provenance missing" in problem for problem in provenance.check_production(models))
 
 
+def test_production_gate_rejects_missing_or_duplicate_runtime_bindings():
+    models = copy.deepcopy(MODELS)
+    production = next(m for m in models["models"] if m["status"] == "production")
+    production["artifacts"] = []
+    problems = provenance.check_production(models)
+    assert any("missing production registration" in p for p in problems)
+    assert any("missing repository artifact" in p for p in problems)
+    assert len(provenance.check_production({"models": []})) == 3
+    models = copy.deepcopy(MODELS)
+    production = next(m for m in models["models"] if m["status"] == "production")
+    production["artifacts"] *= 2
+    assert any("duplicate or unpinned" in p for p in provenance.check_production(models))
+
+
 def test_share_alike_lineage_requires_licence_and_notices_on_the_production_model():
     models = copy.deepcopy(MODELS)
     production = next(model for model in models["models"] if model["id"] == "e5-small-person-v5c-20261211")

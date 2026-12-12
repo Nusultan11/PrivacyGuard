@@ -627,9 +627,13 @@ def _licence_satisfied(artifact_licence: str | None, required: str) -> bool:
 def check_production(models: dict | None = None, datasets: dict | None = None) -> list[str]:
     """Problems that stop production use: every production model needs a registered record whose
     recomputed eligibility passes, bound to its repository digest, with obligations met."""
-    from privacyguard.detection_ner import model_digest  # noqa: PLC0415
+    from privacyguard import detection_ner as ner  # noqa: PLC0415
 
-    models = models or _models()
+    models = _models() if models is None else models
+    expected = {directory.relative_to(ROOT).as_posix(): digest for directory, digest in (
+        (ner.MODEL_DIR, ner.MODEL_SHA256), (ner.ORG_MODEL_DIR, ner.ORG_MODEL_SHA256),
+        (ner.PERSON_MODEL_DIR, ner.PERSON_MODEL_SHA256))}
+    registered_paths = set()
     problems = []
     for model in models["models"]:
         if model["status"] != "production":
@@ -642,18 +646,25 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
         elif result["leakage_verification_status"] == "missing":
             problems.append(f"{model['id']}: missing leakage verification against current protected datasets")
         repository = [artifact for artifact in model["artifacts"] if artifact["location"] == "repository"]
+        if not repository:
+            problems.append(f"{model['id']}: missing repository artifact")
         for artifact in repository:
+            path = artifact["path"]
+            if path in registered_paths or path not in expected or artifact["digest"] != expected[path]:
+                problems.append(f"{model['id']}: duplicate or unpinned repository artifact")
+                continue
+            registered_paths.add(path)
             directory = ROOT / artifact["path"]
-            if not record or record.get("artifact", {}).get("sha256") not in {artifact["digest"],
-                                                                             _weights_or_none(directory)}:
-                problems.append(f"{model['id']}: provenance is not bound to the shipped artifact")
-            if model_digest(directory) != artifact["digest"]:
-                problems.append(f"{model['id']}: shipped artifact differs from its registered digest")
             try:
+                if ner.model_digest(directory) != artifact["digest"]:
+                    problems.append(f"{model['id']}: shipped artifact differs from its registered digest")
                 embedded = load(directory)
-            except ProvenanceError as exc:
-                problems.append(f"{model['id']}: {exc}")
-                embedded = None
+            except (ProvenanceError, OSError, ner.NerModelError):
+                problems.append(f"{model['id']}: missing or invalid shipped artifact")
+                continue
+            bound = embedded["artifact"]["sha256"] if embedded else artifact["digest"]
+            if not record or record.get("artifact", {}).get("sha256") != bound:
+                problems.append(f"{model['id']}: provenance is not bound to the shipped artifact")
             if embedded is not None and record is not None and embedded != {k: v for k, v in record.items() if k != "model"}:
                 problems.append(f"{model['id']}: embedded provenance differs from the register")
         notices = set(model.get("notices", ()))
@@ -663,6 +674,7 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
                 problems.append(f"{model['id']}: derived weights must be licensed {obligation[len('licence:'):]}")
             if obligation.startswith("attribution:") and obligation not in notices:
                 problems.append(f"{model['id']}: missing notice {obligation}")
+    problems.extend(f"{path}: missing production registration" for path in sorted(expected.keys() - registered_paths))
     return problems
 
 
@@ -730,13 +742,6 @@ def inventory(storage_root: Path | None, models: dict | None = None, datasets: d
             "datasets_register_sha256": file_sha256(ROOT / "evaluation" / "datasets.json"),
             "protected_fingerprint": protected_partitions_fingerprint(datasets=datasets),
             "models": rows, "checkpoints": checkpoints, "optuna_journals": studies}
-
-
-def _weights_or_none(directory: Path) -> str | None:
-    try:
-        return weights_digest(directory)
-    except ProvenanceError:
-        return None
 
 
 def main() -> int:

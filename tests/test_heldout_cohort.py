@@ -19,6 +19,31 @@ import heldout_cohort  # noqa: E402
 import real_data  # noqa: E402
 
 
+def test_verified_shard_download_streams_and_publishes_only_after_pin_check(tmp_path, monkeypatch):
+    import hashlib
+    import io
+    import urllib.request
+
+    class Response(io.BytesIO):
+        def read(self, size=-1):
+            assert 0 < size <= 1024 * 1024
+            return super().read(size)
+
+    data = b"x" * (1024 * 1024 + 4)
+    path = tmp_path / "ruslawod_01.parquet"
+    path.write_bytes(b"previous")
+    args = types.SimpleNamespace(out=tmp_path)
+    monkeypatch.setattr(heldout_cohort, "shard_urls",
+                        lambda: {"01": ("https://example.test/fixture", hashlib.sha256(data).hexdigest())})
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **kw: Response(data[:-1]))
+    with pytest.raises(SystemExit, match="checksum mismatch"):
+        heldout_cohort.command_download(args)
+    assert path.read_bytes() == b"previous" and list(tmp_path.iterdir()) == [path]
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **kw: Response(data))
+    heldout_cohort.command_download(args)
+    assert path.read_bytes() == data
+
+
 def _act(identifier, date, number, heading, text):
     return {"pravogovruNd": identifier, "docdateIPS": date, "docNumberIPS": number, "headingIPS": heading,
             "doc_typeIPS": "Постановление", "textIPS": text}
