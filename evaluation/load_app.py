@@ -19,6 +19,7 @@ criterion 4); `--sync` turns the ONNX background prefetch off.
 """
 
 import argparse
+import hashlib
 import json
 import tempfile
 import time
@@ -46,12 +47,16 @@ _NAMES = ("Ерлан Сапаров", "Әсел Нұрланқызы", "Дәу�
 _ORGS = ("Алатау Құрылыс", "Жетісу Логистика", "Нұр Сервис", "Береке Агро")
 
 
-def _rss_mb() -> float | None:
+def _memory() -> dict:
     try:
         import psutil
     except ImportError:
-        return None
-    return round(psutil.Process().memory_info().rss / 2**20)
+        return {"rss_mb": None}
+    info = psutil.Process().memory_info()
+    result = {"rss_mb": round(info.rss / 2**20)}
+    if hasattr(info, "peak_wset"):
+        result["peak_rss_mib"] = round(info.peak_wset / 2**20)
+    return result
 
 
 class _Done:
@@ -228,6 +233,7 @@ def _prose(paragraphs: int) -> tuple[str, bytes, dict]:
 
 
 def main() -> int:
+    startup = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rows", type=int, default=28_000, help="CSV rows, or paragraphs with --prose")
     fixture = parser.add_mutually_exclusive_group()
@@ -273,15 +279,14 @@ def main() -> int:
 
             model = beside_packaged_models(model)
         elif args.replace_kazakh:
-            person = OnnxNerModel(detection_ner.PERSON_MODEL_DIR, detection_ner.PERSON_MODEL_SHA256,  # spaCy never loaded
-                                 labels=detection_ner.PERSON_MODEL_LABELS, scope=detection_ner.PERSON_MODEL_SCOPE,
-                                 threshold=detection_ner.PERSON_MODEL_THRESHOLD)
-            model = tuple(detection_ner.RoutedNerModel(c, (model, person) if c == "PERSON" else (model,))
-                          for c in sorted(model.entities))
+            from real_data import replace_kazakh
+
+            model = replace_kazakh(model)
         detection.packaged_model = lambda: model
     else:
         model = detection_ner.packaged_model()  # the shipped models (names, organizations)
     load_seconds = round(time.perf_counter() - started, 2)
+    startup_seconds = round(time.perf_counter() - startup, 3)
     models = model if type(model) is tuple else (model,)
     if args.sync and isinstance(model, OnnxNerModel):  # one predict per document part, no background thread
         def prefetch(texts, model=model):
@@ -314,6 +319,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="pg-load-", ignore_cleanup_errors=True) as home:
         workspace = Workspace(Path(home), sandbox)
         result: dict = {"sandbox": label, "fixture": fixture_name, **shape, "bytes": len(blob),
+                        "fixture_sha256": hashlib.sha256(blob).hexdigest(), "startup_seconds": startup_seconds,
                         "kazakh": args.kazakh, "jobs": args.jobs, "ner": ner}
 
         def timed(key, work):
@@ -342,8 +348,13 @@ def main() -> int:
             # Office copies differ in bytes (stored formula results, inline strings); compare values.
             result["restored_equal"] = (restored.content == blob if name.endswith((".csv", ".txt")) else
                                         _values(workspace, restored.content, name) == _values(workspace, blob, name, True))
-        result["rss_mb"] = _rss_mb()
+        result.update(_memory())
         result["process_cpu_seconds"] = _cpu_seconds()
+        # Identity of the ordered decisions, without random session IDs or original values.
+        digest = hashlib.sha256()
+        for path, decision in session.analysis.decisions:
+            digest.update(repr((path, decision.action, decision.spans)).encode("utf-8"))
+        result["decisions_sha256"] = digest.hexdigest()
         print(json.dumps(result, ensure_ascii=False))
         del workspace
     return 0 if result["restored_equal"] is not False else 1

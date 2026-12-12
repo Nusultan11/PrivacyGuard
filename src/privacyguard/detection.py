@@ -14,7 +14,7 @@ from presidio_analyzer.predefined_recognizers import (
 
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
 from .detection_ner import (
-    NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, one_word_line, packaged_model,
+    NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model, prefetch_models,
 )
 from .detection_prose import PROSE_RULES
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
@@ -430,6 +430,8 @@ class Detector:
                 language: self._plan(LANGUAGES if language == "mixed" else (language,), self._expected[language])
                 for language in (*LANGUAGES, "mixed")
             }
+            self._inventory = {lang: (frozenset(rules), frozenset(rules.values()))
+                               for lang, rules in self._expected.items()}
             return
         except NerModelError:
             code = "NER_MODEL_UNAVAILABLE"
@@ -472,9 +474,8 @@ class Detector:
 
     def prefetch(self, segments) -> None:
         """Prepare model artifacts for the next segments of a document in one batch (optional)."""
-        texts = [segment.text for segment in segments if isinstance(segment, Segment)]
-        for model in self._models:
-            model.prefetch(texts)
+        texts = dict.fromkeys(segment.text for segment in segments if isinstance(segment, Segment))
+        prefetch_models(self._models, texts)
 
     def release(self) -> None:
         for model in self._models:
@@ -513,10 +514,8 @@ class Detector:
         try:
             findings, expected = self._detect(segment, self._plans[language], self._expected[language], entities,
                                               structured)
-            return DetectionReport(
-                segment.segment_id, language, findings, frozenset(expected),
-                frozenset(expected.values()),
-            )
+            inventory = self._inventory[language] if not entities else (frozenset(expected), frozenset(expected.values()))
+            return DetectionReport(segment.segment_id, language, findings, *inventory)
         except TimeoutError:
             code = "DETECTION_TIMEOUT"
         except Exception:

@@ -68,13 +68,20 @@ KAZAKH_LETTERS = frozenset("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
 # Standalone structured cells (bare email, bare URL, or numeric quantity + non-title-case
 # currency/unit code like "1000 KZT" or "12.5 kg") never hold a personal name; skipping them
 # avoids wasting neural inference on table cells already owned by deterministic rules.
-_STRUCTURED_NON_NAME = re.compile(
-    r"^\s*(?:"
-    r"\S+@\S+\.\S+"
-    r"|[A-Za-z][A-Za-z0-9+.-]*://\S+"
-    r"|[+-]?\d[\d\s.,:/_-]*(?:\s+(?:[A-Z]{2,4}|[a-z]{1,4}|[а-яё]{1,4})\.?)"
-    r")\s*$"
-)
+_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
+_QUANTITY = re.compile(r"[+-]?\d[\d\s.,:/_-]*\s(?:[A-Z]{2,4}|[a-z]{1,4}|[а-яё]{1,4})\.?")
+_SPACE = re.compile(r"\s")
+
+
+def _structured_non_name(text: str) -> bool:
+    """The earliest internal @ leaves the largest possible domain. Avoid nested retries."""
+    value = text.strip()
+    at = value.find("@", 1)
+    if at >= 0 and value.find(".", at + 2, len(value) - 1) >= 0 and not _SPACE.search(value):
+        return True
+    return bool(_URL.fullmatch(value) or _QUANTITY.fullmatch(value))
+
+
 # Words for the context requirement: letter runs, split again where a lower-case letter is followed
 # by an upper-case one, so identifiers such as `Сапарова_Айгерим` or `SaparovaAigerim` count as two.
 _WORD = re.compile(r"[^\W\d_]+")
@@ -93,11 +100,12 @@ def _context_words(text: str) -> int:
 LABELS = ("O", "B-PERSON", "I-PERSON", "B-ORGANIZATION", "I-ORGANIZATION", "B-LOCATION", "I-LOCATION")
 MAX_TOKENS = 256  # window length including special tokens (data audit: 99 % of lines fit)
 STRIDE = 32       # tokens shared by consecutive windows of a long line
-BATCH = 16
+BATCH = 32
+MAX_BATCH_TOKENS = 1024
 PADDING = 0.1
 PREFETCH_TEXTS = 16
 THREADS = 4
-WORKERS = max(1, min(12, (os.cpu_count() or 4) - 2))
+WORKERS = max(1, min(10, (os.cpu_count() or 4) - 2))
 SPINNING = False
 # Recognizers a model can feed; a Detector registers those whose category the model maps.
 NER_RULES = (
@@ -119,7 +127,9 @@ def model_digest(directory: Path) -> str:
         raise NerModelError("NER_MODEL_MISSING")
     for path in files:
         relative = path.relative_to(directory).as_posix()
-        digest.update(f"{relative}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
+        with path.open("rb") as stream:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        digest.update(f"{relative}\0{checksum}\n".encode())
     return digest.hexdigest()
 
 
@@ -274,14 +284,16 @@ def view_offsets(origin: list[int] | None, start: int, end: int) -> tuple[int, i
 
 def merge_spans(spans) -> list[tuple[int, int, str, float]]:
     """Union of overlapping same-category mentions from overlapping windows (highest confidence kept)."""
-    merged: list[list] = []
+    merged = []
+    last = {}
     for start, end, category, score in sorted(spans):
-        for item in merged:
-            if item[2] == category and start < item[1] and item[0] < end:
-                item[0], item[1], item[3] = min(item[0], start), max(item[1], end), max(item[3], score)
-                break
+        # Starts are monotone, so only the last union of this category can overlap.
+        item = last.get(category)
+        if item is not None and start < item[1]:
+            item[1], item[3] = max(item[1], end), max(item[3], score)
         else:
-            merged.append([start, end, category, score])
+            last[category] = [start, end, category, score]
+            merged.append(last[category])
     return [tuple(item) for item in sorted(merged)]
 
 
@@ -291,8 +303,9 @@ def _batches(windows):
     Padding is masked, so batch composition never changes a result (QR-07 criterion 5)."""
     batch, tokens = [], 0
     for window in windows:
-        length = len(window[3].ids)
-        if batch and (len(batch) == BATCH or (len(batch) + 1) * length - tokens - length > PADDING * (len(batch) + 1) * length):
+        length = window[0]
+        padded = (len(batch) + 1) * length
+        if batch and (len(batch) == BATCH or padded > MAX_BATCH_TOKENS or padded - tokens - length > PADDING * padded):
             yield batch
             batch, tokens = [], 0
         batch.append(window)
@@ -326,7 +339,7 @@ def _scope_matches(scope: str, text: str) -> bool:
             "A" <= char <= "Z" or "a" <= char <= "z" for char in text
         )
     if scope == "non_kazakh":
-        if not any(char.isalpha() for char in text) or _STRUCTURED_NON_NAME.match(text) is not None:
+        if not any(char.isalpha() for char in text) or _structured_non_name(text):
             return False
         if KAZAKH_LETTERS.isdisjoint(text):
             return True
@@ -431,6 +444,14 @@ class NerModel:
             return artifacts
 
 
+class _PackagedResources:
+    """A single CPU budget and one tokenizer per distinct verified vocabulary/configuration."""
+
+    def __init__(self):
+        self.executor = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="privacyguard-ner")
+        self.tokenizers = {}
+
+
 class OnnxNerModel(NerModel):
     """A verified ONNX token-classification model with the NerModel interface.
 
@@ -446,7 +467,7 @@ class OnnxNerModel(NerModel):
     def __init__(self, directory: Path, sha256: str, *, labels: dict[str, str],
                  scope: str | dict[str, str] = "all",
                  threshold: float | dict[str, float] | None = None,
-                 threads: int = THREADS, workers: int = 1) -> None:
+                 threads: int = THREADS, workers: int = 1, _resources: _PackagedResources | None = None) -> None:
         directory = Path(directory)
         if (not labels or not set(labels) <= {"PERSON", "ORGANIZATION", "LOCATION"}
                 or type(threads) is not int or not 1 <= threads <= 16
@@ -486,9 +507,15 @@ class OnnxNerModel(NerModel):
             from tokenizers import Tokenizer
 
             config = json.loads((directory / "labels.json").read_text(encoding="utf-8"))
-            tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-            tokenizer.no_padding()
-            tokenizer.enable_truncation(MAX_TOKENS, stride=STRIDE)
+            tokenizers = {} if _resources is None else _resources.tokenizers
+            data = (directory / "tokenizer.json").read_bytes()
+            key = hashlib.sha256(data).digest()
+            if key not in tokenizers:
+                tokenizer = Tokenizer.from_buffer(data)
+                tokenizer.no_padding()
+                tokenizer.enable_truncation(MAX_TOKENS, stride=STRIDE)
+                tokenizers[key] = tokenizer, threading.Lock()
+            tokenizer, tok_lock = tokenizers[key]
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads, options.inter_op_num_threads = threads, 1
             options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
@@ -513,10 +540,11 @@ class OnnxNerModel(NerModel):
         self._threshold = thresholds
         self._kazakh, self._numpy, self._artifacts = KAZAKH_LETTERS, numpy, NlpArtifacts
         self._tokenizer, self._session, self._inputs, self._pad = tokenizer, session, inputs, pad
-        self._tok_lock = threading.Lock()
-        self._workers = workers
+        self._tok_lock = tok_lock
+        self._packaged = _resources is not None
         self._local = threading.local()
-        self._executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="privacyguard-ner")
+        self._executor = (_resources.executor if _resources else
+                          ThreadPoolExecutor(max_workers=workers, thread_name_prefix="privacyguard-ner"))
 
     def applies_to(self, text: str) -> bool:
         """Deterministic script scope for routing."""
@@ -525,57 +553,71 @@ class OnnxNerModel(NerModel):
             return _scope_matches(self.scope, text)
         return any(_scope_matches(scope, text) for scope in scopes)
 
-    def predict(self, texts: list[str]) -> list[list[tuple[int, int, str, float]]]:
+    def predict(self, texts: list[str], *, encodings=None) -> list[list[tuple[int, int, str, float]]]:
         """Mentions of every text: windows of each line, batched by length, merged per text."""
         np = self._numpy
         unglue = getattr(self, "view", None) == "unglue-v1"
         line_meta: list[tuple[int, int, str, list[int] | None]] = []
-        lines: list[str] = []
+        lines = {}
         for index, text in enumerate(texts):
             offset = 0
             for line in text.split("\n"):
                 if line.strip():
                     read, origin = glue_view(line) if unglue else (line, None)
                     line_meta.append((index, offset, read, origin))
-                    lines.append(read)
+                    lines[read] = None
                 offset += len(line) + 1
         found: list[list] = [[] for _ in texts]
         if not lines:
             return found
+        # Reuse only identical model inputs. Offsets and unglue maps belong to each occurrence.
+        if encodings is None:
+            encodings = {}
         with self._tok_lock:
-            encodings = self._tokenizer.encode_batch(lines)
-        windows = []  # (text index, line offset, line as read, encoding, view origin)
-        for (index, offset, line, origin), encoding in zip(line_meta, encodings):
+            missing = [line for line in lines if line not in encodings]
+            if missing:
+                encodings.update(zip(missing, self._tokenizer.encode_batch(missing), strict=True))
+        by_ids = {}
+        mentions = {line: [] for line in lines}
+        for line in lines:
+            encoding = encodings[line]
             for part in [encoding, *encoding.overflowing]:
-                windows.append((index, offset, line, part, origin))
-        order = sorted(range(len(windows)), key=lambda i: len(windows[i][3].ids))
-        for chunk in _batches([windows[i] for i in order]):
-            width = max(len(item[3].ids) for item in chunk)
+                by_ids.setdefault(tuple(part.ids), []).append((line, part))
+        # Identical token IDs have identical masks and type IDs. Decode against every
+        # occurrence's own offsets, including different strings normalized by the tokenizer.
+        windows = sorted(((len(ids), ids, occurrences) for ids, occurrences in by_ids.items()),
+                         key=lambda item: item[0])
+        for chunk in _batches(windows):
+            width = chunk[-1][0]
             ids = np.full((len(chunk), width), self._pad, dtype=np.int64)
             mask = np.zeros((len(chunk), width), dtype=np.int64)
-            for row, (_, _, _, encoding, _) in enumerate(chunk):
-                ids[row, :len(encoding.ids)] = encoding.ids
-                mask[row, :len(encoding.ids)] = 1
+            for row, (count, tokens, _) in enumerate(chunk):
+                ids[row, :count] = tokens
+                mask[row, :count] = 1
             feed = {"input_ids": ids, "attention_mask": mask}
             if "token_type_ids" in self._inputs:
                 feed["token_type_ids"] = np.zeros_like(ids)
             # ONNX Runtime InferenceSession.run is thread-safe for concurrent execution.
-            logits = self._session.run(["logits"], {k: v for k, v in feed.items() if k in self._inputs})[0]
+            logits = self._session.run(["logits"], feed)[0]
+            if logits.shape != (len(chunk), width, len(LABELS)) or not np.isfinite(logits).all():
+                raise NerModelError("NER_MODEL_INVALID")
             tags = logits.argmax(axis=-1)
             if not tags.any():
                 continue
-            logits = logits - logits.max(axis=-1, keepdims=True)
-            probabilities = np.exp(logits)
+            logits -= logits.max(axis=-1, keepdims=True)
+            probabilities = np.exp(logits, out=logits)
             probabilities /= probabilities.sum(axis=-1, keepdims=True)
-            for row, (index, offset, line, encoding, origin) in enumerate(chunk):
-                count = len(encoding.ids)
+            for row, (count, _, occurrences) in enumerate(chunk):
                 if not tags[row, :count].any():
                     continue
-                offsets = [(a, b) if special == 0 else (0, 0) for (a, b), special
-                           in zip(encoding.offsets, encoding.special_tokens_mask)]
-                for start, end, category, score in decode_window(line, offsets, probabilities[row, :count]):
-                    start, end = view_offsets(origin, start, end)
-                    found[index].append((start + offset, end + offset, category, score))
+                for line, encoding in occurrences:
+                    offsets = [(a, b) if special == 0 else (0, 0) for (a, b), special
+                               in zip(encoding.offsets, encoding.special_tokens_mask, strict=True)]
+                    mentions[line].extend(decode_window(line, offsets, probabilities[row, :count]))
+        for index, offset, line, origin in line_meta:
+            for start, end, category, score in mentions[line]:
+                start, end = view_offsets(origin, start, end)
+                found[index].append((start + offset, end + offset, category, score))
         return [merge_spans(spans) for spans in found]
 
     def _make(self, mentions, text: str | None = None) -> object:
@@ -591,16 +633,18 @@ class OnnxNerModel(NerModel):
                                tokens_indices=[], lemmas=[], nlp_engine=None, language="xx",
                                scores=[score for *_, score in kept])
 
-    def prefetch(self, texts) -> None:
+    def prefetch(self, texts, *, encodings=None) -> None:
         """Start inference for the in-scope texts of the next document part in the background."""
         pending = tuple(text for text in dict.fromkeys(texts) if self.applies_to(text))
         if getattr(self._local, "prefetched_key", None) == pending and getattr(self._local, "steps", None):
             return
         self.release()
         steps = {}
-        for begin in range(0, len(pending), PREFETCH_TEXTS):
-            chunk = list(pending[begin:begin + PREFETCH_TEXTS])
-            future = self._executor.submit(self.predict, chunk)
+        size = 48 if encodings is not None else PREFETCH_TEXTS
+        for begin in range(0, len(pending), size):
+            chunk = list(pending[begin:begin + size])
+            future = (self._executor.submit(self.predict, chunk, encodings=encodings)
+                      if encodings is not None else self._executor.submit(self.predict, chunk))
             steps.update((text, (future, position)) for position, text in enumerate(chunk))
         self._local.steps = steps
         self._local.prefetched_key = pending
@@ -610,17 +654,14 @@ class OnnxNerModel(NerModel):
         self._local.steps = {}
         self._local.prefetched_key = None
         self._local.last = None
-        for future, _ in (steps or {}).values():
+        for future in {future for future, _ in (steps or {}).values()}:
             future.cancel()
 
     def artifacts(self, text: str):
         step = (getattr(self._local, "steps", None) or {}).get(text)
         if step is not None:
             future, position = step
-            try:
-                return self._make(future.result()[position], text)
-            except Exception:
-                pass
+            return self._make(future.result()[position], text)
         last = getattr(self._local, "last", None)
         if last is not None and last[0] == text:
             return self._make(last[1], text)
@@ -695,12 +736,24 @@ _PACKAGED: tuple["NerModel", ...] | None = None
 _PACKAGED_LOCK = threading.Lock()
 
 
+def prefetch_models(models, texts):
+    """Share encodings within this document part only. Each distinct encoder still runs."""
+    caches = {}
+    for model in dict.fromkeys(m for route in models for m in (
+            route._models if isinstance(route, RoutedNerModel) else (route,))):
+        if isinstance(model, OnnxNerModel) and getattr(model, "_packaged", False):
+            model.prefetch(texts, encodings=caches.setdefault(model._tokenizer, {}))
+        else:
+            model.prefetch(texts)
+
+
 def packaged_model() -> tuple["NerModel", ...]:
     """The models shipped with PrivacyGuard (trilingual PERSON ONNX, Kazakh ORGANIZATION ONNX,
     multilingual non-Kazakh ORGANIZATION ONNX), verified by SHA-256 and loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
+            resources = _PackagedResources()
             kk = OnnxNerModel(
                 MODEL_DIR,
                 MODEL_SHA256,
@@ -708,7 +761,7 @@ def packaged_model() -> tuple["NerModel", ...]:
                 scope=MODEL_SCOPE,
                 threshold=MODEL_THRESHOLD,
                 threads=1 if WORKERS > 1 else THREADS,
-                workers=WORKERS,
+                _resources=resources,
             )
             person = OnnxNerModel(
                 PERSON_MODEL_DIR,
@@ -717,7 +770,7 @@ def packaged_model() -> tuple["NerModel", ...]:
                 scope=PERSON_MODEL_SCOPE,
                 threshold=PERSON_MODEL_THRESHOLD,
                 threads=1 if WORKERS > 1 else THREADS,
-                workers=WORKERS,
+                _resources=resources,
             )
             org_multi = OnnxNerModel(
                 ORG_MODEL_DIR,
@@ -726,7 +779,7 @@ def packaged_model() -> tuple["NerModel", ...]:
                 scope=ORG_MODEL_SCOPE,
                 threshold=ORG_MODEL_THRESHOLD,
                 threads=1 if WORKERS > 1 else THREADS,
-                workers=WORKERS,
+                _resources=resources,
             )
             _PACKAGED = (
                 RoutedNerModel("PERSON", (person,)),

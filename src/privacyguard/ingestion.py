@@ -145,7 +145,11 @@ def analyze_document(
     planned = []
     try:
         for chunk in _chunks(document.elements):
-            policy.prefetch(tuple(element.segment for element in chunk))
+            try:
+                policy.prefetch(tuple(element.segment for element in chunk))
+            except Exception:
+                # A failed submission must not reach review as an ordinary format gap.
+                return DocumentAnalysis(document, (), Action.BLOCK, ("COVERAGE_INCOMPLETE",))
             for element in chunk:
                 if checkpoint is not None:
                     checkpoint()

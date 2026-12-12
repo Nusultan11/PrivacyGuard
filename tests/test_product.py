@@ -338,7 +338,8 @@ def test_incomplete_document_gives_only_checked_text(workspace):
     assert "contact@example.test" not in output.content.decode() and "[ПОЧТА-1]" in output.content.decode()
 
 
-def test_detection_failure_in_incomplete_document_is_not_hidden(workspace, monkeypatch):
+@pytest.mark.parametrize("code", ["DETECTION_TIMEOUT", "COVERAGE_INCOMPLETE"])
+def test_detection_failure_in_incomplete_document_is_not_hidden(workspace, monkeypatch, code):
     # A coverage gap allows a reviewed text export; a failed scan of a readable element must not
     # pass as "nothing found" behind it (PR-07).
     with pymupdf.open() as document:
@@ -352,13 +353,24 @@ def test_detection_failure_in_incomplete_document_is_not_hidden(workspace, monke
         if "contact@" in segment.text:
             from privacyguard.detection import DetectionError
 
-            raise DetectionError("DETECTION_TIMEOUT")
+            raise DetectionError(code)
         return scan(self, segment, **kwargs)
 
     monkeypatch.setattr(Detector, "scan", failing)
     with pytest.raises(ProtectionError) as error:
         workspace.analyze("drawing.pdf", blob)
-    assert error.value.code == "DETECTION_TIMEOUT"
+    assert error.value.code == code
+
+
+def test_prefetch_failure_blocks_review_without_exposing_input(workspace, monkeypatch):
+    def fail(self, segments):
+        raise RuntimeError(segments[0].text)
+
+    monkeypatch.setattr(Detector, "prefetch", fail)
+    with pytest.raises(ProtectionError) as error:
+        workspace.analyze_text("Private fragment")
+    assert error.value.code == "COVERAGE_INCOMPLETE"
+    assert "Private fragment" not in repr(error.value)
 
 
 def test_writer_tampering_is_caught(workspace, monkeypatch):

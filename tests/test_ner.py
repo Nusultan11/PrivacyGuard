@@ -280,6 +280,57 @@ def test_lone_surrogate_never_reaches_the_model():
         Segment("opaque-ner", chr(0xD800) + " Нурлан Абенов")
 
 
+def test_shared_tokenizer_keeps_per_occurrence_offsets_and_distinct_encoders(monkeypatch):
+    person, org = detection_ner.packaged_model()
+    name, kk, multi = *person._models, *org._models
+    assert name._tokenizer is kk._tokenizer is multi._tokenizer
+    assert len({id(m._session) for m in (name, kk, multi)}) == 3
+    assert name._executor is kk._executor is multi._executor
+    line = "Meeting with Айгерім Сейітова at Halyk Bank"
+    texts = [line, "😀\n" + line + "\n" + line, line.replace("with ", "with  ")]
+    expected = [name.predict([text])[0] for text in texts]
+    rows = []
+    run = name._session.run
+
+    def count(outputs, feed):
+        rows.extend(map(tuple, feed["input_ids"]))
+        return run(outputs, feed)
+
+    monkeypatch.setattr(name._session, "run", count)
+    actual = name.predict(texts)
+    assert len(rows) == 2  # one normalized line and the emoji
+    assert [[m[:3] for m in group] for group in actual] == [[m[:3] for m in group] for group in expected]
+    assert any(texts[1][a:b] == "Айгерім Сейітова" for a, b, *_ in actual[1])
+
+
+@pytest.mark.parametrize("bad", ["nan", "shape"])
+def test_invalid_onnx_output_cannot_pass_as_an_empty_scan(detector, monkeypatch, bad):
+    import numpy as np
+
+    model = detection_ner.packaged_model()[0]._models[0]
+    segment = Segment("failure", "Contact John Carter at the office")
+
+    def invalid(outputs, feed):
+        shape = (*feed["input_ids"].shape, len(detection_ner.LABELS))
+        return [np.full(shape, np.nan) if bad == "nan" else np.zeros(shape[:2])]
+
+    monkeypatch.setattr(model._session, "run", invalid)
+    detector.prefetch([segment])
+    try:
+        with pytest.raises(DetectionError) as error:
+            detector.scan(segment)
+        assert error.value.code == "COVERAGE_INCOMPLETE" and error.value.__context__ is None
+    finally:
+        detector.release()
+
+
+def test_structured_scope_handles_long_non_matches():
+    for text in ("u@" * 100_000, "1" + " " * 180_000 + "Title"):
+        assert detection_ner._scope_matches("non_kazakh", text)
+    for value in ("u@a@b.c", "  1   KZT ", "https://example.org"):
+        assert not detection_ner._scope_matches("non_kazakh", value)
+
+
 def test_long_segment_is_bounded(detector):
     # The document path (`ingestion`) prefetches, so the name and organization models run side by
     # side; since detection.v18 Kazakh text has two model passes (ner-person, ner-kk) instead of one.

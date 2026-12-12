@@ -443,22 +443,20 @@ def test_background_prefetch_gives_the_results_of_single_predictions():
     assert found == [_mentions(model._make(predict([text])[0])) for text in read]
 
 
-def test_failed_background_step_falls_back_and_a_real_failure_still_raises():
-    state = {"fail": True}
+def test_failed_background_step_blocks_every_affected_segment_without_retry():
+    calls = []
 
     def predict(texts):
-        if state["fail"] and len(texts) > 1:
-            raise RuntimeError("inference failed")
-        if state["fail"] == "always":
-            raise RuntimeError("inference failed")
-        return [[(0, 3, "PERSON", 0.9)] for _ in texts]
+        calls.append(len(texts))
+        raise RuntimeError("inference failed")
 
     model = _stub_candidate(predict)
     model.prefetch(["Имя один", "Имя два"])
-    assert _mentions(model.artifacts("Имя один")) == [("PERSON", 0, 3, 0.9)]  # recomputed alone
-    state["fail"] = "always"
     with pytest.raises(RuntimeError):
-        model.artifacts("Имя два")  # no cached result hides the error (SR-12)
+        model.artifacts("Имя один")
+    with pytest.raises(RuntimeError):
+        model.artifacts("Имя два")
+    assert calls == [2]
     model.release()
 
 
@@ -481,15 +479,14 @@ def test_release_cancels_pending_background_steps():
 
 
 def test_inference_batches_bound_padding_and_size():
-    from types import SimpleNamespace
-
-    lengths = sorted([3, 4, 4, 5, 40, 41, 44, 200, 256] + [10] * 70)
-    windows = [(i, 0, "", SimpleNamespace(ids=[0] * n)) for i, n in enumerate(lengths)]
+    lengths = sorted([3, 4, 4, 5, 40, 41, 44, 200] + [256] * 12 + [10] * 70)
+    windows = [(n, i, None) for i, n in enumerate(lengths)]
     batches = list(onnx_ner._batches(windows))
     assert [w for batch in batches for w in batch] == windows  # order kept, nothing lost
     for batch in batches:
-        sizes = [len(w[3].ids) for w in batch]
+        sizes = [w[0] for w in batch]
         padded = len(sizes) * max(sizes)
+        assert padded <= 1024
         assert len(batch) <= onnx_ner.BATCH and padded - sum(sizes) <= onnx_ner.PADDING * padded
 
 

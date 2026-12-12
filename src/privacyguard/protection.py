@@ -448,7 +448,10 @@ class Workspace:
                 raise ProtectionError(error.code) from None
         analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
                                     checkpoint=checkpoint, engine=engine)
-        if analysis.action is Action.BLOCK and analysis.reasons != ("COVERAGE_INCOMPLETE",):
+        if analysis.action is Action.BLOCK and (
+            analysis.reasons != ("COVERAGE_INCOMPLETE",) or document.complete or not analysis.decisions
+            or any(decision.action is Action.BLOCK for _, decision in analysis.decisions)
+        ):
             raise ProtectionError(analysis.reasons[0] if analysis.reasons else "POLICY_BLOCKED")
         items = self._items(document, analysis)
         _column_hints(document, items)
