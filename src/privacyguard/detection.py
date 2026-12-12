@@ -16,7 +16,7 @@ from .detection_context import CONTEXT_RULES, DetectionContext, context_entities
 from .detection_ner import (
     NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model, prefetch_models,
 )
-from .detection_prose import PROSE_RULES
+from .detection_prose import PROSE_RULES, REQUIRED_HEADS
 from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
 from .segments import Segment
@@ -41,6 +41,19 @@ _DIGIT_ENTITIES = frozenset({
     "KZ_IDENTIFIER", "RU_SNILS", "RU_INN", "RU_OGRN", "RU_BIK", "RU_BANK_ACCOUNT",
     "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
 })
+# Lower bounds for the digit runs in BASE_RULES (including split passport
+# matches, whose patterns require both parts). Never infer this from a
+# category supplied by a custom recognizer.
+_MIN_DIGITS = {
+    **dict.fromkeys(("kz.iin.label.v1", "kz.bin.label.v1", "kz.identifier.combined_label.v1",
+                     "kz.identifier.shape.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"), 12),
+    **dict.fromkeys(("ru.passport.series.v1", "ru.passport.split_series.v1", "ru.passport.split_number.v1",
+                     "ru.inn.label.v1"), 10),
+    **dict.fromkeys(("ru.snils.label.v1", "ru.snils.formatted.v1", "phone.kz_ru.v1"), 11),
+    **dict.fromkeys(("phone.international.v1", "phone.international.grouped.v1",
+                     "phone.international.padded.v1"), 8),
+    "ru.ogrn.label.v1": 13, "ru.bik.label.v1": 9, "ru.bank_account.label.v1": 20,
+}
 # Presidio's predefined checksum recognizers cover international formats. The
 # PrivacyGuard rules keep the KZ/RU identifiers, Unicode handling and contexts.
 PRESIDIO_RULES = (
@@ -125,6 +138,8 @@ class _RuleRecognizer(EntityRecognizer):
     def __init__(self, rule: Rule, language: str, pattern: regex.Pattern) -> None:
         self.rule = rule
         self.pattern = pattern
+        head = REQUIRED_HEADS.get(rule.rule_id)
+        self._head = regex.compile(head) if head else None
         self._value_group = "value" if "value" in pattern.groupindex else 0
         super().__init__(
             supported_entities=[rule.entity_type],
@@ -141,7 +156,11 @@ class _RuleRecognizer(EntityRecognizer):
         if self.rule.entity_type not in entities:
             return []
         results = []
-        for match in self.pattern.finditer(text, overlapped=True, timeout=REGEX_SECONDS):
+        if self._head is not None and self._head.search(text, timeout=REGEX_SECONDS) is None:
+            return []
+        # Releasing and reacquiring the GIL for each tiny table cell contends
+        # with the other job and inference threads. Keep long scans interruptible.
+        for match in self.pattern.finditer(text, overlapped=True, timeout=REGEX_SECONDS, concurrent=len(text) > 128):
             start, end = match.span(self._value_group)
             results.append(RecognizerResult(self.rule.entity_type, start, end, self.rule.score))
         return results
@@ -260,7 +279,7 @@ class _Step:
 
     recognizer: EntityRecognizer
     builtin: bool
-    needs_digit: bool
+    min_digits: int
     needs_at: bool
     needs_padding: bool
     needs_plus: bool
@@ -458,7 +477,7 @@ class Detector:
                 prose = builtin and name.startswith("prose.")
                 steps.append(_Step(
                     recognizer, builtin,
-                    needs_digit=builtin and entity in _DIGIT_ENTITIES,
+                    min_digits=_MIN_DIGITS.get(name, int(entity in _DIGIT_ENTITIES)) if builtin else 0,
                     needs_at=builtin and entity == "EMAIL_ADDRESS",
                     needs_padding=builtin and name == "email.spaced.v1",
                     needs_plus=builtin and name == "phone.international.padded.v1",
@@ -530,7 +549,9 @@ class Detector:
         source = DetectionText(segment.text)
         normalized = DetectionText.from_source(segment.text)
         text = normalized.text
-        has_digit = _DIGIT.search(text) is not None
+        # Count only on short cells. For prose retain the constant-space
+        # presence test and conservatively allow every digit rule on a hit.
+        digits = len(_DIGIT.findall(text)) if len(text) <= 128 else (len(text) if _DIGIT.search(text) else 0)
         has_upper = _UPPER.search(text) is not None
         has_org_signal = has_upper or any(quote in text for quote in ('"', "«", "“"))
         has_label_separator = ":" in text or "=" in text
@@ -539,7 +560,7 @@ class Detector:
         for step in plan:
             # These conditions are necessary for the corresponding built-in
             # patterns. A skipped pattern has a provably empty result.
-            if ((step.needs_digit and not has_digit) or (step.needs_at and not has_at)
+            if ((step.min_digits > digits) or (step.needs_at and not has_at)
                     or (step.needs_padding and not has_mail_padding) or (step.needs_plus and "+" not in text)
                     or (step.needs_separator and not has_label_separator)
                     or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)

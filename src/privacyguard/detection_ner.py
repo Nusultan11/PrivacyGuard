@@ -105,7 +105,7 @@ MAX_BATCH_TOKENS = 1024
 PADDING = 0.1
 PREFETCH_TEXTS = 16
 THREADS = 4
-WORKERS = max(1, min(10, (os.cpu_count() or 4) - 2))
+WORKERS = max(1, min(8, (os.cpu_count() or 4) - 2))
 SPINNING = False
 # Recognizers a model can feed; a Detector registers those whose category the model maps.
 NER_RULES = (
@@ -203,10 +203,12 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
     words (an inflected name is hidden entirely); confidence is the mean probability of the
     chosen tags; blank characters are trimmed; punctuation-only spans are discarded."""
     spans, current = [], None
-    for (start, end), row in zip(offsets, probabilities):
+    # Reduce the post-softmax rows in one NumPy operation. Near-tied logits can
+    # round to equal probabilities, so keep argmax on the original score domain.
+    indices = probabilities.argmax(axis=-1).tolist()
+    for (start, end), row, index in zip(offsets, probabilities, indices, strict=True):
         if start == end:
             continue
-        index = int(row.argmax())
         tag = LABELS[index]
         if tag == "O":
             if current:
@@ -622,11 +624,16 @@ class OnnxNerModel(NerModel):
 
     def _make(self, mentions, text: str | None = None) -> object:
         label_scopes = getattr(self, "_label_scopes", None)
+        if label_scopes is not None and text is not None and mentions:
+            # Script scope belongs to a text, not to each mention in a long line.
+            active = {scope for scope in self._active_scopes if _scope_matches(scope, text)}
+        else:
+            active = None
         kept = [
             (s, e, self._labels[c], score)
             for s, e, c, score in mentions
             if c in self._labels
-            and (label_scopes is None or text is None or _scope_matches(label_scopes[c], text))
+            and (active is None or label_scopes[c] in active)
             and score >= (self._threshold.get(c, 0.0) if isinstance(self._threshold, dict) else self._threshold)
         ]
         return self._artifacts(entities=[_Entity(label, s, e) for s, e, label, _ in kept], tokens=None,

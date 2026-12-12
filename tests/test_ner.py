@@ -355,6 +355,22 @@ def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, 
         detector.release()
 
 
+def test_scope_checked_once_per_text_and_category_routing_preserved(monkeypatch):
+    model = detection_ner.packaged_model()[1]._models[1]
+    calls = []
+    original = detection_ner._scope_matches
+
+    def counted(scope, text):
+        calls.append(scope)
+        return original(scope, text)
+
+    monkeypatch.setattr(detection_ner, "_scope_matches", counted)
+    mentions = [(i, i + 3, "ORGANIZATION", 0.95) for i in range(0, 400, 4)]
+    assert not model._make(mentions, "ҚРҰ " * 100).entities
+    assert len(model._make(mentions, "ABC " * 100).entities) == 100
+    assert calls == ["non_kazakh", "non_kazakh"]
+
+
 def test_long_segment_is_bounded(detector):
     # The document path (`ingestion`) prefetches, so the name and organization models run side by
     # side; since detection.v18 Kazakh text has two model passes (ner-person, ner-kk) instead of one.

@@ -204,6 +204,22 @@ def test_kazakh_state_bodies_and_initialled_names(detector, text, values):
             for f in detector.detect(segment, language="mixed")] == values
 
 
+def test_short_cell_prefilters_match_full_scan(detector, monkeypatch):
+    from dataclasses import replace
+
+    texts = ["+12345678", "ИНН 1234567890", "БИК 041234567", "СНИЛС 112-233-445 95",
+             "Паспорт серия 12 34 номер 123456", "ИИН １２３４５６７８９０１２",
+             "Қаржы министрлігі", "Астана қаласы білім басқармасы", "No matches"]
+    segments = [Segment(str(i), text) for i, text in enumerate(texts)]
+    filtered = [detector.scan(s) for s in segments]
+    plan = detector._plans["mixed"]
+    monkeypatch.setitem(detector._plans, "mixed", tuple(replace(s, min_digits=0) for s in plan))
+    for step in plan:
+        if isinstance(step.recognizer, _RuleRecognizer):
+            monkeypatch.setattr(step.recognizer, "_head", None)
+    assert filtered == [detector.scan(s) for s in segments]
+
+
 def test_unlabelled_invalid_compact_number_is_not_guessed(detector):
     assert not detector.detect(Segment("synthetic", "Внутренний номер 81234567890"))
     assert not detector.detect(Segment("synthetic", "Dear Team,\nPlease review the schedule."))

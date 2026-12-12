@@ -150,6 +150,11 @@ _KK_LOCAL_HEAD = (
     r"(?:басқармасы(?:ның|на|н|нан|нда|мен)?|бөлімі(?:нің|не|н|нен|нде|мен)?|"
     r"департаменті(?:нің|не|н|нен|нде|мен)?|инспекциясы(?:ның|на|н|нан|нда|мен)?)"
 )
+# Necessary, case-sensitive subexpressions of the two state-body patterns below.
+REQUIRED_HEADS = {
+    "prose.org.state.central.kk.v1": _KK_CENTRAL_HEAD,
+    "prose.org.state.local.kk.v1": _KK_LOCAL_HEAD,
+}
 # Lower-case words of a field name ("денсаулық сақтау", "мәдениет және тілдерді дамыту"); function
 # words and the head nouns of a body never belong to one, so two bodies joined by "мен" stay two.
 _KK_FIELD_WORD = (
