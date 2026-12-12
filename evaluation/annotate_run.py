@@ -904,12 +904,56 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         set(roles["extractors"]) | {roles["adjudicator"], roles["verifier"]})
     report = {"stage": stage, "protocol": ai.PROTOCOL,
               "workflow_options": {"input_view": INPUT_VIEW, "majority_fallback": MAJORITY_FALLBACK,
-                                   "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "en-legal"} else every,
+                                   "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "kk-reserve", "en-legal"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
     if offline_cpu:
         report["inference_environment"] = getattr(backend, "environment", None)
-    if stage == "smoke":
+    if stage == "kk-vote":
+        import kk_person_expansion as kk
+        from teacher_ft import link_people
+
+        if not kazakh or INPUT_VIEW != "unglue-v1" or len(roles["extractors"]) != 3:
+            raise SystemExit("kk-vote requires three Kazakh encoders and unglue-v1")
+        report.update(protocol="kk-person-consensus-v1", roles={"extractors": roles["extractors"]},
+                      models={m: report["models"][m] for m in roles["extractors"]})
+
+        def vote_set(data):
+            _, _, passes, counts, incomplete = run(data, roles, extract_only=True)
+            final, unknown = {}, {}
+            for name, documents in data.items():
+                for k, document in enumerate(documents):
+                    key = (name, k)
+                    final[key], unknown[key] = kk.consensus(document, {m: passes[m][key] for m in passes})
+            return final, unknown, passes, counts, incomplete
+
+        benchmark = "kaznerd-valid"
+        sets, notes = gold_sets([(benchmark, benchmark, "development", 10)], sample_limit=1600)
+        final, unknown, passes, counts, incomplete = vote_set(sets)
+        report.update(sets=notes, counts=counts, quality_against_human=measured(sets, final, passes, roles),
+                      calibration_unknown=sum(map(len, unknown.values())))
+        report["training_gate_passed"] = kk_calibration_passed(report)
+        (out / "calibration.json").write_bytes(annotation.encode(report))
+        if report["training_gate_passed"]:
+            rows = kk.training_inventory(data_cache)
+            name = "kk-legalrag-distant-v2"
+            data = {name: ai.document_rows({"documents": rows})}
+            final, unknown, passes, counts, incomplete = vote_set(data)
+            records = []
+            for k, row in enumerate(rows):
+                key = (name, k)
+                if key not in incomplete:
+                    records.append(ai.release_line(row, final[key], link_people(row, final[key]),
+                                                   annotation.AI_FORMAT, unknown[key]))
+            release = b"".join(map(annotation.encode, records))
+            docs = list(annotation.release_rows(release, annotation.AI_FORMAT))
+            (private / "kk-training.jsonl").write_bytes(release)
+            report.update(training_counts=counts, release={
+                "sha256": annotation.digest(release), "inventory_sha256": annotation.digest(annotation.encode(rows)),
+                "selected": len(rows), "released": len(docs), "segments": sum(len(d.segments) for d in docs),
+                "unknown": sum(len(d.uncertain) for d in docs),
+                "mentions": dict(Counter(m[3] for d in docs for m in d.mentions))})
+    elif stage == "smoke":
         line = {"segments": ["Министр А. Б. Сәрсенов Қаржы министрлігіне хат жіберді." if kazakh else
                              "Директор ООО «Звезда» Петров О.И. направил письмо в Министерство финансов."]}
         report["smoke"] = {}
@@ -980,14 +1024,25 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                                    "released_sentences": sum(len(d.segments) for d in documents),
                                    "counts_by_domain": dict(Counter(d.domain for d in documents)),
                                    "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
-    elif stage in {"legal", "legal-person", "legal-person-v2"}:
+    elif stage in {"legal", "legal-person", "legal-person-v2", "kk-reserve"}:
         if not calibration or not kk_calibration_passed(calibration):
             raise SystemExit("Kazakh benchmark quality did not meet the frozen training admission criteria.")
-        rows = (kk_legal_person_inventory_v2(data_cache, legal_acts) if stage == "legal-person-v2"
-                else kk_legal_person_inventory(data_cache, legal_acts) if stage == "legal-person"
-                else kk_legal_inventory(data_cache, legal_acts))
+        if stage == "kk-reserve":
+            from kk_person_expansion import reserve_inventory
+
+            if (not kazakh or legal_acts != 43 or calibration.get("stage") != "calibrate"
+                    or any(calibration.get(k) != report[k] for k in
+                           ("models", "protocol", "workflow_options", "roles", "guidelines_sha256"))):
+                raise SystemExit("The complete reserve requires matching Kazakh calibration.")
+            rows = reserve_inventory(data_cache)
+            name = "kk-adilet-reserve"
+            report["purpose"] = "evaluation candidate only; pending leakage review"
+        else:
+            rows = (kk_legal_person_inventory_v2(data_cache, legal_acts) if stage == "legal-person-v2"
+                    else kk_legal_person_inventory(data_cache, legal_acts) if stage == "legal-person"
+                    else kk_legal_inventory(data_cache, legal_acts))
+            name = "kk-legalrag-distant-v2"
         (private / "inventory.jsonl").write_bytes(annotation.encode(rows))
-        name = "kk-legalrag-distant-v2"
         sets = {name: ai.document_rows({"documents": rows})}
         final, links, passes, counts, incomplete = run(sets, roles)
         release = b"".join(annotation.encode(ai.release_line(row, final[(name, k)], links[(name, k)],
@@ -995,7 +1050,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                            for k, row in enumerate(rows) if (name, k) not in incomplete)
         documents = list(annotation.release_rows(release, annotation.AI_FORMAT)) if release else []
         if documents:
-            (private / "kk-legal-release.jsonl").write_bytes(release)
+            filename = "kk-reserve-eval.jsonl" if stage == "kk-reserve" else "kk-legal-release.jsonl"
+            (private / filename).write_bytes(release)
         report.update({"counts": counts, "pairwise_agreement": pairwise(sets, passes, roles),
                        "calibration_sha256": ai.fingerprint(calibration),
                        "release": {"sha256": annotation.digest(release) if documents else None,
@@ -1680,7 +1736,7 @@ class OfflineModels:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "legal-person", "legal-person-v2",
-                                          "en-legal", "ru-corpus", "full"),
+                                          "kk-reserve", "kk-vote", "en-legal", "ru-corpus", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
@@ -1726,10 +1782,10 @@ def main():
         parser.error("Run fresh Kazakh calibration before annotating legal texts.")
     if args.profile == "kaggle" and args.stage in {"screen", "calibrate", "ru-corpus"}:
         parser.error("Screen, calibration, and ru-corpus are available for offline profiles.")
-    if args.legal_acts and (args.stage not in {"full", "legal", "legal-person", "legal-person-v2", "en-legal"}
+    if args.legal_acts and (args.stage not in {"full", "legal", "legal-person", "legal-person-v2", "kk-reserve", "en-legal"}
                             or not (is_kk or is_en) or args.legal_acts < 1):
         parser.error("--legal-acts requires the Kazakh full, legal, or legal-person workflow")
-    if args.stage in {"legal", "legal-person", "legal-person-v2"} and (not is_kk or not args.calibration
+    if args.stage in {"legal", "legal-person", "legal-person-v2", "kk-reserve"} and (not is_kk or not args.calibration
                                                                        or args.legal_acts < 1):
         parser.error("stage=legal/legal-person requires a Kazakh profile, --calibration, and --legal-acts >= 1")
     ru_sources = [s.strip() for s in args.ru_sources.split(",") if s.strip()]

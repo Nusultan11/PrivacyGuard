@@ -88,6 +88,49 @@ def reserve_inventory(cache):
     return rows
 
 
+def training_inventory(cache):
+    import annotate_run as driver
+    import annotation
+    import real_data
+
+    prior = (driver.kk_legal_person_inventory_v2(cache, 120) + driver.kk_legal_inventory(cache, 40)
+             + driver.kk_legal_person_inventory(cache, 50))
+    rows = list(expansion(prior, driver.kk_legal_person_inventory_v2(cache, 800), real_data.normalized))
+    if annotation.digest(annotation.encode(rows)) != "b62586bbd8a972b7eb68ef63137caef690b053bab3498e3c20d2925e25ab5d4e":
+        raise ValueError("Unexpected training inventory")
+    return rows
+
+
+def consensus(document, votes):
+    """Exclude unsupported and disputed boundaries from negative supervision."""
+    import ai_annotation as ai
+
+    accepted, uncertain = ai.ensemble(votes)
+    candidates = set(uncertain)
+    for spans in votes.values():
+        candidates.update((i, a, b) for i, a, b, label in spans if label == "PERSON")
+    for i, line in enumerate(document["segments"]):
+        candidates.update((i, *m.span()) for m in SIGNAL.finditer(line))
+    # Discard a conflicting mention instead of training a shorter boundary. Propagate
+    # uncertainty across overlaps before merging to preserve the release invariant.
+    regions = set()
+    for i, a, b in candidates:
+        if not any(i == j and x <= a and b <= y and label == "PERSON" for j, x, y, label in accepted):
+            regions.add((i, a, b))
+    for m in sorted(accepted):
+        i, a, b, _ = m
+        if any(i == j and x < b and a < y for j, x, y in regions):
+            accepted.remove(m)
+            regions.add((i, a, b))
+    merged = []
+    for i, a, b in sorted(regions):
+        if merged and i == merged[-1][0] and a < merged[-1][2]:
+            merged[-1] = (i, merged[-1][1], max(b, merged[-1][2]))
+        else:
+            merged.append((i, a, b))
+    return accepted, merged
+
+
 def main(out):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     import annotate_run as driver

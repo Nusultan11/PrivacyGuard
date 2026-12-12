@@ -4,10 +4,23 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kk_person_expansion as kk  # noqa: E402
+import annotate_run  # noqa: E402
+
+
+def test_reserve_rejects_different_calibration(tmp_path, monkeypatch):
+    monkeypatch.setattr(annotate_run, "kk_calibration_passed", lambda _: True)
+    roles = {"extractors": ["a", "b"], "adjudicator": "a", "verifier": "b"}
+    specs = {k: {"repo": k, "revision": "0" * 40, "licence": "fixture"} for k in ("a", "b")}
+    with pytest.raises(SystemExit, match="matching Kazakh calibration"):
+        annotate_run.execute("kk-reserve", tmp_path / "out", specs, roles, None,
+                             cache=tmp_path / "cache", data_cache=tmp_path, profile="kazakh-gpu",
+                             legal_acts=43, calibration={"stage": "calibrate", "models": {}})
 
 
 def test_reserve_matches_frozen_extension_only():
@@ -35,3 +48,16 @@ def test_inventory_excludes_previous_records_and_repeated_content():
     prior = [row("a", ["X", "Y"])]
     pool = [row("a", ["new"]), row("b", ["x", "y", "z"]), row("c", ["other"]), row("d", ["OTHER"])]
     assert list(kk.expansion(prior, pool, str.lower)) == [pool[2]]
+
+
+def test_unresolved_initials_and_overlaps_are_unknown():
+    short = (0, 3, 9, "PERSON")
+    correct = (1, 0, 9, "PERSON")
+    doc = {"segments": ["А. Тестов", "Б. Тестов", "В. Тестов", "Тест"]}
+    accepted, unknown = kk.consensus(doc, {
+        "a": [short, correct, (3, 0, 4, "PERSON")],
+        "b": [short, correct],
+        "c": [correct],
+    })
+    assert accepted == {correct}
+    assert unknown == [(0, 0, 9), (2, 0, 9), (3, 0, 4)]

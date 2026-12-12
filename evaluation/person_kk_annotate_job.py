@@ -15,7 +15,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--acts", type=int, default=80)
-    parser.add_argument("--stage", choices=("legal-person", "legal-person-v2", "en-legal"), default="legal-person")
+    parser.add_argument("--stage", choices=("legal-person", "legal-person-v2", "kk-reserve", "en-legal"), default="legal-person")
     parser.add_argument("--profile", choices=("kazakh-gpu", "english-gpu"), default="kazakh-gpu")
     parser.add_argument("--view", choices=("unglue-v1",), default=None)
     parser.add_argument("--majority-fallback", action="store_true")
@@ -23,6 +23,8 @@ def main() -> None:
     parser.add_argument("--inventory-only", action="store_true",
                         help="build the v2 selection on CPU and write aggregate counts only")
     args = parser.parse_args()
+    if args.stage == "kk-reserve" and (args.profile != "kazakh-gpu" or args.acts != 43 or args.inventory_only):
+        parser.error("kk-reserve requires the full 43-act Kazakh evaluation run")
     if args.inventory_only:
         from collections import Counter
 
@@ -45,7 +47,7 @@ def main() -> None:
                *(["--retries", str(args.retries)] if args.retries != 2 else [])]
     out = args.out
     cal_out = out / "calibrate"
-    rel_out = out / "legal-person"
+    rel_out = out / ("kk-reserve" if args.stage == "kk-reserve" else "legal-person")
     cache_dir = out / "private-cache"
     data_cache = Path("/kaggle/temp/datasets")
     data_cache.mkdir(parents=True, exist_ok=True)
