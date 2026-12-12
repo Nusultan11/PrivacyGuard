@@ -2507,6 +2507,19 @@ def replace_person(candidate, *, kazakh_union: bool = False) -> tuple:
     return (RoutedNerModel("PERSON", (candidate, kk)), organization)
 
 
+def replace_organization(candidate) -> tuple:
+    """An ORGANIZATION-only non-Kazakh candidate in place of the shipped multilingual organization
+    model; the shipped Kazakh organization model and the PERSON route stay unchanged."""
+    from privacyguard.detection_ner import RoutedNerModel, packaged_model
+
+    person, organization = packaged_model()
+    shipped = [model for model in organization._models if model.sha256 != ORG_MODEL_SHA256]
+    if (candidate.entities != frozenset({"ORGANIZATION"}) or candidate.scope != ORG_MODEL_SCOPE
+            or len(shipped) != len(organization._models) - 1):
+        raise SystemExit("--ner-replace-organization needs a non-Kazakh ORGANIZATION-only candidate")
+    return (person, RoutedNerModel("ORGANIZATION", (*shipped, candidate)))
+
+
 def beside_packaged_models(candidate: NerModel) -> tuple[NerModel, ...]:
     """Compose an added category with production, retaining legacy PERSON replacement."""
     from privacyguard.detection_ner import RoutedNerModel, packaged_model
@@ -3221,6 +3234,9 @@ def main() -> int:
     parser.add_argument("--ner-replace-person", action="store_true",
                         help="a PERSON-only candidate (any scope) in place of every shipped PERSON route; "
                              "shipped ORGANIZATION models unchanged")
+    parser.add_argument("--ner-replace-organization", action="store_true",
+                        help="a non-Kazakh ORGANIZATION-only candidate in place of the shipped multilingual "
+                             "organization model; Kazakh organization and PERSON models unchanged")
     parser.add_argument("--ner-person-kazakh-union", action="store_true",
                         help="with --ner-replace-person: keep the shipped Kazakh model's PERSON findings beside "
                              "the candidate on Kazakh text")
@@ -3284,14 +3300,18 @@ def main() -> int:
             model = OnnxNerModel(path, digest, labels=labels, scope=scope, threshold=threshold)
         else:
             model = NerModel(path, digest, labels=labels, scope=scope, require_upper=args.ner_require_upper)
-        if sum((args.ner_beside_packaged, args.ner_replace_kazakh, args.ner_replace_person)) > 1:
-            parser.error("--ner-beside-packaged, --ner-replace-kazakh and --ner-replace-person exclude each other")
+        if sum((args.ner_beside_packaged, args.ner_replace_kazakh, args.ner_replace_person,
+                args.ner_replace_organization)) > 1:
+            parser.error("--ner-beside-packaged, --ner-replace-kazakh, --ner-replace-person and "
+                         "--ner-replace-organization exclude each other")
         if args.ner_person_kazakh_union and not args.ner_replace_person:
             parser.error("--ner-person-kazakh-union needs --ner-replace-person")
         if args.ner_replace_person:
             detector = Detector(ner_model=replace_person(model, kazakh_union=args.ner_person_kazakh_union))
         elif args.ner_replace_kazakh:
             detector = Detector(ner_model=replace_kazakh(model))
+        elif args.ner_replace_organization:
+            detector = Detector(ner_model=replace_organization(model))
         elif args.ner_beside_packaged:
             detector = Detector(ner_model=beside_packaged_models(model))
         else:
@@ -3301,14 +3321,20 @@ def main() -> int:
                "candidate_sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": threshold,
                "beside_packaged": args.ner_beside_packaged, "replace_kazakh": args.ner_replace_kazakh,
-               "replace_person": args.ner_replace_person, "person_kazakh_union": args.ner_person_kazakh_union}
+               "replace_person": args.ner_replace_person, "person_kazakh_union": args.ner_person_kazakh_union,
+               "replace_organization": args.ner_replace_organization}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()
     if args.ner_replace_kazakh:  # the replaced Kazakh model's contamination applies too (paired cohorts)
         digests = tuple(dict.fromkeys((*digests, MODEL_SHA256)))
+    if args.ner_replace_organization:  # likewise the replaced organization model's (paired cohorts)
+        digests = tuple(dict.fromkeys((*digests, ORG_MODEL_SHA256)))
     ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
-    if args.ner_beside_packaged or args.ner_replace_kazakh or args.ner_replace_person:
-        # A replaced PERSON route keeps the shipped Kazakh and organization models: their exposure applies.
-        origin = lineage(args.ner, ner_path, beside_packaged=args.ner_beside_packaged or args.ner_replace_person,
+    if (args.ner_beside_packaged or args.ner_replace_kazakh or args.ner_replace_person
+            or args.ner_replace_organization):
+        # A replaced route keeps the other shipped models, and the replaced model's exposure is
+        # inherited so that candidate and production are scored on the same samples.
+        origin = lineage(args.ner, ner_path, beside_packaged=(args.ner_beside_packaged or args.ner_replace_person
+                                                              or args.ner_replace_organization),
                          replace_kazakh=args.ner_replace_kazakh)
     else:
         origin = lineage(args.ner, ner_path)

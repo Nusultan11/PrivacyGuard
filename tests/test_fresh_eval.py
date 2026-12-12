@@ -287,3 +287,25 @@ def test_only_documents_cut_from_a_learned_source_are_excluded():
     assert exposed == {("fixture-docs", "held_out", doc.document_id) for doc in from_origin}
     assert real_data.origin_exposed_documents(item, "held_out", docs, origins, {"other/training"}) == set()
     assert real_data.origin_exposed_documents(item, "held_out", docs, origins, set()) == set()
+
+
+def test_organization_candidate_replaces_only_the_shipped_multilingual_organization_model(monkeypatch):
+    from privacyguard import detection_ner
+
+    def stub(entities, scope, sha):
+        model = object.__new__(detection_ner.NerModel)
+        model.entities, model.scope, model.sha256 = frozenset(entities), scope, sha
+        return model
+
+    person = detection_ner.RoutedNerModel("PERSON", (stub({"PERSON"}, "all", "p"),))
+    kk = stub({"ORGANIZATION"}, "kazakh", "kk")
+    shipped = stub({"ORGANIZATION"}, "non_kazakh", real_data.ORG_MODEL_SHA256)
+    organization = detection_ner.RoutedNerModel("ORGANIZATION", (kk, shipped))
+    monkeypatch.setattr(detection_ner, "packaged_model", lambda: (person, organization))
+    candidate = stub({"ORGANIZATION"}, "non_kazakh", "candidate")
+    kept_person, routed = real_data.replace_organization(candidate)
+    assert kept_person is person
+    assert routed._models == (kk, candidate) and routed.sha256 == "kk+candidate"
+    for wrong in (stub({"ORGANIZATION", "PERSON"}, "non_kazakh", "c"), stub({"ORGANIZATION"}, "all", "c")):
+        with pytest.raises(SystemExit):
+            real_data.replace_organization(wrong)
