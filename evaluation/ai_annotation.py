@@ -692,13 +692,21 @@ def wilson(successes, total, z=1.96):
 def score(gold, predicted):
     """Precision, recall and F1 of predicted against human gold mentions, exact and overlap, per
     category, with Wilson 95 % intervals."""
+    def overlap_count(queries, reference):
+        # Segment IDs include the document. No overlap can cross a segment boundary.
+        by_segment = defaultdict(list)
+        for segment, start, end, _ in reference:
+            by_segment[segment].append((start, end))
+        return sum(any(a < end and start < b for a, b in by_segment.get(segment, ()))
+                   for segment, start, end, _ in queries)
+
     result = {}
     for label in CATEGORIES:
         g = {m for m in gold if m[3] == label}
         p = {m for m in predicted if m[3] == label}
         exact = len(g & p)
-        found = sum(1 for m in g if any(n[0] == m[0] and n[1] < m[2] and m[1] < n[2] for n in p))
-        correct = sum(1 for n in p if any(n[0] == m[0] and n[1] < m[2] and m[1] < n[2] for m in g))
+        found = overlap_count(g, p)
+        correct = overlap_count(p, g)
 
         def f1(precision, recall):
             return round(2 * precision * recall / (precision + recall), 4) if precision and recall else 0.0

@@ -20,6 +20,7 @@ import argparse
 import json
 import re
 import sys
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -189,7 +190,8 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
     from privacyguard.policies import PolicyEngine
 
     data = release_path.read_bytes()
-    documents = list(annotation.release_rows(data, release_format))
+    documents = annotation.release_rows(data, release_format)
+    document_count = 0
     records = json.loads(records_path.read_text(encoding="utf-8")) if records_path else None
     engine = PolicyEngine(detector)
 
@@ -201,6 +203,7 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
     repeat_stats: dict[str, Counter] = {"detector": Counter(), "document": Counter()}
 
     for idx, doc in enumerate(documents):
+        document_count += 1
         text, spans = doc
         fam = doc.domain
         doc_key = f"{dataset_key}|{idx}"
@@ -221,11 +224,18 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
                 extractor_sets.append({tuple(m) for m in pass_map.get(doc_key, ())})
 
         rep_dummy = Counter()
-        det_findings = real_data.document_findings(doc, detector, "mixed", rep_dummy)
         outcome = Counter()
-        pipe_findings = real_data.pipeline_findings(text, engine, "mixed", outcome)
+        det_findings, pipe_findings = real_data.paired_findings(
+            doc, text, engine, detector, "mixed", rep_dummy, outcome)
 
         gold = [(s, e, c) for s, e, c in spans if c in TARGETS]
+        unknown = real_data._SpanIndex((s, e) for s, e, c in spans if c == annotation.UNKNOWN)
+        pipe_findings = [f for f in pipe_findings if not unknown.covers(f.start, f.end)]
+        detected = real_data._SpanIndex((f.start, f.end) for f in det_findings)
+        protected = real_data._SpanIndex((f.start, f.end) for f in pipe_findings)
+        det_miss = [(s, e) for s, e, _ in gold if not detected.covers(s, e)]
+        det_untouched = [(s, e) for s, e in det_miss if not detected.overlaps(s, e)]
+        pipe_open = [(s, e) for s, e, _ in gold if not protected.covers(s, e)]
         for bucket in ("overall", fam):
             dc = doc_stats[bucket]
             dc["documents"] += 1
@@ -234,9 +244,6 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
             dc["repeat_propagation_spans"] += outcome["spans_from_repeat_propagation"]
             if gold:
                 dc["documents_with_gold"] += 1
-                det_miss = [(s, e) for s, e, _ in gold if not any(f.start <= s and e <= f.end for f in det_findings)]
-                det_untouched = [(s, e) for s, e in det_miss if not any(f.start < e and s < f.end for f in det_findings)]
-                pipe_open = [(s, e) for s, e, _ in gold if not any(f.start <= s and e <= f.end for f in pipe_findings)]
                 dc["documents_with_detection_miss"] += bool(det_miss)
                 dc["documents_with_completely_missed_entity"] += bool(det_untouched)
                 dc["documents_with_open_mention"] += bool(pipe_open)
@@ -249,13 +256,13 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
                 dc["mentions_rescued_by_propagation"] += len(set(det_miss) - set(pipe_open))
 
         # Repeated PERSON (by entity link) & repeated ORGANIZATION (by normalized surface)
-        for mode_name, fset in (("detector", det_findings), ("document", pipe_findings)):
+        for mode_name, index in (("detector", detected), ("document", protected)):
             rc = repeat_stats[mode_name]
             person_groups = defaultdict(list)
             org_groups = defaultdict(list)
             for i, s, e, c, ent in doc.mentions:
                 gs, ge = seg_offsets[i] + s, seg_offsets[i] + e
-                covered = any(f.start <= gs and ge <= f.end for f in fset)
+                covered = index.covers(gs, ge)
                 if c == "PERSON" and ent is not None:
                     person_groups[ent].append((i, covered))
                 elif c == "ORGANIZATION":
@@ -279,13 +286,14 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
         # Detailed span error analysis on the application document pipeline
         for target in TARGETS:
             truth = [(s, e) for s, e, c in gold if c == target]
+            reference = real_data._SpanIndex(truth)
             pred_pipe = [f for f in pipe_findings if f.entity_type == target]
             pred_spans = {(f.start, f.end) for f in pred_pipe}
             for s, e in truth:
                 surface = text[s:e]
                 sh = _admin_shape(surface, target)
                 touching = [(ps, pe) for ps, pe in pred_spans if ps < e and s < pe]
-                covered_any = any(f.start <= s and e <= f.end for f in pipe_findings)
+                covered_any = protected.covers(s, e)
                 src = src_map.get(local_of.get((s, e, target)), "untracked")
                 sc = by_source[target][src]
                 sc["gold"] += 1
@@ -313,7 +321,7 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
                     sc["completely_missed"] += 1
 
             for f in pred_pipe:
-                if any(f.start < e and s < f.end for s, e in truth):
+                if reference.overlaps(f.start, f.end):
                     continue
                 rule_fam = f.rule_id
                 other = {c for s, e, c in gold if f.start < e and s < f.end}
@@ -325,7 +333,7 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
                     counts[f"fp_shape_{sh}"] += 1
                 if extractor_sets:
                     # Check whether any raw extractor pass overlapped this detector FP.
-                    seg_i = max(k for k, off in enumerate(seg_offsets) if off <= f.start)
+                    seg_i = bisect_right(seg_offsets, f.start) - 1
                     ls, le = f.start - seg_offsets[seg_i], f.end - seg_offsets[seg_i]
                     votes_same = sum(1 for es in extractor_sets if any(
                         m[0] == seg_i and m[1] < le and ls < m[2] and m[3] == target for m in es))
@@ -348,7 +356,7 @@ def analyze_documents(release_path: Path, detector: Detector, *, release_format:
                 weighted[metric.replace("documents_with_", "") + "_weighted_rate"] = round(rate, 4)
 
     return {
-        "documents": len(documents),
+        "documents": document_count,
         "release_sha256": annotation.digest(data),
         "overall": {t: dict(sorted(c.items())) for t, c in overall.items()},
         "by_family": {f: {t: dict(sorted(c.items())) for t, c in cats.items()}

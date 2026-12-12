@@ -15,89 +15,101 @@ Resamples where precision or recall has a zero denominator are omitted from that
 
 import argparse
 import json
-import random
 from pathlib import Path
 
+import numpy as np
 
-def _rates(rows) -> dict[str, float | None]:
-    gold = sum(r[0] for r in rows)
-    predicted = sum(r[1] for r in rows)
-    found = sum(r[2] for r in rows)
-    correct = sum(r[3] for r in rows)
-    covered = sum(r[4] for r in rows)
-    precision = correct / predicted if predicted else None
-    recall = found / gold if gold else None
-    if precision is not None and recall is not None:
-        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
-    elif gold or predicted:
-        f1 = 0.0
-    else:
-        f1 = None
-    out: dict[str, float | None] = {
+
+def _rates(totals):
+    """One last axis of integer counts, one rate per resample. NaN represents no support."""
+    def divide(a, b):
+        return np.divide(a, b, out=np.full_like(b, np.nan, dtype=float), where=b != 0)
+
+    gold, predicted, found, correct, covered, *extra = totals.T
+    precision = divide(correct, predicted)
+    recall = divide(found, gold)
+    f1 = divide(2 * precision * recall, precision + recall)
+    out = {
         "precision": precision,
         "recall": recall,
-        "f1": f1,
-        "protected_fully": covered / gold if gold else None,
+        "f1": np.where((gold > 0) | (predicted > 0), np.nan_to_num(f1), np.nan),
+        "protected_fully": divide(covered, gold),
     }
-    if rows and len(rows[0]) >= 6:
-        exact = sum(r[5] for r in rows)
-        ep = exact / predicted if predicted else None
-        er = exact / gold if gold else None
-        if ep is not None and er is not None:
-            ef1 = 2 * ep * er / (ep + er) if (ep + er) else 0.0
-        elif gold or predicted:
-            ef1 = 0.0
-        else:
-            ef1 = None
-        out["exact_precision"] = ep
-        out["exact_recall"] = er
-        out["exact_f1"] = ef1
-    if rows and len(rows[0]) >= 8:
-        docs_with_gold = sum(r[6] for r in rows)
-        docs_zero_leak = sum(r[7] for r in rows)
-        out["document_zero_leakage"] = docs_zero_leak / docs_with_gold if docs_with_gold else None
+    if extra:
+        exact = extra[0]
+        out.update(exact_precision=divide(exact, predicted), exact_recall=divide(exact, gold),
+                   exact_f1=divide(2.0 * exact, gold.astype(float) + predicted))
+    if len(extra) == 3:
+        out["document_zero_leakage"] = divide(extra[2], extra[1])
     return out
 
 
-def _ci(values: list[float]) -> list[float] | None:
-    if not values:
+def _ci(values):
+    valid = values[np.isfinite(values)]
+    if not valid.size:
         return None
-    ordered = sorted(values)
-    n = len(ordered)
-    lo = ordered[int(0.025 * n)]
-    hi = ordered[max(0, int(0.975 * n) - 1)]
-    return [round(lo, 4), round(hi, 4)]
+    return [round(float(x), 4) for x in np.quantile(valid, [0.025, 0.975], method="linear")]
+
+
+def _counts(rows):
+    data = np.asarray(rows)
+    if (data.ndim != 2 or not len(data) or data.shape[1] not in (5, 6, 8)
+            or data.dtype.kind not in "iu" or data.min() < 0
+            or int(data.max()) > np.iinfo(np.int64).max // len(data)):
+        raise ValueError("invalid per-sample counts")
+    data = data.astype(np.int64, copy=False)
+    g, p, found, correct, covered, *extra = data.T
+    if (np.any(found > g) or np.any(correct > p) or np.any(covered > g)
+            or (extra and np.any(extra[0] > np.minimum(found, correct)))
+            or (len(extra) == 3 and (np.any(extra[2] > extra[1]) or np.any(extra[1] > g)))):
+        raise ValueError("inconsistent per-sample counts")
+    return data
 
 
 def compare(base_rows, candidate_rows, resamples: int, seed: int) -> dict:
-    if len(base_rows) != len(candidate_rows) or [r[0] for r in base_rows] != [r[0] for r in candidate_rows]:
+    if resamples <= 0:
+        raise ValueError("resamples must be positive")
+    base, candidate = _counts(base_rows), _counts(candidate_rows)
+    if (base.shape != candidate.shape or not np.array_equal(base[:, 0], candidate[:, 0])
+            or (base.shape[1] == 8 and not np.array_equal(base[:, 6], candidate[:, 6]))):
         raise ValueError("the two systems were not scored on the same samples")
-    generator = random.Random(seed)
-    size = len(base_rows)
-    point_a, point_b = _rates(base_rows), _rates(candidate_rows)
-    keys = list(point_a.keys())
-    differences: dict[str, list[float]] = {key: [] for key in keys}
-    cand_samples: dict[str, list[float]] = {key: [] for key in keys}
-    for _ in range(resamples):
-        picks = [generator.randrange(size) for _ in range(size)]
-        a = _rates([base_rows[i] for i in picks])
-        b = _rates([candidate_rows[i] for i in picks])
-        for key in keys:
-            if b[key] is not None:
-                cand_samples[key].append(b[key])
-            if a[key] is not None and b[key] is not None:
-                differences[key].append(b[key] - a[key])
-    result = {
-        "samples": size,
-        "gold": sum(r[0] for r in base_rows),
-        "base": {k: (None if v is None else round(v, 4)) for k, v in point_a.items()},
-        "candidate": {k: (None if v is None else round(v, 4)) for k, v in point_b.items()},
-        "candidate_95ci": {k: _ci(v) for k, v in cand_samples.items()},
-        "valid_diff_resamples": {k: len(v) for k, v in differences.items()},
+    size, columns = base.shape
+    # The same index vector selects both systems. Bound the gather to about 16 MiB
+    # even when a single corpus contains hundreds of thousands of source groups.
+    rng = np.random.Generator(np.random.PCG64(seed))
+    totals = np.zeros((2, resamples + 1, columns), dtype=np.int64)
+    for target, rows in zip(totals, (base, candidate)):
+        target[0] = rows.sum(axis=0)
+    limit = 2**21 // (columns + 1)
+    batch = max(1, limit // size)
+    for start in range(1, resamples + 1, batch):
+        n = min(batch, resamples + 1 - start)
+        for offset in range(0, size, limit):
+            picks = rng.integers(size, size=(n, min(limit, size - offset)))
+            for target, rows in zip(totals, (base, candidate)):
+                target[start:start + n] += rows[picks].sum(axis=1)
+    a, b = map(_rates, totals)
+
+    def point(rates):
+        return {k: round(float(v[0]), 4) if np.isfinite(v[0]) else None for k, v in rates.items()}
+
+    diff = {k: b[k][1:] - a[k][1:] for k in a}
+    return {
+        "samples": size, "gold": int(totals[0, 0, 0]),
+        "base": point(a), "candidate": point(b),
+        "candidate_95ci": {k: _ci(v[1:]) for k, v in b.items()},
+        "valid_candidate_resamples": {k: int(np.isfinite(v[1:]).sum()) for k, v in b.items()},
+        "valid_diff_resamples": {k: int(np.isfinite(v).sum()) for k, v in diff.items()},
+        **{f"{key}_difference_95ci": _ci(values) for key, values in diff.items()},
     }
-    for key, values in differences.items():
-        result[f"{key}_difference_95ci"] = _ci(values)
-    return result
+
+
+def _parts(report):
+    results = report["results"]
+    parts = {(r["dataset"], r["part"]): r for r in results}
+    if not parts or len(parts) != len(results):
+        raise ValueError("empty or duplicate scored parts")
+    return parts
 
 
 def main() -> int:
@@ -109,26 +121,30 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
     base, candidate = (json.loads(path.read_text(encoding="utf-8")) for path in (args.base, args.candidate))
-    parts = {(r["dataset"], r["part"]): r for r in base["results"]}
+    parts = _parts(base)
+    if parts.keys() != _parts(candidate).keys() or args.resamples <= 0:
+        parser.error("matching nonempty parts and positive resamples are required")
     report = {
         "base": {"ner": base["ner"]},
         "candidate": {"ner": candidate["ner"]},
         "resamples": args.resamples,
         "seed": args.seed,
-        "method": "paired bootstrap over scored samples; undefined zero-denominator resamples omitted",
+        "method": "paired PCG64 bootstrap over scored units, linear percentile CI, undefined rates omitted",
+        "numpy": np.__version__,
         "parts": {},
     }
     for result in candidate["results"]:
-        other = parts.get((result["dataset"], result["part"]))
-        if other is None:
-            continue
-        if ("scored_positions_sha256" in other or "scored_positions_sha256" in result) and any(
-                other.get(key) != result.get(key) for key in
-                ("sha256", "budget_samples", "scored_positions_sha256", "bootstrap_unit")):
+        other = parts[result["dataset"], result["part"]]
+        if (not result.get("scored_positions_sha256") or not result.get("sha256")
+                or other["per_sample"].keys() != result["per_sample"].keys()
+                or any(other.get(key) != result.get(key) for key in (
+                    "sha256", "budget_samples", "scored_positions_sha256", "bootstrap_unit",
+                    "document_counts", "language_mode", "pipeline", "independence"))):
             raise SystemExit("the two systems were not scored on the same frozen cohort")
         report["parts"][f"{result['dataset']}/{result['part']}"] = {
             category: compare(other["per_sample"][category], result["per_sample"][category], args.resamples, args.seed)
-            for category in result["per_sample"] if any(r[0] or r[1] for r in result["per_sample"][category])}
+            for category in result["per_sample"]
+            if any(r[0] or r[1] for side in (other, result) for r in side["per_sample"][category])}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     return 0

@@ -10,6 +10,7 @@ aggregate counts only: no dataset text is written.
 import argparse
 import bz2
 import hashlib
+import heapq
 import io
 import json
 import os
@@ -21,7 +22,8 @@ import time
 import unicodedata
 import urllib.request
 import zipfile
-from collections import Counter, defaultdict
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field, replace
 from functools import partial
 from math import sqrt
@@ -1345,11 +1347,11 @@ def without_document_leakage(loaded, blocked):
 def quotas(sizes: dict, budget: int) -> dict:
     """Samples per dataset part within a role budget: equal shares, each capped by the part's
     size, the unused remainder shared among the larger parts (water-filling)."""
-    quota, left, waiting = {}, budget, sorted(sizes, key=lambda name: (sizes[name], name))
+    quota, left, waiting = {}, budget, deque(sorted(sizes, key=lambda name: (sizes[name], name)))
     while waiting:
         share, extra = divmod(left, len(waiting))
         if sizes[waiting[0]] <= share:
-            name = waiting.pop(0)
+            name = waiting.popleft()
             quota[name] = sizes[name]
             left -= sizes[name]
             continue
@@ -1381,7 +1383,9 @@ def budgeted(rows: list, limit: int, key=lambda row: row) -> list:
     choice is reproducible, independent of order, and blind to labels and results."""
     if len(rows) <= limit:
         return rows
-    digest = lambda row: hashlib.sha256(normalized(key(row)).encode("utf-8")).hexdigest()
+    digest = lambda row: hashlib.sha256(normalized(key(row)).encode("utf-8")).digest()
+    if limit * 10 < len(rows):
+        return heapq.nsmallest(limit, rows, key=digest)
     return sorted(rows, key=digest)[:limit]
 
 
@@ -2576,6 +2580,29 @@ def test_parts(item: dict) -> list[str]:
 
 # Scoring --------------------------------------------------------------------------
 
+class _SpanIndex:
+    """Half-open intervals, including nested mentions. Coverage requires a single span."""
+
+    def __init__(self, spans):
+        self.starts = []
+        self.ends = []
+        self.characters = 0
+        right = 0
+        for start, end in sorted(spans):
+            self.characters += max(0, end - max(start, right))
+            right = max(right, end)
+            self.starts.append(start)
+            self.ends.append(right)
+
+    def covers(self, start, end):
+        i = bisect_right(self.starts, start)
+        return i > 0 and self.ends[i - 1] >= end
+
+    def overlaps(self, start, end):
+        i = bisect_left(self.starts, end)
+        return i > 0 and self.ends[i - 1] > start
+
+
 def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], part: str | None = None,
              mode: str = "dataset", learned: frozenset[str] = frozenset(), limit: int | None = None,
              per_sample: bool = False, blocked=frozenset(), *, prepared_development=None,
@@ -2627,7 +2654,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
         from privacyguard.policies import PolicyEngine
 
         engine = PolicyEngine(detector)
-    gold_chars = covered_non_gold = non_gold_chars = 0
+    covered_non_gold = non_gold_chars = 0
     started = time.perf_counter()
     if prepared_development is None:
         chosen = dataset_samples(item, data, part if role != "blind_test" else None, with_positions=True)
@@ -2703,9 +2730,10 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 family = None
                 if isinstance(sample, annotation.Document):
                     family = families[sample.domain]
-                    detected = document_findings(sample, detector, language, repeated)
-                    findings = pipeline_findings(text, engine, language, outcome) if pipeline == "document" \
-                        else detected
+                    if pipeline == "document":
+                        detected, findings = paired_findings(sample, text, engine, detector, language, repeated, outcome)
+                    else:
+                        detected = findings = document_findings(sample, detector, language, repeated)
                 elif pipeline == "document":
                     findings = pipeline_findings(text, engine, language, outcome)
                 else:
@@ -2715,24 +2743,22 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 # wholly inside one is neither correct nor a false positive (partial labels, QR-02).
                 unknown = [(start, end) for start, end, label in spans if label == annotation.UNKNOWN]
                 if unknown:
-                    kept = [f for f in findings if not any(s <= f.start and f.end <= e for s, e in unknown)]
+                    uncertain = _SpanIndex(unknown)
+                    kept = [f for f in findings if not uncertain.covers(f.start, f.end)]
                     unscored_findings += len(findings) - len(kept)
                     findings = kept
                 # Utility: characters hidden outside every annotated mention (of any annotated label).
-                annotated = set()
-                for start, end, _ in spans:
-                    annotated.update(range(start, end))
-                hidden = set()
-                for f in findings:
-                    hidden.update(range(f.start, f.end))
-                gold_chars += len(annotated)
-                non_gold_chars += len(text) - len(annotated)
-                covered_non_gold += len(hidden - annotated)
+                annotated = [(s, e) for s, e, _ in spans]
+                hidden = [(f.start, f.end) for f in findings]
+                protected = _SpanIndex(hidden)
+                annotated_chars = _SpanIndex(annotated).characters
+                non_gold_chars += len(text) - annotated_chars
+                covered_non_gold += _SpanIndex(annotated + hidden).characters - annotated_chars
                 # Repeated-entity consistency: equal surfaces of one category in one sample.
                 surfaces = defaultdict(list)
                 for start, end, target in gold:
                     surfaces[target, normalized(text[start:end])].append(
-                        any(f.start <= start and end <= f.end for f in findings))
+                        protected.covers(start, end))
                 for flags in surfaces.values():
                     if len(flags) > 1:
                         outcome["repeat_groups"] += 1
@@ -2742,7 +2768,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                 target_findings = [f for f in findings if f.entity_type in targets]
                 if gold:
                     docs_with_gold += 1
-                    doc_covered = sum(1 for s, e, _ in gold if any(f.start <= s and e <= f.end for f in findings))
+                    doc_covered = sum(protected.covers(s, e) for s, e, _ in gold)
                     total_gold_all += len(gold)
                     total_covered_all += doc_covered
                     if doc_covered == len(gold):
@@ -2756,10 +2782,10 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     if gold:
                         family["documents_with_gold"] += 1
                         family["documents_fully_protected"] += doc_covered == len(gold)
-                        not_detected = [(s, e) for s, e, _ in gold
-                                        if not any(f.start <= s and e <= f.end for f in detected)]
-                        untouched = [(s, e) for s, e in not_detected if not any(f.start < e and s < f.end for f in detected)]
-                        open_after = [(s, e) for s, e, _ in gold if not any(f.start <= s and e <= f.end for f in findings)]
+                        raw = _SpanIndex((f.start, f.end) for f in detected)
+                        not_detected = [(s, e) for s, e, _ in gold if not raw.covers(s, e)]
+                        untouched = [(s, e) for s, e in not_detected if not raw.overlaps(s, e)]
+                        open_after = [(s, e) for s, e, _ in gold if not protected.covers(s, e)]
                         family["documents_with_detection_miss"] += bool(not_detected)
                         family["documents_with_completely_missed_entity"] += bool(untouched)
                         split["mentions_not_fully_detected"] += len(not_detected)
@@ -2770,9 +2796,12 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                     truth = {(s, e) for s, e, t in gold if t == target}
                     predicted = {(f.start, f.end) for f in findings if f.entity_type == target}
                     exact_hits = len(truth & predicted)
-                    ov_found = sum(1 for s, e in truth if any(ps < e and s < pe for ps, pe in predicted))
-                    ov_correct = sum(1 for ps, pe in predicted if any(ps < e and s < pe for s, e in truth))
-                    cov_hits = sum(1 for s, e in truth if any(f.start <= s and e <= f.end for f in findings))
+                    reference = _SpanIndex(truth)
+                    predictions = _SpanIndex(predicted)
+                    ov_found = sum(predictions.overlaps(s, e) for s, e in truth)
+                    ov_correct = sum(reference.overlaps(s, e) for s, e in predicted)
+                    cov_hits = sum(protected.covers(s, e) for s, e in truth)
+                    protection[target, "covered"] += cov_hits
                     counts[target]["gold"] += len(truth)
                     counts[target]["predicted"] += len(predicted)
                     counts[target]["exact"] += exact_hits
@@ -2795,11 +2824,9 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                         if row_index == len(rows[target]):
                             rows[target].append(values)
                         else:
+                            # Resample whole source groups, but estimate the document rate.
                             prev = rows[target][row_index]
-                            merged = [a + b for a, b in zip(prev[:6], values[:6])]
-                            merged_has_gold = 1 if (prev[6] or doc_has_gold) else 0
-                            merged_zero = 1 if (merged_has_gold and merged[4] == merged[0]) else 0
-                            rows[target][row_index] = [*merged, merged_has_gold, merged_zero]
+                            rows[target][row_index] = [a + b for a, b in zip(prev, values, strict=True)]
                     if surface_exposure is not None:
                         for s, e in truth:
                             df = surface_exposure.get(surface_key(normalized(text[s:e])))
@@ -2807,22 +2834,19 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
                             bucket = exposure_counts[target, seen]
                             bucket["gold"] += 1
                             bucket["exact"] += (s, e) in predicted
-                            bucket["overlap_found"] += any(ps < e and s < pe for ps, pe in predicted)
-                            bucket["covered"] += any(f.start <= s and e <= f.end for f in findings)
+                            bucket["overlap_found"] += predictions.overlaps(s, e)
+                            bucket["covered"] += protected.covers(s, e)
                             exposure_documents[target, seen].add(key)
                     for s, e in truth:
-                        covering = [f for f in findings if f.start <= s and e <= f.end]
-                        touching = [f for f in findings if f.start < e and s < f.end]
-                        if covering:
-                            protection[target, "covered"] += 1
-                            if not any(f.entity_type == target for f in covering):
+                        if protected.covers(s, e):
+                            if not predictions.covers(s, e):
                                 errors[target]["other_category"] += 1
-                        elif touching:
+                        elif protected.overlaps(s, e):
                             errors[target]["partial"] += 1
                         else:
                             errors[target]["missed"] += 1
                     for f in findings:
-                        if f.entity_type == target and not any(f.start < e and s < f.end for s, e in truth):
+                        if f.entity_type == target and not reference.overlaps(f.start, f.end):
                             false_rules[target][f.rule_id.split(".", 1)[0]] += 1
                             total_fp += 1
         finally:
@@ -2955,6 +2979,7 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
             "evidence independent of learning text, and no document-level independence is claimed"}
            if mention_level else {}),
         **({"per_sample": rows, "scored_positions_sha256": scored.hexdigest(),
+            "document_counts": "sum_per_group",
             "bootstrap_unit": "source_group" if item.get("format") in annotation.LINKED_FORMATS else "sample"}
            if per_sample else {}),
         **({"unit": "document", "domain": item["domain"], "repeated_person": {
@@ -3018,6 +3043,19 @@ def pipeline_findings(text: str, engine, language: str, outcome: Counter) -> lis
             findings.append(replace(span.finding, start=span.finding.start + offset,
                                     end=span.finding.end + offset))
     return findings
+
+
+def paired_findings(doc, text, engine, detector, language, repeated, outcome):
+    """Reuse the same prefetched NER results for identical raw and application segments."""
+    from privacyguard.ingestion import _CHUNK_CHARACTERS, _CHUNK_ELEMENTS
+
+    try:
+        if len(doc.segments) <= _CHUNK_ELEMENTS and len(text) <= _CHUNK_CHARACTERS:
+            detector.prefetch(doc.segments)
+        detected = document_findings(doc, detector, language, repeated)
+        return detected, pipeline_findings(text, engine, language, outcome)
+    finally:
+        detector.release()
 
 
 def document_findings(doc, detector, language, repeated):

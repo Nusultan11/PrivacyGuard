@@ -536,6 +536,58 @@ def test_paired_bootstrap_needs_the_same_samples_and_measures_the_difference():
         paired_bootstrap.compare(base, better[:-1], resamples=10, seed=0)
 
 
+def test_bootstrap_validates_denominators_and_counts_and_is_reproducible():
+    import paired_bootstrap as bootstrap
+
+    base = [[3, 1, 1, 1, 1, 1, 2, 1], [0] * 8]
+    result = bootstrap.compare(base, base, 120, 42)
+    assert result == bootstrap.compare(base, base, 120, 42)
+    assert result["candidate"]["document_zero_leakage"] == 0.5
+    assert 0 < result["valid_diff_resamples"]["precision"] < 120
+    assert result["valid_diff_resamples"] == result["valid_candidate_resamples"]
+    assert result["candidate_95ci"]["document_zero_leakage"] == [0.5, 0.5]
+    for rows in ([], [[3, -1, 1, 1, 1], [0] * 5], [[3, 1, 1, 1, 1, 1, 1, 1], [0] * 8],
+                 [[3, 1, 1, 1, 4, 1, 2, 1], [0] * 8]):
+        with pytest.raises(ValueError):
+            bootstrap.compare(base, rows, 20, 1)
+    with pytest.raises(ValueError):
+        bootstrap.compare(base, base, 0, 1)
+
+
+def test_bootstrap_cli_rejects_mismatched_cohorts_and_reports_removed_false_positives(tmp_path, monkeypatch):
+    import paired_bootstrap
+
+    old, new, out = (tmp_path / f"{name}.json" for name in ("old", "new", "comparison"))
+    part = {"dataset": "fixture", "part": "development", "sha256": "0" * 64, "bootstrap_unit": "sample",
+            "scored_positions_sha256": "1" * 64, "per_sample": {"PERSON": [[0, 1, 0, 0, 0]]}}
+    report = {"ner": {}, "results": [part]}
+    old.write_text(json.dumps(report))
+    part["per_sample"]["PERSON"] = [[0] * 5]
+    new.write_text(json.dumps(report))
+    monkeypatch.setattr(sys, "argv", ["paired_bootstrap", str(old), str(new), "--output", str(out)])
+    paired_bootstrap.main()
+    assert "PERSON" in json.loads(out.read_text())["parts"]["fixture/development"]
+    part["scored_positions_sha256"] = "2" * 64
+    new.write_text(json.dumps(report))
+    with pytest.raises(SystemExit, match="frozen cohort"):
+        paired_bootstrap.main()
+
+
+def test_span_index_matches_naive_nested_half_open_intervals():
+    import random
+
+    rng = random.Random(17)
+    for n in (0, 1, 20, 100):
+        spans = [(a, rng.randrange(a + 1, 51)) for a in rng.choices(range(50), k=n)]
+        index = real_data._SpanIndex(spans)
+        assert index.characters == len({k for a, b in spans for k in range(a, b)})
+        for s in range(51):
+            for e in range(s + 1, 52):
+                assert index.covers(s, e) == any(a <= s and e <= b for a, b in spans)
+                assert index.overlaps(s, e) == any(a < e and s < b for a, b in spans)
+    assert not real_data._SpanIndex([(0, 3), (3, 5)]).covers(1, 5)
+
+
 def test_model_register_is_traceable_and_promotes_nothing():
     from privacyguard.detection_ner import MODEL_SHA256, ORG_MODEL_SHA256, PERSON_MODEL_SHA256
 
@@ -873,6 +925,18 @@ def test_document_scoring_preserves_segments_and_reports_repeated_protection():
     assert result["document_privacy"]["residual_confidential_mentions"] == 1
     assert result["bootstrap_unit"] == "source_group"
     assert "Qora" not in json.dumps(result)
+
+
+def test_cluster_bootstrap_counts_documents_within_each_source_group():
+    import paired_bootstrap
+
+    data = (_document_release(_document(), [[0, 2, 6, "PERSON", 1]])
+            + _document_release(_document(document_id="fixture-2"), [[1, 0, 4, "PERSON", 1]]))
+    result = real_data.evaluate(_document_item(), data, real_data.Detector(ner_model=None), set(), per_sample=True)
+    rows = result["per_sample"]["PERSON"]
+    assert len(rows) == 1 and rows[0][6] == 2
+    point = paired_bootstrap.compare(rows, rows, 20, 0)["base"]
+    assert point["document_zero_leakage"] == result["metrics"]["PERSON"]["document_zero_leakage_rate"]
 
 
 def test_document_release_enters_existing_corpus_preparation(monkeypatch, tmp_path):
