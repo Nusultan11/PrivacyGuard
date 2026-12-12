@@ -20,6 +20,8 @@ Document extraction and writing require an isolated worker ([`SR-02`](../securit
 - **Windows AppContainer:** install with `installer/install.ps1` and set `PRIVACYGUARD_RUNTIME=%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` (or run with `runtime\python.exe -I`).
 - **Linux Docker:** build `containers/parser.Dockerfile` and set `PRIVACYGUARD_PARSER_IMAGE` to its immutable `sha256:...` ID (or pass `ParserSandbox(image_id)`).
 
+For Docker development on Windows, start Docker Desktop before processing. After Resource Saver suspends WSL, `docker system df --format '{{.Type}}'` wakes the daemon without running a container. Image inspection alone can return cached data. The Windows Docker test fixture checks readiness once per session (25 s, failure stops setup). Worker creation still has an 8 s control deadline. Installed Windows processing uses AppContainer.
+
 `privacyguard.app.launch.find_sandbox()` returns `(sandbox, label)` or raises `LookupError`.
 
 ## 2. `Workspace` API

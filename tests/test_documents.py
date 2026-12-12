@@ -470,14 +470,6 @@ def test_docker_lookup_uses_only_absolute_path_entries(monkeypatch):
     assert command[0] == trusted
 
 
-@pytest.fixture
-def sandbox():
-    config = os.environ.get("PRIVACYGUARD_TEST_IMAGE")
-    if not config:
-        pytest.skip("PRIVACYGUARD_TEST_IMAGE is required for real sandbox tests")
-    return ParserSandbox(config)
-
-
 @pytest.mark.docker_worker
 @pytest.mark.parametrize("format", ["pdf", "docx", "xlsx", "pptx", "csv"])
 def test_real_sandbox_all_formats(sandbox, request, format):

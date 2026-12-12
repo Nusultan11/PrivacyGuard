@@ -19,7 +19,7 @@ from privacyguard import vault as vault_module
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionContext, Detector, Rule, Validation
 from privacyguard.document_ir import DocumentFormat, ValueKind, decode_ir
-from privacyguard.ingestion import ParserSandbox, analyze_document, ingest_document
+from privacyguard.ingestion import analyze_document, ingest_document
 from privacyguard.policies import Action, CategoryRule, PolicyEngine, Profile
 from privacyguard.tokenization import Mask, Text, TokenRef
 from privacyguard.vault import Permission, Scope, TrustedContext, Vault, VaultAuthority, VaultError
@@ -447,16 +447,13 @@ def test_document_formats_preserve_coordinates_and_semantics(store, request, for
 
 @pytest.mark.docker_worker
 @pytest.mark.parametrize("format", list(DocumentFormat))
-def test_real_worker_to_vault(store, request, format):
-    image_id = os.environ.get("PRIVACYGUARD_TEST_IMAGE")
-    if not image_id:
-        pytest.skip("PRIVACYGUARD_TEST_IMAGE is required for real sandbox tests")
+def test_real_worker_to_vault(store, request, format, sandbox):
     control, vault, _, _ = store
     scope = make_scope()
     ctx = enroll(control, scope)
     blob = f"{EMAIL},plain\n".encode() if format in (DocumentFormat.CSV, DocumentFormat.TEXT) else \
         request.getfixturevalue({"pdf": "pdf_bytes", "docx": "word_bytes", "xlsx": "xlsx_bytes", "pptx": "pptx_bytes"}[format])()
-    document = ingest_document(blob, format, sandbox=ParserSandbox(image_id),
+    document = ingest_document(blob, format, sandbox=sandbox,
                                document_id=UUID(scope.document_id), document_version=scope.document_version)
     # Worker round trip on rule findings; an unreviewed model finding would be masked irreversibly.
     projection = vault.tokenize(scope, ctx, analyze(document, engine=PolicyEngine(Detector(ner_model=None))))

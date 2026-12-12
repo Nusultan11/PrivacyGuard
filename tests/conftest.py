@@ -1,10 +1,30 @@
 """Reproducible synthetic document bytes. No external sources."""
 
+import os
+import subprocess
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pymupdf
 import pytest
+
+
+@pytest.fixture(scope="session")
+def sandbox():
+    from privacyguard._sandbox import ParserSandbox, _docker
+
+    image = os.environ.get("PRIVACYGUARD_TEST_IMAGE")
+    if not image:
+        pytest.skip("PRIVACYGUARD_TEST_IMAGE is required for real sandbox tests")
+    sandbox = ParserSandbox(image)
+    if os.name == "nt":
+        # Desktop can answer image inspect from cache while WSL is asleep.
+        # Require a live daemon before exercising the unchanged worker deadlines.
+        command, env = _docker()
+        subprocess.run([*command, "system", "df", "--format", "{{.Type}}"], env=env,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=25, check=True)
+    return sandbox
 
 
 def pytest_addoption(parser):
