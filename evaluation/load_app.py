@@ -258,7 +258,12 @@ def main() -> int:
                              "shipped non-Kazakh name model (real_data.py --ner-replace-kazakh)")
     parser.add_argument("--beside-packaged", action="store_true",
                         help="compose the candidate beside all shipped packaged models (real_data.py --ner-beside-packaged)")
+    parser.add_argument("--replace-organization", action="store_true",
+                        help="a non-Kazakh ORGANIZATION-only candidate in place of the shipped multilingual organization "
+                             "model (real_data.py --ner-replace-organization)")
     args = parser.parse_args()
+    if args.beside_packaged + args.replace_kazakh + args.replace_organization > 1:
+        parser.error("--beside-packaged, --replace-kazakh and --replace-organization are mutually exclusive")
 
     from privacyguard import detection, detection_ner
     from privacyguard.app.launch import find_sandbox
@@ -284,6 +289,10 @@ def main() -> int:
             from real_data import replace_kazakh
 
             model = replace_kazakh(model)
+        elif args.replace_organization:
+            from real_data import replace_organization
+
+            model = replace_organization(model)
         detection.packaged_model = lambda: model
     else:
         model = detection_ner.packaged_model()  # the shipped models (names, organizations)
@@ -300,7 +309,7 @@ def main() -> int:
         model.prefetch = prefetch
     ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
            "candidate": args.candidate is not None, "replace_kazakh": args.replace_kazakh,
-           "beside_packaged": args.beside_packaged,
+           "beside_packaged": args.beside_packaged, "replace_organization": args.replace_organization,
            "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)

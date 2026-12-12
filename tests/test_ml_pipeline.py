@@ -1574,3 +1574,13 @@ def test_release_family_is_training_only():
     for broken in ({**item, "role": "held_out"}, {**item, "release_family": "Not A Slug"}):
         with pytest.raises(SystemExit, match="release_family"):
             real_data.check_admission(broken)
+
+
+def test_load_app_candidate_composition_modes_are_mutually_exclusive():
+    import subprocess
+
+    result = subprocess.run([sys.executable, str(ROOT / "evaluation" / "load_app.py"), "--candidate", "missing",
+                             "--replace-organization", "--replace-kazakh"], capture_output=True, text=True)
+    assert result.returncode == 2 and "mutually exclusive" in result.stderr
+    source = (ROOT / "evaluation" / "load_app.py").read_text(encoding="utf-8")
+    assert "replace_organization(model)" in source and '"replace_organization": args.replace_organization' in source
