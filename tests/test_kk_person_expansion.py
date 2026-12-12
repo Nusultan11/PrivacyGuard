@@ -61,3 +61,21 @@ def test_unresolved_initials_and_overlaps_are_unknown():
     })
     assert accepted == {correct}
     assert unknown == [(0, 0, 9), (2, 0, 9), (3, 0, 4)]
+
+
+def test_selection_preserves_previous_document_eligibility():
+    import annotation
+    from kk_person_disjoint import select
+
+    def document(key, group, line):
+        return annotation.document({"document_id": key, "source_group": group, "source_record": key,
+                                    "source_sha256": annotation.digest(key.encode()), "domain": "test",
+                                    "language": "kk", "segments": [line]}, frozenset({"PERSON"}))
+
+    item = {"id": "candidate", "format": annotation.AI_FORMAT, "role": "held_out", "labels": {"PERSON": "PERSON"}}
+    old = document("old", "prior", "First line")
+    repeated = document("same", "different", "First line")
+    linked = document("linked", "prior", "Second line")
+    fresh = document("fresh", "fresh", "Third line")
+    previous = [({**item, "id": "earlier"}, [old], ["reference"])]
+    assert select(previous, item, [repeated, linked, fresh]) == [fresh]

@@ -1,0 +1,18 @@
+{
+  "job": "kkp6-reserve-20261212",
+  "kernel": "privacyguard-kkp6-reserve-20261212",
+  "version": 1,
+  "source": {
+    "commit": "6731d437d1b2d4b1ef9a1b766fb59ceca99eff7f",
+    "src_modified": true,
+    "source_tree_sha256": "83a3aab9dc623ca7c2f7393e908fce8d00f2630a5cdfb6101bc6604f327ddeef"
+  },
+  "source_dataset": "pg-src-a0612e9d53e7dcb5488a",
+  "source_archive_sha256": "a0612e9d53e7dcb5488adf03588060686c044cd064566359975edfe8ba2901d1",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "status": "privacyguard-kkp6-reserve-20261212/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "collection": "Explicit v1 pull. Selected reports retrieved before HTTP 429 on response-cache pagination. Release verified from the first output page."
+}

@@ -1,0 +1,318 @@
+{
+ "stage": "kk-reserve",
+ "protocol": "ai-annotation-v2",
+ "workflow_options": {
+  "input_view": "unglue-v1",
+  "majority_fallback": true,
+  "attempts": 3
+ },
+ "roles": {
+  "extractors": [
+   "xlm-roberta-large-kaznerd",
+   "kk-bert-small-morph-bpe-kaznerd",
+   "kk-bert-small-unigram-kaznerd"
+  ],
+  "adjudicator": "qwen2.5-1.5b-fp16",
+  "verifier": "phi-4-mini-fp16"
+ },
+ "guidelines_sha256": "145cd9122284e8d046061961ecd41aa41d1b72f7482eca1445a6a9582905782c",
+ "models": {
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-morph-bpe-kaznerd",
+   "revision": "5b2b742be554e02d39b6627f67bc3903bcc81778",
+   "licence": "Apache-2.0"
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "repo": "Abzalbek89/kk-bert-small-unigram-kaznerd",
+   "revision": "8336a8145906eeb1171b79eacc30f9e9fa4a1801",
+   "licence": "Apache-2.0"
+  },
+  "phi-4-mini-fp16": {
+   "repo": "microsoft/Phi-4-mini-instruct",
+   "revision": "cfbefacb99257ffa30c83adab238a50856ac3083",
+   "licence": "MIT"
+  },
+  "qwen2.5-1.5b-fp16": {
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+   "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+   "licence": "Apache-2.0"
+  },
+  "xlm-roberta-large-kaznerd": {
+   "repo": "yeshpanovrustem/xlm-roberta-large-kaznerd",
+   "revision": "11a9cc854f82546f5f03850178b015e344f08dc1",
+   "licence": "CC-BY-4.0"
+  }
+ },
+ "inference_environment": {
+  "visible_gpus": [
+   "Tesla T4",
+   "Tesla T4"
+  ],
+  "cuda": "13.0",
+  "packages": {
+   "torch": "2.11.0+cu130",
+   "transformers": "5.20.2"
+  }
+ },
+ "purpose": "evaluation candidate only; pending leakage review",
+ "counts": {
+  "chunks": 78,
+  "segments": 113,
+  "extract:xlm-roberta-large-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 566
+  },
+  "extract:kk-bert-small-morph-bpe-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 431
+  },
+  "extract:kk-bert-small-unigram-kaznerd": {
+   "failed_chunks": 0,
+   "mentions": 621
+  },
+  "minority_resolved_by_majority": {
+   "boundary: nested or extended name": 70,
+   "boundary: nested or extended name, category also differs": 4,
+   "boundary: partly overlapping spans": 8,
+   "boundary: partly overlapping spans, category also differs": 4,
+   "boundary: quotation marks included or not": 6,
+   "same span, PERSON versus ORGANIZATION": 2
+  },
+  "majority": {
+   "ORGANIZATION:2_of_3": 128,
+   "ORGANIZATION:3_of_3": 15,
+   "PERSON:2_of_3": 21,
+   "PERSON:3_of_3": 13
+  },
+  "clusters": 681,
+  "adjudication": {
+   "unresolved": 68,
+   "unmapped": 33,
+   "rejected_all": 393,
+   "majority_fallback": 205,
+   "verifier_unresolved": 15,
+   "by_kind": {
+    "boundary: initials included or not": {
+     "majority_fallback": 1
+    },
+    "boundary: initials included or not, category also differs": {
+     "rejected_all": 2
+    },
+    "boundary: nested or extended name": {
+     "majority_fallback": 158,
+     "unresolved": 19
+    },
+    "boundary: nested or extended name, category also differs": {
+     "majority_fallback": 11,
+     "unresolved": 2,
+     "rejected_all": 19
+    },
+    "boundary: partly overlapping spans": {
+     "majority_fallback": 12,
+     "unresolved": 3,
+     "rejected_all": 4
+    },
+    "boundary: partly overlapping spans, category also differs": {
+     "majority_fallback": 4,
+     "rejected_all": 3
+    },
+    "boundary: quotation marks included or not": {
+     "unresolved": 4,
+     "majority_fallback": 19
+    },
+    "same span, PERSON versus ORGANIZATION": {
+     "rejected_all": 6,
+     "unresolved": 1
+    },
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 7
+    },
+    "single proposal: ORGANIZATION initials-and-name": {
+     "rejected_all": 2
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 31,
+     "rejected_all": 135
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "unresolved": 10,
+     "rejected_all": 153
+    },
+    "single proposal: ORGANIZATION one-lowercase-word": {
+     "unresolved": 3,
+     "rejected_all": 7
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "rejected_all": 20,
+     "unresolved": 4
+    },
+    "single proposal: PERSON abbreviation": {
+     "rejected_all": 4
+    },
+    "single proposal: PERSON initials-and-name": {
+     "unresolved": 3,
+     "rejected_all": 8
+    },
+    "single proposal: PERSON multiword-name": {
+     "rejected_all": 4
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "unresolved": 3,
+     "rejected_all": 19
+    }
+   }
+  },
+  "repeat_candidates": 422,
+  "repeat_adjudication": {
+   "unresolved": 73,
+   "unmapped": 2,
+   "rejected_all": 349,
+   "verifier_unresolved": 0,
+   "by_kind": {
+    "single proposal: ORGANIZATION abbreviation": {
+     "rejected_all": 1
+    },
+    "single proposal: ORGANIZATION initials-and-name": {
+     "rejected_all": 4
+    },
+    "single proposal: ORGANIZATION multiword-name": {
+     "unresolved": 7,
+     "rejected_all": 112
+    },
+    "single proposal: ORGANIZATION one-capitalized-word": {
+     "unresolved": 65,
+     "rejected_all": 222
+    },
+    "single proposal: ORGANIZATION quoted-name": {
+     "unresolved": 1,
+     "rejected_all": 4
+    },
+    "single proposal: PERSON one-capitalized-word": {
+     "rejected_all": 6
+    }
+   }
+  },
+  "omission_review": {
+   "failed_chunks": 6,
+   "unmapped": 14,
+   "proposed": 180,
+   "verifier_unresolved": 0,
+   "rejected": 180
+  },
+  "linking": {
+   "documents": 12,
+   "unresolved": 2
+  },
+  "final_mentions": 448,
+  "incomplete_documents": {
+   "kk-adilet-reserve": 14
+  },
+  "input_view": "unglue-v1"
+ },
+ "pairwise_agreement": {
+  "kk-adilet-reserve": {
+   "xlm-roberta-large-kaznerd|kk-bert-small-morph-bpe-kaznerd": {
+    "PERSON": {
+     "first": 110,
+     "second": 36,
+     "exact_agreement": 16,
+     "exact_f1": 0.2192,
+     "overlap_f1": 0.4658
+    },
+    "ORGANIZATION": {
+     "first": 456,
+     "second": 395,
+     "exact_agreement": 25,
+     "exact_f1": 0.0588,
+     "overlap_f1": 0.4383
+    }
+   },
+   "xlm-roberta-large-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 110,
+     "second": 76,
+     "exact_agreement": 20,
+     "exact_f1": 0.2151,
+     "overlap_f1": 0.5
+    },
+    "ORGANIZATION": {
+     "first": 456,
+     "second": 545,
+     "exact_agreement": 40,
+     "exact_f1": 0.0799,
+     "overlap_f1": 0.5674
+    }
+   },
+   "kk-bert-small-morph-bpe-kaznerd|kk-bert-small-unigram-kaznerd": {
+    "PERSON": {
+     "first": 36,
+     "second": 76,
+     "exact_agreement": 24,
+     "exact_f1": 0.4286,
+     "overlap_f1": 0.5
+    },
+    "ORGANIZATION": {
+     "first": 395,
+     "second": 545,
+     "exact_agreement": 108,
+     "exact_f1": 0.2298,
+     "overlap_f1": 0.5383
+    }
+   }
+  }
+ },
+ "calibration_sha256": "39c6d473a62b0b1f1c8caf82e767ac66c126e23946e4c2d835717cd9125aae76",
+ "release": {
+  "sha256": "b7282c395963875faca6403010257c7d56ed4524ae5751929df4571bbefe8ac1",
+  "inventory_sha256": "b5e9ab72ef8d28ad59263b2c78c9670bdf6e35cff0886a6f22899038b80ef978",
+  "selected_acts": 43,
+  "released_acts": 29,
+  "released_sentences": 75,
+  "counts_by_act_code_prefix": {
+   "kk-maslikhat-decision-tier-b": 11,
+   "kk-akimat-resolution-tier-b": 9,
+   "kk-departmental-order-tier-b": 9
+  },
+  "mentions": {
+   "PERSON": 39,
+   "ORGANIZATION": 245
+  }
+ },
+ "usage": {
+  "xlm-roberta-large-kaznerd": {
+   "calls": 78,
+   "seconds": 15.2,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "kk-bert-small-morph-bpe-kaznerd": {
+   "calls": 78,
+   "seconds": 10.4,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "kk-bert-small-unigram-kaznerd": {
+   "calls": 78,
+   "seconds": 10.4,
+   "device": "1x Tesla T4",
+   "cached": 0
+  },
+  "qwen2.5-1.5b-fp16": {
+   "calls": 1410,
+   "seconds": 3770.1,
+   "device": "1x Tesla T4",
+   "cached": 105
+  },
+  "phi-4-mini-fp16": {
+   "calls": 951,
+   "seconds": 1102.8,
+   "device": "1x Tesla T4",
+   "cached": 232
+  }
+ },
+ "environment": {
+  "python": "3.13.16",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "seconds": 4925.4
+ }
+}

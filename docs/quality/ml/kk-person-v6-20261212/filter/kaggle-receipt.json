@@ -1,0 +1,23 @@
+{
+  "job": "kkp6-filter-20261212",
+  "version": 1,
+  "source": {
+    "commit": "29ba473ab4c54fed501ad6f7ec31307edd76a7fc",
+    "src_modified": true,
+    "source_tree_sha256": "8d0cacd63ca213a40c284689de1e00eb4105151536284e41510743544234bb7e"
+  },
+  "source_dataset": "pg-src-e67571809f84f523e107",
+  "source_archive_sha256": "e67571809f84f523e1074218666ce21b331e82409117b52ea94fa81439ad8f76",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "b7282c395963875faca6403010257c7d56ed4524ae5751929df4571bbefe8ac1",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7"
+  ],
+  "kernel": "privacyguard-kkp6-filter-20261212",
+  "status": "privacyguard-kkp6-filter-20261212/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 115
+}

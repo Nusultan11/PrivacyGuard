@@ -1,0 +1,20 @@
+{
+  "job": "kkp6-audit2-20261212",
+  "version": 1,
+  "source": {
+    "commit": "6731d437d1b2d4b1ef9a1b766fb59ceca99eff7f",
+    "src_modified": true,
+    "source_tree_sha256": "b1d3ecbfb74c7d0e27c649a90dab5382a848eab26eec236bc84b54fab25c6acf"
+  },
+  "source_dataset": "pg-src-0683c5f1fcad8be51335",
+  "source_archive_sha256": "0683c5f1fcad8be513355800aeaffa1eea250bcf8abfd69693fd2fcfb1716f90",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+  ],
+  "kernel": "privacyguard-kkp6-audit2-20261212",
+  "status": "privacyguard-kkp6-audit2-20261212/1 has status \"kernelworkerstatus.error\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 179
+}
