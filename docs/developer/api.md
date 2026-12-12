@@ -7,9 +7,14 @@ The stable public Python interface is `privacyguard.protection.Workspace` (used 
 ## 1. Setup
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --require-hashes --only-binary=:all: --no-deps -r installer/requirements.lock -r tests/requirements.lock
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation --no-deps --no-index -e .
+.\.venv\Scripts\python.exe -m pip check
 ```
+
+Use a fresh Windows environment. Full PyMuPDF and `pymupdf-lite` install overlapping modules.
+Keep research dependencies in a separate environment. The installed program uses only the runtime lock.
 
 Document extraction and writing require an isolated worker ([`SR-02`](../security-model.md#sr-02-isolated-document-worker)):
 - **Windows AppContainer:** install with `installer/install.ps1` and set `PRIVACYGUARD_RUNTIME=%LOCALAPPDATA%\Programs\PrivacyGuard\runtime` (or run with `runtime\python.exe -I`).

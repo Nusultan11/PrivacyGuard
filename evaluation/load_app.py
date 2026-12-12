@@ -13,7 +13,8 @@ reads long and short segments together. `--xlsx` writes the same rows as an Exce
 strings; `--formulas` adds two formula cells per row with stored results), `--pptx` writes N slides
 (title, body, table, notes), `--pdf` writes N pages with a ruled table (protected irreversibly, not
 restored). `--jobs N` analyzes N copies at once, as the window's two
-job threads do. `--candidate DIR` replaces the packaged name model by an ONNX model directory
+job threads do, and checks decision parity before reporting the first copy's round trip.
+`--candidate DIR` replaces the packaged name model by an ONNX model directory
 (`evaluation/onnx_ner.py`) or a spaCy pipeline directory for this process only (QR-07
 criterion 4); `--sync` turns the ONNX background prefetch off.
 """
@@ -108,7 +109,8 @@ def _package(parts: dict[str, str], types: dict[str, str], main: str) -> bytes:
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, body in parts.items():
-            archive.writestr(name, body)
+            # Stable fixture bytes across versions and processes (QR-11).
+            archive.writestr(zipfile.ZipInfo(name), body, compress_type=zipfile.ZIP_DEFLATED)
     return stream.getvalue()
 
 
@@ -350,14 +352,22 @@ def main() -> int:
                                         _values(workspace, restored.content, name) == _values(workspace, blob, name, True))
         result.update(_memory())
         result["process_cpu_seconds"] = _cpu_seconds()
-        # Identity of the ordered decisions, without random session IDs or original values.
-        digest = hashlib.sha256()
-        for path, decision in session.analysis.decisions:
-            digest.update(repr((path, decision.action, decision.spans)).encode("utf-8"))
-        result["decisions_sha256"] = digest.hexdigest()
+        result["decisions_sha256"] = _decisions(session)
+        if args.jobs > 1:
+            result["same_decisions"] = all(item.complete == session.complete and
+                                           _decisions(item) == result["decisions_sha256"] for item in sessions[1:])
         print(json.dumps(result, ensure_ascii=False))
         del workspace
-    return 0 if result["restored_equal"] is not False else 1
+    return int(result["restored_equal"] is False or not result.get("same_items", True)
+               or not result.get("same_decisions", True))
+
+
+def _decisions(session) -> str:
+    """Identity of ordered decisions, without random session IDs or original values."""
+    digest = hashlib.sha256()
+    for path, decision in session.analysis.decisions:
+        digest.update(repr((path, decision.action, decision.spans)).encode("utf-8"))
+    return digest.hexdigest()
 
 
 def _values(workspace, blob: bytes, name: str, source: bool = False) -> dict:
