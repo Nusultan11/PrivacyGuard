@@ -90,7 +90,7 @@ Every element keeps a locator and its exact text; spans address that text. Unkno
 | `RecognizerRegistry`, `EntityRecognizer` | Every PrivacyGuard rule and every statistical recognizer is a registered recognizer per language (`kk`, `ru`, `en`). The detector fixes one execution plan per language mode at construction and verifies it covers every expected rule (`PR-07`) |
 | Predefined recognizers | `CreditCardRecognizer`, `IbanRecognizer`, `CryptoRecognizer`, `IpRecognizer`: patterns, flags, checksum methods, and scores, run through the PrivacyGuard pattern pass (D-11) |
 | `NoOpNlpEngine` | Rule pass (rules need no NLP artifacts) |
-| `SpacyNlpEngine`, `NerModelConfiguration`, `SpacyRecognizer` | Run a packaged spaCy model: the engine produces `NlpArtifacts`, the recognizer maps model labels to categories. `SpacyNlpEngine.load()` is never called (it downloads missing models); the verified directory is loaded with `spacy.load`. An ONNX transformer uses the same `NlpArtifacts` interface |
+| `SpacyRecognizer`, `NlpArtifacts` | Map ONNX model output to Presidio results. The research spaCy adapter loads a verified local directory with `spacy.load` and never calls the download-capable `SpacyNlpEngine.load()` |
 | `AnonymizerEngine` | Renders every protected value (`replace`, `redact`), cross-checked against direct span replacement |
 | `AnalyzerEngine.analyze`, Presidio Structured, Image Redactor | Not used (D-09) |
 
@@ -124,9 +124,9 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
 - `scope="all"` (`PERSON`, `detection.v18`, D-41): packaged quantized ONNX encoder `ner-person` (`e5-small-person-v5c-20261211`, confidence threshold `0.70`) reads every segment with a letter in Kazakh, Russian, English or mixed text. It reads the `unglue-v1` view declared in its `labels.json`: a blank is inserted where text extraction glued two words together (an upper-case letter or digit after three lower-case letters, an upper-case word after a digit), and every finding maps back to source offsets (`detection_ner.glue_view`).
 - `scope="kazakh"` (`ORGANIZATION`; at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged quantized ONNX encoder `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, threshold `0.70`, trained on KazNERD, WikiANN kk, and calibrated AI-verified legal corpus `kk-legal-ai-v1`, `detection.v15`, D-34). Its `PERSON` output is not used since `detection.v18`.
-- `scope="non_kazakh"` (`ORGANIZATION`; at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, threshold `0.90`, D-35), composed with `ner-kk` via `RoutedNerModel`. In structured elements (table cells, shared strings, sheet names, Excel defined names; `ingestion._structured`) a model finding on a line of fewer than two words is dropped (`Detector.scan(structured=True)`, identifier parts such as `Сапарова_Айгерим` count as words): on one word name models can mark structure words such as «Итого» or «Сальдо» as names as confidently as real names.
+- `scope="non_kazakh"` (`ORGANIZATION`; at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, threshold `0.90`, D-35), composed with `ner-kk` via `RoutedNerModel`. On mixed Kazakh segments with Latin letters, both organization routes may run. In structured elements `is_structured_stopword` filters lowercase-only spans and listed table words on single-word lines. Capitalized names remain eligible.
 
-Kazakh text is read by two encoders (`ner-person`, `ner-kk`); the document path prefetches both side by side.
+The three pinned sessions share one executor (up to ten workers) and one tokenizer per distinct verified configuration. Each document part schedules the first 32 texts of each route before the second batch of any route. The cache key is the exact line after applying the model's view. A prediction call runs identical token windows once per encoder, then decodes each occurrence with its own source offsets. Distinct weights always run separately.
 
 A recognizer's scope is the set of scripts and categories on which it passed `QR-07`. Rules always scan every segment in every language mode.
 
@@ -142,11 +142,11 @@ A recognizer's scope is the set of scripts and categories on which it passed `QR
 
 | Aspect | Contract |
 | --- | --- |
-| Input | One segment's original text, batched per document part (at most 256 elements and 500,000 characters); no state from other documents |
+| Input | Original segments in parts of at most 1,024 elements and 500,000 characters. ONNX batches contain up to 32 windows and 1,024 padded tokens with at most 10% padding |
 | Output | Spans on the original string (blank and format characters trimmed), category from the recognizer's mapped set, score; evidence `CONTEXTUAL`, unconfirmed (`MATCH_UNCONFIRMED`) |
 | Effect | Adds evidence only; never removes, shortens, re-types, or confirms another finding; never a locked category |
 | Failure | Unverifiable or missing artifact → `NER_MODEL_UNAVAILABLE`, analysis stops; inference exception or missing output → segment blocked (`COVERAGE_INCOMPLETE`); never an empty result |
-| Determinism | Same text, same spans; batching, caching, thread count, and background inference are proven identical (`QR-07` criterion 5) |
+| Determinism | Compare source spans and ordered evidence against the previous build. Invalid shapes, nonfinite logits and failed futures block analysis, including on partial documents |
 | Packaging | Program folder `privacyguard/models/<model>/`; per-file SHA-256 combined into one digest checked before loading; nothing downloaded; inference packages only in `installer/requirements.lock` (spaCy; `onnxruntime` and `tokenizers` for a transformer, never PyTorch, D-13); threads capped against the job executor |
 | Privacy | No telemetry, no input logging; the artifact holds no training text |
 
@@ -232,7 +232,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | ZIP / XML | 2,048 parts, 64 MiB uncompressed, 16 MiB per part, ratio ≤ 500:1 / depth 64, 500,000 nodes, 128 attributes |
 | PDF / XLSX / formula | 512 pages, 40,000 xref slots / 512 sheets / 8,192 characters |
 | Document worker | 384 MiB RAM (no swap), 1 process, 12 s CPU, 25 s wall time |
-| Statistical recognizer | Loaded once per process after the digest check; batches of at most 256 elements and 500,000 characters; `QR-07` criterion 4 budget |
+| Statistical recognizer | Process lifetime for verified model resources. Input caches are scoped to a document part (§7.4). Resource budget in `QR-07` criterion 4 |
 | Regex / manual mark | 2 s per rule pass / 500 characters per mark and 150,000 manual occurrences per session |
 | Window connections / jobs | 16 connections, 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
 | Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
@@ -290,6 +290,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-39 | Machine-scope installation into Program Files beside the per-user default; unattended Setup arguments, `QuietUninstallString`, detection script, exit codes 1618/1641, `-AllowDowngrade` rollback | Only an administrator-owned program folder makes policy enforcement a boundary against employees; Intune and Configuration Manager need silent install, detection and removal |
 | D-40 | Window text in Kazakh, Russian and English from one dictionary file (`i18n.js`); server messages, categories, progress and file names follow the chosen language; labels such as `[ИМЯ-1]` stay unchanged | The labels are the restoration contract; every other word follows the person's language, defaulting to the Windows UI language |
 | D-41 | `detection.v18` (1.16.0): One trilingual `PERSON` encoder `ner-person` (`e5-small-person-v5c-20261211`, `src/privacyguard/models/ner-person`, `scope="all"`, threshold 0.70, `unglue-v1` input view, `CC BY-SA 4.0`, 101.4 MiB) replaces `ner-multi` and the `PERSON` route of `ner-kk`; `ner-kk` keeps Kazakh `ORGANIZATION`, `ner-org` is unchanged. The input view is part of the artifact (`labels.json` `"view"`, covered by the digest) and an unknown view is refused | Measured weaknesses: English legal names (MAPA E1 `held_out` recall 31 %) and Kazakh legal names (R2 recall 46 %). One encoder trained on all three languages with calibrated E1-AI Kazakh legal names (`kk-legal-person-ai-v2`) and the view for glued legal text raised MAPA recall to 75 % (F1 46 → 74) and Kazakh legal recall to 73 % at 100 % precision, lowered document leakage on 14 of 18 test parts, and beat union with the Kazakh model on development and reference data; replacing removes a router branch and one model. Cost: Kazakh text needs a second encoder pass for organizations |
+| D-42 | Share verified tokenizers, interleave work across ONNX sessions and bound padded tokens (§7.3–7.4) | Reduces CPU contention and peak working set while keeping model-specific views, thresholds and evidence. No cross-document prediction cache |
 
 ## 14. Glossary
 

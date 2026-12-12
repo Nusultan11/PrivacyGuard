@@ -9,7 +9,7 @@ Type: research record. Decisions and decisive numbers of every measurement cycle
 | `PERSON`, Kazakh (KazNERD) | 1.2.0 name model: F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (within [`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)); in-domain television news ([§4](#4-results-test-sets)) |
 | `ORGANIZATION`, Kazakh | 1.3.0 organization model: F1 12.3 → 79.3 % on a fresh KazNERD part, 12.8 → 75.5 % on KazNERD test ([§5.6](#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); 1.12.0 state-body rules (`detection.v13`): KazNERD test 78.1 → 79.0 %, R2 Kazakh local acts 46.8 → 84.2 % (diagnostic, [§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)) |
 | `PERSON`, Kazakh / Russian / English / mixed | 1.16.0 `e5-small-person-v5c-20261211` (`ner-person`, one model for all text): `QR-07` `PASS`; `mapa-en-test` F1 46.3 → 74.4 %, Kazakh legal acts (R2) recall 46.2 → 73.1 % at 100 % precision, `uner-ru-pud-test` precision −5.6 points ([§39](#39-trilingual-person-encoder-ner-person-in-1160-detectionv18-d-41-2026-12-11)). Earlier: 1.5.0 `e5-small-l6-v4-20261128` ([§16](#16-multilingual-e5-small6-qualification-and-150-release-qr-07-pass)) |
-| `ORGANIZATION`, Russian / English | Rules only. Every model candidate failed `QR-07` precision (§16, §17, §24); Russian business and administrative quality `NOT_EVALUATED` |
+| `ORGANIZATION`, Russian / English | `ner-org` and deterministic rules since 1.14.0 ([§37](#37-russian-and-english-organization-encoder-ner-org-integration-in-1140-detectionv16-d-35-2026-12-08)). Independent Russian business and administrative qualification remains `NOT_EVALUATED`. |
 | Formal identifiers, contacts, addresses, commercial terms | `NOT_EVALUATED` on real data ([§6](#6-not-evaluated)); external profile `BLOCK` (`QR-06`) |
 | Legal and administrative documents (2026-12-04 baseline) | E1 `mapa-en-test` (English EU judgments, fresh `held_out`): `PERSON` overlap F1 46.3 % (recall 31.2 %), `ORGANIZATION` 4.4 %. R2 Kazakh local acts: `PERSON` F1 25.0 % (precision 26.0 %), `ORGANIZATION` 46.8 %; with `detection.v13` 36.0 % and 84.2 % ([§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)). Unseen names found at least as often as seen ones on TAB and Russian acts ([§28](#28-fresh-evaluation-corpus-and-production-baseline-2026-12-04)) |
 
@@ -844,3 +844,19 @@ Register-wide `contamination-scan.v3` re-run (Kaggle `person-v5c-scan-20261211`,
 - every protected part keeps its earlier eligible count except four: `mapa-en-test` 367/408 (was 368), `kk-adilet-r2-20261204` 23/24 (was 24), `fewnerd-test` −3 and `ener-sec-filings-test` −1.
 
 The production `leakage_verification` of all three shipped models was refreshed; `provenance.py check` PASS.
+
+## 40. Engineering audit of 1.16.1
+
+2026-12-12, D-42. [Raw runs, hashes and commands](load-1.16.1.json). Same Windows host, AppContainer, three interleaved pairs per fixture against 1.16.0. Fresh processes, synthetic load (E4). Times below are medians. CPU and peak working set cover the parent process, excluding the document worker.
+
+| One document | Startup (s) | Analysis (s) | Throughput (units/s) | CPU (s) | Peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CSV, 2,048 rows | 2.99 → 2.44 | 11.57 → 10.62 | 177 → 193 | 88.6 → 67.9 | 968 → 682 |
+| CSV, 2,048 rows, Kazakh surnames | 3.04 → 2.38 | 12.83 → 11.46 | 160 → 179 | 98.3 → 72.9 | 996 → 705 |
+| TXT, 150 mixed paragraphs | 3.02 → 2.49 | 12.95 → 12.14 | 11.58 → 12.36 | 157.9 → 96.2 | 2,087 → 1,060 |
+
+Profiling identified repeated model preparation and contention between route batches. The first shared-pool version reduced CPU but slowed ordinary CSV analysis by 2.9% in its own series. Interleaving the routes let the rule scan consume early cells sooner. Separate weights still require separate passes. TXT protection and restoration cost 0.09 s and 0.10 s more in the final series. The small sample sizes do not establish a general latency guarantee.
+
+All paired runs matched on ordered decisions and restored bytes. A separate 28,000-row Kazakh CSV (112,004 cells) completed analysis, protection and byte-identical restoration during concurrent testing. It provides no comparative timing evidence. The four-mode snapshot matched on 29,772 checks of findings, source offsets, evidence and rule coverage against the frozen 1.16.0 corpus (E2). No training, new recognition scores or independent evaluation. A recognizer failure blocks even a partially readable document. Only a format gap alone permits checked text export.
+
+Research measurements used generated inputs. Grouping 3,500 annotations by segment reduced scoring from 990 to 5.4 ms. Indexed interval queries including index construction took 1.2 vs 294 ms for 1,500 spans. Paired bootstrap over 2,000 units and 500 draws took 84 vs 1,211 ms. Point estimates matched on the fixture. The new sampler uses NumPy PCG64, linear percentiles and document counts within resampled source groups. Historical intervals retain their original method. Reading a 28,931,732-byte Parquet shard through a verified temporary copy took 120 vs 114 ms and requires one shard of temporary disk. Peak working set for the combined research process fell from 224 to 197 MiB.

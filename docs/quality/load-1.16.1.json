@@ -1,0 +1,796 @@
+{
+  "evidence": "E4 synthetic load and E2 functional parity only. No recognition quality or new held-out evidence.",
+  "date": "2026-12-12",
+  "policy": "detection.v18",
+  "rule_inventory_sha256": "bec01a1c9193abc4bc658c0987247b870e6fb4d0df7f90465181dc4e6ac7a4d1",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.3",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical": 16,
+    "physical": 8,
+    "ram_gib": 15,
+    "numpy": "2.4.6",
+    "pyarrow": "23.0.1",
+    "onnxruntime": "1.32.0",
+    "tokenizers": "0.23.3"
+  },
+  "base": {
+    "version": "1.16.0",
+    "commit": "0a61f32ae80df4539c0e8ab49dd0b2ffcbf954de",
+    "src_modified": false
+  },
+  "candidate": {
+    "version": "1.16.1",
+    "commit": "c2fe09c3e25db7df74d0872a90184553220e6570",
+    "src_modified": false
+  },
+  "model_digests": [
+    "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4",
+    "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f",
+    "948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+  ],
+  "snapshot": {
+    "command": "Set PYTHONPATH to each tree/src, then .venv/Scripts/python.exe <base>/evaluation/detection_snapshot.py <out> with the unchanged baseline test corpus",
+    "checks": 29772,
+    "sha256": "019112b14db729706527ef4daccc817549772191e9dea90529cd206e5580a959",
+    "rechecked_on": "406082b83e3ab6b3201351fce96578f56834e037"
+  },
+  "method": "Three interleaved pairs per fixture in fresh processes on the same Windows host. One appcontainer document per run, csv, kazakh, prose in order, baseline then candidate. Medians. Process CPU for the entire load_app workflow, including imports and model load. Peak working set from psutil before decision hashing. Parent only. Startup from main entry through packaged model load. Throughput in rows or paragraphs per analyze second. Negative changes mean lower values.",
+  "command": "Install each tree via installer/install.ps1 -NoLaunch -NoShortcuts -InstallDir <scratch>. Set PRIVACYGUARD_RUNTIME to the respective runtime, PYTHONPATH to the respective src, and run .venv/Scripts/python.exe <candidate>/evaluation/load_app.py --rows 2048, --rows 2048 --kazakh, --rows 150 --prose.",
+  "load_app": {
+    "csv": {
+      "base": {
+        "median": {
+          "startup_seconds": 2.99,
+          "model_load_seconds": 1.7,
+          "analyze_seconds": 11.57,
+          "process_cpu_seconds": 88.6,
+          "peak_rss_mib": 968,
+          "throughput_per_second": 177.01,
+          "protect_seconds": 1.67,
+          "restore_seconds": 1.49
+        },
+        "runs": [
+          {
+            "startup_seconds": 3.067,
+            "model_load_seconds": 1.72,
+            "analyze_seconds": 11.67,
+            "process_cpu_seconds": 90.8,
+            "peak_rss_mib": 970,
+            "throughput_per_second": 175.49,
+            "protect_seconds": 1.65,
+            "restore_seconds": 1.36
+          },
+          {
+            "startup_seconds": 2.99,
+            "model_load_seconds": 1.7,
+            "analyze_seconds": 11.27,
+            "process_cpu_seconds": 88.2,
+            "peak_rss_mib": 967,
+            "throughput_per_second": 181.72,
+            "protect_seconds": 2.17,
+            "restore_seconds": 1.61
+          },
+          {
+            "startup_seconds": 2.868,
+            "model_load_seconds": 1.57,
+            "analyze_seconds": 11.57,
+            "process_cpu_seconds": 88.6,
+            "peak_rss_mib": 968,
+            "throughput_per_second": 177.01,
+            "protect_seconds": 1.67,
+            "restore_seconds": 1.49
+          }
+        ]
+      },
+      "candidate": {
+        "median": {
+          "startup_seconds": 2.437,
+          "model_load_seconds": 1.02,
+          "analyze_seconds": 10.62,
+          "process_cpu_seconds": 67.9,
+          "peak_rss_mib": 682,
+          "throughput_per_second": 192.84,
+          "protect_seconds": 1.59,
+          "restore_seconds": 1.36
+        },
+        "runs": [
+          {
+            "startup_seconds": 2.507,
+            "model_load_seconds": 0.97,
+            "analyze_seconds": 10.46,
+            "process_cpu_seconds": 67.9,
+            "peak_rss_mib": 680,
+            "throughput_per_second": 195.79,
+            "protect_seconds": 1.6,
+            "restore_seconds": 1.36
+          },
+          {
+            "startup_seconds": 2.374,
+            "model_load_seconds": 1.04,
+            "analyze_seconds": 11.51,
+            "process_cpu_seconds": 70.6,
+            "peak_rss_mib": 683,
+            "throughput_per_second": 177.93,
+            "protect_seconds": 1.59,
+            "restore_seconds": 1.51
+          },
+          {
+            "startup_seconds": 2.437,
+            "model_load_seconds": 1.02,
+            "analyze_seconds": 10.62,
+            "process_cpu_seconds": 67.8,
+            "peak_rss_mib": 682,
+            "throughput_per_second": 192.84,
+            "protect_seconds": 1.58,
+            "restore_seconds": 1.34
+          }
+        ]
+      },
+      "bytes": 153472,
+      "items": 5096,
+      "fixture_sha256": "e0e4e2fcc3152b1bb4540b3a4de2d8dd2d5f2c94d8f80fa4e4360ebc854b9d64",
+      "decisions_sha256": "14bcdfa05409b536856cb325cab5a2616ed1357847ffff4bb79f8a6f2929f823",
+      "complete": true,
+      "restored_equal": true,
+      "rows": 2048,
+      "cells": 8196,
+      "changes_pct": {
+        "startup_seconds": -18.5,
+        "model_load_seconds": -40.0,
+        "analyze_seconds": -8.2,
+        "process_cpu_seconds": -23.4,
+        "peak_rss_mib": -29.5,
+        "throughput_per_second": 8.9,
+        "protect_seconds": -4.8,
+        "restore_seconds": -8.7
+      }
+    },
+    "kazakh": {
+      "base": {
+        "median": {
+          "startup_seconds": 3.042,
+          "model_load_seconds": 1.63,
+          "analyze_seconds": 12.83,
+          "process_cpu_seconds": 98.3,
+          "peak_rss_mib": 996,
+          "throughput_per_second": 159.63,
+          "protect_seconds": 1.65,
+          "restore_seconds": 1.49
+        },
+        "runs": [
+          {
+            "startup_seconds": 3.133,
+            "model_load_seconds": 1.78,
+            "analyze_seconds": 12.09,
+            "process_cpu_seconds": 95.6,
+            "peak_rss_mib": 996,
+            "throughput_per_second": 169.4,
+            "protect_seconds": 1.8,
+            "restore_seconds": 1.49
+          },
+          {
+            "startup_seconds": 3.042,
+            "model_load_seconds": 1.63,
+            "analyze_seconds": 13.27,
+            "process_cpu_seconds": 99.0,
+            "peak_rss_mib": 992,
+            "throughput_per_second": 154.33,
+            "protect_seconds": 1.65,
+            "restore_seconds": 1.65
+          },
+          {
+            "startup_seconds": 2.817,
+            "model_load_seconds": 1.53,
+            "analyze_seconds": 12.83,
+            "process_cpu_seconds": 98.3,
+            "peak_rss_mib": 996,
+            "throughput_per_second": 159.63,
+            "protect_seconds": 1.65,
+            "restore_seconds": 1.49
+          }
+        ]
+      },
+      "candidate": {
+        "median": {
+          "startup_seconds": 2.38,
+          "model_load_seconds": 1.01,
+          "analyze_seconds": 11.46,
+          "process_cpu_seconds": 72.9,
+          "peak_rss_mib": 705,
+          "throughput_per_second": 178.71,
+          "protect_seconds": 1.61,
+          "restore_seconds": 1.44
+        },
+        "runs": [
+          {
+            "startup_seconds": 2.38,
+            "model_load_seconds": 0.98,
+            "analyze_seconds": 10.94,
+            "process_cpu_seconds": 70.8,
+            "peak_rss_mib": 705,
+            "throughput_per_second": 187.2,
+            "protect_seconds": 1.57,
+            "restore_seconds": 1.41
+          },
+          {
+            "startup_seconds": 2.433,
+            "model_load_seconds": 1.16,
+            "analyze_seconds": 12.29,
+            "process_cpu_seconds": 76.6,
+            "peak_rss_mib": 704,
+            "throughput_per_second": 166.64,
+            "protect_seconds": 2.81,
+            "restore_seconds": 2.41
+          },
+          {
+            "startup_seconds": 2.315,
+            "model_load_seconds": 1.01,
+            "analyze_seconds": 11.46,
+            "process_cpu_seconds": 72.9,
+            "peak_rss_mib": 708,
+            "throughput_per_second": 178.71,
+            "protect_seconds": 1.61,
+            "restore_seconds": 1.44
+          }
+        ]
+      },
+      "bytes": 161664,
+      "items": 5097,
+      "fixture_sha256": "21bd9edc5f61908b2eb9f426bd37ba121475a3fbd0c09159d4147dee936f401f",
+      "decisions_sha256": "5bcfd13e487eacf31be153b27e590d229d87066bf170c88aedd2fb852c6a779c",
+      "complete": true,
+      "restored_equal": true,
+      "rows": 2048,
+      "cells": 8196,
+      "changes_pct": {
+        "startup_seconds": -21.8,
+        "model_load_seconds": -38.0,
+        "analyze_seconds": -10.7,
+        "process_cpu_seconds": -25.8,
+        "peak_rss_mib": -29.2,
+        "throughput_per_second": 12.0,
+        "protect_seconds": -2.4,
+        "restore_seconds": -3.4
+      }
+    },
+    "prose": {
+      "base": {
+        "median": {
+          "startup_seconds": 3.016,
+          "model_load_seconds": 1.57,
+          "analyze_seconds": 12.95,
+          "process_cpu_seconds": 157.9,
+          "peak_rss_mib": 2087,
+          "throughput_per_second": 11.58,
+          "protect_seconds": 0.49,
+          "restore_seconds": 0.54
+        },
+        "runs": [
+          {
+            "startup_seconds": 2.82,
+            "model_load_seconds": 1.51,
+            "analyze_seconds": 12.39,
+            "process_cpu_seconds": 157.9,
+            "peak_rss_mib": 2090,
+            "throughput_per_second": 12.11,
+            "protect_seconds": 0.6,
+            "restore_seconds": 0.65
+          },
+          {
+            "startup_seconds": 3.016,
+            "model_load_seconds": 1.57,
+            "analyze_seconds": 13.03,
+            "process_cpu_seconds": 158.2,
+            "peak_rss_mib": 2087,
+            "throughput_per_second": 11.51,
+            "protect_seconds": 0.49,
+            "restore_seconds": 0.52
+          },
+          {
+            "startup_seconds": 3.049,
+            "model_load_seconds": 1.62,
+            "analyze_seconds": 12.95,
+            "process_cpu_seconds": 157.3,
+            "peak_rss_mib": 1985,
+            "throughput_per_second": 11.58,
+            "protect_seconds": 0.48,
+            "restore_seconds": 0.54
+          }
+        ]
+      },
+      "candidate": {
+        "median": {
+          "startup_seconds": 2.486,
+          "model_load_seconds": 1.18,
+          "analyze_seconds": 12.14,
+          "process_cpu_seconds": 96.2,
+          "peak_rss_mib": 1060,
+          "throughput_per_second": 12.36,
+          "protect_seconds": 0.58,
+          "restore_seconds": 0.64
+        },
+        "runs": [
+          {
+            "startup_seconds": 2.486,
+            "model_load_seconds": 1.18,
+            "analyze_seconds": 12.14,
+            "process_cpu_seconds": 96.2,
+            "peak_rss_mib": 1044,
+            "throughput_per_second": 12.36,
+            "protect_seconds": 0.48,
+            "restore_seconds": 0.53
+          },
+          {
+            "startup_seconds": 2.333,
+            "model_load_seconds": 1.0,
+            "analyze_seconds": 11.9,
+            "process_cpu_seconds": 93.6,
+            "peak_rss_mib": 1159,
+            "throughput_per_second": 12.61,
+            "protect_seconds": 0.63,
+            "restore_seconds": 0.71
+          },
+          {
+            "startup_seconds": 2.595,
+            "model_load_seconds": 1.23,
+            "analyze_seconds": 12.67,
+            "process_cpu_seconds": 97.0,
+            "peak_rss_mib": 1060,
+            "throughput_per_second": 11.84,
+            "protect_seconds": 0.58,
+            "restore_seconds": 0.64
+          }
+        ]
+      },
+      "bytes": 170396,
+      "items": 118,
+      "fixture_sha256": "69b774db0b2c98ee921fab23fa69d481d6186b5258651d8603f478c83b898584",
+      "decisions_sha256": "f0f24b0eca0b8bf28febb8476cd9a5699051faa50b80ad216b60b42d4d2cd4bf",
+      "complete": true,
+      "restored_equal": true,
+      "paragraphs": 150,
+      "characters": 103037,
+      "changes_pct": {
+        "startup_seconds": -17.6,
+        "model_load_seconds": -24.8,
+        "analyze_seconds": -6.3,
+        "process_cpu_seconds": -39.1,
+        "peak_rss_mib": -49.2,
+        "throughput_per_second": 6.7,
+        "protect_seconds": 18.4,
+        "restore_seconds": 18.5
+      }
+    }
+  },
+  "intermediate": {
+    "commit": "a572c327dda418401eaf6a188def06cb1d265c1c",
+    "src_modified": false,
+    "note": "Before interleaving the routes. Same method, separate baseline.",
+    "load_app": {
+      "csv": {
+        "base": {
+          "median": {
+            "startup_seconds": 2.945,
+            "model_load_seconds": 1.67,
+            "analyze_seconds": 10.85,
+            "process_cpu_seconds": 87.5,
+            "peak_rss_mib": 970,
+            "throughput_per_second": 188.76,
+            "protect_seconds": 1.68,
+            "restore_seconds": 1.46
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.979,
+              "model_load_seconds": 1.71,
+              "analyze_seconds": 11.2,
+              "process_cpu_seconds": 87.7,
+              "peak_rss_mib": 970,
+              "throughput_per_second": 182.86,
+              "protect_seconds": 1.68,
+              "restore_seconds": 1.35
+            },
+            {
+              "startup_seconds": 2.931,
+              "model_load_seconds": 1.52,
+              "analyze_seconds": 10.83,
+              "process_cpu_seconds": 87.1,
+              "peak_rss_mib": 972,
+              "throughput_per_second": 189.1,
+              "protect_seconds": 1.69,
+              "restore_seconds": 1.46
+            },
+            {
+              "startup_seconds": 2.945,
+              "model_load_seconds": 1.67,
+              "analyze_seconds": 10.85,
+              "process_cpu_seconds": 87.5,
+              "peak_rss_mib": 969,
+              "throughput_per_second": 188.76,
+              "protect_seconds": 1.63,
+              "restore_seconds": 1.76
+            }
+          ]
+        },
+        "candidate": {
+          "median": {
+            "startup_seconds": 2.404,
+            "model_load_seconds": 1.03,
+            "analyze_seconds": 11.17,
+            "process_cpu_seconds": 64.1,
+            "peak_rss_mib": 690,
+            "throughput_per_second": 183.35,
+            "protect_seconds": 1.58,
+            "restore_seconds": 1.38
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.315,
+              "model_load_seconds": 0.98,
+              "analyze_seconds": 11.13,
+              "process_cpu_seconds": 64.1,
+              "peak_rss_mib": 689,
+              "throughput_per_second": 184.01,
+              "protect_seconds": 1.58,
+              "restore_seconds": 1.38
+            },
+            {
+              "startup_seconds": 2.404,
+              "model_load_seconds": 1.03,
+              "analyze_seconds": 11.4,
+              "process_cpu_seconds": 64.0,
+              "peak_rss_mib": 690,
+              "throughput_per_second": 179.65,
+              "protect_seconds": 1.57,
+              "restore_seconds": 1.32
+            },
+            {
+              "startup_seconds": 2.449,
+              "model_load_seconds": 1.08,
+              "analyze_seconds": 11.17,
+              "process_cpu_seconds": 65.4,
+              "peak_rss_mib": 694,
+              "throughput_per_second": 183.35,
+              "protect_seconds": 1.72,
+              "restore_seconds": 1.38
+            }
+          ]
+        },
+        "bytes": 153472,
+        "items": 5096,
+        "fixture_sha256": "e0e4e2fcc3152b1bb4540b3a4de2d8dd2d5f2c94d8f80fa4e4360ebc854b9d64",
+        "decisions_sha256": "14bcdfa05409b536856cb325cab5a2616ed1357847ffff4bb79f8a6f2929f823",
+        "complete": true,
+        "restored_equal": true,
+        "rows": 2048,
+        "cells": 8196,
+        "changes_pct": {
+          "startup_seconds": -18.4,
+          "model_load_seconds": -38.3,
+          "analyze_seconds": 2.9,
+          "process_cpu_seconds": -26.7,
+          "peak_rss_mib": -28.9,
+          "throughput_per_second": -2.9,
+          "protect_seconds": -6.0,
+          "restore_seconds": -5.5
+        }
+      },
+      "kazakh": {
+        "base": {
+          "median": {
+            "startup_seconds": 2.808,
+            "model_load_seconds": 1.51,
+            "analyze_seconds": 12.09,
+            "process_cpu_seconds": 96.3,
+            "peak_rss_mib": 995,
+            "throughput_per_second": 169.4,
+            "protect_seconds": 1.72,
+            "restore_seconds": 1.46
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.809,
+              "model_load_seconds": 1.52,
+              "analyze_seconds": 11.64,
+              "process_cpu_seconds": 95.0,
+              "peak_rss_mib": 995,
+              "throughput_per_second": 175.95,
+              "protect_seconds": 1.72,
+              "restore_seconds": 1.46
+            },
+            {
+              "startup_seconds": 2.808,
+              "model_load_seconds": 1.51,
+              "analyze_seconds": 12.09,
+              "process_cpu_seconds": 96.3,
+              "peak_rss_mib": 998,
+              "throughput_per_second": 169.4,
+              "protect_seconds": 1.72,
+              "restore_seconds": 1.44
+            },
+            {
+              "startup_seconds": 2.788,
+              "model_load_seconds": 1.5,
+              "analyze_seconds": 12.93,
+              "process_cpu_seconds": 97.9,
+              "peak_rss_mib": 994,
+              "throughput_per_second": 158.39,
+              "protect_seconds": 1.65,
+              "restore_seconds": 1.48
+            }
+          ]
+        },
+        "candidate": {
+          "median": {
+            "startup_seconds": 2.411,
+            "model_load_seconds": 1.04,
+            "analyze_seconds": 11.89,
+            "process_cpu_seconds": 68.1,
+            "peak_rss_mib": 716,
+            "throughput_per_second": 172.25,
+            "protect_seconds": 1.58,
+            "restore_seconds": 1.4
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.411,
+              "model_load_seconds": 1.04,
+              "analyze_seconds": 11.99,
+              "process_cpu_seconds": 68.6,
+              "peak_rss_mib": 712,
+              "throughput_per_second": 170.81,
+              "protect_seconds": 1.74,
+              "restore_seconds": 1.4
+            },
+            {
+              "startup_seconds": 2.414,
+              "model_load_seconds": 1.04,
+              "analyze_seconds": 11.89,
+              "process_cpu_seconds": 68.1,
+              "peak_rss_mib": 716,
+              "throughput_per_second": 172.25,
+              "protect_seconds": 1.58,
+              "restore_seconds": 1.4
+            },
+            {
+              "startup_seconds": 2.242,
+              "model_load_seconds": 0.97,
+              "analyze_seconds": 11.27,
+              "process_cpu_seconds": 66.0,
+              "peak_rss_mib": 716,
+              "throughput_per_second": 181.72,
+              "protect_seconds": 1.56,
+              "restore_seconds": 1.65
+            }
+          ]
+        },
+        "bytes": 161664,
+        "items": 5097,
+        "fixture_sha256": "21bd9edc5f61908b2eb9f426bd37ba121475a3fbd0c09159d4147dee936f401f",
+        "decisions_sha256": "5bcfd13e487eacf31be153b27e590d229d87066bf170c88aedd2fb852c6a779c",
+        "complete": true,
+        "restored_equal": true,
+        "rows": 2048,
+        "cells": 8196,
+        "changes_pct": {
+          "startup_seconds": -14.1,
+          "model_load_seconds": -31.1,
+          "analyze_seconds": -1.7,
+          "process_cpu_seconds": -29.3,
+          "peak_rss_mib": -28.0,
+          "throughput_per_second": 1.7,
+          "protect_seconds": -8.1,
+          "restore_seconds": -4.1
+        }
+      },
+      "prose": {
+        "base": {
+          "median": {
+            "startup_seconds": 2.903,
+            "model_load_seconds": 1.58,
+            "analyze_seconds": 13.16,
+            "process_cpu_seconds": 156.5,
+            "peak_rss_mib": 2069,
+            "throughput_per_second": 11.4,
+            "protect_seconds": 0.56,
+            "restore_seconds": 0.52
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.818,
+              "model_load_seconds": 1.51,
+              "analyze_seconds": 13.16,
+              "process_cpu_seconds": 156.5,
+              "peak_rss_mib": 2106,
+              "throughput_per_second": 11.4,
+              "protect_seconds": 0.56,
+              "restore_seconds": 0.7
+            },
+            {
+              "startup_seconds": 2.903,
+              "model_load_seconds": 1.58,
+              "analyze_seconds": 13.54,
+              "process_cpu_seconds": 160.0,
+              "peak_rss_mib": 2046,
+              "throughput_per_second": 11.08,
+              "protect_seconds": 0.56,
+              "restore_seconds": 0.52
+            },
+            {
+              "startup_seconds": 3.127,
+              "model_load_seconds": 1.62,
+              "analyze_seconds": 12.61,
+              "process_cpu_seconds": 154.4,
+              "peak_rss_mib": 2069,
+              "throughput_per_second": 11.9,
+              "protect_seconds": 0.51,
+              "restore_seconds": 0.52
+            }
+          ]
+        },
+        "candidate": {
+          "median": {
+            "startup_seconds": 2.347,
+            "model_load_seconds": 0.98,
+            "analyze_seconds": 11.33,
+            "process_cpu_seconds": 65.0,
+            "peak_rss_mib": 1006,
+            "throughput_per_second": 13.24,
+            "protect_seconds": 0.6,
+            "restore_seconds": 0.53
+          },
+          "runs": [
+            {
+              "startup_seconds": 2.325,
+              "model_load_seconds": 0.98,
+              "analyze_seconds": 10.72,
+              "process_cpu_seconds": 61.6,
+              "peak_rss_mib": 998,
+              "throughput_per_second": 13.99,
+              "protect_seconds": 0.6,
+              "restore_seconds": 0.53
+            },
+            {
+              "startup_seconds": 2.368,
+              "model_load_seconds": 0.98,
+              "analyze_seconds": 11.33,
+              "process_cpu_seconds": 65.9,
+              "peak_rss_mib": 1007,
+              "throughput_per_second": 13.24,
+              "protect_seconds": 0.49,
+              "restore_seconds": 0.51
+            },
+            {
+              "startup_seconds": 2.347,
+              "model_load_seconds": 1.03,
+              "analyze_seconds": 11.61,
+              "process_cpu_seconds": 65.0,
+              "peak_rss_mib": 1006,
+              "throughput_per_second": 12.92,
+              "protect_seconds": 0.72,
+              "restore_seconds": 0.74
+            }
+          ]
+        },
+        "bytes": 170396,
+        "items": 118,
+        "fixture_sha256": "69b774db0b2c98ee921fab23fa69d481d6186b5258651d8603f478c83b898584",
+        "decisions_sha256": "f0f24b0eca0b8bf28febb8476cd9a5699051faa50b80ad216b60b42d4d2cd4bf",
+        "complete": true,
+        "restored_equal": true,
+        "paragraphs": 150,
+        "characters": 103037,
+        "changes_pct": {
+          "startup_seconds": -19.2,
+          "model_load_seconds": -38.0,
+          "analyze_seconds": -13.9,
+          "process_cpu_seconds": -58.5,
+          "peak_rss_mib": -51.4,
+          "throughput_per_second": 16.1,
+          "protect_seconds": 7.1,
+          "restore_seconds": 1.9
+        }
+      }
+    }
+  },
+  "data": {
+    "commit": "67375f611300efb573602b4b58429c501a00d2d3",
+    "modified": false,
+    "method": "E4 in fresh local research processes, three interleaved pairs. Aggregate output hashes (bootstrap point estimates only), seconds and peak process MiB. Interval queries compare old primitives with the new index, not the entire pipeline. Parquet includes the verified temporary snapshot.",
+    "command": ".venv/Scripts/python.exe evaluation/load_metrics.py <tree-root>",
+    "input_sha256": "f075f7eb4511f80b56a0f69e2529b28e29fd53946224f08a47097efd08bcf3cc",
+    "shard_sha256": "9113bd3018bb41b477eaa0286b38b6fcb09fe9f17c1eff6eba9c9239eb92dd07",
+    "shard_bytes": 28931732,
+    "outputs": {
+      "parquet": "864a936a35324151e1c79c44a2e903ff2497f52fa892282d340585f493c637f0",
+      "annotation": "6d47cd3bcd419cb7af5d9da1efd579a710d8700017b11d25b256c304d07347a2",
+      "bootstrap": "7bf2ef6e4f59d10562f718f9e156beca1b315f52c6a82ed270e7a1d9865a7f2b",
+      "interval_queries": "b0731574f89983e3e52f34b8cd2c180a932b3bc2518a19810dbf5c8069bbccc6"
+    },
+    "base": {
+      "median": {
+        "parquet": 0.113813,
+        "annotation": 0.990222,
+        "bootstrap": 1.210588,
+        "interval_queries": 0.294402,
+        "peak_rss_mib": 224
+      },
+      "runs": [
+        {
+          "parquet": 0.117078,
+          "annotation": 1.065806,
+          "bootstrap": 0.956831,
+          "interval_queries": 0.23587,
+          "peak_rss_mib": 224
+        },
+        {
+          "parquet": 0.109956,
+          "annotation": 0.885086,
+          "bootstrap": 1.245236,
+          "interval_queries": 0.310737,
+          "peak_rss_mib": 225
+        },
+        {
+          "parquet": 0.113813,
+          "annotation": 0.990222,
+          "bootstrap": 1.210588,
+          "interval_queries": 0.294402,
+          "peak_rss_mib": 223
+        }
+      ]
+    },
+    "candidate": {
+      "median": {
+        "parquet": 0.119551,
+        "annotation": 0.005425,
+        "bootstrap": 0.083751,
+        "interval_queries": 0.001213,
+        "peak_rss_mib": 197
+      },
+      "runs": [
+        {
+          "parquet": 0.118642,
+          "annotation": 0.005324,
+          "bootstrap": 0.082143,
+          "interval_queries": 0.001213,
+          "peak_rss_mib": 198
+        },
+        {
+          "parquet": 0.119551,
+          "annotation": 0.006101,
+          "bootstrap": 0.101457,
+          "interval_queries": 0.001543,
+          "peak_rss_mib": 197
+        },
+        {
+          "parquet": 0.120528,
+          "annotation": 0.005425,
+          "bootstrap": 0.083751,
+          "interval_queries": 0.001211,
+          "peak_rss_mib": 197
+        }
+      ]
+    }
+  },
+  "capacity_check": {
+    "evidence": "E2 only. Single functional run concurrent with the suite. No timing comparison.",
+    "command": ".venv/Scripts/python.exe evaluation/load_app.py --kazakh --rows 28000",
+    "commit_at_start": "67375f611300efb573602b4b58429c501a00d2d3",
+    "src_modified": true,
+    "matching_src_commit": "406082b83e3ab6b3201351fce96578f56834e037",
+    "rows": 28000,
+    "sandbox": "appcontainer",
+    "fixture": "csv",
+    "cells": 112004,
+    "bytes": 2292824,
+    "fixture_sha256": "7ac10fe6369de3d6a0c132062be049ad464c2d680bc99bb4584300870aeeacf8",
+    "kazakh": true,
+    "jobs": 1,
+    "items": 57003,
+    "complete": true,
+    "restored_equal": true,
+    "decisions_sha256": "e92fc0a4a28d1c62185a49ee6eaa7681cd931d1838949b4abe43038861d65067"
+  }
+}
