@@ -609,8 +609,14 @@ def test_window_partial_request_releases_connection_at_deadline(server, monkeypa
     assert call(base, "GET", "/api/status", token=state.token)[0] == 200
 
 
-def test_window_api_full_flow(server):
+@pytest.mark.parametrize("language, image_title, format_title", [
+    ("ru", "Картинки и сканы не проверяются", "Этот тип файла не поддерживается"),
+    ("kk", "Суреттер мен сканерленген құжаттар тексерілмейді", "Бұл файл түрі қолдау көрсетілмейді"),
+    ("en", "Pictures and scans are not checked", "This file type is not supported"),
+])
+def test_window_api_full_flow(server, language, image_title, format_title):
     base, state = server
+    state.settings["language"] = language
     token = state.token
     status, _, body = call(base, "POST", "/api/analyze", TEXT.encode(), token, {"X-File-Name": "note.txt"})
     assert status == 202
@@ -635,11 +641,11 @@ def test_window_api_full_flow(server):
     assert b"+7 701 555 01 19" not in content
     status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "photo.png"})
     failed = wait(base, token, json.loads(body)["job"])
-    assert failed["state"] == "failed" and failed["error"]["title"] == "Картинки и сканы не проверяются"
+    assert failed["state"] == "failed" and failed["error"]["title"] == image_title
     assert "photo" not in json.dumps(failed)
     status, _, body = call(base, "POST", "/api/analyze", b"x", token, {"X-File-Name": "notes.odt"})
     failed = wait(base, token, json.loads(body)["job"])
-    assert failed["error"]["title"] == "Этот тип файла не поддерживается"
+    assert failed["state"] == "failed" and failed["error"]["title"] == format_title
 
 
 def test_window_downloads_and_results_expire(server):
@@ -1129,8 +1135,14 @@ def test_pdf_with_table_graphics_is_redacted_under_boxes_and_rewritten(workspace
     assert workspace.protect(clean.session_id).content != pdf_bytes("Plain text")
 
 
-def test_commercial_review_hints_explain_detected_clauses(server):
+@pytest.mark.parametrize("language, liability, exclusivity, amount", [
+    ("ru", "лимит ответственности", "эксклюзивность", "цена или сумма"),
+    ("kk", "жауапкершілік лимиті", "эксклюзивтілік", "баға немесе сома"),
+    ("en", "liability cap", "exclusivity", "price or amount"),
+])
+def test_commercial_review_hints_explain_detected_clauses(server, language, liability, exclusivity, amount):
     base, state = server
+    state.settings["language"] = language
     text = (
         "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year.\n"
         "Партнёр назначается эксклюзивным дистрибьютором.\n"
@@ -1141,10 +1153,10 @@ def test_commercial_review_hints_explain_detected_clauses(server):
     assert status == 202
     view = wait(base, state.token, json.loads(body)["job"])["result"]
     hints = {item["category"]: item["hint"] for item in view["items"] if item["hint"]}
-    assert hints.get("COMMERCIAL_TERMS") in {"лимит ответственности", "эксклюзивность"}
-    assert hints.get("COMMERCIAL_AMOUNT") == "цена или сумма"
+    assert hints.get("COMMERCIAL_TERMS") in {liability, exclusivity}
+    assert hints.get("COMMERCIAL_AMOUNT") == amount
     all_hints = {item["hint"] for item in view["items"] if item["hint"]}
-    assert {"лимит ответственности", "эксклюзивность", "цена или сумма"} <= all_hints
+    assert {liability, exclusivity, amount} <= all_hints
 
 
 def test_repeated_name_is_protected_in_every_segment(workspace):
