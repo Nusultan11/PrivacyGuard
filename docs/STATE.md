@@ -163,12 +163,12 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `release-1.16.0-20261211` |
-| Commit | `8a444f414f71b7ae2a115f13fb60bec2e89811e2` |
+| Identifier | `release-1.16.1-20261212` |
+| Commit | `7e147a86dcc8393d629443c06a3cf90d06705554` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | The 292,939,888-byte archive (SHA-256 `4ea5834275879220b2dbbcb88ab264944644b0af8d546a1abb3f7b4a7e8e5975`) verified Git tree `d0272cc63e13bbb1b911725acc16ba0e03e5dd90` against `HEAD^{tree}` automatically during `backup-source`. |
+| Restoration check | `backup-source` extracted the 292,954,776-byte archive (SHA-256 `ea6ba90a047f4ab3101ef8ac9a54902777049950c5e56c74ffb6a81ba368dfd8`) and reproduced Git tree `28169996cb2efa4125b9b472977af32b6232e424`, matching the archived commit. |
 
-The preceding backup is `release-1.15.0-20261208` (commit `06040b75c66cae8ab1e1efed222035da1e024fb6`), preceded by `release-1.14.0-20261208` (commit `bfe91dae16a9bf99229291ff83f4c04bc0db3a90`), preceded by `release-1.13.0-20261208` (commit `34b18860732656809592af9f47b8dc51f879fcec`), preceded by `cycle-20261208-h7-org-v2` (commit `0ff33aacae1bc33ab2c2a627190be886395f1bee`), preceded by `kk-legal-ai-v1-20261207` (commit `cda1cbb13b824462b372adcb47abff1b35a97a11`), preceded by `cycle-20261207-h7-org` (commit `f12bf341a79470dbdb3df5987d03e9037ef34fa6`). The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
+The preceding backup is `release-1.16.0-20261211` (commit `8a444f414f71b7ae2a115f13fb60bec2e89811e2`), preceded by `release-1.15.0-20261208` (commit `06040b75c66cae8ab1e1efed222035da1e024fb6`), preceded by `release-1.14.0-20261208` (commit `bfe91dae16a9bf99229291ff83f4c04bc0db3a90`), preceded by `release-1.13.0-20261208` (commit `34b18860732656809592af9f47b8dc51f879fcec`), preceded by `cycle-20261208-h7-org-v2` (commit `0ff33aacae1bc33ab2c2a627190be886395f1bee`), preceded by `kk-legal-ai-v1-20261207` (commit `cda1cbb13b824462b372adcb47abff1b35a97a11`), preceded by `cycle-20261207-h7-org` (commit `f12bf341a79470dbdb3df5987d03e9037ef34fa6`). The preceding Kazakh annotation backup is `kk-legal-annotation-20261205` (commit `5382ea3dd2fb1f74fc552c35760cb56a0d497e4b`). Earlier archives include `kk-legal-annotation-workflow-20261205` (commit
 `71a5c2dff70e9463ac0ea8b2effb9d694a1941c1`). The preceding transformer cycle archive is
 `kk-transformer-20261205` (commit `5efdd4f3d064dd3d387dd2121eff9dd8176870f4`).
 
