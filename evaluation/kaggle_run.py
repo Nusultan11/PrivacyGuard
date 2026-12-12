@@ -53,7 +53,17 @@ def finished(status: str) -> bool:
 RUNNER = r'''
 import glob, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, time
 EXPECTED, COMMAND, PIP, PRIVATE = {expected!r}, {command!r}, {pip!r}, {private!r}
+ARTIFACTS = {artifacts!r}
 OUT = "/kaggle/working"
+# Research artifacts from the workstation or Colab (SR-16): one tar each, extracted after a SHA-256 check.
+for name, digest in ARTIFACTS.items():
+    for path in glob.glob("/kaggle/input/**/artifact-" + digest[:20] + ".tar", recursive=True):
+        if hashlib.sha256(open(path, "rb").read()).hexdigest() == digest:
+            with tarfile.open(path) as archive:
+                archive.extractall("/kaggle/temp/artifacts/" + name, filter="data")
+            break
+    else:
+        raise SystemExit("artifact " + name + " with the expected SHA-256 is not mounted")
 # Registered private releases (SR-16): mirrored under the storage layout after a SHA-256 check.
 MIRROR = "/kaggle/temp/private-releases"
 for storage_path, digest in PRIVATE.items():
@@ -88,7 +98,7 @@ def source(job):
 
 args = []
 for arg in COMMAND:
-    arg = arg.replace("@OUT", OUT)
+    arg = arg.replace("@OUT", OUT).replace("@ART/", "/kaggle/temp/artifacts/")
     while "@IN/" in arg:
         head, _, tail = arg.partition("@IN/")
         job, slash, rest = tail.partition("/")
@@ -313,13 +323,62 @@ def upload_private_releases(work: Path, user: str, ids: list[str]) -> tuple[list
     return references, mirror
 
 
+def upload_artifacts(work: Path, user: str, folders: list[Path]) -> tuple[list[str], dict[str, str]]:
+    """Upload research artifact folders (an exported candidate trained on Colab, for example), each
+    as a private dataset holding one tar named by its SHA-256. A folder must carry an intact
+    `provenance.json` (QR-14); the job reads it as `@ART/<folder name>`. Returns the dataset
+    references and {folder name: tar SHA-256}."""
+    sys.path.insert(0, str(ROOT / "src"))
+    import provenance  # noqa: PLC0415
+
+    references, digests = [], {}
+    for folder in folders:
+        folder = folder.resolve()
+        if not folder.is_dir() or folder.name in digests or not re.fullmatch(r"[A-Za-z0-9_.+-]+", folder.name):
+            raise SystemExit(f"{folder}: an artifact is a uniquely named folder")
+        try:
+            provenance.require_parent_integrity(folder, allow_research=True)
+        except provenance.ProvenanceError as exc:
+            raise SystemExit(f"{folder.name}: artifact provenance gate: {exc}") from None
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
+            for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+                info = archive.gettarinfo(str(path), arcname=path.relative_to(folder).as_posix())
+                info.mtime, info.uid, info.gid, info.uname, info.gname = 0, 0, 0, "", ""
+                with path.open("rb") as handle:
+                    archive.addfile(info, handle)
+        data = buffer.getvalue()
+        digest = hashlib.sha256(data).hexdigest()
+        reference = f"{user}/pg-art-{digest[:20]}"
+        if "ready" not in _kaggle("datasets", "status", reference, check=False).lower():
+            target = work / f"artifact-{digest[:12]}"
+            target.mkdir(parents=True, exist_ok=True)
+            for old in target.iterdir():
+                old.unlink()
+            (target / f"artifact-{digest[:20]}.tar").write_bytes(data)
+            meta = {"title": f"PrivacyGuard artifact {digest[:12]}", "id": reference,
+                    "licenses": [{"name": "other"}], "isPrivate": True}
+            (target / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+            _kaggle("datasets", "create", "-p", str(target), "-q")
+            for _ in range(90):
+                if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
+                    break
+                time.sleep(10)
+            else:
+                raise SystemExit(f"{folder.name}: the artifact dataset did not become ready")
+        references.append(reference)
+        digests[folder.name] = digest
+    return references, digests
+
+
 def _exists(kernel: str) -> bool:
     return subprocess.run([_kaggle_bin(), "kernels", "status", kernel], capture_output=True).returncode == 0
 
 
 def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
         work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False,
-        baseline: str | None = None, private_releases: list[str] | None = None) -> Path:
+        baseline: str | None = None, private_releases: list[str] | None = None,
+        artifacts: list[Path] | None = None) -> Path:
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
@@ -332,15 +391,16 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     expected = hashlib.sha256(data).hexdigest()
     dataset = upload_source(work, user, data)
     releases, mirror = upload_private_releases(work, user, private_releases or [])
+    artifact_sets, artifact_digests = upload_artifacts(work, user, artifacts or [])
     kernel = work / "kernel"
     kernel.mkdir(parents=True, exist_ok=True)
     script = RUNNER.format(expected=expected, command=command, pip=_pins() + extra_pip, archive=ARCHIVE,
-                           private=mirror)
+                           private=mirror, artifacts=artifact_digests)
     (kernel / "run.py").write_text(script, encoding="utf-8", newline="\n")
     slug = f"privacyguard-{job}"
     meta = {"id": f"{user}/{slug}", "title": f"privacyguard-{job}", "code_file": "run.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
-            "enable_internet": True, "dataset_sources": [dataset, *releases],
+            "enable_internet": True, "dataset_sources": [dataset, *releases, *artifact_sets],
             "kernel_sources": [f"{user}/privacyguard-{name}" for name in sources],
             "competition_sources": [], "model_sources": []}
     if gpu:
@@ -357,6 +417,7 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
               "source_dataset": source_dataset(expected),
               "source_archive_sha256": expected,
               "gpu": gpu, "sources": sources, "private_releases": sorted(mirror.values()),
+              "artifacts": artifact_digests,
               "started": time.time()}
     pushed_json = json.dumps(pushed, indent=2) + "\n"
     (work / "pushed.json").write_text(pushed_json, encoding="utf-8")
@@ -429,6 +490,8 @@ def main() -> int:
     parser.add_argument("--pip", nargs="*", default=[], help="extra pinned packages (name==version)")
     parser.add_argument("--private-release", nargs="*", default=[], metavar="DATASET",
                         help="registered private releases to mount (SHA-256 checked, SR-16)")
+    parser.add_argument("--artifact", nargs="*", default=[], type=Path, metavar="DIR",
+                        help="research artifact folders with provenance.json (e.g. a Colab export), read as @ART/<name>")
     parser.add_argument("--replace", action="store_true", help="push over an existing job and replace its output")
     parser.add_argument("--fetch", default=FETCH,
                         help="regex of output files to download (never prepared corpora or trained pipelines)")
@@ -457,7 +520,7 @@ def main() -> int:
         parser.error("--pip takes exact pins name==version")
     run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
         work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only,
-        baseline=args.baseline, private_releases=args.private_release)
+        baseline=args.baseline, private_releases=args.private_release, artifacts=args.artifact)
     return 0
 
 

@@ -257,6 +257,42 @@ def test_kaggle_source_is_an_immutable_dataset_per_archive(monkeypatch, tmp_path
     assert kaggle_run.upload_source(tmp_path, "user", b"archive two") != first
 
 
+def test_kaggle_artifact_needs_provenance_and_is_a_reproducible_tar(monkeypatch, tmp_path):
+    import provenance
+
+    created = []
+
+    def kaggle(*args, check=True, timeout=900):
+        if args[1] == "status":
+            return "ready" if created else "404 not found"
+        created.append(Path(args[args.index("-p") + 1]))
+        return ""
+
+    monkeypatch.setattr(kaggle_run, "_kaggle", kaggle)
+    monkeypatch.setattr(kaggle_run.time, "sleep", lambda s: None)
+    folder = tmp_path / "candidate"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "model.onnx").write_bytes(b"weights")
+    (folder / "sub" / "labels.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(provenance, "require_parent_integrity", lambda *a, **k: (_ for _ in ()).throw(
+        provenance.ProvenanceError("missing provenance.json")))
+    with pytest.raises(SystemExit, match="provenance"):
+        kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])
+    assert not created
+    monkeypatch.setattr(provenance, "require_parent_integrity", lambda *a, **k: {})
+    references, digests = kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])
+    assert references == [f"user/pg-art-{digests['candidate'][:20]}"] and len(created) == 1
+    tar = next(created[0].glob("artifact-*.tar"))
+    assert hashlib.sha256(tar.read_bytes()).hexdigest() == digests["candidate"]
+    with tarfile.open(tar) as archive:
+        assert sorted(archive.getnames()) == ["model.onnx", "sub/labels.json"]
+    assert kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])[1] == digests  # reproducible, reused
+    assert len(created) == 1
+    script = kaggle_run.RUNNER.format(expected="e", command=["x", "@ART/candidate/model.onnx"], pip=[],
+                                      archive="a", private={}, artifacts=digests)
+    assert f"ARTIFACTS = {digests!r}" in script and '.replace("@ART/", "/kaggle/temp/artifacts/")' in script
+
+
 def test_real_data_cli_reports_packaged_models(monkeypatch, tmp_path):
     output = tmp_path / "packaged.json"
     monkeypatch.setattr(sys, "argv", ["real_data.py", "--split", "development", "--output", str(output)])
