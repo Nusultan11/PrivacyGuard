@@ -1,0 +1,4700 @@
+{
+  "base": {
+    "ner": {
+      "model": "packaged",
+      "lineup": {
+        "kazakh": "ner-kk",
+        "cyrillic": "ner-org",
+        "latin": "ner-org"
+      },
+      "lineup_threshold": 0.7,
+      "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+      "scope": "lineup",
+      "candidate_sha256": null,
+      "candidate_threshold": null
+    }
+  },
+  "candidate": {
+    "ner": {
+      "model": "packaged",
+      "lineup": {
+        "kazakh": "kk-person",
+        "cyrillic": "ner-org",
+        "latin": "ner-org"
+      },
+      "lineup_threshold": 0.7,
+      "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+      "scope": "lineup",
+      "candidate_sha256": null,
+      "candidate_threshold": null
+    }
+  },
+  "resamples": 2000,
+  "seed": 0,
+  "method": "paired PCG64 bootstrap over scored units, linear percentile CI, undefined rates omitted",
+  "numpy": "2.4.6",
+  "parts": {
+    "tab-echr-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 1,
+        "gold": 32,
+        "base": {
+          "precision": 0.9444,
+          "recall": 0.5312,
+          "f1": 0.68,
+          "protected_fully": 0.5,
+          "exact_precision": 0.8333,
+          "exact_recall": 0.4688,
+          "exact_f1": 0.6,
+          "document_zero_leakage": 0.0
+        },
+        "candidate": {
+          "precision": 0.9444,
+          "recall": 0.5312,
+          "f1": 0.68,
+          "protected_fully": 0.5,
+          "exact_precision": 0.8333,
+          "exact_recall": 0.4688,
+          "exact_f1": 0.6,
+          "document_zero_leakage": 0.0
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9444,
+            0.9444
+          ],
+          "recall": [
+            0.5312,
+            0.5312
+          ],
+          "f1": [
+            0.68,
+            0.68
+          ],
+          "protected_fully": [
+            0.5,
+            0.5
+          ],
+          "exact_precision": [
+            0.8333,
+            0.8333
+          ],
+          "exact_recall": [
+            0.4688,
+            0.4688
+          ],
+          "exact_f1": [
+            0.6,
+            0.6
+          ],
+          "document_zero_leakage": [
+            0.0,
+            0.0
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1,
+        "gold": 2,
+        "base": {
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "protected_fully": 1.0,
+          "exact_precision": 0.6667,
+          "exact_recall": 1.0,
+          "exact_f1": 0.8,
+          "document_zero_leakage": 1.0
+        },
+        "candidate": {
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "protected_fully": 1.0,
+          "exact_precision": 0.6667,
+          "exact_recall": 1.0,
+          "exact_f1": 0.8,
+          "document_zero_leakage": 1.0
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.6667,
+            0.6667
+          ],
+          "recall": [
+            1.0,
+            1.0
+          ],
+          "f1": [
+            0.8,
+            0.8
+          ],
+          "protected_fully": [
+            1.0,
+            1.0
+          ],
+          "exact_precision": [
+            0.6667,
+            0.6667
+          ],
+          "exact_recall": [
+            1.0,
+            1.0
+          ],
+          "exact_f1": [
+            0.8,
+            0.8
+          ],
+          "document_zero_leakage": [
+            1.0,
+            1.0
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "uner-en-ewt-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 1885,
+        "gold": 321,
+        "base": {
+          "precision": 0.9226,
+          "recall": 0.4455,
+          "f1": 0.6008,
+          "protected_fully": 0.4361,
+          "exact_precision": 0.8581,
+          "exact_recall": 0.4143,
+          "exact_f1": 0.5588,
+          "document_zero_leakage": 0.4118
+        },
+        "candidate": {
+          "precision": 0.9226,
+          "recall": 0.4455,
+          "f1": 0.6008,
+          "protected_fully": 0.4361,
+          "exact_precision": 0.8581,
+          "exact_recall": 0.4143,
+          "exact_f1": 0.5588,
+          "document_zero_leakage": 0.4118
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8765,
+            0.9608
+          ],
+          "recall": [
+            0.3868,
+            0.5075
+          ],
+          "f1": [
+            0.5435,
+            0.6582
+          ],
+          "protected_fully": [
+            0.3771,
+            0.4983
+          ],
+          "exact_precision": [
+            0.8,
+            0.9091
+          ],
+          "exact_recall": [
+            0.3557,
+            0.4768
+          ],
+          "exact_f1": [
+            0.4974,
+            0.6194
+          ],
+          "document_zero_leakage": [
+            0.3514,
+            0.473
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1885,
+        "gold": 401,
+        "base": {
+          "precision": 0.963,
+          "recall": 0.8379,
+          "f1": 0.8961,
+          "protected_fully": 0.8429,
+          "exact_precision": 0.9402,
+          "exact_recall": 0.8229,
+          "exact_f1": 0.8777,
+          "document_zero_leakage": 0.8242
+        },
+        "candidate": {
+          "precision": 0.963,
+          "recall": 0.8379,
+          "f1": 0.8961,
+          "protected_fully": 0.8429,
+          "exact_precision": 0.9402,
+          "exact_recall": 0.8229,
+          "exact_f1": 0.8777,
+          "document_zero_leakage": 0.8242
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9421,
+            0.9807
+          ],
+          "recall": [
+            0.7985,
+            0.8738
+          ],
+          "f1": [
+            0.8717,
+            0.918
+          ],
+          "protected_fully": [
+            0.8072,
+            0.8788
+          ],
+          "exact_precision": [
+            0.912,
+            0.9654
+          ],
+          "exact_recall": [
+            0.7835,
+            0.8602
+          ],
+          "exact_f1": [
+            0.8493,
+            0.9033
+          ],
+          "document_zero_leakage": [
+            0.7842,
+            0.8635
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "uner-ru-pud-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 995,
+        "gold": 273,
+        "base": {
+          "precision": 0.5968,
+          "recall": 0.2784,
+          "f1": 0.3797,
+          "protected_fully": 0.3187,
+          "exact_precision": 0.5,
+          "exact_recall": 0.2271,
+          "exact_f1": 0.3123,
+          "document_zero_leakage": 0.2956
+        },
+        "candidate": {
+          "precision": 0.5968,
+          "recall": 0.2784,
+          "f1": 0.3797,
+          "protected_fully": 0.3187,
+          "exact_precision": 0.5,
+          "exact_recall": 0.2271,
+          "exact_f1": 0.3123,
+          "document_zero_leakage": 0.2956
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.5045,
+            0.6907
+          ],
+          "recall": [
+            0.2174,
+            0.3396
+          ],
+          "f1": [
+            0.3096,
+            0.4491
+          ],
+          "protected_fully": [
+            0.2583,
+            0.382
+          ],
+          "exact_precision": [
+            0.3966,
+            0.6
+          ],
+          "exact_recall": [
+            0.1673,
+            0.2857
+          ],
+          "exact_f1": [
+            0.2395,
+            0.3792
+          ],
+          "document_zero_leakage": [
+            0.2353,
+            0.359
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 995,
+        "gold": 413,
+        "base": {
+          "precision": 0.85,
+          "recall": 0.8983,
+          "f1": 0.8735,
+          "protected_fully": 0.8862,
+          "exact_precision": 0.8114,
+          "exact_recall": 0.8644,
+          "exact_f1": 0.837,
+          "document_zero_leakage": 0.8691
+        },
+        "candidate": {
+          "precision": 0.85,
+          "recall": 0.8983,
+          "f1": 0.8735,
+          "protected_fully": 0.8862,
+          "exact_precision": 0.8114,
+          "exact_recall": 0.8644,
+          "exact_f1": 0.837,
+          "document_zero_leakage": 0.8691
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8148,
+            0.8837
+          ],
+          "recall": [
+            0.866,
+            0.9294
+          ],
+          "f1": [
+            0.8461,
+            0.8984
+          ],
+          "protected_fully": [
+            0.8516,
+            0.9187
+          ],
+          "exact_precision": [
+            0.771,
+            0.8493
+          ],
+          "exact_recall": [
+            0.8261,
+            0.8986
+          ],
+          "exact_f1": [
+            0.8033,
+            0.8665
+          ],
+          "document_zero_leakage": [
+            0.8298,
+            0.9068
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "kaznerd-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 10774,
+        "gold": 682,
+        "base": {
+          "precision": 0.891,
+          "recall": 0.8798,
+          "f1": 0.8854,
+          "protected_fully": 0.8519,
+          "exact_precision": 0.7717,
+          "exact_recall": 0.7683,
+          "exact_f1": 0.77,
+          "document_zero_leakage": 0.8355
+        },
+        "candidate": {
+          "precision": 0.8658,
+          "recall": 0.8959,
+          "f1": 0.8806,
+          "protected_fully": 0.8783,
+          "exact_precision": 0.7613,
+          "exact_recall": 0.7903,
+          "exact_f1": 0.7755,
+          "document_zero_leakage": 0.8651
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8397,
+            0.8917
+          ],
+          "recall": [
+            0.8708,
+            0.9183
+          ],
+          "f1": [
+            0.8613,
+            0.8981
+          ],
+          "protected_fully": [
+            0.8524,
+            0.9026
+          ],
+          "exact_precision": [
+            0.7295,
+            0.7914
+          ],
+          "exact_recall": [
+            0.7579,
+            0.8193
+          ],
+          "exact_f1": [
+            0.7471,
+            0.8009
+          ],
+          "document_zero_leakage": [
+            0.8366,
+            0.8915
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.0455,
+          -0.0048
+        ],
+        "recall_difference_95ci": [
+          -0.0029,
+          0.0343
+        ],
+        "f1_difference_95ci": [
+          -0.0194,
+          0.0101
+        ],
+        "protected_fully_difference_95ci": [
+          0.0058,
+          0.0484
+        ],
+        "exact_precision_difference_95ci": [
+          -0.0332,
+          0.0141
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0441
+        ],
+        "exact_f1_difference_95ci": [
+          -0.0134,
+          0.0255
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0076,
+          0.0532
+        ]
+      },
+      "PERSON": {
+        "samples": 10774,
+        "gold": 1032,
+        "base": {
+          "precision": 0.9805,
+          "recall": 0.9767,
+          "f1": 0.9786,
+          "protected_fully": 0.97,
+          "exact_precision": 0.9405,
+          "exact_recall": 0.9351,
+          "exact_f1": 0.9378,
+          "document_zero_leakage": 0.9676
+        },
+        "candidate": {
+          "precision": 0.9796,
+          "recall": 0.9767,
+          "f1": 0.9781,
+          "protected_fully": 0.97,
+          "exact_precision": 0.9396,
+          "exact_recall": 0.9351,
+          "exact_f1": 0.9373,
+          "document_zero_leakage": 0.9676
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9703,
+            0.9876
+          ],
+          "recall": [
+            0.9666,
+            0.9857
+          ],
+          "f1": [
+            0.9715,
+            0.9843
+          ],
+          "protected_fully": [
+            0.9585,
+            0.9805
+          ],
+          "exact_precision": [
+            0.9222,
+            0.9551
+          ],
+          "exact_recall": [
+            0.917,
+            0.9512
+          ],
+          "exact_f1": [
+            0.9217,
+            0.9519
+          ],
+          "document_zero_leakage": [
+            0.9559,
+            0.9788
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.0036,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          -0.0018,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          -0.0034,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          -0.0017,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "kaznerd-train/reported_before": {
+      "ORGANIZATION": {
+        "samples": 11041,
+        "gold": 696,
+        "base": {
+          "precision": 0.8887,
+          "recall": 0.898,
+          "f1": 0.8933,
+          "protected_fully": 0.8649,
+          "exact_precision": 0.7563,
+          "exact_recall": 0.7716,
+          "exact_f1": 0.7639,
+          "document_zero_leakage": 0.8553
+        },
+        "candidate": {
+          "precision": 0.8845,
+          "recall": 0.9339,
+          "f1": 0.9085,
+          "protected_fully": 0.9138,
+          "exact_precision": 0.7622,
+          "exact_recall": 0.806,
+          "exact_f1": 0.7835,
+          "document_zero_leakage": 0.9041
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8565,
+            0.9124
+          ],
+          "recall": [
+            0.9137,
+            0.9521
+          ],
+          "f1": [
+            0.8897,
+            0.925
+          ],
+          "protected_fully": [
+            0.891,
+            0.9348
+          ],
+          "exact_precision": [
+            0.7275,
+            0.794
+          ],
+          "exact_recall": [
+            0.7731,
+            0.835
+          ],
+          "exact_f1": [
+            0.7519,
+            0.8115
+          ],
+          "document_zero_leakage": [
+            0.8799,
+            0.9273
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.0225,
+          0.0133
+        ],
+        "recall_difference_95ci": [
+          0.0177,
+          0.0535
+        ],
+        "f1_difference_95ci": [
+          0.0016,
+          0.0283
+        ],
+        "protected_fully_difference_95ci": [
+          0.0293,
+          0.0684
+        ],
+        "exact_precision_difference_95ci": [
+          -0.0167,
+          0.029
+        ],
+        "exact_recall_difference_95ci": [
+          0.0112,
+          0.0578
+        ],
+        "exact_f1_difference_95ci": [
+          -0.0009,
+          0.0404
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0284,
+          0.0693
+        ]
+      },
+      "PERSON": {
+        "samples": 11041,
+        "gold": 1171,
+        "base": {
+          "precision": 0.9811,
+          "recall": 0.9804,
+          "f1": 0.9808,
+          "protected_fully": 0.9812,
+          "exact_precision": 0.952,
+          "exact_recall": 0.9488,
+          "exact_f1": 0.9504,
+          "document_zero_leakage": 0.9799
+        },
+        "candidate": {
+          "precision": 0.9811,
+          "recall": 0.9804,
+          "f1": 0.9808,
+          "protected_fully": 0.9812,
+          "exact_precision": 0.952,
+          "exact_recall": 0.9488,
+          "exact_f1": 0.9504,
+          "document_zero_leakage": 0.9799
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.973,
+            0.9887
+          ],
+          "recall": [
+            0.9716,
+            0.988
+          ],
+          "f1": [
+            0.9749,
+            0.9862
+          ],
+          "protected_fully": [
+            0.972,
+            0.9895
+          ],
+          "exact_precision": [
+            0.9395,
+            0.9641
+          ],
+          "exact_recall": [
+            0.9348,
+            0.9629
+          ],
+          "exact_f1": [
+            0.9381,
+            0.9625
+          ],
+          "document_zero_leakage": [
+            0.97,
+            0.9884
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "factrueval-2016/reported_before": {
+      "ORGANIZATION": {
+        "samples": 95,
+        "gold": 1335,
+        "base": {
+          "precision": 0.9335,
+          "recall": 0.5985,
+          "f1": 0.7294,
+          "protected_fully": 0.5468,
+          "exact_precision": 0.7894,
+          "exact_recall": 0.4801,
+          "exact_f1": 0.5971,
+          "document_zero_leakage": 0.0737
+        },
+        "candidate": {
+          "precision": 0.9335,
+          "recall": 0.5985,
+          "f1": 0.7294,
+          "protected_fully": 0.5468,
+          "exact_precision": 0.7894,
+          "exact_recall": 0.4801,
+          "exact_f1": 0.5971,
+          "document_zero_leakage": 0.0737
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9066,
+            0.9553
+          ],
+          "recall": [
+            0.5551,
+            0.6394
+          ],
+          "f1": [
+            0.6939,
+            0.7617
+          ],
+          "protected_fully": [
+            0.5068,
+            0.5845
+          ],
+          "exact_precision": [
+            0.7503,
+            0.8251
+          ],
+          "exact_recall": [
+            0.4406,
+            0.5191
+          ],
+          "exact_f1": [
+            0.558,
+            0.6328
+          ],
+          "document_zero_leakage": [
+            0.0316,
+            0.1263
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 95,
+        "gold": 1089,
+        "base": {
+          "precision": 0.9258,
+          "recall": 0.9036,
+          "f1": 0.9145,
+          "protected_fully": 0.9174,
+          "exact_precision": 0.8887,
+          "exact_recall": 0.8577,
+          "exact_f1": 0.8729,
+          "document_zero_leakage": 0.6703
+        },
+        "candidate": {
+          "precision": 0.9258,
+          "recall": 0.9036,
+          "f1": 0.9145,
+          "protected_fully": 0.9174,
+          "exact_precision": 0.8887,
+          "exact_recall": 0.8577,
+          "exact_f1": 0.8729,
+          "document_zero_leakage": 0.6703
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8964,
+            0.9598
+          ],
+          "recall": [
+            0.8694,
+            0.9312
+          ],
+          "f1": [
+            0.8965,
+            0.9339
+          ],
+          "protected_fully": [
+            0.8876,
+            0.9437
+          ],
+          "exact_precision": [
+            0.8471,
+            0.9352
+          ],
+          "exact_recall": [
+            0.824,
+            0.8937
+          ],
+          "exact_f1": [
+            0.8418,
+            0.9079
+          ],
+          "document_zero_leakage": [
+            0.5714,
+            0.764
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "btc-twitter/reported_before": {
+      "ORGANIZATION": {
+        "samples": 1364,
+        "gold": 540,
+        "base": {
+          "precision": 0.8647,
+          "recall": 0.3333,
+          "f1": 0.4812,
+          "protected_fully": 0.3315,
+          "exact_precision": 0.8116,
+          "exact_recall": 0.3111,
+          "exact_f1": 0.4498,
+          "document_zero_leakage": 0.2478
+        },
+        "candidate": {
+          "precision": 0.8647,
+          "recall": 0.3333,
+          "f1": 0.4812,
+          "protected_fully": 0.3315,
+          "exact_precision": 0.8116,
+          "exact_recall": 0.3111,
+          "exact_f1": 0.4498,
+          "document_zero_leakage": 0.2478
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8141,
+            0.9135
+          ],
+          "recall": [
+            0.2917,
+            0.3755
+          ],
+          "f1": [
+            0.4334,
+            0.5273
+          ],
+          "protected_fully": [
+            0.2899,
+            0.3735
+          ],
+          "exact_precision": [
+            0.7573,
+            0.8651
+          ],
+          "exact_recall": [
+            0.2702,
+            0.3502
+          ],
+          "exact_f1": [
+            0.4017,
+            0.4932
+          ],
+          "document_zero_leakage": [
+            0.2044,
+            0.2928
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1364,
+        "gold": 1083,
+        "base": {
+          "precision": 0.8939,
+          "recall": 0.2539,
+          "f1": 0.3955,
+          "protected_fully": 0.2318,
+          "exact_precision": 0.7878,
+          "exact_recall": 0.2262,
+          "exact_f1": 0.3515,
+          "document_zero_leakage": 0.286
+        },
+        "candidate": {
+          "precision": 0.8939,
+          "recall": 0.2539,
+          "f1": 0.3955,
+          "protected_fully": 0.2318,
+          "exact_precision": 0.7878,
+          "exact_recall": 0.2262,
+          "exact_f1": 0.3515,
+          "document_zero_leakage": 0.286
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8551,
+            0.9305
+          ],
+          "recall": [
+            0.2224,
+            0.286
+          ],
+          "f1": [
+            0.3551,
+            0.4354
+          ],
+          "protected_fully": [
+            0.202,
+            0.263
+          ],
+          "exact_precision": [
+            0.7351,
+            0.8369
+          ],
+          "exact_recall": [
+            0.1969,
+            0.2569
+          ],
+          "exact_f1": [
+            0.3128,
+            0.3906
+          ],
+          "document_zero_leakage": [
+            0.246,
+            0.325
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "wnut17-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 1279,
+        "gold": 230,
+        "base": {
+          "precision": 0.6585,
+          "recall": 0.2348,
+          "f1": 0.3462,
+          "protected_fully": 0.2565,
+          "exact_precision": 0.622,
+          "exact_recall": 0.2217,
+          "exact_f1": 0.3269,
+          "document_zero_leakage": 0.2235
+        },
+        "candidate": {
+          "precision": 0.6585,
+          "recall": 0.2348,
+          "f1": 0.3462,
+          "protected_fully": 0.2565,
+          "exact_precision": 0.622,
+          "exact_recall": 0.2217,
+          "exact_f1": 0.3269,
+          "document_zero_leakage": 0.2235
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.5529,
+            0.7606
+          ],
+          "recall": [
+            0.1786,
+            0.2938
+          ],
+          "f1": [
+            0.2741,
+            0.4149
+          ],
+          "protected_fully": [
+            0.1991,
+            0.3193
+          ],
+          "exact_precision": [
+            0.5122,
+            0.7234
+          ],
+          "exact_recall": [
+            0.1681,
+            0.2798
+          ],
+          "exact_f1": [
+            0.2561,
+            0.396
+          ],
+          "document_zero_leakage": [
+            0.1617,
+            0.2872
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1279,
+        "gold": 429,
+        "base": {
+          "precision": 0.9004,
+          "recall": 0.5035,
+          "f1": 0.6458,
+          "protected_fully": 0.4685,
+          "exact_precision": 0.8174,
+          "exact_recall": 0.4592,
+          "exact_f1": 0.5881,
+          "document_zero_leakage": 0.4182
+        },
+        "candidate": {
+          "precision": 0.9004,
+          "recall": 0.5035,
+          "f1": 0.6458,
+          "protected_fully": 0.4685,
+          "exact_precision": 0.8174,
+          "exact_recall": 0.4592,
+          "exact_f1": 0.5881,
+          "document_zero_leakage": 0.4182
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8587,
+            0.9375
+          ],
+          "recall": [
+            0.4521,
+            0.5584
+          ],
+          "f1": [
+            0.6007,
+            0.6922
+          ],
+          "protected_fully": [
+            0.4178,
+            0.5228
+          ],
+          "exact_precision": [
+            0.7631,
+            0.866
+          ],
+          "exact_recall": [
+            0.4073,
+            0.514
+          ],
+          "exact_f1": [
+            0.5367,
+            0.6377
+          ],
+          "document_zero_leakage": [
+            0.3661,
+            0.4756
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "uner-en-pud-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 998,
+        "gold": 234,
+        "base": {
+          "precision": 0.9205,
+          "recall": 0.3462,
+          "f1": 0.5031,
+          "protected_fully": 0.3632,
+          "exact_precision": 0.8977,
+          "exact_recall": 0.3376,
+          "exact_f1": 0.4907,
+          "document_zero_leakage": 0.3351
+        },
+        "candidate": {
+          "precision": 0.9205,
+          "recall": 0.3462,
+          "f1": 0.5031,
+          "protected_fully": 0.3632,
+          "exact_precision": 0.8977,
+          "exact_recall": 0.3376,
+          "exact_f1": 0.4907,
+          "document_zero_leakage": 0.3351
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8571,
+            0.9737
+          ],
+          "recall": [
+            0.2759,
+            0.4171
+          ],
+          "f1": [
+            0.4217,
+            0.5781
+          ],
+          "protected_fully": [
+            0.2926,
+            0.4341
+          ],
+          "exact_precision": [
+            0.8235,
+            0.9574
+          ],
+          "exact_recall": [
+            0.2678,
+            0.4083
+          ],
+          "exact_f1": [
+            0.4096,
+            0.5662
+          ],
+          "document_zero_leakage": [
+            0.2663,
+            0.4066
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 998,
+        "gold": 414,
+        "base": {
+          "precision": 0.9574,
+          "recall": 0.9275,
+          "f1": 0.9422,
+          "protected_fully": 0.9227,
+          "exact_precision": 0.9223,
+          "exact_recall": 0.8889,
+          "exact_f1": 0.9053,
+          "document_zero_leakage": 0.8974
+        },
+        "candidate": {
+          "precision": 0.9574,
+          "recall": 0.9275,
+          "f1": 0.9422,
+          "protected_fully": 0.9227,
+          "exact_precision": 0.9223,
+          "exact_recall": 0.8889,
+          "exact_f1": 0.9053,
+          "document_zero_leakage": 0.8974
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9359,
+            0.977
+          ],
+          "recall": [
+            0.9021,
+            0.9514
+          ],
+          "f1": [
+            0.9247,
+            0.9574
+          ],
+          "protected_fully": [
+            0.8964,
+            0.9476
+          ],
+          "exact_precision": [
+            0.8958,
+            0.9481
+          ],
+          "exact_recall": [
+            0.8561,
+            0.92
+          ],
+          "exact_f1": [
+            0.8793,
+            0.9293
+          ],
+          "document_zero_leakage": [
+            0.8616,
+            0.9302
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "wikigold-en-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 1812,
+        "gold": 887,
+        "base": {
+          "precision": 0.9518,
+          "recall": 0.3788,
+          "f1": 0.5419,
+          "protected_fully": 0.3867,
+          "exact_precision": 0.9008,
+          "exact_recall": 0.3585,
+          "exact_f1": 0.5129,
+          "document_zero_leakage": 0.3297
+        },
+        "candidate": {
+          "precision": 0.9518,
+          "recall": 0.3788,
+          "f1": 0.5419,
+          "protected_fully": 0.3867,
+          "exact_precision": 0.9008,
+          "exact_recall": 0.3585,
+          "exact_f1": 0.5129,
+          "document_zero_leakage": 0.3297
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.928,
+            0.9721
+          ],
+          "recall": [
+            0.3387,
+            0.4195
+          ],
+          "f1": [
+            0.4988,
+            0.583
+          ],
+          "protected_fully": [
+            0.3467,
+            0.4273
+          ],
+          "exact_precision": [
+            0.8673,
+            0.9316
+          ],
+          "exact_recall": [
+            0.3191,
+            0.3976
+          ],
+          "exact_f1": [
+            0.4704,
+            0.5553
+          ],
+          "document_zero_leakage": [
+            0.2908,
+            0.3678
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 1812,
+        "gold": 931,
+        "base": {
+          "precision": 0.9446,
+          "recall": 0.9087,
+          "f1": 0.9263,
+          "protected_fully": 0.8947,
+          "exact_precision": 0.9135,
+          "exact_recall": 0.8851,
+          "exact_f1": 0.8991,
+          "document_zero_leakage": 0.8271
+        },
+        "candidate": {
+          "precision": 0.9446,
+          "recall": 0.9087,
+          "f1": 0.9263,
+          "protected_fully": 0.8947,
+          "exact_precision": 0.9135,
+          "exact_recall": 0.8851,
+          "exact_f1": 0.8991,
+          "document_zero_leakage": 0.8271
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9267,
+            0.9608
+          ],
+          "recall": [
+            0.8884,
+            0.9286
+          ],
+          "f1": [
+            0.9123,
+            0.9397
+          ],
+          "protected_fully": [
+            0.8733,
+            0.9165
+          ],
+          "exact_precision": [
+            0.8918,
+            0.9345
+          ],
+          "exact_recall": [
+            0.8628,
+            0.9068
+          ],
+          "exact_f1": [
+            0.8808,
+            0.9168
+          ],
+          "document_zero_leakage": [
+            0.793,
+            0.8605
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "fewnerd-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 32326,
+        "gold": 16308,
+        "base": {
+          "precision": 0.8818,
+          "recall": 0.4593,
+          "f1": 0.604,
+          "protected_fully": 0.4527,
+          "exact_precision": 0.7907,
+          "exact_recall": 0.4116,
+          "exact_f1": 0.5414,
+          "document_zero_leakage": 0.3637
+        },
+        "candidate": {
+          "precision": 0.8818,
+          "recall": 0.4593,
+          "f1": 0.604,
+          "protected_fully": 0.4527,
+          "exact_precision": 0.7907,
+          "exact_recall": 0.4116,
+          "exact_f1": 0.5414,
+          "document_zero_leakage": 0.3637
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8739,
+            0.8891
+          ],
+          "recall": [
+            0.4499,
+            0.4693
+          ],
+          "f1": [
+            0.5955,
+            0.6133
+          ],
+          "protected_fully": [
+            0.4442,
+            0.4621
+          ],
+          "exact_precision": [
+            0.7815,
+            0.8001
+          ],
+          "exact_recall": [
+            0.4031,
+            0.4211
+          ],
+          "exact_f1": [
+            0.5329,
+            0.5507
+          ],
+          "document_zero_leakage": [
+            0.3545,
+            0.3736
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 32326,
+        "gold": 16835,
+        "base": {
+          "precision": 0.8811,
+          "recall": 0.8702,
+          "f1": 0.8756,
+          "protected_fully": 0.8484,
+          "exact_precision": 0.8383,
+          "exact_recall": 0.8328,
+          "exact_f1": 0.8355,
+          "document_zero_leakage": 0.7934
+        },
+        "candidate": {
+          "precision": 0.8811,
+          "recall": 0.8702,
+          "f1": 0.8756,
+          "protected_fully": 0.8484,
+          "exact_precision": 0.8383,
+          "exact_recall": 0.8328,
+          "exact_f1": 0.8355,
+          "document_zero_leakage": 0.7934
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8746,
+            0.8869
+          ],
+          "recall": [
+            0.8638,
+            0.8763
+          ],
+          "f1": [
+            0.8708,
+            0.8801
+          ],
+          "protected_fully": [
+            0.8415,
+            0.855
+          ],
+          "exact_precision": [
+            0.8308,
+            0.8452
+          ],
+          "exact_recall": [
+            0.8258,
+            0.8397
+          ],
+          "exact_f1": [
+            0.8297,
+            0.8412
+          ],
+          "document_zero_leakage": [
+            0.7856,
+            0.8013
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "crossner-politics-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 636,
+        "gold": 1421,
+        "base": {
+          "precision": 0.9663,
+          "recall": 0.5876,
+          "f1": 0.7308,
+          "protected_fully": 0.5714,
+          "exact_precision": 0.893,
+          "exact_recall": 0.5405,
+          "exact_f1": 0.6734,
+          "document_zero_leakage": 0.2997
+        },
+        "candidate": {
+          "precision": 0.9663,
+          "recall": 0.5876,
+          "f1": 0.7308,
+          "protected_fully": 0.5714,
+          "exact_precision": 0.893,
+          "exact_recall": 0.5405,
+          "exact_f1": 0.6734,
+          "document_zero_leakage": 0.2997
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9535,
+            0.9786
+          ],
+          "recall": [
+            0.55,
+            0.6243
+          ],
+          "f1": [
+            0.7004,
+            0.759
+          ],
+          "protected_fully": [
+            0.5352,
+            0.6073
+          ],
+          "exact_precision": [
+            0.8664,
+            0.9173
+          ],
+          "exact_recall": [
+            0.5025,
+            0.5763
+          ],
+          "exact_f1": [
+            0.6394,
+            0.7041
+          ],
+          "document_zero_leakage": [
+            0.256,
+            0.3452
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 636,
+        "gold": 821,
+        "base": {
+          "precision": 0.9525,
+          "recall": 0.9513,
+          "f1": 0.9519,
+          "protected_fully": 0.9428,
+          "exact_precision": 0.9379,
+          "exact_recall": 0.9379,
+          "exact_f1": 0.9379,
+          "document_zero_leakage": 0.8586
+        },
+        "candidate": {
+          "precision": 0.9525,
+          "recall": 0.9513,
+          "f1": 0.9519,
+          "protected_fully": 0.9428,
+          "exact_precision": 0.9379,
+          "exact_recall": 0.9379,
+          "exact_f1": 0.9379,
+          "document_zero_leakage": 0.8586
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9339,
+            0.9686
+          ],
+          "recall": [
+            0.9344,
+            0.9664
+          ],
+          "f1": [
+            0.9383,
+            0.9635
+          ],
+          "protected_fully": [
+            0.923,
+            0.9591
+          ],
+          "exact_precision": [
+            0.9159,
+            0.9565
+          ],
+          "exact_recall": [
+            0.9178,
+            0.9562
+          ],
+          "exact_f1": [
+            0.9201,
+            0.9534
+          ],
+          "document_zero_leakage": [
+            0.8191,
+            0.8971
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "crossner-science-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 518,
+        "gold": 358,
+        "base": {
+          "precision": 0.9269,
+          "recall": 0.6816,
+          "f1": 0.7855,
+          "protected_fully": 0.6508,
+          "exact_precision": 0.8615,
+          "exact_recall": 0.6257,
+          "exact_f1": 0.7249,
+          "document_zero_leakage": 0.4599
+        },
+        "candidate": {
+          "precision": 0.9269,
+          "recall": 0.6816,
+          "f1": 0.7855,
+          "protected_fully": 0.6508,
+          "exact_precision": 0.8615,
+          "exact_recall": 0.6257,
+          "exact_f1": 0.7249,
+          "document_zero_leakage": 0.4599
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8893,
+            0.9572
+          ],
+          "recall": [
+            0.6124,
+            0.7493
+          ],
+          "f1": [
+            0.7329,
+            0.832
+          ],
+          "protected_fully": [
+            0.5802,
+            0.7186
+          ],
+          "exact_precision": [
+            0.8083,
+            0.906
+          ],
+          "exact_recall": [
+            0.5508,
+            0.6973
+          ],
+          "exact_f1": [
+            0.6601,
+            0.7811
+          ],
+          "document_zero_leakage": [
+            0.375,
+            0.5433
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 518,
+        "gold": 688,
+        "base": {
+          "precision": 0.9599,
+          "recall": 0.9375,
+          "f1": 0.9486,
+          "protected_fully": 0.9288,
+          "exact_precision": 0.9421,
+          "exact_recall": 0.9215,
+          "exact_f1": 0.9317,
+          "document_zero_leakage": 0.8483
+        },
+        "candidate": {
+          "precision": 0.9599,
+          "recall": 0.9375,
+          "f1": 0.9486,
+          "protected_fully": 0.9288,
+          "exact_precision": 0.9421,
+          "exact_recall": 0.9215,
+          "exact_f1": 0.9317,
+          "document_zero_leakage": 0.8483
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9419,
+            0.9745
+          ],
+          "recall": [
+            0.9075,
+            0.9627
+          ],
+          "f1": [
+            0.9296,
+            0.9633
+          ],
+          "protected_fully": [
+            0.8973,
+            0.9546
+          ],
+          "exact_precision": [
+            0.9195,
+            0.9618
+          ],
+          "exact_recall": [
+            0.89,
+            0.9483
+          ],
+          "exact_f1": [
+            0.9089,
+            0.9511
+          ],
+          "document_zero_leakage": [
+            0.799,
+            0.8927
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "crossner-music-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 451,
+        "gold": 635,
+        "base": {
+          "precision": 0.8879,
+          "recall": 0.1622,
+          "f1": 0.2743,
+          "protected_fully": 0.1984,
+          "exact_precision": 0.8362,
+          "exact_recall": 0.1528,
+          "exact_f1": 0.2583,
+          "document_zero_leakage": 0.1574
+        },
+        "candidate": {
+          "precision": 0.8879,
+          "recall": 0.1622,
+          "f1": 0.2743,
+          "protected_fully": 0.1984,
+          "exact_precision": 0.8362,
+          "exact_recall": 0.1528,
+          "exact_f1": 0.2583,
+          "document_zero_leakage": 0.1574
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8125,
+            0.951
+          ],
+          "recall": [
+            0.1178,
+            0.2119
+          ],
+          "f1": [
+            0.2069,
+            0.3429
+          ],
+          "protected_fully": [
+            0.1526,
+            0.2519
+          ],
+          "exact_precision": [
+            0.75,
+            0.9055
+          ],
+          "exact_recall": [
+            0.1105,
+            0.2013
+          ],
+          "exact_f1": [
+            0.1942,
+            0.3257
+          ],
+          "document_zero_leakage": [
+            0.1055,
+            0.2105
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 451,
+        "gold": 578,
+        "base": {
+          "precision": 0.8328,
+          "recall": 0.8754,
+          "f1": 0.8536,
+          "protected_fully": 0.8529,
+          "exact_precision": 0.8,
+          "exact_recall": 0.8443,
+          "exact_f1": 0.8215,
+          "document_zero_leakage": 0.7349
+        },
+        "candidate": {
+          "precision": 0.8328,
+          "recall": 0.8754,
+          "f1": 0.8536,
+          "protected_fully": 0.8529,
+          "exact_precision": 0.8,
+          "exact_recall": 0.8443,
+          "exact_f1": 0.8215,
+          "document_zero_leakage": 0.7349
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.7881,
+            0.8733
+          ],
+          "recall": [
+            0.8362,
+            0.9096
+          ],
+          "f1": [
+            0.8183,
+            0.8824
+          ],
+          "protected_fully": [
+            0.8148,
+            0.8887
+          ],
+          "exact_precision": [
+            0.7558,
+            0.8417
+          ],
+          "exact_recall": [
+            0.8039,
+            0.8805
+          ],
+          "exact_f1": [
+            0.7867,
+            0.8541
+          ],
+          "document_zero_leakage": [
+            0.6769,
+            0.7944
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "crossner-ai-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 425,
+        "gold": 157,
+        "base": {
+          "precision": 0.7652,
+          "recall": 0.5605,
+          "f1": 0.6471,
+          "protected_fully": 0.5541,
+          "exact_precision": 0.7043,
+          "exact_recall": 0.5159,
+          "exact_f1": 0.5956,
+          "document_zero_leakage": 0.3671
+        },
+        "candidate": {
+          "precision": 0.7652,
+          "recall": 0.5605,
+          "f1": 0.6471,
+          "protected_fully": 0.5541,
+          "exact_precision": 0.7043,
+          "exact_recall": 0.5159,
+          "exact_f1": 0.5956,
+          "document_zero_leakage": 0.3671
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.6476,
+            0.864
+          ],
+          "recall": [
+            0.4714,
+            0.6485
+          ],
+          "f1": [
+            0.562,
+            0.7224
+          ],
+          "protected_fully": [
+            0.4674,
+            0.6395
+          ],
+          "exact_precision": [
+            0.5882,
+            0.8081
+          ],
+          "exact_recall": [
+            0.4251,
+            0.6074
+          ],
+          "exact_f1": [
+            0.5038,
+            0.676
+          ],
+          "document_zero_leakage": [
+            0.2683,
+            0.473
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 425,
+        "gold": 224,
+        "base": {
+          "precision": 0.9455,
+          "recall": 0.9241,
+          "f1": 0.9347,
+          "protected_fully": 0.9152,
+          "exact_precision": 0.9091,
+          "exact_recall": 0.8929,
+          "exact_f1": 0.9009,
+          "document_zero_leakage": 0.8333
+        },
+        "candidate": {
+          "precision": 0.9455,
+          "recall": 0.9241,
+          "f1": 0.9347,
+          "protected_fully": 0.9152,
+          "exact_precision": 0.9091,
+          "exact_recall": 0.8929,
+          "exact_f1": 0.9009,
+          "document_zero_leakage": 0.8333
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9067,
+            0.9777
+          ],
+          "recall": [
+            0.8841,
+            0.9612
+          ],
+          "f1": [
+            0.9061,
+            0.959
+          ],
+          "protected_fully": [
+            0.8745,
+            0.9522
+          ],
+          "exact_precision": [
+            0.8589,
+            0.9559
+          ],
+          "exact_recall": [
+            0.8381,
+            0.9417
+          ],
+          "exact_f1": [
+            0.8577,
+            0.9402
+          ],
+          "document_zero_leakage": [
+            0.7523,
+            0.9043
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "crossner-literature-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 407,
+        "gold": 104,
+        "base": {
+          "precision": 0.8148,
+          "recall": 0.4327,
+          "f1": 0.5652,
+          "protected_fully": 0.4615,
+          "exact_precision": 0.7407,
+          "exact_recall": 0.3846,
+          "exact_f1": 0.5063,
+          "document_zero_leakage": 0.2698
+        },
+        "candidate": {
+          "precision": 0.8148,
+          "recall": 0.4327,
+          "f1": 0.5652,
+          "protected_fully": 0.4615,
+          "exact_precision": 0.7407,
+          "exact_recall": 0.3846,
+          "exact_f1": 0.5063,
+          "document_zero_leakage": 0.2698
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.6774,
+            0.9184
+          ],
+          "recall": [
+            0.3238,
+            0.53
+          ],
+          "f1": [
+            0.447,
+            0.656
+          ],
+          "protected_fully": [
+            0.3565,
+            0.5579
+          ],
+          "exact_precision": [
+            0.5846,
+            0.8636
+          ],
+          "exact_recall": [
+            0.2706,
+            0.496
+          ],
+          "exact_f1": [
+            0.375,
+            0.6196
+          ],
+          "document_zero_leakage": [
+            0.1636,
+            0.3846
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 407,
+        "gold": 736,
+        "base": {
+          "precision": 0.8872,
+          "recall": 0.9457,
+          "f1": 0.9155,
+          "protected_fully": 0.9226,
+          "exact_precision": 0.8517,
+          "exact_recall": 0.913,
+          "exact_f1": 0.8813,
+          "document_zero_leakage": 0.8469
+        },
+        "candidate": {
+          "precision": 0.8872,
+          "recall": 0.9457,
+          "f1": 0.9155,
+          "protected_fully": 0.9226,
+          "exact_precision": 0.8517,
+          "exact_recall": 0.913,
+          "exact_f1": 0.8813,
+          "document_zero_leakage": 0.8469
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8599,
+            0.9133
+          ],
+          "recall": [
+            0.9248,
+            0.9628
+          ],
+          "f1": [
+            0.8966,
+            0.9333
+          ],
+          "protected_fully": [
+            0.8985,
+            0.944
+          ],
+          "exact_precision": [
+            0.8196,
+            0.8812
+          ],
+          "exact_recall": [
+            0.8884,
+            0.9357
+          ],
+          "exact_f1": [
+            0.8569,
+            0.9044
+          ],
+          "document_zero_leakage": [
+            0.8045,
+            0.8855
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "ener-sec-filings-test/reported_before": {
+      "ORGANIZATION": {
+        "samples": 11584,
+        "gold": 4320,
+        "base": {
+          "precision": 0.8029,
+          "recall": 0.459,
+          "f1": 0.5841,
+          "protected_fully": 0.3836,
+          "exact_precision": 0.624,
+          "exact_recall": 0.3576,
+          "exact_f1": 0.4547,
+          "document_zero_leakage": 0.3341
+        },
+        "candidate": {
+          "precision": 0.8029,
+          "recall": 0.459,
+          "f1": 0.5841,
+          "protected_fully": 0.3836,
+          "exact_precision": 0.624,
+          "exact_recall": 0.3576,
+          "exact_f1": 0.4547,
+          "document_zero_leakage": 0.3341
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.7842,
+            0.8211
+          ],
+          "recall": [
+            0.4301,
+            0.4868
+          ],
+          "f1": [
+            0.5582,
+            0.6069
+          ],
+          "protected_fully": [
+            0.3589,
+            0.4074
+          ],
+          "exact_precision": [
+            0.6009,
+            0.6462
+          ],
+          "exact_recall": [
+            0.3346,
+            0.3798
+          ],
+          "exact_f1": [
+            0.4326,
+            0.4764
+          ],
+          "document_zero_leakage": [
+            0.3153,
+            0.3523
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 11584,
+        "gold": 628,
+        "base": {
+          "precision": 0.7989,
+          "recall": 0.9236,
+          "f1": 0.8567,
+          "protected_fully": 0.8726,
+          "exact_precision": 0.7383,
+          "exact_recall": 0.8535,
+          "exact_f1": 0.7917,
+          "document_zero_leakage": 0.8201
+        },
+        "candidate": {
+          "precision": 0.7989,
+          "recall": 0.9236,
+          "f1": 0.8567,
+          "protected_fully": 0.8726,
+          "exact_precision": 0.7383,
+          "exact_recall": 0.8535,
+          "exact_f1": 0.7917,
+          "document_zero_leakage": 0.8201
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.7634,
+            0.8331
+          ],
+          "recall": [
+            0.8991,
+            0.9459
+          ],
+          "f1": [
+            0.8314,
+            0.8797
+          ],
+          "protected_fully": [
+            0.8438,
+            0.9003
+          ],
+          "exact_precision": [
+            0.7,
+            0.7742
+          ],
+          "exact_recall": [
+            0.8231,
+            0.8824
+          ],
+          "exact_f1": [
+            0.7614,
+            0.8207
+          ],
+          "document_zero_leakage": [
+            0.7828,
+            0.8575
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "mapa-en-test/held_out": {
+      "ORGANIZATION": {
+        "samples": 367,
+        "gold": 43,
+        "base": {
+          "precision": 0.0887,
+          "recall": 0.2558,
+          "f1": 0.1317,
+          "protected_fully": 0.2558,
+          "exact_precision": 0.0887,
+          "exact_recall": 0.2558,
+          "exact_f1": 0.1317,
+          "document_zero_leakage": 0.3333
+        },
+        "candidate": {
+          "precision": 0.0887,
+          "recall": 0.2558,
+          "f1": 0.1317,
+          "protected_fully": 0.2558,
+          "exact_precision": 0.0887,
+          "exact_recall": 0.2558,
+          "exact_f1": 0.1317,
+          "document_zero_leakage": 0.3333
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.0379,
+            0.1491
+          ],
+          "recall": [
+            0.1147,
+            0.45
+          ],
+          "f1": [
+            0.0592,
+            0.213
+          ],
+          "protected_fully": [
+            0.1147,
+            0.45
+          ],
+          "exact_precision": [
+            0.0379,
+            0.1491
+          ],
+          "exact_recall": [
+            0.1147,
+            0.45
+          ],
+          "exact_f1": [
+            0.0592,
+            0.213
+          ],
+          "document_zero_leakage": [
+            0.1538,
+            0.5385
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 367,
+        "gold": 61,
+        "base": {
+          "precision": 0.7333,
+          "recall": 0.7541,
+          "f1": 0.7436,
+          "protected_fully": 0.7377,
+          "exact_precision": 0.4833,
+          "exact_recall": 0.4754,
+          "exact_f1": 0.4793,
+          "document_zero_leakage": 0.6364
+        },
+        "candidate": {
+          "precision": 0.7333,
+          "recall": 0.7541,
+          "f1": 0.7436,
+          "protected_fully": 0.7377,
+          "exact_precision": 0.4833,
+          "exact_recall": 0.4754,
+          "exact_f1": 0.4793,
+          "document_zero_leakage": 0.6364
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.5254,
+            0.9216
+          ],
+          "recall": [
+            0.5744,
+            0.8857
+          ],
+          "f1": [
+            0.5747,
+            0.8653
+          ],
+          "protected_fully": [
+            0.5686,
+            0.8605
+          ],
+          "exact_precision": [
+            0.2812,
+            0.6786
+          ],
+          "exact_recall": [
+            0.2857,
+            0.6441
+          ],
+          "exact_f1": [
+            0.2933,
+            0.6377
+          ],
+          "document_zero_leakage": [
+            0.4615,
+            0.8001
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "ru-multidomain-e1ai-heldout-20261208/held_out": {
+      "ORGANIZATION": {
+        "samples": 22,
+        "gold": 187,
+        "base": {
+          "precision": 0.8052,
+          "recall": 0.3262,
+          "f1": 0.4643,
+          "protected_fully": 0.2995,
+          "exact_precision": 0.7013,
+          "exact_recall": 0.2888,
+          "exact_f1": 0.4091,
+          "document_zero_leakage": 0.0455
+        },
+        "candidate": {
+          "precision": 0.8052,
+          "recall": 0.3262,
+          "f1": 0.4643,
+          "protected_fully": 0.2995,
+          "exact_precision": 0.7013,
+          "exact_recall": 0.2888,
+          "exact_f1": 0.4091,
+          "document_zero_leakage": 0.0455
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.7213,
+            0.8873
+          ],
+          "recall": [
+            0.2358,
+            0.422
+          ],
+          "f1": [
+            0.3581,
+            0.5566
+          ],
+          "protected_fully": [
+            0.2158,
+            0.3871
+          ],
+          "exact_precision": [
+            0.5889,
+            0.8193
+          ],
+          "exact_recall": [
+            0.2094,
+            0.3704
+          ],
+          "exact_f1": [
+            0.3226,
+            0.493
+          ],
+          "document_zero_leakage": [
+            0.0,
+            0.1364
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 22,
+        "gold": 53,
+        "base": {
+          "precision": 0.9091,
+          "recall": 0.9623,
+          "f1": 0.9349,
+          "protected_fully": 0.9811,
+          "exact_precision": 0.8727,
+          "exact_recall": 0.9057,
+          "exact_f1": 0.8889,
+          "document_zero_leakage": 0.9231
+        },
+        "candidate": {
+          "precision": 0.9091,
+          "recall": 0.9623,
+          "f1": 0.9349,
+          "protected_fully": 0.9811,
+          "exact_precision": 0.8727,
+          "exact_recall": 0.9057,
+          "exact_f1": 0.8889,
+          "document_zero_leakage": 0.9231
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.8333,
+            1.0
+          ],
+          "recall": [
+            0.9048,
+            1.0
+          ],
+          "f1": [
+            0.8949,
+            0.9768
+          ],
+          "protected_fully": [
+            0.9362,
+            1.0
+          ],
+          "exact_precision": [
+            0.7936,
+            0.9592
+          ],
+          "exact_recall": [
+            0.8055,
+            0.9818
+          ],
+          "exact_f1": [
+            0.8125,
+            0.9505
+          ],
+          "document_zero_leakage": [
+            0.75,
+            1.0
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "ru-multidomain-e1ai-heldout-20261209/held_out": {
+      "ORGANIZATION": {
+        "samples": 120,
+        "gold": 680,
+        "base": {
+          "precision": 0.9364,
+          "recall": 0.5574,
+          "f1": 0.6988,
+          "protected_fully": 0.4676,
+          "exact_precision": 0.7482,
+          "exact_recall": 0.45,
+          "exact_f1": 0.562,
+          "document_zero_leakage": 0.0696
+        },
+        "candidate": {
+          "precision": 0.9389,
+          "recall": 0.5588,
+          "f1": 0.7006,
+          "protected_fully": 0.4676,
+          "exact_precision": 0.7482,
+          "exact_recall": 0.45,
+          "exact_f1": 0.562,
+          "document_zero_leakage": 0.0696
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9122,
+            0.9608
+          ],
+          "recall": [
+            0.5119,
+            0.6025
+          ],
+          "f1": [
+            0.6606,
+            0.7352
+          ],
+          "protected_fully": [
+            0.421,
+            0.5123
+          ],
+          "exact_precision": [
+            0.7,
+            0.7925
+          ],
+          "exact_recall": [
+            0.4043,
+            0.4937
+          ],
+          "exact_f1": [
+            0.5178,
+            0.6033
+          ],
+          "document_zero_leakage": [
+            0.0265,
+            0.1193
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0079
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0047
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0059
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "PERSON": {
+        "samples": 120,
+        "gold": 312,
+        "base": {
+          "precision": 0.9587,
+          "recall": 0.9615,
+          "f1": 0.9601,
+          "protected_fully": 0.9519,
+          "exact_precision": 0.9143,
+          "exact_recall": 0.9231,
+          "exact_f1": 0.9187,
+          "document_zero_leakage": 0.8493
+        },
+        "candidate": {
+          "precision": 0.9587,
+          "recall": 0.9615,
+          "f1": 0.9601,
+          "protected_fully": 0.9519,
+          "exact_precision": 0.9143,
+          "exact_recall": 0.9231,
+          "exact_f1": 0.9187,
+          "document_zero_leakage": 0.8493
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.9329,
+            0.9799
+          ],
+          "recall": [
+            0.9391,
+            0.9819
+          ],
+          "f1": [
+            0.9413,
+            0.9764
+          ],
+          "protected_fully": [
+            0.9231,
+            0.9776
+          ],
+          "exact_precision": [
+            0.8841,
+            0.9439
+          ],
+          "exact_recall": [
+            0.8899,
+            0.9545
+          ],
+          "exact_f1": [
+            0.8885,
+            0.9464
+          ],
+          "document_zero_leakage": [
+            0.7612,
+            0.9268
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "kk-adilet-reserve-ai-20261212/held_out": {
+      "ORGANIZATION": {
+        "samples": 9,
+        "gold": 41,
+        "base": {
+          "precision": 0.5,
+          "recall": 0.5854,
+          "f1": 0.5393,
+          "protected_fully": 0.5366,
+          "exact_precision": 0.1154,
+          "exact_recall": 0.1463,
+          "exact_f1": 0.129,
+          "document_zero_leakage": 0.2857
+        },
+        "candidate": {
+          "precision": 0.2612,
+          "recall": 0.9756,
+          "f1": 0.4121,
+          "protected_fully": 0.9512,
+          "exact_precision": 0.0149,
+          "exact_recall": 0.0488,
+          "exact_f1": 0.0229,
+          "document_zero_leakage": 0.7143
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.1395,
+            0.35
+          ],
+          "recall": [
+            0.8966,
+            1.0
+          ],
+          "f1": [
+            0.2417,
+            0.5185
+          ],
+          "protected_fully": [
+            0.8889,
+            1.0
+          ],
+          "exact_precision": [
+            0.0,
+            0.0504
+          ],
+          "exact_recall": [
+            0.0,
+            0.1739
+          ],
+          "exact_f1": [
+            0.0,
+            0.075
+          ],
+          "document_zero_leakage": [
+            0.3333,
+            1.0
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          -0.452,
+          -0.03
+        ],
+        "recall_difference_95ci": [
+          0.1429,
+          0.6
+        ],
+        "f1_difference_95ci": [
+          -0.2557,
+          0.0498
+        ],
+        "protected_fully_difference_95ci": [
+          0.1429,
+          0.6191
+        ],
+        "exact_precision_difference_95ci": [
+          -0.2093,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          -0.2727,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          -0.2301,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.8333
+        ]
+      },
+      "PERSON": {
+        "samples": 9,
+        "gold": 15,
+        "base": {
+          "precision": 0.5455,
+          "recall": 0.8,
+          "f1": 0.6486,
+          "protected_fully": 0.9333,
+          "exact_precision": 0.4545,
+          "exact_recall": 0.6667,
+          "exact_f1": 0.5405,
+          "document_zero_leakage": 0.8333
+        },
+        "candidate": {
+          "precision": 0.5455,
+          "recall": 0.8,
+          "f1": 0.6486,
+          "protected_fully": 0.9333,
+          "exact_precision": 0.4545,
+          "exact_recall": 0.6667,
+          "exact_f1": 0.5405,
+          "document_zero_leakage": 0.8333
+        },
+        "candidate_95ci": {
+          "precision": [
+            0.3,
+            0.8
+          ],
+          "recall": [
+            0.5625,
+            1.0
+          ],
+          "f1": [
+            0.4167,
+            0.8002
+          ],
+          "protected_fully": [
+            0.8,
+            1.0
+          ],
+          "exact_precision": [
+            0.2777,
+            0.6364
+          ],
+          "exact_recall": [
+            0.4375,
+            1.0
+          ],
+          "exact_f1": [
+            0.3704,
+            0.7027
+          ],
+          "document_zero_leakage": [
+            0.5,
+            1.0
+          ]
+        },
+        "valid_candidate_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "valid_diff_resamples": {
+          "precision": 2000,
+          "recall": 2000,
+          "f1": 2000,
+          "protected_fully": 2000,
+          "exact_precision": 2000,
+          "exact_recall": 2000,
+          "exact_f1": 2000,
+          "document_zero_leakage": 2000
+        },
+        "precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "protected_fully_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_precision_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_recall_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "exact_f1_difference_95ci": [
+          0.0,
+          0.0
+        ],
+        "document_zero_leakage_difference_95ci": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

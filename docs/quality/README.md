@@ -899,3 +899,9 @@ This cycle trained a replacement for the shipped `ner-org` (`e5-small-l6-org-v2-
 ## 43. Additional Kazakh PERSON encoder in 1.17.0 (2026-12-13)
 
 [Corpus audit, failed replacement, qualification and resource measurements](ml/kk-person-v6-20261212/) document the fixed 0.70 route beside v5c (D-43). On matched legal R2, fully protected names rose from 32 to 44 of 54, exact F1 from 59.57% to 65.31% and documents without residual names from 8 to 14 of 24. On the repeated E1-AI reserve, 14/15 were protected but precision was 54.55%. News E1 overlap F1 was 97.86%. Read the paired boundary, overprotection and uncertainty results before reusing these findings. The source family and teachers overlap. Independent formal correspondence remains NOT_EVALUATED.
+
+## 44. Data supervision, routing and labelled case numbers (2026-12-13)
+
+- [Masked supervision](ml/supervision-20261213/) records verified preparation, cross-language diagnostics, two Colab runs and the same-corpus v5c baseline. Both continuations were rejected at development.
+- [Routing and resources](ml/consolidation-20261213/) records the selected Kazakh ORGANIZATION substitution and its rejection for excess masking. Keep four pinned encoders. The AI reserve shares teachers. Previously reported parts remain exposed.
+- [Case numbers](ml/case-number-20261213/) cover the new deterministic category in 1.18.0. Exact recall on the broader TAB CODE category rose from zero to 81.55%. The complete pipeline left 61 residual codes. External profiles remain blocked.

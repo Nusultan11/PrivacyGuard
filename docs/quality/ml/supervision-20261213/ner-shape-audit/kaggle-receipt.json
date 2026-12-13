@@ -1,0 +1,21 @@
+{
+  "job": "ner-shape-audit-20261213",
+  "version": 1,
+  "source": {
+    "commit": "122c09ecbeccced383c42516cdd5b208d9b531b6",
+    "src_modified": true,
+    "source_tree_sha256": "3ec448582c211a104878f3f4fdcc1a8825ac472de374115381e171cff0fed246"
+  },
+  "source_dataset": "pg-src-b3fd82bf3c6ef5472e78",
+  "source_archive_sha256": "b3fd82bf3c6ef5472e786cbafe890f6a94698323c2dbc60982e47322b58073cf",
+  "gpu": false,
+  "sources": [
+    "kkp6-prep3-20261213"
+  ],
+  "private_releases": [],
+  "artifacts": {},
+  "kernel": "privacyguard-ner-shape-audit-20261213",
+  "status": "privacyguard-ner-shape-audit-20261213/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1468
+}

@@ -23,6 +23,20 @@ import provenance  # noqa: E402
 import real_data  # noqa: E402
 import teacher_ft  # noqa: E402
 
+
+@pytest.mark.parametrize("stage,profile", [("en-legal", "kazakh-gpu"), ("legal-person-v2", "english-gpu")])
+def test_legal_job_rejects_wrong_profile_before_inventory(monkeypatch, tmp_path, capsys, stage, profile):
+    import person_kk_annotate_job
+
+    target = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["driver", "--stage", stage, "--profile", profile,
+                                     "--out", str(target), "--inventory-only"])
+    with pytest.raises(SystemExit) as error:
+        person_kk_annotate_job.main()
+    assert error.value.code == 2
+    assert "requires --profile" in capsys.readouterr().err
+    assert not target.exists()
+
 LINE = "Назначить Петрова Олега Ивановича директором ООО «Звезда» (далее - Общество)."
 DOCUMENT = {"segments": [LINE, "Подписал: О.И. Петров", "Петрова О.И. уведомить; ООО «Звезда» уведомить."]}
 

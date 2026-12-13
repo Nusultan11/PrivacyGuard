@@ -1,0 +1,12 @@
+{
+  "parent": "6c9a755fc47baee8e3677156b225d77ef556f7ee493ff9427a29a9a07065d24c",
+  "source_sha256": "8c0ae8300099a77bc106fbef3ff47e103a791b67ebafe7efcc979f88c2de0818",
+  "corpus_provenance_sha256": "9521eddc31de6021c0310bd03625508b15a448d1256b159268d90965ac2384f8",
+  "question": "Do false name and organization predictions on complete human O tokens provide useful extra supervision?",
+  "arms": {
+    "control": 1,
+    "hard": 2
+  },
+  "common": "v5c, masked-v2, unglue-v1, 1 epoch, seed 0, batch 32, lr 8e-6, auxiliary weight 0.35, fixed 0.70 threshold, privacy weight 0.25, precision floor 0.90",
+  "screen": "Require higher multilingual development objective than control and the previous v6 expansion, no loss in Russian PERSON precision or Kazakh PERSON full coverage vs control and no lower English legal PERSON precision on either evaluated development set. Research screen only. Never open held-out parts to select a checkpoint."
+}

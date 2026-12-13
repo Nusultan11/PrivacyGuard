@@ -1,0 +1,59 @@
+{
+  "provider": "Google Colab",
+  "job": "masked-control",
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "pip_freeze_sha256": "5bbe61405c98dbcc464177383a1c45197f45e7205958b7b08457c4b004259f53",
+  "source": {
+    "commit": "6fd71189f63afe10bb4e6cc051293122b601c1c8",
+    "src_modified": false,
+    "source_tree_sha256": "e56b21c0e5ab2024b4f309a404d024914e8f7bcfa37ab1d3b8b67815bddedf04"
+  },
+  "command": [
+    "python",
+    "evaluation/train_transformer.py",
+    "train",
+    "--out",
+    "@OUT",
+    "--data",
+    "/content/corpus",
+    "--init-checkpoint",
+    "/content/v5c",
+    "--model",
+    "intfloat/multilingual-e5-small@6",
+    "--revision",
+    "c007d7ef6fd86656326059b28395a7a03a7c5846",
+    "--params",
+    "{\"hard_negative_weight\": 1, \"learning_rate\": 8e-06, \"epochs\": 1, \"batch_size\": 32}",
+    "--seeds",
+    "0",
+    "--include-partial",
+    "--partial-weight",
+    "0.35",
+    "--view",
+    "unglue-v1",
+    "--objective-category",
+    "PERSON",
+    "--objective-languages",
+    "en",
+    "ru",
+    "kk",
+    "--precision-floor",
+    "0.90",
+    "--privacy-weight",
+    "0.25",
+    "--objective-threshold",
+    "0.70"
+  ],
+  "seconds": 194.7,
+  "exit_code": 0,
+  "attempts": [
+    {
+      "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+      "seconds": 194.7,
+      "exit_code": 0
+    }
+  ]
+}

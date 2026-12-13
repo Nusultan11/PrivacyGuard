@@ -1,0 +1,28 @@
+{
+  "provider": "Google Colab",
+  "job": "parent-dev",
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+  "pip_freeze_sha256": "5bbe61405c98dbcc464177383a1c45197f45e7205958b7b08457c4b004259f53",
+  "source": {
+    "commit": "6fd71189f63afe10bb4e6cc051293122b601c1c8",
+    "src_modified": false,
+    "source_tree_sha256": "e56b21c0e5ab2024b4f309a404d024914e8f7bcfa37ab1d3b8b67815bddedf04"
+  },
+  "command": [
+    "python",
+    "-c",
+    "from pathlib import Path\nimport json, torch, transformers, train_transformer as tr,provenance\np=Path('/content/v5c')\nm=provenance.require_parent_integrity(p,allow_research=False)['artifact']['sha256']\nd=Path('/content/corpus')\n_,h=provenance.require_corpus_integrity(d,allow_research=False,require_files=('development.jsonl',),include_partial=True)\ndev=tr.view_rows(tr.read(d/'development.jsonl'),'unglue-v1')\nparams=json.loads(Path('/content/privacyguard-jobs/masked-control/train.json').read_text())['params']\nmodel=transformers.AutoModelForTokenClassification.from_pretrained(str(p)).to('cuda')\ntok=transformers.AutoTokenizer.from_pretrained(str(p))\nmet=tr.score(dev,tr.predict(model,tok,dev,tr.encode(tok,dev),'cuda',batch_size=128),threshold=0.7)\nobj=tr.selection_objective(met,{r['dataset']:r['language'] for r in dev},params)\nPath('@OUT/score.json').write_text(json.dumps(dict(parent=m,corpus=h,objective=obj,metrics=met),indent=2)+'\\n')\n"
+  ],
+  "seconds": 30.8,
+  "exit_code": 0,
+  "attempts": [
+    {
+      "gpu": "Tesla T4, 15360 MiB, 580.82.07",
+      "seconds": 30.8,
+      "exit_code": 0
+    }
+  ]
+}

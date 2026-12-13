@@ -1,0 +1,63 @@
+# Masked multilingual supervision, 13 December 2026
+
+## Development diagnosis
+
+[Private Kaggle v1](ner-shape-audit/kaggle-receipt.json) ran the packaged v19 detector on
+development lines from kkp6-prep3. [Counts by source, language and shape](ner-shape-audit/errors.json)
+use that corpus for seen/unseen surface forms. Groups overlap. They are selection diagnostics.
+
+* KazNERD names had 20 misses among 567 unseen surfaces and 3 among 624 seen ones.
+  The detector extended 30 predictions past the annotated span and shortened two.
+  Organizations had 80 misses among 307 unseen occurrences and 23 among 430 seen ones.
+  In the mixed-script subset it missed 11 of 58 organizations.
+* In Russian FactRuEval development text, 36 of 59 unseen and 8 of 29 seen organization
+  mentions were missed. Only 98 names support the Russian precision comparison.
+* English lines triggering the spacing transform account for 547 missed names out of
+  742 mentions in that slice. The trigger also occurs in noisy handles. This association
+  cannot establish that inserting a space caused a miss. MAPA dev supplies just 16 names.
+
+## Corpus and experiment
+
+[Preparation](guarded-ner-prep/prepare-receipt.json) used private Kaggle v1 with
+the [recorded invocation](guarded-ner-prep/environment.json). The scan excluded 310
+documents for leakage. Training includes 56,000 complete rows (16,000 kk, 14,000 ru,
+26,000 en), including 1,904 complete Kazakh legal rows and 13,519 Russian v3 rows.
+The 4,316 partial Kazakh legal rows contribute known labels only at weight 0.35.
+The reader counted 432 cross-line mentions in MASC and 161 nested mentions in
+FactRuEval. Unknown regions outside the retained annotation never supply negative labels.
+The learning data and development coverage changed from v6. Historical objectives alone
+do not isolate the effect of preprocessing.
+
+The [screen](plan.json) compares two single-seed continuations on hosted Colab T4.
+Both Kaggle receipts bind the source archive to environment.json and exit code zero.
+The training run used the clean 6fd7118 data-only bundle and the verified v5c
+checkpoint. We verified the corpus provenance, all three JSONL hashes and the
+protected partition fingerprint on both hosts. Commands, parameters, elapsed time,
+device, source and model lineage are in the adjacent JSON files.
+
+| PERSON development metric | [v5c](parent-score.json) | [Control](control/train.json) | [Double weight](hard/train.json) |
+| --- | ---: | ---: | ---: |
+| Equal-language objective | 0.8588 | 0.8592 | 0.8476 |
+| FactRuEval precision | 91.92% | 90.20% | 90.20% |
+| FactRuEval fully covered | 93.88% | 95.92% | 95.92% |
+| KazNERD fully covered | 97.57% | 97.65% | 97.48% |
+| MAPA precision | 68.42% | 68.42% | 63.16% |
+| MAPA fully covered | 81.25% | 81.25% | 75.00% |
+| TAB precision | 87.84% | 87.99% | 88.50% |
+| TAB fully covered | 87.80% | 87.80% | 86.84% |
+
+The extra penalty applied to 4,171 false entity tokens in complete human-annotated
+training rows. It failed the objective, Kazakh coverage and MAPA precision conditions.
+The control traded away Russian precision with no MAPA coverage gain. Its organization
+head lowered covered mentions on all eight development parts compared with v5c.
+Keep both checkpoints for research only. Neither was exported or scored on test or
+reference data. Training metrics refer to the model in isolation. Neither the narrow
+Russian sample nor the single MAPA development judgment establishes cross-domain quality.
+
+## Evidence limits
+
+A previously scored held-out part remains exposed even when a new category is requested.
+Shared origins and shared annotation teachers prevent independent qualification. Additional
+EUR-Lex documents share the MAPA source family. Contracts, private correspondence and
+mixed administrative workflows lack a new source-independent complete cohort. Public
+text without aligned human or calibrated labels cannot supply a negative benchmark.

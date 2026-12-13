@@ -1,4 +1,4 @@
-"""Kaggle T4 GPU driver for kazakh-gpu QR-15 calibration and a Kazakh legal PERSON release."""
+"""Kaggle driver for QR-15 calibration and Kazakh or English legal annotation."""
 
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ def main() -> None:
     parser.add_argument("--inventory-only", action="store_true",
                         help="build the v2 selection on CPU and write aggregate counts only")
     args = parser.parse_args()
+    expected = "english-gpu" if args.stage == "en-legal" else "kazakh-gpu"
+    if args.profile != expected:
+        parser.error(f"{args.stage} requires --profile {expected}")
     if args.stage == "kk-reserve" and (args.profile != "kazakh-gpu" or args.acts != 43 or args.inventory_only):
         parser.error("kk-reserve requires the full 43-act Kazakh evaluation run")
     if args.inventory_only:
@@ -47,12 +50,12 @@ def main() -> None:
                *(["--retries", str(args.retries)] if args.retries != 2 else [])]
     out = args.out
     cal_out = out / "calibrate"
-    rel_out = out / ("kk-reserve" if args.stage == "kk-reserve" else "legal-person")
+    rel_out = out / (args.stage if args.stage in {"kk-reserve", "en-legal"} else "legal-person")
     cache_dir = out / "private-cache"
     data_cache = Path("/kaggle/temp/datasets")
     data_cache.mkdir(parents=True, exist_ok=True)
 
-    print("=== Step 1: kazakh-gpu calibration on kaznerd-valid ===", flush=True)
+    print(f"=== Step 1: {args.profile} calibration ===", flush=True)
     subprocess.run([
         sys.executable, str(ROOT / "evaluation" / "annotate_run.py"),
         "calibrate", "--profile", args.profile,
@@ -68,9 +71,9 @@ def main() -> None:
         "workflow": {name: value.get("workflow") for name, value in cal.get("quality_against_human", {}).items()},
     }, indent=2), flush=True)
     if not cal.get("training_gate_passed"):
-        raise SystemExit("kazakh-gpu calibration failed!")
+        raise SystemExit(f"{args.profile} calibration failed")
 
-    print(f"=== Step 2: kazakh-gpu legal-person annotation ({args.acts} PERSON-rich acts) ===", flush=True)
+    print(f"=== Step 2: {args.profile} {args.stage} annotation ({args.acts} acts) ===", flush=True)
     subprocess.run([
         sys.executable, str(ROOT / "evaluation" / "annotate_run.py"),
         args.stage, "--profile", args.profile,
@@ -82,7 +85,7 @@ def main() -> None:
     ], check=True)
 
     rel = json.loads((rel_out / "report.json").read_text(encoding="utf-8"))
-    print("LEGAL-PERSON RELEASE:", json.dumps(rel.get("release"), indent=2), flush=True)
+    print(args.stage, "release", json.dumps(rel.get("release"), indent=2), flush=True)
 
 
 if __name__ == "__main__":
