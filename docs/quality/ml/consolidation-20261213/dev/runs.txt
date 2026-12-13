@@ -1,0 +1,12 @@
+shipped exit=0 seconds=1650
+v3-cyrillic:0.9 exit=0 seconds=1727
+kk-person-org:0.9 exit=0 seconds=1727
+person-org:0.9 exit=0 seconds=1732
+person-org:0.7 exit=1 seconds=310
+kk-person-org:0.7 exit=0 seconds=1756
+v3-cyrillic:0.8 exit=0 seconds=1778
+person-org-all:0.9 exit=0 seconds=1703
+kk-person-org:0.8 exit=0 seconds=1609
+kk-only-kkperson:0.7 exit=0 seconds=1620
+person-org:0.8 exit=0 seconds=1614
+person-org-all:0.7 exit=0 seconds=1362

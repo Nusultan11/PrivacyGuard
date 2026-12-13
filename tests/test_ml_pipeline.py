@@ -1634,3 +1634,40 @@ def test_hard_negatives_exclude_unknowns_partial_and_machine_labels():
     actual = train_transformer._false_entity_tokens(truth, predicted, eligible)
     assert actual.sum() == 2
     assert actual[0].tolist() == [True, True, False, False, False, False]
+
+
+def test_lineup_presets_route_organizations_by_script_and_reproduce_the_shipped_detector():
+    """`real_data.py --ner-lineup` arranges packaged encoders for research (E2, no quality claim)."""
+    from privacyguard.detection import Detector
+    from privacyguard.detection_ner import _scope_matches
+    from privacyguard.segments import Segment
+
+    assert real_data._lineup_scope({"kazakh", "cyrillic", "latin"}) == "all"
+    assert real_data._lineup_scope({"cyrillic"}) == "cyrillic_non_kazakh"
+    assert real_data._lineup_scope({"latin"}) == "non_kazakh_latin"
+    with pytest.raises(SystemExit):
+        real_data._lineup_scope({"kazakh", "latin"})
+    with pytest.raises(SystemExit):
+        real_data.lineup_spec('{"kazakh": "ner-kk", "cyrillic": "unknown", "latin": "ner-org"}')
+    # Russian text and the rest of the non-Kazakh scope partition it.
+    for text in ("Иван из ПАО «Газпром»", "Microsoft Corporation", "Асқар Google компаниясында", "Әкімдік"):
+        assert (_scope_matches("cyrillic_non_kazakh", text) + _scope_matches("non_kazakh_latin", text)
+                == _scope_matches("non_kazakh", text))
+    text = "Ivan Petrov works at Microsoft. Иван Петров из ПАО «Газпром». Асқар Серікбаев «ҚазМұнайГаз» қоғамында."
+    found = {}
+    for name in ("shipped", "kk-person-org"):
+        person, organization = real_data.packaged_lineup(name, 0.9)
+        detector = Detector(ner_model=(person, organization))
+        segment = Segment("lineup", text)
+        detector.prefetch([segment])
+        found[name] = [(f.entity_type, f.start, f.end) for f in detector.detect(segment)]
+        detector.release()
+        if name == "kk-person-org":
+            # One encoder object serves both categories: no extra pass.
+            assert set(organization._models) <= set(person._models)
+    default = Detector()
+    segment = Segment("lineup", text)
+    default.prefetch([segment])
+    assert found["shipped"] == [(f.entity_type, f.start, f.end) for f in default.detect(segment)]
+    with pytest.raises(SystemExit):
+        real_data.packaged_lineup('{"kazakh": "ner-kk", "cyrillic": "candidate", "latin": "ner-org"}', 0.9)

@@ -1,0 +1,47 @@
+{
+  "id": "consolidation-plan-20261213",
+  "written": "2026-12-13",
+  "fixed_before_any_candidate_result": true,
+  "question": "Can the ORGANIZATION route reuse the trained ORGANIZATION heads of the shipped PERSON encoders (one pass fewer on every segment), and can the rejected Russian/English v3 encoder serve Russian text only, without a privacy regression?",
+  "arms": {
+    "shipped": "detection.v19 packaged lineup (real_data.py --ner-lineup shipped reproduces it)",
+    "person-org": "Kazakh ORGANIZATION from ner-kk; Russian and Latin ORGANIZATION from the ner-person head (ner-org not loaded)",
+    "person-org-all": "every ORGANIZATION from the ner-person head (ner-org and ner-kk not loaded)",
+    "kk-person-org": "Kazakh ORGANIZATION from the ner-kk-person head, the rest from the ner-person head (ner-org and ner-kk not loaded)",
+    "v3-cyrillic": "e5-small-l6-org-v3-all-20261212 (0d1643b2...) on Russian Cyrillic segments only; ner-org on the remaining non-Kazakh text; ner-kk unchanged"
+  },
+  "threshold_grid": {
+    "reused heads": [
+      0.7,
+      0.8,
+      0.9
+    ],
+    "v3-cyrillic": [
+      0.8,
+      0.9
+    ]
+  },
+  "development_selection": {
+    "data": "development parts only (real_data.py --split development --pipeline document --language-mode mixed)",
+    "pass_if": [
+      "PERSON overlap F1 and fully protected rate within 0.5 points of shipped on every development part",
+      "ORGANIZATION fully protected rate not more than 1 point below shipped on any part with at least 30 gold mentions",
+      "ORGANIZATION overlap precision at least min(0.85, shipped - 0.01) on every part with at least 30 predictions (min(0.80, shipped - 0.01) on btc-twitter and wnut17-dev)",
+      "document leakage rate not more than 1 point above shipped on any part",
+      "v3-cyrillic only: ORGANIZATION fully protected rate on factrueval-2016 development above shipped"
+    ],
+    "tie_break": "fewer encoder passes per segment, then the higher mean ORGANIZATION fully protected rate over parts with at least 30 gold mentions, then the higher threshold"
+  },
+  "confirmation": {
+    "rule": "QUALITY.md QR-07 criteria 1-6 on every admitted test and reference part, paired with the shipped lineup on identical scored positions, applied once to the selected arrangement only",
+    "fresh_part": "ru-multidomain-e1ai-heldout-20261208 has never been scored for ORGANIZATION (E1-AI, teachers disclosed); every other part is reported_before or a reference",
+    "resources": "QR-07 criterion 4 against installed 1.17.0 with evaluation/load_app.py on the 1.16.1 scale fixtures"
+  },
+  "no_selection_on": "test, held_out and reference parts; their results never change the arrangement or a threshold",
+  "amendments": [
+    {
+      "written": "2026-12-13, after the threshold-0.9 results of person-org, kk-person-org and v3-cyrillic",
+      "change": "Two arms added: kk-only-kkperson ({kazakh: kk-person, cyrillic: ner-org, latin: ner-org}) and kk-only-person ({kazakh: person, cyrillic: ner-org, latin: ner-org}), which remove the ner-kk pass on Kazakh text only. Reason: at 0.9 the reused heads failed social-media protection and UNER EWT precision on Latin text, which these arms leave to ner-org. The pass_if rules, tie-break and confirmation are unchanged."
+    }
+  ]
+}

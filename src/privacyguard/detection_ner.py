@@ -66,7 +66,7 @@ ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.90}
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.
 SCOPES = ("kazakh", "all")
-CANDIDATE_SCOPES = ("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "all")
+CANDIDATE_SCOPES = ("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "non_kazakh_latin", "all")
 MODEL_SCOPE = "kazakh"
 KAZAKH_LETTERS = frozenset("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
 # Standalone structured cells (bare email, bare URL, or numeric quantity + non-title-case
@@ -345,6 +345,9 @@ def _scope_matches(scope: str, text: str) -> bool:
         return not any(0x400 <= ord(char) <= 0x4FF for char in text) and any(
             "A" <= char <= "Z" or "a" <= char <= "z" for char in text
         )
+    if scope == "non_kazakh_latin":
+        # The non-Kazakh scope without Russian text: Latin text and Kazakh segments with Latin words.
+        return _scope_matches("non_kazakh", text) and not _scope_matches("cyrillic_non_kazakh", text)
     if scope == "non_kazakh":
         if not any(char.isalpha() for char in text) or _structured_non_name(text):
             return False

@@ -1722,7 +1722,8 @@ class OfflineModels:
     def generate(self, conversations, max_tokens, temperature, seed):
         self.connection.send((conversations, max_tokens, temperature, seed))
         # Long legal prompts take tens of seconds each on a T4: wait in proportion to the request.
-        return {"device": self.device, "texts": self.receive(max(1500, 30 * len(conversations)))}
+        # 30 s per conversation timed out on English court judgments (person-en-ann3-20261210).
+        return {"device": self.device, "texts": self.receive(max(1500, 120 * len(conversations)))}
 
     def stop(self):
         if self.process is None:

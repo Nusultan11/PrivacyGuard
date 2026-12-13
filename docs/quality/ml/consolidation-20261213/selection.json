@@ -1,0 +1,2387 @@
+{
+  "plan": "docs/quality/ml/consolidation-20261213/plan.json",
+  "shipped": "shipped.json",
+  "passes": {
+    "shipped": {
+      "kazakh": 3,
+      "other": 2
+    },
+    "person-org": {
+      "kazakh": 3,
+      "other": 1
+    },
+    "person-org-all": {
+      "kazakh": 2,
+      "other": 1
+    },
+    "kk-person-org": {
+      "kazakh": 2,
+      "other": 1
+    },
+    "kk-only-kkperson": {
+      "kazakh": 2,
+      "other": 2
+    },
+    "kk-only-person": {
+      "kazakh": 2,
+      "other": 2
+    },
+    "v3-cyrillic": {
+      "kazakh": 3,
+      "other": 2
+    }
+  },
+  "arms": {
+    "person-org-0.9": {
+      "report": "person-org-0.9.json",
+      "ner": {
+        "kazakh": "ner-kk",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/document-leakage 0.8145->0.8396",
+        "btc-twitter/PERSON/protected 0.2258->0.2174",
+        "btc-twitter/ORGANIZATION/protected 0.2922->0.1609",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7939 < 0.8362"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            105
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8381
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.2339
+          ],
+          "exact_f1": [
+            0.3738,
+            0.2094
+          ],
+          "protected_fully": [
+            0.2922,
+            0.1609
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8396
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            62
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.8548
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7161
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5342
+          ],
+          "protected_fully": [
+            0.4747,
+            0.5556
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7647
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            6135
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8626
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6732
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6032
+          ],
+          "protected_fully": [
+            0.4606,
+            0.5427
+          ],
+          "document_leakage": [
+            0.4576,
+            0.415
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            757
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8692
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8681
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7665
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8445
+          ],
+          "document_leakage": [
+            0.087,
+            0.0834
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            26
+          ],
+          "overlap_precision": [
+            0.5,
+            0.6154
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5818
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5455
+          ],
+          "protected_fully": [
+            0.2069,
+            0.5172
+          ],
+          "document_leakage": [
+            0.5926,
+            0.4074
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1588
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.932
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8332
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7319
+          ],
+          "protected_fully": [
+            0.6249,
+            0.7086
+          ],
+          "document_leakage": [
+            0.9291,
+            0.8346
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            131
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7939
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5859
+          ],
+          "exact_f1": [
+            0.4878,
+            0.5352
+          ],
+          "protected_fully": [
+            0.3839,
+            0.4554
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3389
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            23
+          ],
+          "overlap_precision": [
+            0.75,
+            0.6957
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.3333
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2917
+          ],
+          "protected_fully": [
+            0.1781,
+            0.2192
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5465
+          ]
+        }
+      },
+      "mean_protected_fully": 0.4981
+    },
+    "person-org-0.8": {
+      "report": "person-org-0.8.json",
+      "ner": {
+        "kazakh": "ner-kk",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/PERSON/protected 0.2258->0.2182",
+        "btc-twitter/ORGANIZATION/protected 0.2922->0.2391",
+        "factrueval-2016/ORGANIZATION/precision 0.7333 < 0.85",
+        "fewnerd-dev/ORGANIZATION/precision 0.8233 < 0.85",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7824 < 0.8362",
+        "wnut17-dev/ORGANIZATION/precision 0.6111 < 0.74"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            165
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8424
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.3434
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3006
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2391
+          ],
+          "document_leakage": [
+            0.8145,
+            0.7995
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            90
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.7333
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7353
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5291
+          ],
+          "protected_fully": [
+            0.4747,
+            0.6364
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7059
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            7800
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8233
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.7364
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6442
+          ],
+          "protected_fully": [
+            0.4606,
+            0.6452
+          ],
+          "document_leakage": [
+            0.4576,
+            0.3556
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            759
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8682
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8682
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7668
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8458
+          ],
+          "document_leakage": [
+            0.087,
+            0.0828
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            36
+          ],
+          "overlap_precision": [
+            0.5,
+            0.5
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5538
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5231
+          ],
+          "protected_fully": [
+            0.2069,
+            0.5862
+          ],
+          "document_leakage": [
+            0.5926,
+            0.4074
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1847
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.8939
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8613
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7409
+          ],
+          "protected_fully": [
+            0.6249,
+            0.7812
+          ],
+          "document_leakage": [
+            0.9291,
+            0.7638
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            170
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7824
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.6722
+          ],
+          "exact_f1": [
+            0.4878,
+            0.6041
+          ],
+          "protected_fully": [
+            0.3839,
+            0.5759
+          ],
+          "document_leakage": [
+            0.3558,
+            0.2957
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            36
+          ],
+          "overlap_precision": [
+            0.75,
+            0.6111
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.4037
+          ],
+          "exact_f1": [
+            0.2697,
+            0.3486
+          ],
+          "protected_fully": [
+            0.1781,
+            0.3014
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5302
+          ]
+        }
+      },
+      "mean_protected_fully": 0.575
+    },
+    "person-org-all-0.9": {
+      "report": "person-org-all-0.9.json",
+      "ner": {
+        "kazakh": "person",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/document-leakage 0.8145->0.8396",
+        "btc-twitter/PERSON/protected 0.2258->0.2174",
+        "btc-twitter/ORGANIZATION/protected 0.2922->0.1609",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7939 < 0.8362"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            105
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8381
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.2339
+          ],
+          "exact_f1": [
+            0.3738,
+            0.2094
+          ],
+          "protected_fully": [
+            0.2922,
+            0.1609
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8396
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            62
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.8548
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7161
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5342
+          ],
+          "protected_fully": [
+            0.4747,
+            0.5556
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7647
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            6135
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8626
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6732
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6032
+          ],
+          "protected_fully": [
+            0.4606,
+            0.5427
+          ],
+          "document_leakage": [
+            0.4576,
+            0.415
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            742
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8747
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8668
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7755
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8511
+          ],
+          "document_leakage": [
+            0.087,
+            0.0798
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            26
+          ],
+          "overlap_precision": [
+            0.5,
+            0.6154
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5818
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5455
+          ],
+          "protected_fully": [
+            0.2069,
+            0.5172
+          ],
+          "document_leakage": [
+            0.5926,
+            0.4074
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1588
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.932
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8332
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7319
+          ],
+          "protected_fully": [
+            0.6249,
+            0.7086
+          ],
+          "document_leakage": [
+            0.9291,
+            0.8346
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            131
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7939
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5859
+          ],
+          "exact_f1": [
+            0.4878,
+            0.5352
+          ],
+          "protected_fully": [
+            0.3839,
+            0.4554
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3389
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            23
+          ],
+          "overlap_precision": [
+            0.75,
+            0.6957
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.3333
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2917
+          ],
+          "protected_fully": [
+            0.1781,
+            0.2192
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5465
+          ]
+        }
+      },
+      "mean_protected_fully": 0.4991
+    },
+    "person-org-all-0.7": {
+      "report": "person-org-all-0.7.json",
+      "ner": {
+        "kazakh": "person",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/PERSON/protected 0.2258->0.2207",
+        "btc-twitter/ORGANIZATION/precision 0.7982 < 0.8",
+        "factrueval-2016/ORGANIZATION/precision 0.6961 < 0.85",
+        "fewnerd-dev/ORGANIZATION/precision 0.7842 < 0.85",
+        "kaznerd-valid/ORGANIZATION/precision 0.8303 < 0.85",
+        "mapa-en-dev/ORGANIZATION/precision 0.4545 < 0.49",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7346 < 0.8362",
+        "wnut17-dev/ORGANIZATION/precision 0.5246 < 0.74"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            218
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.7982
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.4004
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3427
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2844
+          ],
+          "document_leakage": [
+            0.8145,
+            0.7757
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            102
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.6961
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7255
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5075
+          ],
+          "protected_fully": [
+            0.4747,
+            0.6465
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7059
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            9030
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.7842
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.757
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6529
+          ],
+          "protected_fully": [
+            0.4606,
+            0.7011
+          ],
+          "document_leakage": [
+            0.4576,
+            0.3196
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            837
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8303
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8715
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7707
+          ],
+          "protected_fully": [
+            0.8353,
+            0.9012
+          ],
+          "document_leakage": [
+            0.087,
+            0.0576
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            44
+          ],
+          "overlap_precision": [
+            0.5,
+            0.4545
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5479
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5205
+          ],
+          "protected_fully": [
+            0.2069,
+            0.6552
+          ],
+          "document_leakage": [
+            0.5926,
+            0.3704
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            2000
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.8725
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8713
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7375
+          ],
+          "protected_fully": [
+            0.6249,
+            0.8137
+          ],
+          "document_leakage": [
+            0.9291,
+            0.7402
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            211
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7346
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.7103
+          ],
+          "exact_f1": [
+            0.4878,
+            0.6437
+          ],
+          "protected_fully": [
+            0.3839,
+            0.6696
+          ],
+          "document_leakage": [
+            0.3558,
+            0.2476
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            61
+          ],
+          "overlap_precision": [
+            0.75,
+            0.5246
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.4776
+          ],
+          "exact_f1": [
+            0.2697,
+            0.3582
+          ],
+          "protected_fully": [
+            0.1781,
+            0.411
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5116
+          ]
+        }
+      },
+      "mean_protected_fully": 0.6325
+    },
+    "kk-person-org-0.9": {
+      "report": "kk-person-org-0.9.json",
+      "ner": {
+        "kazakh": "kk-person",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/document-leakage 0.8145->0.8396",
+        "btc-twitter/PERSON/protected 0.2258->0.2174",
+        "btc-twitter/ORGANIZATION/protected 0.2922->0.1609",
+        "kaznerd-valid/document-leakage 0.087->0.1044",
+        "kaznerd-valid/ORGANIZATION/protected 0.8353->0.7945",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7939 < 0.8362"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            105
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8381
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.2339
+          ],
+          "exact_f1": [
+            0.3738,
+            0.2094
+          ],
+          "protected_fully": [
+            0.2922,
+            0.1609
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8396
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            62
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.8548
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7161
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5342
+          ],
+          "protected_fully": [
+            0.4747,
+            0.5556
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7647
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            6135
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8626
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6732
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6032
+          ],
+          "protected_fully": [
+            0.4606,
+            0.5427
+          ],
+          "document_leakage": [
+            0.4576,
+            0.415
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            665
+          ],
+          "overlap_precision": [
+            0.867,
+            0.9068
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8492
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7612
+          ],
+          "protected_fully": [
+            0.8353,
+            0.7945
+          ],
+          "document_leakage": [
+            0.087,
+            0.1044
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            26
+          ],
+          "overlap_precision": [
+            0.5,
+            0.6154
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5818
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5455
+          ],
+          "protected_fully": [
+            0.2069,
+            0.5172
+          ],
+          "document_leakage": [
+            0.5926,
+            0.4074
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1588
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.932
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8332
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7319
+          ],
+          "protected_fully": [
+            0.6249,
+            0.7086
+          ],
+          "document_leakage": [
+            0.9291,
+            0.8346
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            131
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7939
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5859
+          ],
+          "exact_f1": [
+            0.4878,
+            0.5352
+          ],
+          "protected_fully": [
+            0.3839,
+            0.4554
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3389
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            23
+          ],
+          "overlap_precision": [
+            0.75,
+            0.6957
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.3333
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2917
+          ],
+          "protected_fully": [
+            0.1781,
+            0.2192
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5465
+          ]
+        }
+      },
+      "mean_protected_fully": 0.491
+    },
+    "kk-person-org-0.8": {
+      "report": "kk-person-org-0.8.json",
+      "ner": {
+        "kazakh": "kk-person",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/PERSON/protected 0.2258->0.2182",
+        "btc-twitter/ORGANIZATION/protected 0.2922->0.2391",
+        "factrueval-2016/ORGANIZATION/precision 0.7333 < 0.85",
+        "fewnerd-dev/ORGANIZATION/precision 0.8233 < 0.85",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7824 < 0.8362",
+        "wnut17-dev/ORGANIZATION/precision 0.6111 < 0.74"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            165
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8424
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.3434
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3006
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2391
+          ],
+          "document_leakage": [
+            0.8145,
+            0.7995
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            90
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.7333
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7353
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5291
+          ],
+          "protected_fully": [
+            0.4747,
+            0.6364
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7059
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            7800
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8233
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.7364
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6442
+          ],
+          "protected_fully": [
+            0.4606,
+            0.6452
+          ],
+          "document_leakage": [
+            0.4576,
+            0.3556
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            732
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8893
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8753
+          ],
+          "exact_f1": [
+            0.7624,
+            0.778
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8524
+          ],
+          "document_leakage": [
+            0.087,
+            0.0792
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            36
+          ],
+          "overlap_precision": [
+            0.5,
+            0.5
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5538
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5231
+          ],
+          "protected_fully": [
+            0.2069,
+            0.5862
+          ],
+          "document_leakage": [
+            0.5926,
+            0.4074
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1847
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.8939
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8613
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7409
+          ],
+          "protected_fully": [
+            0.6249,
+            0.7812
+          ],
+          "document_leakage": [
+            0.9291,
+            0.7638
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            170
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7824
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.6722
+          ],
+          "exact_f1": [
+            0.4878,
+            0.6041
+          ],
+          "protected_fully": [
+            0.3839,
+            0.5759
+          ],
+          "document_leakage": [
+            0.3558,
+            0.2957
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            36
+          ],
+          "overlap_precision": [
+            0.75,
+            0.6111
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.4037
+          ],
+          "exact_f1": [
+            0.2697,
+            0.3486
+          ],
+          "protected_fully": [
+            0.1781,
+            0.3014
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5302
+          ]
+        }
+      },
+      "mean_protected_fully": 0.5759
+    },
+    "kk-person-org-0.7": {
+      "report": "kk-person-org-0.7.json",
+      "ner": {
+        "kazakh": "kk-person",
+        "cyrillic": "person",
+        "latin": "person"
+      },
+      "pass": false,
+      "failures": [
+        "btc-twitter/PERSON/protected 0.2258->0.2207",
+        "btc-twitter/ORGANIZATION/precision 0.7982 < 0.8",
+        "factrueval-2016/ORGANIZATION/precision 0.6961 < 0.85",
+        "fewnerd-dev/ORGANIZATION/precision 0.7842 < 0.85",
+        "mapa-en-dev/ORGANIZATION/precision 0.4545 < 0.49",
+        "uner-en-ewt-dev/ORGANIZATION/precision 0.7346 < 0.8362",
+        "wnut17-dev/ORGANIZATION/precision 0.5246 < 0.74"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            218
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.7982
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.4004
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3427
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2844
+          ],
+          "document_leakage": [
+            0.8145,
+            0.7757
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            102
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.6961
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7255
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5075
+          ],
+          "protected_fully": [
+            0.4747,
+            0.6465
+          ],
+          "document_leakage": [
+            0.8235,
+            0.7059
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            9030
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.7842
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.757
+          ],
+          "exact_f1": [
+            0.5436,
+            0.6529
+          ],
+          "protected_fully": [
+            0.4606,
+            0.7011
+          ],
+          "document_leakage": [
+            0.4576,
+            0.3196
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            777
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8571
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8685
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7695
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8682
+          ],
+          "document_leakage": [
+            0.087,
+            0.0726
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            44
+          ],
+          "overlap_precision": [
+            0.5,
+            0.4545
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.5479
+          ],
+          "exact_f1": [
+            0.2927,
+            0.5205
+          ],
+          "protected_fully": [
+            0.2069,
+            0.6552
+          ],
+          "document_leakage": [
+            0.5926,
+            0.3704
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            2000
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.8725
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.8713
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7375
+          ],
+          "protected_fully": [
+            0.6249,
+            0.8137
+          ],
+          "document_leakage": [
+            0.9291,
+            0.7402
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            211
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.7346
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.7103
+          ],
+          "exact_f1": [
+            0.4878,
+            0.6437
+          ],
+          "protected_fully": [
+            0.3839,
+            0.6696
+          ],
+          "document_leakage": [
+            0.3558,
+            0.2476
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            61
+          ],
+          "overlap_precision": [
+            0.75,
+            0.5246
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.4776
+          ],
+          "exact_f1": [
+            0.2697,
+            0.3582
+          ],
+          "protected_fully": [
+            0.1781,
+            0.411
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5116
+          ]
+        }
+      },
+      "mean_protected_fully": 0.6278
+    },
+    "kk-only-kkperson-0.7": {
+      "report": "kk-only-kkperson-0.7.json",
+      "ner": {
+        "kazakh": "kk-person",
+        "cyrillic": "ner-org",
+        "latin": "ner-org"
+      },
+      "pass": true,
+      "failures": [],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            216
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8472
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.4362
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3738
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2922
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8145
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            47
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.9574
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.6699
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5068
+          ],
+          "protected_fully": [
+            0.4747,
+            0.4747
+          ],
+          "document_leakage": [
+            0.8235,
+            0.8235
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            5128
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8764
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6107
+          ],
+          "exact_f1": [
+            0.5436,
+            0.5436
+          ],
+          "protected_fully": [
+            0.4606,
+            0.4606
+          ],
+          "document_leakage": [
+            0.4576,
+            0.4576
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            771
+          ],
+          "overlap_precision": [
+            0.867,
+            0.856
+          ],
+          "overlap_f1": [
+            0.863,
+            0.864
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7673
+          ],
+          "protected_fully": [
+            0.8353,
+            0.859
+          ],
+          "document_leakage": [
+            0.087,
+            0.0756
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            12
+          ],
+          "overlap_precision": [
+            0.5,
+            0.5
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.2927
+          ],
+          "exact_f1": [
+            0.2927,
+            0.2927
+          ],
+          "protected_fully": [
+            0.2069,
+            0.2069
+          ],
+          "document_leakage": [
+            0.5926,
+            0.5926
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1354
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.9586
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.7799
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7076
+          ],
+          "protected_fully": [
+            0.6249,
+            0.6249
+          ],
+          "document_leakage": [
+            0.9291,
+            0.9291
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            104
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.8462
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5366
+          ],
+          "exact_f1": [
+            0.4878,
+            0.4878
+          ],
+          "protected_fully": [
+            0.3839,
+            0.3839
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3558
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            16
+          ],
+          "overlap_precision": [
+            0.75,
+            0.75
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.2697
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2697
+          ],
+          "protected_fully": [
+            0.1781,
+            0.1781
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5535
+          ]
+        }
+      },
+      "mean_protected_fully": 0.4676
+    },
+    "v3-cyrillic-0.9": {
+      "report": "v3-cyrillic-0.9.json",
+      "ner": {
+        "kazakh": "ner-kk",
+        "cyrillic": "candidate",
+        "latin": "ner-org"
+      },
+      "pass": false,
+      "failures": [
+        "factrueval-2016/PERSON/overlap-f1 0.9499->0.9447"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            216
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8472
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.4362
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3738
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2922
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8145
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            67
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.8657
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.7597
+          ],
+          "exact_f1": [
+            0.5068,
+            0.5904
+          ],
+          "protected_fully": [
+            0.4747,
+            0.6667
+          ],
+          "document_leakage": [
+            0.8235,
+            0.5882
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            5128
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8764
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6107
+          ],
+          "exact_f1": [
+            0.5436,
+            0.5436
+          ],
+          "protected_fully": [
+            0.4606,
+            0.4606
+          ],
+          "document_leakage": [
+            0.4576,
+            0.4576
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            754
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8647
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8619
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7614
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8353
+          ],
+          "document_leakage": [
+            0.087,
+            0.087
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            12
+          ],
+          "overlap_precision": [
+            0.5,
+            0.5
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.2927
+          ],
+          "exact_f1": [
+            0.2927,
+            0.2927
+          ],
+          "protected_fully": [
+            0.2069,
+            0.2069
+          ],
+          "document_leakage": [
+            0.5926,
+            0.5926
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1354
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.9586
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.7799
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7076
+          ],
+          "protected_fully": [
+            0.6249,
+            0.6249
+          ],
+          "document_leakage": [
+            0.9291,
+            0.9291
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            104
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.8462
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5366
+          ],
+          "exact_f1": [
+            0.4878,
+            0.4878
+          ],
+          "protected_fully": [
+            0.3839,
+            0.3839
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3558
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            16
+          ],
+          "overlap_precision": [
+            0.75,
+            0.75
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.2697
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2697
+          ],
+          "protected_fully": [
+            0.1781,
+            0.1781
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5535
+          ]
+        }
+      },
+      "mean_protected_fully": 0.4917
+    },
+    "v3-cyrillic-0.8": {
+      "report": "v3-cyrillic-0.8.json",
+      "ner": {
+        "kazakh": "ner-kk",
+        "cyrillic": "candidate",
+        "latin": "ner-org"
+      },
+      "pass": false,
+      "failures": [
+        "factrueval-2016/PERSON/overlap-f1 0.9499->0.9447"
+      ],
+      "parts": {
+        "btc-twitter": {
+          "gold": 640,
+          "predicted": [
+            216,
+            216
+          ],
+          "overlap_precision": [
+            0.8472,
+            0.8472
+          ],
+          "overlap_f1": [
+            0.4362,
+            0.4362
+          ],
+          "exact_f1": [
+            0.3738,
+            0.3738
+          ],
+          "protected_fully": [
+            0.2922,
+            0.2922
+          ],
+          "document_leakage": [
+            0.8145,
+            0.8145
+          ]
+        },
+        "factrueval-2016": {
+          "gold": 99,
+          "predicted": [
+            47,
+            76
+          ],
+          "overlap_precision": [
+            0.9574,
+            0.8816
+          ],
+          "overlap_f1": [
+            0.6699,
+            0.8264
+          ],
+          "exact_f1": [
+            0.5068,
+            0.6171
+          ],
+          "protected_fully": [
+            0.4747,
+            0.7576
+          ],
+          "document_leakage": [
+            0.8235,
+            0.5882
+          ]
+        },
+        "fewnerd-dev": {
+          "gold": 9597,
+          "predicted": [
+            5128,
+            5128
+          ],
+          "overlap_precision": [
+            0.8764,
+            0.8764
+          ],
+          "overlap_f1": [
+            0.6107,
+            0.6107
+          ],
+          "exact_f1": [
+            0.5436,
+            0.5436
+          ],
+          "protected_fully": [
+            0.4606,
+            0.4606
+          ],
+          "document_leakage": [
+            0.4576,
+            0.4576
+          ]
+        },
+        "kaznerd-valid": {
+          "gold": 759,
+          "predicted": [
+            752,
+            754
+          ],
+          "overlap_precision": [
+            0.867,
+            0.8647
+          ],
+          "overlap_f1": [
+            0.863,
+            0.8619
+          ],
+          "exact_f1": [
+            0.7624,
+            0.7614
+          ],
+          "protected_fully": [
+            0.8353,
+            0.8353
+          ],
+          "document_leakage": [
+            0.087,
+            0.087
+          ]
+        },
+        "mapa-en-dev": {
+          "gold": 29,
+          "predicted": [
+            12,
+            12
+          ],
+          "overlap_precision": [
+            0.5,
+            0.5
+          ],
+          "overlap_f1": [
+            0.2927,
+            0.2927
+          ],
+          "exact_f1": [
+            0.2927,
+            0.2927
+          ],
+          "protected_fully": [
+            0.2069,
+            0.2069
+          ],
+          "document_leakage": [
+            0.5926,
+            0.5926
+          ]
+        },
+        "tab-echr-dev": {
+          "gold": 1970,
+          "predicted": [
+            1354,
+            1354
+          ],
+          "overlap_precision": [
+            0.9586,
+            0.9586
+          ],
+          "overlap_f1": [
+            0.7799,
+            0.7799
+          ],
+          "exact_f1": [
+            0.7076,
+            0.7076
+          ],
+          "protected_fully": [
+            0.6249,
+            0.6249
+          ],
+          "document_leakage": [
+            0.9291,
+            0.9291
+          ]
+        },
+        "uner-en-ewt-dev": {
+          "gold": 224,
+          "predicted": [
+            104,
+            104
+          ],
+          "overlap_precision": [
+            0.8462,
+            0.8462
+          ],
+          "overlap_f1": [
+            0.5366,
+            0.5366
+          ],
+          "exact_f1": [
+            0.4878,
+            0.4878
+          ],
+          "protected_fully": [
+            0.3839,
+            0.3839
+          ],
+          "document_leakage": [
+            0.3558,
+            0.3558
+          ]
+        },
+        "wnut17-dev": {
+          "gold": 73,
+          "predicted": [
+            16,
+            16
+          ],
+          "overlap_precision": [
+            0.75,
+            0.75
+          ],
+          "overlap_f1": [
+            0.2697,
+            0.2697
+          ],
+          "exact_f1": [
+            0.2697,
+            0.2697
+          ],
+          "protected_fully": [
+            0.1781,
+            0.1781
+          ],
+          "document_leakage": [
+            0.5535,
+            0.5535
+          ]
+        }
+      },
+      "mean_protected_fully": 0.5047
+    }
+  },
+  "incomplete": {
+    "kk-only-person-0.7": "stopped after kaznerd-valid: ORGANIZATION overlap precision 0.8289 < 0.85 (floor) already fails the rule; partial log not kept",
+    "person-org-0.7": "not completed (out of memory, then not rerun): person-org failed the precision floor at 0.8 and 0.9 on factrueval-2016, fewnerd-dev and uner-en-ewt-dev, and a lower threshold only adds predictions"
+  },
+  "selected": {
+    "arm": "kk-only-kkperson-0.7",
+    "rule": "only arm passing every pass_if rule",
+    "change": "Kazakh-letter segments take ORGANIZATION from the ner-kk-person head at 0.70; ner-kk is no longer loaded"
+  }
+}

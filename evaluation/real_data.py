@@ -2523,6 +2523,85 @@ def replace_organization(candidate) -> tuple:
     return (person, RoutedNerModel("ORGANIZATION", (*shipped, candidate)))
 
 
+LINEUPS = {
+    # ORGANIZATION source per script: Kazakh-letter segments, other Cyrillic (Russian) segments,
+    # and the remaining non-Kazakh text (Latin, Kazakh segments with Latin words).
+    "shipped": {"kazakh": "ner-kk", "cyrillic": "ner-org", "latin": "ner-org"},
+    "person-org": {"kazakh": "ner-kk", "cyrillic": "person", "latin": "person"},
+    "person-org-all": {"kazakh": "person", "cyrillic": "person", "latin": "person"},
+    "kk-person-org": {"kazakh": "kk-person", "cyrillic": "person", "latin": "person"},
+}
+_LINEUP_SOURCES = ("ner-kk", "ner-org", "person", "kk-person", "candidate")
+
+
+def _lineup_scope(scripts: set[str]) -> str:
+    if scripts == {"kazakh", "cyrillic", "latin"}:
+        return "all"
+    if "kazakh" in scripts:
+        if scripts != {"kazakh"}:
+            raise SystemExit("a lineup source reading Kazakh text reads every script or Kazakh alone")
+        return "kazakh"
+    return {frozenset({"cyrillic", "latin"}): "non_kazakh", frozenset({"cyrillic"}): "cyrillic_non_kazakh",
+            frozenset({"latin"}): "non_kazakh_latin"}[frozenset(scripts)]
+
+
+def lineup_spec(raw: str) -> dict:
+    """A preset name or JSON {"kazakh"|"cyrillic"|"latin": source}; sources in _LINEUP_SOURCES."""
+    spec = LINEUPS.get(raw) if not raw.strip().startswith("{") else json.loads(raw)
+    if (not isinstance(spec, dict) or set(spec) != {"kazakh", "cyrillic", "latin"}
+            or not set(spec.values()) <= set(_LINEUP_SOURCES)):
+        raise SystemExit("--ner-lineup needs a preset or a source for kazakh, cyrillic and latin")
+    return dict(spec)
+
+
+def packaged_lineup(raw: str, threshold: float, candidate=None) -> tuple:
+    """Research arrangements of the packaged encoders (and optionally one ORGANIZATION-only
+    candidate), choosing the ORGANIZATION source per script. Every shipped encoder has a trained
+    ORGANIZATION head, so `person` and `kk-person` reuse the pass that PERSON already needs (D-42).
+    `threshold` applies to reused heads; ner-kk and ner-org keep their shipped thresholds and the
+    candidate its own. PERSON routes stay as shipped."""
+    from privacyguard.detection_ner import (KK_PERSON_MODEL_DIR, ORG_MODEL_DIR, ORG_MODEL_THRESHOLD,
+                                            PERSON_MODEL_DIR, PERSON_MODEL_THRESHOLD, RoutedNerModel,
+                                            _PackagedResources)
+
+    spec = lineup_spec(raw)
+    if not 0.0 <= threshold <= 1.0 or (("candidate" in spec.values()) != (candidate is not None)):
+        raise SystemExit("invalid lineup threshold or candidate")
+    scripts: dict[str, set[str]] = defaultdict(set)
+    for script, source in spec.items():
+        scripts[source].add(script)
+    scopes = {source: _lineup_scope(found) for source, found in scripts.items()}
+    resources = _PackagedResources()
+    both = {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}
+    person_t = PERSON_MODEL_THRESHOLD["PERSON"]
+    threads = 1 if _detection_ner.WORKERS > 1 else _detection_ner.THREADS  # as packaged_model()
+
+    def name_model(directory, digest, scope, source):
+        if source in scopes:
+            return OnnxNerModel(directory, digest, labels=both, scope={"PERSON": scope, "ORGANIZATION": scopes[source]},
+                                threshold={"PERSON": person_t, "ORGANIZATION": threshold}, threads=threads,
+                                _resources=resources)
+        return OnnxNerModel(directory, digest, labels=PERSON_MODEL_LABELS, scope=scope,
+                            threshold={"PERSON": person_t}, threads=threads, _resources=resources)
+
+    built = {"person": name_model(PERSON_MODEL_DIR, PERSON_MODEL_SHA256, PERSON_MODEL_SCOPE, "person"),
+             "kk-person": name_model(KK_PERSON_MODEL_DIR, KK_PERSON_MODEL_SHA256, MODEL_SCOPE, "kk-person")}
+    if "ner-kk" in scopes:
+        built["ner-kk"] = OnnxNerModel(MODEL_DIR, MODEL_SHA256, labels=MODEL_LABELS, scope=scopes["ner-kk"],
+                                       threshold=_detection_ner.MODEL_THRESHOLD, threads=threads, _resources=resources)
+    if "ner-org" in scopes:
+        built["ner-org"] = OnnxNerModel(ORG_MODEL_DIR, ORG_MODEL_SHA256, labels=ORG_MODEL_LABELS,
+                                        scope=scopes["ner-org"], threshold=ORG_MODEL_THRESHOLD, threads=threads,
+                                        _resources=resources)
+    if candidate is not None:
+        if candidate.entities != frozenset({"ORGANIZATION"}) or candidate.scope != scopes["candidate"]:
+            raise SystemExit(f"the lineup candidate must be ORGANIZATION-only with scope {scopes['candidate']}")
+        built["candidate"] = candidate
+    organization = tuple(built[source] for source in _LINEUP_SOURCES if source in scopes)
+    return (RoutedNerModel("PERSON", (built["person"], built["kk-person"])),
+            RoutedNerModel("ORGANIZATION", organization))
+
+
 def beside_packaged_models(candidate: NerModel, *, add_kazakh_person=False) -> tuple[NerModel, ...]:
     """Compose an added category with production, retaining legacy PERSON replacement."""
     from privacyguard.detection_ner import RoutedNerModel, packaged_model
@@ -3266,6 +3345,11 @@ def main() -> int:
                              "the candidate on Kazakh text")
     parser.add_argument("--add-kazakh-person", action="store_true",
                         help="retain the production trilingual PERSON encoder beside a Kazakh PERSON candidate")
+    parser.add_argument("--ner-lineup", default=None,
+                        help="research arrangement of the packaged encoders: a preset of LINEUPS or JSON "
+                             "{kazakh, cyrillic, latin: ORGANIZATION source}; source 'candidate' is --ner DIR")
+    parser.add_argument("--lineup-threshold", type=float, default=0.90,
+                        help="ORGANIZATION threshold of the reused heads in --ner-lineup")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--paired-with", nargs="*", default=None, type=Path, metavar="DIR",
@@ -3308,7 +3392,31 @@ def main() -> int:
         return 0
     if args.add_kazakh_person and (not args.ner_beside_packaged or args.ner in ("none", "packaged")):
         parser.error("--add-kazakh-person needs --ner-beside-packaged and a candidate")
-    if args.ner == "packaged":
+    lineup_candidate = None
+    if args.ner_lineup:
+        spec = lineup_spec(args.ner_lineup)
+        if ("candidate" in spec.values()) != (args.ner != "packaged") or args.ner == "none":
+            parser.error("--ner-lineup uses --ner packaged, or --ner DIR when a script's source is 'candidate'")
+        if args.ner != "packaged":
+            lineup_candidate = Path(args.ner)
+            raw_t = (args.ner_threshold or "0.90").strip()
+            lineup_threshold = json.loads(raw_t) if raw_t.startswith("{") else {"ORGANIZATION": float(raw_t)}
+            scripts = {script for script, source in spec.items() if source == "candidate"}
+            candidate = _detection_ner.OnnxNerModel(lineup_candidate, model_digest(lineup_candidate),
+                                     labels={"ORGANIZATION": "ORGANIZATION"}, scope=_lineup_scope(scripts),
+                                     threshold=lineup_threshold)
+        else:
+            candidate = None
+        detector = Detector(ner_model=packaged_lineup(args.ner_lineup, args.lineup_threshold, candidate))
+        # Every packaged model's lineage counts, so cohorts pair with the shipped detector.
+        digests_used = (PERSON_MODEL_SHA256, KK_PERSON_MODEL_SHA256, MODEL_SHA256, ORG_MODEL_SHA256)
+        if candidate is not None:
+            digests_used += (candidate.sha256,)
+        ner = {"model": "packaged" if candidate is None else lineup_candidate.name, "lineup": spec,
+               "lineup_threshold": args.lineup_threshold, "sha256": "+".join(digests_used), "scope": "lineup",
+               "candidate_sha256": None if candidate is None else candidate.sha256,
+               "candidate_threshold": None if candidate is None else candidate._thresholds}
+    elif args.ner == "packaged":
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
                "scope": f"{PERSON_MODEL_SCOPE}+{MODEL_SCOPE}+{MODEL_SCOPE}+{ORG_MODEL_SCOPE}",
@@ -3363,7 +3471,9 @@ def main() -> int:
     if args.ner_replace_organization:  # likewise the replaced organization model's (paired cohorts)
         digests = tuple(dict.fromkeys((*digests, ORG_MODEL_SHA256)))
     ner_path = Path(args.ner) if args.ner not in ("packaged", "none") else None
-    if (args.ner_beside_packaged or args.ner_replace_kazakh or args.ner_replace_person
+    if lineup_candidate is not None:
+        origin = lineage(args.ner, ner_path, beside_packaged=True)
+    elif (args.ner_beside_packaged or args.ner_replace_kazakh or args.ner_replace_person
             or args.ner_replace_organization):
         # A replaced route keeps the other shipped models, and the replaced model's exposure is
         # inherited so that candidate and production are scored on the same samples.
