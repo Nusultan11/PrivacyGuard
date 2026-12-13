@@ -24,6 +24,7 @@ import os
 import re
 import threading
 import unicodedata
+from array import array
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -248,7 +249,7 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
 VIEWS = ("unglue-v1",)
 
 
-def glue_view(text: str) -> tuple[str, list[int] | None]:
+def glue_view(text: str) -> tuple[str, array | None]:
     """`unglue-v1`: the text a model reads, with a blank inserted where text extraction glued words
     together, and for each character of the view the offset of its source character (an inserted
     blank points at the character after it). `None` when nothing was inserted.
@@ -261,14 +262,15 @@ def glue_view(text: str) -> tuple[str, list[int] | None]:
     cuts = []
     for index in range(1, len(text)):
         char, before = text[index], text[index - 1]
-        if (char.isupper() or char.isdigit()) and index >= 3 and before.islower() \
+        upper = char.isupper()
+        if (upper or char.isdigit()) and index >= 3 and before.islower() \
                 and text[index - 2].islower() and text[index - 3].islower():
             cuts.append(index)
-        elif char.isupper() and before.isdigit() and index + 1 < len(text) and text[index + 1].islower():
+        elif upper and before.isdigit() and index + 1 < len(text) and text[index + 1].islower():
             cuts.append(index)
     if not cuts:
         return text, None
-    parts, origin, previous = [], [], 0
+    parts, origin, previous = [], array("I"), 0
     for cut in cuts:
         parts.append(text[previous:cut])
         origin.extend(range(previous, cut))
@@ -280,7 +282,7 @@ def glue_view(text: str) -> tuple[str, list[int] | None]:
     return "".join(parts), origin
 
 
-def view_offsets(origin: list[int] | None, start: int, end: int) -> tuple[int, int]:
+def view_offsets(origin: array | None, start: int, end: int) -> tuple[int, int]:
     """Source offsets of a view range [start, end)."""
     if origin is None:
         return start, end
@@ -400,7 +402,6 @@ class NerModel:
         self._engine.nlp = {language: nlp for language in LANGUAGES}
         self.entities = frozenset(labels.values())
         self._lock = threading.Lock()
-        self._last: tuple[str, NlpArtifacts] | None = None
         # Artifacts prepared in batches for the document a thread is analyzing (`prefetch`).
         self._local = threading.local()
 
@@ -419,7 +420,7 @@ class NerModel:
         calling thread and holds only this part. A failure leaves the cache empty, so every
         segment is processed on its own and any error still blocks it.
         """
-        self._local.cache = {}
+        self.release()
         pending = [text for text in dict.fromkeys(texts) if self.applies_to(text)]
         if not pending:
             return
@@ -435,18 +436,36 @@ class NerModel:
 
     def release(self) -> None:
         self._local.cache = {}
+        self._local.last = None
 
     def artifacts(self, text: str) -> NlpArtifacts:
         """Run the pipeline once per text; the recognizers for each category share the result."""
         prepared = getattr(self._local, "cache", None)
         if prepared and text in prepared:
             return prepared[text]
+        last = getattr(self._local, "last", None)
+        if last is not None and last[0] == text:
+            return last[1]
         with self._lock:
-            if self._last is not None and self._last[0] == text:
-                return self._last[1]
             artifacts = self._engine.process_text(text, LANGUAGES[0])
-            self._last = (text, artifacts)
+            self._local.last = (text, artifacts)
             return artifacts
+
+
+class _PartInputs:
+    """Only the current prefetch tasks hold this cache. A source map belongs to the
+    exact original line, even when different lines produce identical token IDs."""
+
+    def __init__(self):
+        self.encodings = {}
+        self._views = {}
+        self._lock = threading.Lock()
+
+    def unglue(self, line):
+        with self._lock:
+            if line not in self._views:
+                self._views[line] = glue_view(line)
+            return self._views[line]
 
 
 class _PackagedResources:
@@ -562,13 +581,14 @@ class OnnxNerModel(NerModel):
         """Mentions of every text: windows of each line, batched by length, merged per text."""
         np = self._numpy
         unglue = getattr(self, "view", None) == "unglue-v1"
-        line_meta: list[tuple[int, int, str, list[int] | None]] = []
+        transform = encodings.unglue if encodings is not None else glue_view
+        line_meta: list[tuple[int, int, str, array | None]] = []
         lines = {}
         for index, text in enumerate(texts):
             offset = 0
             for line in text.split("\n"):
                 if line.strip():
-                    read, origin = glue_view(line) if unglue else (line, None)
+                    read, origin = transform(line) if unglue else (line, None)
                     line_meta.append((index, offset, read, origin))
                     lines[read] = None
                 offset += len(line) + 1
@@ -576,8 +596,7 @@ class OnnxNerModel(NerModel):
         if not lines:
             return found
         # Reuse only identical model inputs. Offsets and unglue maps belong to each occurrence.
-        if encodings is None:
-            encodings = {}
+        encodings = encodings.encodings if encodings is not None else {}
         with self._tok_lock:
             missing = [line for line in lines if line not in encodings]
             if missing:
@@ -759,6 +778,8 @@ def prefetch_models(models, texts):
     for model in leaves:
         if isinstance(model, OnnxNerModel) and getattr(model, "_packaged", False):
             plans[model] = model._prepare(texts)
+            if model._tokenizer not in caches:
+                caches[model._tokenizer] = _PartInputs()
         else:
             model.prefetch(texts)
     # FIFO workers must see the first batch of every route early. Otherwise the first
@@ -766,7 +787,7 @@ def prefetch_models(models, texts):
     for begin in range(0, max(map(len, plans.values()), default=0), BATCH):
         for model, pending in plans.items():
             if begin < len(pending):
-                model._submit(pending[begin:begin + BATCH], encodings=caches.setdefault(model._tokenizer, {}))
+                model._submit(pending[begin:begin + BATCH], encodings=caches[model._tokenizer])
 
 
 def packaged_model() -> tuple["NerModel", ...]:

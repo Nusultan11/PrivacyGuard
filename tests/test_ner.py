@@ -331,6 +331,44 @@ def test_structured_scope_handles_long_non_matches():
         assert not detection_ner._scope_matches("non_kazakh", value)
 
 
+def test_two_person_routes_share_views_only_inside_the_current_part(monkeypatch):
+    person, _ = detection_ner.packaged_model()
+    lines = ["ӘселСерікқызы", "Әсел Серікқызы"]
+    texts = [*lines, "\n".join(lines)]
+    expected = [[model.predict([text])[0] for text in texts] for model in person._models]
+    original, calls = detection_ner.glue_view, []
+
+    def counted(line):
+        calls.append(line)
+        return original(line)
+
+    monkeypatch.setattr(detection_ner, "glue_view", counted)
+    for _ in range(2):
+        calls.clear()
+        try:
+            detection_ner.prefetch_models((person,), texts)
+            for model, predictions in zip(person._models, expected, strict=True):
+                for text, spans in zip(texts, predictions, strict=True):
+                    future, index = model._local.steps[text]
+                    assert [s[:3] for s in future.result()[index]] == [s[:3] for s in spans]
+            assert sorted(calls) == sorted(lines)
+        finally:
+            person.release()
+
+
+def test_spacy_release_drops_the_last_unbatched_input():
+    from types import SimpleNamespace
+
+    model = object.__new__(NerModel)
+    model._lock, model._local = threading.Lock(), threading.local()
+    model._engine = SimpleNamespace(process_text=lambda *_: object())
+    first = model.artifacts("fixture")
+    assert model.artifacts("fixture") is first
+    model.release()
+    assert model._local.last is None
+    assert model.artifacts("fixture") is not first
+
+
 def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, monkeypatch):
     from concurrent.futures import Future
 
