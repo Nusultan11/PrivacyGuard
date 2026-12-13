@@ -1,0 +1,286 @@
+{
+  "generated": "2026-12-13T16:01:57Z",
+  "policy": "detection.v20",
+  "privacyguard": "1.18.0",
+  "git": {
+    "commit": "9dd549d81449ededee907f5c628d4212e78fbea2",
+    "src_modified": true
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "rule_inventory_sha256": "c8dbddfbbd8f6293a75b2cbce1269d899758e04651daf749a9aee59c0ada8d34",
+  "command": "python evaluation/eval_deterministic.py --cache CACHE --output OUTPUT --packaged",
+  "pipeline": "document",
+  "method": "Packaged diagnostic on previously reported human labels. One original sample per document. Full protection includes all masked categories. Label families are proxies. Unmatched predictions may be outside publisher scope. No QR-06 or independence claim.",
+  "mode": "packaged",
+  "results": [
+    {
+      "suite": "kaznerd-test/CONTACT",
+      "dataset": "kaznerd-test",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "part": "reported_before",
+      "evidence": "E1 human-verified",
+      "language": "kk",
+      "gold_labels": [
+        "CONTACT"
+      ],
+      "detector_categories": [
+        "PHONE_NUMBER",
+        "EMAIL_ADDRESS",
+        "ADDRESS"
+      ],
+      "note": "KazNERD CONTACT spans mix phones, emails, postal addresses, and web handles/URLs; measures deterministic contact coverage.",
+      "samples": 11307,
+      "gold": 20,
+      "predicted": 2,
+      "overlap": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "exact": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "protected_fully": 0.15,
+      "documents_with_gold": 18,
+      "residual_mentions": 17,
+      "document_leakage_rate": 0.8333,
+      "unmatched_predictions_per_1k_chars": 0.0024,
+      "repeated_surfaces": {
+        "groups": 0,
+        "inconsistent": 0,
+        "all_protected": 0
+      },
+      "shape_diagnostics": {
+        "other": {
+          "gold": 13,
+          "missed": 9,
+          "full": 3,
+          "partial": 1
+        },
+        "numeric": {
+          "gold": 7,
+          "missed": 7
+        }
+      },
+      "one_to_four_digits": 7,
+      "six_or_seven_digits_with_slash": 0,
+      "pipeline_outcomes": {},
+      "document_zero_leakage_rate": 0.1667,
+      "wilson_95ci": {
+        "exact_precision": [
+          0,
+          0.6576
+        ],
+        "exact_recall": [
+          0,
+          0.1611
+        ],
+        "document_leakage": [
+          0.6078,
+          0.9416
+        ],
+        "overlap_precision": [
+          0,
+          0.6576
+        ],
+        "overlap_recall": [
+          0,
+          0.1611
+        ],
+        "protected_fully": [
+          0.0524,
+          0.3604
+        ]
+      },
+      "seconds": 265.84
+    },
+    {
+      "suite": "kaznerd-test/MONEY",
+      "dataset": "kaznerd-test",
+      "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+      "part": "reported_before",
+      "evidence": "E1 human-verified",
+      "language": "kk",
+      "gold_labels": [
+        "MONEY"
+      ],
+      "detector_categories": [
+        "COMMERCIAL_AMOUNT"
+      ],
+      "note": "KazNERD MONEY spans include all public monetary figures, whereas COMMERCIAL_AMOUNT targets contractual/commercial amounts (recall diagnostic).",
+      "samples": 11307,
+      "gold": 441,
+      "predicted": 2,
+      "overlap": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "exact": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "protected_fully": 0.0,
+      "documents_with_gold": 421,
+      "residual_mentions": 441,
+      "document_leakage_rate": 1.0,
+      "unmatched_predictions_per_1k_chars": 0.0024,
+      "repeated_surfaces": {
+        "groups": 0,
+        "inconsistent": 0,
+        "all_protected": 0
+      },
+      "shape_diagnostics": {
+        "other": {
+          "gold": 218,
+          "missed": 218
+        },
+        "digits_and_letters": {
+          "gold": 223,
+          "missed": 206,
+          "partial": 17
+        }
+      },
+      "one_to_four_digits": 68,
+      "six_or_seven_digits_with_slash": 0,
+      "pipeline_outcomes": {},
+      "document_zero_leakage_rate": 0.0,
+      "wilson_95ci": {
+        "exact_precision": [
+          0,
+          0.6576
+        ],
+        "exact_recall": [
+          0,
+          0.0086
+        ],
+        "document_leakage": [
+          0.991,
+          1
+        ],
+        "overlap_precision": [
+          0,
+          0.6576
+        ],
+        "overlap_recall": [
+          0,
+          0.0086
+        ],
+        "protected_fully": [
+          0,
+          0.0086
+        ]
+      },
+      "seconds": 248.03
+    },
+    {
+      "suite": "tab-echr-test/CODE",
+      "dataset": "tab-echr-test",
+      "sha256": "cd0f0f15f84a8739654c7cf30c6be8ce27b051ef73974d39d792a0cb8c846379",
+      "part": "reported_before",
+      "evidence": "E1 human-verified",
+      "language": "en",
+      "gold_labels": [
+        "CODE"
+      ],
+      "detector_categories": [
+        "CASE_NUMBER",
+        "DOCUMENT_NUMBER",
+        "KZ_IIN",
+        "KZ_BIN",
+        "KZ_IDENTIFIER",
+        "IBAN_CODE",
+        "CREDIT_CARD",
+        "RU_INN",
+        "RU_OGRN",
+        "RU_SNILS",
+        "RU_BIK",
+        "RU_BANK_ACCOUNT"
+      ],
+      "note": "TAB-ECHR CODE spans cover court application numbers and legal reference codes.",
+      "samples": 127,
+      "gold": 336,
+      "predicted": 276,
+      "overlap": {
+        "precision": 1.0,
+        "recall": 0.8214,
+        "f1": 0.902
+      },
+      "exact": {
+        "precision": 0.9928,
+        "recall": 0.8155,
+        "f1": 0.8954
+      },
+      "protected_fully": 0.8185,
+      "documents_with_gold": 127,
+      "residual_mentions": 61,
+      "document_leakage_rate": 0.0709,
+      "unmatched_predictions_per_1k_chars": 0.0,
+      "repeated_surfaces": {
+        "groups": 6,
+        "inconsistent": 1,
+        "all_protected": 3
+      },
+      "shape_diagnostics": {
+        "numeric": {
+          "gold": 315,
+          "full": 274,
+          "missed": 40,
+          "partial": 1
+        },
+        "digits_and_letters": {
+          "gold": 18,
+          "missed": 17,
+          "partial": 1
+        },
+        "other": {
+          "gold": 3,
+          "missed": 1,
+          "partial": 1,
+          "full": 1
+        }
+      },
+      "one_to_four_digits": 31,
+      "six_or_seven_digits_with_slash": 288,
+      "pipeline_outcomes": {
+        "spans_from_repeat_propagation": 77
+      },
+      "document_zero_leakage_rate": 0.9291,
+      "wilson_95ci": {
+        "exact_precision": [
+          0.974,
+          0.998
+        ],
+        "exact_recall": [
+          0.7705,
+          0.8533
+        ],
+        "document_leakage": [
+          0.0377,
+          0.1292
+        ],
+        "overlap_precision": [
+          0.9863,
+          1.0
+        ],
+        "overlap_recall": [
+          0.7769,
+          0.8587
+        ],
+        "protected_fully": [
+          0.7737,
+          0.856
+        ]
+      },
+      "seconds": 153.44
+    }
+  ],
+  "model_sha256": [
+    "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+    "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+  ]
+}

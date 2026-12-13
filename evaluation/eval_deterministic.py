@@ -1,6 +1,6 @@
 """Evaluate deterministic PrivacyGuard recognizers on real human-annotated corpora (QR-05).
 
-    python evaluation/eval_deterministic.py --cache DIR --output FILE
+    python evaluation/eval_deterministic.py --cache DIR --output FILE [--packaged]
 
 Uses already-admitted, real, human-annotated public corpora whose publisher annotations include
 categories beyond PERSON/ORGANIZATION:
@@ -8,7 +8,10 @@ categories beyond PERSON/ORGANIZATION:
       * `CONTACT` -> PHONE_NUMBER / EMAIL_ADDRESS / ADDRESS / URL-shaped contact spans
       * `MONEY`   -> COMMERCIAL_AMOUNT (diagnostic monetary-value overlap)
   - TAB-ECHR (`tab-echr-test`, MIT):
-      * `CODE`    -> DOCUMENT_NUMBER / KZ_IDENTIFIER / IBAN_CODE / CREDIT_CARD / RU_* IDs (case/doc codes)
+      * `CODE`    -> CASE_NUMBER / DOCUMENT_NUMBER / KZ_IDENTIFIER / IBAN_CODE / CREDIT_CARD / RU_* IDs
+  - `--development`: `tab-echr-dev` CODE only, the part the CASE_NUMBER rules were designed on.
+  - `--packaged`: check interactions with the shipped name recognizers on the same
+    previously reported samples. No selection or independent model qualification.
 
 Reports precision, recall, F1 (exact & overlap), Wilson 95% CIs, fully-protected rate, and
 document-level leakage metrics — aggregate counts only, zero text (QR-04).
@@ -31,6 +34,8 @@ from privacyguard.detection import Detector  # noqa: E402
 from privacyguard.policies import POLICY_VERSION, PolicyEngine  # noqa: E402
 
 
+_CODE_CATEGORIES = ("CASE_NUMBER", "DOCUMENT_NUMBER", "KZ_IIN", "KZ_BIN", "KZ_IDENTIFIER", "IBAN_CODE", "CREDIT_CARD",
+                    "RU_INN", "RU_OGRN", "RU_SNILS", "RU_BIK", "RU_BANK_ACCOUNT")
 SUITES = (
     {
         "name": "kaznerd-test/CONTACT",
@@ -50,15 +55,25 @@ SUITES = (
         "name": "tab-echr-test/CODE",
         "dataset_id": "tab-echr-test",
         "gold_labels": ("CODE",),
-        "detector_categories": ("DOCUMENT_NUMBER", "KZ_IIN", "KZ_BIN", "KZ_IDENTIFIER", "IBAN_CODE", "CREDIT_CARD", "RU_INN", "RU_OGRN", "RU_SNILS", "RU_BIK", "RU_BANK_ACCOUNT"),
+        "detector_categories": _CODE_CATEGORIES,
         "note": "TAB-ECHR CODE spans cover court application numbers and legal reference codes.",
+    },
+)
+# Development suites design rules (selection evidence only, never quality evidence).
+DEVELOPMENT_SUITES = (
+    {
+        "name": "tab-echr-dev/CODE",
+        "dataset_id": "tab-echr-dev",
+        "gold_labels": ("CODE",),
+        "detector_categories": _CODE_CATEGORIES,
+        "note": "Development part used to design the CASE_NUMBER rules (detection.v20).",
     },
 )
 
 
-def evaluate_suite(suite: dict, registry: dict, cache: Path, detector: Detector) -> dict:
+def evaluate_suite(suite: dict, registry: dict, cache: Path, detector: Detector, storage=None) -> dict:
     item = next(d for d in registry["datasets"] if d["id"] == suite["dataset_id"])
-    data = real_data.fetch(item, cache)
+    data = real_data.fetch(item, cache, storage=storage)
     samples = real_data.dataset_samples(item, data, None)
     gold_labels = set(suite["gold_labels"])
     det_cats = set(suite["detector_categories"])
@@ -165,24 +180,37 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--development", action="store_true", help="development suites only (rule design)")
+    parser.add_argument("--packaged", action="store_true", help="include the packaged name recognizers")
     args = parser.parse_args()
     registry = real_data.load_registry()
-    detector = Detector(ner_model=None)
-    results = [evaluate_suite(suite, registry, args.cache, detector) for suite in SUITES]
+    detector = Detector() if args.packaged else Detector(ner_model=None)
+    suites = DEVELOPMENT_SUITES if args.development else SUITES
+    from privacyguard.storage import CloudStorage, resolve_storage_root
+
+    root = resolve_storage_root(None, repo_root=ROOT)
+    storage = CloudStorage(root) if root is not None else None
+    results = [evaluate_suite(suite, registry, args.cache, detector, storage) for suite in suites]
     report = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "policy": POLICY_VERSION,
         "privacyguard": real_data.__version__, "git": real_data.git_state(),
         "python": platform.python_version(), "platform": platform.platform(),
         "rule_inventory_sha256": real_data.rule_inventory(),
-        "command": "python evaluation/eval_deterministic.py --cache CACHE --output OUTPUT",
+        "command": "python evaluation/eval_deterministic.py --cache CACHE --output OUTPUT"
+                   + (" --development" if args.development else "") + (" --packaged" if args.packaged else ""),
         "pipeline": "document",
-        "method": ("Rules-only diagnostic on previously reported human labels. One original sample per "
+        "method": (("Packaged" if args.packaged else "Rules-only") +
+                   " diagnostic on previously reported human labels. One original sample per "
                    "document. Full protection includes all masked categories. Label families are proxies. "
                    "Unmatched predictions may be outside publisher scope. No QR-06 or independence claim."),
-        "mode": "rules_only",
+        "mode": "packaged" if args.packaged else "rules_only",
         "results": results,
     }
+    if args.packaged:
+        from privacyguard.detection_ner import packaged_model
+
+        report["model_sha256"] = [model.sha256 for model in packaged_model()]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -516,3 +516,18 @@ vault.tokenize(scope, v.TrustedContext(*ids[:3], 1),
     active.write_bytes(active.read_bytes()[:-1])
     with pytest.raises(VaultError, match="KEY_UNAVAILABLE"):
         restarted.restore_document(scope, ctx, projection.projection_id)
+
+
+def test_projections_of_every_earlier_policy_version_stay_restorable():
+    """Each detection.vN since v2 shares the wire format: an upgrade must never lock out a record
+    (1.15.0-1.17.0 omitted v17-v19 from the compatible set)."""
+    from privacyguard.policies import POLICY_VERSION
+    from privacyguard.tokenization import COMPATIBLE_POLICY_VERSIONS, EXTRACTION_VERSION, _rebuild_document
+
+    current = int(POLICY_VERSION.removeprefix("detection.v"))
+    expected = {"stage3.v1", *(f"detection.v{n}" for n in range(2, current + 1))}
+    assert COMPATIBLE_POLICY_VERSIONS == expected
+    for policy in expected:
+        assert _rebuild_document("ab" * 16, ["txt", EXTRACTION_VERSION, "strict", policy, []]).policy_version == policy
+    with pytest.raises(ValueError):
+        _rebuild_document("ab" * 16, ["txt", EXTRACTION_VERSION, "strict", f"detection.v{current + 1}", []])

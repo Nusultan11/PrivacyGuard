@@ -1,0 +1,11 @@
+{
+  "command": "PYTHONPATH=<tree>/src python evaluation/detection_snapshot.py --rules-only OUT (corpus from the 1.18.0 tests)",
+  "baseline": "9dd549d (detection.v19 rules)",
+  "candidate": "1.18.0 working tree (detection.v20 rules)",
+  "baseline_sha256": "79f46af8edc1df03fe3b841be986c61b0eb9b2241c9d04bd23d06704cb954206",
+  "candidate_sha256": "f1d7042f8ab98bf49a708bf116b6b3e0648816482f9035f0b6cc65828da0b864",
+  "checks": 30640,
+  "findings_changed": 36,
+  "changed_without_a_case_number_finding": 0,
+  "note": "Every entry also lists the rule inventory, which gains case.number.label.v1 and case.number.registry.v1; the comparison removes that list. All 36 changes are the nine new E2 case-number strings in four language modes."
+}

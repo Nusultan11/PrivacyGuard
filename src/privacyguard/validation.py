@@ -246,6 +246,18 @@ def validate_spaced_email(value: str) -> Validation:
     return Validation.AMBIGUOUS if validate_email(compact) is Validation.STRUCTURE_VALID else Validation.INVALID
 
 
+def validate_case_number(value: str) -> Validation:
+    """A labelled court case, complaint or application number: a digit and a slash, a dash or
+    at least three digits; a short word with a number ("1", "Article") is not a case number."""
+    digits = sum(char.isascii() and char.isdigit() for char in value)
+    if not digits or len(value) > 40 or not ("/" in value or "-" in value or "\u2010" in value
+                                             or "\u2011" in value or digits >= 3):
+        return Validation.INVALID
+    if not "".join(char for char in value if char.isdigit()).strip("0"):
+        return Validation.INVALID
+    return Validation.FORMAT_ONLY
+
+
 def validate_document(value: str) -> Validation:
     # Issuance and jurisdiction cannot be inferred from a shared label.
     if re.fullmatch(DOCUMENT, value, flags=re.IGNORECASE) is None:

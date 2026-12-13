@@ -10,6 +10,7 @@ from .validation import (
     EMAIL_SPACED,
     Validation,
     validate_bin,
+    validate_case_number,
     validate_document,
     validate_email,
     validate_iban,
@@ -92,6 +93,28 @@ _KZ_ID_GROUPED = (
     r"(?<!\w)(?:[0-9]{6}[ \t\u00a0-][0-9]{6}|[0-9]{4}(?:[ \t\u00a0-][0-9]{4}){2}|"
     r"[0-9]{3}(?:[ \t\u00a0-][0-9]{3}){3}|[0-9]{6}[ \t\u00a0-][0-9]{3}[ \t\u00a0-][0-9]{3})"
     r"(?!\w|[ \t\u00a0-][0-9])"
+)
+
+# Court cases, complaints and applications (CASE_NUMBER, detection.v20). A number counts only
+# after its label: "application no.", "case No", "file nos.", "дело №", "по делу №", "іс №".
+# A list after one label ("nos. 31706/10 and 33088/10", "№ 2-15/2024, 2-16/2024") is found
+# item by item. The value needs a digit and a slash, a dash or at least three digits (checked by
+# `validate_case_number`), so "Article 6" or "Protocol No. 1" never match.
+_CASE_LABEL = (
+    r"(?:\b(?:applications?|case|cases|files?|complaints?|petitions?|dockets?|appeals?)"
+    r"[ \t\u00a0]*\(?[ \t\u00a0]*(?:nos?\.|numbers?|№)|"
+    r"\b(?:номер(?:а|у|ом)?|№)[ \t\u00a0]+дела\b|"
+    r"\b(?:(?:уголовн|гражданск|административн|арбитражн)\p{L}*[ \t\u00a0]+)?"
+    r"(?:дел(?:о|а|у|ом|е)|жалоб(?:а|ы|е|у|ой)|материал(?:а|у|е)?)[ \t\u00a0]*№|"
+    r"\b(?:іс(?:і|ті|тің|ке|те)?|шағым(?:ы|ды|ға)?)[ \t\u00a0]*№)"
+)
+_CASE_ITEM = r"[\p{L}0-9](?:[\p{L}0-9]|[-\u2010\u2011/:.](?=[\p{L}0-9])){0,40}"
+_CASE_SEPARATOR = r"[ \t\u00a0]*(?:[,;&]|,?[ \t\u00a0]+(?:and|и|және|or|или))[ \t\u00a0]*(?:№[ \t\u00a0]*)?"
+# A bare "no." or "nos." cites a case only with the application form of a court registry
+# ("Prencipe v. Monaco, no. 43376/06"): three to six digits, a slash and a two-digit year.
+_CASE_REGISTRY = r"[0-9]{3,6}/[0-9]{2}(?![\w/])"
+CASE_HEAD = (
+    r"(?i:application|case|file|complaint|petition|docket|appeal|дел|жалоб|материал|іс|шағым|\bnos?\.)"
 )
 
 
@@ -212,6 +235,18 @@ BASE_RULES = (
         r"(?:[ \t]+(?:no\.?|number|номер|нөмірі))?" + _LABEL_GAP +
         rf"(?P<value>(?<!\w){DOCUMENT}(?!\w|[ -][0-9]))",
         0.75, priority=10, validator=validate_document,
+    ),
+    Rule(
+        "case.number.label.v1", "CASE_NUMBER",
+        rf"(?<![\w/-])(?=[\p{{L}}0-9])"
+        rf"(?<={_CASE_LABEL}[ \t\u00a0]*(?:{_CASE_ITEM}{_CASE_SEPARATOR})*)"
+        rf"{_CASE_ITEM}(?![\w/-])",
+        0.7, priority=8, validator=validate_case_number,
+    ),
+    Rule(
+        "case.number.registry.v1", "CASE_NUMBER",
+        rf"(?<![\w/-])(?=[0-9])(?<=\bnos?\.[ \t\u00a0]*(?:{_CASE_REGISTRY}{_CASE_SEPARATOR})*){_CASE_REGISTRY}",
+        0.7, priority=8, validator=validate_case_number,
     ),
     Rule(
         "kz.iban.v1", "IBAN_CODE",

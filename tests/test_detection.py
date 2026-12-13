@@ -675,3 +675,58 @@ def test_cyrillic_homoglyph_iban_is_folded_but_never_trusted():
     assert validate_iban("KZ07 0000 0000 0000 0000") is Validation.CHECKSUM_VALID
     assert validate_iban("КZ07 0000 0000 0000 0000") is Validation.AMBIGUOUS  # Cyrillic К
     assert validate_iban("КZ08 0000 0000 0000 0000") is Validation.CHECKSUM_INVALID
+
+
+# detection.v20: court case, complaint and application numbers after their label (CASE_NUMBER).
+@pytest.mark.parametrize(("text", "values"), [
+    ("The case originated in an application (no. 40593/04) against Poland.", ["40593/04"]),
+    ("The case originated in two applications (nos. 31706/10 and 33088/10) against Turkey.",
+     ["31706/10", "33088/10"]),
+    ("joined to applications nos. 58372/00, 61878/00, 63477/00 and 63961/00 lodged",
+     ["58372/00", "61878/00", "63477/00", "63961/00"]),
+    ("Civil Court (file nos. 2004/351 and 2004/352)", ["2004/351", "2004/352"]),
+    ("see Prencipe v. Monaco, no. 43376/06, §§ 62-63", ["43376/06"]),
+    ("Решение по делу № А40-123456/2023 от 5 мая.", ["А40-123456/2023"]),
+    ("Уголовное дело №12101450001000123 возбуждено.", ["12101450001000123"]),
+    ("Номер дела 2-1234/2024; жалоба № 33-5678/2023 и № 33-5679/2023.",
+     ["2-1234/2024", "33-5678/2023", "33-5679/2023"]),
+    ("Іс № 7599-23-00-2/1234 бойынша шешім шығарылды.", ["7599-23-00-2/1234"]),
+])
+def test_case_numbers_are_found_after_their_label(detector, text, values):
+    found = [f for f in detector.detect(Segment("case", text)) if f.entity_type == "CASE_NUMBER"]
+    assert [text[f.start:f.end] for f in found] == values
+    assert {f.validation for f in found} == {Validation.FORMAT_ONLY}
+
+
+@pytest.mark.parametrize("text", [
+    "Article 6 of the Convention and Article 1 of Protocol No. 1 apply.",
+    "In case no one answers, call again.",
+    "Дело № 5 рассмотрено; дело № жалоба отклонена.",
+    "Budget item 15/2026 covers 3/4 of the costs; no. 3/4 is a fraction.",
+    "No. 12 and nos. 1/2 are page numbers.",
+    "Application no. 00000/00 and no. 000/00 are placeholders.",
+    "Іс жүргізу 2024 жылы басталды.",
+])
+def test_numbers_without_a_case_label_or_shape_are_not_case_numbers(detector, text):
+    assert not [f for f in detector.detect(Segment("case-negative", text)) if f.entity_type == "CASE_NUMBER"]
+
+
+def test_case_number_validator_needs_a_case_shape():
+    from privacyguard.validation import validate_case_number
+
+    assert validate_case_number("40593/04") is Validation.FORMAT_ONLY
+    assert validate_case_number("2-15") is Validation.FORMAT_ONLY
+    assert validate_case_number("123") is Validation.FORMAT_ONLY
+    assert validate_case_number("12") is Validation.INVALID
+    assert validate_case_number("жалоба") is Validation.INVALID
+    assert validate_case_number("000/00") is Validation.INVALID
+    assert validate_case_number("1" * 41) is Validation.INVALID
+
+
+def test_case_numbers_are_an_unlocked_category_in_three_languages():
+    from privacyguard.categories import describe, localized
+
+    assert describe("CASE_NUMBER").locked is False
+    assert localized("CASE_NUMBER", "kk")[0] == "Іс нөмірі"
+    assert localized("CASE_NUMBER", "en")[0] == "Case number"
+    assert localized("CASE_NUMBER", "ru")[0] == "Номер дела"

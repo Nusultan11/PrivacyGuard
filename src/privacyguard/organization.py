@@ -115,7 +115,7 @@ _PROFILES = (
     ("finance", {"ru": "Финансы", "kk": "Қаржы", "en": "Finance"},
      ("COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", "RU_BIK", "ORGANIZATION", *_CORPORATE), ()),
     ("legal", {"ru": "Юридический отдел", "kk": "Заң бөлімі", "en": "Legal"},
-     ("PERSON", "ORGANIZATION", "ADDRESS", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
+     ("PERSON", "ORGANIZATION", "ADDRESS", "CASE_NUMBER", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
     ("procurement", {"ru": "Закупки", "kk": "Сатып алу", "en": "Procurement"},
      ("ORGANIZATION", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
     ("it", {"ru": "ИТ", "kk": "АТ", "en": "IT"},

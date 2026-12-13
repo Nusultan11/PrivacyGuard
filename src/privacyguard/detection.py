@@ -16,8 +16,8 @@ from .detection_context import CONTEXT_RULES, DetectionContext, context_entities
 from .detection_ner import (
     NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model, prefetch_models,
 )
-from .detection_prose import PROSE_RULES, REQUIRED_HEADS
-from .detection_rules import BASE_RULES, LANGUAGES, Rule, phone_evidence_allowed
+from .detection_prose import PROSE_RULES, REQUIRED_HEADS as _PROSE_HEADS
+from .detection_rules import BASE_RULES, CASE_HEAD, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
 from .segments import Segment
 from .validation import Validation, validate_bin, validate_iin
@@ -34,12 +34,14 @@ for _name in ("presidio-analyzer", "presidio-anonymizer"):
 _DIGIT = re.compile(r"[0-9]")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
+# Necessary subexpressions checked before a rule's full pattern (long-segment cost).
+REQUIRED_HEADS = {**_PROSE_HEADS, "case.number.label.v1": CASE_HEAD, "case.number.registry.v1": CASE_HEAD}
 # Default for `Detector(ner_model=...)`: the verified model shipped with PrivacyGuard.
 PACKAGED = object()
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
     "KZ_IDENTIFIER", "RU_SNILS", "RU_INN", "RU_OGRN", "RU_BIK", "RU_BANK_ACCOUNT",
-    "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS",
+    "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS", "CASE_NUMBER",
 })
 # Lower bounds for the digit runs in BASE_RULES (including split passport
 # matches, whose patterns require both parts). Never infer this from a
@@ -579,7 +581,8 @@ class Detector:
                 if structured and name in self._ner_ids and is_structured_stopword(segment.text, item.start, item.end):
                     continue
                 if (name in {"email.spaced.v1", "phone.international.padded.v1",
-                             "phone.national.label.v1", "kz.iban.label.v1"}
+                             "phone.national.label.v1", "kz.iban.label.v1",
+                             "case.number.label.v1", "case.number.registry.v1"}
                         and item.validation is Validation.INVALID):
                     continue
                 if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"}
