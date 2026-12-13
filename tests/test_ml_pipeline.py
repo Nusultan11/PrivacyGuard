@@ -823,12 +823,15 @@ def _document_release(doc, mentions=(), release_format=annotation.FORMAT):
                               "document": doc, "mentions": mentions})
 
 
-@pytest.mark.parametrize("role, duplicate, independent", [
-    ("held_out", False, True), ("held_out", True, False), ("reported_before", False, False),
+@pytest.mark.parametrize("role, duplicate, published, independent", [
+    ("held_out", False, False, True), ("held_out", True, False, False),
+    ("reported_before", False, False, False), ("held_out", False, True, False),
 ])
 def test_document_scoring_cli_requires_scored_held_out_data_for_independence(
-        monkeypatch, tmp_path, role, duplicate, independent):
+        monkeypatch, tmp_path, role, duplicate, published, independent):
     item = _document_item(role=role, language="ru", labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"})
+    if published:
+        item["reported_in"] = "docs/quality/previous.json"
     person, company = "Тестов Т.Т.", 'ООО «Проверка»'
     doc = _document(language="ru", segments=[person, company])
     data = annotation.encode({"format": annotation.FORMAT, "categories": sorted(item["labels"]),
@@ -851,6 +854,7 @@ def test_document_scoring_cli_requires_scored_held_out_data_for_independence(
     report = json.loads(rendered)
     result, = report["results"]
     assert report["lineage"]["independent_qualification"] is independent
+    assert report["lineage"]["independent_datasets"] == ([item["id"]] if independent else [])
     assert result["samples"] == int(not duplicate)
     assert result["excluded_document_leakage"] == int(duplicate)
     for metrics in result["metrics"].values():
@@ -1556,8 +1560,8 @@ def test_uncertain_ai_regions_reach_the_learner_as_masked_tokens(monkeypatch, tm
     assert result["datasets"]["ai-ru"]["training_unknown_regions"] == 1
     rows, _ = train_transformer._data(tmp_path / "corpus")
     assert rows[0]["unknown"] == [[0, 6]] and rows[0]["spans"] == [[9, 20, "ORGANIZATION"]]
-    negative, _ = train_transformer._data(tmp_path / "corpus", unknown_as_negative=True)
-    assert "unknown" not in negative[0]
+    with pytest.raises(TypeError, match="unknown_as_negative"):
+        train_transformer._data(tmp_path / "corpus", unknown_as_negative=True)
 
     def tokenizer(*args, **kwargs):
         return {"input_ids": [[1, 2, 3, 4]], "offset_mapping": [[(0, 6), (7, 8), (9, 13), (0, 0)]],
@@ -1565,7 +1569,8 @@ def test_uncertain_ai_regions_reach_the_learner_as_masked_tokens(monkeypatch, tm
 
     assert train_transformer.encode(tokenizer, rows)[0]["labels"] == [
         -100, 0, onnx_ner.LABELS.index("B-ORGANIZATION"), -100]
-    assert train_transformer.encode(tokenizer, negative)[0]["labels"][0] == 0
+    unlabeled = [{**rows[0], "spans": [], "annotation": {"coverage": "unlabeled"}}]
+    assert train_transformer.encode(tokenizer, unlabeled) == []
 
 
 def test_release_family_is_training_only():
@@ -1584,3 +1589,48 @@ def test_load_app_candidate_composition_modes_are_mutually_exclusive():
     assert result.returncode == 2 and "mutually exclusive" in result.stderr
     source = (ROOT / "evaluation" / "load_app.py").read_text(encoding="utf-8")
     assert "replace_organization(model)" in source and '"replace_organization": args.replace_organization' in source
+
+
+def test_cross_line_and_overlap_fragments_never_teach_negatives(monkeypatch, tmp_path):
+    item = _document_item(id="learn", format="conll", role="training", language="en",
+                          labels={"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"})
+    rows = [("Alpha\nBeta approved", [(0, 10, "ORGANIZATION")]),
+            ("Gamma Delta Epsilon Ltd", [(0, 19, "ORGANIZATION"), (12, 23, "PERSON")])]
+    hold = _document_item(id="reserved", format="conll", language="en")
+    monkeypatch.setattr(train_ner, "load", lambda cache: [
+        (item, rows, ["training"] * 2), (hold, [("An unrelated example.", [])], ["held_out"])])
+    train_ner.prepare(tmp_path, purpose="research")
+    prepared, _ = train_transformer._data(tmp_path)
+    by_text = {r["text"]: r for r in prepared}
+    assert by_text["Alpha"]["unknown"] == [[0, 5]]
+    assert by_text["Beta approved"]["unknown"] == [[0, 4]]
+    assert by_text["Gamma Delta Epsilon Ltd"]["unknown"] == [[12, 23]]
+    docs = spacy.tokens.DocBin().from_disk(tmp_path / "training.spacy").get_docs(spacy.blank("xx").vocab)
+    tags = {doc.text: [t.ent_iob_ for t in doc] for doc in docs}
+    assert tags == {"Alpha": [""], "Beta approved": ["", "O"], "Gamma Delta Epsilon Ltd": ["B", "I", "I", ""]}
+
+
+def test_held_out_publication_and_shared_teachers_are_disclosed():
+    registry = real_data.load_registry()
+    rows = {d["id"]: d for d in registry["datasets"]}
+    receipt = "docs/quality/ml/kk-person-v6-20261212/additive/test-expanded.json"
+    for result in json.loads((ROOT / receipt).read_bytes())["results"]:
+        if result["part"] == "held_out" and result["samples"]:
+            assert rows[result["dataset"]]["reported_in"] == receipt
+    item = rows["kk-adilet-reserve-ai-20261212"]
+    info = real_data.evaluation_exposure(item, "held_out", registry, {"kk-legal-person-ai-v3/training"}, set())
+    assert info["previously_scored"]
+    assert info["shared_teachers"] == sorted(rows["kk-legal-person-ai-v3"]["teacher_models"])
+    assert real_data.evaluation_exposure(rows["mapa-en-test"], "held_out", registry,
+                                         {"mapa-en-train"}, set())["shared_source_family"] == "eu-eurlex"
+
+
+def test_hard_negatives_exclude_unknowns_partial_and_machine_labels():
+    rows = [{"annotation": {"coverage": c, "human_verified": h}}
+            for c, h in [("complete", True), ("partial", True), ("complete", False), ("unlabeled", False)]]
+    eligible = numpy.array([train_transformer._trusted_negative_row(row) for row in rows])[:, None]
+    truth = numpy.array([[0, 0, 0, -100, 1, 0]] * len(rows))
+    predicted = numpy.array([[1, 4, 5, 1, 3, 0]] * len(rows))
+    actual = train_transformer._false_entity_tokens(truth, predicted, eligible)
+    assert actual.sum() == 2
+    assert actual[0].tolist() == [True, True, False, False, False, False]

@@ -282,12 +282,16 @@ def document_sha256(segments) -> str:
 
 
 # English EU case law (judgments of the Court of Justice and the General Court), CC BY 4.0, pinned.
-EURLEX_EN_CASELAW = {
-    "id": "eurlex-en-caselaw", "licence": "CC BY 4.0", "format": "eurlex_jsonl_xz",
-    "url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/resolve/"
-           "4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/data/en/caselaw.jsonl.xz",
-    "sha256": "a7fcc8eaaeb2712542357e3642d0e2928dd4e67318a11105cc1e43a28a08bfce",
-}
+def en_legal_source():
+    import real_data
+
+    sources = [x for x in real_data.load_registry()["acquisition_candidates"]
+               if x["id"] == "eurlex-en-caselaw"]
+    if (len(sources) != 1 or sources[0].get("status") != "approved_for_private_annotation_only"
+            or not annotation.https(sources[0].get("url"))
+            or not annotation.SHA256.fullmatch(sources[0].get("sha256") or "")):
+        raise SystemExit("English case law source is not approved for annotation.")
+    return sources[0]
 
 
 def en_legal_inventory(data_cache, limit, *, lines=40):
@@ -299,7 +303,7 @@ def en_legal_inventory(data_cache, limit, *, lines=40):
     import lzma
     import real_data
 
-    data = real_data.fetch(EURLEX_EN_CASELAW, data_cache)
+    data = real_data.fetch(en_legal_source(), data_cache)
     candidates = []
     for line in lzma.decompress(data).decode("utf-8").splitlines():
         if not line.strip():
@@ -909,6 +913,12 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
     if offline_cpu:
         report["inference_environment"] = getattr(backend, "environment", None)
+    if stage in {"ru-corpus", "en-legal", "legal", "legal-person", "legal-person-v2", "kk-reserve"}:
+        language = "English" if stage == "en-legal" else "Russian" if stage == "ru-corpus" else "Kazakh"
+        if (not calibration or calibration.get("stage") != "calibrate"
+                or any(calibration.get(k) != report[k] for k in
+                       ("models", "protocol", "workflow_options", "roles", "guidelines_sha256"))):
+            raise SystemExit(f"Release requires matching {language} calibration.")
     if stage == "kk-vote":
         import kk_person_expansion as kk
         from teacher_ft import link_people
@@ -980,7 +990,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         report.update({"sets": notes, "counts": counts, "quality_against_human": measured(sets, final, passes, active_roles),
                        "pairwise_agreement": pairwise(sets, passes, active_roles)})
     elif stage == "ru-corpus":
-        if not calibration or not ru_calibration_passed(calibration):
+        if not russian_cpu or not ru_calibration_passed(calibration):
             raise SystemExit("Russian benchmark quality did not meet the frozen training admission criteria.")
         rows = ru_corpus_inventory(data_cache, ru_sources or [], ru_limit, offset=ru_offset)
         name = "ru-corpus"
@@ -1003,7 +1013,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                                    "counts_by_domain": dict(Counter(d.domain for d in documents)),
                                    "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
     elif stage == "en-legal":
-        if not calibration or not en_calibration_passed(calibration):
+        if not english or not en_calibration_passed(calibration):
             raise SystemExit("English benchmark quality did not meet the frozen training admission criteria.")
         rows = en_legal_inventory(data_cache, legal_acts)
         (private / "inventory.jsonl").write_bytes(annotation.encode(rows))
@@ -1017,7 +1027,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         if documents:
             (private / "en-legal-release.jsonl").write_bytes(release)
         report.update({"counts": counts, "pairwise_agreement": pairwise(sets, passes, roles),
-                       "calibration_sha256": ai.fingerprint(calibration), "source": EURLEX_EN_CASELAW,
+                       "calibration_sha256": ai.fingerprint(calibration), "source": en_legal_source(),
                        "release": {"sha256": annotation.digest(release) if documents else None,
                                    "inventory_sha256": annotation.digest(annotation.encode(rows)),
                                    "selected_documents": len(rows), "released_documents": len(documents),
@@ -1025,14 +1035,12 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                                    "counts_by_domain": dict(Counter(d.domain for d in documents)),
                                    "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
     elif stage in {"legal", "legal-person", "legal-person-v2", "kk-reserve"}:
-        if not calibration or not kk_calibration_passed(calibration):
+        if not kazakh or not kk_calibration_passed(calibration):
             raise SystemExit("Kazakh benchmark quality did not meet the frozen training admission criteria.")
         if stage == "kk-reserve":
             from kk_person_expansion import reserve_inventory
 
-            if (not kazakh or legal_acts != 43 or calibration.get("stage") != "calibrate"
-                    or any(calibration.get(k) != report[k] for k in
-                           ("models", "protocol", "workflow_options", "roles", "guidelines_sha256"))):
+            if legal_acts != 43:
                 raise SystemExit("The complete reserve requires matching Kazakh calibration.")
             rows = reserve_inventory(data_cache)
             name = "kk-adilet-reserve"

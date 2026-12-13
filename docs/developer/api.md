@@ -222,7 +222,7 @@ The benchmark and release are described in [quality §31](../quality/README.md#3
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --gpu --data-only --source <fit-job> -- bash -c 'python evaluation/teacher_ft.py calibrate --teacher-root @IN/<fit-job>/fit/teachers --teachers <ids> --need 2 --out @OUT/cal --cache /kaggle/temp/cache && python evaluation/teacher_ft.py annotate --calibration @OUT/cal/report.json --teacher-root @IN/<fit-job>/fit/teachers --teachers <ids> --need 2 --sources <ru ids> --limit <n> --out @OUT/ann --cache /kaggle/temp/cache'
 ```
 
-`annotate` accepts only a passing calibration with the same teachers, digests and rule. Releases carry `uncertain` regions (`[segment, start, end]`): candidates proposed by a minority of teachers and contradicted by no majority. `train_ner.py prepare` keeps them as `unknown` character ranges of `training` rows and `train_transformer.py` masks their tokens (`-100`); `--unknown-as-negative` is the ablation that teaches them as negatives. Uncertain regions are never evaluation gold. `--match-release` and `--subset-sentences` write controlled same-text and equal-budget domain subsets.
+`annotate` accepts only a passing calibration with the same teachers, digests and rule. Releases carry `uncertain` regions (`[segment, start, end]`): candidates proposed by a minority of teachers and contradicted by no majority. `train_ner.py prepare` keeps them as `unknown` character ranges of `training` rows and `train_transformer.py` masks their tokens (`-100`). Cross-line fragments and discarded overlap tails are also masked in new corpora. The former negative-label ablation has been removed (QR-02). Uncertain regions are never evaluation gold. `--match-release` and `--subset-sentences` write controlled same-text and equal-budget domain subsets.
 
 #### Direct single-agent self-verified annotation (R2, `QR-15`)
 
@@ -344,3 +344,10 @@ docker stop pg-structurizr-mcp
 ```
 
 `structurizr/cli:latest` accepts invalid files and is not evidence.
+
+
+### Evaluation safeguards and training weights
+
+The frozen allocation of a consumed test release can remain `held_out` for hash stability. Set `reported_in` to the published aggregate receipt in the dataset entry. The scorer discloses both allocation and prior use. Only `lineage.independent_datasets` can support an independent result. A previously measured part, known shared teacher, shared source family, absent gold or stale verification disqualifies it. Correlated measurements still support diagnostics. Include the source family and teacher revisions in any interpretation.
+
+Use `train_transformer.py train --params FILE` with `hard_negative_weight` above 1 to increase the loss only for complete human-labeled outside tokens currently predicted as PERSON or ORGANIZATION. The default is 1. Masked tokens, partial rows and machine-labeled negatives never receive this multiplier. Counts are training token events across overlapping windows. All multilingual legal release stages require matching roles, model revisions, input view, retries, majority fallback, protocol and annotation guidelines from calibration.

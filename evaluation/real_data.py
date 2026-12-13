@@ -70,6 +70,9 @@ def load_registry() -> dict:
 
 
 def check_admission(item):
+    if "reported_in" in item and (item.get("role") != "held_out" or not isinstance(item["reported_in"], str)
+                                  or not re.fullmatch(r"docs/quality/[a-zA-Z0-9_/-]+\.json", item["reported_in"])):
+        raise SystemExit("invalid exposure receipt")
     split = item.get("split")
     standard = {"training": 70, "development": 15, "held_out": 15}
     if (item["role"] == "split") != (split is not None) or (split is not None and (
@@ -3040,6 +3043,23 @@ def evaluate(item: dict, data: bytes, detector: Detector, shingles: set[int], pa
     }
 
 
+def evaluation_exposure(item, part, registry, exposure, test_exposure):
+    """Separate a frozen allocation from eligibility after publication or shared supervision."""
+    related = [entry for entry in registry["datasets"]
+               if any(provenance.exposed(role, entry["id"], exposure) for role in LEARNING_ROLES)]
+    teachers = set(item.get("teacher_models", ()))
+    shared = teachers.intersection(t for entry in related for t in entry.get("teacher_models", ()))
+    family = item.get("source_family")
+    return {
+        "reported_in": item.get("reported_in"),
+        "previously_scored": (part == "reported_before" or "reported_in" in item
+                              or provenance.exposed(part, item["id"], test_exposure)),
+        "shared_teachers": sorted(shared),
+        "shared_source_family": family if family and any(
+            entry.get("source_family") == family for entry in related) else None,
+    }
+
+
 def evidence(item: dict) -> str:
     """Evidence class of a measurement on this entry (QUALITY.md §2, QR-15)."""
     if item["annotation"]["human_verified"]:
@@ -3353,6 +3373,7 @@ def main() -> int:
     else:
         origin = lineage(args.ner, ner_path)
     exposure = set(origin["exposure"])
+    test_exp = set(origin.get("test_exposure", ()))
     paired_cohort = []
     for other in args.paired_with or ():
         # Score on the cohort of a paired candidate: its lineage (with the shipped models) is excluded too.
@@ -3360,6 +3381,7 @@ def main() -> int:
         if not other_origin["known"]:
             raise SystemExit(f"--paired-with {other.name}: unknown lineage ({other_origin['reasons']})")
         exposure |= set(other_origin["exposure"])
+        test_exp.update(other_origin.get("test_exposure", ()))
         digests = tuple(dict.fromkeys((*digests, model_digest(other))))
         paired_cohort.append({"model": other.name, "sha256": model_digest(other), "models": other_origin["models"]})
     shingles = repository_shingles()
@@ -3426,20 +3448,24 @@ def main() -> int:
                           surface_exposure=surface_exposure, mention_level=args.mention_level,
                           exposed_origin=frozenset(origin_exposed))
         result["part"], result["part_samples"], result["budget_samples"] = part, size, limit
+        result["exposure"] = evaluation_exposure(item, part, registry, exposure, test_exp)
         print(json.dumps(result["metrics"], ensure_ascii=False), flush=True)
         results.append(result)
-    test_exp = set(origin.get("test_exposure", ()))
     fresh_held_out = [
         result for result in results
         if result["part"] == "held_out" and result["samples"] > 0
+        and any(m["gold"] > 0 for m in result["metrics"].values())
         and (result.get("evidence") == "E1 human-verified"
              or str(result.get("evidence", "")).startswith("E1-AI"))
-        and not provenance.exposed(result["part"], result["dataset"], test_exp)
+        and not result["exposure"]["previously_scored"]
+        and not result["exposure"]["shared_teachers"]
+        and not result["exposure"]["shared_source_family"]
     ]
     independent = (
         args.split == "test"
         and not args.mention_level
         and bool(origin["known"])
+        and origin.get("leakage_verification_status") in {"fresh", "verified_by_receipt", "not_applicable"}
         and origin.get("deployable") is not False
         and origin.get("ancestry_status") != "confirmed_contaminated"
         and bool(fresh_held_out)
@@ -3471,6 +3497,7 @@ def main() -> int:
         "lineage": {**origin, "skipped_exposed_parts": skipped_exposed,
                     "excluded_exposed_origin_documents": origin_exposed_counts,
                     "evidence_classes": sorted({r.get("evidence", "") for r in results if r.get("evidence")}),
+                    "independent_datasets": [r["dataset"] for r in fresh_held_out] if independent else [],
                     "independent_qualification": independent},
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }

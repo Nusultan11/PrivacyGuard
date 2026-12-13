@@ -4,6 +4,7 @@ Fixtures are synthetic sentences (E2); they test offsets, voting, adjudication, 
 evaluation gates, never recognition quality.
 """
 
+import hashlib
 import json
 import sys
 from collections import Counter
@@ -328,12 +329,36 @@ def test_legal_release_omits_document_if_any_extractor_fails(tmp_path, monkeypat
             return {"device": "fixture", "texts": [text for _ in conversations]}
         return call
 
+    calibration = {"stage": "calibrate", "models": specs, "protocol": ai.PROTOCOL, "roles": roles,
+                   "guidelines_sha256": hashlib.sha256(ai.KK_GUIDELINES.encode()).hexdigest(),
+                   "workflow_options": {"input_view": annotate_run.INPUT_VIEW,
+                                        "majority_fallback": annotate_run.MAJORITY_FALLBACK,
+                                        "attempts": annotate_run.RETRIES}}
     report = annotate_run.execute("legal", tmp_path / "out", specs, roles, backend,
                                   cache=tmp_path / "cache", data_cache=tmp_path, profile="kazakh",
-                                  legal_acts=1, calibration={"test_fixture": True})
+                                  legal_acts=1, calibration=calibration)
     assert report["counts"]["incomplete_documents"] == {"kk-legalrag-distant-v2": 1}
     assert report["release"]["released_acts"] == 0
     assert not (tmp_path / "out" / "private" / "kk-legal-release.jsonl").exists()
+
+
+@pytest.mark.parametrize("profile,stage", [("english-gpu", "en-legal"), ("russian-cpu", "ru-corpus"),
+                                           ("kazakh-gpu", "legal-person-v2")])
+def test_release_requires_the_calibrated_workflow(profile, stage, tmp_path):
+    roles = annotate_run.ROLES[profile]
+    specs = annotate_run.registry_specs(profile)
+    with pytest.raises(SystemExit, match="matching .* calibration"):
+        annotate_run.execute(stage, tmp_path / "out", specs, roles, None, cache=tmp_path / "cache",
+                             data_cache=tmp_path, profile=profile, legal_acts=1,
+                             calibration={"stage": "calibrate", "training_gate_passed": True})
+
+
+def test_en_legal_source_requires_explicit_approval(monkeypatch):
+    source = annotate_run.en_legal_source()
+    monkeypatch.setattr(real_data, "load_registry", lambda: {"acquisition_candidates": [
+        {**source, "status": "pending"}]})
+    with pytest.raises(SystemExit, match="not approved"):
+        annotate_run.en_legal_source()
 
 
 def test_single_annotator_screen_reports_human_scores_without_workflow_metrics(tmp_path, monkeypatch):

@@ -18,6 +18,7 @@ Development parts only: never run on a test part.
 
 import argparse
 import json
+import platform
 import re
 import sys
 from bisect import bisect_right
@@ -31,9 +32,11 @@ sys.path.insert(0, str(ROOT / "src"))
 import ai_annotation as ai  # noqa: E402
 import annotation  # noqa: E402
 import real_data  # noqa: E402
+import provenance  # noqa: E402
+from person_diagnostics import classify_person_shape  # noqa: E402
 from data_audit import _shape  # noqa: E402
 from privacyguard.detection import Detector  # noqa: E402
-from privacyguard.detection_ner import MODEL_LABELS, MODEL_SCOPE, NerModel, model_digest  # noqa: E402
+from privacyguard.detection_ner import MODEL_LABELS, MODEL_SCOPE, NerModel, glue_view, model_digest  # noqa: E402
 from privacyguard.segments import Segment  # noqa: E402
 
 TARGETS = ("PERSON", "ORGANIZATION")
@@ -125,6 +128,8 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
             keys.append(f"domain:{row['language']}:{row['domain']}")
         if _LATIN.search(text) and _CYRILLIC.search(text):
             keys.append(f"mixed-script:{row['language']}")
+        if glue_view(text)[1] is not None:
+            keys.append(f"unglue-trigger:{row['language']}")
         for key in keys:
             for target in TARGETS:
                 counts = groups[key][target]
@@ -138,6 +143,11 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
                     covering = any(f.start <= s and e <= f.end for f in findings)
                     if covering:
                         counts[f"covered_{surface}"] += 1
+                    if target == "PERSON":
+                        shape = classify_person_shape(text[s:e])
+                        counts[f"person_shape_{shape}_gold"] += 1
+                        counts[f"person_shape_{shape}_covered"] += covering
+                        counts[f"person_shape_{shape}_exact"] += (s, e) in predicted
                     if target == "ORGANIZATION":
                         shape = _admin_shape(text[s:e], target)
                         result = ("exact" if (s, e) in predicted else
@@ -167,6 +177,8 @@ def analyze(corpus: Path, detector: Detector, *, include_partial=False) -> dict:
                         continue
                     counts["predicted_false"] += 1
                     family = "ner" if f.rule_id.startswith("ner.") else "rules"
+                    if target == "PERSON":
+                        counts[f"person_shape_{classify_person_shape(text[f.start:f.end])}_false_{family}"] += 1
                     other = {label for s, e, label in spans if f.start < e and s < f.end}
                     counts[f"false_{family}_on_{'+'.join(sorted(other)) or 'nothing'}"] += 1
                     if target == "ORGANIZATION":
@@ -408,12 +420,19 @@ def main() -> int:
                   **analyze_documents(args.release, detector, release_format=args.release_format,
                                       records_path=args.records, family_weights=weights)}
     else:
-        receipt = json.loads((args.corpus / "prepare-receipt.json").read_text(encoding="utf-8"))
+        files = ["training.jsonl", "development.jsonl"]
+        if args.include_partial:
+            files.append("auxiliary.jsonl")
+        record, digest = provenance.require_corpus_integrity(
+            args.corpus, require_files=tuple(files), include_partial=args.include_partial)
         report = {"purpose": "Development error analysis (QR-13); aggregate counts only, no text.", "ner": ner,
-                  "corpus": {"training_jsonl_sha256": receipt.get("training_jsonl_sha256"),
-                             "development_jsonl_sha256": receipt.get("development_jsonl_sha256")},
+                  "corpus": {"provenance_sha256": digest, "datasets": {d["id"]: d["sha256"] for d in record["datasets"]},
+                             **{name.replace(".", "_") + "_sha256": record["files"][name] for name in files}},
                   "git": real_data.git_state(),
                   "groups": analyze(args.corpus, detector, include_partial=args.include_partial)}
+    report.update(privacyguard=real_data.__version__, policy=real_data.POLICY_VERSION,
+                  rule_inventory_sha256=real_data.rule_inventory(), python=platform.python_version(),
+                  platform=platform.platform(), model_sha256=detector.ner_model_sha256)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"written {args.output}")

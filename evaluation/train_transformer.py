@@ -83,7 +83,7 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
                 if is_special or start == end:
                     tags.append(-100)
                     continue
-                tag = -100 if row.get("annotation", {}).get("coverage") == "partial" else 0
+                tag = -100 if row.get("annotation", {}).get("coverage", "complete") != "complete" else 0
                 # Uncertain regions of an AI release are unknown, never negative (QR-02).
                 if any(start < e and s < end for s, e in row.get("unknown", ())):
                     tag = -100
@@ -96,7 +96,7 @@ def encode(tokenizer, rows: list[dict]) -> list[dict]:
             if all(tag == -100 for tag in tags):
                 continue
             features.append({"input_ids": ids, "labels": tags, "row": number,
-                             "partial": row.get("annotation", {}).get("coverage") == "partial",
+                             "partial": row.get("annotation", {}).get("coverage", "complete") != "complete",
                              "offsets": [(a, b) if not sp else (0, 0) for (a, b), sp in zip(offsets, special)]})
     return features
 
@@ -246,6 +246,19 @@ def selection_objective(metrics: dict, dataset_languages: dict[str, str], params
     return sum(values) / len(values)
 
 
+def _trusted_negative_row(row):
+    """Only complete human supervision can increase the loss for an outside token."""
+    ann = row.get("annotation", {})
+    return ann.get("human_verified") is True and ann.get("coverage") == "complete"
+
+
+def _false_entity_tokens(tags, predicted, eligible):
+    """A human O token currently classified as a name or organization. Never mine -100."""
+    entity = (predicted == LABELS.index("B-PERSON")) | (predicted == LABELS.index("I-PERSON"))
+    entity |= (predicted == LABELS.index("B-ORGANIZATION")) | (predicted == LABELS.index("I-ORGANIZATION"))
+    return (tags == LABELS.index("O")) & eligible & entity
+
+
 def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, trial=None, log=print,
         revision=None, encoded=None, init_checkpoint: Path | None = None):
     import optuna
@@ -288,10 +301,14 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         weights[LABELS.index("B-ORGANIZATION")] = org_weight
         weights[LABELS.index("I-ORGANIZATION")] = org_weight
     partial_weight = float(params.get("partial_weight", 1.0))
+    hard_weight = float(params.get("hard_negative_weight", 1.0))
+    if not math.isfinite(hard_weight) or hard_weight < 1 or not math.isfinite(partial_weight) or partial_weight <= 0:
+        raise ValueError("Invalid training supervision weight")
+    weighted = partial_weight != 1.0 or hard_weight != 1.0
     label_smoothing = float(params.get("label_smoothing", 0.0))
     loss_function = torch.nn.CrossEntropyLoss(
         weight=weights, ignore_index=-100, label_smoothing=label_smoothing,
-        reduction="none" if partial_weight != 1.0 else "mean",
+        reduction="none" if weighted else "mean",
     )
     scaler = torch.amp.GradScaler(enabled=device == "cuda")
     if device == "cuda":
@@ -304,19 +321,26 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     started = time.time()
     for epoch in range(params["epochs"]):
         total, batches = 0.0, 0
+        mined = torch.zeros((), device=device, dtype=torch.long)
         optimizer.zero_grad(set_to_none=True)
         batch_list = list(_batches(train_features, params["batch_size"], True, generator))
         for step_idx, batch in enumerate(batch_list, 1):
             ids, mask, tags = _tensors(batch, tokenizer.pad_token_id, device)
             with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
                 logits = model(input_ids=ids, attention_mask=mask).logits
-            if partial_weight != 1.0:
+            if weighted:
                 per_token = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1)).view_as(tags)
                 row_scale = torch.tensor(
                     [partial_weight if f.get("partial") else 1.0 for f in batch],
                     device=device, dtype=torch.float32,
                 ).unsqueeze(1)
                 valid = (tags != -100).float()
+                if hard_weight != 1.0:
+                    eligible = torch.tensor([_trusted_negative_row(train_rows[f["row"]]) for f in batch],
+                                            device=device, dtype=torch.bool).unsqueeze(1)
+                    hard = _false_entity_tokens(tags, logits.detach().argmax(-1), eligible)
+                    mined += hard.sum()
+                    row_scale = row_scale * (1.0 + (hard_weight - 1.0) * hard.float())
                 denom = (valid * row_scale).sum().clamp_min(1.0)
                 loss = (per_token * valid * row_scale).sum() / denom
             else:
@@ -339,6 +363,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         value = selection_objective(metrics, dataset_languages, params)
         history.append({"epoch": epoch + 1, "train_loss": round(total / max(1, batches), 4),
                         "objective": round(value, 4), "seconds": round(time.time() - started)})
+        if hard_weight != 1.0:
+            history[-1]["human_hard_negative_tokens"] = int(mined.item())
         log(json.dumps(history[-1]))
         if value > best[0]:
             best = (value, metrics)
@@ -390,7 +416,7 @@ def _uppercase_views(rows: list[dict], prob: float) -> list[dict]:
         return []
     views = []
     for row in rows:
-        if row.get("annotation", {}).get("coverage") == "partial":
+        if row.get("annotation", {}).get("coverage", "complete") != "complete":
             continue
         spans = row.get("spans") or []
         if not spans:
@@ -453,11 +479,9 @@ def view_rows(rows: list[dict], view: str | None = None) -> list[dict]:
 
 
 def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
-          max_partial_per_dataset: int | None = None, unknown_as_negative: bool = False,
+          max_partial_per_dataset: int | None = None, *,
           complete_kk_legal_repeat: int = 1, uppercase_prob: float = 0.0):
     training = read(directory / "training.jsonl")
-    if unknown_as_negative:  # ablation: teach uncertain regions as negatives (the pre-v3 behaviour)
-        training = [{k: v for k, v in row.items() if k != "unknown"} for row in training]
     if complete_ru_repeat > 1:
         ru_complete = [row for row in training if row.get("language") == "ru"]
         for _ in range(complete_ru_repeat - 1):
@@ -514,7 +538,7 @@ def _study_fingerprint(corpus_prov_sha: str, args, *, repeat: int, pweight: floa
         "max_epochs": getattr(args, "max_epochs", None),
         "objective_dataset": getattr(args, "objective_dataset", None),
         "no_label_smoothing": bool(getattr(args, "no_label_smoothing", False)),
-        "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False)),
+        "supervision": "masked-v2",
     }
     payload.update(_objective_options(args))
     return provenance.canonical_digest(payload)
@@ -540,7 +564,7 @@ def screen(args) -> None:
     pweight = getattr(args, "partial_weight", 1.0)
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
-                                 getattr(args, "unknown_as_negative", False), kk_legal_repeat, uppercase_prob)
+                                 complete_kk_legal_repeat=kk_legal_repeat, uppercase_prob=uppercase_prob)
     params = {**DEFAULTS, "epochs": args.epochs, "partial_weight": pweight, **_objective_options(args)}
     results = {}
     for model_id in args.models:
@@ -565,7 +589,7 @@ def tune(args) -> None:
     max_partial = getattr(args, "max_partial_per_dataset", None)
     fingerprint = _study_fingerprint(corpus_prov_sha, args, repeat=repeat, pweight=pweight, max_partial=max_partial)
     train_rows, dev_rows = _data(args.data, args.include_partial, repeat, max_partial,
-                                 getattr(args, "unknown_as_negative", False), kk_legal_repeat, uppercase_prob)
+                                 complete_kk_legal_repeat=kk_legal_repeat, uppercase_prob=uppercase_prob)
     base, _ = _base(args.model)
     tokenizer = AutoTokenizer.from_pretrained(base, revision=args.revision)
     cached = (tokenizer, encode(tokenizer, train_rows), encode(tokenizer, dev_rows))
@@ -651,8 +675,8 @@ def train(args) -> None:
     max_partial = getattr(args, "max_partial_per_dataset", None)
     train_rows, dev_rows = _data(
         args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial,
-        getattr(args, "unknown_as_negative", False),
-        getattr(args, "complete_kk_legal_repeat", 1), getattr(args, "uppercase_prob", 0.0),
+        complete_kk_legal_repeat=getattr(args, "complete_kk_legal_repeat", 1),
+        uppercase_prob=getattr(args, "uppercase_prob", 0.0),
     )
     raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
                   if Path(args.params).is_file() else json.loads(args.params))
@@ -693,13 +717,13 @@ def train(args) -> None:
                 settings={"model": args.model, "revision": revision, "params": params, "seed": seed,
                           "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
                           "max_partial_per_dataset": max_partial,
-                          "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False))}))
+                          "supervision": "masked-v2"}))
         _write(args.out / "train.json", {"model": args.model, "revision": revision,
                                          "init_checkpoint": str(init_checkpoint) if init_checkpoint else None,
                                          "params": params, "include_partial": args.include_partial,
                                          "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
                                          "max_partial_per_dataset": max_partial,
-                                         "unknown_as_negative": bool(getattr(args, "unknown_as_negative", False)),
+                                         "supervision": "masked-v2",
                                          "runs": runs,
                                          "checkpoint": f"checkpoint-seed{args.seeds[0]}"})
 
@@ -1040,8 +1064,6 @@ def main() -> int:
                         help="loss weight multiplier for partial-coverage auxiliary rows (default 1.0)")
     parser.add_argument("--complete-ru-repeat", type=int, default=1,
                         help="repeat complete-label Russian training rows to balance partial-label batches")
-    parser.add_argument("--unknown-as-negative", action="store_true",
-                        help="ablation: train uncertain AI regions as negatives instead of masking them")
     parser.add_argument("--complete-kk-legal-repeat", type=int, default=1,
                         help="repeat complete-label Kazakh legal training rows (kk-legal-*)")
     parser.add_argument("--view", choices=("unglue-v1",), default=None,

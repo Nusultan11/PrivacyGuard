@@ -1320,6 +1320,7 @@
       "parsed_samples": 408,
       "format": "mapa",
       "role": "held_out",
+      "reported_in": "docs/quality/ml/kk-person-v6-20261212/additive/test-expanded.json",
       "labels": {
         "PERSON_NAME": "PERSON",
         "ORGANISATION": "ORGANIZATION"
@@ -1336,7 +1337,7 @@
       "source_family": "eu-eurlex",
       "rights_review_url": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
       "rights_review": "Reviewed 2026-12-04. The release is CC BY 4.0 (dataset card, licensing information). EUR-Lex documents may be reused with acknowledgement of the source under Commission Decision 2011/833/EU (EUR-Lex legal notice). Annotation is human (single MAPA annotator); the claim is limited to named PERSON and ORGANIZATION spans in English EU legal text.",
-      "note": "Admitted 2026-12-04 as a fresh held_out cohort (docs/quality/README.md §28). Its English sentences predate every PrivacyGuard model; no PrivacyGuard decision used it before the frozen baseline measurement. Error analysis runs on mapa-en-dev only, so the part stays held_out after the single baseline measurement of the shipped configuration."
+      "note": "Admitted 2026-12-04 as a fresh held_out cohort (docs/quality/README.md §28). Its English sentences predate every PrivacyGuard model; no PrivacyGuard decision used it before the frozen baseline measurement. The frozen partition remains protected. Repeated scoring excludes independent confirmation."
     },
     {
       "id": "kk-adilet-r2-20261204",
@@ -1840,6 +1841,7 @@
       "parsed_samples": 48,
       "format": "ai_documents_v1",
       "role": "held_out",
+      "reported_in": "docs/quality/ml/kk-person-v6-20261212/additive/test-expanded.json",
       "labels": {
         "PERSON": "PERSON",
         "ORGANIZATION": "ORGANIZATION"
@@ -2103,6 +2105,7 @@
       "parsed_samples": 402,
       "format": "ai_documents_v1",
       "role": "held_out",
+      "reported_in": "docs/quality/ml/kk-person-v6-20261212/additive/test-expanded.json",
       "labels": {
         "PERSON": "PERSON",
         "ORGANIZATION": "ORGANIZATION"
@@ -2153,6 +2156,7 @@
       "parsed_samples": 15,
       "format": "ai_documents_v1",
       "role": "held_out",
+      "reported_in": "docs/quality/ml/kk-person-v6-20261212/additive/test-expanded.json",
       "labels": {
         "PERSON": "PERSON",
         "ORGANIZATION": "ORGANIZATION"
@@ -2251,6 +2255,21 @@
     }
   ],
   "acquisition_candidates": [
+    {
+      "id": "eurlex-en-caselaw",
+      "languages": ["en"],
+      "domain": "eu-court-judgments",
+      "source_family": "eu-eurlex",
+      "format": "eurlex_jsonl_xz",
+      "url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/resolve/4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/data/en/caselaw.jsonl.xz",
+      "sha256": "a7fcc8eaaeb2712542357e3642d0e2928dd4e67318a11105cc1e43a28a08bfce",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/blob/4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/README.md",
+      "content_terms": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+      "obligations": ["attribution:EurlexResources and EUR-Lex, English case law"],
+      "status": "approved_for_private_annotation_only",
+      "decision": "Original English-language court texts from the EurlexResources release. Restrict intake to CJ and TJ openings. No training or scoring before offset, completeness, original language and contamination review. Shares the EUR-Lex source family with MAPA."
+    },
     {
       "id": "kazlawbench-deidentified-judgments",
       "languages": [

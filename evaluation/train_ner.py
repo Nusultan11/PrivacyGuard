@@ -38,7 +38,7 @@ MODEL_FILES = ("config.cfg", "meta.json", "tokenizer", "vocab", "tok2vec", "ner"
 
 
 def _chunks(text: str, spans: list[tuple[int, int, str]]):
-    """Split long documents at line breaks; mentions crossing a break are dropped."""
+    """Mask fragments of cross-line mentions. Neither fragment is an O token."""
     ordered = sorted(spans)
     idx, total = 0, len(ordered)
     start = 0
@@ -53,6 +53,8 @@ def _chunks(text: str, spans: list[tuple[int, int, str]]):
                 s, e, label = ordered[j]
                 if start <= s and e <= end:
                     inner.append((s - start, e - start, label))
+                elif max(s, start) < min(e, end):
+                    inner.append((max(s, start) - start, min(e, end) - start, real_data.annotation.UNKNOWN))
                 j += 1
             yield line, inner
         start = end + 1
@@ -198,8 +200,11 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     if start < end:
                         gold.append((start, end, mapped_labels[label]))
             chunks = list(_chunks(text, gold))
-            counts["mentions_crossing_lines_dropped"] += len(gold) - sum(len(inner) for _, inner in chunks)
+            counts["mentions_crossing_lines_masked"] += sum("\n" in text[s:e] for s, e, _ in gold)
             for chunk, inner in chunks:
+                if part == "development" and any(label == real_data.annotation.UNKNOWN for _, _, label in inner):
+                    counts["development_excluded_incomplete_lines"] += 1
+                    continue
                 if positive_auxiliary_only and part == "auxiliary" and not any(label in LABELS for *_, label in inner):
                     counts["auxiliary_excluded_without_target_mentions"] += 1
                 elif real_data.leaked(chunk, repo_shingles):
@@ -267,23 +272,29 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     continue
                 unknown = [(s, e) for s, e, label in inner if label == real_data.annotation.UNKNOWN]
                 if unknown:
-                    row["unknown"] = [[s, e] for s, e in unknown]
                     inner = [m for m in inner if m[2] != real_data.annotation.UNKNOWN]
-                    counts[f"{part}_unknown_regions"] += len(unknown)
                 doc = nlp.make_doc(chunk)
                 ents = []
                 for s, e, label in inner:
                     span = doc.char_span(s, e, label=label, alignment_mode="expand")
                     if span is None:
                         counts["mentions_unaligned"] += 1
+                        unknown.append((s, e))
                     else:
                         ents.append((span, (s, e, label)))
                 kept = filter_spans([span for span, _ in ents])
                 counts["mentions_nested_dropped"] += len(ents) - len(kept)
+                char_spans = _original_spans(ents, kept)
+                # A discarded overlapping span can extend beyond the winner. Keep
+                # only the winning positive, and withhold supervision on its tail.
+                retained = set(char_spans)
+                unknown.extend((s, e) for _, (s, e, label) in ents if (s, e, label) not in retained)
+                if unknown:
+                    row["unknown"] = [list(pair) for pair in sorted(set(unknown))]
+                    counts[f"{part}_unknown_regions"] += len(row["unknown"])
                 if part == "auxiliary":
                     # Partial labels: tokens outside the known mentions are missing, never negative (QR-02).
                     # Apply the same flat filter_spans output to JSONL and DocBin for training-serving consistency.
-                    char_spans = _original_spans(ents, kept)
                     handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
                     counts["auxiliary_tokens"] += len(doc)
                     if kept:
@@ -296,15 +307,15 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     continue
                 if unknown:
                     masked = [doc.char_span(s, e, alignment_mode="expand") for s, e in unknown]
-                    masked = [span for span in masked if span is not None
-                              and not any(span.start < k.end and k.start < span.end for k in kept)]
-                    doc.set_ents(kept, missing=filter_spans(masked), default="outside")
+                    positive = {i for k in kept for i in range(k.start, k.end)}
+                    missing = {i for span in masked if span is not None
+                               for i in range(span.start, span.end)} - positive
+                    doc.set_ents(kept, missing=[doc[i:i + 1] for i in sorted(missing)], default="outside")
                 else:
                     doc.ents = kept
                 if not jsonl_only:
                     bins[part].add(doc)
                 # Character spans of the kept mentions on the original line (training-serving consistency).
-                char_spans = _original_spans(ents, kept)
                 handle.write(json.dumps({**row, "spans": char_spans}, ensure_ascii=False) + "\n")
                 counts[f"{part}_tokens"] += len(doc)
                 for span in kept:
