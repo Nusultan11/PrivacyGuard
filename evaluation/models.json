@@ -5211,6 +5211,61 @@
       "reuse": "Controlled ablation confirming that full 52k EN diversity + 3x RU + label_smoothing=0.0 outperforms 30k EN + 6x RU + label_smoothing=0.05",
       "ancestry_status": "unverifiable_ancestry",
       "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-l6-org-v3-all-20261212",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX",
+      "parent": null,
+      "status": "rejected",
+      "scope": "non_kazakh ORGANIZATION in place of the shipped ner-org model (real_data.py --ner-replace-organization)",
+      "training": "h7-v3-prep6a-20261212 v3-all corpus (ru-ai-complete-v3 97,711 training rows / 30,993 ORGANIZATION mentions plus the human EN/RU learning parts, x2 complete-RU repeat); Optuna studies h7-v3-tune-20261212 (r1 best trial 0.5517, r2 default best 0.5389); 3 seeds each of the tuned and default configurations on Kaggle T4 h7-v3-final-20261212 (3-seed mean development objective default 0.549 vs tuned 0.511); default seed 2 exported to int8-embeddings-per-row-latin-cyrillic ONNX (101.4 MiB, parity 99.49% vs FP32 on 34,215 development rows, all prefetch routes identical)",
+      "exposure": {
+        "training": [
+          "btc-twitter/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
+        ],
+        "development": [
+          "btc-twitter/development",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of default seed 2",
+          "location": "kaggle",
+          "kaggle": "h7-v3-final-20261212/output/export/int8-embeddings-per-row-latin-cyrillic",
+          "sha256": "0d1643b21f2da8f8ef119fd405393bc662d6b2ef4f513af9a0627b1c23a4f944"
+        },
+        {
+          "kind": "PyTorch checkpoints of all six seeds",
+          "location": "kaggle",
+          "kaggle": "h7-v3-final-20261212/output"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-ru-en-org-v3-20261208/hpo/",
+        "docs/quality/ml/h7-ru-en-org-v3-20261208/final/",
+        "docs/quality/ml/h7-ru-en-org-v3-20261208/devsweep/",
+        "docs/quality/README.md#42-russian-and-english-organization-v3-candidate-2026-12-13"
+      ],
+      "result": "Failed the pre-registered development selection (docs/quality/ml/v6-20261202/qualification-plan.json) at every threshold 0.80-0.95 against shipped e5-small-l6-org-v2-fresh-20261207 in the document pipeline: uner-en-ewt-dev ORGANIZATION precision 77.5-83.8% below the 85% floor, and mapa-en-dev document leakage 59.26 -> 62.96% (one of 16 documents). At t=0.90 it raised factrueval-2016 development ORGANIZATION fully protected 47.5 -> 66.7% (18 documents) and uner-en-ewt-dev 38.4 -> 47.8%, but lowered fewnerd-dev 46.1 -> 43.8%. Not evaluated on test; not promoted.",
+      "reuse": "Evidence that scaling QR-15 Russian rows alone does not lift English precision; the next candidate needs English hard negatives or a per-language threshold",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     }
   ],
   "base_models": [
