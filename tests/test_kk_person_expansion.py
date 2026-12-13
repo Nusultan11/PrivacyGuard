@@ -79,3 +79,41 @@ def test_selection_preserves_previous_document_eligibility():
     fresh = document("fresh", "fresh", "Third line")
     previous = [({**item, "id": "earlier"}, [old], ["reference"])]
     assert select(previous, item, [repeated, linked, fresh]) == [fresh]
+
+
+def test_uncertain_offsets_follow_inserted_blanks():
+    from train_transformer import view_rows
+
+    text = "2017Қазақстан SaparovaAigerim"
+    row = {"text": text, "spans": [[4, 13, "PERSON"]], "unknown": [[14, len(text)]]}
+    viewed, = view_rows([row], "unglue-v1")
+    a, b = viewed["unknown"][0]
+    assert viewed["text"][a:b] == "Saparova Aigerim"
+    assert row["unknown"] == [[14, len(text)]]
+
+
+def test_additive_route_preserves_packaged_models_and_rejects_wrong_scope(monkeypatch):
+    from privacyguard import detection_ner as ner
+    from onnx_ner import add_kazakh_person_model
+
+    def stub(scope):
+        model = object.__new__(ner.NerModel)
+        model.entities = frozenset({"PERSON"})
+        model.scope = model.sha256 = scope
+        return model
+
+    base, candidate, org = stub("all"), stub("kazakh"), object()
+    shipped = ner.RoutedNerModel("PERSON", (base,))
+    monkeypatch.setattr(ner, "packaged_model", lambda: (shipped, org))
+    names, organizations = add_kazakh_person_model(candidate)
+    assert organizations is org and names._models == (base, candidate)
+    assert names.sha256 == "all+kazakh" and shipped._models == (base,)
+    with pytest.raises(SystemExit):
+        add_kazakh_person_model(base)
+    with pytest.raises(SystemExit, match="already packaged"):
+        duplicate = stub("kazakh")
+        duplicate.sha256 = base.sha256
+        add_kazakh_person_model(duplicate)
+    candidate.entities = frozenset({"PERSON", "ORGANIZATION"})
+    with pytest.raises(SystemExit):
+        add_kazakh_person_model(candidate)

@@ -38,7 +38,7 @@ from privacyguard.detection import PRESIDIO_RULES, Detector  # noqa: E402
 from privacyguard.detection_context import CONTEXT_RULES  # noqa: E402
 from privacyguard.detection_ner import (  # noqa: E402
     KAZAKH_LETTERS, MODEL_DIR, MODEL_LABELS, MODEL_SCOPE, MODEL_SHA256,
-    PERSON_MODEL_LABELS, PERSON_MODEL_SCOPE, PERSON_MODEL_SHA256, NER_RULES,
+    KK_PERSON_MODEL_SHA256, PERSON_MODEL_LABELS, PERSON_MODEL_SCOPE, PERSON_MODEL_SHA256, NER_RULES,
     ORG_MODEL_LABELS, ORG_MODEL_SCOPE, ORG_MODEL_SHA256,
     NerModel, OnnxNerModel, model_digest,
 )
@@ -2520,10 +2520,14 @@ def replace_organization(candidate) -> tuple:
     return (person, RoutedNerModel("ORGANIZATION", (*shipped, candidate)))
 
 
-def beside_packaged_models(candidate: NerModel) -> tuple[NerModel, ...]:
+def beside_packaged_models(candidate: NerModel, *, add_kazakh_person=False) -> tuple[NerModel, ...]:
     """Compose an added category with production, retaining legacy PERSON replacement."""
     from privacyguard.detection_ner import RoutedNerModel, packaged_model
 
+    if add_kazakh_person:
+        from onnx_ner import add_kazakh_person_model
+
+        return add_kazakh_person_model(candidate)
     if "PERSON" in candidate.entities:
         # A PERSON candidate replaces the shipped name model; ORGANIZATION stays shipped.
         base = packaged_model()[1:]
@@ -2545,7 +2549,7 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
 
     The shipped models use their registered records; a candidate directory its embedded record
     (or a registered one by digest). Composed and replacement evaluations inherit
-    all three shipped models' exposure so baseline and candidate can be paired.
+    all shipped models' exposure so baseline and candidate can be paired.
     Unknown lineage can be measured for research only (QR-14)."""
     models = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))
     if ner == "none":
@@ -2567,7 +2571,7 @@ def lineage(ner: str, path: Path | None = None, *, beside_packaged: bool = False
         ids = [record["model"]] if record and record.get("model") else []
         if (beside_packaged or replace_kazakh) and records:
             # Include packaged models so comparison can use the same samples as production.
-            for packaged_digest in (PERSON_MODEL_SHA256, ORG_MODEL_SHA256, MODEL_SHA256):
+            for packaged_digest in (PERSON_MODEL_SHA256, KK_PERSON_MODEL_SHA256, ORG_MODEL_SHA256, MODEL_SHA256):
                 pkg = provenance.registered(packaged_digest, models)
                 if pkg is not None:
                     records.append(pkg)
@@ -3240,6 +3244,8 @@ def main() -> int:
     parser.add_argument("--ner-person-kazakh-union", action="store_true",
                         help="with --ner-replace-person: keep the shipped Kazakh model's PERSON findings beside "
                              "the candidate on Kazakh text")
+    parser.add_argument("--add-kazakh-person", action="store_true",
+                        help="retain the production trilingual PERSON encoder beside a Kazakh PERSON candidate")
     parser.add_argument("--per-sample", action="store_true",
                         help="also write per-sample counts (no text) for paired comparisons (paired_bootstrap.py)")
     parser.add_argument("--paired-with", nargs="*", default=None, type=Path, metavar="DIR",
@@ -3280,11 +3286,14 @@ def main() -> int:
                                newline="\n")
         print(json.dumps({part: row["eligible"] for part, row in receipt["parts"].items()}), flush=True)
         return 0
+    if args.add_kazakh_person and (not args.ner_beside_packaged or args.ner in ("none", "packaged")):
+        parser.error("--add-kazakh-person needs --ner-beside-packaged and a candidate")
     if args.ner == "packaged":
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
-               "scope": f"{PERSON_MODEL_SCOPE}+{MODEL_SCOPE}+{ORG_MODEL_SCOPE}",
-               "models": {PERSON_MODEL_SHA256: PERSON_MODEL_LABELS, MODEL_SHA256: MODEL_LABELS,
+               "scope": f"{PERSON_MODEL_SCOPE}+{MODEL_SCOPE}+{MODEL_SCOPE}+{ORG_MODEL_SCOPE}",
+               "models": {PERSON_MODEL_SHA256: PERSON_MODEL_LABELS, KK_PERSON_MODEL_SHA256: PERSON_MODEL_LABELS,
+                          MODEL_SHA256: MODEL_LABELS,
                           ORG_MODEL_SHA256: ORG_MODEL_LABELS}}
     elif args.ner == "none":
         detector, ner = Detector(ner_model=None), {"model": "none"}
@@ -3317,7 +3326,7 @@ def main() -> int:
         elif args.ner_replace_organization:
             detector = Detector(ner_model=replace_organization(model))
         elif args.ner_beside_packaged:
-            detector = Detector(ner_model=beside_packaged_models(model))
+            detector = Detector(ner_model=beside_packaged_models(model, add_kazakh_person=args.add_kazakh_person))
         else:
             detector = Detector(ner_model=model)
         # Always include ALL composed model digests so packaged-model exposure/contamination is never bypassed.
@@ -3325,6 +3334,7 @@ def main() -> int:
                "candidate_sha256": digest, "labels": labels, "scope": scope,
                "require_upper": args.ner_require_upper, "threshold": threshold,
                "beside_packaged": args.ner_beside_packaged, "replace_kazakh": args.ner_replace_kazakh,
+               "add_kazakh_person": args.add_kazakh_person,
                "replace_person": args.ner_replace_person, "person_kazakh_union": args.ner_person_kazakh_union,
                "replace_organization": args.ner_replace_organization}
     digests = tuple(ner["sha256"].split("+")) if ner.get("sha256") else ()

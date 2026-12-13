@@ -632,7 +632,7 @@ def check_production(models: dict | None = None, datasets: dict | None = None) -
     models = _models() if models is None else models
     expected = {directory.relative_to(ROOT).as_posix(): digest for directory, digest in (
         (ner.MODEL_DIR, ner.MODEL_SHA256), (ner.ORG_MODEL_DIR, ner.ORG_MODEL_SHA256),
-        (ner.PERSON_MODEL_DIR, ner.PERSON_MODEL_SHA256))}
+        (ner.PERSON_MODEL_DIR, ner.PERSON_MODEL_SHA256), (ner.KK_PERSON_MODEL_DIR, ner.KK_PERSON_MODEL_SHA256))}
     registered_paths = set()
     problems = []
     for model in models["models"]:

@@ -1,0 +1,21 @@
+{
+  "job": "kkp6-review-20261212",
+  "version": 1,
+  "source": {
+    "commit": "1cfa10f945ecc0236c8865a831bdc5569b3ebe2a",
+    "src_modified": false,
+    "source_tree_sha256": "64d8c0c5dc047666fcd1670a0fc8d3517ba5b2f520d906744436af1944aa28e1"
+  },
+  "source_dataset": "pg-src-f5c54f8ed8b3f3514e49",
+  "source_archive_sha256": "f5c54f8ed8b3f3514e4948a33e69c6c428683c79dbd5af4fb00328dfad2b5628",
+  "gpu": false,
+  "sources": [
+    "kkp6-vote-20261212"
+  ],
+  "private_releases": [],
+  "artifacts": {},
+  "kernel": "privacyguard-kkp6-review-20261212",
+  "status": "privacyguard-kkp6-review-20261212/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 178
+}

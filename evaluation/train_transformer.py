@@ -445,7 +445,10 @@ def view_rows(rows: list[dict], view: str | None = None) -> list[dict]:
         for index, source in enumerate(origin):
             position[source] = index  # the source character, not the blank inserted before it
         spans = [[position[s], position[e - 1] + 1, *rest] for s, e, *rest in row["spans"]]
-        result.append({**row, "text": text, "spans": spans})
+        viewed = {**row, "text": text, "spans": spans}
+        if "unknown" in row:
+            viewed["unknown"] = [[position[s], position[e - 1] + 1] for s, e in row["unknown"]]
+        result.append(viewed)
     return result
 
 

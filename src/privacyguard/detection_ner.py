@@ -1,9 +1,10 @@
 """Local statistical recognizers for personal and organization names (QR-07, D-13, D-34, D-35).
 
-Three SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
+Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
 - `ner-person` (`e5-small-person-v5c-20261211`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
   and mixed text (`scope="all"`, D-41).
+- `ner-kk-person` adds v6 PERSON evidence on segments with Kazakh letters (D-43).
 - `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.70) on segments containing Kazakh
   letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
@@ -46,6 +47,8 @@ MODEL_REQUIRE_UPPER = False
 # Trilingual ONNX PERSON encoder (e5-small-person-v5c-20261211, evaluation/models.json): PERSON on
 # Kazakh, Russian, English and mixed text; replaces ner-multi and the PERSON route of ner-kk
 # (detection.v18, D-41, docs/quality/ml/person-v5-20261209).
+KK_PERSON_MODEL_DIR = MODEL_DIR.parent / "ner-kk-person"
+KK_PERSON_MODEL_SHA256 = "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09"
 PERSON_MODEL_DIR = MODEL_DIR.parent / "ner-person"
 PERSON_MODEL_SHA256 = "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4"
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
@@ -767,7 +770,7 @@ def prefetch_models(models, texts):
 
 
 def packaged_model() -> tuple["NerModel", ...]:
-    """The models shipped with PrivacyGuard (trilingual PERSON ONNX, Kazakh ORGANIZATION ONNX,
+    """The models shipped with PrivacyGuard (trilingual and Kazakh PERSON ONNX, Kazakh ORGANIZATION ONNX,
     multilingual non-Kazakh ORGANIZATION ONNX), verified by SHA-256 and loaded once per process."""
     global _PACKAGED
     with _PACKAGED_LOCK:
@@ -791,6 +794,15 @@ def packaged_model() -> tuple["NerModel", ...]:
                 threads=1 if WORKERS > 1 else THREADS,
                 _resources=resources,
             )
+            kk_person = OnnxNerModel(
+                KK_PERSON_MODEL_DIR,
+                KK_PERSON_MODEL_SHA256,
+                labels=PERSON_MODEL_LABELS,
+                scope=MODEL_SCOPE,
+                threshold=PERSON_MODEL_THRESHOLD,
+                threads=1 if WORKERS > 1 else THREADS,
+                _resources=resources,
+            )
             org_multi = OnnxNerModel(
                 ORG_MODEL_DIR,
                 ORG_MODEL_SHA256,
@@ -801,7 +813,7 @@ def packaged_model() -> tuple["NerModel", ...]:
                 _resources=resources,
             )
             _PACKAGED = (
-                RoutedNerModel("PERSON", (person,)),
+                RoutedNerModel("PERSON", (person, kk_person)),
                 RoutedNerModel("ORGANIZATION", (kk, org_multi)),
             )
         return _PACKAGED

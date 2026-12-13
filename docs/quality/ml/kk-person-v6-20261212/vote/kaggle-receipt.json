@@ -1,0 +1,18 @@
+{
+  "job": "kkp6-vote-20261212",
+  "kernel": "privacyguard-kkp6-vote-20261212",
+  "version": 1,
+  "source": {
+    "commit": "30ba92487c7275f953f35926f2629895084703c3",
+    "src_modified": true,
+    "source_tree_sha256": "4593d65eee38654ba692647647bfb59b4bda646a1ecbe74e13cafcd8fe63f073"
+  },
+  "source_dataset": "pg-src-3907a2d875d715ec570e",
+  "source_archive_sha256": "3907a2d875d715ec570eceea0ccb67904b86877a9431a45f62ce8f2fc1112859",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [],
+  "status": "privacyguard-kkp6-vote-20261212/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "collection": "Explicit v1 pull. HTTP 429 during pagination. Reports recovered from parent output with source verification in kkp6-review-20261212 v1."
+}

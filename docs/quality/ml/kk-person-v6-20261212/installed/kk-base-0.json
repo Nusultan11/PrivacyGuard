@@ -1,0 +1,33 @@
+{
+  "sandbox": "appcontainer",
+  "fixture": "csv",
+  "cells": 112004,
+  "bytes": 2292824,
+  "fixture_sha256": "7ac10fe6369de3d6a0c132062be049ad464c2d680bc99bb4584300870aeeacf8",
+  "startup_seconds": 2.644,
+  "kazakh": true,
+  "jobs": 1,
+  "ner": {
+    "sha256": "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4+ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f+948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27",
+    "scope": "all",
+    "candidate": false,
+    "replace_kazakh": false,
+    "beside_packaged": false,
+    "replace_organization": false,
+    "threshold": null,
+    "model_load_seconds": 1.18
+  },
+  "analyze_seconds": 124.13,
+  "items": 57003,
+  "preview_page_seconds": 0.07,
+  "preview_json_kb": 374,
+  "complete": true,
+  "protect_seconds": 21.19,
+  "restore_seconds": 14.59,
+  "restored_equal": true,
+  "rss_mb": 937,
+  "peak_rss_mib": 1246,
+  "process_cpu_seconds": 847.9,
+  "decisions_sha256": "e92fc0a4a28d1c62185a49ee6eaa7681cd931d1838949b4abe43038861d65067",
+  "installed_bytes": 715635848
+}

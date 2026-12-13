@@ -1,0 +1,24 @@
+{
+  "job": "kkp6-trim-20261213",
+  "version": 1,
+  "source": {
+    "commit": "29ba473ab4c54fed501ad6f7ec31307edd76a7fc",
+    "src_modified": true,
+    "source_tree_sha256": "57dcde7e2975a2d77e83517dcc0e62c64190e42dec5edc07097f5ccc0e47b677"
+  },
+  "source_dataset": "pg-src-28a2468f4692c2b00134",
+  "source_archive_sha256": "28a2468f4692c2b0013422b39ec91ccd76cdb604134c1af36ba34da602146915",
+  "gpu": false,
+  "sources": [],
+  "private_releases": [
+    "0ed8842cfacd5b6bb652f4ebae8bc4f7daaff29a92cc477f97d4d3fab6175858",
+    "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7"
+  ],
+  "kernel": "privacyguard-kkp6-trim-20261213",
+  "status": "privacyguard-kkp6-trim-20261213/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 726
+}

@@ -261,7 +261,12 @@ def main() -> int:
     parser.add_argument("--replace-organization", action="store_true",
                         help="a non-Kazakh ORGANIZATION-only candidate in place of the shipped multilingual organization "
                              "model (real_data.py --ner-replace-organization)")
+    parser.add_argument("--add-kazakh-person", metavar="SHA256",
+                        help="add a digest-pinned Kazakh PERSON encoder beside the packaged trilingual one")
     args = parser.parse_args()
+    if args.add_kazakh_person and (not args.beside_packaged or args.candidate is None or
+                                   not (args.candidate / "model.onnx").is_file()):
+        parser.error("--add-kazakh-person needs --beside-packaged and an ONNX candidate")
     if args.beside_packaged + args.replace_kazakh + args.replace_organization > 1:
         parser.error("--beside-packaged, --replace-kazakh and --replace-organization are mutually exclusive")
 
@@ -279,9 +284,12 @@ def main() -> int:
         detection.packaged_model = lambda: model
     elif args.candidate is not None:
         options = {} if args.threads is None else {"threads": args.threads}
-        model = OnnxNerModel(args.candidate, detection_ner.model_digest(args.candidate), labels=json.loads(args.labels),
+        digest = args.add_kazakh_person or detection_ner.model_digest(args.candidate)
+        model = OnnxNerModel(args.candidate, digest, labels=json.loads(args.labels),
                              scope=args.scope, threshold=args.threshold, **options)
-        if args.beside_packaged:
+        if args.add_kazakh_person:
+            model = onnx_ner.add_kazakh_person_model(model)
+        elif args.beside_packaged:
             from real_data import beside_packaged_models
 
             model = beside_packaged_models(model)

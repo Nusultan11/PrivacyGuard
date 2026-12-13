@@ -160,7 +160,7 @@ def test_production_gate_rejects_missing_or_duplicate_runtime_bindings():
     problems = provenance.check_production(models)
     assert any("missing production registration" in p for p in problems)
     assert any("missing repository artifact" in p for p in problems)
-    assert len(provenance.check_production({"models": []})) == 3
+    assert len(provenance.check_production({"models": []})) == 4
     models = copy.deepcopy(MODELS)
     production = next(m for m in models["models"] if m["status"] == "production")
     production["artifacts"] *= 2
@@ -1192,6 +1192,7 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
     assert receipt["optuna_journals"][0]["records"] == 2
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
     assert set(production) == {
+        "e5-small-person-v6-expanded-20261213",
         "e5-small-kk-screen-c-ai-20261207",
         "e5-small-person-v5c-20261211",
         "e5-small-l6-org-v2-fresh-20261207",

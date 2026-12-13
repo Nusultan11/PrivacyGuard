@@ -1,0 +1,21 @@
+{
+  "job": "kkp6-control-20261213",
+  "version": 1,
+  "source": {
+    "commit": "29ba473ab4c54fed501ad6f7ec31307edd76a7fc",
+    "src_modified": true,
+    "source_tree_sha256": "71c4571690a7b73f2691486271fa5fcda21869692d93923c49544b7dff5cb6c2"
+  },
+  "source_dataset": "pg-src-abbb555b0bcefaedbec0",
+  "source_archive_sha256": "abbb555b0bcefaedbec0a62cdead3bfdc234fc9977a1c637434d1e54c668bd95",
+  "gpu": false,
+  "sources": [
+    "kkp6-prep3-20261213",
+    "person-v5c-s0-20261211"
+  ],
+  "private_releases": [],
+  "kernel": "privacyguard-kkp6-control-20261213",
+  "status": "privacyguard-kkp6-control-20261213/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 1653
+}

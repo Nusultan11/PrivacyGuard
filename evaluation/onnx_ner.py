@@ -53,4 +53,17 @@ __all__ = [
     "decode_window",
     "merge_spans",
     "model_digest",
+    "add_kazakh_person_model",
 ]
+
+
+def add_kazakh_person_model(candidate):
+    """Keep installed load tests independent of research-only storage modules."""
+    from privacyguard.detection_ner import packaged_model
+
+    if candidate.entities != frozenset({"PERSON"}) or candidate.scope != "kazakh":
+        raise SystemExit("The additive route requires a Kazakh PERSON-only encoder")
+    person, organization = packaged_model()
+    if any(model.sha256 == candidate.sha256 for model in person._models):
+        raise SystemExit("The candidate is already packaged. Use the frozen baseline.")
+    return RoutedNerModel("PERSON", (*person._models, candidate)), organization

@@ -59,7 +59,7 @@ def test_packaged_models_are_pinned_and_registered(detector):
     assert model_digest(MODEL_DIR) == MODEL_SHA256
     assert model_digest(PERSON_MODEL_DIR) == PERSON_MODEL_SHA256
     assert model_digest(ORG_MODEL_DIR) == ORG_MODEL_SHA256
-    assert detector.ner_model_sha256 == f"{PERSON_MODEL_SHA256}+{MODEL_SHA256}+{ORG_MODEL_SHA256}"
+    assert detector.ner_model_sha256 == f"{PERSON_MODEL_SHA256}+{detection_ner.KK_PERSON_MODEL_SHA256}+{MODEL_SHA256}+{ORG_MODEL_SHA256}"
     report = detector.scan(Segment("opaque-ner", "x"))
     assert {"ner.person.v1", "ner.organization.v1"} <= set(report.rules_run)
     assert {"PERSON", "ORGANIZATION"} <= set(report.categories_scanned)
@@ -282,10 +282,10 @@ def test_lone_surrogate_never_reaches_the_model():
 
 def test_shared_tokenizer_keeps_per_occurrence_offsets_and_distinct_encoders(monkeypatch):
     person, org = detection_ner.packaged_model()
-    name, kk, multi = *person._models, *org._models
-    assert name._tokenizer is kk._tokenizer is multi._tokenizer
-    assert len({id(m._session) for m in (name, kk, multi)}) == 3
-    assert name._executor is kk._executor is multi._executor
+    name, extra, kk, multi = *person._models, *org._models
+    assert name._tokenizer is extra._tokenizer is kk._tokenizer is multi._tokenizer
+    assert len({id(m._session) for m in (name, extra, kk, multi)}) == 4
+    assert name._executor is extra._executor is kk._executor is multi._executor
     line = "Meeting with Айгерім Сейітова at Halyk Bank"
     texts = [line, "😀\n" + line + "\n" + line, line.replace("with ", "with  ")]
     expected = [name.predict([text])[0] for text in texts]
@@ -335,7 +335,7 @@ def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, 
     from concurrent.futures import Future
 
     name, org = detection_ner.packaged_model()
-    models = (name._models[0], *org._models)
+    models = (*name._models, *org._models)
     calls = []
     for model in models:
         def record(texts, *, encodings, current=model):
@@ -350,7 +350,7 @@ def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, 
         detector.prefetch(segments)
         assert [m for m, _, _ in calls] == list(models) * 2
         assert all(cache is calls[0][2] for _, _, cache in calls)
-        assert [count for _, count, _ in calls] == [detection_ner.BATCH] * 3 + [1] * 3
+        assert [count for _, count, _ in calls] == [detection_ner.BATCH] * 4 + [1] * 4
     finally:
         detector.release()
 
@@ -373,7 +373,7 @@ def test_scope_checked_once_per_text_and_category_routing_preserved(monkeypatch)
 
 def test_long_segment_is_bounded(detector):
     # The document path (`ingestion`) prefetches, so the name and organization models run side by
-    # side; since detection.v18 Kazakh text has two model passes (ner-person, ner-kk) instead of one.
+    # side; Kazakh text has two PERSON passes and one ORGANIZATION pass.
     text = ("Өтініш беруші Нұрлан Әбенов «Қазақтелеком» АҚ-қа шағым түсірді. " * 3500)[:250_000]
     segment = Segment("opaque-ner", text)
     started = time.perf_counter()
@@ -462,28 +462,32 @@ def test_disjoint_model_scopes_are_checked_per_recognizer(monkeypatch):
     assert org_calls == []
 
 
-def test_person_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch):
+@pytest.mark.parametrize("extra", [False, True])
+def test_person_onnx_model_tamper_missing_and_offline(tmp_path, monkeypatch, extra):
+    directory = detection_ner.KK_PERSON_MODEL_DIR if extra else PERSON_MODEL_DIR
+    digest = detection_ner.KK_PERSON_MODEL_SHA256 if extra else PERSON_MODEL_SHA256
+    scope = MODEL_SCOPE if extra else PERSON_MODEL_SCOPE
     target = tmp_path / "ner-person"
-    shutil.copytree(PERSON_MODEL_DIR, target)
+    shutil.copytree(directory, target)
     # Tamper labels.json -> NER_MODEL_INTEGRITY
     (target / "labels.json").write_bytes((target / "labels.json").read_bytes() + b" ")
     with pytest.raises(NerModelError) as error:
-        OnnxNerModel(target, PERSON_MODEL_SHA256, labels=PERSON_MODEL_LABELS,
-                     scope=PERSON_MODEL_SCOPE, threshold=PERSON_MODEL_THRESHOLD)
+        OnnxNerModel(target, digest, labels=PERSON_MODEL_LABELS,
+                     scope=scope, threshold=PERSON_MODEL_THRESHOLD)
     assert str(error.value) == "NER_MODEL_INTEGRITY"
     # Missing directory never downloads
     calls: list = []
     _forbid_network(monkeypatch, calls)
-    monkeypatch.setattr(detection_ner, "PERSON_MODEL_DIR", tmp_path / "absent-person")
+    monkeypatch.setattr(detection_ner, "KK_PERSON_MODEL_DIR" if extra else "PERSON_MODEL_DIR", tmp_path / "absent-person")
     monkeypatch.setattr(detection_ner, "_PACKAGED", None)
     with pytest.raises(DetectionError) as det_err:
         Detector()
     assert det_err.value.code == "NER_MODEL_UNAVAILABLE"
     # Offline loading and inference of the genuine model makes zero network calls
-    model = OnnxNerModel(PERSON_MODEL_DIR, PERSON_MODEL_SHA256, labels=PERSON_MODEL_LABELS,
-                         scope=PERSON_MODEL_SCOPE, threshold=PERSON_MODEL_THRESHOLD)
+    model = OnnxNerModel(directory, digest, labels=PERSON_MODEL_LABELS,
+                         scope=scope, threshold=PERSON_MODEL_THRESHOLD)
     det = Detector(ner_model=model)
-    assert det.detect(Segment("opaque-ner", "Вчера Иван Петров встретился с Марией Сидоровой."))
+    assert det.detect(Segment("opaque-ner", "Айгерім Сейітова" if extra else "Вчера Иван Петров встретился с Марией Сидоровой."))
     assert not calls
 
 
@@ -523,10 +527,14 @@ def test_packaged_person_model_finds_kazakh_glued_and_mixed_names(detector, text
 
 
 def test_kazakh_model_no_longer_routes_person():
-    """detection.v18: ner-kk serves ORGANIZATION only; PERSON has one route, the trilingual model."""
+    """The original ner-kk remains ORGANIZATION-only. A separate encoder adds PERSON."""
     person, organization = detection_ner.packaged_model()
-    assert person.entities == frozenset({"PERSON"}) and len(person._models) == 1
+    assert person.entities == frozenset({"PERSON"}) and len(person._models) == 2
     assert person._models[0].sha256 == PERSON_MODEL_SHA256 and person._models[0].scope == "all"
+    extra = person._models[1]
+    assert extra.sha256 == detection_ner.KK_PERSON_MODEL_SHA256
+    assert extra.applies_to("😀 Айгерім Сейітова") and not extra.applies_to("John Carter")
+    assert not extra.applies_to("Иван Петров")
     assert MODEL_LABELS == {"ORGANIZATION": "ORGANIZATION"}
     assert {m.sha256 for m in organization._models} == {MODEL_SHA256, ORG_MODEL_SHA256}
 

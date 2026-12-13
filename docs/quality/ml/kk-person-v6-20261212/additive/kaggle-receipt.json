@@ -1,0 +1,34 @@
+{
+  "job": "kkp6-add-20261213",
+  "version": 1,
+  "source": {
+    "commit": "29ba473ab4c54fed501ad6f7ec31307edd76a7fc",
+    "src_modified": true,
+    "source_tree_sha256": "032dd46ed0744ab16fc5ab2a94a4c3c41efb72c43d5a7e67538ec1d240872eac"
+  },
+  "source_dataset": "pg-src-93397e992819162158b9",
+  "source_archive_sha256": "93397e992819162158b9429369d06eeae4a2f7b38b2cc21623f60bd2b35a3126",
+  "gpu": false,
+  "sources": [
+    "kkp6-expanded-20261213"
+  ],
+  "private_releases": [
+    "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+    "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+    "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+    "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+    "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+    "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+    "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+    "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259"
+  ],
+  "kernel": "privacyguard-kkp6-add-20261213",
+  "status": "privacyguard-kkp6-add-20261213/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 13161
+}

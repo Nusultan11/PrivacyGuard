@@ -2130,6 +2130,124 @@
         "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
       },
       "source_family": "ru-e1ai-heldout-20261209"
+    },
+    {
+      "id": "kk-adilet-reserve-ai-20261212",
+      "domain": "public-administration-kz",
+      "domains": [
+        "kk-akimat-resolution-tier-b",
+        "kk-maslikhat-decision-tier-b"
+      ],
+      "name": "Kazakh Adilet local acts, frozen extension (E1-AI)",
+      "language": "kk",
+      "real": true,
+      "provenance": "Frozen December 4 Adilet extension. All 43 reserve records excluded from kk-legalrag-distant-v2. Kaggle kkp6-reserve-20261212 version 1 retained 29 complete acts (75 segments, 39 PERSON, 245 ORGANIZATION). No detector-selected documents. Evaluation only. The initial release reduced earlier R2 eligibility. Kaggle kkp6-filter-20261212 version 1 applied evaluation/kk_person_disjoint.py in source order against earlier Kazakh document releases before scoring. Retained 15 acts with 44 segments, 25 PERSON and 71 ORGANIZATION mentions. Restricted to the eligible subset of the register-wide scan.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct); MIT (Phi-4-mini-instruct); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "private_release": {
+        "storage": "datasets/processed/kkp6-reserve-20261212/disjoint.jsonl"
+      },
+      "sha256": "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+      "parsed_samples": 15,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "qwen2.5-1.5b-fp16",
+        "phi-4-mini-fp16"
+      ],
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review": "2026-12-12. Official local acts from the same licensed LegalRAG publication as kk-adilet-r2-20261204. Private-subject acts excluded. Same pinned teachers as kk-legal-person-ai-v2. Evaluation only.",
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-gpu workflow on the unglue-v1 input view (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Instruct FP16 adjudicator/omission reviewer/linker, independent Phi-4-mini-Instruct FP16 verifier; majority regions replace a cluster both LLMs reject)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-person-v6-20261212/reserve/calibrate/report.json"
+      },
+      "source_family": "kk-adilet-legalrag",
+      "exposure_note": "Shares the KazNERD encoder teachers with the Kazakh AI training releases. In-domain news calibration only. Correlated legal E1-AI, not human E1."
+    },
+    {
+      "id": "kk-legal-person-ai-v3",
+      "domain": "public-administration-kz",
+      "domains": [
+        "adilet-h-none",
+        "adilet-h-some",
+        "adilet-k-none",
+        "adilet-o-none",
+        "adilet-o-some",
+        "adilet-p-none",
+        "adilet-p-some",
+        "adilet-s-none",
+        "adilet-s-rich",
+        "adilet-s-some",
+        "adilet-u-none",
+        "adilet-u-some",
+        "adilet-v-none",
+        "adilet-v-rich",
+        "adilet-v-some",
+        "adilet-z-none",
+        "adilet-z-rich",
+        "adilet-z-some"
+      ],
+      "name": "Kazakh Adilet PERSON encoder consensus, disjoint expansion",
+      "language": "kk",
+      "real": true,
+      "provenance": "Initial pool of 681 Kazakh legal acts (16769 segments, 1636 PERSON and 9086 ORGANIZATION annotations) from the pinned kk-legalrag-distant-v2 learning selection after excluding previous annotation inventories and all reserve acts. Kkp6-vote-20261212 v1, audited by kkp6-review-20261212 v1. Training only. All unlabelled tokens, including 11336 uncertain regions, are unknown. The full release was rejected after register-wide screening. Kaggle kkp6-trim-20261213/1 excluded 23 acts by protected and development overlap, then 53 by document conflicts, retaining 605 acts (15294 segments, 1432 PERSON and 7931 ORGANIZATION labels). Counts of uncertain regions above refer to the initial pool.",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://huggingface.co/datasets/Arailym-tleubayeva/LegalRAG/blob/30887b24abea2ea623e6eaeb62cafcc0bfe69723/README.md",
+      "private_release": {
+        "storage": "datasets/processed/kkp6-trim-20261213/disjoint.jsonl"
+      },
+      "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+      "parsed_samples": 605,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "rights_review": "2026-12-12. Registered official Adilet learning source, same exclusions and obligations as kk-legal-person-ai-v2. Only the three registered deployable encoder teachers are used.",
+      "annotation": {
+        "method": "kk-person-consensus-v1. Three KazNERD encoders on unglue-v1, majority clusters with uncertainty masks for disputed boundaries, singleton detections and uncovered signals. Document-local stem linking.",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-person-v6-20261212/vote/calibration.json"
+      },
+      "source_family": "kz-adilet",
+      "exposure_note": "Shares three KazNERD-trained annotators with the Adilet reserve. Partial training evidence only."
     }
   ],
   "acquisition_candidates": [

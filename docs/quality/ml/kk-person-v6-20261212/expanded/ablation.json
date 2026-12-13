@@ -1,0 +1,10 @@
+{
+  "available_auxiliary": {
+    "segments": 4334,
+    "ORGANIZATION": 7113,
+    "PERSON": 1295
+  },
+  "arm": "expanded",
+  "parent": "6c9a755fc47baee8e3677156b225d77ef556f7ee493ff9427a29a9a07065d24c",
+  "corpus": "cb7874c9788fc2a71e37c53d03cedc59a4bf0feef970d6daf20cbf283e5e5020"
+}

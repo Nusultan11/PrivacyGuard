@@ -1,0 +1,30 @@
+{
+  "python": "3.13.18",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "cpus": 4,
+  "gpu": "",
+  "pip_freeze_sha256": "c13621f6157108717c676960e222b3906f6f4d8f2b442b26e12b7a27fe32fa73",
+  "packages": {
+    "torch": "2.11.0+cpu",
+    "transformers": "5.20.2",
+    "tokenizers": "0.23.3",
+    "optuna": "5.1.0",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "spacy": "3.8.18",
+    "presidio-analyzer": "2.2.366",
+    "numpy": "2.1.3",
+    "scikit-learn": "1.6.1",
+    "matplotlib": "3.10.0"
+  },
+  "source_sha256": "f5c54f8ed8b3f3514e4948a33e69c6c428683c79dbd5af4fb00328dfad2b5628",
+  "command": [
+    "python",
+    "evaluation/kk_person_review.py",
+    "@IN/kkp6-vote-20261212",
+    "3907a2d875d715ec570eceea0ccb67904b86877a9431a45f62ce8f2fc1112859",
+    "@OUT"
+  ],
+  "seconds": 1.5,
+  "exit_code": 0
+}
