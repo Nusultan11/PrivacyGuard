@@ -34,7 +34,7 @@ A public amount need not be contractual. Treating arbitrary short quantities
 as phone numbers or every reported amount as confidential would change policy.
 KZ/RU business-document coverage still lacks a matching independent benchmark.
 
-The [final E2 comparison](final-snapshot.json) checks all four language modes
+The [E2 comparison](final-snapshot.json), [repeated after the annotation tests](post-annotation-snapshot.json), checks all four language modes
 after the all-zero rejection fix. It reproduced all reported diagnostic counts.
 Only the nine positive case-number examples acquired findings, in each of four
 language modes. No example contributes to recognition evidence.

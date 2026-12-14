@@ -78,8 +78,37 @@ from this incomplete run.
 repeated in every disputed mention prompt. The previous generator silently
 truncated long inputs at 3,072 tokens. The revised path skips oversized prompts
 and marks their documents incomplete. It changes the cache key and binds the
-prompt budget to calibration. The English stage retains all 60 inventory IDs in
+prompt budget to calibration. The initial run retained all 60 inventory rows in
 the denominator and excludes 11 openings with a segment beyond the offline
 1,600-character chunk budget. This leaves 49 candidate openings and 201 chunks.
 The resulting sample is length-selected. All outputs remain private annotation
 research, with no training or scoring permission for this source.
+
+## English source identity and contamination, 14 December 2026
+
+[Bounded calibration](bounded-calibrate/report.json) on [Colab T4](bounded-calibrate/environment.json)
+reproduced the PERSON gate on TAB-ECHR development text. Exact precision and
+recall were 92.18% and 91.06%, overlap precision and recall were 99.18% and
+97.56%. One of 25 documents was incomplete. These metrics evaluate annotation
+against 246 human-labelled names, with honorifics removed from the gold boundary.
+They do not measure PrivacyGuard or establish complete EUR-Lex labels.
+
+The [original inventory](en-legal/source-overlap.json) had 60 distinct text
+hashes but only 59 CELEX identifiers. Of 79 matching source rows, 20 identifiers
+had multiple openings. The line-sharing filter alone accepted two different
+openings of one case. Both passed the length screen. The session ended before
+the annotation output could be recovered. No release was accepted from it.
+
+Starting at c46b1c7, the reader requires English metadata and keeps at most one
+opening per CELEX in deterministic order. We kept the original 59 distinct
+cases without backfilling a new case. The verified inventory is in private
+storage at `datasets/processed/research/eurlex-en-bounded-20261214/inventory.jsonl`.
+The [overlap audit](unique-en-legal/source-overlap.json) uses the pinned
+EurlexResources English case law and MAPA English splits, attributed in
+`evaluation/datasets.json`. Of 59 openings, 11 exceeded the segment limit.
+Of the remaining 48, 33 shared substantive eight-word sequences with training,
+14 with development and 14 with test, with 36 matching at least one part.
+Shared phrases can include court formulas. They cannot establish identical
+judgments. Even the 12 without a detected match share the source family.
+English publication metadata does not establish the language of proceedings.
+No original-language or independent confirmation claim follows.

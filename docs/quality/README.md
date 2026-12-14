@@ -903,5 +903,6 @@ This cycle trained a replacement for the shipped `ner-org` (`e5-small-l6-org-v2-
 ## 44. Data supervision, routing and labelled case numbers (2026-12-13)
 
 - [Masked supervision](ml/supervision-20261213/) records verified preparation, cross-language diagnostics, two Colab runs and the same-corpus v5c baseline. Both continuations were rejected at development.
+- [English annotation and source overlap](ml/supervision-20261213/#english-source-identity-and-contamination-14-december-2026) records calibration, CELEX deduplication and the limits of EUR-Lex as a MAPA-related source.
 - [Routing and resources](ml/consolidation-20261213/) records the selected Kazakh ORGANIZATION substitution and its rejection for excess masking. Keep four pinned encoders. The AI reserve shares teachers. Previously reported parts remain exposed.
 - [Case numbers](ml/case-number-20261213/) cover the new deterministic category in 1.18.0. Exact recall on the broader TAB CODE category rose from zero to 81.55%. The complete pipeline left 61 residual codes. External profiles remain blocked.

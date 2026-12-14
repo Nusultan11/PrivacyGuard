@@ -1,0 +1,24 @@
+{
+  "policy": "detection.v20",
+  "privacyguard": "1.18.0",
+  "rule_inventory_sha256": "c8dbddfbbd8f6293a75b2cbce1269d899758e04651daf749a9aee59c0ada8d34",
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "formal_replay_git": {
+    "commit": "9dd549d81449ededee907f5c628d4212e78fbea2",
+    "src_modified": true
+  },
+  "git": {
+    "commit": "c46b1c7d34cab9a6e9e523840ce9ab19c50078fa",
+    "src_modified": false
+  },
+  "command": "PYTHONPATH=<tree>/src python evaluation/detection_snapshot.py --rules-only OUT using the same final test literals for both trees",
+  "baseline": "9dd549d",
+  "baseline_sha256": "0616b38bfad149913bdabc09483914f88c3c0809816717a9676410a389a7a66d",
+  "candidate_sha256": "5843f9dc97899c203e8fdf9fd867c9ae2776b2602f470805c7a83f86577d2276",
+  "checks": 30772,
+  "changed": 36,
+  "non_case_changes": 0,
+  "method": "Remove the inventory entry, compare every finding and error. After removal of added CASE_NUMBER findings both sides match.",
+  "reported_checks": "All test.json results reproduced after rejecting all-zero registry numbers. Only timings excluded."
+}
