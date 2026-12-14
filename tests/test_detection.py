@@ -691,6 +691,11 @@ def test_cyrillic_homoglyph_iban_is_folded_but_never_trusted():
     ("Номер дела 2-1234/2024; жалоба № 33-5678/2023 и № 33-5679/2023.",
      ["2-1234/2024", "33-5678/2023", "33-5679/2023"]),
     ("Іс № 7599-23-00-2/1234 бойынша шешім шығарылды.", ["7599-23-00-2/1234"]),
+    # detection.v21: a court registry number in parentheses, and a joined range after "nos."
+    ("The case originated in an application (32340/96) against the United Kingdom.", ["32340/96"]),
+    ("the applicants Beet (47676/99) and Lloyd ( 9214/80 ), see (47675/99, McAndrew)",
+     ["47676/99", "9214/80", "47675/99"]),
+    ("two applications against the United Kingdom (nos. 14553-14554/89)", ["14553-14554/89"]),
 ])
 def test_case_numbers_are_found_after_their_label(detector, text, values):
     found = [f for f in detector.detect(Segment("case", text)) if f.entity_type == "CASE_NUMBER"]
@@ -706,6 +711,8 @@ def test_case_numbers_are_found_after_their_label(detector, text, values):
     "No. 12 and nos. 1/2 are page numbers.",
     "Application no. 00000/00 and no. 000/00 are placeholders.",
     "Іс жүргізу 2024 жылы басталды.",
+    "The academic year (1998/99) and the season (2019/20) are dates; (123/45) is too short.",
+    "A ratio (12345/678) or a path (12345/67/8) and text(12345/67) are not registry numbers.",
 ])
 def test_numbers_without_a_case_label_or_shape_are_not_case_numbers(detector, text):
     assert not [f for f in detector.detect(Segment("case-negative", text)) if f.entity_type == "CASE_NUMBER"]
@@ -730,3 +737,44 @@ def test_case_numbers_are_an_unlocked_category_in_three_languages():
     assert localized("CASE_NUMBER", "kk")[0] == "Іс нөмірі"
     assert localized("CASE_NUMBER", "en")[0] == "Case number"
     assert localized("CASE_NUMBER", "ru")[0] == "Номер дела"
+
+
+# detection.v21: US court and government records (English prose rules).
+@pytest.mark.parametrize(("text", "organizations", "people"), [
+    ("William S. Fish, Jr., Tyler, Cooper & Alcorn, LLP, Hartford, CT, for the debtor.",
+     ["Tyler, Cooper & Alcorn, LLP"], ["William S. Fish"]),
+    ("v. MILBERG, WEISS, BERSHAD, HYNES & LERACH et al.; Bernard J. Rhodes, Lathrop & Gage, LC, Kansas City",
+     ["MILBERG, WEISS, BERSHAD, HYNES & LERACH", "Lathrop & Gage, LC"], []),
+    ("Dennis J. Cogan, Cogan Petrone & Associates, Philadelphia, PA, for the defendant.",
+     ["Cogan Petrone & Associates"], []),
+    ("J. Eric Holloway, Office of the Attorney General, Corrections Litigation Section, Columbus",
+     ["Office of the Attorney General", "Corrections Litigation Section"], []),
+    ("the United States Court of Appeals for the Federal Circuit and the Board of Directors met",
+     ["United States Court of Appeals for the Federal Circuit"], []),
+    ("v. IMMIGRATION AND NATURALIZATION SERVICE; the U.S. Attorney’s Office; the Ohio Parole Board",
+     ["IMMIGRATION AND NATURALIZATION SERVICE", "U.S. Attorney’s Office", "Ohio Parole Board"], []),
+    ("Before RYAN, BOGGS, and COLE, Circuit Judges.", [], ["RYAN", "BOGGS", "COLE"]),
+    ("Marvel, Judge:", [], ["Marvel"]),
+    ("in which KENNEDY, Circuit Judge, joined", [], ["KENNEDY"]),
+    ("see Moncharsh v. Heily & Blase (1992) and People v. Alexander and Franks v. Delaware",
+     [], ["Moncharsh", "Franks"]),
+])
+def test_us_court_records_name_firms_bodies_and_judges(text, organizations, people):
+    found = [f for f in Detector(ner_model=None).detect(Segment("court", text), language="en")]
+    assert [text[f.start:f.end] for f in found if f.entity_type == "ORGANIZATION"] == organizations
+    assert [text[f.start:f.end] for f in found if f.entity_type == "PERSON"] == people
+
+
+@pytest.mark.parametrize("text", [
+    "Research & Development, Terms & Conditions, Sales, Marketing & Support",
+    "The Customer Service Department and the Legal Department of the Company reply.",
+    "Peter McBride, Kreger & McBride, Chesapeake, VA",
+    "Philadelphia, PA and Columbia, S.C. and the Board of Directors",
+    "The State of Delaware v. Smith and Commonwealth v. Jones",
+    "the Fourth Section held under the Administration of Justice Act that a Swedish company",
+    "Great Service, Thanks For The Prompt Service and the Davis Administration; Smith and Others v. Turkey",
+])
+def test_ordinary_business_words_are_not_court_record_names(text):
+    found = Detector(ner_model=None).detect(Segment("court-negative", text), language="en")
+    assert not [text[f.start:f.end] for f in found
+                if f.entity_type == "ORGANIZATION" or f.rule_id.startswith("prose.person.case")]

@@ -685,3 +685,34 @@ def test_quoted_organization_name_is_propagated_without_its_legal_form():
              for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans}
     assert ("Береке Агро", "doc.repeat.v1") in found
     assert not any(value.casefold().startswith("берекет") for value, _ in found)
+
+
+def test_defined_short_form_is_propagated_only_when_it_abbreviates_the_name():
+    # detection.v21: a short form defined in parentheses after a found name is protected wherever
+    # it recurs; a role word or a form unrelated to the name is not.
+    from privacyguard.detection import Detector
+    from privacyguard.policies import PolicyEngine
+
+    text = ("Plaintiff sued the Immigration and Naturalization Service (INS) and ТОО «Береке Агро» "
+            "(далее — «Береке»).\nThe INS replied; Береке paid. INSIDE and INSURANCE stay.\n"
+            "Acme Holdings, Inc. (the \"Company\") and Zeta Trading, Inc. (\"Omega\") signed; the Company "
+            "and Omega agreed.")
+    ir = local(text.encode("utf-8"), "txt")
+    result = analyze_document(ir, access_granted=True, engine=PolicyEngine(Detector(ner_model=None)))
+    found = [(element.segment.text[span.finding.start:span.finding.end], span.finding.rule_id)
+             for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans]
+    repeats = [value for value, rule in found if rule == "doc.repeat.v1"]
+    assert repeats.count("INS") == 2 and repeats.count("Береке") == 2
+    assert not {"Company", "Omega", "INSIDE", "INSURANCE"} & {value for value, _ in found}
+
+
+def test_short_form_check_needs_the_name_words_or_initials():
+    from privacyguard.ingestion import _short_form
+
+    assert _short_form("United States Army Corps of Engineers", "Corps")
+    assert _short_form("Great Lakes Dredge & Dock Company", "GLDD")
+    assert _short_form("Joseph Marcello", "Marcello")
+    assert not _short_form("Joseph Marcello", "Joseph Marcello")
+    assert not _short_form("Acme Holdings, Inc.", "Company")
+    assert not _short_form("Acme Holdings, Inc.", "AH Inc")
+    assert not _short_form("Great Lakes Dredge & Dock Company", "gldd")

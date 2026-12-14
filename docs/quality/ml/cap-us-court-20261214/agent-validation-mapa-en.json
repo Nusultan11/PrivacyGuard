@@ -1,0 +1,100 @@
+{
+ "evidence_class": "R2 annotator capability check (blind, single agent, raw unadjusted)",
+ "annotator": "direct-single-agent-20261214",
+ "dataset": "mapa-en-dev",
+ "part": "development",
+ "dataset_sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+ "sample": 40,
+ "seed": "cap-agent-20261214",
+ "sample_characters": 14335,
+ "annotations_sha256": "98649594f2691813dbdcf56a08c0b704429cf0f20f20230661e6c477ab1287f0",
+ "label_mapping": {
+  "PERSON_NAME": "PERSON",
+  "ORGANISATION": "ORGANIZATION"
+ },
+ "script_sha256": "afeaa445b7b95063facaf29e17a0dd8501855bb7937e74f1d1ee6e43a4501ed7",
+ "by_category": {
+  "ORGANIZATION": {
+   "gold": 12,
+   "predicted": 38,
+   "exact": {
+    "precision": 0.2368,
+    "recall": 0.75,
+    "f1": 0.36,
+    "wilson_95ci": {
+     "precision": [
+      0.1299,
+      0.3921
+     ],
+     "recall": [
+      0.4677,
+      0.9111
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 0.2632,
+    "recall": 0.8333,
+    "f1": 0.4,
+    "wilson_95ci": {
+     "precision": [
+      0.1497,
+      0.4201
+     ],
+     "recall": [
+      0.552,
+      0.953
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 1,
+    "prediction_narrower": 0
+   }
+  },
+  "PERSON": {
+   "gold": 4,
+   "predicted": 4,
+   "exact": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "wilson_95ci": {
+     "precision": [
+      0.5101,
+      1
+     ],
+     "recall": [
+      0.5101,
+      1
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "wilson_95ci": {
+     "precision": [
+      0.5101,
+      1
+     ],
+     "recall": [
+      0.5101,
+      1
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 0,
+    "prediction_narrower": 0
+   }
+  }
+ },
+ "gold_label_inventory": {
+  "ORGANISATION": 12,
+  "ADDRESS": 5,
+  "PERSON_NAME": 4
+ },
+ "note": "Gold labels were not read before scoring; the sample is ranked by text hash only. Annotator pretraining may include this public benchmark, so the estimate may be optimistic."
+}

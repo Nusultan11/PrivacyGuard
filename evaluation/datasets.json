@@ -1386,6 +1386,100 @@
       "exposure_note": "Development-accessible: the annotating coding agent read every document in full. Frozen evaluation plan: docs/quality/ml/fresh-eval-20261204/evaluation-plan.json. Any detection or model change motivated by this cohort makes it development evidence for that change; it is never an independent test or qualification (QR-03, QR-04, QR-15)."
     },
     {
+      "id": "cap-us-court-r2-dev-20261214",
+      "name": "US court record openings, development reference (Caselaw Access Project, direct single-agent R2)",
+      "language": "en",
+      "real": true,
+      "domain": "us-court-records",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ],
+      "licence": "Public domain (published US court opinions, government edicts doctrine); redistributed without restriction by the Caselaw Access Project (Harvard Law School Library), whose Hugging Face release is marked CC0 1.0",
+      "licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "content_licence_url": "https://case.law/about/",
+      "rights_review_url": "https://case.law/about/",
+      "public_redistribution": true,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Caselaw Access Project, The President and Fellows of Harvard University (2024), https://case.law/"
+      ],
+      "source_family": "us-caselaw-access-project",
+      "rights_review": "2026-12-14: published opinions of US federal and California courts from static.case.law volume archives pinned by SHA-256 (evaluation/cap_cohort.py VOLUMES). Only the parties, attorneys and judges lines and the opening opinion paragraphs are used; publisher headnotes are not. Cases on family, juvenile, vaccine or pseudonymous matters and openings about minors or sexual offences were excluded before reading. Parties include private persons named in public court records, so raw texts, sheets and releases stay in private persistent storage; receipts carry counts only (QR-04, SR-16). Text is raw OCR without human review (publisher statement).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation (TSV entities with exact surfaces and occurrence numbers converted by evaluation/cap_cohort.py review; second pass: deterministic repeat and capitalised-word audit and document re-reading) following docs/developer/annotation-guide.ru.md applied to English: courts, agencies, offices, divisions and firms are organizations; party surnames in case citations are names; titles, positions and generic replacements (the Court, the County) are not marked (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261214",
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
+      },
+      "provenance": "18 case openings (225 segments, 36,069 characters) from six pinned CAP volumes, one per reporter (B.R. 300, F. Supp. 2d 400, F.3d 300, Cal. App. 4th 100, T.C. 120, Fed. Cl. 60), three cases per volume ranked by a seeded SHA-256 of the case identifier (seed cap-us-court-20261214). Source family new to the register: it shares no origin with EUR-Lex, MAPA, ECHR, SEC or news learning sources.",
+      "private_release": {
+        "storage": "datasets/processed/cap-us-court-r2-20261214/cap-us-court-r2-dev-20261214.agent.jsonl"
+      },
+      "sha256": "2b697a208b3126793c87ddc45dd62389e006ce1ef9484782c6b607378bdbbf36",
+      "parsed_samples": 18,
+      "exposure_note": "Development reference: its error analysis designs detection changes of this cycle, so it is never confirmation evidence for them. The annotating agent read every document in full. R2 diagnostic only (QR-03, QR-15)."
+    },
+    {
+      "id": "cap-us-court-r2-confirm-20261214",
+      "name": "US court record openings, confirmation reference (Caselaw Access Project, direct single-agent R2)",
+      "language": "en",
+      "real": true,
+      "domain": "us-court-records",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ],
+      "licence": "Public domain (published US court opinions, government edicts doctrine); redistributed without restriction by the Caselaw Access Project (Harvard Law School Library), whose Hugging Face release is marked CC0 1.0",
+      "licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "content_licence_url": "https://case.law/about/",
+      "rights_review_url": "https://case.law/about/",
+      "public_redistribution": true,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Caselaw Access Project, The President and Fellows of Harvard University (2024), https://case.law/"
+      ],
+      "source_family": "us-caselaw-access-project",
+      "rights_review": "2026-12-14: published opinions of US federal and California courts from static.case.law volume archives pinned by SHA-256 (evaluation/cap_cohort.py VOLUMES). Only the parties, attorneys and judges lines and the opening opinion paragraphs are used; publisher headnotes are not. Cases on family, juvenile, vaccine or pseudonymous matters and openings about minors or sexual offences were excluded before reading. Parties include private persons named in public court records, so raw texts, sheets and releases stay in private persistent storage; receipts carry counts only (QR-04, SR-16). Text is raw OCR without human review (publisher statement).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation (TSV entities with exact surfaces and occurrence numbers converted by evaluation/cap_cohort.py review; second pass: deterministic repeat and capitalised-word audit and document re-reading) following docs/developer/annotation-guide.ru.md applied to English: courts, agencies, offices, divisions and firms are organizations; party surnames in case citations are names; titles, positions and generic replacements (the Court, the County) are not marked (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261214",
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
+      },
+      "provenance": "18 case openings (37,000 characters) from six other pinned CAP volumes of the same reporters (B.R. 500, F. Supp. 2d 700, F.3d 700, Cal. App. 4th 200, T.C. 140, Fed. Cl. 110), years apart from the development volumes, selected by the same seeded hash. Annotated before any detector or model ran on it.",
+      "private_release": {
+        "storage": "datasets/processed/cap-us-court-r2-20261214/cap-us-court-r2-confirm-20261214.agent.jsonl"
+      },
+      "sha256": "d96ae3b53d9fcebf5074210ed69aa0073fb73d6802001074dfa40304a44baf1a",
+      "parsed_samples": 18,
+      "exposure_note": "Frozen confirmation reference: scored once per candidate after development decisions, never for selection. Single-agent R2 and the same annotator as its development part; never independent human E1 (QR-03, QR-15)."
+    },
+    {
       "id": "kk-legalrag-distant-v2",
       "domain": "public-administration-kz",
       "name": "Kazakh Legal Text Chunks (Adilet acts in Kazakh), distant PERSON/ORGANIZATION labels from detection.v13 rules",

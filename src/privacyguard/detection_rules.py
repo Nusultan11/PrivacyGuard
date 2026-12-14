@@ -111,8 +111,12 @@ _CASE_LABEL = (
 _CASE_ITEM = r"[\p{L}0-9](?:[\p{L}0-9]|[-\u2010\u2011/:.](?=[\p{L}0-9])){0,40}"
 _CASE_SEPARATOR = r"[ \t\u00a0]*(?:[,;&]|,?[ \t\u00a0]+(?:and|и|және|or|или))[ \t\u00a0]*(?:№[ \t\u00a0]*)?"
 # A bare "no." or "nos." cites a case only with the application form of a court registry
-# ("Prencipe v. Monaco, no. 43376/06"): three to six digits, a slash and a two-digit year.
-_CASE_REGISTRY = r"[0-9]{3,6}/[0-9]{2}(?![\w/])"
+# ("Prencipe v. Monaco, no. 43376/06"): three to six digits, a slash and a two-digit year; a
+# joined range shares the year ("nos. 14553-14554/89"). In parentheses the same form needs no
+# label ("an application (32340/96)", "Beet (47676/99)"), but four digits must not read as a
+# year ("(1998/99)").
+_CASE_REGISTRY = r"[0-9]{3,6}(?:[-\u2010\u2011][0-9]{3,6})?/[0-9]{2}(?![\w/])"
+_CASE_PARENTHESIZED = r"(?<=(?<!\w)\([ \t\u00a0]*)(?!(?:19|20)[0-9]{2}/)[0-9]{4,6}/[0-9]{2}(?=[ \t\u00a0]*[),;])"
 CASE_HEAD = (
     r"(?i:application|case|file|complaint|petition|docket|appeal|дел|жалоб|материал|іс|шағым|\bnos?\.)"
 )
@@ -246,6 +250,10 @@ BASE_RULES = (
     Rule(
         "case.number.registry.v1", "CASE_NUMBER",
         rf"(?<![\w/-])(?=[0-9])(?<=\bnos?\.[ \t\u00a0]*(?:{_CASE_REGISTRY}{_CASE_SEPARATOR})*){_CASE_REGISTRY}",
+        0.7, priority=8, validator=validate_case_number,
+    ),
+    Rule(
+        "case.number.parenthesized.v1", "CASE_NUMBER", rf"(?<![\w/-]){_CASE_PARENTHESIZED}",
         0.7, priority=8, validator=validate_case_number,
     ),
     Rule(

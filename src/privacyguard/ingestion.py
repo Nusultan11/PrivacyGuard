@@ -316,6 +316,38 @@ def apply_review(
 
 # The name inside quotes of an organization value such as «ТОО «Береке Агро»».
 _QUOTED_CORE = re.compile(r"[«\"“„]([^«»\"“”„\r\n]{4,120})[»\"”“]")
+# A short form defined in parentheses right after a name: 'IPC International, Inc. ("IPC")',
+# "Army Corps of Engineers (Corps)", «ТОО «Береке Агро» (далее — «Береке»)» (detection.v21).
+_DEFINED_SHORT = re.compile(
+    r"[ \t]*\([ \t]*(?:(?:далее|бұдан әрі|hereinafter)(?:[ \t]+(?:по тексту|referred to as))?[ \t]*[-–—:,]?[ \t]*|"
+    r"the[ \t]+)?[«\"“'‘]?(?P<short>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]?[ \t]*\)")
+# Role and generic nouns are defined terms, not names: protecting "Company" or «Заказчик» everywhere
+# would hide ordinary words.
+_GENERIC_SHORT = frozenset("""
+company corporation corp bank group trust fund partnership agency department board court service office
+commission authority association society union institute university council committee government state city
+county plaintiff plaintiffs defendant defendants debtor debtors petitioner respondent appellant appellee buyer
+seller lender borrower licensor licensee supplier customer client contractor subcontractor employer employee
+parent subsidiary party parties agreement contract the
+общество компания банк фонд заказчик исполнитель поставщик покупатель продавец арендатор арендодатель
+подрядчик субподрядчик работодатель работник сторона стороны договор учреждение предприятие организация
+серіктестік компания тапсырыс беруші орындаушы жеткізуші тараптар шарт мекеме кәсіпорын
+""".split())
+
+
+def _short_form(value: str, short: str) -> bool:
+    """A defined short form of `value`: its own words in order, or the initials of its capitalised
+    words ("Immigration and Naturalization Service" → INS)."""
+    short = short.strip()
+    if (not short or short.casefold() in _GENERIC_SHORT or not short[0].isupper()
+            or not any(char.isalpha() for char in short)):
+        return False
+    words = re.findall(r"[^\W\d_][\w’'.&-]*", value)
+    parts = short.split()
+    if parts and any(parts == words[i:i + len(parts)] for i in range(len(words) - len(parts) + 1)):
+        return len(parts) < len(words)
+    initials = "".join(word[0] for word in words if word[0].isupper())
+    return 2 <= len(short) <= 8 and short.isupper() and short.isalpha() and short in initials
 
 
 def _propagate_document_repeats(
@@ -328,13 +360,12 @@ def _propagate_document_repeats(
     """Propagate exact repeated occurrences of multi-word PERSON/ORGANIZATION surfaces, and the
     quoted name inside such an organization value (detection.v12), found anywhere in the document
     to other segments where they were missed (e.g. mixed language segments, table cells, or long paragraphs). Recorded as unconfirmed `doc.repeat.v1`
-    so the user still reviews them cleanly."""
+    so the user still reviews them cleanly. Since detection.v21 a short form defined in parentheses
+    after such a value is propagated too, and a single-element document is covered as well."""
     import re as _re
     from dataclasses import replace as _replace
     from .policies import _decide_span
 
-    if len(planned) < 2:
-        return planned
     surfaces: dict[str, str] = {}
     for element, (_, decision) in zip(document.elements, planned, strict=True):
         if decision.action is Action.BLOCK or decision.report is None:
@@ -347,6 +378,9 @@ def _propagate_document_repeats(
             val = text[span.finding.start:span.finding.end].strip()
             if len(val) >= 6 and len(val.split()) >= 2 and val not in surfaces:
                 surfaces[val] = ent
+            defined = _DEFINED_SHORT.match(text, span.finding.end)
+            if defined and _short_form(val, defined["short"]):
+                surfaces.setdefault(defined["short"].strip(), ent)
             if ent == "ORGANIZATION":
                 # «Береке Агро» of «ТОО «Береке Агро»»: later mentions usually drop the legal form.
                 for core in _QUOTED_CORE.findall(val):

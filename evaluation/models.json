@@ -2434,15 +2434,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-13",
-        "receipt": "docs/quality/ml/kk-person-v6-20261212/scan-final/scan-audit.json",
-        "receipt_sha256": "6c311eaab41ef287d0e3bdb3cea85b1fb10c725abeb5df78a59af8beba13c9a1",
-        "protected_fingerprint": "b4ba0348a4ce256ed6b4f26d0eaf5680a89dade69f7d0b3c10b228d2bf9c5261",
+        "audit_date": "2026-12-14",
+        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
+        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
+        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/person-v5-20261209/prep-v5c/prepare-receipt.json",
         "corpus_receipt_sha256": "aa6f6de1d87ca1eaccbfd549d5932f8200e61febe8159c4d40bde8a555ee3e43",
         "verdict": "VALID",
-        "note": "Kaggle kkp6-scan4-20261213/1 complete. New Adilet reserve 9/15 eligible. All prior eligible counts preserved except R2 23 to 24 due to corpus-dependent document frequency. Freeze common eligible groups in comparisons. Prior exposures unchanged."
+        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
     {
@@ -3554,15 +3554,15 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-13",
-        "receipt": "docs/quality/ml/kk-person-v6-20261212/scan-final/scan-audit.json",
-        "receipt_sha256": "6c311eaab41ef287d0e3bdb3cea85b1fb10c725abeb5df78a59af8beba13c9a1",
+        "audit_date": "2026-12-14",
+        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
+        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
+        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "b4ba0348a4ce256ed6b4f26d0eaf5680a89dade69f7d0b3c10b228d2bf9c5261",
-        "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Kaggle kkp6-scan4-20261213/1 complete. New Adilet reserve 9/15 eligible. All prior eligible counts preserved except R2 23 to 24 due to corpus-dependent document frequency. Freeze common eligible groups in comparisons. Prior exposures unchanged."
+        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
     {
@@ -5097,15 +5097,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-13",
-        "receipt": "docs/quality/ml/kk-person-v6-20261212/scan-final/scan-audit.json",
-        "receipt_sha256": "6c311eaab41ef287d0e3bdb3cea85b1fb10c725abeb5df78a59af8beba13c9a1",
+        "audit_date": "2026-12-14",
+        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
+        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
+        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "b4ba0348a4ce256ed6b4f26d0eaf5680a89dade69f7d0b3c10b228d2bf9c5261",
-        "scan_version": "contamination-scan.v3",
         "verdict": "VALID_WITH_DISCLOSED_EXPOSURE_TAB_AND_R2_CLAIMS_INVALIDATED",
-        "note": "Kaggle kkp6-scan4-20261213/1 complete. New Adilet reserve 9/15 eligible. All prior eligible counts preserved except R2 23 to 24 due to corpus-dependent document frequency. Freeze common eligible groups in comparisons. Prior exposures unchanged."
+        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
     {
@@ -6635,7 +6635,16 @@
         "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
         "attribution:WikiNER, Nothman, Ringland, Radford, Murphy and Curran (2013), CC BY 4.0, doi:10.6084/m9.figshare.5462500.v1",
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
-      ]
+      ],
+      "leakage_verification": {
+        "audit_date": "2026-12-14",
+        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
+        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
+        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "scan_version": "contamination-scan.v3",
+        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
+        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
+      }
     },
     {
       "id": "e5-small-person-masked-control-20261213",

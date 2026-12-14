@@ -725,3 +725,43 @@ def test_court_proposals_veto_disputed_boundaries_and_types():
         assert not court_recovery.consensus(votes)
     with pytest.raises(ValueError):
         court_recovery.consensus({"a": [mention]})
+
+
+def test_cap_cohort_keeps_caption_and_whole_paragraphs_and_skips_sensitive_cases():
+    import cap_cohort
+
+    opinion = "\n".join(["First paragraph names Acme Holdings, Inc. " * 20, "Second paragraph. " * 40, "x" * 900])
+    case = {"id": 7, "name": "Acme v. Beta", "file_name": "0001-01", "casebody": {
+        "parties": ["ACME, Plaintiff, v. BETA, Defendant."], "attorneys": ["Jane Roe, Roe LLP, for Plaintiff."],
+        "judges": [], "opinions": [{"text": opinion}]}}
+    row = cap_cohort.document(case, "br", 300, "us-bankruptcy")
+    assert row["segments"][:2] == case["casebody"]["parties"] + case["casebody"]["attorneys"]
+    assert all(segment in [p.strip() for p in opinion.split("\n")] for segment in row["segments"][2:])
+    assert sum(len(s) + 1 for s in row["segments"]) <= cap_cohort.DOCUMENT_CHARS
+    assert cap_cohort.document({**case, "name": "In re Marriage of Roe"}, "br", 300, "d") is None
+    minor = {**case, "casebody": {**case["casebody"], "opinions": [{"text": "A minor testified. " * 80}]}}
+    assert cap_cohort.document(minor, "br", 300, "d") is None
+
+
+def test_cap_review_converts_exact_surfaces_and_rejects_overlaps(tmp_path):
+    import cap_cohort
+
+    inventory = tmp_path / "inventory.json"
+    inventory.write_bytes(annotation.encode({"format": annotation.FORMAT, "categories": ["ORGANIZATION", "PERSON"],
+                                             "documents": [{"document_id": "cap-br-1", "source_group": "cap-br",
+                                                            "source_record": "br-1.json", "source_sha256": "0" * 64,
+                                                            "domain": "us-bankruptcy", "language": "en",
+                                                            "segments": ["Horizon Air (Horizon) paid Horizon.",
+                                                                         "Ann Lee met Lee."]}]}))
+    tsv = tmp_path / "a.tsv"
+    tsv.write_text("cap-br-1\t1\tORGANIZATION\tHorizon Air\t1\ncap-br-1\t1\tORGANIZATION\tHorizon\t2\n"
+                   "cap-br-1\t1\tORGANIZATION\tHorizon\t3\ncap-br-1\t2\tPERSON\tAnn Lee\t1\tlee\n"
+                   "cap-br-1\t2\tPERSON\tLee\t2\tlee\n", encoding="utf-8")
+    review = cap_cohort.review(inventory, tsv, "agent")
+    mentions = review["documents"]["cap-br-1"]["mentions"]
+    assert [m[5] for m in mentions] == ["Horizon Air", "Horizon", "Horizon", "Ann Lee", "Lee"]
+    assert {m[4] for m in mentions if m[3] == "PERSON"} == {1}
+    tsv.write_text("cap-br-1\t1\tORGANIZATION\tHorizon Air\t1\ncap-br-1\t1\tORGANIZATION\tHorizon\t*\n",
+                   encoding="utf-8")
+    with pytest.raises(SystemExit, match="overlapping"):
+        cap_cohort.review(inventory, tsv, "agent")

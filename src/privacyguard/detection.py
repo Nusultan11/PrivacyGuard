@@ -34,8 +34,10 @@ for _name in ("presidio-analyzer", "presidio-anonymizer"):
 _DIGIT = re.compile(r"[0-9]")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
+_ET_AL = regex.compile(r"al\.?", regex.IGNORECASE)
 # Necessary subexpressions checked before a rule's full pattern (long-segment cost).
-REQUIRED_HEADS = {**_PROSE_HEADS, "case.number.label.v1": CASE_HEAD, "case.number.registry.v1": CASE_HEAD}
+REQUIRED_HEADS = {**_PROSE_HEADS, "case.number.label.v1": CASE_HEAD, "case.number.registry.v1": CASE_HEAD,
+                  "case.number.parenthesized.v1": r"\([ \t\u00a0]*[0-9]{4}"}
 # Default for `Detector(ner_model=...)`: the verified model shipped with PrivacyGuard.
 PACKAGED = object()
 _DIGIT_ENTITIES = frozenset({
@@ -580,9 +582,14 @@ class Detector:
                 item = recognizer.to_evidence(result, view)
                 if structured and name in self._ner_ids and is_structured_stopword(segment.text, item.start, item.end):
                     continue
+                # "et al." abbreviates further parties; its second word is never a name (detection.v21).
+                if (name in self._ner_ids and _ET_AL.fullmatch(segment.text, item.start, item.end)
+                        and segment.text[max(0, item.start - 3):item.start].casefold() == "et "):
+                    continue
                 if (name in {"email.spaced.v1", "phone.international.padded.v1",
                              "phone.national.label.v1", "kz.iban.label.v1",
-                             "case.number.label.v1", "case.number.registry.v1"}
+                             "case.number.label.v1", "case.number.registry.v1",
+                             "case.number.parenthesized.v1"}
                         and item.validation is Validation.INVALID):
                     continue
                 if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"}

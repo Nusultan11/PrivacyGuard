@@ -1,0 +1,119 @@
+{
+  "seed": "cap-us-court-20261214",
+  "volumes": [
+    {
+      "reporter": "br",
+      "volume": 300,
+      "sha256": "22ad9ed28585a80a3fb3a3fed2a6347167ebc5712896ac3ebce3023ca55c98ee",
+      "part": "development",
+      "domain": "us-bankruptcy"
+    },
+    {
+      "reporter": "br",
+      "volume": 500,
+      "sha256": "d8e063496a7cf0c1fc202d331f36cb6e48a19c9699eee55bdf215b184ba7b338",
+      "part": "confirmation",
+      "domain": "us-bankruptcy"
+    },
+    {
+      "reporter": "f-supp-2d",
+      "volume": 400,
+      "sha256": "a1da8b76c8bfd32b5a31f325404f7c4482d05111995a6ae934759d25f67d396b",
+      "part": "development",
+      "domain": "us-federal-district"
+    },
+    {
+      "reporter": "f-supp-2d",
+      "volume": 700,
+      "sha256": "3f9c1b826dd08083daf71602a63f75dfa28ae0c75499170bf746a8c12b83c1e5",
+      "part": "confirmation",
+      "domain": "us-federal-district"
+    },
+    {
+      "reporter": "f3d",
+      "volume": 300,
+      "sha256": "183e7fc1baae9c8aab634070d7f283e1b3712e9718425e3c37e2a2f70a771e66",
+      "part": "development",
+      "domain": "us-federal-appeals"
+    },
+    {
+      "reporter": "f3d",
+      "volume": 700,
+      "sha256": "8a9c490d554baf02c18d6c9eef6a8b2be3aedb6981a8963a119c8b8f0d526673",
+      "part": "confirmation",
+      "domain": "us-federal-appeals"
+    },
+    {
+      "reporter": "cal-app-4th",
+      "volume": 100,
+      "sha256": "1c407391b40193dbd767a6db727446b7e1792a2fc0966d5c8638a1b1a540d0b8",
+      "part": "development",
+      "domain": "us-state-appeals"
+    },
+    {
+      "reporter": "cal-app-4th",
+      "volume": 200,
+      "sha256": "cb66fa2d6b1c3582ab4977387088360e61c95f46edca46085bda8a5b71abb0e3",
+      "part": "confirmation",
+      "domain": "us-state-appeals"
+    },
+    {
+      "reporter": "tc",
+      "volume": 120,
+      "sha256": "8b0f6fcb71804e97334695580324680fb6e46a215a56ae84844f7755125c18ef",
+      "part": "development",
+      "domain": "us-tax"
+    },
+    {
+      "reporter": "tc",
+      "volume": 140,
+      "sha256": "8018ec7ce38dc4b89cfdefccd68fd5d67c8945a91b1f8b09be2e8c203deaf263",
+      "part": "confirmation",
+      "domain": "us-tax"
+    },
+    {
+      "reporter": "fed-cl",
+      "volume": 60,
+      "sha256": "d33608219c2d7c3d3afd0f4f786c56da5da1867e97f5da45aec61e449e479313",
+      "part": "development",
+      "domain": "us-federal-claims"
+    },
+    {
+      "reporter": "fed-cl",
+      "volume": 110,
+      "sha256": "a2cc3e9efa5d100edd85e1e793012d0267c8c0bcbbe233d1cae3d5990d27ce5c",
+      "part": "confirmation",
+      "domain": "us-federal-claims"
+    }
+  ],
+  "parts": {
+    "development": {
+      "documents": 18,
+      "segments": 225,
+      "characters": 36189,
+      "inventory_sha256": "e34775c7c3c9455271f94325f159435dd67d9ccffd3752f535c90defeeac781e",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ]
+    },
+    "confirmation": {
+      "documents": 18,
+      "segments": 172,
+      "characters": 38094,
+      "inventory_sha256": "de41268e807aa53fb551b085d83570f5af5246941ba78b366ddab625e34b3733",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ]
+    }
+  }
+}

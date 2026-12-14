@@ -87,6 +87,9 @@ _EN_LOCALITY_CI = (
     rf"(?:,{_S}*|{_S}+){_CA_REGION}{_S}+{_CA_POSTCODE}(?!\w)))"
 )
 _ASCII_LEGAL = r"(?:LLC|L\.L\.C\.|LLP|L\.L\.P\.|LP|L\.P\.|Ltd\.?|Pty\.?\s+Ltd\.?|Inc\.?|Corp\.?|Co\.|PLC|GmbH|AG|SA|S\.A\.|BV|B\.V\.|NV|N\.V\.|SARL|Cooperative)"
+# US professional corporations and companies after a firm name ("Lathrop & Gage, LC"). A bare
+# "PA" or "S.C." would read as a state, so only the dotted "P.A." is a form here (detection.v21).
+_EN_LEGAL = rf"(?:{_ASCII_LEGAL}|(?-i:P\.C\.|PC|PLLC|P\.L\.L\.C\.|L\.C\.|LC|P\.A\.))"
 _CYR_LEGAL = r"(?-i:ЖШС|АҚ|ҚБ|ҚҚ|ӨК|ҰАҚ|МКК|КММ|РМҚК|ТОО|ООО|ПАО|ОАО|ЗАО|АО|НАО|НКО|РМК|КМК|МКҚК|ИП|КХ|ПК|ГКП|ГККП|РГП|РГКП|ГУ|КГУ|ФГУП|МУП|ФГБУ|ОФ|ЧУ|ТСЖ)"
 _QUOTED = r'(?:«[^«»;\r\n]{1,99}»|"[^";\r\n]{1,99}"|“[^“”;\r\n]{1,99}”)'
 _ORG_WORD = (
@@ -101,6 +104,91 @@ _EN_ORG_LEAD_STOP = (
 )
 _EN_INST_NAME = rf"{_EN_ORG_LEAD_STOP}{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
 _EN_INST_COMPOUND = rf"{_EN_INST_NAME}(?:{_S}+(?:(?-i:and|of|the)|&){_S}+{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,2}}){{0,2}}"
+_GOV_FUNCTION = (
+    r"(?!(?-i:Customer|Client|Legal|Sales|Marketing|Finance|Financial|Accounting|Accounts|Human|Personnel|"
+    r"Technical|Support|Delivery|Shipping|Purchasing|Procurement|Compliance|Audit|Engineering|Production|"
+    r"Maintenance|Operations|Research|Training|Quality|Room|Field|Data|Information|Civil Service|Public|"
+    r"Postal|Emergency|Security|IT|HR|Head|Main|Directors|Trustees|Board|Marketing|Development|Conditions|"
+    r"Terms|Health|Safety|Product|Products|Services)\b)"
+)
+# A firm named by three or more partners, "Tyler, Cooper & Alcorn" or "MILBERG, WEISS, BERSHAD,
+# HYNES & LERACH". Two names joined only by "&" stay with the name models ("Research & Development").
+_FIRM_WORD = r"(?-i:\p{Lu}[\p{L}\p{M}]*(?:[’'-]\p{L}[\p{L}\p{M}]*)*)"
+# Each partner but the last is one word, and the first does not continue a capitalised name or an
+# "&" pair ("Peter McBride, Kreger & McBride", "Research & Development, Terms & Conditions").
+_FIRM_LIST = (
+    rf"(?<!(?-i:\p{{Lu}}[\p{{L}}\p{{M}}’'-]*){_S})(?<!&{_S}){_EN_ORG_LEAD_STOP}{_GOV_FUNCTION}{_FIRM_WORD}"
+    rf"(?:,{_S}+{_GOV_FUNCTION}{_FIRM_WORD}){{1,5}},?{_S}+&{_S}+{_GOV_FUNCTION}{_FIRM_WORD}(?:{_S}+{_FIRM_WORD})?"
+)
+# Government bodies, courts and their units: "Office of the United States Trustee", "Court of
+# Appeals for the Federal Circuit", "Ohio Department of Rehabilitation and Correction", "Internal
+# Revenue Service", "Commercial Litigation Branch", also in capitals. A corporate organ ("Board of
+# Directors") or a functional unit ("Customer Service", "Legal Department") is not a body's name.
+_GOV_WORD = r"(?-i:\p{Lu}[\p{L}\p{M}]*(?:[’'-]\p{L}*[\p{L}\p{M}]*)*’?)"
+_GOV_LINK = r"(?:(?-i:(?:for|of|on|FOR|OF|ON)(?:[ \t]+(?:the|THE))?|and|AND|the|THE)|&)"
+# A name ends before the head of another body: "... Federal Circuit and the Board of ...".
+_GOV_NEXT = (
+    r"(?!(?-i:Department|Office|Bureau|Court|Commission|Administration|Agency|Ministry|Board|Customer|"
+    r"DEPARTMENT|OFFICE|BUREAU|COURT|COMMISSION|BOARD)\b)"
+)
+# Statutes and instruments are not bodies: "Administration of Justice Act", "Court of Appeal Rules".
+_GOV_LAW = r"(?!(?-i:Act|Acts|Law|Laws|Code|Rules|Regulations?|Convention|Directive|Treaty|Bill|Order|Statute)\b)"
+_GOV_NAME = rf"{_GOV_LAW}{_GOV_WORD}(?:{_S}+(?:{_GOV_LINK}{_S}+{_GOV_NEXT})?{_GOV_LAW}{_GOV_WORD}){{0,5}}"
+_GOV_HEAD_OF = (
+    r"(?-i:Department|Office|Bureau|Court|Commission|Administration|Agency|Ministry|Board|Executive Office|Corps|"
+    r"DEPARTMENT|OFFICE|BUREAU|COURT|COMMISSION|ADMINISTRATION|AGENCY|MINISTRY|BOARD|CORPS)"
+)
+_GOV_ORGAN = (
+    r"(?!(?-i:Directors|Trustees|Managers|Governors|Members|Shareholders|Company|Corporation|Partnership|Firm|"
+    r"Group|Contract|Agreement|Buyer|Seller|Customer|Client|DIRECTORS|TRUSTEES|COMPANY)\b)"
+)
+_GOV_PREFIX = (
+    rf"(?:(?-i:United States|U\.S\.|UNITED STATES)|{_EN_ORG_LEAD_STOP}{_GOV_FUNCTION}{_GOV_WORD}(?:{_S}+{_GOV_WORD}){{0,2}})"
+)
+_GOV_OF = (
+    rf"(?:{_GOV_PREFIX}{_S}+)?{_GOV_HEAD_OF}{_S}+(?-i:of|for|OF|FOR){_S}+(?:(?-i:the|THE){_S}+)?"
+    rf"{_GOV_ORGAN}{_GOV_NAME}(?!{_S}+(?-i:Act|Acts|Law|Code|Rules|Regulations?)\b)"
+)
+_GOV_UNIT = (
+    r"(?-i:Division|Branch|Section|Service|Administration|Agency|Authority|Corps|Police|Department|Commission|"
+    r"Bureau|Board|DIVISION|BRANCH|SECTION|SERVICE|ADMINISTRATION|AGENCY|AUTHORITY|CORPS|POLICE|DEPARTMENT|"
+    r"COMMISSION|BUREAU|BOARD|(?<=[’']s[ \t])(?:Office|Department|OFFICE|DEPARTMENT))"
+)
+# A numbered or evaluated unit ("Fourth Section", "Great Service") and one-word services or
+# administrations ("Poor Service", "Davis Administration") are not body names.
+_GOV_PLAIN = (
+    r"(?!(?-i:First|Second|Third|Fourth|Fifth|Sixth|Seventh|Eighth|Ninth|Tenth|Grand|Former|Old|New|For|The|To|"
+    r"A|An|Of|And|In|On|At|By|With|From|Our|My|Your|Their|Very|Great|Good|Best|Poor|Bad|Excellent|Fast|Prompt|"
+    r"Friendly|Thanks|Thank|Newsgroup|GREAT|GOOD|BEST)\b)"
+)
+_GOV_SUFFIX = (
+    rf"(?<!(?-i:\p{{Lu}}[\p{{L}}\p{{M}}’'-]*|of|for|OF|FOR|&){_S})(?:(?-i:U\.S\.|United States|UNITED STATES){_S}+)?"
+    rf"{_EN_ORG_LEAD_STOP}{_GOV_FUNCTION}{_GOV_PLAIN}{_GOV_WORD}"
+    rf"(?:(?:{_S}+(?:(?-i:and|AND|&){_S}+)?{_GOV_PLAIN}{_GOV_WORD}){{1,4}}{_S}+{_GOV_UNIT}|"
+    rf"{_S}+(?!(?-i:Service|Administration|SERVICE|ADMINISTRATION)\b){_GOV_UNIT})"
+)
+# The first party of a case citation when it is one surname ("Moncharsh v. Heily & Blase", "Guz v.
+# Bechtel National, Inc."): states, governments and officials name no person.
+_CASE_PARTY = (
+    r"(?!(?-i:People|State|States|Commonwealth|United|City|County|Town|Village|Township|Borough|Board|"
+    r"Department|Commissioner|Secretary|Director|Government|Republic|Kingdom|Federation|Nation|Tribe|Estate|In|"
+    r"Re|Ex|Matter|Others|Another|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|"
+    r"Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|"
+    r"Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|Ohio|Oklahoma|Oregon|Pennsylvania|Tennessee|"
+    r"Texas|Utah|Vermont|Virginia|Washington|Wisconsin|Wyoming|Carolina|Dakota|Hampshire|Jersey|Mexico|York|"
+    r"Island|Rhode|West|North|South|New)\b)"
+    r"(?-i:\p{Lu}\p{Ll}+(?:[’'-]\p{Lu}\p{Ll}+)?)"
+)
+# Judges named in a panel ("Before RYAN, BOGGS, and COLE, Circuit Judges") or heading an opinion
+# ("DYK, Circuit Judge.", "Marvel, Judge:").
+_JUDGE = (
+    r"(?!(?-i:Chief|Senior|Circuit|District|Bankruptcy|Magistrate|Associate|Special|Administrative|Acting|"
+    r"Judge|Justice|Before)\b)(?-i:\p{Lu}(?:\p{Lu}+|\p{Ll}+)(?:[’'-]\p{Lu}[\p{L}]+)?)"
+)
+_JUDGE_TITLE = (
+    r"(?-i:(?:(?:Chief|Senior|Circuit|District|Bankruptcy|Magistrate|Associate|Special Trial|Administrative Law|"
+    r"Acting)[ \t]+)*(?:Judge|Justice))"
+)
 _KK_ORG_LEAD_STOP = r"(?!(?:Облыс|Қала|Аудан|Ауыл|Сауда|Мәдени|Спорт|Республика|Мемлекет)\b)"
 _KK_INST_NAME = rf"{_KK_ORG_LEAD_STOP}{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
 _ORG_NAME = rf"{_ORG_WORD}(?:{_S}+{_ORG_WORD}){{0,3}}"
@@ -336,7 +424,34 @@ PROSE_RULES = (
     ),
     _prose(
         "org.legal.en", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_EN_INST_COMPOUND}),?{_S}+{_ASCII_LEGAL}(?!\w)", "en",
+        rf"(?<!\w)(?:{_QUOTED}|{_EN_INST_COMPOUND}),?{_S}+{_EN_LEGAL}(?!\w)", "en",
+    ),
+    _prose(
+        "org.firm.en", "ORGANIZATION",
+        rf"(?<![\w’'-])(?<!(?-i:\p{{Lu}})\.{_S}){_FIRM_LIST}(?:,?{_S}+{_EN_LEGAL})?(?![\w’'-])", "en",
+    ),
+    _prose(
+        "org.associates.en", "ORGANIZATION",
+        rf"(?<!\w){_EN_INST_NAME}{_S}+&{_S}+(?-i:Associates|Partners|Sons|Company)(?:,?{_S}+{_EN_LEGAL})?(?![\w’'-])",
+        "en",
+    ),
+    _prose(
+        "org.government.en", "ORGANIZATION",
+        rf"(?<![\w’'-])(?:{_GOV_OF}|{_GOV_SUFFIX})(?![\w’'-])", "en",
+    ),
+    _prose(
+        "person.judges.en", "PERSON",
+        rf"(?<=\b(?-i:Before|BEFORE):?{_S}+(?:{_JUDGE},?{_S}+(?:(?-i:and){_S}+)?)*){_JUDGE}"
+        rf"(?=(?:,?{_S}+(?:(?-i:and){_S}+)?{_JUDGE})*,?{_S}+{_JUDGE_TITLE}s\b)", "en",
+    ),
+    _prose(
+        "person.judge.en", "PERSON",
+        rf"(?m:(?:^{_S}*(?:(?-i:Justice|JUSTICE){_S}+)?(?P<value>{_JUDGE})|(?<![\w’'-])(?P<value>(?-i:\p{{Lu}}{{2,}}"
+        rf"(?:[’'-]\p{{Lu}}+)?)))(?=,{_S}+{_JUDGE_TITLE}\b))", "en",
+    ),
+    _prose(
+        "person.case.en", "PERSON",
+        rf"(?<![\w’'.-]){_CASE_PARTY}(?={_S}+v\.{_S}+\p{{Lu}})", "en",
     ),
     _prose(
         "org.institution.kk", "ORGANIZATION",
@@ -378,7 +493,8 @@ PROSE_RULES = (
         "org.institution.en", "ORGANIZATION",
         rf"(?<!\w){_EN_INST_COMPOUND}{_S}+(?:University|Corporation|Bank|Foundation|"
         r"Association|Laboratories|Financial Group|Capital Partners|"
-        r"Credit Union|Medical Center|School District|Asset Management)(?!\w)", "en",
+        r"Credit Union|Medical Center|School District|Asset Management|(?-i:Company|COMPANY|Coalition|COALITION|"
+        r"Institute|INSTITUTE|Property Group|Holdings|HOLDINGS))(?!\w)", "en",
     ),
     _prose(
         "org.institution.ru", "ORGANIZATION",
