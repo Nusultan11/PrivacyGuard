@@ -1,0 +1,19 @@
+{
+  "job": "en-legal-20261213",
+  "version": 1,
+  "source": {
+    "commit": "6fd71189f63afe10bb4e6cc051293122b601c1c8",
+    "src_modified": true,
+    "source_tree_sha256": "8028067ba5276b884b7ae41eebf39a01891d03a243b6ef73e8dbc1903b7f7632"
+  },
+  "source_dataset": "pg-src-e6da8fa42f10ce3a461c",
+  "source_archive_sha256": "e6da8fa42f10ce3a461c6ea79842770ac9072ae46f01de5c0e5ce87ffbba1135",
+  "gpu": true,
+  "sources": [],
+  "private_releases": [],
+  "artifacts": {},
+  "kernel": "privacyguard-en-legal-20261213",
+  "status": "privacyguard-en-legal-20261213/1 has status \"kernelworkerstatus.cancel_acknowledged\"\nfailure message: \"your notebook was stopped because it exceeded the max allowed execution duration.\"",
+  "docker_image": null,
+  "wall_seconds": 46896
+}

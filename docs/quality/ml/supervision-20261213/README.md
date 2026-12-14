@@ -61,3 +61,25 @@ Shared origins and shared annotation teachers prevent independent qualification.
 EUR-Lex documents share the MAPA source family. Contracts, private correspondence and
 mixed administrative workflows lack a new source-independent complete cohort. Public
 text without aligned human or calibrated labels cannot supply a negative benchmark.
+
+## English court annotation recovery
+
+[Private Kaggle en-legal v1](en-legal/kaggle-receipt.json) exceeded the maximum
+runtime. Its [environment](en-legal/environment.json) matches the submitted
+source SHA-256 but lacks a final exit code. [Calibration](en-legal/report.json)
+covered 25 development documents (one incomplete). PERSON exact P/R was
+92.18/91.06% with 246 gold names. English ORGANIZATION is outside that gate.
+The run stopped during the subsequent 60-act job. The last reported first-pass
+adjudication batch reached 6,016 of 6,596 requests. No document was admitted
+from this incomplete run.
+
+[Input audit](en-legal/inventory.json) on the pinned EUR-Lex source found a
+19,940-character maximum against a 71-character median. A whole line can be
+repeated in every disputed mention prompt. The previous generator silently
+truncated long inputs at 3,072 tokens. The revised path skips oversized prompts
+and marks their documents incomplete. It changes the cache key and binds the
+prompt budget to calibration. The English stage retains all 60 inventory IDs in
+the denominator and excludes 11 openings with a segment beyond the offline
+1,600-character chunk budget. This leaves 49 candidate openings and 201 chunks.
+The resulting sample is length-selected. All outputs remain private annotation
+research, with no training or scoring permission for this source.

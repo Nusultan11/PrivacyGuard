@@ -74,3 +74,24 @@ Installed median analysis on mixed prose moved from 14.77 to 14.71 seconds,
 and on Kazakh CSV from 11.82 to 11.70. These differences are too small for
 a speed claim. The map is now built once per distinct original within a part.
 The lower-cost three-model build never passed the quality conditions.
+
+## Installed four-encoder release
+
+[Scale runs](scale.json) compare the original 1.17.0 install with the four-encoder
+1.18.0 source later committed as 70a4d3d. The candidate was installed from
+the 9dd549d working tree. All installed application files matched the final
+sources. The [1.16.1 fixtures](../../load-1.16.1-scale.json) matched by SHA-256.
+Median analysis, CPU seconds and peak MiB use three interleaved runs per build.
+
+| Workload | Analysis s | Process CPU s | Peak MiB |
+| --- | ---: | ---: | ---: |
+| CSV, 28,000 rows | 135.27 → 136.55 | 911.1 → 911.0 | 1302 → 1304 |
+| Kazakh CSV, 28,000 rows | 149.84 → 151.43 | 1041.5 → 1044.0 | 1375 → 1375 |
+| Mixed text, 3,000 paragraphs | 306.42 → 304.83 | 2446.4 → 2430.6 | 1506 → 1520 |
+| XLSX, 4,096 rows with formulas | 71.33 → 63.90 | 500.2 → 445.8 | 928 → 927 |
+
+All 24 runs used AppContainer, completed and restored exactly. Decision hashes
+matched within and across builds for each workload. The largest median time
+ratio was 1.011. Peak RSS medians grew by at most 14 MiB. The slowest model
+load in 1.18.0 was 1.42 s. Installation grew by 4,576 bytes excluding bytecode.
+The QR-07 resource budget holds. No general speed claim follows from XLSX.

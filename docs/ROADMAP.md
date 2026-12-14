@@ -12,8 +12,6 @@ Opening external communication is not planned; it requires item 3 with `QR-06` `
 
 ## Open ML directions (H7)
 
-Use the [large 1.16.1 baseline](quality/load-1.16.1-scale.json) for the next encoder change. Repeat the interleaved 28,000-row and 3,000-paragraph runs, including process CPU and peak memory. Kazakh CSV analysis still costs 1.33× the 1.15.0 time with the two required encoder passes. Freeze the same source groups and document denominators for both sides of each paired comparison.
-
 - **Russian and English organizations.** Require broader complete labels for common nouns, products, organizations and events in the same contexts. The [script-specific v3 screen](quality/ml/consolidation-20261213/selection.json) lost Russian PERSON F1. The [masked supervision study](quality/ml/supervision-20261213/) found lower organization coverage after continuation. Compare a new source on development data with document-level checks before opening a new confirmation cohort.
 - **Legal and business coverage.** Seek source-independent, rights-cleared full documents with complete PERSON and ORGANIZATION boundaries. EUR-Lex shares an origin with MAPA. Kazakh AI reserve labels share teachers with training. The scored R2 diagnostic and reported cohorts cannot become fresh confirmation data. Keep development and confirmation separate at intake.
 - **Russian PERSON precision.** The [new replay control](quality/ml/supervision-20261213/) reduced precision on FactRuEval development. Require more complete parallel-news development data before making a new precision claim. Keep the previously scored UNER PUD test out of selection.

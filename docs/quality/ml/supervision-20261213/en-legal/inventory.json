@@ -1,0 +1,47 @@
+{
+  "source": {
+    "id": "eurlex-en-caselaw",
+    "languages": [
+      "en"
+    ],
+    "domain": "eu-court-judgments",
+    "source_family": "eu-eurlex",
+    "format": "eurlex_jsonl_xz",
+    "url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/resolve/4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/data/en/caselaw.jsonl.xz",
+    "sha256": "a7fcc8eaaeb2712542357e3642d0e2928dd4e67318a11105cc1e43a28a08bfce",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/blob/4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/README.md",
+    "content_terms": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "obligations": [
+      "attribution:EurlexResources and EUR-Lex, English case law"
+    ],
+    "status": "approved_for_private_annotation_only",
+    "decision": "Original English-language court texts from the EurlexResources release. Restrict intake to CJ and TJ openings. No training or scoring before offset, completeness, original language and contamination review. Shares the EUR-Lex source family with MAPA."
+  },
+  "inventory_sha256": "2a6f1ac6075d78f85847edea127376338673f6fbd611a31b1ca9f3c6df5af7a8",
+  "method": "en_legal_inventory(cache,60) under 48ce02a. Apply unglue-v1, then exclude whole documents with any segment longer than 1600 characters. Aggregate only.",
+  "original": {
+    "documents": 60,
+    "segments": 2174,
+    "max_chars": 19940,
+    "median_chars": 71,
+    "characters": 350621,
+    "chunks": 254
+  },
+  "view": {
+    "documents": 60,
+    "segments": 2174,
+    "max_chars": 19940,
+    "median_chars": 72,
+    "characters": 350674,
+    "chunks": 254
+  },
+  "eligible": {
+    "documents": 49,
+    "segments": 1934,
+    "max_chars": 1144,
+    "median_chars": 75,
+    "characters": 185037,
+    "chunks": 201
+  }
+}
