@@ -679,10 +679,49 @@ def test_teacher_annotation_requires_passing_calibration_and_releases_uncertain_
                                  match_release=None, subset_sentences=0))
     with pytest.raises(SystemExit, match="did not pass"):
         teacher_ft.run_annotate(args)
-    path.write_text(json.dumps({**calibration, "training_gate_passed": True}), encoding="utf-8")
+    calibration["training_gate_passed"] = True
+    path.write_text(json.dumps(calibration), encoding="utf-8")
+    with pytest.raises(SystemExit, match="did not pass"):
+        teacher_ft.run_annotate(args)
+    benchmark = "factrueval-development"
+    source = next(d for d in real_data.load_registry()["datasets"] if d["id"] == "factrueval-2016")
+    metrics = {c: {"gold": 50, "overlap": {"precision": 1, "recall": 1}, "exact": {"f1": 1}}
+               for c in teacher_ft.RU_GATE}
+    calibration.update(profile=teacher_ft.PROFILE, protocol="ai-annotation-v3", gate=teacher_ft.RU_GATE,
+                       mask_disputed_extensions=True, counts={"incomplete_documents": {benchmark: 0}},
+                       sets={benchmark: {"dataset": source["id"], "part": "development", "sha256": source["sha256"]}},
+                       quality_against_human={benchmark: {"workflow": metrics}})
+    metrics["PERSON"]["overlap"]["precision"] = 0.89
+    path.write_text(json.dumps(calibration), encoding="utf-8")
+    with pytest.raises(SystemExit, match="did not pass"):
+        teacher_ft.run_annotate(args)
+    metrics["PERSON"]["overlap"]["precision"] = 1
+    path.write_text(json.dumps(calibration), encoding="utf-8")
     teacher_ft.run_annotate(args)
     (doc,) = annotation.release_rows((tmp_path / "out" / "private" / "release.jsonl").read_bytes(), annotation.AI_FORMAT)
     assert [line[s:e] for _, s, e, _, _ in doc.mentions] == ["ПАО «Ромашка»"]
     assert [line[s:e] for _, s, e in doc.uncertain] == ["Вектор"]
     report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
     assert report["release"]["uncertain_regions"] == 1 and "Ромашка" not in json.dumps(report, ensure_ascii=False)
+
+def test_disputed_extensions_are_missing_even_across_two_winners():
+    names = {(0, 4, 7, "PERSON"), (0, 12, 15, "ORGANIZATION")}
+    votes = {"a": names, "b": names, "c": {(0, 0, 19, "PERSON")}}
+    accepted, unknown = teacher_ft.masked_vote(votes, 2, ["AAA Bob and Org BBB"])
+    assert accepted == names
+    assert unknown == {(0, 0, 3), (0, 8, 11), (0, 16, 19)}
+
+
+def test_court_proposals_veto_disputed_boundaries_and_types():
+    import court_recovery
+
+    mention = (0, 1, 5, "PERSON")
+    votes = {"a": [mention, mention], "b": [], "c": []}
+    assert not court_recovery.consensus(votes)
+    votes["b"] = [mention]
+    assert court_recovery.consensus(votes) == {mention}
+    for rival in [(0, 1, 7, "PERSON"), (0, 1, 5, "ORGANIZATION")]:
+        votes["c"] = [rival]
+        assert not court_recovery.consensus(votes)
+    with pytest.raises(ValueError):
+        court_recovery.consensus({"a": [mention]})

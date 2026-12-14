@@ -112,3 +112,31 @@ Shared phrases can include court formulas. They cannot establish identical
 judgments. Even the 12 without a detected match share the source family.
 English publication metadata does not establish the language of proceedings.
 No original-language or independent confirmation claim follows.
+
+## Recovered extractor votes, 14 December 2026
+
+The stopped en-law-gate job left its private response cache on Kaggle. All 368
+responses of each of the three pinned extractors were downloaded and replayed
+with `evaluation/court_recovery.py` against the archived source (9366c194…).
+Each extractor reproduced its calibrated TAB-ECHR development counts exactly.
+The [report](court-recovery/report.json) scores an exact two-of-three rule in
+which any competing boundary or type vetoes the mention.
+
+| Majority rule on TAB development | Gold | Exact P/R (%) | Overlap P/R (%) |
+| --- | ---: | --- | --- |
+| PERSON | 246 | 96.67 / 70.73 | 98.89 / 72.36 |
+| ORGANIZATION | 416 | 47.82 / 55.29 | 56.96 / 65.14 |
+
+Only categories with at least 90% exact precision are proposed, so the 48
+length-eligible openings carry 360 PERSON proposals and no organization.
+They are positive-only partial labels (`coverage: partial`) and were not
+admitted. The LLM adjudication and verification stages never finished, so no
+complete label or negative supervision exists for these openings.
+
+Decision: close the EUR-Lex direction. Of 48 openings, 36 matched MAPA text and
+all share its source family, so training would remove them under the leakage
+scan or expose MAPA development and test parts. A complete re-run of the GPU
+workflow cost more than 19.6 hours without finishing 60 openings. Proposals and
+report are kept in private storage at
+`datasets/processed/research/eurlex-en-court-recovery-20261214/` (SHA-256
+`d433b240…`). Source-independent English legal text is taken up in the next cycle.

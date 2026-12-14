@@ -260,6 +260,38 @@ def flat_passes(rows, per_teacher):
     return passes
 
 
+def masked_vote(passes, need, segments):
+    """Withhold extensions of losing target boundaries from negative supervision."""
+    accepted, uncertain = ai.ensemble(passes, need=need)
+    winners = defaultdict(list)
+    for i, a, b, _ in accepted:
+        winners[i].append((a, b))
+    regions = set(uncertain)
+    for spans in passes.values():
+        for i, a, b, label in spans:
+            if label not in ai.CATEGORIES or (i, a, b, label) in accepted:
+                continue
+            hits = sorted((x, y) for x, y in winners[i] if x < b and a < y)
+            if not hits:
+                continue
+            for x, y in hits + [(b, b)]:
+                end = min(x, b)
+                while a < end and real_data.annotation.blank(segments[i][a]):
+                    a += 1
+                while a < end and real_data.annotation.blank(segments[i][end - 1]):
+                    end -= 1
+                if a < end:
+                    regions.add((i, a, end))
+                a = max(a, y)
+    merged = []
+    for i, a, b in sorted(regions):
+        if merged and merged[-1][0] == i and a < merged[-1][2]:
+            merged[-1] = (i, merged[-1][1], max(b, merged[-1][2]))
+        else:
+            merged.append((i, a, b))
+    return accepted, set(merged)
+
+
 def ensemble_scores(rows, per_teacher, gold):
     """Every rule scored on the same predictions, with the share of residual misses that fall in
     uncertain (masked) regions instead of becoming negative supervision."""
@@ -269,7 +301,7 @@ def ensemble_scores(rows, per_teacher, gold):
     results = {}
     rules = {f"vote>={k}": k for k in range(1, len(names) + 1)}
     for rule, need in rules.items():
-        accepted, uncertain = ai.ensemble(passes, need=need)
+        accepted, uncertain = masked_vote(passes, need, [r[2] for r in rows])
         predicted = {(keys[m[0]], m[1], m[2], m[3]) for m in accepted}
         regions = defaultdict(list)
         for n, s, e in uncertain:
@@ -495,7 +527,7 @@ def workflow(teachers, documents, device, rule_need):
     for d, numbers in by_document.items():
         doc_passes = {name: {(rows[n][1], s, e, c) for n in numbers for s, e, c in predictions[n]}
                       for name, predictions in per_teacher.items()}
-        accepted, regions = ai.ensemble(doc_passes, need=rule_need)
+        accepted, regions = masked_vote(doc_passes, rule_need, documents[d]["segments"])
         final[d] = accepted
         uncertain[d] = regions
         for name, found in doc_passes.items():
@@ -538,6 +570,7 @@ def run_calibrate(args) -> int:
     regions = {(f"{d}:{r[0]}", r[1], r[2]) for d, rs in uncertain.items() for r in rs}
     masked = sum(1 for g in missed if any(r[0] == g[0] and r[1] < g[2] and g[1] < r[2] for r in regions))
     report = {"protocol": "ai-annotation-v3", "stage": "calibrate", "profile": PROFILE,
+              "mask_disputed_extensions": True,
               "rule": f"ensemble vote>={args.need} of {len(teachers)}",
               "teachers": {m: {"repo": spec["repo"], "revision": spec["revision"], "licence": spec["licence"],
                                "base": spec.get("base")} for m, (spec, _) in teachers.items()},
@@ -564,7 +597,19 @@ def run_annotate(args) -> int:
 
     started = time.time()
     calibration = json.loads(args.calibration.read_text(encoding="utf-8"))
-    if not calibration.get("training_gate_passed") or calibration.get("stage") != "calibrate":
+    benchmark = "factrueval-development"
+    source = next(d for d in real_data.load_registry()["datasets"] if d["id"] == "factrueval-2016")
+    try:
+        part = calibration["sets"][benchmark]
+        passed = (calibration["training_gate_passed"] is True and calibration["stage"] == "calibrate"
+                  and calibration["profile"] == PROFILE and calibration["protocol"] == "ai-annotation-v3"
+                  and calibration["mask_disputed_extensions"] is True and calibration["gate"] == RU_GATE
+                  and part["dataset"] == source["id"] and part["sha256"] == source["sha256"]
+                  and part["part"] == "development" and calibration["counts"]["incomplete_documents"][benchmark] == 0
+                  and gate_passed(calibration["quality_against_human"][benchmark]["workflow"]))
+    except (KeyError, TypeError):
+        passed = False
+    if not passed:
         raise SystemExit("Russian teacher calibration did not pass the frozen gate.")
     if sorted(calibration["teachers"]) != sorted(args.teachers) or calibration["rule"] != \
             f"ensemble vote>={args.need} of {len(args.teachers)}":

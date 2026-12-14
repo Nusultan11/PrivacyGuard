@@ -1,0 +1,282 @@
+{
+  "archive_sha256": "9366c1943270ce484df4a2d500692fa0b9ffd46e36f40fab14eb22c4fbbb6d72",
+  "inventory_sha256": "0a8dd3bbbb386bcb6c87a8986274db4239fc05af7277c58af0916ff30d370ef8",
+  "cache_sha256": "ead32ebb85cecfc705cf90a3aa5dbc69b390e57623e521ad87b5b8b77e501b61",
+  "responses": 933,
+  "tab_development": {
+    "bert-large-ner-en": {
+      "PERSON": {
+        "gold": 246,
+        "predicted": 255,
+        "exact": {
+          "precision": 0.8,
+          "recall": 0.8293,
+          "f1": 0.8144
+        },
+        "overlap": {
+          "precision": 0.9922,
+          "recall": 0.9634,
+          "f1": 0.9776
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7466,
+            0.8445
+          ],
+          "exact_recall": [
+            0.7773,
+            0.8711
+          ],
+          "overlap_precision": [
+            0.9719,
+            0.9978
+          ],
+          "overlap_recall": [
+            0.9319,
+            0.9806
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 416,
+        "predicted": 634,
+        "exact": {
+          "precision": 0.3927,
+          "recall": 0.5986,
+          "f1": 0.4743
+        },
+        "overlap": {
+          "precision": 0.5568,
+          "recall": 0.7861,
+          "f1": 0.6518
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.3555,
+            0.4313
+          ],
+          "exact_recall": [
+            0.5508,
+            0.6446
+          ],
+          "overlap_precision": [
+            0.5179,
+            0.595
+          ],
+          "overlap_recall": [
+            0.7441,
+            0.8228
+          ]
+        }
+      }
+    },
+    "roberta-large-ner-en": {
+      "PERSON": {
+        "gold": 246,
+        "predicted": 265,
+        "exact": {
+          "precision": 0.8038,
+          "recall": 0.8659,
+          "f1": 0.8337
+        },
+        "overlap": {
+          "precision": 0.9132,
+          "recall": 0.9797,
+          "f1": 0.9453
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7518,
+            0.8471
+          ],
+          "exact_recall": [
+            0.8176,
+            0.9029
+          ],
+          "overlap_precision": [
+            0.8731,
+            0.9415
+          ],
+          "overlap_recall": [
+            0.9533,
+            0.9913
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 416,
+        "predicted": 552,
+        "exact": {
+          "precision": 0.4547,
+          "recall": 0.6034,
+          "f1": 0.5186
+        },
+        "overlap": {
+          "precision": 0.5978,
+          "recall": 0.7596,
+          "f1": 0.6691
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.4136,
+            0.4964
+          ],
+          "exact_recall": [
+            0.5556,
+            0.6492
+          ],
+          "overlap_precision": [
+            0.5564,
+            0.6379
+          ],
+          "overlap_recall": [
+            0.7163,
+            0.7982
+          ]
+        }
+      }
+    },
+    "distilbert-ner-en": {
+      "PERSON": {
+        "gold": 246,
+        "predicted": 256,
+        "exact": {
+          "precision": 0.8438,
+          "recall": 0.878,
+          "f1": 0.8606
+        },
+        "overlap": {
+          "precision": 0.9297,
+          "recall": 0.9634,
+          "f1": 0.9463
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7942,
+            0.8831
+          ],
+          "exact_recall": [
+            0.8312,
+            0.9132
+          ],
+          "overlap_precision": [
+            0.8916,
+            0.9551
+          ],
+          "overlap_recall": [
+            0.9319,
+            0.9806
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 416,
+        "predicted": 719,
+        "exact": {
+          "precision": 0.3741,
+          "recall": 0.6466,
+          "f1": 0.474
+        },
+        "overlap": {
+          "precision": 0.4993,
+          "recall": 0.8173,
+          "f1": 0.6199
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.3395,
+            0.4101
+          ],
+          "exact_recall": [
+            0.5995,
+            0.691
+          ],
+          "overlap_precision": [
+            0.4629,
+            0.5358
+          ],
+          "overlap_recall": [
+            0.7773,
+            0.8515
+          ]
+        }
+      }
+    },
+    "consensus": {
+      "PERSON": {
+        "gold": 246,
+        "predicted": 180,
+        "exact": {
+          "precision": 0.9667,
+          "recall": 0.7073,
+          "f1": 0.8169
+        },
+        "overlap": {
+          "precision": 0.9889,
+          "recall": 0.7236,
+          "f1": 0.8357
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.9292,
+            0.9846
+          ],
+          "exact_recall": [
+            0.6476,
+            0.7606
+          ],
+          "overlap_precision": [
+            0.9604,
+            0.9969
+          ],
+          "overlap_recall": [
+            0.6646,
+            0.7757
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 416,
+        "predicted": 481,
+        "exact": {
+          "precision": 0.4782,
+          "recall": 0.5529,
+          "f1": 0.5128
+        },
+        "overlap": {
+          "precision": 0.5696,
+          "recall": 0.6514,
+          "f1": 0.6078
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.4339,
+            0.5228
+          ],
+          "exact_recall": [
+            0.5048,
+            0.6
+          ],
+          "overlap_precision": [
+            0.525,
+            0.6132
+          ],
+          "overlap_recall": [
+            0.6045,
+            0.6957
+          ]
+        }
+      }
+    }
+  },
+  "precision_gate": 0.9,
+  "proposed_categories": [
+    "PERSON"
+  ],
+  "documents": 48,
+  "positive_proposals": {
+    "PERSON": 360
+  },
+  "sha256": "d433b240d0162b3b7a2a0d0051371768db9593613509a943a3592a6f6edc8994",
+  "admitted": false
+}
