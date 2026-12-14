@@ -1,0 +1,160 @@
+{
+  "seed": "h7-final-20261214",
+  "cap_train": {
+    "documents": 180,
+    "segments": 1843,
+    "characters": 358077,
+    "source_groups": 6,
+    "domains": {
+      "us-bankruptcy": 30,
+      "us-federal-appeals": 30,
+      "us-federal-claims": 30,
+      "us-federal-district": 30,
+      "us-state-appeals": 30,
+      "us-tax": 30
+    },
+    "segment_chars_median": 84,
+    "segment_chars_max": 1596,
+    "document_chars_median": 2070,
+    "document_chars_max": 2386,
+    "inventory_sha256": "3eac058204e3eb5a61af77dc7782846274603806a7b0fb7327c242e13c88b24b"
+  },
+  "cuad": {
+    "eligible_contracts": 390,
+    "confirm": {
+      "documents": 20,
+      "segments": 272,
+      "characters": 43325,
+      "source_groups": 20,
+      "domains": {
+        "contract-cooperation-agreement": 2,
+        "contract-endorsement-agreement": 1,
+        "contract-intellectual-property-agreem": 1,
+        "contract-sponsorship-agreement": 2,
+        "contract-strategic-alliance-agreement": 1,
+        "contract-supply-agreement": 2,
+        "contract-transportation-contract": 1,
+        "us-commercial-contract": 10
+      },
+      "segment_chars_median": 65,
+      "segment_chars_max": 1378,
+      "document_chars_median": 2191,
+      "document_chars_max": 2378,
+      "inventory_sha256": "45761388359804cdc2cccdf862dfb093ec07ed9106a1a38598dba13bad8bb6a6"
+    },
+    "train": {
+      "documents": 140,
+      "segments": 1988,
+      "characters": 289683,
+      "source_groups": 135,
+      "domains": {
+        "contract-agency-agreement": 4,
+        "contract-collaboration-agreement": 3,
+        "contract-competition-agreement": 2,
+        "contract-construction-and-maintenance": 1,
+        "contract-consulting-agreement": 3,
+        "contract-cooperation-agreement": 2,
+        "contract-development-agreement": 2,
+        "contract-distributor-agreement": 2,
+        "contract-endorsement-agreement": 3,
+        "contract-exclusive-distributor-agreem": 1,
+        "contract-franchise-agreement": 1,
+        "contract-intellectual-property-agreem": 2,
+        "contract-joint-filing-agreement": 3,
+        "contract-joint-filing-statement": 1,
+        "contract-joint-venture-agreement": 3,
+        "contract-joint-venture-contract": 1,
+        "contract-license-and-hosting-agreemen": 1,
+        "contract-maintenance-agreement": 1,
+        "contract-maintenance-and-support-agre": 1,
+        "contract-master-services-agreement": 1,
+        "contract-online-hosting-agreement": 1,
+        "contract-operations-and-maintenance-a": 1,
+        "contract-outsourcing-agreement": 5,
+        "contract-promotion-agreement": 1,
+        "contract-reseller-agreement": 3,
+        "contract-service-agreement": 5,
+        "contract-services-agreement": 3,
+        "contract-servicing-agreement": 1,
+        "contract-sponsorship-agreement": 9,
+        "contract-sponsorship-and-development-": 1,
+        "contract-strategic-alliance-agreement": 1,
+        "contract-supply-agreement": 2,
+        "contract-support-and-maintenance-agre": 1,
+        "contract-transportation-contract": 1,
+        "contract-transportation-services-agre": 1,
+        "contract-web-hosting-agreement": 1,
+        "us-commercial-contract": 65
+      },
+      "segment_chars_median": 48,
+      "segment_chars_max": 1400,
+      "document_chars_median": 2196,
+      "document_chars_max": 2380,
+      "inventory_sha256": "ed210956255fb4dffcadf89caf8334077481dc3ce50c5e5dd04b8c117f13f73d"
+    }
+  },
+  "enron": {
+    "scanned_emails": 253134,
+    "distinct_senders": 625,
+    "confirm": {
+      "documents": 24,
+      "segments": 785,
+      "characters": 33881,
+      "source_groups": 24,
+      "domains": {
+        "us-business-email": 24
+      },
+      "segment_chars_median": 35,
+      "segment_chars_max": 1013,
+      "document_chars_median": 1460,
+      "document_chars_max": 2336,
+      "inventory_sha256": "f7dee9cd44e19d298df858950dafe9bf8eff2a7844169fd41eb4803c4423b0cf"
+    },
+    "train": {
+      "documents": 160,
+      "segments": 4611,
+      "characters": 210333,
+      "source_groups": 125,
+      "domains": {
+        "us-business-email": 160
+      },
+      "segment_chars_median": 43,
+      "segment_chars_max": 1014,
+      "document_chars_median": 1277,
+      "document_chars_max": 2349,
+      "inventory_sha256": "e7f19ba5da2d0a259a242159e8a6ca51f75a734ce83a6250df783536206647b9"
+    }
+  },
+  "kk_complete_train": {
+    "documents": 200,
+    "segments": 3098,
+    "characters": 910473,
+    "source_groups": 200,
+    "domains": {
+      "adilet-h-balanced": 1,
+      "adilet-h-org_rich": 1,
+      "adilet-o-balanced": 9,
+      "adilet-o-per_rich": 1,
+      "adilet-p-balanced": 16,
+      "adilet-p-org_rich": 12,
+      "adilet-p-per_rich": 5,
+      "adilet-s-balanced": 1,
+      "adilet-s-org_rich": 1,
+      "adilet-s-per_rich": 37,
+      "adilet-u-balanced": 3,
+      "adilet-u-org_rich": 12,
+      "adilet-u-per_rich": 1,
+      "adilet-v-balanced": 15,
+      "adilet-v-org_rich": 12,
+      "adilet-v-per_rich": 37,
+      "adilet-z-balanced": 15,
+      "adilet-z-org_rich": 12,
+      "adilet-z-per_rich": 9
+    },
+    "segment_chars_median": 219,
+    "segment_chars_max": 1392,
+    "document_chars_median": 3612,
+    "document_chars_max": 19965,
+    "inventory_sha256": "97f7d45ab617d4e920bf9752b4c3b986be43422394af1da47d62fed911d4d53c"
+  }
+}

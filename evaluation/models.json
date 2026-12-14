@@ -8302,12 +8302,14 @@
         "profiles": [
           "kazakh",
           "kazakh-cpu",
-          "kazakh-gpu"
+          "kazakh-gpu",
+          "kazakh-gpu-v2"
         ],
         "backend": "hf_ner",
         "kazakh": {},
         "kazakh-cpu": {},
-        "kazakh-gpu": {}
+        "kazakh-gpu": {},
+        "kazakh-gpu-v2": {}
       },
       "note": "Official ISSAI XLM-RoBERTa-Large Kazakh NER extractor (560M, CC-BY-4.0) used alongside independent Morph-BPE BERT and Qwen3-14B extractors + LLM adjudication/verification.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8326,13 +8328,15 @@
         "profiles": [
           "kazakh",
           "kazakh-cpu",
-          "kazakh-gpu"
+          "kazakh-gpu",
+          "kazakh-gpu-v2"
         ],
         "backend": "hf_ner",
         "word_split": true,
         "kazakh": {},
         "kazakh-cpu": {},
-        "kazakh-gpu": {}
+        "kazakh-gpu": {},
+        "kazakh-gpu-v2": {}
       },
       "note": "Native Kazakh BERT-Small with morphological BPE tokenizer (Apache-2.0) used as an independent encoder family alongside XLM-RoBERTa-Large and Qwen3-14B.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8351,13 +8355,15 @@
         "profiles": [
           "kazakh",
           "kazakh-cpu",
-          "kazakh-gpu"
+          "kazakh-gpu",
+          "kazakh-gpu-v2"
         ],
         "backend": "hf_ner",
         "word_split": true,
         "kazakh": {},
         "kazakh-cpu": {},
-        "kazakh-gpu": {}
+        "kazakh-gpu": {},
+        "kazakh-gpu-v2": {}
       },
       "note": "Native Kazakh BERT-Small with Unigram tokenizer (Apache-2.0, 87.99% KazNERD test seqeval F1) used as third independent extraction pass alongside XLM-RoBERTa-Large and Morph-BPE BERT, with independent Qwen3-14B adjudication and Phi-4 verification.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8585,7 +8591,9 @@
       "runtime": {
         "profiles": [
           "russian-gpu",
-          "kazakh-gpu"
+          "kazakh-gpu",
+          "english-gpu-v2",
+          "kazakh-gpu-v2"
         ],
         "backend": "hf_bnb",
         "russian-gpu": {
@@ -8593,6 +8601,12 @@
         },
         "kazakh-gpu": {
           "batch_size": 8
+        },
+        "english-gpu-v2": {
+          "batch_size": 12
+        },
+        "kazakh-gpu-v2": {
+          "batch_size": 12
         }
       },
       "note": "4-bit bitsandbytes Qwen2.5-7B-Instruct (Apache-2.0) used as batched GPU extractor, adjudicator, omission reviewer, and PERSON linker in the russian-gpu QR-15 profile on Colab T4.",
@@ -8654,11 +8668,13 @@
       "exposure": "Published multilingual DeBERTa-v3 span-based zero-shot NER model trained on Pile-NER (Apache-2.0). Not trained on FactRuEval-2016, UNER Russian PUD, or RusLawOD, and disjoint from PrivacyGuard shipped models and their ancestors.",
       "runtime": {
         "profiles": [
-          "russian-cpu-v2"
+          "russian-cpu-v2",
+          "english-gpu-v2"
         ],
         "backend": "gliner",
         "gliner_threshold": 0.45,
-        "russian-cpu-v2": {}
+        "russian-cpu-v2": {},
+        "english-gpu-v2": {}
       },
       "note": "Apache-2.0 multilingual zero-shot span-based NER extractor (209M DeBERTa-v3) providing an independent architecture and domain-general ORGANIZATION/PERSON recall in russian-cpu-v2.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8675,10 +8691,12 @@
       "exposure": "Published English token-classification model fine-tuned on CoNLL-2003 (Reuters news). Not trained on MAPA, TAB ECHR, EUR-Lex or any PrivacyGuard evaluation part, and disjoint from PrivacyGuard shipped models and their ancestors. The three English extractors share CoNLL-2003 training data and differ in architecture (BERT, RoBERTa, DistilBERT).",
       "runtime": {
         "profiles": [
-          "english-gpu"
+          "english-gpu",
+          "english-gpu-v2"
         ],
         "backend": "hf_ner",
-        "english-gpu": {}
+        "english-gpu": {},
+        "english-gpu-v2": {}
       },
       "note": "MIT BERT-large English NER extractor (PER, ORG, LOC, MISC) in the english-gpu QR-15 profile.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8695,11 +8713,13 @@
       "exposure": "Published English token-classification model fine-tuned on CoNLL-2003 (Reuters news). Not trained on MAPA, TAB ECHR, EUR-Lex or any PrivacyGuard evaluation part, and disjoint from PrivacyGuard shipped models and their ancestors. The three English extractors share CoNLL-2003 training data and differ in architecture (BERT, RoBERTa, DistilBERT).",
       "runtime": {
         "profiles": [
-          "english-gpu"
+          "english-gpu",
+          "english-gpu-v2"
         ],
         "backend": "hf_ner",
         "english-gpu": {},
-        "io_labels": true
+        "io_labels": true,
+        "english-gpu-v2": {}
       },
       "note": "MIT RoBERTa-large English NER extractor with IO tags (PER, ORG, LOC, MISC) in the english-gpu QR-15 profile.",
       "pretraining_disclosure": "undisclosed_external_corpus",
@@ -8768,7 +8788,9 @@
         "profiles": [
           "russian-gpu",
           "kazakh-gpu",
-          "english-gpu"
+          "english-gpu",
+          "english-gpu-v2",
+          "kazakh-gpu-v2"
         ],
         "backend": "hf_bnb",
         "russian-gpu": {
@@ -8779,6 +8801,12 @@
         },
         "english-gpu": {
           "batch_size": 2
+        },
+        "english-gpu-v2": {
+          "batch_size": 12
+        },
+        "kazakh-gpu-v2": {
+          "batch_size": 12
         }
       },
       "note": "FP16 Microsoft Phi-4-mini-instruct (3.8B, MIT) used as fast batched GPU independent verifier in the russian-gpu QR-15 profile on Colab T4.",

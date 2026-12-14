@@ -61,8 +61,12 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "kazakh-gpu": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                    "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
+    "kazakh-gpu-v2": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
+                      "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
     "english-gpu": {"extractors": ["bert-large-ner-en", "roberta-large-ner-en", "distilbert-ner-en"],
                     "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
+    "english-gpu-v2": {"extractors": ["gliner-multi-v2.1", "roberta-large-ner-en", "bert-large-ner-en"],
+                       "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-gpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru"],
@@ -375,6 +379,28 @@ def en_calibration_passed(report):
     )
 
 
+def en_v2_calibration_passed(report):
+    """English v2 workflow admission on both legal (tab-echr-dev) and web/correspondence (uner-en-ewt-dev)
+    human benchmarks: gates PERSON on both and ORGANIZATION on uner-en-ewt-dev (TAB omits public
+    institutions that PrivacyGuard's guidelines explicitly mark)."""
+    q = report["quality_against_human"]
+    tab = q["tab-echr-dev"]["workflow"]
+    ewt = q["uner-en-ewt-dev"]["workflow"]
+    inc_tab = report["counts"]["incomplete_documents"].get("tab-echr-dev", 0)
+    inc_ewt = report["counts"]["incomplete_documents"].get("uner-en-ewt-dev", 0)
+    return (
+        inc_tab <= 0.10 * report["sets"]["tab-echr-dev"]["documents"]
+        and inc_ewt <= 0.10 * report["sets"]["uner-en-ewt-dev"]["documents"]
+        and tab["PERSON"]["gold"] >= 50
+        and (tab["PERSON"]["overlap"]["precision"] or 0) >= 0.88
+        and (tab["PERSON"]["overlap"]["recall"] or 0) >= 0.85
+        and ewt["PERSON"]["gold"] >= 50 and ewt["ORGANIZATION"]["gold"] >= 50
+        and (ewt["PERSON"]["overlap"]["f1"] or 0) >= 0.85
+        and (ewt["ORGANIZATION"]["overlap"]["precision"] or 0) >= 0.78
+        and (ewt["ORGANIZATION"]["overlap"]["f1"] or 0) >= 0.68
+    )
+
+
 def ru_calibration_passed(report):
     benchmark = report["quality_against_human"]["factrueval-development"]["workflow"]
     incomplete = report["counts"]["incomplete_documents"].get("factrueval-development", 0)
@@ -539,17 +565,19 @@ _INITIALS_ONLY = re.compile(r"\s*(?:[^\W\d_]\.\s*){1,3}")
 
 def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None, selection=None,
             commit=lambda: None, profile="kaggle", legal_acts=0, calibration=None,
-            ru_sources=None, ru_limit=0, ru_offset=0):
+            ru_sources=None, ru_limit=0, ru_offset=0, inventory_path=None):
     """Run one stage; returns the aggregate report. `backend(model)` returns a callable
     (conversations, max_tokens, temperature, seed) -> {"device", "texts"}."""
     private = out / "private"
     private.mkdir(parents=True, exist_ok=False)
     started = time.time()
     usage = {}
-    kazakh = profile in {"kazakh", "kazakh-cpu", "kazakh-gpu"}
+    kazakh = profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2"}
     russian_v2 = profile == "russian-cpu-v2"
+    fast_v2 = profile in {"russian-cpu-v2", "english-gpu-v2", "kazakh-gpu-v2"}
     russian_cpu = profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    english = profile == "english-gpu"
+    english = profile in {"english-gpu", "english-gpu-v2"}
+    english_v2 = profile == "english-gpu-v2"
     offline_cpu = kazakh or russian_cpu or english
     guidelines = (ai.KK_GUIDELINES if kazakh else ai.RU_V2_GUIDELINES if russian_v2
                   else ai.EN_GUIDELINES if english else ai.GUIDELINES)
@@ -763,11 +791,11 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                     kinds[kind][decision] += 1
             counts[label] = {**dict(outcome), "by_kind": {k: dict(v) for k, v in sorted(kinds.items())}}
 
-        adjudicate(clusters, "adjudication", verify=offline_cpu, verify_single_only=russian_v2)
+        adjudicate(clusters, "adjudication", verify=offline_cpu, verify_single_only=fast_v2)
         repeats = [(key, cluster) for key in docs for cluster in ai.unlabeled_repeats(doc[key], accepted[key])]
         counts["repeat_candidates"] = len(repeats)
-        adjudicate(repeats, "repeat_adjudication", verify=offline_cpu, verify_single_only=russian_v2)
-        if russian_v2:
+        adjudicate(repeats, "repeat_adjudication", verify=offline_cpu, verify_single_only=fast_v2)
+        if fast_v2:
             counts["omission_review"] = {"skipped": True}
         else:
             reviews, failed = generate(roles["adjudicator"],
@@ -809,7 +837,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             surfaces = sorted({doc[key]["segments"][m[0]][m[1]:m[2]] for m in final[key] if m[3] == "PERSON"})
             if len(surfaces) > 1:
                 link_items.append((key, surfaces))
-        if russian_v2:
+        if fast_v2:
             counts["linking"] = {"documents": len(link_items), "unresolved": 0, "method": "deterministic_stem"}
             grouped = {}
             for key, surfaces in link_items:
@@ -939,7 +967,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         set(roles["extractors"]) | {roles["adjudicator"], roles["verifier"]})
     report = {"stage": stage, "protocol": ai.PROTOCOL,
               "workflow_options": {"input_view": INPUT_VIEW, "majority_fallback": MAJORITY_FALLBACK,
-                                   "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "kk-reserve", "en-legal"} else every,
+                                   "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "kk-reserve", "en-legal", "inventory"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
     if any(specs[m].get("runtime", {}).get("backend") == "hf_bnb" for m in used):
@@ -948,8 +976,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         report["workflow_options"]["legal_segment_chars"] = OFFLINE_CHARS
     if offline_cpu:
         report["inference_environment"] = getattr(backend, "environment", None)
-    if stage in {"ru-corpus", "en-legal", "legal", "legal-person", "legal-person-v2", "kk-reserve"}:
-        language = "English" if stage == "en-legal" else "Russian" if stage == "ru-corpus" else "Kazakh"
+    if stage in {"ru-corpus", "en-legal", "legal", "legal-person", "legal-person-v2", "kk-reserve", "inventory"}:
+        language = "English" if english else "Russian" if russian_cpu else "Kazakh"
         if (not calibration or calibration.get("stage") != "calibrate"
                 or any(calibration.get(k) != report[k] for k in
                        ("models", "protocol", "workflow_options", "roles", "guidelines_sha256"))):
@@ -1012,6 +1040,11 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                          ("kaznerd-train", "training", 480, 0))
             name, part, limit, pack = benchmark
             sets, notes = gold_sets([(name, name, part, pack)], sample_limit=limit)
+        elif english_v2 and stage == "calibrate":
+            # Calibrate English v2 on both legal (tab-echr-dev) and web/correspondence (uner-en-ewt-dev).
+            sets_tab, notes_tab = gold_sets([("tab-echr-dev", "tab-echr-dev", "development", 0)], sample_limit=25)
+            sets_ewt, notes_ewt = gold_sets([("uner-en-ewt-dev", "uner-en-ewt-dev", "development", 10)], sample_limit=500)
+            sets, notes = {**sets_tab, **sets_ewt}, {**notes_tab, **notes_ewt}
         elif english and stage == "calibrate":
             # English court judgments with human labels (development part), first 25 by text digest.
             sets, notes = gold_sets([("tab-echr-dev", "tab-echr-dev", "development", 0)], sample_limit=25)
@@ -1043,6 +1076,34 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                        "offset": ru_offset,
                        "release": {"sha256": annotation.digest(release) if documents else None,
                                    "inventory_sha256": annotation.digest(annotation.encode(rows)),
+                                   "selected_documents": len(rows), "released_documents": len(documents),
+                                   "released_sentences": sum(len(d.segments) for d in documents),
+                                   "counts_by_domain": dict(Counter(d.domain for d in documents)),
+                                   "mentions": dict(Counter(m[3] for d in documents for m in d.mentions))}})
+    elif stage == "inventory":
+        passed = (ru_calibration_passed(calibration) if russian_cpu
+                  else en_v2_calibration_passed(calibration) if english_v2
+                  else en_calibration_passed(calibration) if english
+                  else kk_calibration_passed(calibration))
+        if not passed:
+            raise SystemExit("Benchmark calibration did not meet the frozen training admission criteria.")
+        inv_bytes = Path(inventory_path).read_bytes()
+        annotation.inventory(inv_bytes)
+        inv = json.loads(inv_bytes)
+        rows = inv["documents"]
+        name = Path(inventory_path).parent.name or "inventory"
+        sets = {name: ai.document_rows(inv)}
+        final, links, passes, counts, incomplete = run(sets, roles)
+        release = b"".join(annotation.encode(ai.release_line(row, final[(name, k)], links[(name, k)],
+                                                               annotation.AI_FORMAT))
+                           for k, row in enumerate(rows) if (name, k) not in incomplete)
+        documents = list(annotation.release_rows(release, annotation.AI_FORMAT)) if release else []
+        if documents:
+            (private / "inventory-release.jsonl").write_bytes(release)
+        report.update({"counts": counts, "pairwise_agreement": pairwise(sets, passes, roles),
+                       "calibration_sha256": ai.fingerprint(calibration),
+                       "release": {"sha256": annotation.digest(release) if documents else None,
+                                   "inventory_sha256": annotation.digest(inv_bytes),
                                    "selected_documents": len(rows), "released_documents": len(documents),
                                    "released_sentences": sum(len(d.segments) for d in documents),
                                    "counts_by_domain": dict(Counter(d.domain for d in documents)),
@@ -1153,6 +1214,7 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     report["usage"] = usage
     if stage == "calibrate":
         report["training_gate_passed"] = (ru_calibration_passed(report) if russian_cpu
+                                          else en_v2_calibration_passed(report) if english_v2
                                           else en_calibration_passed(report) if english
                                           else kk_calibration_passed(report))
     report["environment"] = {"python": platform.python_version(), "platform": platform.platform(),
@@ -1628,6 +1690,19 @@ _GLINER_MAP = {
 }
 
 
+_GLINER_EN_LABELS = [
+    "person",
+    "organization", "company", "law firm", "court", "government agency", "bank", "university",
+    "political party", "media outlet",
+    "country", "city", "location", "job title", "law", "product", "event",
+]
+_GLINER_EN_MAP = {
+    **_GLINER_MAP,
+    "law firm": "ORGANIZATION",
+    "court": "ORGANIZATION",
+}
+
+
 def _gliner_worker(connection, spec, log_path):
     with log_path.open("ab") as log:
         os.dup2(log.fileno(), 1)
@@ -1643,6 +1718,9 @@ def _gliner_worker(connection, spec, log_path):
         model = GLiNER.from_pretrained(model_path).to(dev)
         model.eval()
         threshold = float(spec["runtime"].get("gliner_threshold", 0.45))
+        use_en = spec.get("profile") == "english-gpu-v2"
+        g_labels = _GLINER_EN_LABELS if use_en else _GLINER_LABELS
+        g_map = _GLINER_EN_MAP if use_en else _GLINER_MAP
     except Exception as error:
         connection.send((False, f"gliner startup raised {type(error).__name__}: {error}"))
         raise
@@ -1657,11 +1735,11 @@ def _gliner_worker(connection, spec, log_path):
             for start in range(0, len(flat_items), batch_size):
                 batch = flat_items[start:start + batch_size]
                 texts = [seg for _, _, seg in batch]
-                preds = model.batch_predict_entities(texts, _GLINER_LABELS, threshold=threshold, flat_ner=True)
+                preds = model.batch_predict_entities(texts, g_labels, threshold=threshold, flat_ner=True)
                 for (ci, li, seg), ents in zip(batch, preds):
                     snapped = []
                     for ent in ents:
-                        cat = _GLINER_MAP.get(str(ent.get("label", "")).lower())
+                        cat = g_map.get(str(ent.get("label", "")).lower())
                         if cat is None:
                             continue
                         s, e = int(ent["start"]), int(ent["end"])
@@ -1780,10 +1858,11 @@ class OfflineModels:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stage", choices=("smoke", "screen", "pilot", "annotate", "calibrate", "legal", "legal-person", "legal-person-v2",
-                                          "kk-reserve", "kk-vote", "en-legal", "ru-corpus", "full"),
+                                          "kk-reserve", "kk-vote", "en-legal", "ru-corpus", "inventory", "full"),
                         help="full: pilot, frozen role selection, then Russian annotation or Kazakh calibration")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--profile", choices=ROLES, default="kaggle")
+    parser.add_argument("--inventory", type=Path, help="pre-built human_documents_v1 JSON inventory for stage=inventory")
     parser.add_argument("--model", help="single-model Kazakh smoke or screen")
     parser.add_argument("--encoders-only", action="store_true", help="screen only hf_ner/gliner encoders")
     parser.add_argument("--legal-acts", type=int, default=0, help="maximum acts after passing Kazakh calibration")
@@ -1808,10 +1887,12 @@ def main():
     global INPUT_VIEW, MAJORITY_FALLBACK, RETRIES
     INPUT_VIEW, MAJORITY_FALLBACK, RETRIES = args.view, args.majority_fallback, args.retries
     specs = {model: {**spec, "profile": args.profile} for model, spec in registry_specs(args.profile).items()}
-    is_kk = args.profile in {"kazakh", "kazakh-cpu", "kazakh-gpu"}
+    is_kk = args.profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2"}
     is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    is_en = args.profile == "english-gpu"
+    is_en = args.profile in {"english-gpu", "english-gpu-v2"}
     is_offline = is_kk or is_ru_cpu or is_en
+    if args.stage == "inventory" and (not is_offline or not args.calibration or not args.inventory):
+        parser.error("stage=inventory requires an offline profile, --calibration, and --inventory")
     if args.stage == "en-legal" and (not is_en or not args.calibration or args.legal_acts < 1):
         parser.error("stage=en-legal requires --profile english-gpu, --calibration, and --legal-acts >= 1")
     if args.model:
@@ -1848,7 +1929,8 @@ def main():
             execute(args.stage, args.out, specs, ROLES[args.profile], servers, cache=args.cache,
                     data_cache=args.data_cache, shards=args.shards, selection=args.selection, profile=args.profile,
                     legal_acts=args.legal_acts, calibration=cal,
-                    ru_sources=ru_sources, ru_limit=args.ru_limit, ru_offset=args.ru_offset)
+                    ru_sources=ru_sources, ru_limit=args.ru_limit, ru_offset=args.ru_offset,
+                    inventory_path=args.inventory)
         else:
             pilot = execute("pilot", args.out / "pilot", specs, ROLES[args.profile], servers, cache=args.cache,
                             data_cache=args.data_cache, profile=args.profile)
