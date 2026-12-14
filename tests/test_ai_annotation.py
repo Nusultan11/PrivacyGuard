@@ -375,6 +375,57 @@ def test_en_legal_source_requires_explicit_approval(monkeypatch):
         annotate_run.en_legal_source()
 
 
+def test_full_prompt_limit_preserves_order_and_never_clips():
+    def tokenizer(prompts, **options):
+        assert options == {"padding": False, "truncation": False}
+        return {"input_ids": [range(n) for n in prompts]}
+
+    cap = annotate_run.PROMPT_TOKENS
+    assert annotate_run._complete_prompts(tokenizer, [cap, cap + 1, 5], list) == [cap, None, 5]
+    assert annotate_run._complete_prompts(tokenizer, [cap + 1], pytest.fail) == [None]
+
+
+def test_english_overlong_opening_and_unanswerable_prompt_never_released(tmp_path, monkeypatch):
+    roles = annotate_run.ROLES["english-gpu"]
+    specs = annotate_run.registry_specs("english-gpu")
+    rows = [{"document_id": name, "source_group": name, "source_record": name,
+             "source_sha256": "0" * 64, "domain": "eurlex-cj", "language": "en", "segments": [line]}
+            for name, line in [("too-long", "x" * 1601), ("unanswered", "Example")]]
+    monkeypatch.setattr(annotate_run, "en_legal_inventory", lambda *args: rows)
+    monkeypatch.setattr(annotate_run, "en_calibration_passed", lambda report: True)
+    calls = Counter()
+
+    def backend(model):
+        def call(conversations, *_):
+            assert len(conversations) == 1 and "x" * 1601 not in str(conversations)
+            calls[model] += 1
+            return {"device": "fixture", "texts": [None if model == roles["adjudicator"] else '{"entities":[]}']}
+        return call
+
+    calibration = {"stage": "calibrate", "roles": roles, "protocol": ai.PROTOCOL,
+                   "models": {m: {k: v[k] for k in ("repo", "revision", "licence")}
+                              for m, v in specs.items() if m in {*roles["extractors"], roles["adjudicator"],
+                                                                 roles["verifier"]}},
+                   "guidelines_sha256": hashlib.sha256(ai.EN_GUIDELINES.encode()).hexdigest(),
+                   "workflow_options": {"input_view": annotate_run.INPUT_VIEW,
+                                        "majority_fallback": annotate_run.MAJORITY_FALLBACK,
+                                        "attempts": annotate_run.RETRIES, "legal_segment_chars": 1600,
+                                        "complete_prompt_tokens": 3072}}
+    report = annotate_run.execute("en-legal", tmp_path / "out", specs, roles, backend,
+                                  cache=tmp_path / "cache", data_cache=tmp_path, profile="english-gpu",
+                                  legal_acts=2, calibration=calibration)
+    assert calls[roles["adjudicator"]] == 1
+    assert report["counts"]["overlong_documents"] == 1
+    assert report["counts"]["incomplete_documents"] == {"eurlex-en-caselaw": 2}
+    assert report["release"]["released_documents"] == 0
+    assert report["release"]["selected_documents"] == 2
+    del calibration["workflow_options"]["complete_prompt_tokens"]
+    with pytest.raises(SystemExit, match="matching English calibration"):
+        annotate_run.execute("en-legal", tmp_path / "old", specs, roles, backend,
+                             cache=tmp_path / "cache", data_cache=tmp_path, profile="english-gpu",
+                             legal_acts=2, calibration=calibration)
+
+
 def test_single_annotator_screen_reports_human_scores_without_workflow_metrics(tmp_path, monkeypatch):
     monkeypatch.setattr(real_data, "fetch", lambda item, cache: b"")
     monkeypatch.setattr(real_data, "dataset_samples", lambda item, data, part=None: [("Петров О.И.", [(0, 11, "PERSON")])])

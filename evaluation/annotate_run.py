@@ -476,6 +476,19 @@ MAJORITY_FALLBACK = False
 # Sampling attempts for a malformed answer (temperature, seed); --retries 3 adds a third one.
 ATTEMPTS = ((0.0, 0), (0.3, 1), (0.7, 2))
 RETRIES = 2
+OFFLINE_CHARS = 1600
+PROMPT_TOKENS = 3072
+
+
+def _complete_prompts(tokenizer, prompts, run):
+    """Return no answer for an oversized prompt. Never adjudicate a truncated passage."""
+    ids = tokenizer(prompts, padding=False, truncation=False)["input_ids"]
+    indices = [i for i, tokens in enumerate(ids) if len(tokens) <= PROMPT_TOKENS]
+    answers = [None] * len(prompts)
+    if indices:
+        for i, result in zip(indices, run([prompts[i] for i in indices]), strict=True):
+            answers[i] = result
+    return answers
 
 
 def majority_regions(line, cluster, voters, index):
@@ -549,6 +562,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
         spec = specs[model]
         config = [ai.PROTOCOL, profile, spec["revision"], spec.get("runtime"), getattr(backend, "environment", None),
                   conversation, max_tokens, temperature, seed]
+        if spec.get("runtime", {}).get("backend") == "hf_bnb":
+            config.append({"complete_prompt_tokens": PROMPT_TOKENS})
         digest = hashlib.sha256(json.dumps(config,
                                            ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         return cache / model / digest[:2] / f"{digest}.resp"
@@ -579,6 +594,11 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                         note(f"{model} {key} attempt {attempt}: {start + len(batch)}/{len(missing)} generated")
                     usage.setdefault(model, {"calls": 0, "seconds": 0.0})["device"] = answer["device"]
                     for i, text in zip(batch, answer["texts"], strict=True):
+                        if text is None:
+                            texts[i] = None
+                            entry = usage[model]
+                            entry["oversized_prompts"] = entry.get("oversized_prompts", 0) + 1
+                            continue
                         if not text:
                             texts[i] = ""
                             continue
@@ -593,6 +613,8 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             entry["seconds"] = round(entry["seconds"] + time.time() - begin, 1)
             still = []
             for i in pending:
+                if texts[i] is None:
+                    continue  # No sampling retry can shorten a prompt. The document stays incomplete.
                 value = ai.response_json(texts[i], key)
                 parsed = (ai.groups(value, count[i]) if key == "groups" else
                           ai.entities(value, with_line, occurrence=kazakh and with_line)
@@ -604,15 +626,21 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
             note(f"{model} {key} attempt {attempt}: {len(pending) - len(still)}/{len(pending)} parsed, "
                  f"{len(pending) - len(missing)} cached")
             pending = still
-        return results, len(pending)
+        return results, results.count(None)
 
     def run(sets, roles, *, extract_only=False):
         docs = [(name, k) for name, documents in sets.items() for k in range(len(documents))]
         doc = {key: sets[key[0]][key[1]] for key in docs}
-        tasks = [(key, indices) for key in docs for indices in
-                 (ai.chunks(doc[key], limit=1600, lines=12) if offline_cpu else ai.chunks(doc[key]))]
+        # Keep the original inventory and document indices. A single overlong line would
+        # otherwise be repeated in every adjudication request for that line.
+        excluded = {key for key in docs if key[0] == "eurlex-en-caselaw"
+                    and any(len(s) > OFFLINE_CHARS for s in doc[key]["segments"])}
+        tasks = [(key, indices) for key in docs if key not in excluded for indices in
+                 (ai.chunks(doc[key], limit=OFFLINE_CHARS, lines=12) if offline_cpu else ai.chunks(doc[key]))]
         counts = {"chunks": len(tasks), "segments": sum(len(doc[k]["segments"]) for k in docs)}
-        incomplete = set()
+        if excluded:
+            counts["overlong_documents"] = len(excluded)
+        incomplete = excluded.copy()
         passes = {}
         def _kk_clean(key, spans):
             if not (kazakh or russian_v2):
@@ -911,6 +939,10 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
                                    "attempts": RETRIES}, "roles": roles if stage in {"annotate", "calibrate", "ru-corpus", "legal", "legal-person", "legal-person-v2", "kk-reserve", "en-legal"} else every,
               "guidelines_sha256": hashlib.sha256(guidelines.encode()).hexdigest(),
               "models": {m: {k: specs[m][k] for k in ("repo", "revision", "licence")} for m in used}}
+    if any(specs[m].get("runtime", {}).get("backend") == "hf_bnb" for m in used):
+        report["workflow_options"]["complete_prompt_tokens"] = PROMPT_TOKENS
+    if english:
+        report["workflow_options"]["legal_segment_chars"] = OFFLINE_CHARS
     if offline_cpu:
         report["inference_environment"] = getattr(backend, "environment", None)
     if stage in {"ru-corpus", "en-legal", "legal", "legal-person", "legal-person-v2", "kk-reserve"}:
@@ -1557,7 +1589,7 @@ def _hf_bnb_worker(connection, spec, log_path):
             # Long legal prompts can exceed T4 memory at the configured batch size: halve and retry
             # instead of losing the whole run; a single prompt that still does not fit is re-raised.
             try:
-                enc = tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=True, max_length=3072)
+                enc = tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=False)
                 enc = {k: v.to(model.device) for k, v in enc.items()}
                 in_len = enc["input_ids"].shape[1]
                 ids = model.generate(**enc, **gen_kwargs)
@@ -1572,7 +1604,7 @@ def _hf_bnb_worker(connection, spec, log_path):
         out = []
         with torch.no_grad():
             for start in range(0, len(prompts), batch_size):
-                out.extend(run(prompts[start:start + batch_size]))
+                out.extend(_complete_prompts(tokenizer, prompts[start:start + batch_size], run))
         connection.send(out)
 
 
