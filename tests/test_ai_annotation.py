@@ -375,6 +375,24 @@ def test_en_legal_source_requires_explicit_approval(monkeypatch):
         annotate_run.en_legal_source()
 
 
+def test_english_inventory_uses_one_opening_per_celex(monkeypatch):
+    import lzma
+
+    def record(code, prefix, language="en"):
+        return json.dumps({"celex": code, "language": language,
+                           "text": "\n".join(f"{prefix} {i}" for i in range(20))})
+
+    entries = [record("62019CJ0001", "b"), record("62019CJ0001", "a"),
+               record("62020TJ0002", "c"), record("62021CJ0003", "d", "fr")]
+    for ordered in (entries, entries[::-1]):
+        data = lzma.compress("\n".join(ordered).encode())
+        monkeypatch.setattr(real_data, "fetch", lambda *_: data)
+        rows = annotate_run.en_legal_inventory(None, 10)
+        assert len(rows) == 2
+        assert {row["document_id"]: row["segments"][0] for row in rows} == {
+            "eurlex-62019cj0001": "a 0", "eurlex-62020tj0002": "c 0"}
+
+
 def test_full_prompt_limit_preserves_order_and_never_clips():
     def tokenizer(prompts, **options):
         assert options == {"padding": False, "truncation": False}

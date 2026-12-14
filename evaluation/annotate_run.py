@@ -298,8 +298,8 @@ def en_legal_inventory(data_cache, limit, *, lines=40):
     """English court documents for the PERSON cycle of 2026-12-09: judgments of the Court of Justice
     (CELEX type CJ) and of the General Court (TJ), the first `lines` non-empty lines of each (title,
     composition of the court, parties, agents and counsel, opening grounds), ordered by a salted
-    SHA-256 of the CELEX number (never by a detector); documents repeating more than half of an
-    already selected document's lines are skipped."""
+    SHA-256 of the CELEX number (never by a detector). Keep at most one opening per CELEX,
+    breaking ties by sorted segments, and reject openings repeating over half their lines."""
     import lzma
     import real_data
 
@@ -311,7 +311,7 @@ def en_legal_inventory(data_cache, limit, *, lines=40):
         record = json.loads(line)
         celex = str(record.get("celex") or "")
         kind = celex[5:7] if len(celex) > 7 and celex.startswith("6") else ""
-        if kind not in {"CJ", "TJ"}:
+        if kind not in {"CJ", "TJ"} or record.get("language") != "en":
             continue
         segments = [segment.strip() for segment in str(record.get("text") or "").split("\n") if segment.strip()]
         if len(segments) < 20:
@@ -319,13 +319,16 @@ def en_legal_inventory(data_cache, limit, *, lines=40):
         candidates.append((hashlib.sha256(f"pg-person-20261209|{celex}".encode()).hexdigest(), celex, kind,
                            segments[:lines]))
     candidates.sort()
-    selected, seen = [], set()
+    selected, seen, selected_ids = [], set(), set()
     for _, celex, kind, segments in candidates:
+        slug = celex.lower()
+        if slug in selected_ids:
+            continue
         norms = [real_data.normalized(segment) for segment in segments]
         if sum(norm in seen for norm in norms) / len(norms) > 0.5:
             continue
         seen.update(norms)
-        slug = celex.lower()
+        selected_ids.add(slug)
         selected.append({"document_id": f"eurlex-{slug}", "source_group": f"eurlex-{slug}",
                          "source_record": f"eurlex-{slug}", "source_sha256": document_sha256(segments),
                          "domain": f"eurlex-{kind.lower()}", "language": "en", "segments": segments})

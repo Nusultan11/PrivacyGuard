@@ -1,0 +1,56 @@
+{
+  "inventory_sha256": "2a6f1ac6075d78f85847edea127376338673f6fbd611a31b1ca9f3c6df5af7a8",
+  "identity": {
+    "unique_selected_ids": 59,
+    "matching_source_rows": 79,
+    "ids_with_multiple_source_rows": 20,
+    "ids_with_distinct_openings": 20,
+    "distinct_selected_openings": 60
+  },
+  "source_sha256": "a7fcc8eaaeb2712542357e3642d0e2928dd4e67318a11105cc1e43a28a08bfce",
+  "matching_source_rows_language_en": 79,
+  "source_language_of_proceedings": "NOT_VERIFIED",
+  "mapa_english_sentences": {
+    "mapa-en-train": 893,
+    "mapa-en-dev": 98,
+    "mapa-en-test": 408
+  },
+  "mapa_sha256": {
+    "mapa-en-train": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+    "mapa-en-dev": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+    "mapa-en-test": "9498f67f080b1745b5b41feb32f66beb30e2bd2ca024306a910a7c59c3134d14"
+  },
+  "method": "48ce02a en_legal_inventory(cache, 60), apply the unglue-v1 segment limit for eligible. Index each pinned MAPA English split separately using parse_mapa and NearDuplicateIndex. Query the original opening joined by LF with match_detail defaults, recording the strongest match per opening. No label comparison or model scoring.",
+  "matches": {
+    "inventory": {
+      "mapa-en-train": {
+        "shingle_8_substantive": 41,
+        "clear": 19
+      },
+      "mapa-en-dev": {
+        "clear": 41,
+        "shingle_8_substantive": 18,
+        "near_duplicate_containment": 1
+      },
+      "mapa-en-test": {
+        "shingle_8_substantive": 16,
+        "clear": 44
+      }
+    },
+    "eligible": {
+      "mapa-en-train": {
+        "shingle_8_substantive": 34,
+        "clear": 15
+      },
+      "mapa-en-dev": {
+        "clear": 35,
+        "shingle_8_substantive": 14
+      },
+      "mapa-en-test": {
+        "shingle_8_substantive": 14,
+        "clear": 35
+      }
+    }
+  },
+  "admitted": false
+}
