@@ -89,3 +89,49 @@ ministries and courts that these publishers leave unlabelled, while the project 
 the Kazakh state-body rules (D-32) protect them. The remaining TAB names are parties of cited
 precedents. Development rejected one-word services, ordinal court sections, statutes and
 lower-case company nouns before the final run. These choices were fixed before confirmation.
+
+## Leakage scan
+
+[Private Kaggle cap-scan-20261214](scan/kaggle-receipt.json) repeated the register-wide
+`contamination-scan.v3` with all 15 private releases ([receipt](scan/scan-audit.json),
+fingerprint `204a4f81…`). Every previously protected part kept identical decisions, so the
+production lineage records were refreshed without other changes. All 36 CAP documents
+share rare name-bearing context with learning text, mostly federal courts, agencies and
+judges also named in Wikipedia-based sets. No document is document-level independent of the
+shipped encoders. The [evaluation](reference-v21.json) therefore keeps them at mention level
+and separates surfaces that no learning text contains. The rules learned nothing from them.
+
+## Confirmation
+
+After the development decisions, both systems ran once on both references with
+`real_data.py --split reference --pipeline document --language-mode mixed --mention-level`
+([1.18.0](reference-1.18.0.json), [v21](reference-v21.json),
+[paired bootstrap](reference-paired.json)). The harness scored 12 development and 18
+confirmation documents after its exclusions.
+
+| Confirmation (R2, 18 documents) | 1.18.0 | detection.v21 | Paired difference, 95% |
+| --- | --- | --- | --- |
+| ORGANIZATION overlap precision | 90.52% | 91.50% | +0.07 to +2.89 points |
+| ORGANIZATION overlap recall | 56.52% | 75.54% | +12.43 to +27.07 points |
+| ORGANIZATION fully protected | 51.63% | 74.46% | +15.06 to +32.77 points |
+| ORGANIZATION exact F1 | 56.67% | 74.18% | |
+| Documents leaking an organization | 17/18 | 13/18 | |
+| PERSON overlap precision | 85.03% | 88.10% | −2.04 to +9.07 points |
+| PERSON fully protected | 93.29% | 95.76% | +0.72 to +4.21 points |
+| Documents leaking a name | 9/18 | 7/18 | |
+
+Unseen organization surfaces (129) were fully protected in 57.36% → 75.19% of cases, unseen
+names (202) in 95.05% → 96.53%. Seen organizations rose from 38.18% to 72.73%.
+The confirmation part shares the annotator and guide with development, and 18 documents
+from six reporters give wide intervals. It is R2 supporting evidence, not E1.
+
+## Remaining errors and limits
+
+Two-partner firms without a legal form ("Kreger & McBride") stay with the encoders, which
+often split them into surnames. Company names shortened without a parenthetical
+definition ("Horizon" for "Horizon Aviation of Virginia, Inc.") are not propagated. Some
+one-word government services and organizations named only by an acronym are missed. The
+organization category includes public institutions, which TAB and MAPA leave unlabelled,
+so their precision fell. Contracts and correspondence remain unmeasured. A learning corpus
+from further CAP volumes needs a calibrated E1-AI workflow first; the R2 parts stay
+references.
