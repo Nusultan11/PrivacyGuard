@@ -8,9 +8,10 @@ foreign markup make coverage partial.
 from xml.etree.ElementTree import Element
 
 from ._document_extract import Inventory
+from ._extract_docx import custom_items
 from ._ooxml import (
-    DRAWING, MC, PML, R, XML, Package, attributes, invalid, markup_value, office_extension, q, structural_text,
-    unsupported,
+    DRAWING, MC, PML, R, XML, Package, attribute_value, attributes, invalid, markup_value, office_extension, q,
+    structural_text, unsupported,
 )
 from .document_ir import Issue, Path
 
@@ -81,9 +82,9 @@ class Deck:
             elif name in writable:
                 inventory.value(at, value, lexical=f"{tag}@{name}", hidden=hidden, node=("attribute", node, name))
             else:
-                markup_value(inventory, at, value, lexical=name, hidden=hidden)
+                attribute_value(inventory, at, node, name, hidden=hidden)
         if (node.text or "").strip():
-            markup_value(inventory, (*path, "text"), node.text, lexical=tag, hidden=hidden)
+            markup_value(inventory, (*path, "text"), node.text, lexical=tag, hidden=hidden, element=tag)
         for index, child in enumerate(node, 1):
             self.walk(child, (*path, f"item.{index}"), hidden, depth=depth + 1)
             if (child.tail or "").strip():
@@ -107,8 +108,8 @@ class Deck:
                 # A field (slide number, date) keeps its last displayed text in a:t.
                 if set(child.attrib) - {"id", "type"}:
                     unsupported(inventory, (*at, "attributes"))
-                for ordinal, (name, value) in enumerate(sorted(child.attrib.items()), 1):
-                    inventory.value((*at, f"attribute.{ordinal}"), value, lexical=name, hidden=hidden)
+                for ordinal, name in enumerate(sorted(child.attrib), 1):
+                    attribute_value(inventory, (*at, f"attribute.{ordinal}"), child, name, hidden=hidden)
             else:
                 attributes(child, set(), inventory, at, hidden=hidden)
             texts = [item for item in child if item.tag == q(A, "t")]
@@ -202,4 +203,5 @@ def extract_pptx(blob: bytes, inventory: Inventory) -> None:
         for index, target in enumerate(package.targets(main, role), 1):
             deck.part(target, q(PML, tag), (f"{prefix}.{index}",))
             theme(target)
+    custom_items(package, main)
     package.finish()

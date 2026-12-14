@@ -8,6 +8,7 @@ import http.client
 import io
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -42,6 +43,16 @@ class MemoryKeys:
 
 
 SEALER = (lambda data: b"sealed:" + data, lambda data: data.removeprefix(b"sealed:"))
+# Labels of a reversible protection carry the record's marker, [ИМЯ-1#3f2a19b027a1b8d2] (PG-QA-06).
+MARKER = re.compile(r"#[0-9a-f]{16}(?=\])")
+
+
+def unmarked(text):
+    return MARKER.sub("", text) if isinstance(text, str) else {key: unmarked(value) for key, value in text.items()}
+
+
+def marker(text: str) -> str:
+    return MARKER.search(text)[0]
 TEXT = ("Менеджер: Айгерим Сапарова\nТелефон: +7 701 555 01 19\nE-mail: aigerim.saparova@example.kz\n"
         "IBAN: KZ86125KZT5004100100\nКарта 4111 1111 1111 1111")
 
@@ -193,10 +204,12 @@ def test_text_protect_and_restore_round_trip(workspace):
     protected = output.content.decode()
     for secret in ("+7 701 555 01 19", "aigerim.saparova@example.kz", "KZ86125KZT5004100100", "4111 1111 1111 1111"):
         assert secret not in protected
-    assert "[ТЕЛЕФОН-1]" in protected and output.record_id
+    assert "[ТЕЛЕФОН-1]" in unmarked(protected) and output.record_id
     restored = workspace.restore(output.name, output.content)
     assert restored.content == TEXT.encode()
-    text, count = workspace.restore_text("Звоните [ТЕЛЕФОН-1], пишите [ПОЧТА-1]", output.record_id)
+    mark = marker(protected)
+    # The record is found from the labels' own marker; no record has to be chosen.
+    text, count = workspace.restore_text(f"Звоните [ТЕЛЕФОН-1{mark}], пишите [ПОЧТА-1{mark}]")
     assert text == "Звоните +7 701 555 01 19, пишите aigerim.saparova@example.kz" and count == 2
 
 
@@ -232,8 +245,8 @@ def test_review_keep_add_and_locked(workspace):
     assert missing.value.code == "MANUAL_NOT_FOUND"
     output = workspace.protect(session.session_id, kept=frozenset({phone.item_id}), reversible=True)
     text = output.content.decode()
-    assert "+7 701 555 01 19" in text and "Айгерим Сапарова" not in text and "[ИМЯ-1]" in text
-    assert "Менеджер" not in text and "[СКРЫТО-1]" in text
+    assert "+7 701 555 01 19" in text and "Айгерим Сапарова" not in text and "[ИМЯ-1]" in unmarked(text)
+    assert "Менеджер" not in text and "[СКРЫТО-1]" in unmarked(text)
     assert output.summary["kept"] == 1 and manual.item_id
     assert workspace.restore(output.name, output.content).content == TEXT.encode()
 
@@ -255,7 +268,7 @@ def test_csv_preserves_quoting_and_encoding(workspace):
     session = workspace.analyze("table.csv", blob)
     assert session.notes == ("ENCODING_CP1251",)
     output = workspace.protect(session.session_id)
-    assert output.content.decode("cp1251") == "name;phone\r\n[ИМЯ-1];[ТЕЛЕФОН-1]\r\n\"[ИМЯ-2]\";[ПОЧТА-1]\r\n"
+    assert unmarked(output.content.decode("cp1251")) == "name;phone\r\n[ИМЯ-1];[ТЕЛЕФОН-1]\r\n\"[ИМЯ-2]\";[ПОЧТА-1]\r\n"
     assert workspace.restore(output.name, output.content).content == blob
 
 
@@ -268,7 +281,7 @@ def test_kazakh_names_from_the_model_are_reviewed_protected_and_restored(workspa
     kept = people["Айгерім Сейітованың"].item_id
     output = workspace.protect(session.session_id, kept=frozenset({kept}))
     protected = output.content.decode()
-    assert "Ерлан Сапаров" not in protected and "[ИМЯ-1]" in protected
+    assert "Ерлан Сапаров" not in protected and "[ИМЯ-1]" in unmarked(protected)
     assert "Айгерім Сейітованың" in protected
     assert workspace.restore(output.name, output.content).content == text.encode()
 
@@ -281,7 +294,7 @@ def test_column_header_suggests_cells_for_review(workspace):
     kept = workspace.protect(session.session_id, kept=frozenset({suggested[0].item_id})).content.decode()
     assert "Клиент-42" in kept
     session = workspace.analyze("people.csv", blob)
-    assert "[ИМЯ-1]" in workspace.protect(session.session_id).content.decode()
+    assert "[ИМЯ-1]" in unmarked(workspace.protect(session.session_id).content.decode())
 
 
 def test_docx_keeps_markup_and_clears_author(workspace):
@@ -292,7 +305,7 @@ def test_docx_keeps_markup_and_clears_author(workspace):
     ])
     session = workspace.analyze("letter.docx", blob)
     output = workspace.protect(session.session_id)
-    result = values(workspace, output.content, "letter.docx")
+    result = unmarked(values(workspace, output.content, "letter.docx"))
     assert "Телефон: [ТЕЛЕФОН-1]" in result.values() and "Почта: [ПОЧТА-1]" in result.values()
     assert "Автор Документа" not in output.content.decode("latin-1") and output.summary["metadata_cleared"]
     with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
@@ -353,7 +366,7 @@ def test_incomplete_document_gives_only_checked_text(workspace):
     assert not session.complete and session.issues
     output = workspace.protect(session.session_id, reversible=True)
     assert output.name.endswith(".txt") and output.summary["text_only"] and output.record_id is None
-    assert "contact@example.test" not in output.content.decode() and "[ПОЧТА-1]" in output.content.decode()
+    assert "contact@example.test" not in output.content.decode() and "[ПОЧТА-1]" in unmarked(output.content.decode())
 
 
 @pytest.mark.parametrize("code", ["DETECTION_TIMEOUT", "COVERAGE_INCOMPLETE"])
@@ -401,7 +414,9 @@ def test_writer_tampering_is_caught(workspace, monkeypatch):
 
     def tamper(sandbox, header, blob):
         raw = original(sandbox, header, blob)
-        return raw.replace("[ТЕЛЕФОН-1]".encode(), b"+7 701 555 01 19 ") if header.startswith(b'["write"') else raw
+        if not header.startswith(b'["write"'):
+            return raw
+        return re.sub("\\[ТЕЛЕФОН-1(?:#[0-9a-f]{16})?\\]".encode(), b"+7 701 555 01 19 ", raw)
 
     monkeypatch.setattr(ingestion, "parse_isolated", tamper)
     with pytest.raises(ProtectionError) as error:
@@ -746,10 +761,13 @@ def test_window_ping_keeps_an_active_review(server):
     assert answer["session"] == "expired" and answer["error"]["code"] == "SESSION_EXPIRED"
     assert json.loads(call(base, "POST", "/api/ping", b"", token)[2]) == {"ok": True, "intake": 0}
     assert call(base, "POST", "/api/ping", json.dumps({"session": 5}).encode(), token)[0] == 400
-    for record in (None, 7, "x" * 65):
+    for record in (7, "x" * 65):
         status, _, body = call(base, "POST", "/api/restore-text",
                                json.dumps({"text": "[ИМЯ-1]", "record": record}).encode(), token)
         assert status == 400 and json.loads(body)["error"]["code"] == "RESTORE_NOT_FOUND"
+    # Without a record, unmarked labels cannot name their document.
+    status, _, body = call(base, "POST", "/api/restore-text", json.dumps({"text": "[ИМЯ-1]"}).encode(), token)
+    assert status == 400 and json.loads(body)["error"]["code"] == "RESTORE_RECORD_REQUIRED"
 
 
 def test_window_theme_is_validated_persisted_and_applied_before_paint(server, tmp_path):
@@ -980,7 +998,7 @@ def test_developer_example_runs(tmp_path, monkeypatch, capsys):
     source = tmp_path / "note.txt"
     source.write_bytes(TEXT.encode())
     target = module.protect(source, tmp_path / "home", sandbox=object())
-    assert "[ТЕЛЕФОН-1]" in target.read_text(encoding="utf-8")
+    assert "[ТЕЛЕФОН-1]" in unmarked(target.read_text(encoding="utf-8"))
     assert "Восстанавливается: 5" in capsys.readouterr().out
 
 
@@ -1035,9 +1053,9 @@ def test_xlsx_formula_literals_protected_results_recalculated_and_restored(works
     for secret in ("aigerim.saparova", "Айгерим", "3000.5"):
         assert secret not in joined  # Also the saved-from folder and every stored result.
     assert 'fullCalcOnLoad="1"' in book and "<v>" not in sheet.split("<c r=\"C2\"", 1)[1]
-    assert 'CONCATENATE("Почта: ","[ПОЧТА-1]")' in sheet and "<f>B2*2</f>" in sheet
+    assert 'CONCATENATE("Почта: ","[ПОЧТА-1]")' in unmarked(sheet) and "<f>B2*2</f>" in sheet
     assert 'A2&amp;" (клиент)"' in sheet  # References are kept; Excel recalculates from the label.
-    assert values(workspace, output.content, "book.xlsx")[("workbook", "sheet.1", "row.2", "cell.1")] == "[ИМЯ-1]"
+    assert unmarked(values(workspace, output.content, "book.xlsx"))[("workbook", "sheet.1", "row.2", "cell.1")] == "[ИМЯ-1]"
     restored = values(workspace, workspace.restore(output.name, output.content).content, "book.xlsx")
     assert restored[("workbook", "sheet.1", "row.2", "cell.4")] == 'CONCATENATE("Почта: ","aigerim.saparova@example.kz")'
     assert restored[("workbook", "sheet.1", "row.2", "cell.1")] == "Сапарова Айгерим"
@@ -1102,13 +1120,13 @@ def test_pptx_slides_notes_comments_protected_and_restored(workspace):
     assert {"Слайд 1", "Заметки к слайду 1", "Примечание к слайду 1", "Слайд 2"} <= places
     output = workspace.protect(session.session_id)
     assert output.name == "deck (защищено).pptx" and output.record_id
-    protected = values(workspace, output.content, "deck.pptx")
+    protected = unmarked(values(workspace, output.content, "deck.pptx"))
     texts = set(protected.values())
     assert {"Contact: [ПОЧТА-1]", "Note: [ПОЧТА-2]", "Comment [ПОЧТА-3]"} <= texts
     assert "Fictional Reviewer" not in texts and "Fictional author" not in texts
     with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
         slide = archive.read("ppt/slides/slide1.xml").decode()
-    assert "<a:t>Contact: [ПОЧТА-1]</a:t>" in slide and '<a:rPr lang="ru-RU"/>' in slide
+    assert "<a:t>Contact: [ПОЧТА-1]</a:t>" in unmarked(slide) and '<a:rPr lang="ru-RU"/>' in slide
     restored = values(workspace, workspace.restore(output.name, output.content).content, "deck.pptx")
     assert {"Contact: contact@example.test", "Note: note@example.test", "Hidden example"} <= set(restored.values())
 

@@ -73,6 +73,8 @@ _PML = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _SML = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _MODERN = "{http://schemas.microsoft.com/office/powerpoint/2018/8/main}"
 _DC = "{http://purl.org/dc/elements/1.1/}"
+_WML = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_W15 = "{http://schemas.microsoft.com/office/word/2012/wordml}"
 _CP = "{http://schemas.openxmlformats.org/package/2006/metadata/core-properties}"
 _EP = "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}"
 _AUTHOR_FIELDS = frozenset({
@@ -83,11 +85,13 @@ _AUTHOR_FIELDS = frozenset({
     f"{_SML}author",
     f"{_PML}cmAuthor@name", f"{_PML}cmAuthor@initials",
     *(f"{_MODERN}author@{name}" for name in ("name", "initials", "userId", "providerId")),
+    f"{_WML}comment@{_WML}author", f"{_WML}comment@{_WML}initials",
+    f"{_W15}person@{_W15}author", f"{_W15}presenceInfo@{_W15}userId", f"{_W15}presenceInfo@{_W15}providerId",
 })
 # A stored formula result may repeat values protected elsewhere; it is removed and recalculated.
 _CACHE = "formula_cache"
 _TAGS = "|".join(sorted({re.escape(item.tag) for item in CATEGORIES.values()}, key=len, reverse=True))
-LABEL = re.compile(rf"\[({_TAGS})-([1-9][0-9]{{0,5}})(?:#([0-9a-f]{{4}}))?\]")
+LABEL = re.compile(rf"\[({_TAGS})-([1-9][0-9]{{0,5}})(?:#([0-9a-f]{{4}}(?:[0-9a-f]{{12}})?))?\]")
 # Values never contain NUL: decoders reject control characters and XML forbids it.
 _SEPARATOR = "\x00"
 _PRODUCER = re.compile(r"MuPDF [0-9.]{1,16}")
@@ -290,6 +294,15 @@ class _History:
     def remove(self, record_id: str) -> None:
         with self._connect() as db:
             db.execute("DELETE FROM records WHERE id=?", (record_id,))
+
+    def markers(self) -> set[str]:
+        """Label markers of every listed record (any state), so a new marker is never reused."""
+        return {payload["marker"] for _, _, _, payload, _ in self.list() if payload.get("marker")}
+
+    def by_marker(self, markers: set[str]) -> tuple[str, ...]:
+        """Active records whose labels carry one of these markers."""
+        return tuple(record_id for record_id, _, _, payload, state in self.list()
+                     if state == "active" and payload.get("marker") in markers)
 
 
 def _windows_seal() -> tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]]:
@@ -694,13 +707,14 @@ class Workspace:
             reviewed = apply_review(session.analysis, keep=keep, added=added, partial=not session.complete)
         except ReviewError as error:
             raise ProtectionError(error.code) from None
-        suffix = self._label_suffix(session)
+        suffix = self._label_suffix(session, marked=reversible)
         record = None
         with ExitStack() as rollback:
             if reversible:
                 progress("Сохраняем ключи восстановления", 0.25)
                 record, labels = self._tokenize(session, reviewed, suffix, rollback,
                                                 session.profile.retention_days)
+                record["marker"] = suffix[1:]
                 if not record["labels"]:
                     # No restorable values: keep neither a scope nor a history entry.
                     self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
@@ -744,11 +758,20 @@ class Workspace:
             raise ProtectionError(error.code.value) from None
         return Output(_output_name(session.name, None, language), _MEDIA[session.format], content, summary)
 
-    @staticmethod
-    def _label_suffix(session: Session) -> str:
-        if any(LABEL.search(element.segment.text) for element in session.document.elements):
-            return "#" + secrets.token_hex(2)
-        return ""
+    def _label_suffix(self, session: Session, *, marked: bool = False) -> str:
+        """A reversible protection marks its labels with the record (`[ИМЯ-1#3f2a19b027a1b8d2]`), so labels of another
+        document never resolve against it (PG-QA-06). The marker differs from every active record and from
+        label-like text already in the document."""
+        present = {match[3] for element in session.document.elements
+                   for match in LABEL.finditer(element.segment.text)}
+        if not marked and not present:
+            return ""
+        taken = present | (self._history.markers() if marked else set())
+        for _ in range(256):
+            candidate = secrets.token_hex(8)
+            if candidate not in taken:
+                return "#" + candidate
+        raise ProtectionError("APP_BUSY")
 
     @staticmethod
     def _plain_labels(session: Session, reviewed: DocumentAnalysis, suffix: str) -> dict:
@@ -1017,30 +1040,68 @@ class Workspace:
             raise ProtectionError("OUTPUT_UNVERIFIED")
         return dict(zip(known, parts[:-1]))
 
-    def restore_text(self, text: str, record_id: str) -> tuple[str, int]:
+    def record_for_labels(self, text: str) -> str | None:
+        """The one active record whose marker the labels in this text carry, if there is exactly one."""
+        markers = {match[3] for match in LABEL.finditer(text) if match[3]} if type(text) is str else set()
+        found = self._history.by_marker(markers) if markers else []
+        return found[0] if len(found) == 1 else None
+
+    def _bind(self, record: dict, found: set[str], *, exact: bool, confirmed: bool) -> dict[str, str]:
+        """Map labels in a text or file to this record's labels, refusing labels of another document.
+
+        A label restores only when it carries the record's marker, or when the protected file is
+        byte-identical to the released one (`exact`). Unmarked labels (records before 1.20, or a
+        marker removed by editing) restore only after the person confirmed the chosen record.
+        """
+        marker = record.get("marker") or None
+        own = record["labels"]
+        bound: dict[str, str] = {}
+        unmarked: dict[str, str] = {}
+        for label in found:
+            match = LABEL.fullmatch(label)
+            key = label if marker is None or match[3] else f"[{match[1]}-{match[2]}#{marker}]"
+            if key not in own:
+                continue
+            elif exact or (marker is not None and match[3] == marker):
+                bound[label] = key
+            else:
+                unmarked[label] = key
+        if unmarked and not confirmed:
+            raise ProtectionError("RESTORE_RECORD_UNVERIFIED")
+        bound.update(unmarked)
+        if not bound:
+            raise ProtectionError("RESTORE_RECORD_MISMATCH" if found else "RESTORE_NO_LABELS")
+        return bound
+
+    def restore_text(self, text: str, record_id: str | None = None, *, confirmed: bool = False) -> tuple[str, int]:
         policy = self._authorize_restore()
-        record = self._active_record(record_id)
         if type(text) is not str or len(text) > MAX_INPUT:
             raise ProtectionError("INPUT_INVALID")
         found = {match[0] for match in LABEL.finditer(text)}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
+        record_id = record_id or self.record_for_labels(text)
+        if record_id is None:
+            raise ProtectionError("RESTORE_RECORD_REQUIRED")
+        record = self._active_record(record_id)
         try:
-            values = self._values(record, found)
+            bound = self._bind(record, found, exact=False, confirmed=confirmed)
+            values = self._values(record, set(bound.values()))
         except ProtectionError as error:
             self._log("restore", "failed", code=error.code, policy=policy, format="txt")
             raise
-        restored = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
-        count = sum(1 for match in LABEL.finditer(text) if match[0] in values)
+        restored = LABEL.sub(lambda match: values.get(bound.get(match[0], ""), match[0]), text)
+        count = sum(1 for match in LABEL.finditer(text) if bound.get(match[0]) in values)
         # Restoration is accountable: no value is shown unless its entry is written (D-37).
         self._log("restore", strict=True, policy=policy, format="txt", counts={"LABELS": count})
         return restored, count
 
     def restore(self, name: str, blob: bytes, *, record_id: str | None = None,
-                progress: Progress | None = None, language: str = "ru") -> Output:
+                progress: Progress | None = None, language: str = "ru", confirmed: bool = False) -> Output:
         policy = self._authorize_restore()
         try:
-            output = self._restore(name, blob, record_id, progress or (lambda _stage, _value: None), language)
+            output = self._restore(name, blob, record_id, progress or (lambda _stage, _value: None), language,
+                                   confirmed)
         except ProtectionError as error:
             self._log("restore", "failed", code=error.code, policy=policy, format=_format_code(name))
             raise
@@ -1048,26 +1109,45 @@ class Workspace:
                   counts={"LABELS": output.summary["restored"]})
         return output
 
-    def _restore(self, name: str, blob: bytes, record_id: str | None, progress: Progress, language: str) -> Output:
-        format = detect_format(name, blob)
-        record_id = record_id or self.find_record(blob)
-        record = self._active_record(record_id)
-        if format is DocumentFormat.PDF:
-            raise ProtectionError("RESTORE_PDF")
-        options = record.get("options", {})
-        progress("Открываем документ в защищённой среде", 0.1)
+    def _restore_source(self, blob: bytes, format: DocumentFormat, record: dict | None) -> tuple[DocumentIR, dict]:
+        options = record.get("options", {}) if record is not None else {}
         try:
             document = ingest_document(blob, format, sandbox=self._sandbox, **options)
         except IngestionError as error:
-            raise ProtectionError(error.code.value) from None
+            # Without a record the reading options of a table are unknown: ask for the record.
+            raise ProtectionError("RESTORE_NOT_FOUND" if record is None else error.code.value) from None
         if not document.complete:
             raise ProtectionError("COVERAGE_INCOMPLETE")
+        return document, options
+
+    def _restore(self, name: str, blob: bytes, record_id: str | None, progress: Progress, language: str,
+                 confirmed: bool = False) -> Output:
+        format = detect_format(name, blob)
+        if format is DocumentFormat.PDF:
+            raise ProtectionError("RESTORE_PDF")
+        released = self.find_record(blob)
+        record_id = record_id or released
+        record = self._active_record(record_id) if record_id else None
+        progress("Открываем документ в защищённой среде", 0.1)
+        document, options = self._restore_source(blob, format, record)
         found = {match[0] for element in document.elements for match in LABEL.finditer(element.segment.text)
                  if element.locator.path[-1] != _CACHE}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
+        if record is None:
+            # An edited copy: the record is the one whose marker its labels carry.
+            record_id = self.record_for_labels(" ".join(sorted(found)))
+            if record_id is None:
+                raise ProtectionError("RESTORE_NOT_FOUND")
+            record = self._active_record(record_id)
+            if record.get("options", {}) != options:
+                document, options = self._restore_source(blob, format, record)
+        if record.get("format") and record["format"] != format.value:
+            raise ProtectionError("RESTORE_RECORD_MISMATCH")
         progress("Восстанавливаем значения", 0.3)
-        values = self._values(record, found)
+        bound = self._bind(record, found, exact=released == record_id, confirmed=confirmed)
+        restored = self._values(record, set(bound.values()))
+        values = {label: restored[key] for label, key in bound.items() if key in restored}
         edits, expected = {}, {}
         for element in document.elements:
             text, path = element.segment.text, element.locator.path
@@ -1130,6 +1210,7 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
     """
     from .detection import DetectionContext
     from .detection_context import context_entities
+    from .detection_ner import is_structured_stopword
 
     # Cells with findings keep them, unless every finding is a part of the cell of the column's own
     # unlocked category (for example only the surname of a full name): then the whole cell is
@@ -1168,6 +1249,8 @@ def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
         value = element.segment.text
         start = len(value) - len(value.lstrip())
         end = len(value.rstrip())
+        if is_structured_stopword(value, start, end):
+            continue  # «Итого», "Total": a row label in a name column is not a name (PG-QA-10).
         inside = found.get(element.locator.path, ())
         if any(item.locked or item.entity_type != entity or (s, e) == (start, end) for item, s, e in inside):
             continue

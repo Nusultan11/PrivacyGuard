@@ -9,6 +9,7 @@ from .validation import (
     EMAIL,
     EMAIL_SPACED,
     Validation,
+    kz_identifier_kind,
     validate_bin,
     validate_case_number,
     validate_document,
@@ -168,6 +169,15 @@ BASE_RULES = (
         0.6, validator=validate_phone,
     ),
     Rule(
+        # North American numbers: "(302) 555-0147", "302-555-0147", "302.555.0147" (detection.v22).
+        "phone.nanp.v1", "PHONE_NUMBER",
+        r"(?<![\w+(.-])(?:\([2-9][0-9]{2}\)[ \u00a0]?[2-9][0-9]{2}[-. \u00a0][0-9]{4}|"
+        r"[2-9][0-9]{2}-[2-9][0-9]{2}-[0-9]{4}|[2-9][0-9]{2}\.[2-9][0-9]{2}\.[0-9]{4})" + _NUMBER_END,
+        # The country is inferred, so a valid number stays ambiguous like any national number.
+        0.6, validator=lambda value: Validation.AMBIGUOUS if validate_phone(
+            "+1" + "".join(c for c in value if "0" <= c <= "9")) is Validation.STRUCTURE_VALID else Validation.INVALID,
+    ),
+    Rule(
         "phone.international.padded.v1", "PHONE_NUMBER",
         r"(?<![\w+])\+[ \t]{1,3}[1-9](?:[ \t().-]{0,3}[0-9]){7,14}" + _NUMBER_END,
         0.6, validator=lambda value: validate_phone("+" + value[1:].lstrip(" \t")),
@@ -219,6 +229,18 @@ BASE_RULES = (
         "kz.identifier.shape.v1", "KZ_IDENTIFIER",
         rf"(?<!{_IIN_LABEL}|{_BIN_LABEL})(?<!\+){_KZ_ID}", 0.45,
         validator=lambda _: Validation.AMBIGUOUS,
+    ),
+    # A bare twelve-digit number whose checksum and structure fit only an IIN, or only a BIN, is that
+    # identifier; one that fits both stays "IIN or BIN" (detection.v22).
+    Rule(
+        "kz.iin.bare.v1", "KZ_IIN",
+        rf"(?<!{_IIN_LABEL}|{_BIN_LABEL})(?<!\+){_KZ_ID}", 0.75, priority=5,
+        validator=lambda value: validate_iin(value) if kz_identifier_kind(value) == "KZ_IIN" else Validation.INVALID,
+    ),
+    Rule(
+        "kz.bin.bare.v1", "KZ_BIN",
+        rf"(?<!{_IIN_LABEL}|{_BIN_LABEL})(?<!\+){_KZ_ID}", 0.75, priority=5,
+        validator=lambda value: validate_bin(value) if kz_identifier_kind(value) == "KZ_BIN" else Validation.INVALID,
     ),
     Rule(
         "kz.iin.grouped.v1", "KZ_IIN",

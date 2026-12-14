@@ -3,7 +3,7 @@ COPY containers/parser-requirements.lock /tmp/parser-requirements.lock
 RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r /tmp/parser-requirements.lock
 COPY src/privacyguard/__init__.py src/privacyguard/segments.py src/privacyguard/document_ir.py \
      src/privacyguard/_parser_worker.py src/privacyguard/_parser_protocol.py src/privacyguard/_parser_isolation.py \
-     src/privacyguard/_document_extract.py src/privacyguard/_extract_*.py src/privacyguard/_ooxml.py \
+     src/privacyguard/_document_extract.py src/privacyguard/_extract_*.py src/privacyguard/_office_vocabulary.py src/privacyguard/_ooxml.py \
      src/privacyguard/_write_document.py src/privacyguard/_formula.py \
      /opt/worker/privacyguard/
 WORKDIR /opt/worker

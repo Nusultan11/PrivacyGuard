@@ -169,6 +169,12 @@ _STRUCTURED_STOPWORDS = frozenset({
     "balance", "credit", "debit", "profit", "revenue", "margin", "discount", "fee", "january",
     "february", "march", "april", "may", "june", "july", "august", "september", "october",
     "november", "december",
+    # Column headers of personnel and contact tables (detection.v22): «Фамилия Имя», «ИИН», "Surname".
+    "фамилия", "имя", "отчество", "фио", "иин", "бин", "жсн", "бсн", "инн", "снилс", "телефон", "должность",
+    "отдел", "оклад", "адрес", "почта", "email", "сотрудник", "сотрудники", "организация", "компания",
+    "аты", "тегі", "әкесінің", "лауазымы", "бөлім", "мекенжай", "қызметкер",
+    "name", "surname", "first", "last", "position", "department", "phone", "address", "salary", "employee",
+    "company", "organization", "iin", "bin",
 })
 
 
@@ -183,7 +189,9 @@ def is_structured_stopword(text: str, start: int, end: int) -> bool:
     a genuine personal or organization name. Preserves real single-word surnames/names/orgs
     (e.g. «Иванов», «Айгерім», «Сбербанк») while filtering «Итого», «Сальдо», "Max", «Пеня»."""
     if not one_word_line(text, start, end):
-        return False
+        # A short line of structure words only («Фамилия Имя», "Last Name") is a header, not a name.
+        words = re.findall(r"[\w]+", _line(text, start, end))
+        return 0 < len(words) <= 4 and all(word.casefold() in _STRUCTURED_STOPWORDS for word in words)
     span = text[start:end].strip()
     if not span:
         return True

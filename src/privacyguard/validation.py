@@ -82,6 +82,16 @@ def validate_iin(value: str) -> Validation:
     return Validation.CHECKSUM_VALID
 
 
+def kz_identifier_kind(value: str) -> str | None:
+    """KZ_IIN or KZ_BIN when only one identifier's checksum and structure fit the number."""
+    iin, bin_ = validate_iin(value), validate_bin(value)
+    if iin is Validation.CHECKSUM_VALID and bin_ is Validation.INVALID:
+        return "KZ_IIN"
+    if bin_ is Validation.CHECKSUM_VALID and iin is not Validation.CHECKSUM_VALID:
+        return "KZ_BIN"
+    return None
+
+
 def validate_bin(value: str) -> Validation:
     multiline = "\n" in value or "\r" in value
     if multiline and not re.fullmatch(

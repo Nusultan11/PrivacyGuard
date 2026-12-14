@@ -100,7 +100,8 @@ def test_word_run_coordinates_and_policy(word_bytes):
     assert item.locator.fragments == ((2, 0, 10), (3, 10, 22))
     assert "Header example" in by_text and "Footer example" in by_text
     assert "Әлия\te\u0301" in by_text
-    assert "Heading1" in by_text
+    # A built-in style reference is a closed value of the schema, not document text (PG-QA-01).
+    assert "Heading1" not in by_text
     assert "Fictional author" in by_text
     result = analyze_document(ir, access_granted=True)
     decision = dict(result.decisions)[item.locator.path]

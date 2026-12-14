@@ -7,6 +7,7 @@ Document text is synthetic and used for functional checks only.
 import io
 import json
 import os
+import re
 import sqlite3
 import time
 import zipfile
@@ -211,7 +212,8 @@ def test_dictionary_findings_are_reviewed_protected_and_restored(make_workspace)
     assert ("CORPORATE_PROJECT", "проекту Альфа-Север") in found and ("CORPORATE_ID", "ДОГ-2024/17") in found
     output = workspace.protect(session.session_id)
     text = output.content.decode()
-    assert "Альфа" not in text and "ДОГ-2024" not in text and "[ПРОЕКТ-1]" in text and "[КОД-1]" in text
+    plain = re.sub(r"#[0-9a-f]{16}(?=\])", "", text)  # Labels carry the record's marker (PG-QA-06).
+    assert "Альфа" not in text and "ДОГ-2024" not in text and "[ПРОЕКТ-1]" in plain and "[КОД-1]" in plain
     restored, count = workspace.restore_text(text, output.record_id)
     assert restored == PROJECT_TEXT and count >= 3
 

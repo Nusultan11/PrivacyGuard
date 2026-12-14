@@ -168,3 +168,22 @@ function Repair-InstallTransaction([string]$Path) {
 function Get-RegisteredInstall {
     return (Get-ItemPropertyValue -LiteralPath $RegistrationKey -Name InstallLocation -ErrorAction SilentlyContinue)
 }
+
+function Test-OtherRuntime([string]$InstallDir) {
+    # Another PrivacyGuard this account can start: per-user (registered or in the default folder of the
+    # real profile, even when LOCALAPPDATA is redirected) or installed for every user.
+    $candidates = @(
+        (Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PrivacyGuard' -Name InstallLocation -ErrorAction SilentlyContinue),
+        (Get-ItemPropertyValue -LiteralPath 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PrivacyGuard' -Name InstallLocation -ErrorAction SilentlyContinue),
+        (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\PrivacyGuard'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\PrivacyGuard'),
+        (Join-Path $env:ProgramFiles 'PrivacyGuard')
+    )
+    $own = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+    foreach ($candidate in $candidates) {
+        if (-not $candidate) { continue }
+        $full = [IO.Path]::GetFullPath($candidate).TrimEnd('\')
+        if ($full -ne $own -and (Test-Path -LiteralPath (Join-Path $full 'runtime\python.exe'))) { return $true }
+    }
+    return $false
+}

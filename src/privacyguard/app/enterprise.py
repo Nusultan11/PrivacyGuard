@@ -193,8 +193,14 @@ class BatchManager:
         batch = self.get(batch_id)
         folder = safe_relative(relative)[:-1] if relative else ()
         with self._lock:
+            if batch.state == "running":
+                raise ProtectionError("APP_BUSY")
+            if len(batch.items) >= MAX_BATCH_FILES:
+                raise ProtectionError("BATCH_LIMIT")
             item = BatchItem(uuid4().hex[:16], (safe_relative(name) or ("?",))[-1], folder, 0, None, "rejected", error)
             batch.items[item.item_id] = item
+            if batch.state != "collecting":
+                batch.state = "collecting"
 
     def start(self, batch_id: str, *, retry: bool = False) -> None:
         batch = self.get(batch_id)
@@ -332,7 +338,8 @@ class BatchManager:
                 raise ProtectionError("BATCH_NOT_FOUND")
             return item.output
 
-    def archive(self, batch_id: str, report_name: str, header: list[str], status_text: dict[str, str]) -> Output:
+    def archive(self, batch_id: str, report_name: str, header: list[str], status_text: dict[str, str],
+                yes_no: tuple[str, str] = ("+", "-"), categories: dict[str, str] | None = None) -> Output:
         """A ZIP of the verified results in their folders, with a content-free report."""
         batch = self.get(batch_id)
         with self._lock:
@@ -355,18 +362,22 @@ class BatchManager:
                     used.add(entry.casefold())
                     archive.writestr(entry, item.output.content)
                 summary = item.summary or {}
+                names = categories or {}
+                found = sorted(summary.get("categories", {}).items(), key=lambda pair: names.get(pair[0], pair[0]))
                 rows.append(["/".join((*item.folder, item.name)), status_text.get(item.status, item.status), entry,
                              summary.get("findings", ""), summary.get("total", ""), summary.get("kept", ""),
-                             "" if not summary else ("+" if summary.get("complete") else "-"),
-                             "+" if summary.get("reversible") else "",
-                             "; ".join(f"{key} {value}" for key, value in sorted(summary.get("categories", {}).items())),
+                             "" if not summary else yes_no[0] if summary.get("complete") else yes_no[1],
+                             "" if not summary or item.status == "inspected" else
+                             yes_no[0] if summary.get("reversible") else yes_no[1],
+                             "; ".join(f"{names.get(key, key)}: {value}" for key, value in found),
                              (item.error or {}).get("title", "")])
             text = io.StringIO()
             writer = csv.writer(text, delimiter=";", lineterminator="\r\n")
             writer.writerow(header)
             for row in rows:
-                writer.writerow(["'" + value if isinstance(value, str) and value[:1] in "=+-@" else value
-                                 for value in row])
+                # A cell that a spreadsheet would run as a formula starts with an apostrophe (CSV injection).
+                writer.writerow(["'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r")
+                                 else value for value in row])
             archive.writestr(report_name, ("﻿" + text.getvalue()).encode("utf-8"))
         return Output("PrivacyGuard.zip", "application/zip", stream.getvalue(), {})
 
@@ -386,9 +397,10 @@ class IntakeEntry:
     skipped: int = 0
 
 
-def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], int]:
-    """Supported files under the given files and folders: (name, relative path, path), skipped count."""
-    found, skipped = [], 0
+def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[tuple[str, str]], int]:
+    """Supported files under the given files and folders as (name, relative path, path), the other files
+    as (name, relative path) so a batch can list them with their reason, and the number skipped."""
+    found, other, skipped = [], [], 0
     for raw in paths:
         root = Path(raw)
         if not root.is_absolute():
@@ -409,9 +421,11 @@ def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], int]:
                     found.append((name, str(Path(root.name) / path.relative_to(root)), path))
                 else:
                     skipped += 1
+                    if not name.startswith("~$") and len(other) < MAX_BATCH_FILES:
+                        other.append((name, str(Path(root.name) / path.relative_to(root))))
                 if len(found) > MAX_BATCH_FILES:
                     raise ProtectionError("BATCH_LIMIT")
-    return found, skipped
+    return found, other, skipped
 
 
 class Intake:

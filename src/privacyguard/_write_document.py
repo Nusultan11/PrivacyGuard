@@ -231,12 +231,29 @@ class _OoxmlPatcher:
         return part, start, tag_end, found
 
     def replace_attribute(self, element, name: str, value: str) -> None:
+        """Replace one attribute value; a namespaced name is matched by its local name and a prefix."""
         part, _, _, found = self.start_tag(element)
-        spans = [(start, end) for attribute, start, end in found if attribute == name]
+        local = name.rsplit("}", 1)[-1]
+        qualified = name.startswith("{")
+        spans = [(start, end) for attribute, start, end in found
+                 if (attribute.rsplit(":", 1)[-1] == local and (":" in attribute) == qualified
+                     and not attribute.startswith("xmlns"))]
         if len(spans) != 1:
             raise _unsupported()
         quoted = escape(value, {'"': "&quot;", "'": "&apos;", "\t": "&#9;", "\n": "&#10;", "\r": "&#13;"})
         self.patches.setdefault(part, []).append((*spans[0], quoted.encode("utf-8")))
+
+    def remove_attribute(self, element, name: str) -> None:
+        """Remove one prefixed attribute (an `r:id` naming a dropped part) with its leading blank."""
+        part, start, tag_end, _ = self.start_tag(element)
+        local = name.rsplit("}", 1)[-1]
+        data = self.layouts[part].data
+        spans = [(match.start(1), match.end(4)) for match in _ATTRIBUTE.finditer(data, start, tag_end)
+                 if b":" in match[2] and match[2].rsplit(b":", 1)[-1].decode() == local
+                 and not match[2].startswith(b"xmlns")]
+        if len(spans) != 1:
+            raise _unsupported()
+        self.patches.setdefault(part, []).append((*spans[0], b""))
 
     def set_flag(self, element, name: str) -> None:
         """Set an unprefixed attribute to "1", adding it when absent."""
@@ -344,7 +361,9 @@ class _OoxmlPatcher:
 def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
     from ._extract_docx import _RUN_SPECIAL, _TEXT
     from ._formula import same_structure
-    from ._ooxml import DRAWING, S, q
+    from ._ooxml import DRAWING, S, W, q
+
+    _HYPERLINK, _RUN = q(W, "hyperlink"), q(W, "r")
 
     xlsx = any(name.startswith("xl/") for name in inventory.files)
     patcher = _OoxmlPatcher(inventory, xlsx)
@@ -362,7 +381,10 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
             pieces = []
             for child_index, start, end in record[6]:
                 position = start
-                for item in children[child_index - 1]:
+                child = children[child_index - 1]
+                # A hyperlink holds runs; a run holds the text items.
+                runs = [child] if child.tag != _HYPERLINK else [run for run in child if run.tag == _RUN]
+                for item in (item for run in runs for item in run):
                     if item.tag == _TEXT:
                         text = item.text or ""
                         pieces.append((position, position + len(text), item, True))
@@ -440,8 +462,10 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
             else:
                 patcher.insert_before(workbook, body, inside=True)
     dropped = set()
+    for element, name in inventory.drop_attributes:
+        patcher.remove_attribute(element, name)
     for name, relationship, override in inventory.drop:
-        # A preview picture of the original is never released.
+        # A preview picture or the printer settings of the original are never released.
         dropped.add(name)
         patcher.remove_element(relationship)
         if override is not None:

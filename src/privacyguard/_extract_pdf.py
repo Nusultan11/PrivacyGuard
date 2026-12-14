@@ -17,7 +17,7 @@ _BASE_FONTS = {
 _PDF_KEYS = {
     "/Catalog": "Type Pages Version Lang Info StructTreeRoot MarkInfo Metadata ViewerPreferences PageLayout PageMode",
     "/Pages": "Type Parent Kids Count Resources MediaBox CropBox Rotate",
-    "/Page": "Type Parent Resources MediaBox CropBox Rotate Contents BleedBox TrimBox ArtBox StructParents Tabs Group",
+    "/Page": "Type Parent Resources MediaBox CropBox Rotate Contents BleedBox TrimBox ArtBox StructParents Tabs Group Trans",
     "/Font": "Type Subtype BaseFont Name Encoding FirstChar LastChar Widths FontDescriptor ToUnicode DescendantFonts CIDSystemInfo DW W CIDToGIDMap",
     "/Encoding": "Type BaseEncoding Differences",
     "/ExtGState": "Type CA ca BM LW LC LJ ML D RI OP op OPM SA SM FL AIS SMask TK",
@@ -62,7 +62,17 @@ _OPERATORS = {
     b"ri": "d", b"gs": "d", b"cs": "d", b"CS": "d", b"BMC": "d", b"BDC": "dD", b"EMC": "",
 }
 _COLOR = {b"sc", b"SC", b"scn", b"SCN"}
-_PROPERTIES = re.compile(rb"<<\s*(?:/MCID\s+[0-9]{1,9}\s*|/Lang\s*\([A-Za-z0-9-]{0,35}\)\s*)*>>")
+# Marked-content properties: an id, a language, and the closed descriptors of a pagination artifact
+# (Word writes headers and footers as /Artifact <</Type/Pagination/Subtype/Header/Attached[/Top]>>).
+# Text alternatives (ActualText, Alt, E) are not in the profile.
+_NUMBER = rb"[+-]?(?:[0-9]{1,9}(?:\.[0-9]{0,9})?|\.[0-9]{1,9})"
+_PROPERTIES = re.compile(
+    rb"<<\s*(?:/MCID\s*[0-9]{1,9}\s*|/Lang\s*\([A-Za-z0-9-]{0,35}\)\s*"
+    rb"|/Type\s*/(?:Pagination|Layout|Page|Background)\s*"
+    rb"|/Subtype\s*/(?:Header|Footer|Watermark|PageNum|Bates|LineNum)\s*"
+    rb"|/Attached\s*\[(?:\s*/(?:Top|Bottom|Left|Right))*\s*\]\s*"
+    rb"|/BBox\s*\[(?:\s*" + _NUMBER + rb"){4}\s*\]\s*)*>>"
+)
 
 
 def _plain_content(content: bytes) -> bool:
@@ -315,6 +325,7 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
         contents = {xref for page in pages for xref in page.get_contents()}
         keys = {xref: set(doc.xref_get_keys(xref)) for xref in range(1, doc.xref_length())}
         font_data, font_arrays, resources, font_dicts, descendants, states = set(), set(), set(), set(), set(), set()
+        font_maps: set[int] = set()
         info = _refs(doc, -1, "Info")
         catalog = doc.pdf_catalog()
         viewer = _refs(doc, catalog, "ViewerPreferences")
@@ -340,6 +351,9 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
                     descendants.update(_refs(doc, xref, "DescendantFonts"))
             if document_type in ("/Page", "/Pages"):
                 resources.update(_refs(doc, xref, "Resources"))
+                # A font name map referenced from inline resources (ReportLab: /Font 1 0 R).
+                if doc.xref_get_key(xref, "Resources/Font")[0] == "xref":
+                    font_maps.update(_refs(doc, xref, "Resources/Font"))
             # Graphics states named in a resource dictionary (inline or indirect).
             for key in ("Resources/ExtGState", "ExtGState"):
                 kind, value = doc.xref_get_key(xref, key)
@@ -374,6 +388,9 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
                     value_type, value = doc.xref_get_key(xref, key)
                     if value_type == "string" and key in _INFO:
                         inventory.value((*path, f"metadata.{index}"), value)
+                    elif key == "Trapped" and value_type == "name" and value in ("/True", "/False", "/Unknown"):
+                        # A closed name; the protected copy is written without the information dictionary.
+                        inventory.add((*path, f"metadata.{index}"), "metadata")
                     else:
                         inventory.add((*path, f"metadata.{index}"), "metadata", Issue.PDF_FEATURE_UNSUPPORTED)
             else:
@@ -393,6 +410,9 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
                         r"<<(?:/Type/Group|/S/Transparency|/CS/Device(?:RGB|Gray|CMYK)|/[IK] (?:true|false))*>>",
                         doc.xref_get_key(xref, "Group")[1].replace(" /", "/")):
                     allowed = allowed - {"Group"}
+                if kind == "/Page" and "Trans" in names and doc.xref_get_key(xref, "Trans")[1].replace(" ", "") != "<<>>":
+                    # Only an empty page transition (ReportLab writes /Trans << >>).
+                    allowed = allowed - {"Trans"}
                 raw = doc.xref_object(xref, compressed=True)
                 is_free = not raw or raw == "null"
                 if kind == "/Catalog":
@@ -416,6 +436,7 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
                 recognized = (
                     is_free or (xref in font_arrays and re.fullmatch(r"\[[\d.\s+\-[\]]*\]", raw))
                     or (xref in descendants and _REFERENCE_ARRAY.fullmatch(raw))
+                    or (xref in font_maps and not doc.xref_is_stream(xref) and _NAMED_REFERENCES.fullmatch(raw))
                     or bool(allowed) and not names - allowed
                     and (not doc.xref_is_stream(xref) or (
                         xref in contents or xref in font_data or kind in {"/XRef", "/ObjStm"}

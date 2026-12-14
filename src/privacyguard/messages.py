@@ -74,22 +74,28 @@ _MESSAGES = {
          "Check that the file opens in its usual program and choose it again."),
     ),
     "FORMAT_INVALID": _e(
-        ("Файл не соответствует своему типу",
-         "Содержимое файла не похоже на документ указанного формата или файл повреждён.",
-         "Откройте файл в Word, Excel или программе просмотра PDF и сохраните его заново."),
-        ("Файл өз түріне сәйкес келмейді", "Файл мазмұны көрсетілген пішімдегі құжатқа ұқсамайды немесе бүлінген.",
-         "Файлды Word, Excel немесе PDF қарау бағдарламасында ашып, қайта сақтаңыз."),
-        ("The file does not match its type", "The content does not look like a document of this format, or it is "
-         "damaged.", "Open the file in Word, Excel or a PDF viewer and save it again."),
+        ("Файл повреждён или не соответствует своему типу",
+         "Файл сохранён не полностью, повреждён, имеет небезопасное внутреннее устройство или его содержимое не "
+         "похоже на документ этого формата. Такой файл не открывается.",
+         "Откройте файл в Word, Excel, PowerPoint или программе просмотра PDF и сохраните его заново."),
+        ("Файл бүлінген немесе өз түріне сәйкес келмейді",
+         "Файл толық сақталмаған, бүлінген, ішкі құрылымы қауіпті немесе мазмұны осы пішімдегі құжатқа ұқсамайды. "
+         "Мұндай файл ашылмайды.",
+         "Файлды Word, Excel, PowerPoint немесе PDF қарау бағдарламасында ашып, қайта сақтаңыз."),
+        ("The file is damaged or does not match its type",
+         "The file was not saved completely, is damaged, has an unsafe internal structure, or its content does not "
+         "look like a document of this format. Such a file is not opened.",
+         "Open the file in Word, Excel, PowerPoint or a PDF viewer and save it again."),
     ),
     "RESOURCE_LIMIT": _e(
         ("Документ слишком большой",
-         "Размер файла или число страниц и ячеек превышает безопасный предел (16 МБ, 150 000 элементов).",
+         "Файл больше 16 МБ, или в нём больше 150 000 строк, ячеек или абзацев, или он слишком сильно сжат.",
          "Разделите документ на несколько частей и защитите их по очереди."),
-        ("Құжат тым үлкен", "Файл көлемі немесе беттер мен ұяшықтар саны қауіпсіз шектен асады (16 МБ, 150 000 "
-         "элемент).", "Құжатты бірнеше бөлікке бөліп, оларды кезекпен қорғаңыз."),
-        ("The document is too large", "The file size or the number of pages and cells exceeds the safe limit "
-         "(16 MB, 150,000 elements).", "Split the document into several parts and protect them one by one."),
+        ("Құжат тым үлкен", "Файл 16 МБ-тан үлкен, немесе онда 150 000-нан астам жол, ұяшық не абзац бар, немесе "
+         "ол тым қатты сығылған.", "Құжатты бірнеше бөлікке бөліп, оларды кезекпен қорғаңыз."),
+        ("The document is too large", "The file is larger than 16 MB, has more than 150,000 lines, cells or "
+         "paragraphs, or is compressed too strongly.", "Split the document into several parts and protect them one "
+         "by one."),
     ),
     "APP_BUSY": _e(
         ("Слишком много открытых проверок",
@@ -174,16 +180,16 @@ _MESSAGES = {
     "OUTPUT_UNSUPPORTED": _e(
         ("Этот документ нельзя сохранить в исходном формате",
          "Часть найденных данных находится там, где её нельзя заменить, не сломав документ: например, в числе или "
-         "ссылке внутри формулы Excel, в названии листа или в имени диапазона Excel.",
-         "Сохраните проверенную текстовую версию (TXT)."),
+         "ссылке формулы, в названии листа или диапазона, в коде поля или в служебном параметре файла.",
+         "Сохраните проверенную текстовую версию (TXT) или оставьте эти данные открытыми, если они не секретны."),
         ("Бұл құжатты бастапқы пішімде сақтау мүмкін емес",
-         "Табылған деректердің бір бөлігі құжатты бұзбай ауыстыруға болмайтын жерде: мысалы, Excel формуласындағы "
-         "санда немесе сілтемеде, парақ атауында немесе ауқым атауында.",
-         "Тексерілген мәтіндік нұсқаны (TXT) сақтаңыз."),
+         "Табылған деректердің бір бөлігі құжатты бұзбай ауыстыруға болмайтын жерде: мысалы, формуладағы санда "
+         "немесе сілтемеде, парақ не ауқым атауында, өріс кодында немесе файлдың қызметтік параметрінде.",
+         "Тексерілген мәтіндік нұсқаны (TXT) сақтаңыз немесе құпия болмаса, бұл деректерді ашық қалдырыңыз."),
         ("This document cannot be saved in its original format",
          "Some findings are where they cannot be replaced without breaking the document: a number or reference "
-         "inside an Excel formula, a sheet name or an Excel range name.",
-         "Save the verified text version (TXT)."),
+         "in a formula, a sheet or range name, a field code or an internal setting of the file.",
+         "Save the verified text version (TXT), or keep this data readable if it is not confidential."),
     ),
     "OUTPUT_UNVERIFIED": _e(
         ("Защищённый файл не прошёл проверку",
@@ -261,14 +267,56 @@ _MESSAGES = {
     ),
     "RESTORE_NOT_FOUND": _e(
         ("Не найдены данные для восстановления",
-         "Этот файл не защищался на этом компьютере или возможность восстановления уже удалена.",
-         "Выберите запись в истории вручную или используйте исходный документ."),
+         "Для этого файла нет записи восстановления: он защищён без возврата, защищён на другом компьютере "
+         "или запись уже удалена.",
+         "Если файл защищали с возвратом на этом компьютере, выберите запись в истории вручную. Иначе используйте "
+         "исходный документ."),
         ("Қалпына келтіру деректері табылмады",
-         "Бұл файл осы компьютерде қорғалмаған немесе қалпына келтіру мүмкіндігі жойылған.",
-         "Тарихтан жазбаны қолмен таңдаңыз немесе бастапқы құжатты пайдаланыңыз."),
+         "Бұл файл үшін қалпына келтіру жазбасы жоқ: ол қайтарусыз қорғалған, басқа компьютерде қорғалған немесе "
+         "жазба жойылған.",
+         "Файл осы компьютерде қайтарумен қорғалған болса, тарихтан жазбаны қолмен таңдаңыз. Әйтпесе бастапқы "
+         "құжатты пайдаланыңыз."),
         ("No restoration data was found",
-         "This file was not protected on this computer, or its restoration was already removed.",
-         "Choose the record in History yourself, or use the original document."),
+         "There is no restoration record for this file: it was protected without restoration, protected on "
+         "another computer, or the record was deleted.",
+         "If it was protected with restoration on this computer, choose the record in History yourself. "
+         "Otherwise use the original document."),
+    ),
+    "RESTORE_RECORD_MISMATCH": _e(
+        ("Метки из другого документа",
+         "Метки в этом тексте или файле не относятся к выбранной записи. Чужие значения не подставлены.",
+         "Выберите запись документа, из которого получен текст, или оставьте выбор «Определить по меткам»."),
+        ("Белгілер басқа құжаттан",
+         "Бұл мәтіндегі немесе файлдағы белгілер таңдалған жазбаға жатпайды. Басқа мәндер қойылмады.",
+         "Мәтін алынған құжаттың жазбасын таңдаңыз немесе «Белгілер бойынша анықтау» таңдауын қалдырыңыз."),
+        ("The labels come from another document",
+         "The labels in this text or file do not belong to the chosen record. No other values were inserted.",
+         "Choose the record of the document this text came from, or keep Detect from labels."),
+    ),
+    "RESTORE_RECORD_UNVERIFIED": _e(
+        ("Нельзя проверить, к какому документу относятся метки",
+         "Метки без отметки документа: они созданы версией до 1.20 или изменены при редактировании. PrivacyGuard "
+         "не может сам убедиться, что выбрана нужная запись.",
+         "Проверьте название и дату выбранного документа и подтвердите восстановление."),
+        ("Белгілердің қай құжатқа жататынын тексеру мүмкін емес",
+         "Құжат белгісі жоқ белгілер: олар 1.20 нұсқасына дейін жасалған немесе өңдеу кезінде өзгертілген. "
+         "PrivacyGuard дұрыс жазба таңдалғанына өзі көз жеткізе алмайды.",
+         "Таңдалған құжаттың атауы мен күнін тексеріп, қалпына келтіруді растаңыз."),
+        ("It cannot be checked which document the labels belong to",
+         "The labels carry no document mark: they were made before version 1.20 or changed while editing. "
+         "PrivacyGuard cannot confirm by itself that the right record is chosen.",
+         "Check the name and date of the chosen document and confirm the restoration."),
+    ),
+    "RESTORE_RECORD_REQUIRED": _e(
+        ("Выберите документ, из которого получены метки",
+         "Метки в тексте не указывают на документ, поэтому его нужно выбрать.",
+         "Выберите документ в списке «Метки из документа»."),
+        ("Белгілер алынған құжатты таңдаңыз",
+         "Мәтіндегі белгілер құжатты көрсетпейді, сондықтан оны таңдау керек.",
+         "«Белгілер қай құжаттан» тізімінен құжатты таңдаңыз."),
+        ("Choose the document the labels came from",
+         "The labels in the text do not point to a document, so it has to be chosen.",
+         "Choose the document in the Labels come from list."),
     ),
     "RESTORE_NO_LABELS": _e(
         ("В файле нет меток PrivacyGuard", "Метки вида [ИМЯ-1] не найдены, восстанавливать нечего.",
@@ -531,18 +579,23 @@ _ISSUES = {
     "OFFICE_PART_UNSUPPORTED": ("Рисунки, диаграммы, видео, встроенные объекты или служебные части документа",
                                 "Суреттер, диаграммалар, бейне, ендірілген нысандар немесе құжаттың қызметтік бөліктері",
                                 "Pictures, charts, video, embedded objects or internal parts of the document"),
-    "OFFICE_MARKUP_UNSUPPORTED": ("Особая разметка: поля, исправления, сноски или вложенные объекты",
-                                  "Ерекше белгілеу: өрістер, түзетулер, сілтемелер немесе ендірілген нысандар",
-                                  "Special markup: fields, tracked changes, footnotes or embedded objects"),
+    "OFFICE_MARKUP_UNSUPPORTED": ("Особая разметка: записанные исправления, элементы управления, надписи или "
+                                  "вложенные объекты",
+                                  "Ерекше белгілеу: жазылған түзетулер, басқару элементтері, жазбалар немесе "
+                                  "ендірілген нысандар",
+                                  "Special markup: tracked changes, content controls, text boxes or embedded objects"),
     "OFFICE_EXTERNAL_RELATIONSHIP": ("Внешние ссылки на другие файлы или сайты",
                                      "Басқа файлдарға немесе сайттарға сыртқы сілтемелер",
                                      "External links to other files or sites"),
     "OFFICE_RELATIONSHIP_UNSUPPORTED": ("Связанные части документа неизвестного типа",
                                         "Белгісіз түрдегі байланысты құжат бөліктері",
                                         "Linked document parts of an unknown type"),
-    "FORMULA_UNVERIFIED": ("Формулы Excel со ссылками на другие файлы, сайты или надстройки",
-                           "Басқа файлдарға, сайттарға немесе қондырмаларға сілтейтін Excel формулалары",
-                           "Excel formulas that refer to other files, sites or add-ins"),
+    "FORMULA_UNVERIFIED": ("Формулы Excel, которые PrivacyGuard не может проверить: ссылки на другие файлы, "
+                           "сайты или надстройки, редкие функции или повреждённый сохранённый результат",
+                           "PrivacyGuard тексере алмайтын Excel формулалары: басқа файлдарға, сайттарға немесе "
+                           "қондырмаларға сілтемелер, сирек функциялар немесе бүлінген сақталған нәтиже",
+                           "Excel formulas PrivacyGuard cannot check: links to other files, sites or add-ins, rare "
+                           "functions, or a damaged stored result"),
 }
 _UNKNOWN_ISSUE = ("Часть документа неизвестного типа", "Белгісіз түрдегі құжат бөлігі",
                   "A part of the document of an unknown type")

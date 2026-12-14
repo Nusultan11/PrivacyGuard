@@ -8,6 +8,7 @@
 !src/privacyguard/document_ir.py
 !src/privacyguard/_document_extract.py
 !src/privacyguard/_extract_*.py
+!src/privacyguard/_office_vocabulary.py
 !src/privacyguard/_ooxml.py
 !src/privacyguard/_parser_worker.py
 !src/privacyguard/_parser_isolation.py

@@ -48,9 +48,15 @@ try {
             $answer = Read-Host 'Введите Д, чтобы удалить, или нажмите Enter, чтобы сохранить'
             $RemoveData = $answer -match '^(д|Д|y|Y)$'
         }
-        $python = Join-Path $InstallDir 'runtime\python.exe'
-        & $python -I -c "import ctypes; hr = ctypes.WinDLL('userenv').DeleteAppContainerProfile('PrivacyGuard.DocumentWorker'); raise SystemExit(0 if hr & 0xffffffff in (0, 0x80070002, 0x80070490) else 1)"
-        if ($LASTEXITCODE -ne 0) { throw 'APPCONTAINER_REMOVAL_FAILED' }
+        # The isolated-environment profile is shared by every PrivacyGuard of this Windows account:
+        # it is removed only with the last one (PG-QA-17).
+        if (-not (Test-OtherRuntime $InstallDir)) {
+            $python = Join-Path $InstallDir 'runtime\python.exe'
+            & $python -I -c "import ctypes; hr = ctypes.WinDLL('userenv').DeleteAppContainerProfile('PrivacyGuard.DocumentWorker'); raise SystemExit(0 if hr & 0xffffffff in (0, 0x80070002, 0x80070490) else 1)"
+            if ($LASTEXITCODE -ne 0) { throw 'APPCONTAINER_REMOVAL_FAILED' }
+        } else {
+            Write-Host 'Другая установка PrivacyGuard продолжает использовать изолированную среду: она сохранена.'
+        }
     }
 
     Set-Location -LiteralPath (Split-Path -Parent $InstallDir)

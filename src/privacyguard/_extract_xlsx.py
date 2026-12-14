@@ -5,7 +5,9 @@ from datetime import date, datetime
 from xml.etree.ElementTree import Element
 
 from ._document_extract import Inventory
-from ._extract_docx import _THEME_LAYOUT, layout
+from defusedxml import ElementTree
+
+from ._extract_docx import _THEME_LAYOUT, custom_items, generic, layout
 from . import _formula
 from ._ooxml import (
     DRAWING, MC, R, S, XML, Package, attributes, extension, invalid, local, office_extension, q, structural_text,
@@ -223,6 +225,9 @@ def _cell(
         unsupported(inventory, (*path, "cell_type"))
     v = values.get("v")
     raw = None if v is None else v.text or ""
+    if "f" in values and raw == "" and cell_type == "n":
+        # An empty <v/> after a formula is no stored result (openpyxl and other writers).
+        raw = None
     if "f" in values:
         formula = values["f"]
         verified = _formula_cell(formula, shared)
@@ -351,7 +356,9 @@ def _sheet(
                     seen_headers.add(child.tag)
                     attributes(child, set(), inventory, item)
                     role = "header" if raw_name.endswith("Header") else "footer"
-                    inventory.value((*item, role), _unescape(child.text or ""), hidden=sheet_hidden)
+                    # Formatting codes (&C, &P, &"Arial,Bold") stay; a found value is written like text.
+                    inventory.value((*item, role), _unescape(child.text or ""), hidden=sheet_hidden,
+                                    node=("text", child))
         elif node.tag == q(S, "tableParts"):
             structural_text(node, inventory, at)
             attributes(node, {"count"}, inventory, at)
@@ -367,7 +374,13 @@ def _sheet(
                 else:
                     inventory.add(item, "table_reference")
         elif node.tag == q(S, tag) and tag in _SHEET_LAYOUT | {"cols"}:
-            layout(node, at, inventory, S, _SHEET_LAYOUT | {"cols", "col"})
+            layout(node, at, inventory, S, _SHEET_LAYOUT | {"cols", "col"}, source=name, package=package)
+        elif (node.tag == q(S, "legacyDrawing") and set(node.attrib) == {q(R, "id")} and not list(node)
+                and (drawing := package.target(name, node.get(q(R, "id")), "vmlDrawing"))):
+            # The shapes of cell notes (comment boxes) in legacy VML.
+            structural_text(node, inventory, at)
+            inventory.add(at, "relationship")
+            _vml(package, drawing)
         elif node.tag == q(S, "extLst") or office_extension(node.tag) or node.tag.startswith("{" + MC + "}"):
             extension(node, at, inventory, S, hidden=sheet_hidden)
         else:
@@ -399,7 +412,9 @@ def _comments(
         at = (*path, f"author.{ordinal}")
         if author.tag == q(S, "author") and not list(author):
             attributes(author, set(), inventory, at)
-            inventory.value(at, _unescape(author.text or ""), hidden=hidden)
+            # A note's author is cleared from the protected copy like the document's own author (PG-QA-04).
+            inventory.value(at, _unescape(author.text or ""), lexical=author.tag, hidden=hidden,
+                            node=("text", author))
         else:
             unsupported(inventory, at)
     seen = set()
@@ -428,6 +443,34 @@ def _comments(
     for index, child in enumerate(root, 1):
         if child not in (authors[0], comments[0]):
             unsupported(inventory, (*path, f"item.{index}"))
+
+
+_VML_NAMESPACES = ("urn:schemas-microsoft-com:vml", "urn:schemas-microsoft-com:office:office",
+                   "urn:schemas-microsoft-com:office:excel")
+# Pictures, embedded objects and ink in a VML drawing are not read.
+_VML_EXCLUDED = {"{urn:schemas-microsoft-com:vml}" + name for name in ("imagedata", "image")} | {
+    "{urn:schemas-microsoft-com:office:office}" + name for name in ("OLEObject", "ink", "signatureline")}
+
+
+def _vml(package: Package, name: str) -> None:
+    """Legacy VML shapes of cell notes: every attribute and text is scanned and written like text."""
+    path = package.handled_part(name)
+    if name in package.vml:
+        return
+    package.vml.add(name)
+    try:
+        root = package.xml(name)
+    except ElementTree.ParseError:
+        unsupported(package.inventory, (*path, "layout"))
+        return
+    inventory = package.inventory
+    if root.tag != "xml" or any(
+            node.tag in _VML_EXCLUDED or (node.tag.startswith("{") and not node.tag.startswith(
+                tuple("{" + space + "}" for space in _VML_NAMESPACES)))
+            for node in root.iter()):
+        unsupported(inventory, (*path, "layout"))
+        return
+    generic(root, (*path, "layout"), inventory)
 
 
 def _table(package: Package, name: str) -> None:
@@ -579,4 +622,5 @@ def extract_xlsx(blob: bytes, header: bool, inventory: Inventory) -> None:
         inventory.value((*at, "part_name"), target, hidden=hidden)
         inventory.value((*at, "visibility"), state, hidden=hidden)
         _sheet(package, target, at, strings, hidden, header, style_count)
+    custom_items(package, name)
     package.finish()

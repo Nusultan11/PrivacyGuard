@@ -12,6 +12,7 @@ from xml.etree.ElementTree import Element, TreeBuilder
 from defusedxml import ElementTree
 
 from ._document_extract import Inventory
+from ._office_vocabulary import FONT_ATTRIBUTES, structural
 from .document_ir import IngestionError, Issue, Path
 
 
@@ -34,7 +35,9 @@ _CORE = "application/vnd.openxmlformats-package.core-properties+xml"
 _APP = "application/vnd.openxmlformats-officedocument.extended-properties+xml"
 _REL_CONTENT = "application/vnd.openxmlformats-package.relationships+xml"
 _MEDIA = "application/vnd.openxmlformats-officedocument."
-_MS_RELATIONSHIPS = "http://schemas.microsoft.com/office/2018/10/relationships/"
+# Microsoft relationship types: http://schemas.microsoft.com/office/2011/relationships/people,
+# …/office/2018/10/relationships/comments and similar; the role is "ms-" and the last name.
+_MS_RELATIONSHIPS = re.compile(r"http://schemas\.microsoft\.com/office/[0-9]{4}(?:/[0-9]{2})?/relationships/([A-Za-z]{1,40})")
 _PACKAGE_ROLES = {P + "/metadata/core-properties", P + "/metadata/thumbnail"}
 _THUMBNAILS = {"image/jpeg", "image/png", "image/x-wmf", "image/x-emf", "image/gif", "image/bmp", "image/tiff"}
 _MAIN = {
@@ -56,6 +59,18 @@ _ROLES = {
         ("fontTable", "fontTable+xml"), ("numbering", "numbering+xml"),
     )},
     ("word", "theme"): ({_WORD}, _MEDIA + "theme+xml"),
+    **{("word", role): ({_WORD}, _MEDIA + "wordprocessingml." + role + "+xml") for role in (
+        "footnotes", "endnotes", "comments",
+    )},
+    **{("word", "ms-" + role): ({_WORD}, _MEDIA + "wordprocessingml." + role + "+xml") for role in (
+        "commentsExtended", "commentsIds", "commentsExtensible", "people",
+    )},
+    ("word", "ms-stylesWithEffects"): ({_WORD}, "application/vnd.ms-word.stylesWithEffects+xml"),
+    **{(family, "customXml"): ({main}, "application/xml") for family, main in (
+        ("word", _WORD), ("excel", _BOOK), ("presentation", _DECK),
+    )},
+    **{(family, "customXmlProps"): ({"application/xml"}, _MEDIA + "customXmlProperties+xml")
+       for family in ("word", "excel", "presentation")},
     **{("excel", role): ({_BOOK}, _MEDIA + "spreadsheetml." + suffix) for role, suffix in (
         ("worksheet", "worksheet+xml"), ("sharedStrings", "sharedStrings+xml"),
         ("styles", "styles+xml"), ("calcChain", "calcChain+xml"),
@@ -63,6 +78,10 @@ _ROLES = {
     ("excel", "theme"): ({_BOOK}, _MEDIA + "theme+xml"),
     ("excel", "comments"): ({_SHEET}, _MEDIA + "spreadsheetml.comments+xml"),
     ("excel", "table"): ({_SHEET}, _MEDIA + "spreadsheetml.table+xml"),
+    ("excel", "vmlDrawing"): ({_SHEET}, _MEDIA + "vmlDrawing"),
+    ("excel", "printerSettings"): ({_SHEET}, _MEDIA + "spreadsheetml.printerSettings"),
+    ("word", "printerSettings"): ({_WORD}, _MEDIA + "wordprocessingml.printerSettings"),
+    ("presentation", "printerSettings"): ({_DECK}, _MEDIA + "presentationml.printerSettings"),
     **{("presentation", role): ({_DECK}, _MEDIA + "presentationml." + suffix) for role, suffix in (
         ("presProps", "presProps+xml"), ("viewProps", "viewProps+xml"),
         ("tableStyles", "tableStyles+xml"), ("commentAuthors", "commentAuthors+xml"),
@@ -100,21 +119,38 @@ def office_extension(name: str) -> bool:
     return name.startswith("{" + OFFICE_EXTENSION)
 
 
-# Identifiers, numbers and flags that Office writes into markup (GUIDs, revision ids, sizes):
-# a closed-type value carries no text, so it is checked instead of being scanned.
-_CLOSED = re.compile(
-    r"\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}"
-    r"|[+-]?[0-9]{1,20}(?:\.[0-9]{1,20})?|true|false"
-)
+# (element, attribute) pairs whose value is free text in the schema (style, font and theme names, list
+# labels): a finding in one is written like text, so the original format stays available.
+TEXT_ATTRIBUTES = frozenset({
+    ("comment", "author"), ("comment", "initials"), ("person", "author"), ("presenceInfo", "userId"),
+    ("presenceInfo", "providerId"), ("tblCaption", "val"), ("tblDescription", "val"),
+    # A style id and every reference to it hold the same text, so they receive the same label.
+    ("style", "styleId"), *((tag, "val") for tag in ("pStyle", "rStyle", "tblStyle", "basedOn", "next", "link",
+                                                     "numStyleLink", "styleLink")),
+    ("name", "val"), ("aliases", "val"), ("font", "name"), ("altName", "val"), ("lvlText", "val"),
+    ("rFont", "val"), ("mathFont", "val"),
+    *((tag, "typeface") for tag in ("latin", "ea", "cs", "sym", "font", "buFont")),
+    *((tag, "name") for tag in ("theme", "fontScheme", "clrScheme", "fmtScheme", "cellStyle")),
+    *(("rFonts", name) for name in FONT_ATTRIBUTES),
+})
 
 
 def markup_value(inventory: Inventory, path: Path, value: str, *, lexical: str | None = None,
-                 hidden: bool = False) -> None:
-    """Record a markup attribute or text that is not written: closed values structurally, the rest as text."""
-    if _CLOSED.fullmatch(value):
+                 hidden: bool = False, element: str = "", attribute: str | None = None,
+                 node: object = None) -> None:
+    """Record a markup attribute or text: closed values structurally, the rest as scanned text."""
+    if structural(element, attribute if attribute is not None else lexical or "", value):
         inventory.add(path, "layout")
     else:
-        inventory.value(path, value, lexical=lexical, hidden=hidden)
+        inventory.value(path, value, lexical=lexical, hidden=hidden, node=node)
+
+
+def attribute_value(inventory: Inventory, path: Path, node: Element, name: str, *, hidden: bool = False) -> None:
+    """One attribute of a markup element; free-text attributes can be written."""
+    writable = (local(node.tag), local(name)) in TEXT_ATTRIBUTES
+    markup_value(inventory, path, node.get(name), lexical=f"{node.tag}@{name}" if writable else name,
+                 hidden=hidden, element=node.tag, attribute=name,
+                 node=("attribute", node, name) if writable else None)
 
 
 def attributes(node: Element, allowed: set[str], inventory: Inventory, path: Path, *, hidden: bool = False) -> None:
@@ -124,7 +160,7 @@ def attributes(node: Element, allowed: set[str], inventory: Inventory, path: Pat
         unsupported(inventory, (*path, "attributes"))
         return
     for index, name in enumerate(sorted(extra), 1):
-        markup_value(inventory, (*path, f"attribute.{index}"), node.get(name), lexical=name, hidden=hidden)
+        attribute_value(inventory, (*path, f"attribute.{index}"), node, name, hidden=hidden)
 
 
 ABSOLUTE_PATH = "{http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac}absPath"
@@ -152,9 +188,9 @@ def extension(node: Element, path: Path, inventory: Inventory, main: str, *, hid
             # The folder the file was saved from (it may name the Windows account); cleared on write.
             inventory.value(at, value, lexical=f"{node.tag}@url", hidden=hidden, node=("attribute", node, name))
         else:
-            markup_value(inventory, at, value, lexical=name, hidden=hidden)
+            attribute_value(inventory, at, node, name, hidden=hidden)
     if (node.text or "").strip():
-        markup_value(inventory, (*path, "text"), node.text, lexical=tag, hidden=hidden)
+        markup_value(inventory, (*path, "text"), node.text, lexical=tag, hidden=hidden, element=node.tag)
     for index, child in enumerate(node, 1):
         extension(child, (*path, f"item.{index}"), inventory, main, hidden=hidden, depth=depth + 1)
         if (child.tail or "").strip():
@@ -298,6 +334,7 @@ class Package:
         self.inventory = inventory
         self.handled: set[str] = set()
         self.auxiliary_markup: set[str] = set()
+        self.vml: set[str] = set()
         self.relationships: dict[str, dict[str, Relationship]] = {}
         self.relationship_nodes: dict[tuple[str, str], Element] = {}
         self.overrides: dict[str, Element] = {}
@@ -309,15 +346,29 @@ class Package:
         self.main = roots[0]
 
     def _previews(self) -> set[str]:
-        """Targets of package-level thumbnail relationships; the full relationship check follows."""
-        data = self.files.get("_rels/.rels")
-        if data is None:
-            return set()
-        root = ElementTree.fromstring(data, forbid_dtd=True)
-        return {
-            posixpath.normpath(child.get("Target", "").removeprefix("/")) for child in root
-            if child.get("Type") == P + "/metadata/thumbnail" and child.get("TargetMode", "Internal") == "Internal"
-        } & self.files.keys()
+        """Parts never released: preview pictures and printer settings (binary printer data). They are
+        numbered apart, so the parts after them keep their paths once they are dropped. The full
+        relationship check follows."""
+        dropped = set()
+        for name, data in self.files.items():
+            parent, file = posixpath.split(name)
+            if name == "_rels/.rels":
+                source, role = "", P + "/metadata/thumbnail"
+            elif posixpath.basename(parent) == "_rels" and file.endswith(".rels"):
+                source, role = posixpath.join(posixpath.dirname(parent), file[:-5]), R + "/printerSettings"
+            else:
+                continue
+            try:
+                root = ElementTree.fromstring(data, forbid_dtd=True)
+            except ElementTree.ParseError:
+                raise invalid() from None
+            for child in root:
+                target = child.get("Target", "")
+                if child.get("Type") != role or child.get("TargetMode", "Internal") != "Internal":
+                    continue
+                dropped.add(posixpath.normpath(
+                    target[1:] if target.startswith("/") else posixpath.join(posixpath.dirname(source), target)))
+        return dropped & self.files.keys()
 
     def xml(self, name: str, expected: str | None = None) -> Element:
         if name not in self.files:
@@ -416,6 +467,13 @@ class Package:
                 ids.add(ident)
                 rel_path = (*path, f"relationship.{index}")
                 mode = child.get("TargetMode", "Internal")
+                if mode == "External" and type_uri == R + "/hyperlink" and self.family == "word" and source:
+                    # A link address of a Word part (https://…, mailto:…): a scanned value, written like
+                    # text, so an address found in the linked text never stays in the target.
+                    self.inventory.value(rel_path, raw, lexical=f"{child.tag}@Target",
+                                         node=("attribute", child, "Target"))
+                    relationships[ident] = Relationship("hyperlink", "")
+                    continue
                 if mode == "External":
                     self.inventory.add(rel_path, "relationship", Issue.OFFICE_EXTERNAL_RELATIONSHIP)
                     continue
@@ -428,7 +486,7 @@ class Package:
                     raise invalid()
                 role = (
                     type_uri.removeprefix(R + "/") if type_uri.startswith(R + "/") else
-                    "ms-" + type_uri.removeprefix(_MS_RELATIONSHIPS) if type_uri.startswith(_MS_RELATIONSHIPS) else
+                    "ms-" + microsoft[1] if (microsoft := _MS_RELATIONSHIPS.fullmatch(type_uri)) else
                     type_uri.removeprefix(P + "/metadata/") if type_uri in _PACKAGE_ROLES else ""
                 )
                 if not self._allowed(role, source, target):
@@ -478,12 +536,26 @@ class Package:
                         self.inventory.value((*at, "tail"), node.tail)
 
     def thumbnails(self) -> None:
-        """A preview picture is never verified: the protected copy is written without it (verified by Core)."""
-        for name in self.targets("", "thumbnail"):
-            self.inventory.add(self.paths[name], "thumbnail")
-            self.handled.add(name)
-            if self.inventory.nodes is not None:
-                self.inventory.drop.append((name, self.relationship_nodes[("", name)], self.overrides.get(name)))
+        """A preview picture or printer settings are never verified: the protected copy is written without
+        them (verified by Core)."""
+        for source, role in [("", "thumbnail"), *((name, "printerSettings") for name in self.relationships)]:
+            for name in self.targets(source, role):
+                if name in self.handled:
+                    raise invalid()
+                self.inventory.add(self.paths[name], "thumbnail")
+                self.handled.add(name)
+                if self.inventory.nodes is not None:
+                    self.inventory.drop.append(
+                        (name, self.relationship_nodes[(source, name)], self.overrides.get(name)))
+
+    def printer_reference(self, source: str, node: Element, name: str, path: Path) -> bool:
+        """`r:id` of a page setup that names the printer settings dropped from the protected copy."""
+        if name != q(R, "id") or not self.target(source, node.get(name), "printerSettings"):
+            return False
+        self.inventory.add(path, "relationship")
+        if self.inventory.nodes is not None:
+            self.inventory.drop_attributes.append((node, name))
+        return True
 
     def finish(self) -> None:
         self.metadata()

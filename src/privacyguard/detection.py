@@ -12,6 +12,7 @@ from presidio_analyzer.predefined_recognizers import (
     CreditCardRecognizer, CryptoRecognizer, IbanRecognizer, IpRecognizer,
 )
 
+from ._office_vocabulary import FONTS
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
 from .detection_ner import (
     NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model, prefetch_models,
@@ -20,7 +21,7 @@ from .detection_prose import PROSE_RULES, REQUIRED_HEADS as _PROSE_HEADS
 from .detection_rules import BASE_RULES, CASE_HEAD, LANGUAGES, Rule, phone_evidence_allowed
 from .detection_text import DetectionText
 from .segments import Segment
-from .validation import Validation, validate_bin, validate_iin
+from .validation import Validation, kz_identifier_kind, validate_bin, validate_iin
 
 
 # SR-12: one regex pass may take at most this long; a timeout blocks the segment.
@@ -35,6 +36,14 @@ _DIGIT = re.compile(r"[0-9]")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
 _ET_AL = regex.compile(r"al\.?", regex.IGNORECASE)
+_FONT_CONTEXT = re.compile(r"\b(?:шрифт|қаріп|font)[ \t:]+$", re.IGNORECASE)
+# Identifier and currency labels (detection.v22).
+_IDENTIFIER_WORDS = r"(?:ИИН|БИН|ЖСН|БСН|ИНН|КПП|ОГРНИП|ОГРН|СНИЛС|БИК|ИИК|ЖСК|IBAN|IIN|BIN|INN)"
+_NAME_TAIL = regex.compile(rf"(?:[ \t\u00a0]*[,;:]?[ \t\u00a0]+{_IDENTIFIER_WORDS})+[ \t\u00a0,;:]*\Z")
+_NOT_A_NAME = frozenset(word.casefold() for word in (
+    "ИИН", "БИН", "ЖСН", "БСН", "ИНН", "КПП", "ОГРН", "ОГРНИП", "СНИЛС", "БИК", "ИИК", "ЖСК", "IBAN", "SWIFT",
+    "BIC", "IIN", "BIN", "INN", "KZT", "RUB", "USD", "EUR", "GBP", "CHF", "CNY", "тенге", "теңге",
+))
 # Necessary subexpressions checked before a rule's full pattern (long-segment cost).
 REQUIRED_HEADS = {**_PROSE_HEADS, "case.number.label.v1": CASE_HEAD, "case.number.registry.v1": CASE_HEAD,
                   "case.number.parenthesized.v1": r"\([ \t\u00a0]*[0-9]{4}"}
@@ -583,16 +592,27 @@ class Detector:
                 if structured and name in self._ner_ids and is_structured_stopword(segment.text, item.start, item.end):
                     continue
                 # "et al." abbreviates further parties; its second word is never a name (detection.v21).
+                if name in self._ner_ids:
+                    if (segment.text[item.start:item.end] in FONTS
+                            and _FONT_CONTEXT.search(segment.text, max(0, item.start - 32), item.start)):
+                        continue
+                    if segment.text[item.start:item.end].casefold() in _NOT_A_NAME:
+                        continue
+                    # "Петров Сергей, ИИН": a name ends before the identifier word that follows it.
+                    trimmed = _NAME_TAIL.search(segment.text, item.start, item.end)
+                    if trimmed is not None and trimmed.start() > item.start:
+                        item = replace(item, end=trimmed.start())
                 if (name in self._ner_ids and _ET_AL.fullmatch(segment.text, item.start, item.end)
                         and segment.text[max(0, item.start - 3):item.start].casefold() == "et "):
                     continue
-                if (name in {"email.spaced.v1", "phone.international.padded.v1",
+                if (name in {"email.spaced.v1", "phone.international.padded.v1", "phone.nanp.v1",
                              "phone.national.label.v1", "kz.iban.label.v1",
                              "case.number.label.v1", "case.number.registry.v1",
                              "case.number.parenthesized.v1"}
                         and item.validation is Validation.INVALID):
                     continue
-                if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"}
+                if (name in {"ru.snils.formatted.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1",
+                             "kz.iin.bare.v1", "kz.bin.bare.v1"}
                         and item.validation is not Validation.CHECKSUM_VALID):
                     continue
                 if name == "phone.kz_ru.v1":
@@ -609,6 +629,8 @@ class Detector:
                 # Explicit labels and schema-provided fields have separate rules.
                 if name == "kz.identifier.shape.v1":
                     value = view.text[result.start:result.end]
+                    if kz_identifier_kind(value) is not None and value == segment.read_span(item.start, item.end):
+                        continue  # Found as an IIN or a BIN by kz.iin.bare.v1 / kz.bin.bare.v1.
                     if (value != segment.read_span(item.start, item.end)
                             and Validation.CHECKSUM_VALID not in (validate_iin(value), validate_bin(value))):
                         continue

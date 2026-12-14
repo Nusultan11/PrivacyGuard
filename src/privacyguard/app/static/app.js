@@ -27,7 +27,7 @@
     const pattern = (PLACE[lang] || PLACE.ru)[value[0]];
     return pattern ? pattern.replace(/\{(\d)\}/g, (_, index) => value[1 + Number(index)] ?? "") : "";
   };
-  let LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|ПРОЕКТ|ПРОДУКТ|ТЕРМИН|КОД|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\]/g;
+  let LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|ПРОЕКТ|ПРОДУКТ|ТЕРМИН|КОД|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\]/g;
   const REVIEW_IDLE_MS = 30 * 60 * 1000;
   const RESULT_MS = 15 * 60 * 1000;
   const SLOW_MS = 8000;
@@ -254,7 +254,14 @@
     }
   }
 
-  function renderNotice(target, error) {
+  // A server error carries its texts in every language; a window key (actionKey) is translated here.
+  function localizedError(error) {
+    const texts = (error && error.languages && error.languages[lang]) || error || {};
+    return { ...error, ...texts, action: error && error.actionKey ? t(error.actionKey) : texts.action };
+  }
+
+  function renderNotice(target, raw) {
+    const error = localizedError(raw);
     target.replaceChildren(...[
       el("h3", { text: error.title || t("failTitle") }),
       error.detail ? el("p", { text: error.detail }) : null,
@@ -278,7 +285,8 @@
       const anchor = current.querySelector(".page-bar, .workbar");
       anchor ? anchor.after(box) : current.prepend(box);
     }
-    renderNotice(box, error || {});
+    state.error = error || {};
+    renderNotice(box, state.error);
     box.focus({ preventScroll: true });
     box.scrollIntoView({ block: "nearest" });
   }
@@ -806,9 +814,11 @@
     const session = data.session.session;
     if (state.session?.session !== session) return;
     const loadedCount = state.nextPage || 120;
-    const profile = state.session.profile;
+    const { profile, pasted } = state.session;
     state.session = data.session;
     state.session.profile = data.session.profile || profile;
+    // Pasted text keeps «Копировать защищённый текст» after marks are changed (PG-QA-12).
+    state.session.pasted = pasted;
     state.items = new Map(data.session.items.map((item) => [item.id, item]));
     for (const id of [...state.kept]) if (!itemById(id)) state.kept.delete(id);
     renderGroups();
@@ -1095,19 +1105,23 @@
   }
 
   async function addToBatch(entries, open) {
-    const files = entries.filter((entry) => SUPPORTED.test(entry.file.name) && !entry.file.name.startsWith("~$"));
-    const skipped = entries.length - files.length;
+    // Office lock files (~$name.docx) are not documents. Every other file is listed: an unsupported or
+    // too large one stays in the list and the report with its reason (PG-QA-18).
+    const files = entries.filter((entry) => !entry.file.name.startsWith("~$"));
+    let skipped = 0;
     if (open) show("batch");
     try {
       await ensureBatch();
       let added = 0;
       for (const { file, path } of files) {
-        if (file.size > MAX_FILE) {
-          showError({ title: t("tooBigTitle"), detail: `${path} — ${t("tooBigDetail")}`, action: t("tooBigAction") });
+        const headers = { "X-File-Name": encodeURIComponent(file.name), "X-Relative-Path": encodeURIComponent(path) };
+        if (!SUPPORTED.test(file.name) || file.size > MAX_FILE) {
+          headers["X-Skip-Reason"] = SUPPORTED.test(file.name) ? "size" : "type";
+          await api("POST", `/api/batch/${state.batch.id}/skipped`, undefined, headers);
+          skipped += 1;
           continue;
         }
-        await api("POST", `/api/batch/${state.batch.id}/files`, await file.arrayBuffer(), {
-          "X-File-Name": encodeURIComponent(file.name), "X-Relative-Path": encodeURIComponent(path) });
+        await api("POST", `/api/batch/${state.batch.id}/files`, await file.arrayBuffer(), headers);
         added += 1;
       }
       state.batch = await api("GET", `/api/batch/${state.batch.id}`);
@@ -1172,7 +1186,7 @@
       const extension = (item.name.split(".").pop() || "").toLowerCase();
       const s = item.summary || {};
       const details = [];
-      if (item.error) details.push(item.error.title);
+      if (item.error) details.push(localizedError(item.error).title);
       if (s.findings !== undefined) details.push(t("batchFound", s.findings));
       if (s.kept) details.push(t("batchKept", s.kept));
       if (s.complete === false) details.push(t("batchPartial"));
@@ -1343,12 +1357,12 @@
       const options = () => active.map((record) => el("option", { value: record.id,
         text: `${record.name || t("untitled")} · ${date(record.created, true)}` }));
       const select = $("restore-record");
+      // Labels made since 1.20 name their document; the record is then found from the labels.
       select.replaceChildren(...(active.length
-        ? [el("option", { value: "", text: t("restoreChoose") }), ...options()]
+        ? [el("option", { value: "", text: t("restoreAutoLabels") }), ...options()]
         : [el("option", { value: "", text: t("restoreNoRecords") })]));
       select.disabled = !active.length;
-      if (selected) select.value = selected;
-      else if (active.length === 1) select.value = active[0].id;
+      select.value = selected || "";
       const fileSelect = $("restore-file-record");
       fileSelect.replaceChildren(el("option", { value: "", text: active.length ? t("restoreAutoRecord") : t("restoreNoRecords") }), ...options());
       fileSelect.disabled = !active.length;
@@ -1379,14 +1393,15 @@
     button.focus({ preventScroll: true });
   }
 
-  async function restoreFile(file) {
+  async function restoreFile(file, confirmed = false) {
     if (!file) return;
-    if (!(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmFile"), t("restoreOk")))) return;
+    if (!confirmed && !(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmFile"), t("restoreOk")))) return;
     const chosen = $("restore-file-record").value;
     try {
       const data = await file.arrayBuffer();
       const headers = { "X-File-Name": encodeURIComponent(file.name) };
       if (chosen) headers["X-Record"] = chosen;
+      if (confirmed) headers["X-Confirm-Record"] = "1";
       const result = await job(api("POST", "/api/restore", data, headers), { title: t("restoring", file.name) });
       state.pendingRecord = chosen || null;
       show("restore");
@@ -1396,26 +1411,35 @@
       showRestored(t("restoreDone", result.summary.restored), `${result.name}. ${notes.join(" ")}`, null,
         { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
     } catch (error) {
-      const missed = Boolean(error && error.code === "RESTORE_NOT_FOUND");
-      if (missed) error.action = t("restoreNotFoundAction");
+      if (error && error.code === "RESTORE_RECORD_UNVERIFIED" && chosen && !confirmed
+          && (await confirmDialog(t("restoreUnboundTitle"), t("restoreUnboundText", recordName("restore-file-record")), t("restoreOk")))) {
+        return restoreFile(file, true);
+      }
+      const missed = Boolean(error && ["RESTORE_NOT_FOUND", "RESTORE_RECORD_MISMATCH"].includes(error.code));
+      if (missed) error.actionKey = "restoreNotFoundAction";
       state.pendingRecord = chosen || null;
       state.showRecords = missed;
       showError(error, "restore");
     }
   }
 
-  async function restoreText(event) {
-    event.preventDefault();
+  function recordName(id) {
+    const select = $(id);
+    return select.selectedIndex >= 0 ? select.options[select.selectedIndex].textContent : "";
+  }
+
+  async function restoreText(event, confirmed = false) {
+    if (event) event.preventDefault();
     const record = $("restore-record").value;
     const text = $("restore-text").value;
-    if (!record) { showError({ title: t("restoreNeedRecord") }); $("restore-record").focus(); return; }
     if (!text.trim()) { showError({ title: t("restoreNeedText") }); $("restore-text").focus(); return; }
-    if (!(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmText"), t("restoreShow")))) return;
+    if (!confirmed && !(await confirmDialog(t("restoreConfirmTitle"), t("restoreConfirmText"), t("restoreShow")))) return;
     try {
-      const result = await api("POST", "/api/restore-text", { text, record });
+      const body = { text, confirm: confirmed };
+      if (record) body.record = record;
+      const result = await api("POST", "/api/restore-text", body);
       hideError();
-      const missing = [...text.matchAll(LABEL)].length - result.count;
-      showRestored(t("restoreDone", result.count), missing > 0 ? t("restoreMissing", missing) : "", result.text, {
+      showRestored(t("restoreDone", result.count), result.left > 0 ? t("restoreLeft", result.left) : "", result.text, {
         icon: "copy",
         label: t("restoreCopy"),
         run: async () => {
@@ -1427,7 +1451,16 @@
           }
         },
       });
-    } catch (error) { showError(error); }
+    } catch (error) {
+      if (error && error.code === "RESTORE_RECORD_UNVERIFIED" && record && !confirmed
+          && (await confirmDialog(t("restoreUnboundTitle"), t("restoreUnboundText", recordName("restore-record")), t("restoreShow")))) {
+        return restoreText(null, true);
+      }
+      showError(error);
+      if (error && ["RESTORE_RECORD_REQUIRED", "RESTORE_RECORD_MISMATCH", "RESTORE_RECORD_UNVERIFIED"].includes(error.code)) {
+        $("restore-record").focus();
+      }
+    }
   }
 
   // History -------------------------------------------------------------------
@@ -1533,6 +1566,9 @@
     await loadOrganization();
     applyI18n();
     renderSettings();
+    renderChecks();
+    if (!$("error").hidden && state.error) renderNotice($("error"), state.error);
+    if (state.batch) renderBatch();
     if (state.status) $("version").textContent = t("version", state.status.version);
   }
 
@@ -1541,7 +1577,7 @@
     const facts = [];
     const add = (term, value) => facts.push(el("div", {}, el("dt", { text: term }), el("dd", { text: value })));
     if (org && org.error) {
-      add(t("orgPolicy"), org.error.title);
+      add(t("orgPolicy"), localizedError(org.error).title);
     } else if (org && org.source) {
       add(t("orgPolicy"), org.source === "built-in" ? t("orgSource_builtin")
         : `${t("orgVersion", org.name, org.version)} — ${t(`orgSource_${org.source}`)}`);
@@ -1571,12 +1607,20 @@
         status = await api("GET", `/api/jobs/${id}`);
       } while (status.state === "running");
       if (status.state === "failed") throw status.error;
-      list.replaceChildren(...status.result.checks.map((check) => el("li", { class: check.ok ? "" : "bad" },
-        icon(check.ok ? "check" : "alert"),
-        el("span", {}, check.ok ? null : el("strong", { text: `${t("selfcheckBad")}: ` }), check.name),
-        el("span", { class: "hint", text: check.ok ? check.detail : check.fix }))));
-    } catch (error) { list.replaceChildren(); showError(error); }
+      state.checks = status.result.languages || { [lang]: status.result.checks };
+      renderChecks();
+    } catch (error) { state.checks = null; list.replaceChildren(); showError(error); }
     finally { button.removeAttribute("aria-busy"); }
+  }
+
+  // Results of the last self-check in the current window language (PG-QA-14).
+  function renderChecks() {
+    if (!state.checks) return;
+    const checks = state.checks[lang] || state.checks.ru || [];
+    $("checks").replaceChildren(...checks.map((check) => el("li", { class: check.ok ? "" : "bad" },
+      icon(check.ok ? "check" : "alert"),
+      el("span", {}, check.ok ? null : el("strong", { text: `${t("selfcheckBad")}: ` }), check.name),
+      el("span", { class: "hint", text: check.ok ? check.detail : check.fix }))));
   }
 
   function renderFaq() {
@@ -1731,6 +1775,8 @@
     try {
       const data = await api("POST", "/api/admin/draft", state.admin.draft);
       state.admin.draft = data.draft;
+      // A saved draft is valid: an earlier error about it no longer applies (PG-QA-19).
+      hideError();
       if (!quiet) toast(t("draftSaved"));
       return true;
     } catch (error) {
@@ -1762,6 +1808,7 @@
   async function adminReload(message) {
     await loadOrganization();
     await openAdmin();
+    hideError();
     if (message) toast(message);
   }
 
@@ -2097,7 +2144,7 @@
   async function loadCategories() {
     state.categories = await api("GET", "/api/categories");
     const tags = state.categories.map((item) => item.tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
-    LABEL = new RegExp(`\\[(?:${tags.join("|")})-[1-9][0-9]{0,5}(?:#[0-9a-f]{4})?\\]`, "g");
+    LABEL = new RegExp(`\\[(?:${tags.join("|")})-[1-9][0-9]{0,5}(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\\]`, "g");
     const options = () => state.categories.filter((item) => item.selectable || item.id === "SENSITIVE_OTHER")
       .map((item) => el("option", { value: item.id, text: item.label }));
     for (const id of ["manual-category", "pick-category"]) {

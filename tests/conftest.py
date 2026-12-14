@@ -100,7 +100,8 @@ def word_bytes():
             "word/_rels/document.xml.rels": relationships(
                 ("rId2", "header", "header1.xml", ""),
                 ("rId3", "footer", "footer1.xml", ""),
-                *([("rId4", "hyperlink", "https://example.test", ' TargetMode="External"')] if external else []),
+                # A linked picture outside the file; a link address (hyperlink) is read since 1.20.
+                *([("rId4", "image", "https://example.test/picture.png", ' TargetMode="External"')] if external else []),
             ),
         }
         if unknown:

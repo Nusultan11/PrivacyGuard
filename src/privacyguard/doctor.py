@@ -10,7 +10,7 @@ from pathlib import Path
 def _check(name: str, action, fix: str) -> dict:
     try:
         detail = action()
-        return {"name": name, "ok": True, "detail": detail or "", "fix": ""}
+        return {"name": name, "ok": True, "detail": detail if detail else "", "fix": ""}
     except Exception as error:  # A check must never print document content; none is used here.
         code = getattr(error, "code", None)
         detail = str(getattr(code, "value", code)) if code else type(error).__name__
@@ -98,12 +98,39 @@ _TRANSLATIONS = {
 }
 
 
+# Details that carry a value of this computer, in Russian, Kazakh and English.
+_TEMPLATES = {
+    "vault_folder": ("Ключи защищены учётной записью Windows. Папка данных: {0}",
+                     "Кілттер Windows тіркелгісімен қорғалған. Деректер қалтасы: {0}",
+                     "Keys are protected by your Windows account. Data folder: {0}"),
+    "policy_builtin": ("Стандартная защита PrivacyGuard: политика организации не задана",
+                       "PrivacyGuard стандартты қорғауы: ұйым саясаты орнатылмаған",
+                       "PrivacyGuard standard protection: no organization policy is set"),
+    "policy_local": ("«{0}», версия {1}: задана на этом компьютере",
+                     "«{0}», {1}-нұсқа: осы компьютерде орнатылған",
+                     "“{0}”, version {1}: set on this computer"),
+    "policy_managed": ("«{0}», версия {1}: установлена администратором",
+                       "«{0}», {1}-нұсқа: әкімші орнатқан",
+                       "“{0}”, version {1}: installed by the administrator"),
+}
+
+
+def _text(value, index: int):
+    if type(value) is tuple and value and value[0] in _TEMPLATES:
+        return _TEMPLATES[value[0]][index].format(*value[1:])
+    if type(value) is str and index and value in _TRANSLATIONS:
+        return _TRANSLATIONS[value][index - 1]
+    return value
+
+
 def _translate(item: dict, language: str) -> dict:
-    if language not in ("kk", "en"):
-        return item
-    index = 0 if language == "kk" else 1
-    return {key: _TRANSLATIONS[value][index] if type(value) is str and value in _TRANSLATIONS else value
-            for key, value in item.items()}
+    index = ("ru", "kk", "en").index(language) if language in ("ru", "kk", "en") else 0
+    return {key: _text(value, index) for key, value in item.items()}
+
+
+def localized_checks(checks: list[dict]) -> dict[str, list[dict]]:
+    """The same results in every window language, so a language switch re-renders them."""
+    return {language: [_translate(item, language) for item in checks] for language in ("ru", "kk", "en")}
 
 
 def _policy(workspace, home: Path | None) -> str:
@@ -114,10 +141,13 @@ def _policy(workspace, home: Path | None) -> str:
     if active.policy is None:
         raise RuntimeError(active.error or "ORG_POLICY_INVALID")
     policy = active.policy
-    return f"{policy.name} · {policy.policy_id} v{policy.version} ({policy.source})"
+    if policy.source == "built-in":
+        return ("policy_builtin",)
+    return ("policy_managed" if policy.source == "managed" else "policy_local", policy.name, policy.version)
 
 
-def run_checks(workspace=None, sandbox=None, home: Path | None = None, language: str = "ru") -> list[dict]:
+def run_checks(workspace=None, sandbox=None, home: Path | None = None, language: str | None = "ru") -> list[dict]:
+    """Run every check; `language=None` keeps the untranslated results for `localized_checks`."""
     from .app.launch import find_sandbox
 
     checks = [
@@ -149,7 +179,7 @@ def run_checks(workspace=None, sandbox=None, home: Path | None = None, language:
             workspace_check.history()
             del workspace_check
         target = home or default_home()
-        return f"Ключи защищены учётной записью Windows. Папка данных: {target}"
+        return ("vault_folder", str(target))
 
     checks.append(_check("Хранилище восстановления", vault,
                          "Проверьте, что вы вошли в ту же учётную запись Windows, и перезапустите PrivacyGuard."))
@@ -157,7 +187,7 @@ def run_checks(workspace=None, sandbox=None, home: Path | None = None, language:
                          "Обратитесь к администратору: политику нужно установить заново."))
     checks.append({"name": "Интернет", "ok": True, "fix": "",
                    "detail": "PrivacyGuard не отправляет данные в интернет: окно связано только с этим компьютером"})
-    return [_translate(item, language) for item in checks]
+    return checks if language is None else [_translate(item, language) for item in checks]
 
 
 def main() -> int:

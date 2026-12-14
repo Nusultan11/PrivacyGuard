@@ -100,9 +100,18 @@ _CONTEXTUAL = {
 }
 
 
-def _labelled(pattern: str, labels: tuple[str, ...]) -> str:
+# An organization or an address in a field ends before the requisites that follow it on the same line
+# ("Поставщик: ТОО «Алтын Жол Сервис», БИН 150440000122"), so the name never absorbs them (detection.v22).
+_REQUISITE = (
+    r"(?:БИН|БСН|ИИН|ЖСН|ИНН|КПП|ОГРНИП|ОГРН|БИК|ИИК|ЖСК|IBAN|BIN|IIN|INN|р/с|к/с|тел\.?|телефон|факс|fax|"
+    r"phone|e-mail|email|почта|адрес|мекенжай|address)"
+)
+_FIELD_END = rf"(?:{_END}|(?={_SPACE}*[,(]{_SPACE}*{_REQUISITE}(?![\p{{L}}])))"
+
+
+def _labelled(pattern: str, labels: tuple[str, ...], end: str = _END) -> str:
     alternatives = "|".join(regex.escape(label) for label in labels)
-    return rf"(?<!\w)(?:{alternatives}){_SPACE}*[:=]{_SPACE}*(?P<value>{pattern}){_END}"
+    return rf"(?<!\w)(?:{alternatives}){_SPACE}*[:=]{_SPACE}*(?P<value>{pattern}){end}"
 
 
 def _contextual(_: str) -> Validation:
@@ -110,7 +119,8 @@ def _contextual(_: str) -> Validation:
 
 
 CONTEXT_RULES = tuple(
-    Rule(f"context.{entity.lower()}.{lang}.v1", entity, _labelled(pattern, labels), 0.65,
+    Rule(f"context.{entity.lower()}.{lang}.v1", entity,
+         _labelled(pattern, labels, _FIELD_END if entity in ("ORGANIZATION", "ADDRESS") else _END), 0.65,
          languages=(lang,), validator=_contextual)
     for entity, (pattern, locales) in _CONTEXTUAL.items()
     for lang, labels in zip(LANGUAGES, locales, strict=True)

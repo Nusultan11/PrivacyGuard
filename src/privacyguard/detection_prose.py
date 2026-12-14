@@ -1,6 +1,6 @@
 """Conservative cues for names, addresses, legal entities and trade terms."""
 
-from .detection_context import _AMOUNT
+from .detection_context import _AMOUNT, _MONEY, _SCALE, _SPACE
 from .detection_rules import Rule
 from .validation import Validation
 
@@ -35,7 +35,9 @@ _RU_ROAD = (
     r"(?:ул[ \t]*\.|ул(?=[ \t])|улиц[аыеу]|проспект[аеу]?|пр-кт|пр-т|пр[ \t]*\.|пр(?=[ \t])|"
     r"пер[ \t]*\.|переулок|переулк[ае]|наб\.|набережная|шоссе|ш\.|бульвар[ае]?|бул\.|"
     r"проезд[ае]?|пр-д|пл\.|площадь|мкр\.?|мкр-н|микрорайон[ае]?|"
-    r"аллея|тупик|кв-л|квартал|линия|тракт|магистраль)"
+    # "IV квартал", "4-й квартал" name a quarter of the year, not a block (detection.v22).
+    r"аллея|тупик|кв-л|(?<!(?-i:\b(?:I{1,3}|IV))[ \t]+|\b[0-9]{1,2}(?:-?(?:й|го|му|м))?[ \t]+)квартал|"
+    r"линия|тракт|магистраль)"
 )
 _KK_ROAD = (
     r"(?:көшесі|көше|к-сі|көш\.?|даңғылы|даңғ\.?|шағынауданы|ықшамауданы|шағын ауданы|"
@@ -242,6 +244,14 @@ _KK_LOCAL_HEAD = (
 REQUIRED_HEADS = {
     "prose.org.state.central.kk.v1": _KK_CENTRAL_HEAD,
     "prose.org.state.local.kk.v1": _KK_LOCAL_HEAD,
+    # No currency, no sum with a currency: the cue lookbehind is not run on such a text.
+    "prose.amount.currency.v1": rf"(?i:{_MONEY})",
+    # Every address has a house or box number and every sum has digits (_HOUSE, _KK_HOUSE, _AMOUNT):
+    # a text without a digit cannot match these rules, so they are not run on it.
+    **dict.fromkeys((f"prose.{key}.v1" for key in (
+        "address.en", "address.en.postal", "address.po_box.en", "address.ru", "address.ru.named_place",
+        "address.kk", "amount.kk", "amount.ru", "amount.ru.inverted", "amount.en", "person.requisite.ru",
+    )), "[0-9]"),
 }
 # Lower-case words of a field name ("денсаулық сақтау", "мәдениет және тілдерді дамыту"); function
 # words and the head nouns of a body never belong to one, so two bodies joined by "мен" stay two.
@@ -287,6 +297,16 @@ _ROLE_ORG = {
     "en": r"supplier|contractor|employer|legal entity|issuing company",
 }
 
+_CURRENCY_NUMBER = r"(?:[0-9]{1,3}(?:[ ,.\u00a0][0-9]{3})+|[0-9]{1,12})(?:[.,][0-9]{1,2})?"
+_COMMERCIAL_CUE = (
+    r"(?:стоимост|сумм|цен[аеыуо]|оплат|плат[её]ж|выплат|аванс|задолженност|долг|штраф|неустойк|пен[ия]|"
+    r"вознагражден|гонорар|бюджет|кредит|займ|заём|ссуд|счет на оплату|сч[её]т-фактур|инвойс|компенсац|"
+    r"ущерб|убыт|иск|взыск|оклад|зарплат|премия|выручк|прибыл|тариф|"
+    r"құн|сома|баға|төле|айыппұл|өсімпұл|сыйақы|жалақ|қарыз|несие|бюджет|шығын|"
+    r"invoic|price|cost|fee|payment|pay|paid|payable|amount|damages|settlement|compensation|salary|"
+    r"budget|loan|credit|owe|owing|due|fine|penalty|award|claim|revenue|profit|consideration|deposit)"
+)
+
 _FIRST_NAMES = {
     "kk": (
         "Абат|Абылай|Айбар|Айбек|Айгерім|Айгүл|Айдана|Айдос|Айжан|Айзат|Айман|Айнұр|"
@@ -323,6 +343,12 @@ def _prose(key: str, entity: str, pattern: str, *languages: str) -> Rule:
 
 
 PROSE_RULES = (
+    # A named owner between a personal identifier heading and the corresponding number.
+    _prose(
+        "person.requisite.ru", "PERSON",
+        rf"\b(?:телефон|ИИН|ЖСН){_S}+(?P<value>(?-i:[А-ЯЁӘҒҚҢӨҰҮҺІ][а-яёәғқңөұүһі]{{2,31}}))"
+        rf"{_S}*:?{_S}*(?=\+?[0-9](?:[ ()-]{{0,3}}[0-9]){{9,14}}(?!\w))", "ru", "kk",
+    ),
     *(
         _prose(f"person.role.{lang}", "PERSON",
                rf"(?m:\b(?:{role}){_S}*[:=]{_S}*(?P<value>{_FULL_NAME}){_ROLE_END})",
@@ -424,7 +450,11 @@ PROSE_RULES = (
     ),
     _prose(
         "org.legal.en", "ORGANIZATION",
-        rf"(?<!\w)(?:{_QUOTED}|{_EN_INST_COMPOUND}),?{_S}+{_EN_LEGAL}(?!\w)", "en",
+        # "Emily R. Carter of Carter & Hale LLP": a firm never starts on the surname of a person named
+        # by an initial or a given name before it (detection.v22).
+        rf"(?<!\w)(?<!(?-i:\p{{Lu}})\.{_S})(?<!(?-i:\b(?:{_FIRST_NAMES['en']})){_S}+)"
+        rf"(?!(?-i:(?:{_FIRST_NAMES['en']}){_S}+(?:{_INITIAL}{_S}*)?{_WORD}{_S}+of\b))"
+        rf"(?:{_QUOTED}|{_EN_INST_COMPOUND}),?{_S}+{_EN_LEGAL}(?!\w)", "en",
     ),
     _prose(
         "org.firm.en", "ORGANIZATION",
@@ -498,6 +528,7 @@ PROSE_RULES = (
     ),
     _prose(
         "org.institution.ru", "ORGANIZATION",
+        rf"(?!банк{_S}+(?:поставщика|покупателя|заказчика|исполнителя|получателя|плательщика){_S}*:)"
         rf"(?<!\w)(?:банк|фонд|госкорпорация|корпорация|медцентр|клиника|больница|издательство|"
         rf"университет|институт|академия|министерство|комитет|департамент|агентство|акимат|"
         rf"администрация|казначейство|биржа|группа компаний|торговый дом|страховая компания){_S}+"
@@ -554,6 +585,18 @@ PROSE_RULES = (
         r"(?: (?:under this agreement |hereunder )?(?:is|of|at|equal to|not to exceed|shall not exceed|will not exceed|up to|of at least))?|"
         r"(?:shall not exceed|will not exceed|not to exceed|capped at|limited to)(?: an? (?:aggregate|total|maximum) (?:amount |sum )?of)?|"
         rf"payable at|unit cost(?: is)?|unit price(?: is)?){_S}+(?P<value>{_AMOUNT})(?!\w|[.,][0-9])", "en",
+    ),
+    # A sum written with its currency after a commercial word of the same sentence (detection.v22):
+    # "Общая стоимость поставки составляет 12 450 000 KZT", "will invoice $12,500", "Damages
+    # claimed: $1,250,000". A shop price ("купили яблоки за 1500 тенге") has no such word. Thousands
+    # must be grouped, so a year or a date before a sum stays outside it.
+    _prose(
+        "amount.currency", "COMMERCIAL_AMOUNT",
+        rf"(?<=\b{_COMMERCIAL_CUE}(?:[^.;!?\r\n]|\.(?=[0-9])){{0,80}}|"
+        rf"(?:^|[\r\n]|[ \t][–—-]){_S}{{0,16}})(?<![\p{{L}}\p{{N}}.,$€£¥₸₽])"
+        rf"(?P<value>{_MONEY}{_SPACE}*{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE}(?!\w))?|"
+        rf"{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_MONEY})(?![\p{{L}}\p{{N}}]|[.,][0-9])",
+        "kk", "ru", "en",
     ),
     _prose(
         "terms.payment.ru", "COMMERCIAL_TERMS",

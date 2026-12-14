@@ -22,7 +22,7 @@ The top of the window has three sections: «Защитить» (Protect), «Во
 
 ### 1. Choose a document or paste text
 
-In «Защитить» (Protect), drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, click «Вставить текст» (Paste text) or simply press Ctrl+V in the window, then click «Проверить» (Check) or press Ctrl+Enter. A file copied in File Explorer can also be pasted with Ctrl+V.
+In «Защитить» (Protect), drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. The document also has a limit of 150,000 elements including structure, and each text value is limited to 250,000 characters. Split long files before checking. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, click «Вставить текст» (Paste text) or simply press Ctrl+V in the window, then click «Проверить» (Check) or press Ctrl+Enter. A file copied in File Explorer can also be pasted with Ctrl+V.
 
 Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program does not read text in images, so it cannot promise that nothing personal is left on them.
 
@@ -85,6 +85,8 @@ In the review, «Требуют внимания» (Needs attention) shows findi
 «Восстановить» (Restore) works like «Защитить» (Protect):
 
 - **File.** Drag or choose a protected DOCX, XLSX, PPTX, CSV, or TXT file. Labels are replaced with the original values, and you download the restored copy. The program finds the file in its history by its exact content. If the file was changed after protection, open «Файл изменяли после защиты?» (Was the file changed after protection?), choose its document under «Метки из документа» (Labels from document), and choose the file again — or paste its text.
+Keep the whole label, including the code after `#`. It identifies the source record. If a label belongs to another document, it will stay unchanged or restoration will stop. For older labels without a code, confirm the source only when you are sure.
+
 - **Text.** Click «Вставить текст с метками» (Paste text with labels) or press Ctrl+V in the window, choose the document under «Метки из документа» (Labels from document), adjust the text if needed, for example an answer from a colleague, and click «Восстановить» (Restore). «Копировать» (Copy) copies the result.
 
 The program asks «Показать исходные данные?» (Show original data?) before it shows the original values. Restoring works only in the Windows account where the document was protected.

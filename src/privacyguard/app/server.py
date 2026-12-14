@@ -32,7 +32,7 @@ from ..audit import AuditError, Query
 from ..categories import CATEGORIES, REVIEW_ONLY, localized, rule_hint
 from ..document_ir import MAX_INPUT
 from ..messages import LANGUAGES, describe_issue, explain
-from ..protection import Item, Output, ProtectionError, Session, Workspace
+from ..protection import LABEL, Item, Output, ProtectionError, Session, Workspace, detect_format
 from . import enterprise
 
 
@@ -69,9 +69,13 @@ def _unique_fields(pairs: list[tuple[str, object]]) -> dict:
 
 
 def _error(code: str, details: tuple[str, ...] = (), language: str = "ru") -> dict:
-    explanation = explain(code, language)
-    return {"code": code, "title": explanation.title, "detail": explanation.detail, "action": explanation.action,
-            "items": [describe_issue(item, language) for item in details]}
+    texts = {}
+    for each in LANGUAGES:
+        explanation = explain(code, each)
+        texts[each] = {"title": explanation.title, "detail": explanation.detail, "action": explanation.action,
+                       "items": [describe_issue(item, each) for item in details]}
+    # Every language at once, so a shown error follows a language switch (PG-QA-14).
+    return {"code": code, **texts[language if language in texts else "ru"], "languages": texts}
 
 
 # Progress texts come from Workspace in Russian; the window shows them in its own language.
@@ -273,7 +277,7 @@ class AppState:
             raise ProtectionError("INPUT_INVALID")
         if self.batches is None:
             raise ProtectionError(self.startup_error or "SANDBOX_UNAVAILABLE")
-        found, skipped = enterprise.collect_paths(paths)
+        found, other, skipped = enterprise.collect_paths(paths)
         if not found:
             raise ProtectionError("FILE_TYPE_UNSUPPORTED")
         now = time.monotonic()
@@ -292,6 +296,17 @@ class AppState:
                     if error.code == "BATCH_LIMIT":
                         raise
                     self.batches.reject(batch.batch_id, name, relative, self.error(error.code))
+            # Files of other types stay in the list and the report with their reason (PG-QA-18).
+            for name, relative in other:
+                try:
+                    detect_format(name, b"")
+                    code = "INPUT_INVALID"
+                except ProtectionError as error:
+                    code = error.code
+                try:
+                    self.batches.reject(batch.batch_id, name, relative, self.error(code))
+                except ProtectionError:
+                    break  # The list is full; the count of skipped files still reaches the window.
             label = Path(paths[0]).name if len(paths) == 1 else str(len(found))
             self.intake.put(enterprise.IntakeEntry(uuid4().hex, "batch", label, now, batch=batch.batch_id,
                                                    mode=mode, skipped=skipped))
@@ -606,13 +621,16 @@ class _Handler(BaseHTTPRequestHandler):
                 case ("POST", "restore"):
                     self._restore()
                 case ("POST", "restore-text"):
-                    body = self._json_body("record", "text")
+                    body = self._json_body("record", "text", "confirm")
                     record = body.get("record")
-                    if not _identifier(record):
+                    confirm = body.get("confirm", False)
+                    # No record: the labels' own marker names it (PG-QA-06).
+                    if (record is not None and not _identifier(record)) or type(confirm) is not bool:
                         raise ProtectionError("RESTORE_NOT_FOUND")
                     _text_bytes(body.get("text"))
-                    text, count = workspace.restore_text(body["text"], record)
-                    self._json(200, {"text": text, "count": count})
+                    text, count = workspace.restore_text(body["text"], record, confirmed=confirm)
+                    labels = len(LABEL.findall(body["text"]))
+                    self._json(200, {"text": text, "count": count, "left": labels - count})
                 case ("GET", "history"):
                     self._json(200, {"records": workspace.history(), "restore_allowed": workspace.restore_allowed()})
                 case ("DELETE", "history", record_id) if _identifier(record_id):
@@ -625,11 +643,16 @@ class _Handler(BaseHTTPRequestHandler):
                 case ("GET", "downloads", download_id) if _identifier(download_id):
                     self._download(download_id)
                 case ("POST", "selfcheck"):
-                    from ..doctor import run_checks
+                    from ..doctor import localized_checks, run_checks
 
                     self._require_empty_body()
-                    self._json(202, {"job": state.submit(lambda progress: {"checks": run_checks(
-                        workspace, language=language)})})
+
+                    def selfcheck(progress) -> dict:
+                        checks = localized_checks(run_checks(workspace, language=None))
+                        # Every language at once: a language switch re-renders the results (PG-QA-14).
+                        return {"checks": checks[language], "languages": checks}
+
+                    self._json(202, {"job": state.submit(selfcheck)})
                 case ("GET", "audit", *rest) if rest in ([], ["report"], ["verify"]):
                     self._audit_get(rest, query)
                 case ("POST", "audit", "export"):
@@ -847,15 +870,19 @@ class _Handler(BaseHTTPRequestHandler):
         if records and (len(records) != 1 or not _identifier(records[0])):
             raise ProtectionError("RESTORE_NOT_FOUND")
         record = records[0] if records else None
+        confirms = self.headers.get_all("X-Confirm-Record", [])
+        if confirms not in ([], ["1"]):
+            raise ProtectionError("INPUT_INVALID")
         blob = self._body(MAX_INPUT)
         if not blob:
             raise ProtectionError("INPUT_INVALID")
-        self._json(202, {"job": self._restore_job(name, blob, record)})
+        self._json(202, {"job": self._restore_job(name, blob, record, confirmed=bool(confirms))})
 
-    def _restore_job(self, name: str, blob: bytes, record: str | None) -> str:
+    def _restore_job(self, name: str, blob: bytes, record: str | None, *, confirmed: bool = False) -> str:
         state, workspace, language = self.state, self.state.workspace, self.state.language
         return state.submit(lambda progress: state.keep(
-            workspace.restore(name, blob, record_id=record, progress=progress, language=language)))
+            workspace.restore(name, blob, record_id=record, progress=progress, language=language,
+                              confirmed=confirmed)))
 
     # Batches, intake and administration -------------------------------------------
 
@@ -871,6 +898,24 @@ class _Handler(BaseHTTPRequestHandler):
             relative = unquote(names[0], errors="strict") if names else ""
             item = batches.add(batch_id, self._filename(), relative, self._body(MAX_INPUT))
             self._json(200, item.view())
+        elif action == "skipped":
+            # A file the window did not send (type or size): listed with its reason and in the report (PG-QA-18).
+            names = self.headers.get_all("X-Relative-Path", [])
+            reasons = self.headers.get_all("X-Skip-Reason", [])
+            if len(names) > 1 or reasons not in (["type"], ["size"]):
+                raise ProtectionError("INPUT_INVALID")
+            self._require_empty_body()
+            name, relative = self._filename(), unquote(names[0], errors="strict") if names else ""
+            if reasons == ["size"]:
+                code = "RESOURCE_LIMIT"
+            else:
+                try:
+                    detect_format(name, b"")
+                    code = "INPUT_INVALID"
+                except ProtectionError as error:
+                    code = error.code
+            batches.reject(batch_id, name, relative, self.state.error(code))
+            self._json(200, batches.get(batch_id).view())
         elif action == "configure":
             body = self._json_body("mode", "reversible", limit=256)
             batches.configure(batch_id, body.get("mode"), body.get("reversible"))
@@ -887,7 +932,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._require_empty_body()
             texts = _BATCH_TEXT.get(state.language, _BATCH_TEXT["ru"])
             output = batches.archive(batch_id, texts["report"], texts["header"],
-                                     dict(zip(self._STATUS_KEYS, texts["status"])))
+                                     dict(zip(self._STATUS_KEYS, texts["status"])), texts["yes_no"],
+                                     {category: localized(category, state.language)[0] for category in CATEGORIES})
             self._json(200, state.keep(output))
         else:
             self._fail(404, "NOT_FOUND")
@@ -1050,17 +1096,17 @@ _BATCH_TEXT = {
            "header": ["Файл", "Итог", "Результат", "Найдено", "Скрыто", "Оставлено", "Проверен полностью",
                       "С возвратом", "Категории", "Причина"],
            "status": ["В очереди", "Обрабатывается", "Защищён", "Сохранён проверенный текст", "Проверен", "Ошибка",
-                      "Не поддерживается", "Отменён"]},
+                      "Не поддерживается", "Отменён"], "yes_no": ("да", "нет")},
     "kk": {"report": "PrivacyGuard-есеп.csv",
            "header": ["Файл", "Нәтиже", "Шыққан файл", "Табылды", "Жасырылды", "Қалдырылды", "Толық тексерілді",
                       "Қайтарумен", "Санаттар", "Себебі"],
            "status": ["Кезекте", "Өңделуде", "Қорғалды", "Тексерілген мәтін сақталды", "Тексерілді", "Қате",
-                      "Қолдау көрсетілмейді", "Тоқтатылды"]},
+                      "Қолдау көрсетілмейді", "Тоқтатылды"], "yes_no": ("иә", "жоқ")},
     "en": {"report": "PrivacyGuard-report.csv",
            "header": ["File", "Outcome", "Result", "Found", "Hidden", "Kept", "Fully checked", "Restorable",
                       "Categories", "Reason"],
            "status": ["Queued", "Processing", "Protected", "Verified text saved", "Checked", "Failed",
-                      "Not supported", "Cancelled"]},
+                      "Not supported", "Cancelled"], "yes_no": ("yes", "no")},
 }
 
 

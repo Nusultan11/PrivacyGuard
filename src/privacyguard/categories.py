@@ -104,6 +104,7 @@ def describe(entity_type: str) -> Category:
 _RULE_HINTS = {
     "prose.amount.kk.v1": "цена или сумма",
     "prose.amount.ru.v1": "цена или сумма",
+    "prose.amount.currency.v1": "цена или сумма",
     "prose.amount.en.v1": "цена или лимит",
     "prose.terms.payment.ru.v1": "условия оплаты",
     "prose.terms.payment.kk.v1": "условия оплаты",
