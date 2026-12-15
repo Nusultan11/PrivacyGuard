@@ -8394,7 +8394,20 @@
       "result": "QR-07 PASS (1.23.0, detection.v25): fresh E1-AI ru-multidomain-20261209 F1 70.0->87.3% (+17.3 pp, full 46.8->76.6%, leak 93.0->74.8%), E1 factrueval-2016 F1 72.9->81.2% (+8.3 pp), uner-ru-pud F1 38.4->51.0% (+12.6 pp), broad EN E1 gains, R2 ru-admin F1 71.1->89.5%, zero PERSON/KK regression, AppContainer load 0.915-1.101x.",
       "reuse": "Production ner-org (ORGANIZATION, threshold 0.88, scope=non_kazakh, 101.4 MiB); reusable as baseline or initialization for future RU+EN organization studies.",
       "ancestry_status": "unverifiable_external_pretraining",
-      "ancestry_evidence": "register"
+      "ancestry_evidence": "register",
+      "artifact_licence": "CC BY-SA 4.0",
+      "notices": [
+        "attribution:American National Corpus (MASC 3.0.0), CC BY 3.0 US, https://anc.org/data/masc/",
+        "attribution:Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD",
+        "attribution:MAPA EUR-Lex corpus, de Gibert Bonet et al. (2022), joelniklaus/mapa, CC BY 4.0; EUR-Lex, European Union",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
+      ]
     }
   ],
   "base_models": [

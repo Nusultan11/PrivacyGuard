@@ -63,10 +63,14 @@ ROLES = {
                    "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
     "kazakh-gpu-v2": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
                       "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
+    "kazakh-local-v2": {"extractors": ["xlm-roberta-large-kaznerd", "kk-bert-small-morph-bpe-kaznerd", "kk-bert-small-unigram-kaznerd"],
+                        "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
     "english-gpu": {"extractors": ["bert-large-ner-en", "roberta-large-ner-en", "distilbert-ner-en"],
                     "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
     "english-gpu-v2": {"extractors": ["gliner-multi-v2.1", "roberta-large-ner-en", "bert-large-ner-en"],
                        "adjudicator": "qwen2.5-7b-bnb", "verifier": "phi-4-mini-fp16"},
+    "english-local-v2": {"extractors": ["gliner-multi-v2.1", "roberta-large-ner-en", "bert-large-ner-en"],
+                         "adjudicator": "qwen2.5-1.5b-fp16", "verifier": "phi-4-mini-fp16"},
     "russian-cpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-tiny-news-ner-ru"],
                     "adjudicator": "qwen2.5-1.5b-instruct-gguf", "verifier": "phi-4-mini-gguf"},
     "russian-gpu": {"extractors": ["xlm-roberta-large-ner-ru", "sberbank-rubert-base-ner-ru", "rubert-collection3-ner-ru"],
@@ -572,12 +576,12 @@ def execute(stage, out, specs, roles, backend, *, cache, data_cache, shards=None
     private.mkdir(parents=True, exist_ok=False)
     started = time.time()
     usage = {}
-    kazakh = profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2"}
+    kazakh = profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2", "kazakh-local-v2"}
     russian_v2 = profile == "russian-cpu-v2"
-    fast_v2 = profile in {"russian-cpu-v2", "english-gpu-v2", "kazakh-gpu-v2"}
+    fast_v2 = profile in {"russian-cpu-v2", "english-gpu-v2", "kazakh-gpu-v2", "english-local-v2", "kazakh-local-v2"}
     russian_cpu = profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    english = profile in {"english-gpu", "english-gpu-v2"}
-    english_v2 = profile == "english-gpu-v2"
+    english = profile in {"english-gpu", "english-gpu-v2", "english-local-v2"}
+    english_v2 = profile in {"english-gpu-v2", "english-local-v2"}
     offline_cpu = kazakh or russian_cpu or english
     guidelines = (ai.KK_GUIDELINES if kazakh else ai.RU_V2_GUIDELINES if russian_v2
                   else ai.EN_GUIDELINES if english else ai.GUIDELINES)
@@ -1629,12 +1633,17 @@ def _hf_bnb_worker(connection, spec, log_path):
         tokenizer = AutoTokenizer.from_pretrained(model_path, padding_side="left")
         if tokenizer.pad_token_id is None:
             tokenizer.pad_token = tokenizer.eos_token
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, device_map="auto", torch_dtype=torch.float16,
-        )
+        prof_cfg = spec["runtime"].get(spec.get("profile", "russian-gpu"), {})
+        load_kwargs = {"device_map": "auto", "torch_dtype": torch.float16}
+        if prof_cfg.get("load_in_4bit"):
+            from transformers import BitsAndBytesConfig
+            load_kwargs["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16, bnb_4bit_quant_type="nf4",
+            )
+        model = AutoModelForCausalLM.from_pretrained(model_path, **load_kwargs)
         model.eval()
         device_str = f"1x {torch.cuda.get_device_name(0)}" if torch.cuda.is_available() else "cpu"
-        batch_size = int(spec["runtime"].get(spec.get("profile", "russian-gpu"), {}).get("batch_size", 4))
+        batch_size = int(prof_cfg.get("batch_size", 4))
     except Exception as error:
         connection.send((False, f"hf_bnb startup raised {type(error).__name__}: {error}"))
         raise
@@ -1718,7 +1727,7 @@ def _gliner_worker(connection, spec, log_path):
         model = GLiNER.from_pretrained(model_path).to(dev)
         model.eval()
         threshold = float(spec["runtime"].get("gliner_threshold", 0.45))
-        use_en = spec.get("profile") == "english-gpu-v2"
+        use_en = spec.get("profile") in {"english-gpu-v2", "english-local-v2"}
         g_labels = _GLINER_EN_LABELS if use_en else _GLINER_LABELS
         g_map = _GLINER_EN_MAP if use_en else _GLINER_MAP
     except Exception as error:
@@ -1887,9 +1896,9 @@ def main():
     global INPUT_VIEW, MAJORITY_FALLBACK, RETRIES
     INPUT_VIEW, MAJORITY_FALLBACK, RETRIES = args.view, args.majority_fallback, args.retries
     specs = {model: {**spec, "profile": args.profile} for model, spec in registry_specs(args.profile).items()}
-    is_kk = args.profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2"}
+    is_kk = args.profile in {"kazakh", "kazakh-cpu", "kazakh-gpu", "kazakh-gpu-v2", "kazakh-local-v2"}
     is_ru_cpu = args.profile in {"russian-cpu", "russian-gpu", "russian-cpu-v2"}
-    is_en = args.profile in {"english-gpu", "english-gpu-v2"}
+    is_en = args.profile in {"english-gpu", "english-gpu-v2", "english-local-v2"}
     is_offline = is_kk or is_ru_cpu or is_en
     if args.stage == "inventory" and (not is_offline or not args.calibration or not args.inventory):
         parser.error("stage=inventory requires an offline profile, --calibration, and --inventory")
