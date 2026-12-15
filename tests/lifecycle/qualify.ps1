@@ -487,7 +487,10 @@ function Invoke-MachinePart {
             Assert-That (Test-Path -LiteralPath (Join-Path $folder 'PrivacyGuard.lnk')) "common_shortcut_$folder"
         }
         Assert-That (Test-Path 'HKLM:\Software\Classes\SystemFileAssociations\.docx\shell\PrivacyGuard.Protect\command') 'machine_verbs'
-        Assert-That ((Get-ItemPropertyValue -LiteralPath $MachineKey -Name QuietUninstallString) -match 'KeepData') 'quiet_keeps_data'
+        $quiet = Get-ItemPropertyValue -LiteralPath $MachineKey -Name QuietUninstallString
+        Assert-That ($quiet -match '-EncodedCommand (\S+)$') 'quiet_encoded'
+        $command = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($Matches[1]))
+        Assert-That ($command -match '-Scope Machine -KeepData;') 'quiet_keeps_data'
         $line
     }
     Invoke-Step 'program folder and managed policy are changeable by administrators only' {
