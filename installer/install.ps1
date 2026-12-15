@@ -201,6 +201,12 @@ try {
         if ($LASTEXITCODE -ne 0 -or $sid -notmatch '^S-1-15-2(-\d+){7}$') {
             Stop-Install 'Не удалось создать изолированную среду Windows.' 'Убедитесь, что используете Windows 10 или 11, и запустите установку ещё раз.'
         }
+        # pip builds packages in this account's %TEMP% and moves them here with that folder's
+        # permissions; for every user of the computer they must inherit the program folder's instead.
+        & icacls.exe $stage /reset /T /C /Q | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Stop-Install 'Не удалось настроить права на папку программы.' 'Запустите установку ещё раз.'
+        }
         & icacls.exe $stage /grant "*${sid}:(OI)(CI)RX" /T /Q | Out-Null
         if ($LASTEXITCODE -ne 0) {
             Stop-Install 'Не удалось выдать права изолированной среде.' 'Установите программу в папку внутри вашего профиля (по умолчанию так и есть).'
