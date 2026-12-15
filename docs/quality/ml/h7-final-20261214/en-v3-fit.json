@@ -1,0 +1,47 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "en",
+  "device": "cuda",
+  "training_lines": {
+    "tab-echr-train": 5000,
+    "uner-en-ewt-train": 6000,
+    "masc-3.0.0-train": 4000,
+    "fewnerd-train": 5000
+  },
+  "teachers": {
+    "distilbert-ner-en": {
+      "id": "distilbert-ner-en",
+      "repo": "elastic/distilbert-base-cased-finetuned-conll03-english",
+      "revision": "ac68e05b23b29ba32563ab18b633bb1423d859f8",
+      "licence": "Apache-2.0",
+      "copied_head_rows": 7,
+      "epochs": 2,
+      "lr": 4e-05,
+      "seconds": 315.1,
+      "sha256": "e26ea9dd8e8be099d729ecc426e51afede94241f1c034867f3e163943c095244"
+    },
+    "bert-large-ner-en": {
+      "id": "bert-large-ner-en",
+      "repo": "dslim/bert-large-NER",
+      "revision": "6fe43d9ec0bba0f67e367ecd74399216fc409c7f",
+      "licence": "MIT",
+      "copied_head_rows": 7,
+      "epochs": 2,
+      "lr": 2e-05,
+      "seconds": 19681.1,
+      "sha256": "33089ab436a4f582117f36c476558d4e11735c8a0c6492d85b920d56946f3772"
+    },
+    "roberta-large-ner-en": {
+      "id": "roberta-large-ner-en",
+      "repo": "Jean-Baptiste/roberta-large-ner-english",
+      "revision": "8f3abc1ef81ffbbb0e80568d4fed1dd10d459548",
+      "licence": "MIT",
+      "copied_head_rows": 1,
+      "epochs": 2,
+      "lr": 2e-05,
+      "seconds": 21021.3,
+      "sha256": "6a84b09206508c9b68b4bea523796bcea641c9db06b59634a038efc46741c8ba"
+    }
+  },
+  "seconds": 41076.4
+}

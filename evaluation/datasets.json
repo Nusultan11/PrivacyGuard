@@ -2346,12 +2346,353 @@
       },
       "source_family": "kz-adilet",
       "exposure_note": "Shares three KazNERD-trained annotators with the Adilet reserve. Partial training evidence only."
+    },
+    {
+      "id": "kk-legal-complete-ai-v2",
+      "name": "Kazakh legal acts, complete PERSON+ORGANIZATION ai-annotation-v3 release (Adilet, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "public-administration-kz",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks (saken-tukenov, Adilet official acts), CC BY 4.0",
+        "attribution:KazNERD (Yeshpanov et al., 2022), CC BY 4.0",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-adilet-legal",
+      "rights_review": "2026-12-14: 200 stratified Kazakh legal acts from kk-legalrag-distant-v2 strictly disjoint from kk-adilet-r2-20261204, kk-adilet-reserve-ai-20261212, kk-legal-ai-v1 (40 acts), and kk-legal-person-ai-v2 (120 acts). Annotated under protocol ai-annotation-v3 with 3 registered deployable KazNERD encoders and unglue-v1 view; single-vote disagreements masked as uncertain regions (QR-02, QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (PERSON+ORGANIZATION+LOCATION contrast, unglue-v1, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/kk-v3-calibrate.json"
+      },
+      "provenance": "200 acts (3,098 segments: 1,292 positive, 1,806 negative; 2,204 ORGANIZATION, 520 PERSON, 3,297 masked uncertain regions) selected by h7_corpora.py from kk-legalrag-distant-v2.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/kk-legal-complete-ai-v2-release.jsonl"
+      },
+      "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+      "parsed_samples": 200,
+      "content_licence_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "rights_review_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "domains": [
+        "adilet-h-balanced",
+        "adilet-h-org_rich",
+        "adilet-o-balanced",
+        "adilet-o-per_rich",
+        "adilet-p-balanced",
+        "adilet-p-org_rich",
+        "adilet-p-per_rich",
+        "adilet-s-balanced",
+        "adilet-s-org_rich",
+        "adilet-s-per_rich",
+        "adilet-u-balanced",
+        "adilet-u-org_rich",
+        "adilet-u-per_rich",
+        "adilet-v-balanced",
+        "adilet-v-org_rich",
+        "adilet-v-per_rich",
+        "adilet-z-balanced",
+        "adilet-z-org_rich",
+        "adilet-z-per_rich"
+      ]
+    },
+    {
+      "id": "cap-us-court-ai-v1",
+      "name": "US court record openings, ai-annotation-v3 training release (Caselaw Access Project, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-court-records",
+      "licence": "Public domain (published US court opinions, CC0 1.0 CAP release); derived labels CC BY-SA 4.0",
+      "licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Caselaw Access Project, The President and Fellows of Harvard University (2024), https://case.law/",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "us-caselaw-access-project-train",
+      "exposure_note": "Shares the Caselaw Access Project publisher with cap-us-court-r2-dev-20261214 and cap-us-court-r2-confirm-20261214, using 12 strictly disjoint reporter volumes; line, shingle, near-duplicate, and mention-level exposure checks remain active (QR-04).",
+      "rights_review": "2026-12-14: 180 case openings from 12 pinned CAP volumes (br 250/400, f-supp-2d 300/550, f3d 200/500, cal-app-4th 50/150, tc 100/130, fed-cl 45/85), strictly disjoint from the 12 R2 dev/confirm volumes in cap_cohort.py. Annotated under protocol ai-annotation-v3 (2/3 PERSON, 3/3 unanimous ORGANIZATION, disagreements masked as uncertain) by 3 schema-aligned deployable English teachers calibrated on tab-echr-dev and uner-en-ewt-dev (QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "provenance": "180 documents (1,843 segments: 1,173 positive, 670 negative; 1,176 ORGANIZATION, 2,331 PERSON, 1,031 masked uncertain regions) from 12 disjoint CAP volumes.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/cap-us-court-ai-v1-release.jsonl"
+      },
+      "sha256": "5a3fb4fcb4dae733a1dfaa04c8406b6d755cdec5f0b031a16cb103f5fae13b66",
+      "parsed_samples": 180,
+      "content_licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "rights_review_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ]
+    },
+    {
+      "id": "cuad-contracts-ai-v1",
+      "name": "US commercial contracts, ai-annotation-v3 training release (CUAD v1, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-commercial-contract",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-cuad-contracts",
+      "rights_review": "2026-12-14: 140 SEC EDGAR commercial contracts from pinned CUAD v1 data.zip (CC BY 4.0), grouped by filing company and strictly disjoint from cuad-contracts-r2-confirm-20261214. Annotated under protocol ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "provenance": "140 contracts (1,988 segments: 488 positive, 1,500 negative; 986 ORGANIZATION, 136 PERSON, 957 masked uncertain regions) across 135 distinct filing companies.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/cuad-contracts-ai-v1-release.jsonl"
+      },
+      "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9",
+      "parsed_samples": 140,
+      "content_licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "rights_review_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "domains": [
+        "contract-agency-agreement",
+        "contract-collaboration-agreement",
+        "contract-competition-agreement",
+        "contract-construction-and-maintenance",
+        "contract-consulting-agreement",
+        "contract-cooperation-agreement",
+        "contract-development-agreement",
+        "contract-distributor-agreement",
+        "contract-endorsement-agreement",
+        "contract-exclusive-distributor-agreem",
+        "contract-franchise-agreement",
+        "contract-intellectual-property-agreem",
+        "contract-joint-filing-agreement",
+        "contract-joint-filing-statement",
+        "contract-joint-venture-agreement",
+        "contract-joint-venture-contract",
+        "contract-license-and-hosting-agreemen",
+        "contract-maintenance-agreement",
+        "contract-maintenance-and-support-agre",
+        "contract-master-services-agreement",
+        "contract-online-hosting-agreement",
+        "contract-operations-and-maintenance-a",
+        "contract-outsourcing-agreement",
+        "contract-promotion-agreement",
+        "contract-reseller-agreement",
+        "contract-service-agreement",
+        "contract-services-agreement",
+        "contract-servicing-agreement",
+        "contract-sponsorship-agreement",
+        "contract-sponsorship-and-development-",
+        "contract-strategic-alliance-agreement",
+        "contract-supply-agreement",
+        "contract-support-and-maintenance-agre",
+        "contract-transportation-contract",
+        "contract-transportation-services-agre",
+        "contract-web-hosting-agreement",
+        "us-commercial-contract"
+      ]
+    },
+    {
+      "id": "enron-business-ai-v1",
+      "name": "US corporate business correspondence, ai-annotation-v3 training release (Enron FERC, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-business-email",
+      "licence": "Public domain (FERC release) / Apache-2.0 (LLM-PBE packaging); derived labels CC BY-SA 4.0",
+      "licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-enron-correspondence",
+      "rights_review": "2026-12-14: 160 corporate business emails from pinned Enron FERC/LLM-PBE parquet (122 distinct corporate senders), filtered for personal/junk mail and strictly disjoint by sender from enron-correspondence-r2-confirm-20261214. Raw texts stay in private persistent storage (QR-04, SR-16). Annotated under protocol ai-annotation-v3 (QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "provenance": "160 emails (3,969 segments: 1,618 positive, 2,351 negative; 969 ORGANIZATION, 2,142 PERSON, 1,121 masked uncertain regions) across 122 distinct senders.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/enron-business-ai-v1-release.jsonl"
+      },
+      "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e",
+      "parsed_samples": 160,
+      "content_licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "rights_review_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "domains": [
+        "us-business-email"
+      ]
+    },
+    {
+      "id": "cuad-contracts-r2-confirm-20261214",
+      "name": "US commercial contracts, independent confirmation reference (CUAD v1, direct single-agent R2)",
+      "language": "en",
+      "real": true,
+      "domain": "us-commercial-contract",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "public_redistribution": true,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0"
+      ],
+      "source_family": "en-cuad-contracts-confirm",
+      "rights_review": "2026-12-14: 20 commercial contract openings from pinned CUAD v1 data.zip (20 distinct filing companies, zero company overlap with cuad-contracts-ai-v1). Annotated in two passes before any detector or model ran on it; raw texts stay in private persistent storage (QR-04, SR-16).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation (TSV converted by cap_cohort.py review; Pass 2 repeat audit; raw-hash verified by annotation.py assemble-agent --raw, R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261214",
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
+      },
+      "provenance": "20 commercial contracts (272 segments, 43,325 chars, 263 mentions) across 20 distinct filing companies, annotated before any detector ran on it.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/cuad-contracts-r2-confirm-20261214.agent.jsonl"
+      },
+      "sha256": "58eb347eb84f5c58f39058a84c2539f216f432c772a2efea873759bd1a36f9cb",
+      "parsed_samples": 20,
+      "exposure_note": "Frozen independent business-contract confirmation reference (R2): scored once per candidate after development decisions, never for training or tuning (QR-03, QR-15).",
+      "content_licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "rights_review_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "domains": [
+        "contract-cooperation-agreement",
+        "contract-endorsement-agreement",
+        "contract-intellectual-property-agreem",
+        "contract-sponsorship-agreement",
+        "contract-strategic-alliance-agreement",
+        "contract-supply-agreement",
+        "contract-transportation-contract",
+        "us-commercial-contract"
+      ]
+    },
+    {
+      "id": "enron-correspondence-r2-confirm-20261214",
+      "name": "US corporate business correspondence, independent confirmation reference (Enron FERC, direct single-agent R2)",
+      "language": "en",
+      "real": true,
+      "domain": "us-business-email",
+      "licence": "Public domain (FERC release) / Apache-2.0 (LLM-PBE packaging)",
+      "licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "public_redistribution": true,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)"
+      ],
+      "source_family": "en-enron-correspondence-confirm",
+      "rights_review": "2026-12-14: 18 corporate business emails from pinned Enron FERC/LLM-PBE parquet (18 distinct corporate senders, zero sender overlap with enron-business-ai-v1). Annotated in two passes before any detector or model ran on it; raw texts stay in private persistent storage (QR-04, SR-16).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation (TSV converted by cap_cohort.py review; raw-hash verified by annotation.py assemble-agent --raw, R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "direct-single-agent-20261214",
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
+      },
+      "provenance": "18 corporate emails (444 segments, 20,775 chars, 275 mentions) across 18 distinct corporate senders, annotated before any detector ran on it.",
+      "private_release": {
+        "storage": "datasets/processed/h7-20261214/enron-correspondence-r2-confirm-20261214.agent.jsonl"
+      },
+      "sha256": "ace3a9d24184abd858533728044c545628b3228b95e75dafde21ee9e543c3abd",
+      "parsed_samples": 18,
+      "exposure_note": "Frozen independent business-correspondence confirmation reference (R2): scored once per candidate after development decisions, never for training or tuning (QR-03, QR-15).",
+      "content_licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "rights_review_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "domains": [
+        "us-business-email"
+      ]
     }
   ],
   "acquisition_candidates": [
     {
       "id": "eurlex-en-caselaw",
-      "languages": ["en"],
+      "languages": [
+        "en"
+      ],
       "domain": "eu-court-judgments",
       "source_family": "eu-eurlex",
       "format": "eurlex_jsonl_xz",
@@ -2360,7 +2701,9 @@
       "licence": "CC BY 4.0",
       "licence_url": "https://huggingface.co/datasets/joelniklaus/eurlex_resources/blob/4d7946ef7f0c5ff5e261e384db8015dfe8e417cb/README.md",
       "content_terms": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
-      "obligations": ["attribution:EurlexResources and EUR-Lex, English case law"],
+      "obligations": [
+        "attribution:EurlexResources and EUR-Lex, English case law"
+      ],
       "status": "approved_for_private_annotation_only",
       "decision": "Original English-language court texts from the EurlexResources release. Restrict intake to CJ and TJ openings. No training or scoring before offset, completeness, original language and contamination review. Shares the EUR-Lex source family with MAPA."
     },

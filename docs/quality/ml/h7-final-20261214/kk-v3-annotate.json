@@ -1,0 +1,41 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "kk",
+  "input_view": "unglue-v1",
+  "calibration_sha256": "f03e317bee7e299a406659588a3d96b0a2a5547b6b7a4d4dcf680a2b164fc8e8",
+  "inventory_sha256": "97f7d45ab617d4e920bf9752b4c3b986be43422394af1da47d62fed911d4d53c",
+  "release": {
+    "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+    "documents": 200,
+    "segments": 3098,
+    "positive_segments": 1292,
+    "negative_segments": 1806,
+    "uncertain_regions": 3297,
+    "mentions": {
+      "ORGANIZATION": 2204,
+      "PERSON": 520
+    },
+    "domains": {
+      "adilet-h-balanced": 1,
+      "adilet-h-org_rich": 1,
+      "adilet-o-balanced": 9,
+      "adilet-o-per_rich": 1,
+      "adilet-p-balanced": 16,
+      "adilet-p-org_rich": 12,
+      "adilet-p-per_rich": 5,
+      "adilet-s-balanced": 1,
+      "adilet-s-org_rich": 1,
+      "adilet-s-per_rich": 37,
+      "adilet-u-balanced": 3,
+      "adilet-u-org_rich": 12,
+      "adilet-u-per_rich": 1,
+      "adilet-v-balanced": 15,
+      "adilet-v-org_rich": 12,
+      "adilet-v-per_rich": 37,
+      "adilet-z-balanced": 15,
+      "adilet-z-org_rich": 12,
+      "adilet-z-per_rich": 9
+    }
+  },
+  "seconds": 292.0
+}

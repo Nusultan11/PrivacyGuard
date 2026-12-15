@@ -55,13 +55,13 @@ PERSON_MODEL_SHA256 = "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
-# Multilingual ONNX organization encoder (e5-small-l6-org-v4-bal50-ow15-20261215, evaluation/models.json):
-# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v25, D-35).
+# Multilingual ONNX organization encoder (e5-small-l6-org-v5-business-20261215, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v26, D-35).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "09df9cfe5f1b1448147e8ec2a99b298920105365617182a725eb27514a12d17a"
+ORG_MODEL_SHA256 = "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
 ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 ORG_MODEL_SCOPE = "non_kazakh"
-ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.88}
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.85}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.
@@ -251,6 +251,35 @@ def _line(text: str, start: int, end: int) -> str:
     return text[first:] if stop < 0 else text[first:stop]
 
 
+_SENTENCE_SPLIT = re.compile(r"\.\s+")
+_ABBREV_BEFORE_DOT = frozenset({
+    "ltd", "inc", "corp", "bros", "dept", "univ", "intl", "assn", "prof", "corp", "mfg", "hosp", "inst", "natl",
+})
+
+
+def _split_sentence_span(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    """Never bridge two back-to-back entities across a sentence-ending full stop (`A. B`) when the
+    word before the dot is a full word rather than an initial or dotted abbreviation."""
+    span = text[start:end]
+    parts, cursor = [], 0
+    for match in _SENTENCE_SPLIT.finditer(span):
+        dot = match.start()
+        next_start = match.end()
+        if next_start >= len(span) or not span[next_start].isupper():
+            continue
+        word_start = dot
+        while word_start > cursor and span[word_start - 1].isalpha():
+            word_start -= 1
+        word = span[word_start:dot]
+        if len(word) >= 4 and word.casefold() not in _ABBREV_BEFORE_DOT:
+            if dot > cursor:
+                parts.append((start + cursor, start + dot))
+            cursor = next_start
+    if cursor < len(span):
+        parts.append((start + cursor, end))
+    return parts or [(start, end)]
+
+
 def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str, float]]:
     """BIO decoding of one window: (start, end, category, confidence) on the original text.
 
@@ -286,9 +315,11 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
             start -= 1
         while end < len(text) and _word_char(text[end]) and _word_char(text[end - 1]):
             end += 1
-        start, end = _balanced(text, start, end, category)
-        if start < end and any(char.isalpha() for char in text[start:end]):
-            result.append((start, end, category, sum(scores) / len(scores)))
+        mean_score = sum(scores) / len(scores)
+        for part_start, part_end in _split_sentence_span(text, start, end):
+            part_start, part_end = _balanced(text, part_start, part_end, category)
+            if part_start < part_end and any(char.isalpha() for char in text[part_start:part_end]):
+                result.append((part_start, part_end, category, mean_score))
     return result
 
 

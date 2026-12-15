@@ -1,0 +1,855 @@
+{
+  "datasets": {
+    "kaznerd-train": {
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 76685
+    },
+    "kaznerd-valid": {
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 1836,
+      "development_ORGANIZATION": 737,
+      "development_PERSON": 1191,
+      "development_dropped_repeated_copy": 14,
+      "development_excluded_near_duplicate_of_test": 76,
+      "development_excluded_normalized_duplicate_of_test": 97,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 10980,
+      "development_tokens": 129326,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0
+    },
+    "tab-echr-train": {
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+      "licence": "MIT",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 95,
+      "mentions_trimmed": 0,
+      "training_LOCATION": 2778,
+      "training_ORGANIZATION": 12778,
+      "training_PERSON": 5754,
+      "training_boilerplate_overlap_kept": 864,
+      "training_dropped_repeated_copy": 241,
+      "training_dropped_repeated_with_conflicting_mentions": 18,
+      "training_excluded_near_duplicate_of_test": 6574,
+      "training_excluded_normalized_duplicate_of_test": 1020,
+      "training_excluded_overlap_with_development": 3355,
+      "training_excluded_shingle_overlap_with_test_or_repository": 17,
+      "training_not_selected_over_budget": 3371,
+      "training_samples": 11105,
+      "training_tokens": 810680,
+      "training_unknown_regions": 93
+    },
+    "tab-echr-dev": {
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "licence": "MIT",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 248,
+      "development_ORGANIZATION": 1074,
+      "development_PERSON": 417,
+      "development_boilerplate_overlap_kept": 91,
+      "development_dropped_repeated_copy": 330,
+      "development_excluded_near_duplicate_of_test": 849,
+      "development_excluded_normalized_duplicate_of_test": 161,
+      "development_excluded_shingle_overlap_with_test_or_repository": 11,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 1011,
+      "development_tokens": 68418,
+      "development_unknown_regions": 1,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 1,
+      "mentions_trimmed": 0
+    },
+    "factrueval-2016": {
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "licence": "MIT",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "development_LOCATION": 200,
+      "development_ORGANIZATION": 88,
+      "development_PERSON": 98,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 105,
+      "development_tokens": 5436,
+      "development_unknown_regions": 38,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 161,
+      "mentions_trimmed": 0,
+      "training_LOCATION": 632,
+      "training_ORGANIZATION": 563,
+      "training_PERSON": 547,
+      "training_dropped_repeated_copy": 1,
+      "training_dropped_repeated_with_conflicting_mentions": 2,
+      "training_excluded_normalized_duplicate_of_test": 1,
+      "training_not_selected_over_budget": 0,
+      "training_samples": 481,
+      "training_tokens": 21848,
+      "training_unknown_regions": 114
+    },
+    "uner-en-ewt-dev": {
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "licence": "CC BY-SA 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 398,
+      "development_ORGANIZATION": 223,
+      "development_PERSON": 294,
+      "development_dropped_repeated_copy": 47,
+      "development_excluded_near_duplicate_of_test": 8,
+      "development_excluded_normalized_duplicate_of_test": 108,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 1838,
+      "development_tokens": 25229,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0
+    },
+    "uner-en-ewt-train": {
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+      "licence": "CC BY-SA 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0,
+      "training_LOCATION": 2579,
+      "training_ORGANIZATION": 1345,
+      "training_PERSON": 2381,
+      "training_dropped_repeated_copy": 533,
+      "training_dropped_repeated_with_conflicting_mentions": 12,
+      "training_excluded_near_duplicate_of_test": 24,
+      "training_excluded_normalized_duplicate_of_test": 405,
+      "training_excluded_overlap_with_development": 165,
+      "training_not_selected_over_budget": 298,
+      "training_samples": 11106,
+      "training_tokens": 195087
+    },
+    "btc-twitter": {
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "development_LOCATION": 422,
+      "development_ORGANIZATION": 614,
+      "development_PERSON": 1171,
+      "development_dropped_repeated_copy": 3,
+      "development_excluded_near_duplicate_of_test": 12,
+      "development_excluded_normalized_duplicate_of_test": 1,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 1370,
+      "development_tokens": 23185,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0,
+      "training_excluded_by_scope": 6562
+    },
+    "wnut17-train": {
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 3394
+    },
+    "wnut17-dev": {
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 73,
+      "development_ORGANIZATION": 73,
+      "development_PERSON": 467,
+      "development_dropped_repeated_copy": 1,
+      "development_dropped_repeated_with_conflicting_mentions": 4,
+      "development_excluded_normalized_duplicate_of_test": 2,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 1002,
+      "development_tokens": 15737,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 1
+    },
+    "wikiner-ru-wp3": {
+      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+      "licence": "CC BY 4.0 (annotation, Nothman et al. Figshare release); underlying Wikipedia text CC BY-SA 3.0 (Wikimedia Terms of Use)",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and link inference",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 203287
+    },
+    "ruslawod-11": {
+      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies, which are not objects of copyright (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body in any grammatical case as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 9338
+    },
+    "ruslawod-10": {
+      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "annotation": {
+        "method": "distant supervision: publisher metadata projected onto the act text (evaluation/real_data.py ruslawod_samples)",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 26321
+    },
+    "ruslawod-09-business": {
+      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+      "licence": "CC BY 4.0 (compilation and metadata); official acts (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "annotation": {
+        "method": "Distant supervision from official acts: project signer and public-body metadata and mark explicit corporate legal form plus quoted name.",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 26382
+    },
+    "openlit-pushkin-a001": {
+      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+      "licence": "CC0 1.0",
+      "annotation": {
+        "method": "Publisher DeepPavlov preannotation with specialist revision and verification; outermost spans only.",
+        "coverage": "partial",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1567
+    },
+    "fewnerd-train": {
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+      "licence": "CC BY-SA 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0,
+      "training_LOCATION": 8246,
+      "training_ORGANIZATION": 5663,
+      "training_PERSON": 6004,
+      "training_boilerplate_overlap_kept": 1,
+      "training_dropped_repeated_copy": 5434,
+      "training_dropped_repeated_with_conflicting_mentions": 1735,
+      "training_excluded_near_duplicate_of_test": 1728,
+      "training_excluded_normalized_duplicate_of_test": 3879,
+      "training_excluded_overlap_with_development": 2377,
+      "training_excluded_shingle_overlap_with_test_or_repository": 15,
+      "training_not_selected_over_budget": 105494,
+      "training_samples": 11105,
+      "training_tokens": 282788
+    },
+    "fewnerd-dev": {
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66",
+      "licence": "CC BY-SA 4.0",
+      "annotation": {
+        "method": "publisher human annotation",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 13008,
+      "development_ORGANIZATION": 9053,
+      "development_PERSON": 10070,
+      "development_dropped_repeated_copy": 120,
+      "development_dropped_repeated_with_conflicting_mentions": 30,
+      "development_excluded_near_duplicate_of_test": 263,
+      "development_excluded_normalized_duplicate_of_test": 597,
+      "development_excluded_shingle_overlap_with_test_or_repository": 3,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 17811,
+      "development_tokens": 454495,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0
+    },
+    "wikiann-ru-train": {
+      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; ODC-By / CC BY-SA 4.0 for derived weights)",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 20000
+    },
+    "wikiann-kk-train": {
+      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1000
+    },
+    "wikiann-kk-validation": {
+      "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1000
+    },
+    "wikiann-kk-test": {
+      "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "annotation": {
+        "method": "distant supervision from Wikipedia links and knowledge-base projection",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1000
+    },
+    "kz-legal-corpus-kk": {
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "licence": "ODC-BY 1.0",
+      "annotation": {
+        "method": "distant supervision from explicit Kazakh legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": false,
+      "training_excluded_by_scope": 47627
+    },
+    "kz-legal-corpus-ru": {
+      "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+      "licence": "ODC-BY 1.0",
+      "annotation": {
+        "method": "distant supervision from explicit KZ/RU legal forms and official state body names",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": false,
+      "training_excluded_by_scope": 150791
+    },
+    "mapa-en-train": {
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 893
+    },
+    "mapa-en-dev": {
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "publisher human annotation (MAPA guidelines, single annotator)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "deployable_training": null,
+      "development_LOCATION": 13,
+      "development_ORGANIZATION": 27,
+      "development_PERSON": 16,
+      "development_excluded_near_duplicate_of_test": 2,
+      "development_not_selected_over_budget": 0,
+      "development_samples": 96,
+      "development_tokens": 6706,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0
+    },
+    "kk-legalrag-distant-v2": {
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "annotation": {
+        "method": "distant supervision by deterministic detection.v13 rules (no model, no teacher)",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 80908
+    },
+    "kk-legal-ai-v1": {
+      "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct-GGUF); MIT (Phi-4-mini-instruct-GGUF); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-cpu workflow (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Q8_0 adjudicator/omission reviewer/linker, independent Phi-4-mini-Q4_K_M verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-legal-annotation-20261206/calibrate/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 29
+    },
+    "kk-legal-person-ai-v2": {
+      "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct); MIT (Phi-4-mini-instruct); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "annotation": {
+        "method": "QR-15 multi-family kazakh-gpu workflow on the unglue-v1 input view (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Instruct FP16 adjudicator/omission reviewer/linker, independent Phi-4-mini-Instruct FP16 verifier; majority regions replace a cluster both LLMs reject)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-legal-person-v2-20261210/calibrate/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 66
+    },
+    "masc-3.0.0-train": {
+      "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493",
+      "licence": "CC BY 3.0 US",
+      "annotation": {
+        "method": "GATE ANNIE initialization with manual correction and gazetteer post-processing (MASC 3.0.0 GrAF NE layer)",
+        "coverage": "complete",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 432,
+      "mentions_nested_dropped": 7,
+      "mentions_trimmed": 0,
+      "training_LOCATION": 1405,
+      "training_ORGANIZATION": 1120,
+      "training_PERSON": 2506,
+      "training_dropped_repeated_copy": 2430,
+      "training_dropped_repeated_with_conflicting_mentions": 147,
+      "training_excluded_near_duplicate_of_test": 35,
+      "training_excluded_normalized_duplicate_of_test": 461,
+      "training_excluded_overlap_with_development": 263,
+      "training_excluded_shingle_overlap_with_test_or_repository": 1,
+      "training_not_selected_over_budget": 25452,
+      "training_samples": 11105,
+      "training_tokens": 177269,
+      "training_unknown_regions": 252
+    },
+    "ru-ai-complete-v1": {
+      "sha256": "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+      "licence": "CC BY-SA 4.0 (underlying Wikipedia text CC BY-SA 3.0 and WikiNER CC BY 4.0); CC BY 4.0 (RusLawOD compilation; official Russian acts not protected by copyright under Civil Code art. 1259(6)(1)); CC0 1.0 (OpenLit); Apache-2.0 / MIT (all five annotation models)",
+      "annotation": {
+        "method": "QR-15 multi-family russian-gpu workflow (3 Russian NER encoders + independent Phi-4-mini-instruct adjudicator/omission reviewer/linker + independent Qwen2.5-7B-Instruct verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v2-20261207/ru-calibrate-v3/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 141
+    },
+    "ud-ru-taiga-train-a": {
+      "sha256": "48205ec38c2d6c530415dc27f1277e37db296b8ed37b0acfbed7586ce7d0351f",
+      "licence": "CC BY-SA 4.0",
+      "annotation": {
+        "method": "unlabeled real source text (syntax treebank without NER spans)",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 25377
+    },
+    "opennet-news-ru": {
+      "sha256": "798ade0a867be05f6556a29e833d0a8f5d045e39912fcbe82e5fb4e9f6686186",
+      "licence": "CC BY 3.0",
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 48954
+    },
+    "ru-wikinews-part0": {
+      "sha256": "2f0be1bc041b47188b832dde27a16888d5b5ad5d34fbb2a8d57b3692f2d7b381",
+      "licence": "CC BY 4.0 (compilation); CC BY 2.5 (Russian Wikinews)",
+      "annotation": {
+        "method": "unlabeled real source text",
+        "coverage": "unlabeled",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 200000
+    },
+    "ru-ai-complete-v2": {
+      "sha256": "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; all five annotation models Apache-2.0 / MIT)",
+      "annotation": {
+        "method": "QR-15 3-family russian-cpu-v2 workflow (sberbank-rubert-base-ner-ru + gliner-multi-v2.1 + xlm-roberta-large-ner-ru + qwen2.5-1.5b-instruct-gguf adjudicator + phi-4-mini-gguf verifier)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/calibrate-v3/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 695
+    },
+    "opennyai-legal-train": {
+      "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565",
+      "licence": "Apache-2.0",
+      "annotation": {
+        "method": "spaCy preannotation with legal-expert human correction; unambiguous PERSON/ORG/GPE subset only",
+        "coverage": "partial",
+        "human_verified": false
+      },
+      "deployable_training": true,
+      "auxiliary_LOCATION": 1394,
+      "auxiliary_ORGANIZATION": 2802,
+      "auxiliary_PERSON": 8233,
+      "auxiliary_boilerplate_overlap_kept": 1,
+      "auxiliary_dropped_repeated_copy": 8855,
+      "auxiliary_dropped_repeated_with_conflicting_mentions": 528,
+      "auxiliary_excluded_also_in_supervised": 1569,
+      "auxiliary_excluded_near_duplicate_of_test": 76,
+      "auxiliary_excluded_normalized_duplicate_of_test": 663,
+      "auxiliary_excluded_overlap_with_development": 1715,
+      "auxiliary_not_selected_over_budget": 0,
+      "auxiliary_samples": 33950,
+      "auxiliary_spacy_docs": 8381,
+      "auxiliary_tokens": 237100,
+      "auxiliary_unknown_regions": 502,
+      "mentions_crossing_lines_masked": 442,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 13
+    },
+    "ru-ai-complete-v3": {
+      "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 23,
+      "mentions_trimmed": 0,
+      "training_ORGANIZATION": 8729,
+      "training_PERSON": 6763,
+      "training_excluded_near_duplicate_of_test": 2173,
+      "training_excluded_normalized_duplicate_of_test": 35,
+      "training_excluded_overlap_with_development": 1,
+      "training_not_selected_over_budget": 70192,
+      "training_samples": 27519,
+      "training_tokens": 579738,
+      "training_unknown_regions": 12940
+    },
+    "ru-ai-v3-narrow": {
+      "sha256": "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1997
+    },
+    "ru-ai-v3-diverse": {
+      "sha256": "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 1999
+    },
+    "kk-legal-person-ai-v3": {
+      "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "annotation": {
+        "method": "kk-person-consensus-v1. Three KazNERD encoders on unglue-v1, majority clusters with uncertainty masks for disputed boundaries, singleton detections and uncovered signals. Document-local stem linking.",
+        "coverage": "partial",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/kk-person-v6-20261212/vote/calibration.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 489
+    },
+    "kk-legal-complete-ai-v2": {
+      "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (PERSON+ORGANIZATION+LOCATION contrast, unglue-v1, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/kk-v3-calibrate.json"
+      },
+      "deployable_training": true,
+      "training_excluded_by_scope": 85
+    },
+    "cap-us-court-ai-v1": {
+      "sha256": "5a3fb4fcb4dae733a1dfaa04c8406b6d755cdec5f0b031a16cb103f5fae13b66",
+      "licence": "Public domain (published US court opinions, CC0 1.0 CAP release); derived labels CC BY-SA 4.0",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "deployable_training": true
+    },
+    "cuad-contracts-ai-v1": {
+      "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9",
+      "licence": "CC BY 4.0",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 0,
+      "mentions_trimmed": 0,
+      "training_ORGANIZATION": 792,
+      "training_PERSON": 117,
+      "training_dropped_repeated_copy": 242,
+      "training_dropped_repeated_with_conflicting_mentions": 36,
+      "training_excluded_near_duplicate_of_test": 185,
+      "training_excluded_normalized_duplicate_of_test": 63,
+      "training_excluded_overlap_with_development": 4,
+      "training_not_selected_over_budget": 0,
+      "training_samples": 1458,
+      "training_tokens": 41028,
+      "training_unknown_regions": 724
+    },
+    "enron-business-ai-v1": {
+      "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e",
+      "licence": "Public domain (FERC release) / Apache-2.0 (LLM-PBE packaging); derived labels CC BY-SA 4.0",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "deployable_training": true,
+      "mentions_crossing_lines_masked": 0,
+      "mentions_nested_dropped": 43,
+      "mentions_trimmed": 0,
+      "training_ORGANIZATION": 594,
+      "training_PERSON": 1222,
+      "training_dropped_repeated_copy": 540,
+      "training_dropped_repeated_with_conflicting_mentions": 131,
+      "training_excluded_near_duplicate_of_test": 18,
+      "training_excluded_normalized_duplicate_of_test": 246,
+      "training_excluded_overlap_with_development": 238,
+      "training_not_selected_over_budget": 0,
+      "training_samples": 2121,
+      "training_tokens": 24863,
+      "training_unknown_regions": 751
+    }
+  },
+  "excluded_document_leakage": 822,
+  "purpose": "deployment",
+  "training_budget": {
+    "ru": 28000,
+    "en": 48000
+  },
+  "training_datasets": [
+    "factrueval-2016",
+    "ru-ai-complete-v3",
+    "uner-en-ewt-train",
+    "masc-3.0.0-train",
+    "fewnerd-train",
+    "tab-echr-train",
+    "opennyai-legal-train",
+    "cap-us-court-ai-v1",
+    "cuad-contracts-ai-v1",
+    "enron-business-ai-v1"
+  ],
+  "positive_auxiliary_only": false,
+  "jsonl_only": true,
+  "training_jsonl_sha256": "caf00e923422a772ce36dab27bdbc5bd2373b14a9b801b2bd473e0d39d5852de",
+  "development_jsonl_sha256": "0721b4b5b396cccc454b9266763836afb33097a2c3982e660c4c3c91e30efc30",
+  "auxiliary_jsonl_sha256": "813788ce813ae83c193bb024773869010507bfb75cb287c0a62bad1dc879facf",
+  "parse_counts": {
+    "ruslawod-11": {
+      "acts": 10670,
+      "acts_excluded_private_subject": 788,
+      "acts_labeled": 9338,
+      "acts_without_projected_mentions": 489,
+      "acts_without_text": 55,
+      "mentions_ORG": 28349,
+      "mentions_PER": 5105
+    },
+    "ruslawod-10": {
+      "acts": 30000,
+      "acts_excluded_private_subject": 2093,
+      "acts_labeled": 26321,
+      "acts_without_projected_mentions": 1422,
+      "acts_without_text": 164,
+      "mentions_ORG": 78799,
+      "mentions_PER": 14514
+    },
+    "ruslawod-09-business": {
+      "acts": 30000,
+      "acts_excluded_private_subject": 2089,
+      "acts_labeled": 26382,
+      "acts_without_projected_mentions": 1369,
+      "acts_without_text": 160,
+      "company_mentions_projected": 2590,
+      "mentions_ORG": 81134,
+      "mentions_PER": 14479
+    },
+    "kz-legal-corpus-kk": {
+      "excluded_private_subject": 287,
+      "mentions_ORG": 52348,
+      "paragraphs_labeled": 47627,
+      "records": 82743,
+      "truncated_stream": 1
+    },
+    "kz-legal-corpus-ru": {
+      "excluded_private_subject": 604,
+      "mentions_ORG": 167345,
+      "paragraphs_labeled": 150791,
+      "records": 82743,
+      "truncated_stream": 1
+    },
+    "kk-legalrag-distant-v2": {
+      "acts": 6735,
+      "acts_excluded_private_subject": 43,
+      "acts_reserved_for_evaluation": 1648,
+      "acts_used": 5022,
+      "acts_without_sentences": 22,
+      "mentions_ORG": 21657,
+      "mentions_PER": 5841,
+      "sentences_excluded_for_leakage": 6500,
+      "sentences_labelled": 16058,
+      "sentences_unlabelled": 64850
+    },
+    "masc-3.0.0-train": {
+      "chunks": 7401,
+      "docs": 392,
+      "overlaps_dropped": 367
+    },
+    "opennyai-legal-train": {
+      "docs": 10995,
+      "spans": 29964
+    }
+  },
+  "leakage_audit": {
+    "scan_version": "contamination-scan.v3",
+    "datasets_register_sha256": "097bc7d23ea2401045becd21f66bba255839361d57dc6a2b613fb823e976e6ce",
+    "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+    "checks": [
+      "exact",
+      "normalized",
+      "line_normalized",
+      "shingle_8_substantive",
+      "near_duplicate_jaccard",
+      "near_duplicate_containment",
+      "near_duplicate_short",
+      "repository_shingles",
+      "dev_vs_train_near_duplicate"
+    ],
+    "protected_datasets": [
+      "btc-twitter",
+      "cap-us-court-r2-confirm-20261214",
+      "cap-us-court-r2-dev-20261214",
+      "crossner-ai-test",
+      "crossner-literature-test",
+      "crossner-music-test",
+      "crossner-politics-test",
+      "crossner-science-test",
+      "cuad-contracts-r2-confirm-20261214",
+      "ener-sec-filings-test",
+      "enron-correspondence-r2-confirm-20261214",
+      "factrueval-2016",
+      "fewnerd-test",
+      "kaznerd-test",
+      "kaznerd-train",
+      "kk-adilet-r2-20261204",
+      "kk-adilet-reserve-ai-20261212",
+      "mapa-en-test",
+      "ru-admin-reselect-20261202",
+      "ru-multidomain-e1ai-heldout-20261208",
+      "ru-multidomain-e1ai-heldout-20261209",
+      "tab-echr-test",
+      "uner-en-ewt-test",
+      "uner-en-pud-test",
+      "uner-ru-pud-test",
+      "wikigold-en-test",
+      "wnut17-test"
+    ]
+  },
+  "provenance_sha256": "187d0500f848da440691dd94f906407de40458a0beeee4d06f8b8ee890379b5c"
+}

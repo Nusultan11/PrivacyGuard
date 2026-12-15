@@ -1,0 +1,97 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "en",
+  "calibration_sha256": "35739295589acc7c65c4aa015dea818d945f2991c3ed52f3161b19c3c35c6fb2",
+  "releases": {
+    "cap-us-court-ai-v1": {
+      "inventory_sha256": "3eac058204e3eb5a61af77dc7782846274603806a7b0fb7327c242e13c88b24b",
+      "sha256": "5a3fb4fcb4dae733a1dfaa04c8406b6d755cdec5f0b031a16cb103f5fae13b66",
+      "documents": 180,
+      "segments": 1843,
+      "positive_segments": 1173,
+      "negative_segments": 670,
+      "uncertain_regions": 1031,
+      "mentions": {
+        "ORGANIZATION": 1176,
+        "PERSON": 2331
+      },
+      "domains": {
+        "us-bankruptcy": 30,
+        "us-federal-appeals": 30,
+        "us-federal-claims": 30,
+        "us-federal-district": 30,
+        "us-state-appeals": 30,
+        "us-tax": 30
+      }
+    },
+    "cuad-contracts-ai-v1": {
+      "inventory_sha256": "ed210956255fb4dffcadf89caf8334077481dc3ce50c5e5dd04b8c117f13f73d",
+      "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9",
+      "documents": 140,
+      "segments": 1988,
+      "positive_segments": 488,
+      "negative_segments": 1500,
+      "uncertain_regions": 957,
+      "mentions": {
+        "ORGANIZATION": 986,
+        "PERSON": 136
+      },
+      "domains": {
+        "contract-agency-agreement": 4,
+        "contract-collaboration-agreement": 3,
+        "contract-competition-agreement": 2,
+        "contract-construction-and-maintenance": 1,
+        "contract-consulting-agreement": 3,
+        "contract-cooperation-agreement": 2,
+        "contract-development-agreement": 2,
+        "contract-distributor-agreement": 2,
+        "contract-endorsement-agreement": 3,
+        "contract-exclusive-distributor-agreem": 1,
+        "contract-franchise-agreement": 1,
+        "contract-intellectual-property-agreem": 2,
+        "contract-joint-filing-agreement": 3,
+        "contract-joint-filing-statement": 1,
+        "contract-joint-venture-agreement": 3,
+        "contract-joint-venture-contract": 1,
+        "contract-license-and-hosting-agreemen": 1,
+        "contract-maintenance-agreement": 1,
+        "contract-maintenance-and-support-agre": 1,
+        "contract-master-services-agreement": 1,
+        "contract-online-hosting-agreement": 1,
+        "contract-operations-and-maintenance-a": 1,
+        "contract-outsourcing-agreement": 5,
+        "contract-promotion-agreement": 1,
+        "contract-reseller-agreement": 3,
+        "contract-service-agreement": 5,
+        "contract-services-agreement": 3,
+        "contract-servicing-agreement": 1,
+        "contract-sponsorship-agreement": 9,
+        "contract-sponsorship-and-development-": 1,
+        "contract-strategic-alliance-agreement": 1,
+        "contract-supply-agreement": 2,
+        "contract-support-and-maintenance-agre": 1,
+        "contract-transportation-contract": 1,
+        "contract-transportation-services-agre": 1,
+        "contract-web-hosting-agreement": 1,
+        "us-commercial-contract": 65
+      }
+    },
+    "enron-business-ai-v1": {
+      "inventory_sha256": "ae8577cbb740ef50b71be6c4f9f9ee109cc45d81c60a6b8a90e4502acdcea395",
+      "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e",
+      "documents": 160,
+      "segments": 3969,
+      "positive_segments": 1618,
+      "negative_segments": 2351,
+      "uncertain_regions": 1121,
+      "mentions": {
+        "ORGANIZATION": 969,
+        "PERSON": 2142
+      },
+      "domains": {
+        "us-business-email": 160
+      }
+    }
+  },
+  "seconds": 726.4
+}

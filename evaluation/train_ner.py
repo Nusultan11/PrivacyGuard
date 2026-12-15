@@ -86,7 +86,9 @@ def _original_spans(aligned, kept):
 
 def load(cache: Path) -> list:
     """Every registered dataset with its parsed samples and the part of each sample."""
-    return real_data.registered_parts(real_data.load_registry(), cache)
+    root = real_data.resolve_storage_root(None, repo_root=ROOT)
+    storage = real_data.CloudStorage(root) if root is not None else None
+    return real_data.registered_parts(real_data.load_registry(), cache, storage)
 
 
 def test_index(loaded) -> tuple[set[int], set[str]]:

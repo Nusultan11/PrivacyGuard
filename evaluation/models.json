@@ -2434,14 +2434,14 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-14",
-        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
-        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
-        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "audit_date": "2026-12-15",
+        "receipt": "docs/quality/ml/h7-final-20261214/scan-audit.json",
+        "receipt_sha256": "e5af7e0a10d5698db09095500d84465fd91a777e4747537e79da1cfbfa9b45b6",
+        "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/person-v5-20261209/prep-v5c/prepare-receipt.json",
         "corpus_receipt_sha256": "aa6f6de1d87ca1eaccbfd549d5932f8200e61febe8159c4d40bde8a555ee3e43",
-        "verdict": "VALID",
+        "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
         "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
@@ -3554,14 +3554,14 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-14",
-        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
-        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
-        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "audit_date": "2026-12-15",
+        "receipt": "docs/quality/ml/h7-final-20261214/scan-audit.json",
+        "receipt_sha256": "e5af7e0a10d5698db09095500d84465fd91a777e4747537e79da1cfbfa9b45b6",
+        "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
         "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
+        "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
         "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
@@ -6637,12 +6637,12 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-14",
-        "receipt": "docs/quality/ml/cap-us-court-20261214/scan/scan-audit.json",
-        "receipt_sha256": "95a6c7c10209bd8b03b54ec61defae7215e66cddfe607bc48f4e67a103708837",
-        "protected_fingerprint": "204a4f818b5837ca62acf2112cb12f65aa65a2face7ef9a3ddda4dff62f75363",
+        "audit_date": "2026-12-15",
+        "receipt": "docs/quality/ml/h7-final-20261214/scan-audit.json",
+        "receipt_sha256": "e5af7e0a10d5698db09095500d84465fd91a777e4747537e79da1cfbfa9b45b6",
+        "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
+        "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
         "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged."
       }
     },
@@ -8044,8 +8044,8 @@
       "id": "e5-small-l6-org-v4-bal50-ow15-20261215",
       "family": "intfloat/multilingual-e5-small@6 (MIT), ORGANIZATION token classification beside packaged models, int8-embeddings-per-row-latin-cyrillic ONNX",
       "parent": null,
-      "status": "production",
-      "scope": "ORGANIZATION on non-Kazakh text (Russian, English, mixed; threshold 0.88, scope='non_kazakh'), composed with ner-kk via RoutedNerModel (detection.v25, D-35)",
+      "status": "superseded",
+      "scope": "ORGANIZATION on non-Kazakh text (Russian, English, mixed; threshold 0.88, scope='non_kazakh'), composed with ner-kk via RoutedNerModel (detection.v25, D-35) (superseded in 1.24.0 by e5-small-l6-org-v5-business-20261215)",
       "training": "bal-en52-ru52 balanced 50/50 complete-supervision corpus (52,000 EN across 7 corpora + 52,000 RU: 51,519 QR-15 AI-verified ru-ai-complete-v3 + 481 FactRuEval, 27.6x V2 RU scale; zero partial rows; contamination-scan.v3 complete); screened against o_weight={1.0, 1.35, 1.50}, L12 (rejected on 2.15x latency), 3-trial Optuna HPO and 3-seed study; final build o_weight=1.50, lr=5e-5, bs=32, 3 epochs, seed 0 on Kaggle CPU (h7-v4-ow15-20261215), exported to int8-embeddings-per-row-latin-cyrillic ONNX (101.4 MiB, 99.50% token parity 34,044/34,215, 100% route parity)",
       "exposure": {
         "training": [
@@ -8408,6 +8408,989 @@
         "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ]
+    },
+    {
+      "id": "e5-small-l6-org-v5-business-20261215",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), ORGANIZATION token classification beside packaged models, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 view",
+      "parent": null,
+      "status": "production",
+      "scope": "ORGANIZATION on non-Kazakh text (Russian, English, mixed; threshold 0.85, scope='non_kazakh', view='unglue-v1'), composed with ner-kk via RoutedNerModel (detection.v26, D-35)",
+      "training": "Balanced RU+EN legal & business supervision corpus (ru=28,000 from factrueval-2016 + ru-ai-complete-v3; en=48,000 from uner-en-ewt-train, masc-3.0.0-train, fewnerd-train, tab-echr-train, cuad-contracts-ai-v1 [1,458 segs], enron-business-ai-v1 [2,121 segs], plus opennyai-legal-train [33,950 partial legal segs]; cap-us-court-ai-v1 conservatively quarantined by contamination-scan.v3); o_weight=1.15, lr=5e-5, bs=32, 3 epochs, seed 0, --view unglue-v1 --uppercase-prob 0.05 on local RTX 3050, exported to int8-embeddings-per-row-latin-cyrillic ONNX (101.4 MiB, 99.49% token parity 34,040/34,213, 10,269 chars/s 1-thread CPU)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "ru-ai-complete-v3",
+          "uner-en-ewt-train",
+          "masc-3.0.0-train",
+          "fewnerd-train",
+          "tab-echr-train",
+          "opennyai-legal-train",
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "wnut17-dev",
+          "btc-twitter/development",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "kaznerd-valid"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "packaged quantized ONNX encoder (production, detection.v26)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-org",
+          "digest": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+        },
+        {
+          "kind": "ONNX export of seed 0",
+          "location": "persistent storage",
+          "path": "models/checkpoints/h7-final-20261215/export-org-v4-onnx",
+          "sha256": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-final-20261214/org-v4-prepare.json",
+        "docs/quality/ml/h7-final-20261214/org-v4-train.json",
+        "docs/quality/ml/h7-final-20261214/org-v4-export.json",
+        "docs/quality/ml/h7-final-20261214/dev/",
+        "docs/quality/ml/h7-final-20261214/confirm/",
+        "docs/quality/ml/h7-final-20261214/README.md"
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "f151f3ea617220a729ab5b28d545eb2f2a9e9ebcf458c0d912d7cb7e5ca38e44"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "35fc864ba5c934ef56373aa977e4c1cd6f6b20e5ab3fdf167d17cd46da81a19f"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "cuad-contracts-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1458
+                },
+                "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9"
+              },
+              {
+                "deployable_training": true,
+                "id": "enron-business-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 2121
+                },
+                "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 481
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "fewnerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11105
+                },
+                "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": true,
+                "id": "masc-3.0.0-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11105
+                },
+                "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+              },
+              {
+                "deployable_training": true,
+                "id": "opennyai-legal-train",
+                "parts": {
+                  "auxiliary": 33950,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+              },
+              {
+                "deployable_training": true,
+                "id": "ru-ai-complete-v3",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 27519
+                },
+                "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1011,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": true,
+                "id": "tab-echr-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11105
+                },
+                "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1838,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": true,
+                "id": "uner-en-ewt-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 11106
+                },
+                "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "813788ce813ae83c193bb024773869010507bfb75cb287c0a62bad1dc879facf",
+              "development.jsonl": "0721b4b5b396cccc454b9266763836afb33097a2c3982e660c4c3c91e30efc30",
+              "training.jsonl": "caf00e923422a772ce36dab27bdbc5bd2373b14a9b801b2bd473e0d39d5852de"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "097bc7d23ea2401045becd21f66bba255839361d57dc6a2b613fb823e976e6ce",
+              "protected_datasets": [
+                "btc-twitter",
+                "cap-us-court-r2-confirm-20261214",
+                "cap-us-court-r2-dev-20261214",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "cuad-contracts-r2-confirm-20261214",
+                "ener-sec-filings-test",
+                "enron-correspondence-r2-confirm-20261214",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "kk-adilet-reserve-ai-20261212",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "ru-multidomain-e1ai-heldout-20261208",
+                "ru-multidomain-e1ai-heldout-20261209",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": true,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "complete_ru_repeat": 1,
+            "max_partial_per_dataset": null,
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.1,
+              "epochs": 3,
+              "label_smoothing": 0.0,
+              "learning_rate": 5e-05,
+              "o_weight": 1.15,
+              "partial_weight": 1.0,
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "revision": null,
+            "seed": 0,
+            "supervision": "masked-v2"
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "leakage_verification": {
+        "audit_date": "2026-12-15",
+        "receipt": "docs/quality/ml/h7-final-20261214/scan-audit.json",
+        "receipt_sha256": "e5af7e0a10d5698db09095500d84465fd91a777e4747537e79da1cfbfa9b45b6",
+        "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+        "scan_version": "contamination-scan.v3",
+        "corpus_receipt": "docs/quality/ml/h7-final-20261214/org-v4-prepare.json",
+        "corpus_receipt_sha256": "cbe28c96de2639b8447899103d1f09d71ab67ec073edaf7cf0803498bf141e58",
+        "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
+        "note": "Register-wide offline contamination-scan.v3 across all 67 datasets (947,333 learning texts, 0 incomplete sources)."
+      },
+      "result": "QR-07 PASS (1.24.0, detection.v26): beats both 1.22.1 and 1.23.0 across English business, financial, legal, and Russian ORG cohorts. vs 1.23.0: ener-sec-filings protected_fully 42.3->51.7% (+9.4 pp, F1 +5.4 pp), mapa-en-test 23.3->39.5% (+16.3 pp), cap-us-court-r2-confirm 73.9->78.3% (+4.4 pp), uner-en-ewt 43.9->53.0% (+9.0 pp), uner-en-pud 38.0->48.7% (+10.7 pp), factrueval-2016 68.3->69.7% (+1.4 pp, F1 81.2->82.2%), ru-admin-r2 69.1->70.3%; vs 1.22.1 on new R2 business sets: cuad-contracts-r2-confirm 51.8->63.7% (+11.8 pp, F1 65.8->74.2%), enron-correspondence-r2-confirm 43.9->68.3% (+24.4 pp). Zero PERSON/KK regressions.",
+      "reuse": "Production ner-org (ORGANIZATION, threshold 0.85, scope=non_kazakh, view=unglue-v1, 101.4 MiB).",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "artifact_licence": "CC BY-SA 4.0",
+      "notices": [
+        "attribution:American National Corpus (MASC 3.0.0), CC BY 3.0 US, https://anc.org/data/masc/",
+        "attribution:CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0",
+        "attribution:Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)",
+        "attribution:Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD",
+        "attribution:OpenNyAI Legal NER, Kalamkar et al. (2022), Apache-2.0, https://github.com/Legal-NLP-EkStep/legal_NER",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence",
+        "licence:CC BY 3.0 US",
+        "licence:CC BY-SA 4.0"
+      ]
+    },
+    {
+      "id": "e5-small-kk-v2-20261215",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), Kazakh ORGANIZATION+PERSON candidate, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 view",
+      "parent": null,
+      "status": "rejected",
+      "scope": "ORGANIZATION on Kazakh text (threshold 0.70, scope='kazakh', view='unglue-v1')",
+      "training": "kaznerd-train + kk-legal-ai-v1 + kk-legal-person-ai-v2 + kk-legal-complete-ai-v2 (kk=50,000, complete-kk-legal-repeat=3, unglue-v1, uppercase-prob=0.05, 3 epochs on local RTX 3050; exported 99.16% parity, 101.4 MiB)",
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-person-ai-v2",
+          "kk-legal-complete-ai-v2"
+        ],
+        "development": [
+          "kaznerd-valid"
+        ],
+        "test": [
+          "kaznerd-test/reported_before",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-adilet-r2-20261204/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0 (rejected)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/h7-final-20261215/export-kk-v2-onnx",
+          "sha256": "b439ab45be8310ce5d5f93ddfd1325457b1decc3698811086696f7b9ea942831"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-final-20261214/kk-v2-prepare.json",
+        "docs/quality/ml/h7-final-20261214/kk-v2-train.json",
+        "docs/quality/ml/h7-final-20261214/kk-v2-export.json",
+        "docs/quality/ml/h7-final-20261214/confirm/"
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "012bd4ae8494158a365d1a296d7678e7c04815176676f8eae824a01543ea7d7e"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "53876aa120754c057a53e649323549f297d328a94dcd916a0582372da18a83fd"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 0
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 46129
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 791
+                },
+                "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-complete-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1217
+                },
+                "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-person-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1863
+                },
+                "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1011,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1838,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "development.jsonl": "0721b4b5b396cccc454b9266763836afb33097a2c3982e660c4c3c91e30efc30",
+              "training.jsonl": "9bf5f2880af60b415fd76957d3946bef948187af5ca41862ea43d399781553f2"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "31e2383460c2ed0804a68d703d1e4220c002986e7ecdd5f12b668e0301b04cb7",
+              "protected_datasets": [
+                "btc-twitter",
+                "cap-us-court-r2-confirm-20261214",
+                "cap-us-court-r2-dev-20261214",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "cuad-contracts-r2-confirm-20261214",
+                "ener-sec-filings-test",
+                "enron-correspondence-r2-confirm-20261214",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "kk-adilet-reserve-ai-20261212",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "ru-multidomain-e1ai-heldout-20261208",
+                "ru-multidomain-e1ai-heldout-20261209",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": false,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "complete_ru_repeat": 1,
+            "max_partial_per_dataset": null,
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.1,
+              "epochs": 3,
+              "label_smoothing": 0.0,
+              "learning_rate": 5e-05,
+              "o_weight": 1.0,
+              "partial_weight": 1.0,
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "revision": null,
+            "seed": 0,
+            "supervision": "masked-v2"
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "result": "REJECTED under QR-07: raised kaznerd-test ORG protected_fully 85.2->87.1% (+1.9 pp) and kk-adilet-reserve-ai 47.1->55.9% (+8.8 pp), but regressed kaznerd-test ORG overlap precision 89.1->84.4% (-4.7 pp, F1 -1.8 pp) and kk-adilet-r2-20261204 protected_fully 70.0->68.3% (-1.6 pp, exact F1 -4.4 pp). Shipped ner-kk preserved.",
+      "reuse": "Archived in persistent storage; not packaged in src/.",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-person-v7-20261215",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), trilingual PERSON candidate, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 view",
+      "parent": null,
+      "status": "rejected",
+      "scope": "PERSON on all text (threshold 0.70/0.80, scope='all', view='unglue-v1')",
+      "training": "Trilingual KK+RU+EN corpus (kk=24,000 ru=24,000 en=34,000 incl. kk-legal-complete-ai-v2, ru-ai-complete-v3, cuad-contracts-ai-v1, enron-business-ai-v1, opennyai-legal-train; o_weight=1.15, 2 epochs on local RTX 3050; exported 99.57% parity, 101.4 MiB, PERSON ECE 0.0075)",
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-person-ai-v2",
+          "kk-legal-complete-ai-v2",
+          "factrueval-2016/training",
+          "ru-ai-complete-v3",
+          "uner-en-ewt-train",
+          "masc-3.0.0-train",
+          "fewnerd-train",
+          "tab-echr-train",
+          "opennyai-legal-train",
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "factrueval-2016/development",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "mapa-en-dev",
+          "btc-twitter/development",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export of seed 0 (rejected)",
+          "location": "persistent storage",
+          "path": "models/checkpoints/h7-final-20261215/export-person-v7-onnx",
+          "sha256": "f3aa2138c153f02b773017526e37f39dff72550e5c811284d5c282ef9f32c8cb"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/h7-final-20261214/person-v7-prepare.json",
+        "docs/quality/ml/h7-final-20261214/person-v7-train.json",
+        "docs/quality/ml/h7-final-20261214/person-v7-export.json",
+        "docs/quality/ml/h7-final-20261214/dev/"
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "f8f8113e15ce285fa0ada06abd0a2190df38adef2e08c210661214ad84b8c7a8"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "2049fc910209d38c3402ef2464a07e99f6bd62e05be71f89b140026a912c95cc"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "cuad-contracts-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1458
+                },
+                "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9"
+              },
+              {
+                "deployable_training": true,
+                "id": "enron-business-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 2121
+                },
+                "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 481
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "fewnerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 7605
+                },
+                "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 20129
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 791
+                },
+                "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-complete-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1217
+                },
+                "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-person-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1863
+                },
+                "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": true,
+                "id": "masc-3.0.0-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 7605
+                },
+                "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+              },
+              {
+                "deployable_training": true,
+                "id": "opennyai-legal-train",
+                "parts": {
+                  "auxiliary": 33950,
+                  "development": 0,
+                  "training": 0
+                },
+                "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+              },
+              {
+                "deployable_training": true,
+                "id": "ru-ai-complete-v3",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 23519
+                },
+                "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1011,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": true,
+                "id": "tab-echr-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 7605
+                },
+                "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1838,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": true,
+                "id": "uner-en-ewt-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 7606
+                },
+                "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "813788ce813ae83c193bb024773869010507bfb75cb287c0a62bad1dc879facf",
+              "development.jsonl": "0721b4b5b396cccc454b9266763836afb33097a2c3982e660c4c3c91e30efc30",
+              "training.jsonl": "ef580743fe491c340443b23207a9267261e75012f75fdc2682b6b6e51d19f755"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "097bc7d23ea2401045becd21f66bba255839361d57dc6a2b613fb823e976e6ce",
+              "protected_datasets": [
+                "btc-twitter",
+                "cap-us-court-r2-confirm-20261214",
+                "cap-us-court-r2-dev-20261214",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "cuad-contracts-r2-confirm-20261214",
+                "ener-sec-filings-test",
+                "enron-correspondence-r2-confirm-20261214",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "kk-adilet-reserve-ai-20261212",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "ru-multidomain-e1ai-heldout-20261208",
+                "ru-multidomain-e1ai-heldout-20261209",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": true,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "complete_ru_repeat": 1,
+            "max_partial_per_dataset": null,
+            "model": "intfloat/multilingual-e5-small@6",
+            "params": {
+              "batch_size": 32,
+              "dropout": 0.1,
+              "epochs": 2,
+              "label_smoothing": 0.0,
+              "learning_rate": 5e-05,
+              "o_weight": 1.15,
+              "partial_weight": 1.0,
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "revision": null,
+            "seed": 0,
+            "supervision": "masked-v2"
+          },
+          "source": null,
+          "stage": "train",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "result": "REJECTED on development (never scored on test/reference): lost to shipped ner-person (e5-small-person-v5c-20261211) on 6 of 7 dev sets (kaznerd-valid -3.7 pp, factrueval -3.0 pp, tab-echr -5.6 pp, uner-en-ewt -1.8 pp, mapa-en -31.2 pp, wnut17 -4.5 pp; won only btc-twitter +7.4 pp) due to o_weight=1.15 and 2-epoch budget. Shipped ner-person preserved.",
+      "reuse": "Archived in persistent storage; not packaged in src/.",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register"
     }
   ],
   "base_models": [

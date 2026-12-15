@@ -61,7 +61,8 @@ _SENSITIVE = re.compile(
 )
 _EMAIL_JUNK = re.compile(
     r"(?:^Subject:\s*(?:Re:\s*)*$|out of office|auto-?reply|unsubscribe|mailer-daemon|undeliverable|"
-    r"-----Original Message-----|Forwarded by|BEGIN PGP|Content-Type:)",
+    r"-----Original Message-----|Forwarded by|BEGIN PGP|Content-Type:|yahoogroups|hotmail\.com|aol\.com|"
+    r"click here|free download|shit|fuck|bitch|ass\b|homos|golden shower)",
     re.IGNORECASE | re.MULTILINE,
 )
 _FROM_RE = re.compile(r"^From:\s*([^\r\n]+)", re.MULTILINE)
@@ -272,7 +273,7 @@ def build_enron(parquet_path: Path, out_dir: Path, *, train_limit: int = 160, co
             if not m:
                 continue
             sender = m.group(1).strip().lower()
-            if "@" not in sender or len(sender) > 80:
+            if not any(tag in sender for tag in ("@enron.com", "@enron", "@ect")) or len(sender) > 100:
                 continue
             # Keep compact headers (From, To, Subject, Cc) + body lines
             lines = [ln.strip() for ln in text.replace("\r\n", "\n").split("\n")]

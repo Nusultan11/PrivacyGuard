@@ -95,34 +95,34 @@
   },
   "enron": {
     "scanned_emails": 253134,
-    "distinct_senders": 625,
+    "distinct_senders": 374,
     "confirm": {
-      "documents": 24,
-      "segments": 785,
-      "characters": 33881,
-      "source_groups": 24,
+      "documents": 18,
+      "segments": 444,
+      "characters": 20775,
+      "source_groups": 18,
       "domains": {
-        "us-business-email": 24
+        "us-business-email": 18
       },
-      "segment_chars_median": 35,
+      "segment_chars_median": 39,
       "segment_chars_max": 1013,
-      "document_chars_median": 1460,
-      "document_chars_max": 2336,
-      "inventory_sha256": "f7dee9cd44e19d298df858950dafe9bf8eff2a7844169fd41eb4803c4423b0cf"
+      "document_chars_median": 1268,
+      "document_chars_max": 2096,
+      "inventory_sha256": "24a72506d89b2b197f777b79d44fbf0054f9337701fed7be50214be4879996a7"
     },
     "train": {
       "documents": 160,
-      "segments": 4611,
-      "characters": 210333,
-      "source_groups": 125,
+      "segments": 3969,
+      "characters": 189478,
+      "source_groups": 122,
       "domains": {
         "us-business-email": 160
       },
       "segment_chars_median": 43,
-      "segment_chars_max": 1014,
-      "document_chars_median": 1277,
-      "document_chars_max": 2349,
-      "inventory_sha256": "e7f19ba5da2d0a259a242159e8a6ca51f75a734ce83a6250df783536206647b9"
+      "segment_chars_max": 1011,
+      "document_chars_median": 1099,
+      "document_chars_max": 2387,
+      "inventory_sha256": "ae8577cbb740ef50b71be6c4f9f9ee109cc45d81c60a6b8a90e4502acdcea395"
     }
   },
   "kk_complete_train": {
