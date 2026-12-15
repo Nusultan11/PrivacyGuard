@@ -6,6 +6,7 @@
     runtime\\python.exe -I scenario.py employee --dir DIR --expect EXPECT.json
     python scenario.py policies --dir DIR                   (source checkout on the import path)
     runtime\\python.exe -I scenario.py install-elevated --dir DIR --expect POLICY.json
+    runtime\\python.exe -I scenario.py trust --dir DIR --expect PATH   (why a policy location is trusted or not)
 
 `create` writes representative records with one version; `verify` checks them with another (upgrade,
 repair, rollback, reinstall after uninstall). `employee` runs as a standard Windows account against a
@@ -332,6 +333,24 @@ def write_policies(args) -> dict:
     return {"policies": 2}
 
 
+def trust(args) -> dict:
+    """Why a managed policy location is or is not trusted: owners and the write rights of other accounts."""
+    from privacyguard import organization
+
+    path = Path(args.expect)
+    chain = []
+    for depth, item in enumerate([path, *path.parents]):
+        if not item.exists():
+            continue
+        owner, aces = organization._security(item)
+        rights = organization._FILE_WRITE if depth == 0 else organization._FOLDER_REPLACE
+        chain.append({"path": str(item), "owner": owner, "untrusted": [
+            [sid, hex(mask), hex(flags)] for kind, flags, mask, sid in aces or []
+            if kind == 0 and not flags & 0x08 and mask & rights and sid not in organization._TRUSTED_SIDS
+            and sid != organization._CREATOR_OWNER]})
+    return {"trusted": organization.trusted_location(path), "chain": chain}
+
+
 def install_elevated(args) -> dict:
     """The window's «Установить для всех» path: the UAC helper run by `admin.install_elevated`."""
     from privacyguard import admin
@@ -344,7 +363,8 @@ def install_elevated(args) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("create", "verify", "smoke", "employee", "policies", "install-elevated"))
+    parser.add_argument("command", choices=("create", "verify", "smoke", "employee", "policies", "install-elevated",
+                                            "trust"))
     parser.add_argument("--dir", required=True)
     parser.add_argument("--home")
     parser.add_argument("--policy", action="store_true")
@@ -356,7 +376,7 @@ def main() -> int:
     Path(args.dir).mkdir(parents=True, exist_ok=True)
     try:
         receipt = {"create": create, "verify": verify, "smoke": smoke, "employee": employee,
-                   "policies": write_policies, "install-elevated": install_elevated}[args.command](args)
+                   "policies": write_policies, "install-elevated": install_elevated, "trust": trust}[args.command](args)
         receipt["ok"] = True
     except Failure as failure:
         receipt = {"ok": False, "failed": str(failure)}

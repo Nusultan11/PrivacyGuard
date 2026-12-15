@@ -462,6 +462,12 @@ function Invoke-MachinePart {
     }
     Invoke-Step "machine-scope install of $PreviousVersion with the managed policy" {
         $code = Invoke-Install $Previous @{ Scope = 'Machine'; PolicyFile = (Join-Path $policies 'policy-v1.json') } 'machine-previous.log'
+        if ($code -ne 0 -and (Test-Path -LiteralPath $ManagedPolicy)) {
+            # Content-free evidence: owners and write rights along the managed policy path.
+            $env:PYTHONPATH = Join-Path $Candidate 'src'
+            $null = Invoke-Native { & $Verifier $Scenario trust --dir (Join-Path $Work 'trust') --expect $ManagedPolicy *> (Join-Path $Logs 'policy-trust.log') }
+            Remove-Item Env:PYTHONPATH
+        }
         Assert-That ($code -eq 0 -and (Get-Version $MachineDir) -eq $PreviousVersion) "machine_previous_exit_$code"
         Assert-That ((Get-ItemPropertyValue -LiteralPath $MachineKey -Name DisplayVersion) -eq $PreviousVersion) 'machine_registered'
     }
