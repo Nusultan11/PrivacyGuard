@@ -111,6 +111,7 @@ Records and receipts: [quality/README.md](quality/README.md).
 
 | Run | Date | Result |
 | --- | --- | --- |
+| 1.20.0 repeated structured values (`05cf1ad`, unchanged `detection.v22`) | 2026-12-15 | Clean clone, AppContainer and Docker: 939 passed in 233.79 s, 0 skipped. Separately, all 79 product tests passed against the installed package. [Explorer and Edge checks](quality/windows-1.20.md), [20,000-row comparison](quality/load-1.20.0-cells.json). |
 | 1.20.0 (`detection.v22`, D-47), installed AppContainer and rebuilt Docker worker | 2026-12-15 | Clean clone of `6615636`: 937 passed in 198.35 s, 0 failed, 0 skipped. The separate working tree with uncommitted research changes failed two provenance checks. [Installed evidence, earlier failures and limitations](quality/windows-1.20.md). |
 | 1.19.0 (`detection.v21`, D-46), scratch install by `installer/install.ps1` (AppContainer) and Docker `sha256:f518a12e…` | 2026-12-14 | **864 passed, 0 failed, 0 skipped** with `--require-no-skips`. Production provenance PASS after the register-wide Kaggle `cap-scan-20261214` scan (all earlier protected parts unchanged). Rules-only snapshot against `68468fd`: 66 of 31,028 checks changed, all from the new English rules and case-number forms on court and government text. Installed window flow in §1. `workspace.dsl` unchanged (no component or boundary change). |
 | 1.18.0 (`detection.v20`, D-44, D-45), installed AppContainer and Docker `sha256:7d052986…` | 2026-12-14 | **836 passed, 0 failed, 0 skipped** with `--require-no-skips`. Production provenance PASS. [30,772 rule checks](quality/ml/case-number-20261213/post-annotation-snapshot.json), 36 differences confined to case numbers. The final DSL matches 9dd549d, validate OK. Inspect still reports missing in-model documentation and decisions. |
@@ -183,10 +184,12 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `windows-qa-1.20.0-20261214` |
-| Commit | `6615636e19e7d039daedc593d95ca47d6d767a01` |
+| Identifier | `windows-cells-1.20.0-20261215` |
+| Commit | `05cf1ad1c1f98663bfd7c1b78cca2b9dd15a79d6` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` extracted the 389,530,271-byte archive (SHA-256 `cf17bca7c92d45e8b3799cbe5aae7ae535b4789a169d4a6fa15f0f42ddba2207`) and reproduced Git tree `e4620df28c6a656684d31b68980d2341719d5c5d`, matching the archived commit. |
+| Restoration check | `backup-source` extracted the 389,534,409-byte archive (SHA-256 `68f46eaa5958ac00d0c434f324b4e59151722d3804abb5823e056967a36bd610`) and reproduced Git tree `b3305129c94648a8949ea5dfbb239b74ffe323c4`, matching the archived commit. |
+
+The preceding Windows QA archive is `windows-qa-1.20.0-20261214` (commit `6615636e19e7d039daedc593d95ca47d6d767a01`).
 
 Private data of this cycle: CAP volumes `datasets/raw/cap-us-court-20261214/` (12 archives, `SHA256SUMS`), R2 releases, inventories, raw cases and annotation lists `datasets/processed/cap-us-court-r2-20261214/`, recovered EUR-Lex proposals `datasets/processed/research/eurlex-en-court-recovery-20261214/`, per-sample evaluation backups `receipts/cap-us-court-20261214/`.
 

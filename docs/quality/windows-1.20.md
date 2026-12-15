@@ -70,9 +70,23 @@ The upgrade restored the old TXT file and pasted labels exactly. Uninstall with
 `-KeepData` preserved all seven test data files by SHA-256. A different registered
 installation owns the Windows profile. Its shortcuts and registration were left
 alone. An isolated Windows shortcut started the installed launcher with two
-files, both received by the already open window. The final-owner removal
-branch, native Explorer drag, system Send To,
-machine scope, trusted signing and SmartScreen remain `NOT_VERIFIED`.
+files, both received by the already open window.
+
+On 15 December Explorer's real **Send To** menu passed a synthetic CSV and
+TXT together to an already running installed 1.20.0 instance. The temporary
+`PG-QA-120` shortcut used the installer arguments plus an isolated home.
+Both names appeared in the batch list, with zero external requests. The
+shortcut was removed. This verifies the handoff, not installer registration
+in a fresh Windows account. The registered user installation stayed at 1.19.0.
+
+Edge drag events with actual file paths loaded both files directly and via
+their folder on the optimized build. Both batch lists contained both names
+and neither run raised a script exception. The desktop driver rejected a
+drag endpoint outside the Explorer window before sending the gesture. Native
+cross-window drag remains `NOT_VERIFIED`. There was no disposable Windows
+profile or Sandbox, elevated token or usable local signing certificate.
+Last-owner data deletion, machine deployment, trusted signing and SmartScreen
+remain `NOT_VERIFIED`.
 
 The installed runtime enforced Windows group membership for allowed and denied
 groups and refused expired restoration with an advanced test clock. The loopback
@@ -136,3 +150,53 @@ after cancellation during file opening. The next analysis of the same
 recording under load took 385.4 s. Its script read an incomplete list and
 reported zero despite the visible count. The repeat asserted the count on
 the review button. These are single observations on 1.20.0 only.
+
+## Repeated table cells, 15 December
+
+Profiling 1,200 generated rows showed about 300,000 rule adapter calls.
+An initial experiment changed short-pattern concurrency and minimum digit
+checks. On three interleaved 3,000-row pairs its median analysis was 18.68 s
+versus 15.52 s before. That experiment was discarded. The shipped detector,
+model inputs, batching, rules and policy version are unchanged.
+
+Commit `05cf1ad` reuses successful decisions for identical structured values
+within one analysis chunk (at most 1,024 elements and 500,000 characters,
+subject to individual element limits). Every occurrence retains its own
+segment ID in the report, findings and policy spans. Trusted fields, supplied
+engines, blocks and prose do not use the shortcut. The analysis still checks
+for cancellation at every element and runs document-wide propagation after
+the per-element decisions. Tests compare all decisions against independent
+evaluation, including a trusted field between duplicates, a chunk boundary
+and a failed first scan.
+
+On the installed optimized build, the Edge review button reported 60,000
+occurrences. The downloaded CSV retained 20,001 rows including the header
+and four columns. Exactly 60,000 cells changed. None of the 40,006 distinct
+original names, phones and emails remained as a whole cell. Downloading the
+restored file reproduced all 1,582,601 input bytes. No script errors, console
+errors or external requests were recorded. This synthetic test checks the
+workflow and parity, not recognition quality.
+
+The [installed comparison](load-1.20.0-cells.json) used the original synthetic
+20,000-row CSV and fresh processes on the same shared machine. Of 80,004
+cells, 39,447 repeated within a 1,024-element chunk. Pair 3 overlapped another
+20,000-row run in Edge. Its analysis times were 111.55 s before and 85.09 s
+after. Both observations are retained separately from the three comparable
+pairs (1, 2 and 4). All eight runs matched the ordered decision digest and
+restored exactly. Neither the workload nor the result represents unique prose.
+
+| Median | 6615636 | 05cf1ad |
+| --- | ---: | ---: |
+| Analysis, s | 70.19 | 54.06 |
+| First preview, s | 0.05 | 0.05 |
+| Protection, s | 19.17 | 18.14 |
+| Restoration, s | 13.32 | 13.11 |
+| Per-run total excluding startup, s | 102.59 | 85.36 |
+| Peak parent RSS, MiB | 1,167 | 1,160 |
+
+Analysis time fell 23.0% and median total time fell 16.8%. The change targets
+analysis only. The smaller differences in other stages are not evidence of
+independent improvements. Under simultaneous load protection and restoration
+took up to 64.72 s and 41.83 s. The clean clone passed 939 tests without
+skips, including Docker and AppContainer. All 79 product tests also passed
+with the installed package first on the import path.
