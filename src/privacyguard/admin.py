@@ -41,13 +41,16 @@ def _elevated() -> bool:
 
 
 def _protect_folder(folder: Path) -> None:
-    """SYSTEM and Administrators full control, Users read and execute; nothing inherited."""
-    result = subprocess.run(
-        ["icacls.exe", str(folder), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
-         "*S-1-5-32-545:(OI)(CI)RX", "/setowner", "*S-1-5-32-544", "/T", "/C", "/Q"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    if result.returncode != 0:
-        raise OSError("ACL")
+    """SYSTEM and Administrators full control, Users read and execute; nothing inherited; owned by
+    Administrators. icacls takes the owner change as a command of its own: combined with /grant it
+    refuses the whole call (`Invalid parameter "/setowner"`), which failed every policy installation
+    before 1.22.1."""
+    for arguments in (["/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
+                       "*S-1-5-32-545:(OI)(CI)RX"], ["/setowner", "*S-1-5-32-544"]):
+        result = subprocess.run(["icacls.exe", str(folder), *arguments, "/T", "/C", "/Q"],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        if result.returncode != 0:
+            raise OSError("ACL")
 
 
 def install_policy(raw: bytes, target: Path, *, secure: bool = True) -> dict:
@@ -199,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         print(error.code, file=sys.stderr)
         return EXIT_INVALID
     except OSError:
+        print("ORG_POLICY_INSTALL_FAILED", file=sys.stderr)
         return EXIT_FAILED
 
 

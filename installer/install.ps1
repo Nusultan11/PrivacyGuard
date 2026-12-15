@@ -248,9 +248,14 @@ try {
     # 8. Organization policy (machine scope) ---------------------------------------------
     if ($PolicyFile) {
         Write-Step 'Устанавливаем политику организации'
-        & (Join-Path $InstallDir 'runtime\python.exe') -I -m privacyguard.admin install-policy --file $PolicyFile | Out-Null
-        if ($LASTEXITCODE -ne 0) {
+        $ErrorActionPreference = 'Continue'
+        & (Join-Path $InstallDir 'runtime\python.exe') -I -m privacyguard.admin install-policy --file $PolicyFile *> $null
+        $policyCode = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($policyCode -eq 2) {
             Stop-Install 'Файл политики организации не прошёл проверку.' 'Проверьте файл командой privacyguard.admin validate и повторите установку.'
+        } elseif ($policyCode -ne 0) {
+            Stop-Install 'Не удалось сохранить политику организации в защищённой папке.' 'Запустите установку от имени администратора или SYSTEM и повторите.'
         }
     }
 
