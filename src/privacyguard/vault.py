@@ -22,7 +22,7 @@ from .ingestion import DocumentAnalysis
 from .tokenization import (
     Fragment, Mask, RestoredDocument, RestoredElement, SanitizedDocument, SanitizedElement, Text,
     TokenRef, _document_wire, _fragment_wire, _locator_wire, _Original, _plan, _Plan,
-    _rebuild_document, _valid_id, _valid_ref,
+    _rebuild_document, _valid_id, _valid_ref, later_policy,
 )
 from .vault_keys import KeyStore
 
@@ -354,7 +354,10 @@ class VaultAuthority:
                 raise VaultError("VAULT_INTEGRITY")
             clear = _open(tx.encryption, _record_aad(tx, scope, space, kind, ref, lookup), payload)
             if kind == _PROJECTION:
-                projection = _rebuild_document(ref.hex(), _unpack(clear))
+                data = _unpack(clear)
+                if later_policy(data):
+                    continue  # Authentic, written by a later version; restoring it is refused.
+                projection = _rebuild_document(ref.hex(), data)
                 references = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
                 for node in references:
                     _original(tx, scope, space, node)
@@ -429,7 +432,10 @@ def _projection(tx: _Transaction, tag: bytes, space: bytes, projection_id: str, 
     record = _read_record(tx, tag, space, _PROJECTION, ref=ref)
     if record is None:
         raise VaultError("REFERENCE_INVALID")
-    return _rebuild_document(projection_id, _unpack(record[1]))
+    data = _unpack(record[1])
+    if later_policy(data):
+        raise VaultError("VAULT_RECORD_NEWER")
+    return _rebuild_document(projection_id, data)
 
 
 def _original(tx: _Transaction, tag: bytes, space: bytes, fragment: TokenRef) -> str:

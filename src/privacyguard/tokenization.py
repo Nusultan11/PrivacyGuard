@@ -212,6 +212,17 @@ COMPATIBLE_POLICY_VERSIONS = frozenset({
 })
 
 
+def later_policy(data: object) -> bool:
+    """A stored projection of a later PrivacyGuard: authentic, but this version cannot read it.
+
+    After a rollback (`-AllowDowngrade`) such records are left for the newer version; they are not
+    damage and must not lock every other record out of the Vault."""
+    if type(data) is not list or len(data) != 5 or type(data[3]) is not str:
+        return False
+    match = re.fullmatch(r"detection\.v([1-9][0-9]{0,5})", data[3])
+    return match is not None and int(match[1]) > int(POLICY_VERSION.removeprefix("detection.v"))
+
+
 def _rebuild_document(projection_id: str, data: list) -> SanitizedDocument:
     format, extraction, profile, policy, elements = data
     # These versions share the stored wire format. The Security Gate still

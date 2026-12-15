@@ -410,6 +410,18 @@ _MESSAGES = {
         ("The PrivacyGuard store is unavailable", "The store files are damaged or cannot be accessed.",
          "Open Settings and choose Check."),
     ),
+    "VAULT_RECORD_NEWER": _e(
+        ("Документ защищён более новой версией PrivacyGuard",
+         "Эта версия старше той, что защитила документ, и не может вернуть его значения. Они сохранены.",
+         "Установите версию PrivacyGuard, которой защищён документ, или более новую и повторите."),
+        ("Құжат PrivacyGuard-тың жаңарақ нұсқасымен қорғалған",
+         "Бұл нұсқа құжатты қорғаған нұсқадан ескі, сондықтан оның мәндерін қайтара алмайды. Мәндер сақталған.",
+         "Құжатты қорғаған PrivacyGuard нұсқасын немесе одан жаңасын орнатып, қайталаңыз."),
+        ("The document was protected by a newer PrivacyGuard",
+         "This version is older than the one that protected the document and cannot return its values. "
+         "They are kept.", "Install the PrivacyGuard version that protected the document, or a newer one, "
+         "and try again."),
+    ),
     "AUDIT_UNAVAILABLE": _e(
         ("Журнал операций недоступен",
          "Восстановление записывается в журнал до показа данных. Записать не удалось, поэтому данные не показаны.",

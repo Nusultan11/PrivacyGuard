@@ -531,3 +531,29 @@ def test_projections_of_every_earlier_policy_version_stay_restorable():
         assert _rebuild_document("ab" * 16, ["txt", EXTRACTION_VERSION, "strict", policy, []]).policy_version == policy
     with pytest.raises(ValueError):
         _rebuild_document("ab" * 16, ["txt", EXTRACTION_VERSION, "strict", f"detection.v{current + 1}", []])
+
+
+def test_rollback_keeps_the_vault_open_beside_records_of_a_later_version(store, monkeypatch):
+    """After `-AllowDowngrade` the older version meets projections of a later detection policy: they
+    are authentic, so the Vault opens and every other record restores; those records are refused
+    (1.19.0 refused the whole Vault after 1.22.0 protected one document)."""
+    from privacyguard.policies import POLICY_VERSION
+    from privacyguard.tokenization import _document_wire
+
+    control, vault, _, _ = store
+    later = f"detection.v{int(POLICY_VERSION.removeprefix('detection.v')) + 1}"
+    older, newer = make_scope(), make_scope()
+    older_context, newer_context = enroll(control, older), enroll(control, newer)
+    kept = vault.tokenize(older, older_context, analyze(local(older)))
+    monkeypatch.setattr(vault_module, "_document_wire", lambda document: (*_document_wire(document)[:3], later,
+                                                                          _document_wire(document)[4]))
+    written = vault.tokenize(newer, newer_context, analyze(local(newer)))
+    monkeypatch.undo()
+    control.verify_data()
+    with pytest.raises(VaultError, match="VAULT_RECORD_NEWER"):
+        vault.restore_document(newer, newer_context, written.projection_id)
+    assert vault.restore_document(older, older_context, kept.projection_id).elements[0].text == EMAIL
+    # A malformed or earlier version is still damage, never a later record.
+    for policy in ("detection.v0", "detection.v01", "detection.vx", "detection.v1234567", 7):
+        assert not vault_module.later_policy(["txt", "stage4.v1", "strict", policy, []])
+    assert vault_module.later_policy(["txt", "stage4.v1", "strict", later, []])
