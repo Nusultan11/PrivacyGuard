@@ -42,6 +42,8 @@
   <symbol id="i-list" viewBox="0 0 20 20"><path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9M3.6 5.5h.1M3.6 10h.1M3.6 14.5h.1"/></symbol>
   <symbol id="i-stop" viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="1"/></symbol>
   <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.5 4.5v11l9-5.5z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7.5 5 4 8.5 7.5 12"/><path d="M4.3 8.5H12a4 4 0 0 1 0 8H9"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="M12.5 5 16 8.5 12.5 12"/><path d="M15.7 8.5H8a4 4 0 0 0 0 8h3"/></symbol>
   <symbol id="i-ban" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.8"/><path d="m5.2 5.2 9.6 9.6"/></symbol>
 </svg>
 
@@ -135,17 +137,20 @@
             <li><mark class="sample is-manual" data-i18n="legendAdded">добавлено</mark></li>
           </ul>
           <span class="nav-found">
+            <button type="button" class="icon-button" id="undo" data-i18n-attr="aria-label:undo;title:undoKey" aria-label="Отменить изменение" aria-keyshortcuts="Control+Z" title="Отменить (Ctrl+Z)" disabled><svg aria-hidden="true"><use href="#i-undo"/></svg></button>
+            <button type="button" class="icon-button" id="redo" data-i18n-attr="aria-label:redo;title:redoKey" aria-label="Вернуть изменение" aria-keyshortcuts="Control+Y" title="Вернуть (Ctrl+Y)" disabled><svg aria-hidden="true"><use href="#i-redo"/></svg></button>
             <button type="button" class="icon-button" id="prev-mark" data-i18n-attr="aria-label:prevMark;title:prevMarkKey" aria-label="Предыдущая находка" aria-keyshortcuts="Alt+ArrowUp" title="Предыдущая (Alt+↑)"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
             <span id="mark-pos" class="num" aria-live="polite"></span>
             <button type="button" class="icon-button" id="next-mark" data-i18n-attr="aria-label:nextMark;title:nextMarkKey" aria-label="Следующая находка" aria-keyshortcuts="Alt+ArrowDown" title="Следующая (Alt+↓)"><svg aria-hidden="true"><use href="#i-down"/></svg></button>
           </span>
         </div>
         <article id="sheet" class="paper" data-i18n-attr="aria-label:sheetLabel" aria-label="Документ с отмеченными данными" aria-describedby="paper-hint"></article>
-        <p id="paper-hint" class="paper-hint" data-i18n="paperHint">Щелчок по отметке — оставить открытым. Выделите пропущенное — скрыть.</p>
+        <p id="paper-hint" class="paper-hint" data-i18n="paperHint">Щелчок по отметке — оставить открытым. Выделите слово или часть отметки — скрыть именно его или поправить границы.</p>
         <div id="pick" class="pick" role="dialog" data-i18n-attr="aria-label:pickLabel" aria-label="Скрыть выделенный фрагмент" hidden>
           <label for="pick-category" class="visually-hidden" data-i18n="whatIsIt">Что это</label>
           <select id="pick-category"></select>
-          <button type="button" id="pick-hide" class="button primary small" data-i18n="hideEverywhere">Скрыть везде</button>
+          <button type="button" id="pick-here" class="button primary small" data-i18n="hideHere">Скрыть здесь</button>
+          <button type="button" id="pick-hide" class="button small" data-i18n="hideEverywhere">Скрыть везде</button>
           <button type="button" id="pick-close" class="icon-button" data-i18n-attr="aria-label:close" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
       </div>
@@ -260,6 +265,11 @@
     </div>
     <div id="batch-summary" class="batch-summary" hidden></div>
     <div class="batch-filter chips-row" role="group" data-i18n-attr="aria-label:showLabel" aria-label="Показать" id="batch-filter"></div>
+    <div id="batch-select" class="batch-select" hidden>
+      <label class="check-line"><input type="checkbox" id="batch-all"><span data-i18n="batchSelectAll">Выбрать все</span></label>
+      <span id="batch-selected" class="hint num" aria-live="polite"></span>
+      <button type="button" id="batch-remove" class="button quiet small" disabled><svg aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="batchRemove">Убрать из списка</span></button>
+    </div>
     <div id="batch-list" class="batch-list"></div>
     <p class="page-note"><svg aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="batchNote">Каждый файл защищается отдельно по политике организации и проверяется после записи. Автопоиск может пропустить данные: откройте важные файлы и просмотрите их.</span></p>
   </section>

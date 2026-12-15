@@ -246,6 +246,7 @@ REQUIRED_HEADS = {
     "prose.org.state.local.kk.v1": _KK_LOCAL_HEAD,
     # No currency, no sum with a currency: the cue lookbehind is not run on such a text.
     "prose.amount.currency.v1": rf"(?i:{_MONEY})",
+    "prose.amount.currency.after.v1": rf"(?i:{_MONEY})",
     # Every address has a house or box number and every sum has digits (_HOUSE, _KK_HOUSE, _AMOUNT):
     # a text without a digit cannot match these rules, so they are not run on it.
     **dict.fromkeys((f"prose.{key}.v1" for key in (
@@ -297,14 +298,37 @@ _ROLE_ORG = {
     "en": r"supplier|contractor|employer|legal entity|issuing company",
 }
 
+# A word before a name that is not a part of it (detection.v23): a salutation or title («Құрметті»,
+# «Уважаемая», «Господину») or a Kazakh common word in an oblique case («Жобаға», «Компанияның»,
+# «Директорымен»), which a given name in front of a nominative patronymic never is.
+_NAME_LEAD_STOP = (
+    r"(?!(?:Құрметті|Қадірлі|Уважаем\p{Ll}*|Господ\p{Ll}*|Госпож\p{Ll}*|Дорог\p{Ll}*|Директор\p{Ll}*|"
+    r"Руководител\p{Ll}*|Начальник\p{Ll}*|Менеджер\p{Ll}*|Исполнител\p{Ll}*|Ответственн\p{Ll}*|Жауапты|"
+    r"Басшы\p{Ll}*|Жетекші\p{Ll}*|Директоры|Төраға\p{Ll}*|Сотрудни\p{Ll}*|Заказчик\p{Ll}*|Подрядчик\p{Ll}*)"
+    r"(?![\p{L}\p{M}]))"
+    r"(?![\p{L}\p{M}]*(?:ға|ге|қа|ке|ның|нің|дың|дің|тың|тің|ымен|імен|ндағы|ндегі)(?![\p{L}\p{M}]))"
+)
 _CURRENCY_NUMBER = r"(?:[0-9]{1,3}(?:[ ,.\u00a0][0-9]{3})+|[0-9]{1,12})(?:[.,][0-9]{1,2})?"
+_CONTRACT_NOUN = (
+    r"(?:договор|контракт|соглашени[еяю]|допсоглашени[еяю]|дополнительн\p{L}{2,3}[ \t]+соглашени[еяю]|"
+    r"шарт|келісімшарт|келісім|contract|agreement|purchase[ \t]+order)(?!(?:or|ors|ор|ора)\b)\p{L}{0,6}"
+)
+_CONTRACT_DATE = r"(?:[ \t]+(?:от|from|dated)[ \t]+[0-9]{1,2}[./][0-9]{1,2}[./][0-9]{2,4}(?:[ \t]*(?:г\.?|года))?)?"
+_CONTRACT_SIGN = r"(?:№|N[o°º]?\.?|No\.?|Nr\.?|#|номер|нөмірі)"
+# An identifier with a digit that is not a date: 47/2026, NS-2026-048, 15-ПД.
+_CONTRACT_ID = (
+    r"(?=[\p{L}0-9/._-]*[0-9])(?![0-9]{1,2}\.[0-9]{1,2}\.[0-9]{2,4}(?![0-9]))"
+    r"[\p{L}0-9](?:[\p{L}0-9/._-]{0,30}[\p{L}0-9])?"
+)
+_GROUPED_NUMBER = r"[0-9]{1,3}(?:[ ,.\u00a0][0-9]{3})+(?:[.,][0-9]{1,2})?"
 _COMMERCIAL_CUE = (
     r"(?:стоимост|сумм|цен[аеыуо]|оплат|плат[её]ж|выплат|аванс|задолженност|долг|штраф|неустойк|пен[ия]|"
     r"вознагражден|гонорар|бюджет|кредит|займ|заём|ссуд|счет на оплату|сч[её]т-фактур|инвойс|компенсац|"
-    r"ущерб|убыт|иск|взыск|оклад|зарплат|премия|выручк|прибыл|тариф|"
-    r"құн|сома|баға|төле|айыппұл|өсімпұл|сыйақы|жалақ|қарыз|несие|бюджет|шығын|"
+    r"ущерб|убыт|иск|взыск|оклад|зарплат|премия|выручк|прибыл|тариф|перечисл|перевод|"
+    r"құн|сома|баға|төле|аудар|айыппұл|өсімпұл|сыйақы|жалақ|қарыз|несие|бюджет|шығын|аванс|"
     r"invoic|price|cost|fee|payment|pay|paid|payable|amount|damages|settlement|compensation|salary|"
-    r"budget|loan|credit|owe|owing|due|fine|penalty|award|claim|revenue|profit|consideration|deposit)"
+    r"budget|loan|credit|owe|owing|due|fine|penalty|award|claim|revenue|profit|consideration|deposit|transfer|"
+    r"wire|remit|advance)"
 )
 
 _FIRST_NAMES = {
@@ -379,7 +403,7 @@ PROSE_RULES = (
     ),
     _prose(
         "person.patronymic", "PERSON",
-        rf"(?<![\w@'-]){_CYR}{_S}+(?:{_CYR}{_S}+)?"
+        rf"(?<![\w@'-]){_NAME_LEAD_STOP}{_CYR}{_S}+(?:{_NAME_LEAD_STOP}{_CYR}{_S}+)?"
         rf"(?-i:\p{{Lu}}[\p{{Ll}}\p{{M}}]{{1,28}}(?:[ое]вич(?:а|у|ем|е)?|"
         rf"[ое]вн(?:а|ы|е|ой|у)|қызы|ұлы|улы))"
         rf"(?:{_S}+(?={_CYR}\b){_CYR})?{_NAME_BOUNDARY}", "kk", "ru",
@@ -598,6 +622,28 @@ PROSE_RULES = (
         rf"{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_MONEY})(?![\p{{L}}\p{{N}}]|[.,][0-9])",
         "kk", "ru", "en",
     ),
+    # A grouped sum with its currency before the commercial word of its sentence (detection.v23):
+    # «Сатып алушы 2 450 000 теңгені төлейді», «850 000 теңгені аударады», "EUR 45,000 is payable".
+    _prose(
+        "amount.currency.after", "COMMERCIAL_AMOUNT",
+        rf"(?<![\p{{L}}\p{{N}}.,$€£¥₸₽])"
+        rf"(?P<value>{_MONEY}{_SPACE}*{_GROUPED_NUMBER}(?:{_SPACE}*{_SCALE}(?!\w))?|"
+        rf"{_GROUPED_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_MONEY})(?![\p{{L}}\p{{N}}]|[.,][0-9])"
+        rf"(?=(?:[^.;!?\r\n]|\.(?=[0-9])){{0,60}}?\b{_COMMERCIAL_CUE})",
+        "kk", "ru", "en",
+    ),
+    # The number of a contract after its noun (detection.v23): «Договор № 47/2026», «Контракт
+    # MIX-2026-015», "Contract No. NS-2026-048", «№ 12-ШН шарт». Without a number sign the identifier
+    # must carry a letter code and a dash, so a date or a year after the noun stays readable.
+    _prose(
+        "contract.number", "CONTRACT_NUMBER",
+        rf"\b{_CONTRACT_NOUN}(?:{_S}+(?:поставки|оказания[ \t]+услуг|подряда|аренды|займа|купли-продажи|"
+        rf"on[ \t]+supply|for[ \t]+services|of[ \t]+sale))?{_CONTRACT_DATE}{_S}*(?:{_CONTRACT_SIGN}{_S}*(?P<value>{_CONTRACT_ID})|"
+        rf"(?P<value>(?-i:[A-ZА-ЯЁ]{{1,8}})[-/][0-9][\p{{L}}0-9/._-]{{0,24}}[\p{{L}}0-9]))(?![\p{{L}}0-9/_-]|\.[\p{{L}}0-9])|"
+        rf"{_CONTRACT_SIGN}{_S}*(?P<value>{_CONTRACT_ID})(?![\p{{L}}0-9/_-]|\.[\p{{L}}0-9]){_S}+"
+        r"(?:шарт|келісімшарт|келісім)\p{L}{0,6}\b",
+        "kk", "ru", "en",
+    ),
     _prose(
         "terms.payment.ru", "COMMERCIAL_TERMS",
         r"\b(?:оплата|плат[её]ж|поставка)\s+(?:в течение|не позднее|через)\s+"
@@ -606,20 +652,23 @@ PROSE_RULES = (
     ),
     _prose(
         "terms.payment.kk", "COMMERCIAL_TERMS",
-        r"\b(?:[0-9]{1,4}[ \t]+(?:(?:жұмыс|күнтізбелік)[ \t]+)?күн(?:нің)?[ \t]+ішінде[ \t]+(?:төлеу|жеткізу)|"
-        r"(?:алдын ала төлем|аванс)[ \t]+[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*%(?!\w))", "kk",
+        r"\b(?:(?P<value>[0-9]{1,4}[ \t]+(?:(?:жұмыс|күнтізбелік)[ \t]+)?күн(?:нің)?[ \t]+ішінде[ \t]+(?:төлеу|жеткізу))|"
+        r"(?:алдын ала төлем|аванс)[ \t]+(?:мөлшері[ \t]+)?(?P<value>[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*%)(?!\w)|"
+        r"(?P<value>[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*%)[ \t]+(?:мөлшерінде[ \t]+)?(?:аванс|алдын ала төлем)\p{L}*)", "kk",
     ),
     _prose(
         "terms.payment.en", "COMMERCIAL_TERMS",
-        r"\b(?:net[ \t]+[0-9]{1,3}[ \t]+(?:business[ \t]+)?days|"
+        r"\b(?:(?P<value>net[ \t]+[0-9]{1,3}[ \t]+(?:business[ \t]+)?days|"
         r"payment[ \t]+(?:due[ \t]+)?(?:within|after)[ \t]+[0-9]{1,3}[ \t]+"
-        r"(?:(?:calendar|business)[ \t]+)?days?|"
-        r"(?:upfront|advance)[ \t]+payment[ \t]+of[ \t]+[0-9]{1,3}(?:\.[0-9]{1,2})?%(?!\w))\b", "en",
+        r"(?:(?:calendar|business)[ \t]+)?days?)\b|"
+        r"(?:upfront|advance)[ \t]+payment[ \t]+of[ \t]+(?P<value>[0-9]{1,3}(?:\.[0-9]{1,2})?[ \t]*%)(?!\w)|"
+        r"(?P<value>[0-9]{1,3}(?:\.[0-9]{1,2})?[ \t]*%)[ \t]+(?:upfront|advance)(?:[ \t]+payment)?\b)", "en",
     ),
     _prose(
         "terms.advance.ru", "COMMERCIAL_TERMS",
-        r"\b(?:предоплата|аванс|отсрочка платежа)[ \t]+(?:в размере[ \t]+|на[ \t]+)?"
-        r"[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*(?:%|дн(?:ей|я))(?!\w)", "ru",
+        r"\b(?:(?:предоплат|аванс|авансов\p{L}{1,3}[ \t]+платеж|отсрочк)\p{L}{0,3}(?:[ \t]+платежа)?)[ \t]+"
+        r"(?:(?:в[ \t]+)?(?:размере|сумме)[ \t]+|на[ \t]+|составляет[ \t]+)?"
+        r"(?P<value>[0-9]{1,3}(?:[.,][0-9]{1,2})?[ \t]*(?:%|дн(?:ей|я)))(?!\w)", "ru",
     ),
     _prose(
         "terms.discount.en", "COMMERCIAL_TERMS",

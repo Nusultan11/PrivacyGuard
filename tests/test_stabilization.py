@@ -1,0 +1,436 @@
+"""Regression scenarios from the 1.21 stabilization: entity labels, irreversible copies, editable review,
+batch lifecycle and detection.v23 rules. Synthetic fixtures only (E2); they are not recognition quality."""
+
+import json
+import time
+
+import pytest
+
+from conftest import SEALER, MemoryKeys, call, inprocess_parse, marker, serve, unmarked, wait
+from privacyguard import ingestion
+from privacyguard.detection import Detector
+from privacyguard.linking import link
+from privacyguard.protection import LABEL, ProtectionError, Workspace
+from privacyguard.segments import Segment
+
+
+# Entity labels (BUG-006, BUG-007, BUG-022) ----------------------------------------------------------
+
+@pytest.mark.parametrize(("entity", "first", "second"), [
+    ("PERSON", "Иванова Анна Викторовна", "Ивановой Анной Викторовной"),
+    ("PERSON", "Әлихан Нұрланұлы Сәрсенов", "Сәрсенов Әлихан Нұрланұлы"),
+    ("PERSON", "Айгерім Ерланқызы Қасымова", "Қасымова Айгерім Ерланқызы"),
+    ("PERSON", "James Michael Anderson", "James Anderson"),
+    ("PERSON", "Emily Elizabeth Carter", "Emily Carter"),
+    ("ORGANIZATION", "ТОО «Альтаир Демо»", "Альтаир Демо"),
+    ("ORGANIZATION", "Northstar Demo Technologies Ltd.", "Northstar Demo Technologies"),
+    ("CORPORATE_PROJECT", "Альфа-Север", "Альфа-Северу"),
+    ("CORPORATE_PROJECT", "Альфа-Север", "АЛЬФА-СЕВЕР"),
+    ("CORPORATE_PRODUCT", "Quantum Shield", "quantum shield"),
+    ("CORPORATE_TERM", "Закрытый контур", "Закрытом контуре"),
+    ("CORPORATE_ID", "PG-SECRET-481", "pg-secret-481"),
+])
+def test_spellings_of_one_entity_are_linked(entity, first, second):
+    groups = link([(entity, first), (entity, second)])
+    assert groups[(entity, first)] == groups[(entity, second)]
+
+
+@pytest.mark.parametrize(("entity", "values"), [
+    # A short name that fits two full names stays apart; so do other people and other words.
+    ("PERSON", ["James Michael Anderson", "James Robert Anderson", "James Anderson"]),
+    ("PERSON", ["Иван Петров", "Иванов Петр"]),
+    ("PERSON", ["Анна Иванова", "Анна Петрова"]),
+    ("ORGANIZATION", ["Альтаир Демо", "Альтаир Плюс"]),
+    ("CORPORATE_ID", ["PG-SECRET-481", "PG-SECRET-482"]),
+])
+def test_ambiguous_or_different_values_are_not_linked(entity, values):
+    groups = link([(entity, value) for value in values])
+    assert groups[(entity, values[-1])] not in {groups[(entity, value)] for value in values[:-1]}
+
+
+TEXT = ("Иванова Анна Викторовна подписала акт. С Ивановой Анной Викторовной всё согласовано.\n"
+        "James Michael Anderson met James Anderson. Иванова Анна Викторовна отбыла.")
+
+
+def test_labels_number_entities_and_restore_each_spelling(workspace):
+    session = workspace.analyze_text(TEXT)
+    output = workspace.protect(session.session_id, reversible=True)
+    text = unmarked(output.content.decode())
+    assert text.count("[ИМЯ-1]") == 2 and "[ИМЯ-1.2]" in text
+    assert "[ИМЯ-2]" in text and "[ИМЯ-2.2]" in text
+    assert "подписала акт. С [ИМЯ-1.2] всё" in text  # punctuation and words around stay
+    # Each label gives back its own spelling, in the file and in pasted text.
+    assert workspace.restore(output.name, output.content).content == TEXT.encode()
+    restored, count = workspace.restore_text(output.content.decode())
+    assert restored == TEXT and count == 5
+
+
+def test_irreversible_copy_uses_the_same_entity_numbers(workspace):
+    session = workspace.analyze_text(TEXT)
+    text = unmarked(workspace.protect(session.session_id, reversible=False).content.decode())
+    assert text.count("[ИМЯ-1]") == 2 and "[ИМЯ-1.2]" in text and "[ИМЯ-2.2]" in text
+
+
+# Irreversible protection never restores (BUG-008) -------------------------------------------------------
+
+def test_irreversible_copy_is_refused_even_with_an_earlier_reversible_record(workspace):
+    original = "Менеджер: Айгерим Сапарова\nТелефон: +7 701 555 01 19\n"
+    first = workspace.protect(workspace.analyze_text(original).session_id, reversible=True)
+    assert workspace.restore(first.name, first.content).content == original.encode()
+    final = workspace.protect(workspace.analyze_text(original).session_id, reversible=False)
+    assert final.record_id is None and marker(final.content.decode()) != marker(first.content.decode())
+    record = first.record_id
+    for confirmed in (False, True):
+        for chosen in (None, record):
+            with pytest.raises(ProtectionError, match="RESTORE_IRREVERSIBLE"):
+                workspace.restore_text(final.content.decode(), chosen, confirmed=confirmed)
+            with pytest.raises(ProtectionError, match="RESTORE_IRREVERSIBLE"):
+                workspace.restore("note (защищено).txt", final.content, record_id=chosen, confirmed=confirmed)
+    # An edited copy keeps its marker; the reversible copy still restores, also after editing.
+    edited = final.content.decode().replace("Менеджер", "Руководитель")
+    with pytest.raises(ProtectionError, match="RESTORE_IRREVERSIBLE"):
+        workspace.restore_text(edited, record, confirmed=True)
+    assert workspace.restore_text(first.content.decode() + " ok")[0] == original + " ok"
+    # Labels of both copies pasted together: the irreversible ones stay unchanged.
+    mixed, count = workspace.restore_text(first.content.decode() + final.content.decode())
+    assert mixed.startswith(original) and count == 2 and LABEL.search(mixed[len(original):])
+    entries = [entry for entry in workspace.audit.entries()["entries"] if entry["event"] == "restore"]
+    assert any(entry.get("code") == "RESTORE_IRREVERSIBLE" for entry in entries)
+
+
+def test_legacy_unmarked_labels_still_need_the_confirmed_record(workspace):
+    original = "Менеджер: Айгерим Сапарова\n"
+    first = workspace.protect(workspace.analyze_text(original).session_id, reversible=True)
+    legacy = unmarked(first.content.decode())
+    with pytest.raises(ProtectionError, match="RESTORE_RECORD_REQUIRED"):
+        workspace.restore_text(legacy)
+    with pytest.raises(ProtectionError, match="RESTORE_RECORD_UNVERIFIED"):
+        workspace.restore_text(legacy, first.record_id)
+    assert workspace.restore_text(legacy, first.record_id, confirmed=True)[0] == original
+
+
+# Editable review (BUG-019) ---------------------------------------------------------------------------
+
+def _element(workspace, session, needle):
+    page = workspace.preview(session.session_id)["elements"]
+    entry = next(entry for entry in page if needle in entry["text"])
+    return entry["index"], entry["text"]
+
+
+def test_selection_inside_a_finding_replaces_its_boundary_and_undo_restores_it(workspace):
+    session = workspace.analyze_text("Жобаға Әлихан Нұрланұлы Сәрсенов жетекшілік етеді.")
+    index, text = _element(workspace, session, "Жобаға")
+    start = text.index("Әлихан")
+    item = workspace.mark(session.session_id, "PERSON", [[index, start, text.index(" жетекшілік")]])
+    assert item.value == "Әлихан Нұрланұлы Сәрсенов"
+    marks = workspace.preview(session.session_id)["elements"][0]["marks"]
+    assert [(mark[0], mark[1]) for mark in marks] == [(start, text.index(" жетекшілік"))]
+    output = workspace.protect(session.session_id, reversible=False)
+    assert unmarked(output.content.decode()).startswith("Жобаға [ИМЯ-1] жетекшілік")
+    workspace.remove_manual(session.session_id, item.item_id)  # undo
+    assert {mark[2] for mark in workspace.preview(session.session_id)["elements"][0]["marks"]} != {item.item_id}
+
+
+def test_split_merge_extend_and_reclassify(workspace):
+    session = workspace.analyze_text("Контакты: Айгерим Сапарова, Ерлан Жаксыбеков; тел. 8 701 555 01 19.")
+    index, text = _element(workspace, session, "Айгерим")
+    # Merge two names into one range, then split it into two by two edits.
+    merged = workspace.mark(session.session_id, "PERSON", [[index, text.index("Айгерим"), text.index(";")]])
+    assert merged.value == "Айгерим Сапарова, Ерлан Жаксыбеков" and len(merged.replaces) >= 1
+    first = workspace.mark(session.session_id, "PERSON", [[index, text.index("Айгерим"), text.index(",")]])
+    second = workspace.mark(session.session_id, "ORGANIZATION", [[index, text.index("Ерлан"), text.index(";")]])
+    effective = {item.item_id for item in workspace.effective_items(session)}
+    assert merged.item_id not in effective and {first.item_id, second.item_id} <= effective
+    output = unmarked(workspace.protect(session.session_id, reversible=False).content.decode())
+    assert "[ИМЯ-1], [ОРГАНИЗАЦИЯ-1];" in output and "Айгерим" not in output and "Ерлан" not in output
+
+
+def test_locked_findings_cannot_be_shortened_reclassified_or_kept_through_edits(workspace):
+    session = workspace.analyze_text("Карта 4111 1111 1111 1111 и ИИН 900712300029.")
+    index, text = _element(workspace, session, "Карта")
+    card = text.index("4111")
+    with pytest.raises(ProtectionError, match="REVIEW_LOCKED"):
+        workspace.mark(session.session_id, "CREDIT_CARD", [[index, card, card + 4]])  # shorten
+    with pytest.raises(ProtectionError, match="REVIEW_LOCKED"):
+        workspace.mark(session.session_id, "PERSON", [[index, card, card + 19]])  # reclassify
+    wider = workspace.mark(session.session_id, "CREDIT_CARD", [[index, text.index("Карта"), card + 19]])
+    assert wider.locked  # an edit of a locked finding is itself locked
+    with pytest.raises(ProtectionError, match="REVIEW_LOCKED"):
+        workspace.protect(session.session_id, kept=frozenset({wider.item_id}))
+    output = workspace.protect(session.session_id, reversible=False).content.decode()
+    assert "4111" not in output and "900712300029" not in output
+
+
+@pytest.mark.parametrize("spans", [
+    [], [[0, 0]], [[0, -1, 3]], [[0, 3, 2]], [[0, 0, 10_000]], [[99, 0, 1]], [["0", 0, 1]], [[0, 0, 1.5]],
+    [[0, 0, 1]] * 1001,
+])
+def test_manipulated_edit_requests_are_refused(workspace, spans):
+    session = workspace.analyze_text("Айгерим Сапарова, +7 701 555 01 19")
+    with pytest.raises(ProtectionError, match="REVIEW_INVALID|RESOURCE_LIMIT"):
+        workspace.mark(session.session_id, "PERSON", spans)
+    with pytest.raises(ProtectionError, match="REVIEW_INVALID"):
+        workspace.mark(session.session_id, "NO_SUCH_CATEGORY", [[0, 0, 3]])
+
+
+def test_correction_everywhere_and_typed_text_never_shrinks_protection(workspace):
+    session = workspace.analyze_text("Жобаға Әлихан Нұрланұлы Сәрсенов кірді.\nЖобаға Әлихан Нұрланұлы Сәрсенов шықты.")
+    index, text = _element(workspace, session, "кірді")
+    item = workspace.mark(session.session_id, "PERSON", [[index, text.index("Әлихан"), text.index(" кірді")]],
+                          everywhere=True)
+    assert len(item.occurrences) == 2
+    with pytest.raises(ProtectionError, match="REVIEW_OVERLAP"):
+        workspace.add_manual(session.session_id, "Нұрланұлы", "PERSON")  # already inside a protected range
+
+
+# Batch lifecycle (BUG-020, BUG-021) ---------------------------------------------------------------------
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    from privacyguard.app.server import AppState
+
+    monkeypatch.setattr(ingestion, "parse_isolated", inprocess_parse)
+    workspace = Workspace(tmp_path / "data", object(), key_store=MemoryKeys(), sealer=SEALER)
+    state = AppState(workspace, "test", home=tmp_path / "data", draft_sealer=SEALER)
+    state.settings = {"theme": "system", "language": "ru", "profile": None}
+    with serve(state) as base:
+        yield base, state
+
+
+def _batch(base, token, files):
+    batch = json.loads(call(base, "POST", "/api/batch", json.dumps({"mode": "protect", "reversible": True}).encode(),
+                            token)[2])["id"]
+    for name, content in files:
+        assert call(base, "POST", f"/api/batch/{batch}/files", content.encode(), token, {"X-File-Name": name})[0] == 200
+    return batch
+
+
+def _view(base, token, batch):
+    for _ in range(400):
+        view = json.loads(call(base, "GET", f"/api/batch/{batch}", token=token)[2])
+        if view["state"] != "running":
+            return view
+        time.sleep(0.05)
+    raise AssertionError("batch did not finish")
+
+
+def test_batch_items_can_be_removed_and_duplicates_are_not_processed(app):
+    base, state = app
+    token = state.token
+    batch = _batch(base, token, [("a.txt", "Айгерим Сапарова +7 701 555 01 19"), ("b.txt", "Ерлан Жаксыбеков"),
+                                 ("a copy.txt", "Айгерим Сапарова +7 701 555 01 19"), ("c.txt", "Ли Ян, ИИН 900712300029")])
+    view = json.loads(call(base, "GET", f"/api/batch/{batch}", token=token)[2])
+    copy = next(item for item in view["items"] if item["name"] == "a copy.txt")
+    assert copy["status"] == "duplicate" and copy["duplicate_of"] == "a.txt"
+    assert copy["error"]["code"] == "BATCH_DUPLICATE"
+    assert call(base, "POST", f"/api/batch/{batch}/start", b"", token)[0] == 200
+    view = _view(base, token, batch)
+    assert {item["name"]: item["status"] for item in view["items"]} == {
+        "a.txt": "done", "b.txt": "done", "a copy.txt": "duplicate", "c.txt": "done"}
+    ids = {item["name"]: item["id"] for item in view["items"]}
+    status, _, body = call(base, "POST", f"/api/batch/{batch}/remove",
+                           json.dumps({"items": [ids["a copy.txt"], ids["b.txt"]]}).encode(), token)
+    assert status == 200
+    view = json.loads(body)
+    assert [item["name"] for item in view["items"]] == ["a.txt", "c.txt"] and view["total"] == 2
+    archive = json.loads(call(base, "POST", f"/api/batch/{batch}/export", b"", token)[2])
+    import io
+    import zipfile
+    names = zipfile.ZipFile(io.BytesIO(call(base, "GET", f"/api/downloads/{archive['download']}", token=token)[2])
+                            ).namelist()
+    assert sorted(names) == ["PrivacyGuard-отчёт.csv", "a (защищено).txt", "c (защищено).txt"]
+    for bad in ({"items": []}, {"items": ["nope"]}, {"items": "x"}, {}):
+        status, _, body = call(base, "POST", f"/api/batch/{batch}/remove", json.dumps(bad).encode(), token)
+        assert status in (400, 404)
+
+
+def test_running_item_is_removed_without_touching_the_rest(app, monkeypatch):
+    from privacyguard.app import enterprise
+
+    base, state = app
+    token = state.token
+    batch = _batch(base, token, [(f"f{index}.txt", f"Айгерим Сапарова {index}") for index in range(3)])
+    original = enterprise.BatchManager._process
+    started = []
+
+    def slow(self, batch_obj, item, progress):
+        started.append(item.name)
+        if item.name == "f1.txt":
+            for _ in range(200):
+                time.sleep(0.02)
+                progress("", 0.1)
+        return original(self, batch_obj, item, progress)
+
+    monkeypatch.setattr(enterprise.BatchManager, "_process", slow)
+    call(base, "POST", f"/api/batch/{batch}/start", b"", token)
+    for _ in range(200):
+        view = json.loads(call(base, "GET", f"/api/batch/{batch}", token=token)[2])
+        running = next((item for item in view["items"] if item["status"] == "running"), None)
+        if running and running["name"] == "f1.txt":
+            break
+        time.sleep(0.02)
+    call(base, "POST", f"/api/batch/{batch}/remove", json.dumps({"items": [running["id"]]}).encode(), token)
+    view = _view(base, token, batch)
+    assert {item["name"]: item["status"] for item in view["items"]} == {"f0.txt": "done", "f2.txt": "done"}
+
+
+def test_standalone_text_after_an_expired_batch_does_not_use_it(app):
+    base, state = app
+    token = state.token
+    batch = _batch(base, token, [("a.txt", "Айгерим Сапарова +7 701 555 01 19")])
+    call(base, "POST", f"/api/batch/{batch}/start", b"", token)
+    item = _view(base, token, batch)["items"][0]["id"]
+    review = wait(base, token, json.loads(call(base, "POST", f"/api/batch/{batch}/items/{item}/review", b"",
+                                               token)[2])["job"])["result"]
+    assert review["batch"] == [batch, item]
+    state.batches.remove(batch)  # the batch expires while its file is open for review
+    status, _, body = call(base, "POST", f"/api/sessions/{review['session']}/protect",
+                           json.dumps({"kept": [], "reversible": True}).encode(), token)
+    result = wait(base, token, json.loads(body)["job"])
+    assert result["state"] == "done" and result["result"]["batch"] == "gone"
+    # A new standalone text has no batch at all, and an old client field is refused.
+    view = wait(base, token, json.loads(call(base, "POST", "/api/analyze-text", json.dumps(
+        {"text": "Ерлан Жаксыбеков"}).encode(), token)[2])["job"])["result"]
+    assert view["batch"] is None
+    status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect",
+                           json.dumps({"kept": [], "reversible": True}).encode(), token)
+    result = wait(base, token, json.loads(body)["job"])
+    assert result["state"] == "done" and "batch" not in result["result"]
+    status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect",
+                           json.dumps({"kept": [], "batch": [batch, item]}).encode(), token)
+    assert status == 400
+
+
+def test_window_mark_returns_the_ranges_for_undo_and_redo(app):
+    base, state = app
+    token = state.token
+    view = wait(base, token, json.loads(call(base, "POST", "/api/analyze-text", json.dumps(
+        {"text": "Жобаға Әлихан Нұрланұлы Сәрсенов жетекшілік етеді."}).encode(), token)[2])["job"])["result"]
+    session = view["session"]
+    page = json.loads(call(base, "GET", f"/api/sessions/{session}/preview", token=token)[2])
+    entry = page["elements"][0]
+    start = entry["text"].index("Әлихан")
+    body = {"spans": [[entry["index"], start, start + len("Әлихан Нұрланұлы Сәрсенов")]], "category": "PERSON"}
+    status, _, raw = call(base, "POST", f"/api/sessions/{session}/mark", json.dumps(body).encode(), token)
+    data = json.loads(raw)
+    assert status == 200 and data["spans"] == body["spans"] and data["category"] == "PERSON"
+    assert call(base, "POST", f"/api/sessions/{session}/unmark", json.dumps({"item": data["added"]}).encode(),
+                token)[0] == 200
+    status, _, raw = call(base, "POST", f"/api/sessions/{session}/mark", json.dumps(body).encode(), token)
+    assert status == 200  # redo
+    for bad in ({"spans": [[0, 0, 1]], "category": "PERSON", "everywhere": "yes"},
+                {"spans": "0:1", "category": "PERSON"}, {"spans": [[0, 0, 1]], "category": "X" * 65}):
+        assert call(base, "POST", f"/api/sessions/{session}/mark", json.dumps(bad).encode(), token)[0] == 400
+
+
+# detection.v23 ---------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def rules():
+    return Detector(ner_model=None)
+
+
+def _found(detector, text, language="ru"):
+    return {(finding.entity_type, text[finding.start:finding.end])
+            for finding in detector.detect(Segment("synthetic", text), language=language)}
+
+
+@pytest.mark.parametrize(("language", "text", "expected"), [
+    ("ru", "ДОГОВОР № 47/2026", ("CONTRACT_NUMBER", "47/2026")),
+    ("ru", "Договор № NS-2026-048 от 15 января 2026 года.", ("CONTRACT_NUMBER", "NS-2026-048")),
+    ("ru", "Контракт MIX-2026-015 подписан.", ("CONTRACT_NUMBER", "MIX-2026-015")),
+    ("ru", "Договор поставки от 15.01.2026 № 12-П.", ("CONTRACT_NUMBER", "12-П")),
+    ("en", "Contract No. NS-2026-048 is signed.", ("CONTRACT_NUMBER", "NS-2026-048")),
+    ("kk", "№ 47/2026 шарт бойынша.", ("CONTRACT_NUMBER", "47/2026")),
+    ("ru", "Покупатель выплачивает аванс в размере 30% от стоимости.", ("COMMERCIAL_TERMS", "30%")),
+    ("ru", "Предоплата 25% вносится до подписания.", ("COMMERCIAL_TERMS", "25%")),
+    ("en", "Advance payment of 40% is due upon signing.", ("COMMERCIAL_TERMS", "40%")),
+    ("ru", "Стоимость работ составляет 875 000 тенге.", ("COMMERCIAL_AMOUNT", "875 000 тенге")),
+    ("ru", "Общая сумма 5 000 000 тенге.", ("COMMERCIAL_AMOUNT", "5 000 000 тенге")),
+    ("kk", "Сатып алушы 2 450 000 теңгені төлейді.", ("COMMERCIAL_AMOUNT", "2 450 000 теңгені")),
+    ("kk", "Қалған 850 000 теңгені аударады.", ("COMMERCIAL_AMOUNT", "850 000 теңгені")),
+    ("en", "The fee is EUR 45,000 plus USD 125,000.", ("COMMERCIAL_AMOUNT", "USD 125,000")),
+    ("en", "The fee is EUR 45,000 plus USD 125,000.", ("COMMERCIAL_AMOUNT", "EUR 45,000")),
+])
+def test_contract_numbers_terms_and_amounts(rules, language, text, expected):
+    assert expected in _found(rules, text, language)
+
+
+@pytest.mark.parametrize(("language", "text"), [
+    ("ru", "Номер 12/2026 страницы и дата 15.01.2026."),
+    ("ru", "Рост 25% за год, температура 40%, количество 30 штук."),
+    ("ru", "Договор от 15.01.2026 заключён."),
+    ("en", "The contractor No. 7 arrived in 2026."),
+    ("ru", "Купили яблоки за 1500 тенге."),
+])
+def test_ordinary_numbers_dates_and_percentages_stay_readable(rules, language, text):
+    assert not {entity for entity, _ in _found(rules, text, language)} & {
+        "CONTRACT_NUMBER", "COMMERCIAL_TERMS", "COMMERCIAL_AMOUNT"}
+
+
+def test_salutation_and_case_word_are_not_part_of_a_name(rules):
+    found = _found(rules, "Жобаға Әлихан Нұрланұлы Сәрсенов жетекшілік етеді.", "kk")
+    assert ("PERSON", "Әлихан Нұрланұлы Сәрсенов") in found
+    assert not any(value.startswith("Жобаға") for _, value in found)
+    found = _found(rules, "Құрметті Айгерім Ерланқызы Қасымова, хатыңызды алдық.", "kk")
+    assert not any(value.startswith("Құрметті") for _, value in found)
+    # A given name ending like a case form still starts a name («Нұрсұлтан», «Ольга»).
+    assert ("PERSON", "Нұрсұлтан Әбішұлы Назарбаев") in _found(rules, "Нұрсұлтан Әбішұлы Назарбаев келді.", "kk")
+
+
+def test_model_findings_keep_dots_of_abbreviations_only(workspace):
+    session = workspace.analyze_text("ТОО «Альтаир Демо» и Альтаир Демо. Northstar Demo Technologies Ltd. работает.\n"
+                                     "ҚЫЗМЕТТІК ХАТ\nINTERNATIONAL PROJECT\nАО «КАЗМУНАЙГАЗ» подписало.")
+    values = {item.value for item in session.items.values()}
+    assert "Альтаир Демо" in values and "Альтаир Демо." not in values
+    assert not values & {"ҚЫЗМЕТТІК ХАТ", "INTERNATIONAL PROJECT"}
+    assert "АО «КАЗМУНАЙГАЗ»" in values
+
+
+def test_range_in_an_excel_cell_covers_its_shared_string_and_the_review_hides_template_noise(workspace, xlsx_bytes):
+    blob = xlsx_bytes()
+    session = workspace.analyze("book.xlsx", blob)
+    page = workspace.preview(session.session_id)["elements"]
+    assert not any(entry["where"] == "" and entry["text"] == "contact@example.test" for entry in page)
+    cell = next(entry for entry in page if entry["text"] == "contact@example.test")
+    item = workspace.mark(session.session_id, "SENSITIVE_OTHER", [[cell["index"], 0, len("contact@example.test")]])
+    assert {path[-1] for path, _, _ in item.occurrences} == {"string.1", "cell.5"}
+    assert next(entry for entry in workspace.effective_items(session) if entry.item_id == item.item_id).occurrences \
+        == [occurrence for occurrence in item.occurrences if occurrence[0][-1] != "string.1"]
+    output = workspace.protect(session.session_id, reversible=True)
+    assert b"contact@" not in output.content and b"example.test" not in output.content.replace(b"Hidden example", b"")
+    assert workspace.restore(output.name, output.content).summary["missing"] == 0
+
+
+def test_slide_masters_are_checked_but_not_listed_in_the_review(workspace, pptx_bytes):
+    session = workspace.analyze("deck.pptx", pptx_bytes())
+    places = [entry["place"] for entry in workspace.preview(session.session_id)["elements"]]
+    masters = [element for element in session.document.elements
+               if any(part.split(".", 1)[0] in ("slide_master", "slide_layout") for part in element.locator.path)]
+    assert masters and ["master"] not in places
+
+
+def test_edit_beside_a_column_suggestion_keeps_the_findings_inside_the_cell(workspace):
+    blob = "ФИО;Город\r\nКод-4092: Айгерім Сейітова (архив);Алматы\r\n".encode("utf-8")
+    session = workspace.analyze("people.csv", blob)
+    cell_text = "Код-4092: Айгерім Сейітова (архив)"
+    assert any(item.source == "column" and item.value == cell_text for item in session.items.values())
+    cell = next(entry for entry in workspace.preview(session.session_id)["elements"] if entry["text"] == cell_text)
+    # Only the code is marked by hand: the name found inside the cell stays hidden.
+    workspace.mark(session.session_id, "SENSITIVE_OTHER", [[cell["index"], 0, len("Код-4092")]])
+    output = unmarked(workspace.protect(session.session_id, reversible=False).content.decode())
+    assert "Код-4092" not in output and "Сейітова" not in output
+
+
+def test_a_wrong_draft_field_is_named_as_a_draft_error_not_a_damaged_policy(app):
+    base, state = app
+    token = state.token
+    draft = json.loads(call(base, "GET", "/api/admin", token=token)[2])["draft"]
+    draft["policy_id"] = "acme-qa"  # a hyphen is not allowed in the code
+    status, _, body = call(base, "POST", "/api/admin/draft", json.dumps(draft).encode(), token)
+    assert status == 400 and json.loads(body)["error"]["code"] == "ORG_DRAFT_INVALID"
+    draft["policy_id"] = "acme_qa"
+    assert call(base, "POST", "/api/admin/draft", json.dumps(draft).encode(), token)[0] == 200
+    # A deployable file that fails validation is still reported as a damaged policy.
+    status, _, body = call(base, "POST", "/api/admin/import", b'{"schema": "nonsense"}', token)
+    assert status == 400 and json.loads(body)["error"]["code"] != "ORG_DRAFT_INVALID"

@@ -27,7 +27,7 @@
     const pattern = (PLACE[lang] || PLACE.ru)[value[0]];
     return pattern ? pattern.replace(/\{(\d)\}/g, (_, index) => value[1 + Number(index)] ?? "") : "";
   };
-  let LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|СУММА|УСЛОВИЯ|ПРОЕКТ|ПРОДУКТ|ТЕРМИН|КОД|СКРЫТО)-[1-9][0-9]{0,5}(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\]/g;
+  let LABEL = /\[(?:ИМЯ|ТЕЛЕФОН|ПОЧТА|АДРЕС|ОРГАНИЗАЦИЯ|ИИН_БИН|ИИН|БИН|ИНН|ОГРН|БИК|СЧЁТ_РФ|СЧЁТ|ДОКУМЕНТ|СНИЛС|КАРТА|КОШЕЛЁК|IP|ДЕЛО|ДОГОВОР|СУММА|УСЛОВИЯ|ПРОЕКТ|ПРОДУКТ|ТЕРМИН|КОД|СКРЫТО)-[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,2})?(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\]/g;
   const REVIEW_IDLE_MS = 30 * 60 * 1000;
   const RESULT_MS = 15 * 60 * 1000;
   const SLOW_MS = 8000;
@@ -205,6 +205,7 @@
     nextPage: null, collapsed: new Set(), filter: "", attention: false, keptOnly: false, result: null, reviewActivity: 0,
     view: "start", settings: {}, organization: null, pendingRecord: null, showRecords: false, items: new Map(),
     groupLimit: new Map(), groupBoxes: new Map(), status: null, batch: null, batchFilter: "all", reviewTarget: null,
+    batchSelected: new Set(), undo: [], redo: [], editing: false,
     admin: null, adminTab: "policy", adminProfile: null, audit: { offset: 0, entries: [] },
   };
   const NAV = { progress: "start", review: "start", result: "start", batch: "start", admin: "settings" };
@@ -476,6 +477,11 @@
 
   async function openReview(view) {
     state.session = view;
+    // Only a file opened from a batch belongs to it; the server says which (BUG-021).
+    state.reviewTarget = view.batch || null;
+    state.undo = [];
+    state.redo = [];
+    updateUndo();
     state.reviewActivity = Date.now();
     // The organization profile may keep some categories readable by default (optional).
     state.kept = new Set(view.items.filter((item) => item.default_keep && !item.locked).map((item) => item.id));
@@ -589,12 +595,14 @@
     const nodes = [];
     state.groupBoxes = new Map();
     for (const [category, group] of groups) {
-      const editable = group.items.filter((item) => !item.locked);
+      const editable = group.items.filter((item) => !item.locked && !item.manual);
       const groupBox = el("input", { type: "checkbox", disabled: !editable.length, "aria-label": t("hideAll", group.label) });
       state.groupBoxes.set(category, { box: groupBox, items: group.items });
       syncGroup(category);
       groupBox.addEventListener("change", () => {
+        const changes = editable.map((item) => [item.id, state.kept.has(item.id), !groupBox.checked]);
         for (const item of editable) groupBox.checked ? state.kept.delete(item.id) : state.kept.add(item.id);
+        record({ type: "keep", changes });
         state.dirty = true;
         for (const item of editable) paintMarks(item.id);
         renderGroups();
@@ -604,8 +612,8 @@
       const limit = state.groupLimit.get(category) || GROUP_PAGE;
       for (const item of group.items.slice(0, limit)) {
         const kept = state.kept.has(item.id);
-        const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked, "aria-label": t("hideOne", item.value) });
-        box.addEventListener("change", () => setKept(item.id, !box.checked));
+        const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked || item.manual, "aria-label": t("hideOne", item.value) });
+        box.addEventListener("change", () => toggleKept(item.id, !box.checked));
         box.addEventListener("focus", () => explainItem(item));
         const meta = item.locked
           ? el("span", { class: "lock", title: item.mandatory ? t("mandatoryTitle") : t("alwaysHiddenTitle") }, icon("lock"),
@@ -640,9 +648,17 @@
     renderSummary();
   }
 
+  // A person's choice to keep or hide, recorded for undo.
+  function toggleKept(id, kept) {
+    const item = itemById(id);
+    if (!item || item.locked || item.manual || state.kept.has(id) === kept) return;
+    record({ type: "keep", changes: [[id, !kept, kept]] });
+    setKept(id, kept);
+  }
+
   function setKept(id, kept) {
     const item = itemById(id);
-    if (!item || item.locked) return;
+    if (!item || item.locked || item.manual) return;
     kept ? state.kept.add(id) : state.kept.delete(id);
     state.dirty = true;
     paintMarks(id);
@@ -666,6 +682,7 @@
 
   function marked(tag, item, props = {}) {
     const node = el(tag, props);
+    node.dataset.index = String(item.index);
     if (item.formula) node.append(el("span", { class: "formula-sign", text: "=" }));
     let cursor = 0;
     for (const [start, end, id] of item.marks) {
@@ -837,31 +854,107 @@
     sheet.scrollTop = scroll;
   }
 
-  async function markManual(text, category) {
+  // Edits of the review go to the server, which checks every range; each one can be undone.
+  async function reviewEdit(action, body) {
     const session = state.session.session;
+    if (state.editing) return null;
+    state.editing = true;
+    updateUndo();
     try {
-      const data = await api("POST", `/api/sessions/${session}/manual`, { text, category });
-      if (state.session?.session !== session) return false;
+      const data = await api("POST", `/api/sessions/${session}/${action}`, body);
+      if (state.session?.session !== session) return null;
       hideError();
       state.dirty = true;
+      if (action === "unmark") state.kept.delete(body.item);
       await reloadAfterChange(data);
-      return true;
+      return data;
     } catch (error) {
       if (state.session?.session === session) showError(error);
-      return false;
+      return null;
+    } finally {
+      state.editing = false;
+      updateUndo();
     }
   }
+
+  function record(entry) {
+    state.undo.push(entry);
+    if (state.undo.length > 200) state.undo.shift();
+    state.redo = [];
+    updateUndo();
+  }
+
+  function updateUndo() {
+    if (!$("undo")) return;
+    $("undo").disabled = Boolean(state.editing) || !(state.undo && state.undo.length);
+    $("redo").disabled = Boolean(state.editing) || !(state.redo && state.redo.length);
+  }
+
+  async function markManual(text, category) {
+    const data = await reviewEdit("manual", { text, category });
+    if (data) record({ type: "mark", id: data.added, spans: data.spans, category: data.category });
+    return Boolean(data);
+  }
+
+  async function markRange(spans, category, everywhere) {
+    const data = await reviewEdit("mark", { spans, category, everywhere });
+    if (data) record({ type: "mark", id: data.added, spans: data.spans, category: data.category });
+    return Boolean(data);
+  }
+
   async function unmark(id) {
-    const session = state.session.session;
-    try {
-      const data = await api("POST", `/api/sessions/${session}/unmark`, { item: id });
-      if (state.session?.session !== session) return;
-      state.kept.delete(id);
-      state.dirty = true;
-      await reloadAfterChange(data);
-    } catch (error) {
-      if (state.session?.session === session) showError(error);
+    const data = await reviewEdit("unmark", { item: id });
+    if (data && data.spans) record({ type: "unmark", id, spans: data.spans, category: data.category });
+  }
+
+  // Undo applies the opposite of the last change; redo repeats it. Ranges are re-checked by the server.
+  async function applyEntry(entry, reverse) {
+    if (entry.type === "keep") {
+      for (const [id, before, after] of entry.changes) setKept(id, reverse ? before : after);
+      renderGroups();
+      return true;
     }
+    const add = (entry.type === "mark") !== reverse;
+    if (add) {
+      const data = await reviewEdit("mark", { spans: entry.spans, category: entry.category, everywhere: false });
+      if (data) entry.id = data.added;
+      return Boolean(data);
+    }
+    return Boolean(await reviewEdit("unmark", { item: entry.id }));
+  }
+
+  async function stepHistory(reverse) {
+    const from = reverse ? state.undo : state.redo;
+    const to = reverse ? state.redo : state.undo;
+    if (state.editing || !from.length) return;
+    const entry = from.pop();
+    if (await applyEntry(entry, reverse)) {
+      to.push(entry);
+      state.dirty = true;
+      toast(t(reverse ? "undone" : "redone"));
+    } else from.push(entry);
+    updateUndo();
+  }
+
+  // The selected range as [element index, start, end] in the element's own text, or null.
+  function selectedRange() {
+    const selection = window.getSelection();
+    if (!selection || !selection.rangeCount || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    const host = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest("[data-index]");
+    const root = host(range.startContainer);
+    if (!root || root !== host(range.endContainer) || !$("sheet").contains(root)) return { outside: true };
+    const offset = (container, position) => {
+      const part = document.createRange();
+      part.setStart(root, 0);
+      part.setEnd(container, position);
+      const copy = part.cloneContents();
+      for (const sign of copy.querySelectorAll(".formula-sign")) sign.remove();
+      return copy.textContent.length;
+    };
+    const start = offset(range.startContainer, range.startOffset);
+    const end = offset(range.endContainer, range.endOffset);
+    return end > start ? { span: [Number(root.dataset.index), start, end] } : null;
   }
 
   function setupReview() {
@@ -872,6 +965,15 @@
       const selection = window.getSelection();
       const text = selection && selection.rangeCount ? selection.toString().trim() : "";
       if (!text || text.length > 500 || !sheet.contains(selection.anchorNode)) { closePick(); return; }
+      const chosen = selectedRange();
+      if (!chosen || chosen.outside) { closePick(); if (chosen) toast(t("selectOneElement")); return; }
+      pick.dataset.span = JSON.stringify(chosen.span);
+      // A selection inside one mark keeps that mark's category unless the person picks another.
+      const range = selection.getRangeAt(0);
+      const markOf = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest("mark");
+      const inside = markOf(range.startContainer);
+      const category = inside && inside === markOf(range.endContainer) && itemById(inside.dataset.item)?.category;
+      if (category && [...$("pick-category").options].some((option) => option.value === category)) $("pick-category").value = category;
       const rect = selection.getRangeAt(0).getBoundingClientRect();
       const host = sheet.parentElement.getBoundingClientRect();
       pick.hidden = false;
@@ -885,7 +987,7 @@
     sheet.addEventListener("click", (event) => {
       const mark = event.target.closest("mark");
       if (!mark || (window.getSelection() && window.getSelection().toString())) return;
-      setKept(mark.dataset.item, !state.kept.has(mark.dataset.item));
+      toggleKept(mark.dataset.item, !state.kept.has(mark.dataset.item));
       state.markIndex = state.marks.indexOf(mark);
       updateMarkPosition();
       focusRow(mark.dataset.item);
@@ -895,22 +997,35 @@
       const mark = event.target.closest && event.target.closest("mark");
       if (mark && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
-        setKept(mark.dataset.item, !state.kept.has(mark.dataset.item));
+        toggleKept(mark.dataset.item, !state.kept.has(mark.dataset.item));
       }
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closePick();
+      if (state.view === "review" && (event.ctrlKey || event.metaKey) && !$("confirm").open
+          && !event.target.closest("input, textarea, select")) {
+        const key = event.key.toLowerCase();
+        if (key === "z" || key === "я" || key === "y" || key === "н") {
+          event.preventDefault();
+          stepHistory((key === "z" || key === "я") && !event.shiftKey);
+          return;
+        }
+      }
       if (state.view !== "review" || !event.altKey || $("confirm").open) return;
       if (event.key === "ArrowDown") { event.preventDefault(); stepMark(1); }
       else if (event.key === "ArrowUp") { event.preventDefault(); stepMark(-1); }
     });
     document.addEventListener("mousedown", (event) => { if (!pick.contains(event.target) && !sheet.contains(event.target)) closePick(); });
     $("pick-close").addEventListener("click", closePick);
-    $("pick-hide").addEventListener("click", async () => {
+    const pickMark = async (everywhere) => {
       closePick();
       window.getSelection().removeAllRanges();
-      await markManual(pick.dataset.text, $("pick-category").value);
-    });
+      await markRange([JSON.parse(pick.dataset.span)], $("pick-category").value, everywhere);
+    };
+    $("pick-here").addEventListener("click", () => pickMark(false));
+    $("pick-hide").addEventListener("click", () => pickMark(true));
+    $("undo").addEventListener("click", () => stepHistory(true));
+    $("redo").addEventListener("click", () => stepHistory(false));
     $("prev-mark").addEventListener("click", () => stepMark(-1));
     $("next-mark").addEventListener("click", () => stepMark(1));
     $("filter").addEventListener("input", (event) => { state.filter = event.target.value; renderGroups(); });
@@ -945,9 +1060,12 @@
 
   async function runProtect(view, reversible, textOnly) {
     const body = { kept: [...state.kept], reversible, text_only: textOnly };
-    if (state.reviewTarget) body.batch = state.reviewTarget;
     try {
       const result = await job(api("POST", `/api/sessions/${view.session}/protect`, body), { title: t("protecting", view.name) });
+      if (result.batch === "gone") {
+        state.reviewTarget = null;
+        toast(t("reviewBatchGone"));
+      }
       openResult(result, view);
     } catch (error) {
       showError(error, "review");
@@ -1176,17 +1294,23 @@
       type: "button", class: "chip-toggle", "aria-pressed": String(state.batchFilter === status),
       onclick: () => { state.batchFilter = status; renderBatch(); } },
     status === "all" ? t("filterAll") : t(`status_${status}`), " ", el("b", { class: "num", text: num(status === "all" ? items.length : items.filter((item) => item.status === status).length) }))));
+    // Selection for removal keeps only files still in the list.
+    const present = new Set(items.map((item) => item.id));
+    for (const id of [...state.batchSelected]) if (!present.has(id)) state.batchSelected.delete(id);
+    $("batch-select").hidden = !items.length;
     if (!items.length) {
       list.replaceChildren(el("div", { class: "records-empty" }, icon("folder"), el("p", { text: t("batchEmpty") }),
         el("button", { type: "button", class: "button primary", text: t("addFiles"), onclick: () => $("batch-file").click() })));
       return;
     }
     const visible = items.filter((item) => state.batchFilter === "all" || item.status === state.batchFilter);
+    syncBatchSelection(visible);
     list.replaceChildren(...visible.map((item) => {
       const extension = (item.name.split(".").pop() || "").toLowerCase();
       const s = item.summary || {};
       const details = [];
       if (item.error) details.push(localizedError(item.error).title);
+      if (item.duplicate_of) details.push(t("batchDuplicateOf", item.duplicate_of));
       if (s.findings !== undefined) details.push(t("batchFound", s.findings));
       if (s.kept) details.push(t("batchKept", s.kept));
       if (s.complete === false) details.push(t("batchPartial"));
@@ -1196,12 +1320,18 @@
         details.push(Object.entries(s.categories).map(([category, count]) => `${categoryLabel(category)} ${num(count)}`).join(", "));
       }
       const canReview = !running && batch.mode === "protect" && ["done", "text", "failed", "cancelled"].includes(item.status);
-      return el("div", { class: `record batch-item status-${item.status}` },
+      const pick = el("input", { type: "checkbox", class: "batch-pick", checked: state.batchSelected.has(item.id),
+        "aria-label": t("batchSelectName", item.name) });
+      pick.addEventListener("change", () => {
+        pick.checked ? state.batchSelected.add(item.id) : state.batchSelected.delete(item.id);
+        syncBatchSelection(visible);  // The list stays as it is, so keyboard focus stays on the box.
+      });
+      return el("div", { class: `record batch-item status-${item.status}` }, pick,
         el("span", { class: "format", "aria-hidden": "true", "data-format": extension, text: FORMAT[extension] || "" }),
         el("div", { class: "batch-name" },
           el("div", { class: "record-name", text: item.name }),
           el("div", { class: "record-meta", text: [item.folder, details.join(" · ")].filter(Boolean).join(" — ") })),
-        el("span", { class: `status batch-status ${["failed", "rejected"].includes(item.status) ? "off bad" : item.status === "text" ? "warn" : ""}`,
+        el("span", { class: `status batch-status ${["failed", "rejected"].includes(item.status) ? "off bad" : ["text", "duplicate"].includes(item.status) ? "warn" : ""}`,
           text: t(`status_${item.status}`) }),
         el("div", { class: "record-actions" },
           canReview ? el("button", { type: "button", class: "button small", "aria-label": t("batchReviewName", item.name),
@@ -1209,6 +1339,15 @@
           item.download ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("batchDownloadName", item.name),
             title: t("batchDownloadName", item.name), onclick: (event) => downloadBatchItem(item, event.currentTarget) }, icon("download")) : null));
     }));
+  }
+
+  function syncBatchSelection(visible) {
+    const all = $("batch-all");
+    const chosen = visible.filter((item) => state.batchSelected.has(item.id)).length;
+    all.checked = visible.length > 0 && chosen === visible.length;
+    all.indeterminate = chosen > 0 && chosen < visible.length;
+    $("batch-selected").textContent = t("batchSelected", state.batchSelected.size);
+    $("batch-remove").disabled = !state.batchSelected.size;
   }
 
   async function pollBatch() {
@@ -1239,13 +1378,11 @@
   }
 
   async function reviewBatchItem(item) {
-    state.reviewTarget = [state.batch.id, item.id];
     try {
       const view = await job(api("POST", `/api/batch/${state.batch.id}/items/${item.id}/review`),
         { title: t("checkingFile", item.name), cancellable: true });
       await openReview(view);
     } catch (error) {
-      state.reviewTarget = null;
       showError(error, "batch");
     }
   }
@@ -1264,6 +1401,25 @@
       const files = [...input.files].map((file) => ({ file, path: file.name }));
       input.value = "";
       addToBatch(files, false);
+    });
+    $("batch-all").addEventListener("change", (event) => {
+      const items = state.batch ? state.batch.items : [];
+      for (const item of items.filter((entry) => state.batchFilter === "all" || entry.status === state.batchFilter)) {
+        event.currentTarget.checked ? state.batchSelected.add(item.id) : state.batchSelected.delete(item.id);
+      }
+      renderBatch();
+    });
+    $("batch-remove").addEventListener("click", async () => {
+      const ids = [...state.batchSelected];
+      if (!state.batch || !ids.length
+          || !(await confirmDialog(t("batchRemoveTitle", ids.length), t("batchRemoveText"), t("batchRemoveOk")))) return;
+      try {
+        state.batch = await api("POST", `/api/batch/${state.batch.id}/remove`, { items: ids });
+        state.batchSelected.clear();
+        toast(t("batchRemoved", ids.length));
+      } catch (error) { showError(error); }
+      renderBatch();
+      if (state.batch && state.batch.state === "running") pollBatch();
     });
     $("batch-start").addEventListener("click", () => startBatch(false));
     $("batch-retry").addEventListener("click", () => startBatch(true));
@@ -1772,6 +1928,15 @@
 
   async function saveDraft(quiet = true) {
     readPolicyForm();
+    // A field the browser already knows is wrong is named before anything is sent.
+    const invalid = ["pol-name", "pol-id", "pol-version", "pol-audit"].map($).find((input) => !input.checkValidity());
+    if (invalid) {
+      selectAdminTab("policy", false);
+      const label = document.querySelector(`label[for="${invalid.id}"]`)?.textContent || "";
+      showError({ title: t("draftFieldTitle", label), detail: invalid.id === "pol-id" ? t("polIdRule") : t("draftFieldDetail") });
+      invalid.focus();
+      return false;
+    }
     try {
       const data = await api("POST", "/api/admin/draft", state.admin.draft);
       state.admin.draft = data.draft;
@@ -2144,7 +2309,7 @@
   async function loadCategories() {
     state.categories = await api("GET", "/api/categories");
     const tags = state.categories.map((item) => item.tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
-    LABEL = new RegExp(`\\[(?:${tags.join("|")})-[1-9][0-9]{0,5}(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\\]`, "g");
+    LABEL = new RegExp(`\\[(?:${tags.join("|")})-[1-9][0-9]{0,5}(?:\\.[1-9][0-9]{0,2})?(?:#[0-9a-f]{4}(?:[0-9a-f]{12})?)?\\]`, "g");
     const options = () => state.categories.filter((item) => item.selectable || item.id === "SENSITIVE_OTHER")
       .map((item) => el("option", { value: item.id, text: item.label }));
     for (const id of ["manual-category", "pick-category"]) {

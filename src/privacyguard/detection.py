@@ -44,6 +44,36 @@ _NOT_A_NAME = frozenset(word.casefold() for word in (
     "ИИН", "БИН", "ЖСН", "БСН", "ИНН", "КПП", "ОГРН", "ОГРНИП", "СНИЛС", "БИК", "ИИК", "ЖСК", "IBAN", "SWIFT",
     "BIC", "IIN", "BIN", "INN", "KZT", "RUB", "USD", "EUR", "GBP", "CHF", "CNY", "тенге", "теңге",
 ))
+# A model name ends before the full stop of its sentence, unless its last word is an abbreviation that
+# keeps the dot: a legal form ("Ltd.", "Inc."), an initial ("М. А.") or a dotted short form (detection.v23).
+_KEEPS_DOT = regex.compile(
+    r"(?:^|[\s«\"“(])(?:\p{Lu}|Ltd|Inc|Corp|Co|Bros|Jr|Sr|Plc|Pty|Kft|Corp|Mfg|Assn|Dept|Univ|Intl|St|Mt|Ft"
+    r"|[\p{L}]{1,4}\.[\p{L}]{1,4})\.\Z", regex.IGNORECASE)
+# Generic document headings written in capitals («ҚЫЗМЕТТІК ХАТ», "INTERNATIONAL PROJECT",
+# «СЛУЖЕБНАЯ ЗАПИСКА») name a kind of document, not an organization (detection.v23). A capitalised
+# span is dropped only when every word starts with one of these stems; a name in capitals keeps a
+# word of its own («ТОО «АЛЬТАИР ДЕМО»», "KAZMUNAYGAS").
+_HEADING_STEMS = tuple(word.casefold() for word in """
+    қызметтік хат бұйрық шешім қаулы анықтама хаттама келісімшарт шарт есеп жоба өтініш хабарлама ақпарат
+    бекітемін келісілді халықаралық ішкі құпия қосымша жоспар тапсырма ұсыныс мәлімдеме нұсқаулық ереже
+    служебн записк письм приказ распоряжен решени протокол договор контракт соглашени справк акт отчет отчёт
+    заявлени уведомлени информаци проект международн приложени утверждаю согласован памятк положени
+    инструкци техническ задани коммерческ предложени накладн доверенност внутренн конфиденциальн план
+    international project memo memorandum letter official agreement contract report invoice notice proposal
+    minutes order decision appendix annex schedule confidential internal draft summary statement terms
+    reference purchase service services technical specification plan policy procedure
+""".split())
+_HEADING_LINKS = frozenset("of and the for to on мен және и по о об на для".split())
+_WORDS = regex.compile(r"[\p{L}\p{M}]+")
+
+
+def _generic_heading(value: str) -> bool:
+    words = [word.casefold() for word in _WORDS.findall(value)]
+    return (bool(words) and not any(char.islower() for char in value)
+            and all(word in _HEADING_LINKS or any(word.startswith(stem) and len(word) - len(stem) <= 5
+                                                  for stem in _HEADING_STEMS) for word in words))
+
+
 # Necessary subexpressions checked before a rule's full pattern (long-segment cost).
 REQUIRED_HEADS = {**_PROSE_HEADS, "case.number.label.v1": CASE_HEAD, "case.number.registry.v1": CASE_HEAD,
                   "case.number.parenthesized.v1": r"\([ \t\u00a0]*[0-9]{4}"}
@@ -52,7 +82,7 @@ PACKAGED = object()
 _DIGIT_ENTITIES = frozenset({
     "PHONE_NUMBER", "DOCUMENT_NUMBER", "IBAN_CODE", "KZ_IIN", "KZ_BIN",
     "KZ_IDENTIFIER", "RU_SNILS", "RU_INN", "RU_OGRN", "RU_BIK", "RU_BANK_ACCOUNT",
-    "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS", "CASE_NUMBER",
+    "ADDRESS", "COMMERCIAL_AMOUNT", "CREDIT_CARD", "IP_ADDRESS", "CASE_NUMBER", "CONTRACT_NUMBER",
 })
 # Lower bounds for the digit runs in BASE_RULES (including split passport
 # matches, whose patterns require both parts). Never infer this from a
@@ -602,6 +632,11 @@ class Detector:
                     trimmed = _NAME_TAIL.search(segment.text, item.start, item.end)
                     if trimmed is not None and trimmed.start() > item.start:
                         item = replace(item, end=trimmed.start())
+                    value = segment.text[item.start:item.end]
+                    if item.entity_type == "ORGANIZATION" and _generic_heading(value):
+                        continue
+                    if value.endswith(".") and len(value) > 1 and not _KEEPS_DOT.search(value):
+                        item = replace(item, end=item.end - 1)
                 if (name in self._ner_ids and _ET_AL.fullmatch(segment.text, item.start, item.end)
                         and segment.text[max(0, item.start - 3):item.start].casefold() == "et "):
                     continue
@@ -656,9 +691,14 @@ class Detector:
         compact_emails = sorted((item.start, item.end) for item in candidates
                                 if item.rule_id == "email.format.v1"
                                 and item.validation is Validation.STRUCTURE_VALID)
+        # The organization's own code («ДОГ-2024/17» as CORPORATE_ID) names its category; a contract
+        # number found inside it adds nothing and would only force an unrestorable mask (detection.v23).
+        corporate = [(item.start, item.end) for item in candidates if item.rule_id.startswith("corp.")]
         findings = _resolve(segment.segment_id, [
             item for item in candidates
-            if not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
+            if not (item.rule_id == "prose.contract.number.v1"
+                    and any(start <= item.start and item.end <= end for start, end in corporate))
+            and not (item.rule_id == "kz.identifier.shape.v1" and (item.start, item.end) in specific_ids)
             and not _extends_compact_email(item, compact_emails)
             and not ((item.rule_id.startswith(("prose.", "ner."))
                       or (item.rule_id == "phone.kz_ru.v1" and item.validation is Validation.AMBIGUOUS))

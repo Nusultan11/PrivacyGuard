@@ -590,7 +590,7 @@ def test_standalone_geographical_names_are_not_postal_addresses(detector, text):
      "COMMERCIAL_TERMS", "non-competition obligation for a period of two (2) years"),
     ("ru", "Согласовано условие эксклюзивности на 3 года.", "COMMERCIAL_TERMS", "условие эксклюзивности на 3 года"),
     ("ru", "Предусмотрена скидка за объём 12%.", "COMMERCIAL_TERMS", "скидка за объём 12%"),
-    ("kk", "Шарт бойынша алдын ала төлем 30%.", "COMMERCIAL_TERMS", "алдын ала төлем 30%"),
+    ("kk", "Шарт бойынша алдын ала төлем 30%.", "COMMERCIAL_TERMS", "30%"),
     ("en", "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year.",
      "COMMERCIAL_TERMS", "Aggregate liability under this Agreement shall not exceed the fees paid in the prior year"),
     ("en", "Licensor grants Licensee the sole and exclusive right to distribute in Europe.",

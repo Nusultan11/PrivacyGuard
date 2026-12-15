@@ -164,7 +164,8 @@ def test_irreversible_mode_stores_nothing(workspace):
     session = workspace.analyze("note.txt", TEXT.encode())
     output = workspace.protect(session.session_id, reversible=False)
     assert output.record_id is None and workspace.history() == []
-    assert "[КАРТА-1]" in output.content.decode()
+    # The copy carries a marker of its own, listed as protected without return (BUG-008).
+    assert "[КАРТА-1]" in unmarked(output.content.decode()) and marker(output.content.decode())
 
 
 def test_nothing_to_protect_keeps_no_restore_record(workspace):

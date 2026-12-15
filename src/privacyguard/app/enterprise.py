@@ -6,6 +6,7 @@ dictionary source, sealed with DPAPI for the administrator's own Windows account
 """
 
 import csv
+import hashlib
 import io
 import json
 import os
@@ -64,16 +65,21 @@ class BatchItem:
     size: int
     blob: bytes | None = field(repr=False)
     status: str = "queued"
-    """queued, running, done, text, inspected, failed, rejected, cancelled."""
+    """queued, running, done, text, inspected, failed, rejected, cancelled, duplicate."""
     error: dict | None = None
     summary: dict | None = None
     output: Output | None = field(default=None, repr=False)
     reviewed: bool = False
+    digest: str = ""
+    """SHA-256 of the content, to recognize the same file added twice."""
+    duplicate_of: str | None = None
+    removed: bool = False
+    """Taken out of the list while it was being processed; its result is discarded."""
 
     def view(self) -> dict:
         return {"id": self.item_id, "name": self.name, "folder": "/".join(self.folder), "size": self.size,
                 "status": self.status, "error": self.error, "summary": self.summary, "reviewed": self.reviewed,
-                "download": self.output is not None}
+                "download": self.output is not None, "duplicate_of": self.duplicate_of}
 
 
 @dataclass
@@ -161,11 +167,19 @@ class BatchManager:
                 raise ProtectionError("APP_BUSY")
             if len(batch.items) >= MAX_BATCH_FILES or batch.bytes + len(blob) > MAX_BATCH_BYTES:
                 raise ProtectionError("BATCH_LIMIT")
-            item = BatchItem(uuid4().hex[:16], name, folder, len(blob), blob)
+            item = BatchItem(uuid4().hex[:16], name, folder, len(blob), blob,
+                             digest=hashlib.sha256(blob).hexdigest())
             try:
                 detect_format(name, blob)
             except ProtectionError as error:
                 item.status, item.error, item.blob = "rejected", self._error(error.code, ()), None
+            else:
+                # The same content added twice is listed once more, never processed twice (BUG-020).
+                first = next((other for other in batch.items.values()
+                              if other.digest == item.digest and other.blob is not None), None)
+                if first is not None:
+                    item.status, item.error, item.blob = "duplicate", self._error("BATCH_DUPLICATE", ()), None
+                    item.duplicate_of = "/".join((*first.folder, first.name))
             batch.items[item.item_id] = item
             batch.bytes += len(blob) if item.blob is not None else 0
             if batch.state != "collecting":
@@ -221,6 +235,30 @@ class BatchManager:
         with self._lock:
             batch.cancel = True
 
+    def remove_items(self, batch_id: str, item_ids: list[str]) -> None:
+        """Take files out of a list. A file being processed is stopped and its result discarded; the
+        others keep their results. Nothing on the computer is deleted."""
+        batch = self.get(batch_id)
+        with self._lock:
+            missing = [item_id for item_id in item_ids if item_id not in batch.items]
+            if missing:
+                raise ProtectionError("BATCH_NOT_FOUND")
+            for item_id in dict.fromkeys(item_ids):
+                item = batch.items[item_id]
+                if item.status == "running":
+                    item.removed = True  # The batch thread drops it at the next progress step.
+                    continue
+                self._forget(batch, item)
+
+    @staticmethod
+    def _forget(batch: Batch, item: BatchItem) -> None:
+        del batch.items[item.item_id]
+        if item.blob is not None:
+            batch.bytes -= item.size
+        item.blob = item.output = None
+        if not batch.items and batch.state != "running":
+            batch.state = "collecting"
+
     def remove(self, batch_id: str) -> None:
         with self._lock:
             batch = self._batches.get(batch_id)
@@ -235,15 +273,17 @@ class BatchManager:
         total = max(1, len(queued))
         for index, item in enumerate(queued):
             with self._lock:
+                if item.item_id not in batch.items:
+                    continue  # Taken out of the list before its turn.
                 if batch.cancel:
                     for rest in queued[index:]:
                         rest.status = "cancelled"
                     break
                 item.status, batch.current = "running", item.item_id
 
-            def progress(_stage: str, value: float, index=index) -> None:
+            def progress(_stage: str, value: float, index=index, item=item) -> None:
                 with self._lock:
-                    if batch.cancel:
+                    if batch.cancel or item.removed:
                         raise Cancelled
                     batch.progress = (index + max(0.0, min(1.0, value))) / total
 
@@ -258,7 +298,14 @@ class BatchManager:
             except Exception:
                 with self._lock:
                     item.status, item.error = "failed", self._error("INTERNAL", ())
+            finally:
+                with self._lock:
+                    if item.removed and item.item_id in batch.items:
+                        self._forget(batch, item)
         with self._lock:
+            for rest in queued:
+                if rest.removed and rest.item_id in batch.items:
+                    self._forget(batch, rest)
             batch.current = None
             batch.progress = 1.0
             batch.state = "cancelled" if batch.cancel else "done"
@@ -501,7 +548,8 @@ class DraftStore:
         try:
             compile_source(source)
         except PolicyError as error:
-            raise ProtectionError(error.code) from None
+            # The administrator's own draft names a field to correct, not a damaged installed policy.
+            raise ProtectionError("ORG_DRAFT_INVALID" if error.code == "ORG_POLICY_INVALID" else error.code) from None
         raw = json.dumps(source, ensure_ascii=False).encode("utf-8")
         if len(raw) > MAX_DRAFT_BYTES:
             raise ProtectionError("ORG_POLICY_DICTIONARY_TOO_LARGE")

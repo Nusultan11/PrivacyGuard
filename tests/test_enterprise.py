@@ -210,6 +210,9 @@ def test_dictionary_findings_are_reviewed_protected_and_restored(make_workspace)
     session = workspace.analyze_text(PROJECT_TEXT, profile="general")
     found = {(item.entity_type, item.value): item for item in session.items.values()}
     assert ("CORPORATE_PROJECT", "проекту Альфа-Север") in found and ("CORPORATE_ID", "ДОГ-2024/17") in found
+    # The built-in contract-number rule (detection.v23) never turns the organization's own code into a mask.
+    assert found[("CORPORATE_ID", "ДОГ-2024/17")].confidence != "low"
+    assert not any(item.entity_type == "CONTRACT_NUMBER" for item in session.items.values())
     output = workspace.protect(session.session_id)
     text = output.content.decode()
     plain = re.sub(r"#[0-9a-f]{16}(?=\])", "", text)  # Labels carry the record's marker (PG-QA-06).
@@ -447,7 +450,7 @@ def test_batch_protects_files_in_their_folders_and_reports_each(enterprise_serve
     view = wait(base, token, json.loads(body)["job"])["result"]
     person = next(entry["id"] for entry in view["items"] if entry["category"] == "PERSON")
     status, _, body = call(base, "POST", f"/api/sessions/{view['session']}/protect", json.dumps(
-        {"kept": [person], "reversible": False, "batch": [batch, item]}).encode(), token)
+        {"kept": [person], "reversible": False}).encode(), token)
     assert wait(base, token, json.loads(body)["job"])["state"] == "done"
     reviewed = next(entry for entry in json.loads(call(base, "GET", f"/api/batch/{batch}", token=token)[2])["items"]
                     if entry["id"] == item)
@@ -467,7 +470,8 @@ def test_batch_inspection_cancellation_and_limits(enterprise_server, monkeypatch
                                token, {"X-File-Name": "f.txt", "X-Relative-Path": "%ff/f.txt", **headers})
         assert status == 400 and json.loads(body)["error"]["code"] == "INPUT_INVALID"
     for index in range(3):
-        call(base, "POST", f"/api/batch/{batch}/files", TEXT.encode(), token, {"X-File-Name": f"f{index}.txt"})
+        call(base, "POST", f"/api/batch/{batch}/files", f"{TEXT}\n{index}".encode(), token,
+             {"X-File-Name": f"f{index}.txt"})
     call(base, "POST", f"/api/batch/{batch}/start", b"", token)
     view = _batch_done(base, token, batch)
     assert {item["status"] for item in view["items"]} == {"inspected"}

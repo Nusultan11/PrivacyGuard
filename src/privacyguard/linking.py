@@ -1,0 +1,129 @@
+"""Which protected values of one document name the same person, organization or term.
+
+Labels number entities, not spellings: «Иванова Анна Викторовна» and «Ивановой Анной Викторовной»
+become [ИМЯ-1] and [ИМЯ-1.2]. Every spelling keeps a label of its own, so restoration puts back the
+exact original of each occurrence. Linking is deterministic and conservative: words are compared after
+case folding, a grammatical ending may differ, legal forms and quotes are ignored for organizations,
+and a shorter personal name (two words or more) joins a longer one only when it fits exactly one.
+Anything ambiguous keeps its own number. Nothing here leaves the document being protected.
+"""
+
+import os
+import unicodedata
+
+import regex
+
+_WORD = regex.compile(r"[\p{L}\p{M}\p{N}]+")
+_POSSESSIVE = regex.compile(r"['’]s\Z", regex.IGNORECASE)
+# Russian and Kazakh case endings that may separate two spellings of one word. Surname suffixes
+# («-ов», «-ев», «-ин») are not endings, so «Иван» never joins «Иванов».
+_ENDINGS = frozenset("""
+    а я у ю е ы и о ой ей ом ем ою ею ами ями ах ях ого его ому ему ым им ых их ую юю ая яя ий ый
+    ға ге қа ке на не да де та те нда нде дан ден тан тен нан нен ның нің дың дің тың тің мен бен пен
+    ымен імен ды ді ты ті ны ні сы сі ын ін сын сін ына іне сына сіне нда ндағы ндегі
+""".split()) | {""}
+LEGAL_FORMS = frozenset(word.casefold() for word in """
+    ТОО ООО АО ПАО ОАО ЗАО НАО ИП ЖШС АҚ ҚБ ЖК ГКП РГП ГУ КГУ ФГУП МУП ОФ ЧУ НКО
+    LLP LLC Ltd Limited Inc Incorporated Corp Corporation Co PLC GmbH AG SA BV NV SARL LP
+""".split())
+_ORGANIZATION_LIKE = frozenset({
+    "ORGANIZATION", "CORPORATE_PROJECT", "CORPORATE_PRODUCT", "CORPORATE_TERM", "CORPORATE_ID", "CONTRACT_NUMBER",
+})
+
+
+def _words(entity_type: str, value: str) -> tuple[str, ...]:
+    text = unicodedata.normalize("NFKC", _POSSESSIVE.sub("", value.strip())).casefold().replace("ё", "е")
+    words = tuple(_WORD.findall(text))
+    if entity_type == "ORGANIZATION":
+        core = tuple(word for word in words if word not in LEGAL_FORMS)
+        words = core or words
+    return words
+
+
+def _stems(word: str) -> set[str]:
+    """The word and the word without each listed ending it has (at least three letters remain)."""
+    return {word[:len(word) - len(ending)] for ending in _ENDINGS
+            if word.endswith(ending) and len(word) - len(ending) >= 3} | {word}
+
+
+def _same_word(left: str, right: str) -> bool:
+    if left == right:
+        return True
+    common = len(os.path.commonprefix((left, right)))
+    return (common >= 3 and not left[:common].isdigit()
+            and left[common:] in _ENDINGS and right[common:] in _ENDINGS)
+
+
+def _initial(short: str, word: str) -> bool:
+    return len(short) == 1 and not short.isdigit() and word.startswith(short) and len(word) > 1
+
+
+def _fits(shorter: tuple[str, ...], longer: tuple[str, ...]) -> bool:
+    """Every word of `shorter` matches its own word of `longer`, in any order (names), at least one fully."""
+    free = list(longer)
+    full = False
+    for word in sorted(shorter, key=len, reverse=True):
+        for index, other in enumerate(free):
+            if _same_word(word, other):
+                full = full or len(word) > 1
+                break
+        else:
+            for index, other in enumerate(free):
+                if _initial(word, other):
+                    break
+            else:
+                return False
+        del free[index]
+    return full
+
+
+def _related(entity_type: str, left: tuple[str, ...], right: tuple[str, ...]) -> bool:
+    if not left or not right:
+        return False
+    if entity_type == "PERSON":
+        shorter, longer = sorted((left, right), key=len)
+        return len(shorter) >= 2 and _fits(shorter, longer)
+    if entity_type in _ORGANIZATION_LIKE:
+        return len(left) == len(right) and all(_same_word(a, b) for a, b in zip(left, right))
+    return left == right
+
+
+def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
+    """Group (entity type, value) pairs, given in document order, into entities.
+
+    Returns a group number per pair; numbers follow the first occurrence of each entity. A value is
+    compared with the first, longest spelling of every group of its type and joins a group only
+    when exactly one fits.
+    """
+    order = {pair: index for index, pair in enumerate(dict.fromkeys(values))}
+    words_of = {pair: _words(*pair) for pair in order}
+    by_length = sorted(order, key=lambda pair: (-len(words_of[pair]), order[pair]))
+    canonical: list[tuple[str, tuple[str, ...]]] = []
+    members: dict[tuple[str, str], int] = {}
+    # Groups by entity type and possible word stem: two related words share a stem (their common
+    # part before listed endings), so only groups sharing one with every full word of a value are
+    # compared with it, and a table of thousands of names stays near linear.
+    index: dict[tuple[str, str], set[int]] = {}
+    for pair in by_length:
+        entity_type, value = pair
+        words = words_of[pair]
+        keys = sorted(([(entity_type, stem) for stem in _stems(word)] for word in words if len(word) > 1),
+                      key=lambda options: sum(len(index.get(key, ())) for key in options))
+        pool = set().union(*(index.get(key, set()) for key in keys[0])) if keys else set()
+        for options in keys[1:]:
+            pool = {group for group in pool if any(group in index.get(key, ()) for key in options)}
+        candidates = [group for group in sorted(pool) if _related(entity_type, words, canonical[group][1])]
+        if len(candidates) == 1:
+            members[pair] = candidates[0]
+        else:
+            members[pair] = len(canonical)
+            canonical.append((entity_type, words))
+            for word in words:
+                if len(word) > 1:
+                    for stem in _stems(word):
+                        index.setdefault((entity_type, stem), set()).add(members[pair])
+    first: dict[int, int] = {}
+    for pair in order:
+        first.setdefault(members[pair], order[pair])
+    rank = {group: position for position, group in enumerate(sorted(first, key=first.get))}
+    return {pair: rank[members[pair]] for pair in order}

@@ -18,7 +18,7 @@ import threading
 import time
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -30,6 +30,7 @@ from ._sandbox import Sandbox
 from .audit import AuditError, AuditLog
 from .categories import CATEGORIES, describe, rule_hint
 from .document_ir import MAX_INPUT, MAX_ITEMS, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
+from .linking import link
 from .ingestion import (
     DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
 )
@@ -92,7 +93,9 @@ _AUTHOR_FIELDS = frozenset({
 # A stored formula result may repeat values protected elsewhere; it is removed and recalculated.
 _CACHE = "formula_cache"
 _TAGS = "|".join(sorted({re.escape(item.tag) for item in CATEGORIES.values()}, key=len, reverse=True))
-LABEL = re.compile(rf"\[({_TAGS})-([1-9][0-9]{{0,5}})(?:#([0-9a-f]{{4}}(?:[0-9a-f]{{12}})?))?\]")
+# [ИМЯ-1], [ИМЯ-1.2] (a second spelling of the same person, 1.21) and a record marker (#3f2a19b027a1b8d2).
+LABEL = re.compile(rf"\[(?P<tag>{_TAGS})-(?P<number>[1-9][0-9]{{0,5}})(?:\.(?P<variant>[2-9]|[1-9][0-9]{{1,2}}))?"
+                   rf"(?:#(?P<marker>[0-9a-f]{{4}}(?:[0-9a-f]{{12}})?))?\]")
 # Values never contain NUL: decoders reject control characters and XML forbids it.
 _SEPARATOR = "\x00"
 _PRODUCER = re.compile(r"MuPDF [0-9.]{1,16}")
@@ -145,6 +148,8 @@ class Item:
     """Rule of the strongest evidence, for the review explanation (never a value)."""
     default_keep: bool = False
     """The organization profile marks the category optional: offered readable, hidden on request."""
+    replaces: list[tuple[str, tuple[str, ...], int, int]] = field(default_factory=list, repr=False)
+    """Occurrences of earlier items (item id, path, start, end) this manual edit replaces while it exists."""
 
     @property
     def label(self) -> str:
@@ -166,6 +171,8 @@ class Session:
     touched: float
     policy: OrgPolicy = field(repr=False, default=None)
     profile: ProtectionProfile = field(repr=False, default=None)
+    mirrors: dict = field(repr=False, default=None)
+    """Excel shared-string entries by text, and the cells showing that text (`_mirrors`)."""
 
     @property
     def complete(self) -> bool:
@@ -219,6 +226,9 @@ class _History:
             columns = {row[1] for row in db.execute("PRAGMA table_info(records)")}
             if "state" not in columns:
                 db.execute("ALTER TABLE records ADD COLUMN state TEXT NOT NULL DEFAULT 'active'")
+            # 1.21: markers of copies protected without return. A marker is random and names no value;
+            # it lets restoration say that such a copy cannot be restored (BUG-008).
+            db.execute("CREATE TABLE IF NOT EXISTS masked (marker TEXT PRIMARY KEY, created INTEGER NOT NULL)")
 
     @contextmanager
     def _connect(self):
@@ -297,8 +307,28 @@ class _History:
             db.execute("DELETE FROM records WHERE id=?", (record_id,))
 
     def markers(self) -> set[str]:
-        """Label markers of every listed record (any state), so a new marker is never reused."""
-        return {payload["marker"] for _, _, _, payload, _ in self.list() if payload.get("marker")}
+        """Label markers of every listed record (any state) and of copies protected without return,
+        so a new marker is never reused."""
+        with self._connect() as db:
+            masked = {row[0] for row in db.execute("SELECT marker FROM masked")}
+        return masked | {payload["marker"] for _, _, _, payload, _ in self.list() if payload.get("marker")}
+
+    def add_masked(self, marker: str, created: int) -> None:
+        with self._connect() as db:
+            db.execute("INSERT OR IGNORE INTO masked (marker, created) VALUES (?, ?)", (marker, created))
+
+    def masked(self, markers: set[str]) -> bool:
+        """Whether every one of these markers belongs to a copy protected without return."""
+        if not markers:
+            return False
+        with self._connect() as db:
+            found = {row[0] for row in db.execute(
+                f"SELECT marker FROM masked WHERE marker IN ({','.join('?' * len(markers))})", tuple(markers))}
+        return found == markers
+
+    def purge_masked(self, before: int) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM masked WHERE created < ?", (before,))
 
     def by_marker(self, markers: set[str]) -> tuple[str, ...]:
         """Active records whose labels carry one of these markers."""
@@ -410,6 +440,7 @@ class Workspace:
             self._history.set_state(record_id, "expired", ends)
             self._log("expire", policy=policy)
             revoked += 1
+        self._history.purge_masked(now - RESTORE_DAYS * 86_400)
         if self._audit is not None:
             try:
                 self._audit.purge(policy.audit_days)
@@ -557,6 +588,11 @@ class Workspace:
             session.touched = self._clock()
             return session
 
+    def has_session(self, session_id: str) -> bool:
+        with self._lock:
+            self._expire()
+            return session_id in self._sessions
+
     def close(self, session_id: str) -> None:
         with self._lock:
             self._sessions.pop(session_id, None)
@@ -576,52 +612,140 @@ class Workspace:
             return tuple(session.items.values())
 
     def add_manual(self, session_id: str, text: str, entity_type: str) -> Item:
-        """Mark every exact occurrence of a text fragment the detector missed."""
+        """Mark every exact occurrence of a typed text fragment.
+
+        Typed text only adds protection: an occurrence already inside a finding is left to it, and one
+        that overlaps findings grows to cover them whole and replaces them (a merge)."""
         if (type(text) is not str or not text.strip() or len(text) > 500
                 or type(entity_type) is not str or entity_type not in CATEGORIES):
             raise ProtectionError("REVIEW_INVALID")
+        text = text.strip()
         with self._lock:
-            return self._add_manual(self.session(session_id), text.strip(), entity_type)
+            session = self.session(session_id)
+            targets = [(element.locator.path, position, position + len(text))
+                       for element in session.document.elements
+                       for position in _positions(element.segment.text, text)]
+            if not targets:
+                raise ProtectionError("MANUAL_NOT_FOUND")
+            return self._mark(session, entity_type, targets, strict=False, grow=True)
+
+    def mark(self, session_id: str, entity_type: str, spans: object, *, everywhere: bool = False) -> Item:
+        """Protect exact ranges chosen in the review: a word, part of a finding, or several findings.
+
+        `spans` are (element index, start, end) in the preview's numbering. With `everywhere`, the one
+        range also marks every other exact occurrence of its text. Findings the new range touches are
+        replaced while it exists; removing it (undo) brings them back. A locked or mandatory finding
+        is replaced only by a range of its own category that covers it whole.
+        """
+        if (type(entity_type) is not str or entity_type not in CATEGORIES or type(everywhere) is not bool
+                or type(spans) not in (list, tuple) or not 0 < len(spans) <= 1000 or (everywhere and len(spans) != 1)):
+            raise ProtectionError("REVIEW_INVALID")
+        with self._lock:
+            session = self.session(session_id)
+            elements = session.document.elements
+            targets = []
+            for span in spans:
+                if (type(span) not in (list, tuple) or len(span) != 3 or any(type(value) is not int for value in span)
+                        or not 0 <= span[0] < len(elements)):
+                    raise ProtectionError("REVIEW_INVALID")
+                index, start, end = span
+                text = elements[index].segment.text
+                if not 0 <= start < end <= len(text) or end - start > 500:
+                    raise ProtectionError("REVIEW_INVALID")
+                # Blanks at the edges of a selection are never part of a value.
+                while start < end and text[start].isspace():
+                    start += 1
+                while end > start and text[end - 1].isspace():
+                    end -= 1
+                if start == end:
+                    raise ProtectionError("REVIEW_INVALID")
+                targets.append((elements[index].locator.path, start, end))
+            if everywhere:
+                path, start, end = targets[0]
+                value = next(element.segment.text for element in elements if element.locator.path == path)[start:end]
+                targets = [(element.locator.path, position, position + len(value)) for element in elements
+                           for position in _positions(element.segment.text, value)]
+            else:
+                # Excel keeps a cell's text once in the shared-string table: a range in such a cell also
+                # covers that entry and every cell showing the same text, so no copy stays in the file.
+                shared, cells = _mirrors(session)
+                texts = {element.locator.path: element.segment.text for element in elements}
+                targets = list(dict.fromkeys(
+                    (other, start, end) for path, start, end in targets
+                    for other in ((path,) if texts[path] not in shared else (*shared[texts[path]], *cells[texts[path]]))))
+            return self._mark(session, entity_type, targets, strict=not everywhere)
 
     @staticmethod
-    def _add_manual(session: Session, text: str, entity_type: str) -> Item:
-        taken = {}
+    def _mark(session: Session, entity_type: str, targets: list, *, strict: bool, grow: bool = False) -> Item:
+        """Add a manual item over `targets`; with `strict` every target must be accepted. With `grow` a
+        target inside a finding is skipped and one overlapping findings is widened over them."""
+        replaced = _replaced(session.items.values())
+        active: dict[tuple[str, ...], list[tuple[Item, int, int]]] = {}
         available = MAX_ITEMS
         for item in session.items.values():
             if item.manual:
                 available -= len(item.occurrences)
             for path, start, end in item.occurrences:
-                taken.setdefault(path, []).append((start, end))
-        occurrences, found = [], False
-        for element in session.document.elements:
-            path, value = element.locator.path, element.segment.text
-            position = value.find(text)
-            if position < 0:
+                if (item.item_id, path, start, end) not in replaced:
+                    active.setdefault(path, []).append((item, start, end))
+        occurrences, replaces, locked, seen, refused = [], [], False, set(), None
+        for path, start, end in targets:
+            touched = [(item, s, e) for item, s, e in active.get(path, ()) if s < end and start < e]
+            if grow:
+                if any(s <= start and end <= e for _, s, e in touched):
+                    refused = refused or "REVIEW_OVERLAP"
+                    continue
+                while touched and (min(s for _, s, _ in touched) < start or max(e for _, _, e in touched) > end):
+                    start, end = min(start, *(s for _, s, _ in touched)), max(end, *(e for _, _, e in touched))
+                    touched = [(item, s, e) for item, s, e in active.get(path, ()) if s < end and start < e]
+            blocked = next((item for item, s, e in touched if item.locked and (
+                s < start or end < e or item.entity_type != entity_type)), None)
+            overlap = any(s < end and start < e for p, s, e in occurrences if p == path)
+            if blocked is not None or overlap:
+                refused = "REVIEW_LOCKED" if blocked is not None else "REVIEW_OVERLAP"
+                if strict:
+                    raise ProtectionError(refused)
                 continue
-            found = True
-            blocked = sorted(taken.get(path, ()))
-            index = 0
-            while position >= 0:
-                end = position + len(text)
-                while index < len(blocked) and blocked[index][1] <= position:
-                    index += 1
-                if index == len(blocked) or blocked[index][0] >= end:
-                    if len(occurrences) >= available:
-                        raise ProtectionError("RESOURCE_LIMIT")
-                    occurrences.append((path, position, end))
-                position = value.find(text, end)
+            if len(occurrences) >= available:
+                raise ProtectionError("RESOURCE_LIMIT")
+            occurrences.append((path, start, end))
+            for item, s, e in touched:
+                if (item.item_id, path, s, e) not in seen:
+                    seen.add((item.item_id, path, s, e))
+                    replaces.append((item.item_id, path, s, e))
+                    locked = locked or item.locked
         if not occurrences:
-            raise ProtectionError("REVIEW_OVERLAP" if found else "MANUAL_NOT_FOUND")
-        item = Item(f"m{uuid4().hex[:10]}", entity_type, text, "high", False, occurrences, manual=True,
-                    source="manual")
+            raise ProtectionError(refused or "MANUAL_NOT_FOUND")
+        value = next((element.segment.text[occurrences[0][1]:occurrences[0][2]]
+                      for element in session.document.elements if element.locator.path == occurrences[0][0]), "")
+        # An edit of a locked finding stays locked: it can be undone, never kept readable.
+        item = Item(f"m{uuid4().hex[:10]}", entity_type, value, "high", locked, occurrences, manual=True,
+                    source="manual", replaces=replaces)
         session.items[item.item_id] = item
         return item
 
     def remove_manual(self, session_id: str, item_id: str) -> None:
+        """Remove a manual edit; the findings it replaced come back (undo)."""
         with self._lock:
             session = self.session(session_id)
             if item_id in session.items and session.items[item_id].manual:
                 del session.items[item_id]
+
+    def effective_items(self, session: Session) -> tuple[Item, ...]:
+        """Items with only the occurrences no manual edit replaces; fully replaced findings are left out."""
+        with self._lock:
+            items = tuple(session.items.values())
+        replaced = _replaced(items)
+        # A shared-string entry is shown and counted through the cells that display it.
+        hidden = {path for paths in _mirrors(session)[0].values() for path in paths}
+        result = []
+        for item in items:
+            occurrences = [(path, start, end) for path, start, end in item.occurrences
+                           if (item.item_id, path, start, end) not in replaced and path not in hidden]
+            if occurrences:
+                result.append(item if len(occurrences) == len(item.occurrences) else replace(
+                    item, occurrences=occurrences))
+        return tuple(result)
 
     def preview(self, session_id: str, *, offset: int = 0, limit: int = PREVIEW_PAGE) -> dict:
         """One page of readable elements with highlighted ranges, in document order."""
@@ -629,14 +753,17 @@ class Workspace:
         if type(offset) is not int or type(limit) is not int or offset < 0 or not 0 < limit <= PREVIEW_PAGE:
             raise ProtectionError("REVIEW_INVALID")
         marks: dict[tuple[str, ...], list] = {}
-        for item in self.review_items(session):
+        for item in self.effective_items(session):
             for path, start, end in item.occurrences:
                 marks.setdefault(path, []).append((start, end, item.item_id))
         result, seen = [], 0
-        for element in session.document.elements:
+        hidden = {path for paths in _mirrors(session)[0].values() for path in paths}
+        for index, element in enumerate(session.document.elements):
             path = element.locator.path
-            if not element.segment.text or (not _content(element) and path not in marks):
+            if not element.segment.text or (not _content(element) and path not in marks) or path in hidden:
                 continue
+            if path not in marks and _place(path, session.format, element) == ["master"]:
+                continue  # Slide masters and layouts are checked; their placeholder text is not shown.
             seen += 1
             if seen <= offset:
                 continue
@@ -646,7 +773,7 @@ class Workspace:
             entry = {"text": element.segment.text,
                      "marks": sorted(marks.get(path, ()), key=lambda mark: (mark[0], -mark[1], mark[2])),
                      "hidden": element.locator.hidden, "where": _where(path, session.format, element),
-                     "place": _place(path, session.format, element)}
+                     "place": _place(path, session.format, element), "index": index}
             if element.kind is ValueKind.FORMULA:
                 entry["formula"] = True
             if len(path) >= 2 and path[-1].startswith("cell.") and path[-2].startswith("row."):
@@ -690,24 +817,36 @@ class Workspace:
             raise ProtectionError("REVIEW_INVALID")
         if any(items[item_id].locked for item_id in kept):
             raise ProtectionError("REVIEW_LOCKED")
+        # A manual edit kept readable is no edit: the findings it replaced stay in force.
+        replaced = _replaced(item for item in items.values() if item.item_id not in kept)
         keep = {(path, start, end) for item_id in kept if items[item_id].source == "detector"
                 for path, start, end in items[item_id].occurrences}
         # A confirmed column suggestion covers its whole cell and replaces the findings inside it.
         cells = {path: (start, end) for item in items.values() if item.source == "column" and item.item_id not in kept
-                 for path, start, end in item.occurrences}
+                 for path, start, end in item.occurrences if (item.item_id, path, start, end) not in replaced}
         keep |= {(path, start, end) for item in items.values() if item.source == "detector" and not item.locked
                  for path, start, end in item.occurrences
                  if path in cells and cells[path][0] <= start and end <= cells[path][1]}
         keep = frozenset(keep)
+        swapped = frozenset((path, start, end) for item_id, path, start, end in replaced
+                            if item_id in items and items[item_id].source == "detector") - keep
         added = tuple(ReviewedSpan(path, start, end, item.entity_type)
                       for item in items.values() if item.source != "detector" and item.item_id not in kept
-                      for path, start, end in item.occurrences)
+                      for path, start, end in item.occurrences if (item.item_id, path, start, end) not in replaced)
+        # A finding whose replacing edit was itself replaced by a range beside it is simply left out;
+        # apply_review still refuses to leave out a locked one (REVIEW_LOCKED).
+        orphan = frozenset(span for span in swapped if not any(
+            other.path == span[0] and other.start < span[2] and span[1] < other.end for other in added))
+        keep, swapped = keep | orphan, swapped - orphan
         progress("Применяем выбранную защиту", 0.1)
         try:
-            reviewed = apply_review(session.analysis, keep=keep, added=added, partial=not session.complete)
+            reviewed = apply_review(session.analysis, keep=keep, added=added, replaced=swapped,
+                                    partial=not session.complete)
         except ReviewError as error:
             raise ProtectionError(error.code) from None
-        suffix = self._label_suffix(session, marked=reversible)
+        # Every copy carries a fresh marker; one protected without return is listed as such, so its
+        # labels never resolve against a reversible record of the same text (BUG-008).
+        suffix = self._label_suffix(session, marked=True)
         record = None
         with ExitStack() as rollback:
             if reversible:
@@ -723,7 +862,9 @@ class Workspace:
                 labels = self._plain_labels(session, reviewed, suffix)
             output = self._protect_output(session, items, kept, reviewed, labels, record is not None, text_only,
                                           progress, language)
-            if record is not None:
+            if record is None:
+                self._history.add_masked(suffix[1:], int(self._clock()))
+            else:
                 self._history.add(record["id"], record["created"], record["expires"],
                                   hashlib.sha256(output.content).hexdigest(), record)
                 output = Output(output.name, output.media_type, output.content, output.summary, record["id"])
@@ -762,7 +903,7 @@ class Workspace:
         """A reversible protection marks its labels with the record (`[ИМЯ-1#3f2a19b027a1b8d2]`), so labels of another
         document never resolve against it (PG-QA-06). The marker differs from every active record and from
         label-like text already in the document."""
-        present = {match[3] for element in session.document.elements
+        present = {match["marker"] for element in session.document.elements
                    for match in LABEL.finditer(element.segment.text)}
         if not marked and not present:
             return ""
@@ -775,10 +916,9 @@ class Workspace:
 
     @staticmethod
     def _plain_labels(session: Session, reviewed: DocumentAnalysis, suffix: str) -> dict:
-        labels = _Labels(suffix)
+        labels = _Labels(suffix, _entities(session.document, reviewed))
         return {(path, span.finding.start, span.finding.end): labels.get(
-                    (span.finding.entity_type, element.segment.text[span.finding.start:span.finding.end]),
-                    span.finding.entity_type)
+                    span.finding.entity_type, element.segment.text[span.finding.start:span.finding.end])
                 for element, (path, decision) in zip(session.document.elements, reviewed.decisions, strict=True)
                 for span in decision.spans}
 
@@ -799,7 +939,7 @@ class Workspace:
                 projection = self._vault.tokenize(scope, context, reviewed)
             except VaultError as error:
                 raise ProtectionError(error.code) from None
-        labels = _Labels(suffix)
+        labels = _Labels(suffix, _entities(document, reviewed))
         refs: dict[str, list] = {}
         result = {}
         for element, sanitized, (path, decision) in zip(document.elements, projection.elements,
@@ -812,8 +952,10 @@ class Workspace:
                 if fragment.kind == "MASK":
                     label = labels.new(finding.entity_type)
                 else:
-                    label = labels.get(fragment.ref_id, fragment.category)
-                    refs.setdefault(label, [fragment.ref_id, fragment.category, fragment.value_kind.value])
+                    label = labels.get(finding.entity_type, element.segment.text[finding.start:finding.end])
+                    if refs.setdefault(label, [fragment.ref_id, fragment.category, fragment.value_kind.value])[0] != (
+                            fragment.ref_id):
+                        raise ProtectionError("OUTPUT_UNVERIFIED")  # One label, one original value.
                 result[(path, finding.start, finding.end)] = label
         record = {
             "id": record_id, "created": now, "expires": expires, "name": session.name,
@@ -1040,9 +1182,15 @@ class Workspace:
             raise ProtectionError("OUTPUT_UNVERIFIED")
         return dict(zip(known, parts[:-1]))
 
+    def _refuse_masked(self, labels: set[str]) -> None:
+        """Labels of a copy protected without return never restore, whichever record is chosen."""
+        markers = {LABEL.fullmatch(label)["marker"] for label in labels}
+        if None not in markers and self._history.masked(markers):
+            raise ProtectionError("RESTORE_IRREVERSIBLE")
+
     def record_for_labels(self, text: str) -> str | None:
         """The one active record whose marker the labels in this text carry, if there is exactly one."""
-        markers = {match[3] for match in LABEL.finditer(text) if match[3]} if type(text) is str else set()
+        markers = {match["marker"] for match in LABEL.finditer(text) if match["marker"]} if type(text) is str else set()
         found = self._history.by_marker(markers) if markers else []
         return found[0] if len(found) == 1 else None
 
@@ -1059,10 +1207,11 @@ class Workspace:
         unmarked: dict[str, str] = {}
         for label in found:
             match = LABEL.fullmatch(label)
-            key = label if marker is None or match[3] else f"[{match[1]}-{match[2]}#{marker}]"
+            variant = f".{match['variant']}" if match["variant"] else ""
+            key = label if marker is None or match["marker"] else f"[{match['tag']}-{match['number']}{variant}#{marker}]"
             if key not in own:
                 continue
-            elif exact or (marker is not None and match[3] == marker):
+            elif exact or (marker is not None and match["marker"] == marker):
                 bound[label] = key
             else:
                 unmarked[label] = key
@@ -1080,11 +1229,12 @@ class Workspace:
         found = {match[0] for match in LABEL.finditer(text)}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
-        record_id = record_id or self.record_for_labels(text)
-        if record_id is None:
-            raise ProtectionError("RESTORE_RECORD_REQUIRED")
-        record = self._active_record(record_id)
         try:
+            self._refuse_masked(found)
+            record_id = record_id or self.record_for_labels(text)
+            if record_id is None:
+                raise ProtectionError("RESTORE_RECORD_REQUIRED")
+            record = self._active_record(record_id)
             bound = self._bind(record, found, exact=False, confirmed=confirmed)
             values = self._values(record, set(bound.values()))
         except ProtectionError as error:
@@ -1134,6 +1284,7 @@ class Workspace:
                  if element.locator.path[-1] != _CACHE}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
+        self._refuse_masked(found)
         if record is None:
             # An edited copy: the record is the one whose marker its labels carry.
             record_id = self.record_for_labels(" ".join(sorted(found)))
@@ -1183,23 +1334,80 @@ class Workspace:
 
 
 class _Labels:
-    """Allocate readable labels such as [ИМЯ-1]: one per distinct key, numbered per tag."""
+    """Allocate readable labels: [ИМЯ-1] for an entity, [ИМЯ-1.2] for its second spelling.
 
-    def __init__(self, suffix: str) -> None:
+    Numbers follow the document order per tag. The same spelling always gets the same label, and two
+    spellings never share one, so each label restores exactly the text it replaced.
+    """
+
+    def __init__(self, suffix: str, entities: dict[tuple[str, str], int] | None = None) -> None:
         self._suffix = suffix
+        self._entities = entities or {}
         self._counters: dict[str, int] = {}
-        self._by_key: dict[object, str] = {}
+        self._numbers: dict[object, int] = {}
+        self._variants: dict[object, dict[str, int]] = {}
+        self._by_key: dict[tuple[str, str], str] = {}
 
     def new(self, entity_type: str) -> str:
         tag = describe(entity_type).tag
         self._counters[tag] = self._counters.get(tag, 0) + 1
         return f"[{tag}-{self._counters[tag]}{self._suffix}]"
 
-    def get(self, key: object, entity_type: str) -> str:
+    def get(self, entity_type: str, value: str) -> str:
+        key = (entity_type, value)
         label = self._by_key.get(key)
-        if label is None:
-            label = self._by_key[key] = self.new(entity_type)
+        if label is not None:
+            return label
+        tag = describe(entity_type).tag
+        entity = (tag, self._entities[key]) if key in self._entities else key
+        if entity not in self._numbers:
+            self._counters[tag] = self._counters.get(tag, 0) + 1
+            self._numbers[entity] = self._counters[tag]
+            self._variants[entity] = {}
+        spellings = self._variants[entity]
+        spellings[value] = len(spellings) + 1
+        variant = f".{spellings[value]}" if spellings[value] > 1 else ""
+        label = self._by_key[key] = f"[{tag}-{self._numbers[entity]}{variant}{self._suffix}]"
         return label
+
+
+def _entities(document: DocumentIR, reviewed: DocumentAnalysis) -> dict[tuple[str, str], int]:
+    """Entity groups of the protected values of one document, in document order (`linking.link`)."""
+    return link([(span.finding.entity_type, element.segment.text[span.finding.start:span.finding.end])
+                 for element, (path, decision) in zip(document.elements, reviewed.decisions, strict=True)
+                 if path[-1] != _CACHE for span in decision.spans if span.action is not Action.ALLOW])
+
+
+def _mirrors(session: Session) -> tuple[dict[str, list], dict[str, list]]:
+    """Excel shared-string entries that some worksheet cell displays, by text, and those cells."""
+    if session.mirrors is None:
+        shared: dict[str, list] = {}
+        cells: dict[str, list] = {}
+        if session.format is DocumentFormat.XLSX:
+            for element in session.document.elements:
+                path = element.locator.path
+                if len(path) == 2 and path[-1].startswith("string."):
+                    shared.setdefault(element.segment.text, []).append(path)
+                elif path[0] == "workbook" and path[-1].startswith("cell.") and element.kind is ValueKind.TEXT:
+                    cells.setdefault(element.segment.text, []).append(path)
+            shared = {text: paths for text, paths in shared.items() if text in cells}
+            cells = {text: cells[text] for text in shared}
+        session.mirrors = {"shared": shared, "cells": cells}
+    return session.mirrors["shared"], session.mirrors["cells"]
+
+
+def _positions(text: str, value: str) -> list[int]:
+    """Start offsets of the non-overlapping exact occurrences of `value` in `text`."""
+    found, position = [], text.find(value)
+    while position >= 0 and value:
+        found.append(position)
+        position = text.find(value, position + len(value))
+    return found
+
+
+def _replaced(items) -> set[tuple[str, tuple[str, ...], int, int]]:
+    """Occurrences (item id, path, start, end) replaced by the manual edits among `items`."""
+    return {entry for item in items if item.manual for entry in item.replaces}
 
 
 def _column_hints(document: DocumentIR, items: dict[str, Item]) -> None:
@@ -1313,7 +1521,7 @@ def _apply(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:
 def _changed(original: str, protected: str) -> list[str]:
     """Original fragments that the protected text replaced with labels."""
     pieces = LABEL.split(protected)
-    literals = [pieces[index] for index in range(0, len(pieces), 4)]
+    literals = [pieces[index] for index in range(0, len(pieces), LABEL.groups + 1)]
     result, cursor = [], 0
     for index, literal in enumerate(literals):
         position = original.find(literal, cursor) if literal else (len(original) if index == len(literals) - 1

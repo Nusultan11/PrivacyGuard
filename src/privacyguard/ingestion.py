@@ -248,17 +248,23 @@ _ACTION_ORDER = tuple(Action)
 
 def apply_review(
     analysis: DocumentAnalysis, *, keep: frozenset[tuple[Path, int, int]] = frozenset(),
-    added: tuple[ReviewedSpan, ...] = (), partial: bool = False,
+    added: tuple[ReviewedSpan, ...] = (), replaced: frozenset[tuple[Path, int, int]] = frozenset(),
+    partial: bool = False,
 ) -> DocumentAnalysis:
     """Apply a review to a verified local analysis.
 
     Every finding that is not kept becomes a confirmed range of one category.
     Only categories that are not locked can be kept readable. Added ranges must
-    not overlap any remaining finding. With `partial`, an analysis blocked only by
-    incomplete coverage is reviewed for a text export; the result stays unverified
-    and cannot be tokenized or written in the original format.
+    not overlap any remaining finding. A `replaced` finding gives way to the added
+    ranges over it (a corrected boundary, a split, a merge or another category): at
+    least one added range must overlap it, and a locked finding must be covered whole
+    by added ranges of its own category, so an edit never opens any part of it. With
+    `partial`, an analysis blocked only by incomplete coverage is reviewed for a text
+    export; the result stays unverified and cannot be tokenized or written in the
+    original format.
     """
-    if type(analysis) is not DocumentAnalysis or type(keep) is not frozenset or type(added) is not tuple:
+    if (type(analysis) is not DocumentAnalysis or type(keep) is not frozenset or type(added) is not tuple
+            or type(replaced) is not frozenset):
         raise ReviewError("REVIEW_INVALID")
     if analysis._verified and analysis.action is not Action.BLOCK and type(analysis.profile) is Profile:
         profile = analysis.profile
@@ -277,12 +283,12 @@ def apply_review(
                 or type(span.entity_type) is not str or span.entity_type not in CATEGORIES):
             raise ReviewError("REVIEW_INVALID")
         by_path.setdefault(span.path, []).append(span)
-    if keep:
-        unknown = set(keep)
+    if keep or replaced:
+        unknown = set(keep) | set(replaced)
         for path, decision in analysis.decisions:
             for span in decision.spans:
                 unknown.discard((path, span.finding.start, span.finding.end))
-        if unknown:
+        if unknown or keep & replaced:
             raise ReviewError("REVIEW_INVALID")
     context = PolicyContext(channel=Channel.LOCAL, access_granted=True, coverage_complete=True)
     decisions = []
@@ -294,6 +300,15 @@ def apply_review(
             if (path, finding.start, finding.end) in keep:
                 if any(item.entity_type not in CATEGORIES or CATEGORIES[item.entity_type].locked
                        for item in finding.evidence):
+                    raise ReviewError("REVIEW_LOCKED")
+                continue
+            if (path, finding.start, finding.end) in replaced:
+                over = [span for span in by_path.get(path, ()) if span.start < finding.end and finding.start < span.end]
+                if not over:
+                    raise ReviewError("REVIEW_INVALID")
+                if any(item.entity_type not in CATEGORIES or CATEGORIES[item.entity_type].locked
+                       for item in finding.evidence) and not _covers(
+                        [span for span in over if span.entity_type == finding.entity_type], finding.start, finding.end):
                     raise ReviewError("REVIEW_LOCKED")
                 continue
             confirmed = Evidence(finding.entity_type, finding.start, finding.end, "review.confirmed.v1",
@@ -328,6 +343,16 @@ def apply_review(
         object.__setattr__(result, "_verified", True)
         object.__setattr__(result, "profile", profile)
     return result
+
+
+def _covers(spans: list[ReviewedSpan], start: int, end: int) -> bool:
+    """Whether the union of `spans` covers [start, end) without a gap."""
+    cursor = start
+    for span in sorted(spans, key=lambda item: item.start):
+        if span.start > cursor:
+            return False
+        cursor = max(cursor, span.end)
+    return cursor >= end
 
 
 # The name inside quotes of an organization value such as «ТОО «Береке Агро»».

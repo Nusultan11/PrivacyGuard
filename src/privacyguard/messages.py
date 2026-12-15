@@ -326,6 +326,20 @@ _MESSAGES = {
         ("The file has no PrivacyGuard labels", "No labels such as [ИМЯ-1] were found; there is nothing to restore.",
          "Choose a protected file that PrivacyGuard created."),
     ),
+    "RESTORE_IRREVERSIBLE": _e(
+        ("Этот документ защищён без возврата",
+         "Метки в нём созданы при защите без возврата. Исходные значения для них не сохранялись, поэтому "
+         "их нельзя восстановить ни по одной записи истории.",
+         "Используйте исходный документ или копию, защищённую с возвратом."),
+        ("Бұл құжат қайтарусыз қорғалған",
+         "Ондағы белгілер қайтарусыз қорғау кезінде жасалған. Олардың бастапқы мәндері сақталмаған, "
+         "сондықтан тарихтағы ешбір жазба бойынша қалпына келтіру мүмкін емес.",
+         "Бастапқы құжатты немесе қайтарумен қорғалған көшірмені пайдаланыңыз."),
+        ("This document was protected without restoration",
+         "Its labels were made by protection without restoration. Their original values were not kept, so "
+         "no history record can restore them.",
+         "Use the original document or a copy protected with restoration."),
+    ),
     "RESTORE_PDF": _e(
         ("PDF восстановить нельзя", "Из PDF данные удаляются при защите, ключей для них нет.",
          "Используйте исходный документ."),
@@ -406,6 +420,20 @@ _MESSAGES = {
         ("The operations log is unavailable",
          "Restoration is recorded before data is shown. The record could not be written, so nothing was shown.",
          "Check the free disk space and try again. If it repeats, open Settings and choose Check."),
+    ),
+    "ORG_DRAFT_INVALID": _e(
+        ("В черновике политики есть ошибка",
+         "Одно из полей заполнено так, что политику нельзя сохранить. Например, код политики пишется латинскими "
+         "строчными буквами, цифрами и знаком _ и начинается с буквы.",
+         "Исправьте поле и сохраните черновик снова. Установленная политика при этом не меняется."),
+        ("Саясат жобасында қате бар",
+         "Өрістердің бірі саясатты сақтауға болмайтындай толтырылған. Мысалы, саясат коды латынның кіші "
+         "әріптерімен, цифрлармен және _ белгісімен жазылып, әріптен басталады.",
+         "Өрісті түзетіп, жобаны қайта сақтаңыз. Орнатылған саясат өзгермейді."),
+        ("The policy draft has an error",
+         "One of the fields is filled in so that the policy cannot be saved. For example, the policy code uses "
+         "lower-case Latin letters, digits and _ and starts with a letter.",
+         "Correct the field and save the draft again. The installed policy does not change."),
     ),
     "ORG_POLICY_INVALID": _e(
         ("Политика организации повреждена",
@@ -535,6 +563,17 @@ _MESSAGES = {
          "Файлдарды қайта қосыңыз."),
         ("The batch is no longer available", "Batch results stay in memory for 15 minutes after the last action.",
          "Add the files again."),
+    ),
+    "BATCH_DUPLICATE": _e(
+        ("Такой файл уже есть в списке",
+         "Содержимое этого файла совпадает с файлом, который уже добавлен. Повторно он не обрабатывается.",
+         "Уберите повтор из списка или оставьте его: результат будет только у первого файла."),
+        ("Мұндай файл тізімде бар",
+         "Бұл файлдың мазмұны бұрын қосылған файлмен бірдей. Ол қайта өңделмейді.",
+         "Қайталанған файлды тізімнен алып тастаңыз немесе қалдырыңыз: нәтиже тек бірінші файлда болады."),
+        ("This file is already in the list",
+         "Its content is the same as a file already added, so it is not processed again.",
+         "Remove the repeat from the list or leave it: only the first file gets a result."),
     ),
     "BATCH_EMPTY": _e(
         ("Нечего обрабатывать", "В очереди нет файлов, которые можно проверить.", "Добавьте файлы или папку."),

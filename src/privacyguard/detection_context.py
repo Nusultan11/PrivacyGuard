@@ -56,7 +56,12 @@ _ORG = (
 )
 _AMOUNT_NUMBER = r"[0-9]+(?:[ ,.\u00a0][0-9]{3})*(?:[.,][0-9]{1,2})?"
 _SCALE = r"(?:тыс\.?|млн\.?|млрд\.?|thousand|million|billion|K|M|B)"
-_MONEY = r"(?:KZT|RUB|USD|EUR|GBP|CHF|CNY|₸|₽|\$|€|£|¥|теңге|тенге|тг\.?|руб(?:\.|лей|ля)?|долл(?:\.|аров)?|евро)"
+# Kazakh case forms of the tenge («теңгені», «теңгеге») and Russian forms of the rouble and dollar
+# belong to the sum (detection.v23).
+_MONEY = (
+    r"(?:KZT|RUB|USD|EUR|GBP|CHF|CNY|₸|₽|\$|€|£|¥|теңге(?:ні|ге|ден|мен|нің|лік|дей)?|тенге|тг\.?|"
+    r"руб(?:\.|лей|ля|ль|лями|лях)?|долл(?:\.|ар(?:ов|а|ы|ах|ами)?)?|евро)"
+)
 _AMOUNT = (
     rf"(?:{_MONEY}{_SPACE}*{_AMOUNT_NUMBER}(?:{_SPACE}*{_SCALE}\b)?|"
     rf"{_AMOUNT_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*(?:{_MONEY}|%))"

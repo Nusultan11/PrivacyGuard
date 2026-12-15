@@ -108,20 +108,21 @@ class OrgPolicy:
 _LOCKED = frozenset(category for category, item in CATEGORIES.items() if item.locked)
 _SELECTABLE = tuple(category for category in CATEGORIES if category not in REVIEW_ONLY)
 _CORPORATE = ("CORPORATE_PROJECT", "CORPORATE_PRODUCT", "CORPORATE_TERM", "CORPORATE_ID")
+_COMMERCIAL = ("CONTRACT_NUMBER", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS")
 _PROFILES = (
     ("general", {"ru": "Общий", "kk": "Жалпы", "en": "General office"}, (), ()),
     ("hr", {"ru": "Кадры", "kk": "Кадрлар", "en": "Human resources"},
      ("PERSON", "PHONE_NUMBER", "EMAIL_ADDRESS", "ADDRESS", *_CORPORATE), ()),
     ("finance", {"ru": "Финансы", "kk": "Қаржы", "en": "Finance"},
-     ("COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", "RU_BIK", "ORGANIZATION", *_CORPORATE), ()),
+     (*_COMMERCIAL, "RU_BIK", "ORGANIZATION", *_CORPORATE), ()),
     ("legal", {"ru": "Юридический отдел", "kk": "Заң бөлімі", "en": "Legal"},
-     ("PERSON", "ORGANIZATION", "ADDRESS", "CASE_NUMBER", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
+     ("PERSON", "ORGANIZATION", "ADDRESS", "CASE_NUMBER", *_COMMERCIAL, *_CORPORATE), ()),
     ("procurement", {"ru": "Закупки", "kk": "Сатып алу", "en": "Procurement"},
-     ("ORGANIZATION", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
+     ("ORGANIZATION", *_COMMERCIAL, *_CORPORATE), ()),
     ("it", {"ru": "ИТ", "kk": "АТ", "en": "IT"},
-     ("IP_ADDRESS", "EMAIL_ADDRESS", *_CORPORATE), ("COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS")),
+     ("IP_ADDRESS", "EMAIL_ADDRESS", *_CORPORATE), _COMMERCIAL),
     ("management", {"ru": "Руководство", "kk": "Басшылық", "en": "Management"},
-     ("PERSON", "ORGANIZATION", "COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS", *_CORPORATE), ()),
+     ("PERSON", "ORGANIZATION", *_COMMERCIAL, *_CORPORATE), ()),
 )
 
 

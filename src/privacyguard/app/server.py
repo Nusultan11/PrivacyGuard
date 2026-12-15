@@ -164,6 +164,9 @@ class AppState:
             self.draft = enterprise.DraftStore(self.home / "organization" / "draft.sealed", seal, unseal)
         self.token = secrets.token_urlsafe(32)
         self.jobs: dict[str, _Job] = {}
+        # A review opened from a batch item replaces that item's result; any other review stands
+        # alone, whatever batch the window showed before (BUG-021).
+        self.review_targets: dict[str, tuple[str, str]] = {}
         self.downloads: dict[str, _Download] = {}
         self.lock = threading.Lock()
         self.executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="privacyguard-job")
@@ -805,13 +808,21 @@ class _Handler(BaseHTTPRequestHandler):
             raise ProtectionError("INPUT_INVALID")
         self._json(202, {"job": self._analysis_job(name, blob)})
 
-    def _analysis_job(self, name: str, blob: bytes) -> str:
+    def _analysis_job(self, name: str, blob: bytes, target: tuple[str, str] | None = None) -> str:
         state = self.state
         workspace, profile, language = state.workspace, state.settings.get("profile"), state.language
 
         def work(progress):
             session = workspace.analyze(name, blob, progress=progress, profile=profile)
-            return _session_view(session, workspace.review_items(session), language)
+            if target is not None:
+                with state.lock:
+                    # Bounded like the sessions themselves: only targets of open sessions are kept.
+                    for key in [key for key in state.review_targets if not workspace.has_session(key)]:
+                        del state.review_targets[key]
+                    state.review_targets[session.session_id] = target
+            view = _session_view(session, workspace.effective_items(session), language)
+            view["batch"] = list(target) if target is not None else None
+            return view
 
         # A cancelled analysis that still finishes closes its session instead of showing it.
         return state.submit(work, discard=lambda view: workspace.close(view["session"]))
@@ -819,25 +830,30 @@ class _Handler(BaseHTTPRequestHandler):
     def _session_action(self, session_id: str, action: str) -> None:
         state, workspace = self.state, self.state.workspace
         if action == "protect":
-            body = self._json_body("kept", "reversible", "text_only", "batch", code="REVIEW_INVALID", limit=MAX_INPUT)
+            body = self._json_body("kept", "reversible", "text_only", code="REVIEW_INVALID", limit=MAX_INPUT)
             kept = body.get("kept", [])
             reversible, text_only = body.get("reversible", False), body.get("text_only", False)
-            target = body.get("batch")
             if (type(kept) is not list or any(not _identifier(item) for item in kept)
-                    or type(reversible) is not bool or type(text_only) is not bool or (
-                        target is not None and (type(target) is not list or len(target) != 2
-                                                or not all(_identifier(part) for part in target)))):
+                    or type(reversible) is not bool or type(text_only) is not bool):
                 raise ProtectionError("REVIEW_INVALID")
             workspace.session(session_id)
             language = state.language
+            with state.lock:
+                target = state.review_targets.get(session_id)
 
             def work(progress):
                 output = workspace.protect(session_id, kept=frozenset(kept), reversible=reversible,
                                            text_only=text_only, progress=progress, language=language)
+                result = state.keep(output)
                 if target is not None:
-                    # A file opened from a batch replaces that file's automatic result (D-38).
-                    state.batches.attach(target[0], target[1], output)
-                return state.keep(output)
+                    # A file opened from a batch replaces that file's automatic result (D-38). If the
+                    # batch or the file is gone, the reviewed result is still delivered on its own.
+                    try:
+                        state.batches.attach(target[0], target[1], output)
+                        result["batch"] = "attached"
+                    except ProtectionError:
+                        result["batch"] = "gone"
+                return result
 
             self._json(202, {"job": state.submit(work)})
         elif action == "manual":
@@ -846,22 +862,43 @@ class _Handler(BaseHTTPRequestHandler):
             if type(category) is not str or len(category) > 64:
                 raise ProtectionError("REVIEW_INVALID")
             item = workspace.add_manual(session_id, text, category)
-            session = workspace.session(session_id)
-            self._json(200, {"session": _session_view(session, workspace.review_items(session), state.language),
-                             "added": item.item_id})
+            self._edited(session_id, item)
+        elif action == "mark":
+            # A range chosen in the document: a word, a corrected boundary, a split or merged finding.
+            body = self._json_body("spans", "category", "everywhere", code="REVIEW_INVALID", limit=65536)
+            category, spans, everywhere = body.get("category"), body.get("spans"), body.get("everywhere", False)
+            if type(category) is not str or len(category) > 64:
+                raise ProtectionError("REVIEW_INVALID")
+            item = workspace.mark(session_id, category, spans, everywhere=everywhere)
+            self._edited(session_id, item)
         elif action == "unmark":
             body = self._json_body("item", code="REVIEW_INVALID", limit=1024)
             if not _identifier(body.get("item")):
                 raise ProtectionError("REVIEW_INVALID")
-            workspace.remove_manual(session_id, body["item"])
             session = workspace.session(session_id)
-            self._json(200, {"session": _session_view(session, workspace.review_items(session), state.language)})
+            removed = session.items.get(body["item"])
+            workspace.remove_manual(session_id, body["item"])
+            index = {element.locator.path: number for number, element in enumerate(session.document.elements)}
+            # The removed edit's ranges let the window undo the removal.
+            self._json(200, {"session": _session_view(session, workspace.effective_items(session), state.language),
+                             **({"category": removed.entity_type, "spans": [[index[path], start, end] for path, start, end
+                                                                            in removed.occurrences]}
+                                if removed is not None and removed.manual else {})})
         elif action == "close":
             self._require_empty_body()
             workspace.close(session_id)
             self._json(200, {"ok": True})
         else:
             self._fail(404, "NOT_FOUND")
+
+    def _edited(self, session_id: str, item: Item) -> None:
+        """The refreshed review after a manual edit, with the edit's own ranges for undo and redo."""
+        workspace = self.state.workspace
+        session = workspace.session(session_id)
+        index = {element.locator.path: number for number, element in enumerate(session.document.elements)}
+        self._json(200, {"session": _session_view(session, workspace.effective_items(session), self.state.language),
+                         "added": item.item_id, "category": item.entity_type,
+                         "spans": [[index[path], start, end] for path, start, end in item.occurrences]})
 
     def _restore(self) -> None:
         name = self._filename()
@@ -885,7 +922,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     # Batches, intake and administration -------------------------------------------
 
-    _STATUS_KEYS = ("queued", "running", "done", "text", "inspected", "failed", "rejected", "cancelled")
+    _STATUS_KEYS = ("queued", "running", "done", "text", "inspected", "failed", "rejected", "cancelled", "duplicate")
 
     def _batch_action(self, batch_id: str, action: str) -> None:
         state = self.state
@@ -915,6 +952,14 @@ class _Handler(BaseHTTPRequestHandler):
             self._require_empty_body()
             batches.cancel(batch_id)
             self._json(200, {"ok": True})
+        elif action == "remove":
+            # Selected files leave the list; files on the computer are never touched (BUG-020).
+            body = self._json_body("items", limit=16384)
+            items = body.get("items")
+            if type(items) is not list or not 0 < len(items) <= 300 or not all(_identifier(item) for item in items):
+                raise ProtectionError("INPUT_INVALID")
+            batches.remove_items(batch_id, items)
+            self._json(200, batches.get(batch_id).view())
         elif action == "export":
             self._require_empty_body()
             texts = _BATCH_TEXT.get(state.language, _BATCH_TEXT["ru"])
@@ -932,7 +977,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(200, state.keep(state.batches.output(batch_id, item_id)))
         elif action == "review":
             name, blob = state.batches.original(batch_id, item_id)
-            self._json(202, {"job": self._analysis_job(name, blob)})
+            self._json(202, {"job": self._analysis_job(name, blob, (batch_id, item_id))})
         else:
             self._fail(404, "NOT_FOUND")
 
@@ -1041,7 +1086,11 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 self._fail(404, "NOT_FOUND")
         except PolicyError as error:
-            raise ProtectionError(error.code) from None
+            # A draft the administrator is editing is not a damaged installed policy: name the field.
+            code = error.code
+            if code == "ORG_POLICY_INVALID" and action in ("draft", "terms", "test", "export", "apply", "install"):
+                code = "ORG_DRAFT_INVALID"
+            raise ProtectionError(code) from None
         except OSError:
             raise ProtectionError("ORG_DRAFT_UNAVAILABLE") from None
 
@@ -1083,17 +1132,17 @@ _BATCH_TEXT = {
            "header": ["Файл", "Итог", "Результат", "Найдено", "Скрыто", "Оставлено", "Проверен полностью",
                       "С возвратом", "Категории", "Причина"],
            "status": ["В очереди", "Обрабатывается", "Защищён", "Сохранён проверенный текст", "Проверен", "Ошибка",
-                      "Не поддерживается", "Отменён"], "yes_no": ("да", "нет")},
+                      "Не поддерживается", "Отменён", "Повтор"], "yes_no": ("да", "нет")},
     "kk": {"report": "PrivacyGuard-есеп.csv",
            "header": ["Файл", "Нәтиже", "Шыққан файл", "Табылды", "Жасырылды", "Қалдырылды", "Толық тексерілді",
                       "Қайтарумен", "Санаттар", "Себебі"],
            "status": ["Кезекте", "Өңделуде", "Қорғалды", "Тексерілген мәтін сақталды", "Тексерілді", "Қате",
-                      "Қолдау көрсетілмейді", "Тоқтатылды"], "yes_no": ("иә", "жоқ")},
+                      "Қолдау көрсетілмейді", "Тоқтатылды", "Қайталану"], "yes_no": ("иә", "жоқ")},
     "en": {"report": "PrivacyGuard-report.csv",
            "header": ["File", "Outcome", "Result", "Found", "Hidden", "Kept", "Fully checked", "Restorable",
                       "Categories", "Reason"],
            "status": ["Queued", "Processing", "Protected", "Verified text saved", "Checked", "Failed",
-                      "Not supported", "Cancelled"], "yes_no": ("yes", "no")},
+                      "Not supported", "Cancelled", "Repeat"], "yes_no": ("yes", "no")},
 }
 
 

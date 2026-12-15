@@ -790,6 +790,10 @@ mark.sample { cursor: default; padding: 0 5px; margin: 0; }
 .batch-list { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--shadow-1); overflow: hidden; }
 #view-batch.is-over .batch-list { outline: 2px dashed var(--accent); outline-offset: 4px; }
 .batch-name { min-width: 0; }
+.batch-item { grid-template-columns: 24px 34px minmax(0, 1fr) auto auto; }
+.batch-pick { width: 18px; height: 18px; margin: 0; }
+.batch-select { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.batch-select .check-line { margin: 0; }
 .status.batch-status::before { background: var(--line-strong); box-shadow: none; }
 .batch-item.status-done .status::before, .batch-item.status-inspected .status::before { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
 .batch-item.status-running .status::before { background: var(--accent); animation: pulse 1s infinite alternate; }
@@ -882,8 +886,12 @@ input[type="number"]:focus, input[type="date"]:focus { border-color: var(--focus
   .compare-row > .compare-where + div { border-top: 0; }
   .compare-head span + span { display: none; }
   .record { grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 6px 14px; }
+  .batch-item { grid-template-columns: 24px 30px minmax(0, 1fr); }
   .record .status, .record-actions { grid-column: 2; justify-self: start; }
   .record-actions { margin-left: -2px; }
+  .batch-item .batch-name { grid-column: 3; grid-row: 1; }
+  .batch-item .status { grid-column: 3; grid-row: 2; }
+  .batch-item .record-actions { grid-column: 3; grid-row: 3; }
   .page-bar-end { margin-left: 0; width: 100%; }
   .page-bar-end .search { flex: 1; width: auto; }
   .facts-table div { grid-template-columns: 1fr; }
