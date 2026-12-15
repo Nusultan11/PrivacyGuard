@@ -175,8 +175,13 @@ try {
             '--only-binary=:all:', '--no-deps', '--no-compile', '--target', $packages, '-r', $lock)
         if ($WheelDir) { $arguments += @('--no-index', '--find-links', $WheelDir) }
         $bootstrap = "import os, sys; os.environ['PIP_CONFIG_FILE'] = os.devnull; sys.path.insert(0, sys.argv.pop(1)); from pip._internal.cli.main import main; sys.exit(main(sys.argv[1:]))"
+        # Windows PowerShell 5.1 turns redirected stderr into a terminating error under 'Stop', which
+        # would replace the plain message below with pip's own text.
+        $ErrorActionPreference = 'Continue'
         $pipOut = & $python -I -c $bootstrap $pip @arguments 2>&1
-        if ($LASTEXITCODE -ne 0) {
+        $pipCode = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($pipCode -ne 0) {
             Write-Host (($pipOut | Select-Object -Last 10) -join "`n")
             Stop-Install 'Не удалось установить компоненты.' 'Проверьте подключение к интернету и запустите установку ещё раз.'
         }
@@ -206,8 +211,11 @@ try {
 
         # 6. Self-check -------------------------------------------------------------------
         Write-Step 'Проверяем работу'
+        $ErrorActionPreference = 'Continue'
         $check = & $python -I -m privacyguard.doctor 2>&1
-        if ($LASTEXITCODE -ne 0) {
+        $checkCode = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($checkCode -ne 0) {
             Write-Host ($check -join "`n")
             Stop-Install 'Самопроверка не прошла.' 'Перезагрузите компьютер и запустите установку ещё раз.'
         }

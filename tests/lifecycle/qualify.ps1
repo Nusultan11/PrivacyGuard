@@ -75,14 +75,20 @@ function Save-Receipt {
     [IO.File]::WriteAllText($Receipt, ($document | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 }
 
+function Invoke-Native([scriptblock]$Block) {
+    # Windows PowerShell 5.1 turns a native command's stderr into a terminating error under 'Stop'.
+    $ErrorActionPreference = 'Continue'
+    $null = & $Block
+    return $LASTEXITCODE
+}
+
 function Invoke-Install([string]$Source, [hashtable]$Options, [string]$Log, [string]$WheelDir = $Wheels) {
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Source 'installer\install.ps1'),
                    '-WheelDir', $WheelDir, '-NoLaunch')
     foreach ($key in $Options.Keys) {
         if ($Options[$key] -is [bool]) { $arguments += "-$key" } else { $arguments += @("-$key", $Options[$key]) }
     }
-    & $PowerShell @arguments *> (Join-Path $Logs $Log)
-    return $LASTEXITCODE
+    return Invoke-Native { & $PowerShell @arguments *> (Join-Path $Logs $Log) }
 }
 
 function Start-Install([string]$Source, [string]$Log) {
@@ -100,6 +106,7 @@ function Get-Version([string]$Dir) {
 }
 
 function Invoke-Scenario([string]$Dir, [string[]]$Arguments) {
+    $ErrorActionPreference = 'Continue'
     $output = & (Join-Path $Dir 'runtime\python.exe') -I $Scenario @Arguments 2>&1
     $code = $LASTEXITCODE
     $line = [string]($output | Select-Object -Last 1)
@@ -108,8 +115,7 @@ function Invoke-Scenario([string]$Dir, [string[]]$Arguments) {
 }
 
 function Test-Doctor([string]$Dir) {
-    & (Join-Path $Dir 'runtime\python.exe') -I -m privacyguard.doctor --quiet *> $null
-    return $LASTEXITCODE -eq 0
+    return (Invoke-Native { & (Join-Path $Dir 'runtime\python.exe') -I -m privacyguard.doctor --quiet *> $null }) -eq 0
 }
 
 function Stop-Tree([int]$Id) {
@@ -148,6 +154,7 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds, [string]$Name) {
 }
 
 function Invoke-Update([string]$Package, [string]$Key = $PublicKey) {
+    $ErrorActionPreference = 'Continue'
     $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Candidate 'installer\update.ps1'),
                    '-PackageDir', $Package, '-TrustedPublicKey', $Key, '-VerifierPython', $Verifier,
                    '-WheelDir', $Wheels, '-AllowDevCertificate', '-NoLaunch')
@@ -206,6 +213,8 @@ function Invoke-UserPart {
         $before = Get-DataDigest
         $code = Invoke-Install $Candidate @{} 'install-failed.log' $broken
         Assert-That ($code -eq 1) "failed_update_exit_$code"
+        $log = Get-Content -LiteralPath (Join-Path $Logs 'install-failed.log') -Raw
+        Assert-That ($log -match 'Не удалось установить компоненты') 'failed_update_plain_message'
         Assert-That ((Get-Version $UserDir) -eq $CandidateVersion -and (Test-Doctor $UserDir)) 'installed_still_ready'
         Assert-That (-not (Test-Path -LiteralPath "$UserDir.setup") -and (Get-DataDigest) -eq $before) 'nothing_left_or_changed'
         "exit $code"
@@ -351,8 +360,9 @@ function Invoke-UserPart {
         $before = Get-DataDigest
         $quiet = Get-ItemPropertyValue -LiteralPath $UserKey -Name QuietUninstallString
         Assert-That ($quiet -match '^"([^"]+)" (.+)$') 'quiet_string'
-        & $Matches[1] ($Matches[2] -split ' ') *> (Join-Path $Logs 'uninstall-keep.log')
-        Assert-That ($LASTEXITCODE -eq 0) "keep_exit_$LASTEXITCODE"
+        $exe, $rest = $Matches[1], ($Matches[2] -split ' ')
+        $code = Invoke-Native { & $exe $rest *> (Join-Path $Logs 'uninstall-keep.log') }
+        Assert-That ($code -eq 0) "keep_exit_$code"
         $links = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('SendTo')) |
             ForEach-Object { Join-Path $_ 'PrivacyGuard.lnk' }
         Assert-That (-not (Test-Path -LiteralPath $UserDir) -and -not (Test-Path -LiteralPath $UserKey)) 'program_removed'
@@ -364,8 +374,8 @@ function Invoke-UserPart {
         Assert-That ($code -eq 0) "reinstall_exit_$code"
         $result = Invoke-Scenario $UserDir @('verify', '--dir', $data, '--version', $CandidateVersion)
         Assert-That ($result.code -eq 0) 'reinstall_data_verified'
-        & $PowerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $UserDir 'uninstall.ps1') -RemoveData *> (Join-Path $Logs 'uninstall-remove.log')
-        Assert-That ($LASTEXITCODE -eq 0) "remove_exit_$LASTEXITCODE"
+        $code = Invoke-Native { & $PowerShell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $UserDir 'uninstall.ps1') -RemoveData *> (Join-Path $Logs 'uninstall-remove.log') }
+        Assert-That ($code -eq 0) "remove_exit_$code"
         Assert-That (-not (Test-Path -LiteralPath (Split-Path -Parent $UserData)) -and -not (Test-Path -LiteralPath $UserDir)) 'data_removed'
         Assert-That (-not (Test-Path -LiteralPath $UserKey) -and -not (Test-Path -LiteralPath $profileKey)) 'registration_removed'
         'kept, reinstalled and verified, removed'
@@ -389,12 +399,13 @@ function New-Employee {
     $sid = (Get-LocalUser -Name $Employee).SID.Value
     # Scheduled tasks with a stored password need "Log on as a batch job" for the account.
     $inf = Join-Path $Work 'rights.inf'
-    secedit /export /cfg $inf /areas USER_RIGHTS | Out-Null
+    $null = Invoke-Native { secedit /export /cfg $inf /areas USER_RIGHTS }
     $lines = Get-Content -LiteralPath $inf
     $lines = $lines | ForEach-Object { if ($_ -match '^SeBatchLogonRight\s*=') { "$_,*$sid" } else { $_ } }
     if (-not ($lines -match '^SeBatchLogonRight')) { $lines = $lines -replace '^\[Privilege Rights\]$', "[Privilege Rights]`r`nSeBatchLogonRight = *$sid" }
     Set-Content -LiteralPath $inf -Value $lines -Encoding Unicode
-    secedit /configure /db (Join-Path $Work 'rights.sdb') /cfg $inf /areas USER_RIGHTS | Out-Null
+    $code = Invoke-Native { secedit /configure /db (Join-Path $Work 'rights.sdb') /cfg $inf /areas USER_RIGHTS }
+    Assert-That ($code -eq 0) "batch_logon_right_$code"
     New-Item -ItemType Directory -Path $Shared -Force | Out-Null
     Copy-Item -LiteralPath $Scenario -Destination $Shared -Force
     & icacls.exe $Shared /grant "*${sid}:(OI)(CI)M" /Q | Out-Null
@@ -442,9 +453,9 @@ function Test-ProtectedAcl([string]$Path) {
 function Invoke-MachinePart {
     $policies = Join-Path $Work 'policies'
     Invoke-Step 'fictional organization policies (dictionary digests only)' {
-        $env:PYTHONPATH = Join-Path $Candidate 'src'
-        & $Verifier $Scenario policies --dir $policies | Out-Null
-        $code = $LASTEXITCODE
+        # Written by the older release: a policy is valid for the version that wrote it and later ones.
+        $env:PYTHONPATH = Join-Path $Previous 'src'
+        $code = Invoke-Native { & $Verifier $Scenario policies --dir $policies }
         Remove-Item Env:PYTHONPATH
         Assert-That ($code -eq 0) 'policies_written'
         Assert-That (-not (Select-String -LiteralPath (Join-Path $policies 'policy-v1.json') -Pattern 'Северный' -SimpleMatch -Quiet)) 'no_plain_terms'
@@ -478,8 +489,8 @@ function Invoke-MachinePart {
         }
         $owner = (Get-Acl -LiteralPath (Split-Path -Parent $ManagedPolicy)).Owner
         Assert-That ($owner -match 'Administrators') "policy_owner_$owner"
-        & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin show-policy *> (Join-Path $Logs 'show-policy.log')
-        Assert-That ($LASTEXITCODE -eq 0) 'show_policy'
+        $code = Invoke-Native { & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin show-policy *> (Join-Path $Logs 'show-policy.log') }
+        Assert-That ($code -eq 0) 'show_policy'
     }
     Invoke-Step 'standard employee: managed policy enforced, personal policy ignored, changes refused' {
         $script:sid = New-Employee
@@ -488,20 +499,20 @@ function Invoke-MachinePart {
     }
     Invoke-Step 'policy replaced by install-policy and by the UAC helper of the window' {
         $python = Join-Path $MachineDir 'runtime\python.exe'
-        & $python -I -m privacyguard.admin install-policy --file (Join-Path $policies 'policy-v2.json') *> (Join-Path $Logs 'install-policy.log')
-        Assert-That ($LASTEXITCODE -eq 0) 'install_policy'
+        $code = Invoke-Native { & $python -I -m privacyguard.admin install-policy --file (Join-Path $policies 'policy-v2.json') *> (Join-Path $Logs 'install-policy.log') }
+        Assert-That ($code -eq 0) 'install_policy'
         $receipt = Invoke-AsEmployee (Join-Path $policies 'expect-v2.json') 'employee-v2'
         Assert-That ($receipt.restore -eq 'RESTORE_FORBIDDEN') 'restore_forbidden'
-        & $python -I $Scenario install-elevated --dir (Join-Path $Work 'elevated') --expect (Join-Path $policies 'policy-v1.json') *> (Join-Path $Logs 'install-elevated.log')
-        Assert-That ($LASTEXITCODE -eq 0) 'install_elevated'
+        $code = Invoke-Native { & $python -I $Scenario install-elevated --dir (Join-Path $Work 'elevated') --expect (Join-Path $policies 'policy-v1.json') *> (Join-Path $Logs 'install-elevated.log') }
+        Assert-That ($code -eq 0) 'install_elevated'
         $receipt = Invoke-AsEmployee (Join-Path $policies 'expect-v1.json') 'employee-v1-again'
         "v2 restore: RESTORE_FORBIDDEN; v1 again through the UAC helper"
     }
     Invoke-Step 'untrusted managed policy locations stop analysis (fail closed)' {
         & icacls.exe $ManagedPolicy /grant '*S-1-5-32-545:(M)' /Q | Out-Null
         $receipt = Invoke-AsEmployee (Join-Path $policies 'expect-untrusted.json') 'employee-weak-acl'
-        & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin install-policy --file (Join-Path $policies 'policy-v1.json') *> $null
-        Assert-That ($LASTEXITCODE -eq 0 -and (Test-ProtectedAcl $ManagedPolicy)) 'acl_restored'
+        $code = Invoke-Native { & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin install-policy --file (Join-Path $policies 'policy-v1.json') *> $null }
+        Assert-That ($code -eq 0 -and (Test-ProtectedAcl $ManagedPolicy)) 'acl_restored'
         $public = Join-Path $env:PUBLIC 'pgqa-policy.json'
         Copy-Item -LiteralPath (Join-Path $policies 'policy-v1.json') -Destination $public -Force
         New-Item -Path 'HKLM:\SOFTWARE\Policies\PrivacyGuard' -Force | Out-Null
@@ -517,8 +528,8 @@ function Invoke-MachinePart {
     }
     Invoke-Step 'content-free administrator diagnostics' {
         $report = Join-Path $Work 'diagnostics.json'
-        & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin diagnostics --output $report *> $null
-        Assert-That ($LASTEXITCODE -eq 0) 'diagnostics_exit'
+        $code = Invoke-Native { & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin diagnostics --output $report *> $null }
+        Assert-That ($code -eq 0) 'diagnostics_exit'
         $text = Get-Content -LiteralPath $report -Raw
         $data = $text | ConvertFrom-Json
         Assert-That ($data.policy.id -eq 'pgqa' -and $data.version -eq $CandidateVersion) 'diagnostics_policy'
@@ -538,8 +549,8 @@ function Invoke-MachinePart {
     Invoke-Step "machine rollback to $PreviousVersion and forward again" {
         $code = Invoke-Install $Previous @{ Scope = 'Machine'; AllowDowngrade = $true } 'machine-rollback.log'
         Assert-That ($code -eq 0 -and (Get-Version $MachineDir) -eq $PreviousVersion) "machine_rollback_exit_$code"
-        & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin show-policy *> $null
-        Assert-That ($LASTEXITCODE -eq 0) 'rollback_policy_trusted'
+        $code = Invoke-Native { & (Join-Path $MachineDir 'runtime\python.exe') -I -m privacyguard.admin show-policy *> $null }
+        Assert-That ($code -eq 0) 'rollback_policy_trusted'
         $code = Invoke-Install $Candidate @{ Scope = 'Machine' } 'machine-forward.log'
         Assert-That ($code -eq 0 -and (Get-Version $MachineDir) -eq $CandidateVersion) "machine_forward_exit_$code"
         $receipt = Invoke-AsEmployee (Join-Path $policies 'expect-v1.json') 'employee-after-rollback'
@@ -548,8 +559,9 @@ function Invoke-MachinePart {
     Invoke-Step 'quiet uninstall string removes the machine installation and keeps every data folder' {
         $quiet = Get-ItemPropertyValue -LiteralPath $MachineKey -Name QuietUninstallString
         Assert-That ($quiet -match '^"([^"]+)" (.+)$') 'quiet_string'
-        & $Matches[1] ($Matches[2] -split ' ') *> (Join-Path $Logs 'machine-uninstall.log')
-        Assert-That ($LASTEXITCODE -eq 0) "machine_uninstall_exit_$LASTEXITCODE"
+        $exe, $rest = $Matches[1], ($Matches[2] -split ' ')
+        $code = Invoke-Native { & $exe $rest *> (Join-Path $Logs 'machine-uninstall.log') }
+        Assert-That ($code -eq 0) "machine_uninstall_exit_$code"
         Assert-That (-not (Test-Path -LiteralPath $MachineDir) -and -not (Test-Path -LiteralPath $MachineKey)) 'machine_removed'
         Assert-That (-not (Test-Path 'HKLM:\Software\Classes\SystemFileAssociations\.docx\shell\PrivacyGuard.Protect')) 'machine_verbs_removed'
         foreach ($folder in @([Environment]::GetFolderPath('CommonDesktopDirectory'), [Environment]::GetFolderPath('CommonPrograms'))) {
