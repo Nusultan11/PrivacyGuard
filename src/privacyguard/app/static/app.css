@@ -860,6 +860,14 @@ input[type="number"]:focus, input[type="date"]:focus { border-color: var(--focus
   /* Stacked result: the summary and the download come before the comparison. */
   #view-result .inspector { order: -1; }
 }
+/* A middle-width window: the term of a history record moves under its name, so a long name or a
+   Kazakh date no longer squeezes the name into a narrow column (QA-1.22). */
+@media (min-width: 561px) and (max-width: 900px) {
+  .record:not(.batch-item) { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .record:not(.batch-item) .status { grid-column: 2; grid-row: 2; justify-self: start; }
+  .record:not(.batch-item) .format { grid-row: 1 / span 2; }
+  .record:not(.batch-item) .record-actions { grid-column: 3; grid-row: 1 / span 2; }
+}
 @media (max-width: 720px) {
   .brand-name { display: none; }
   .brand { margin-right: 6px; }

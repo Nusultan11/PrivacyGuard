@@ -109,6 +109,48 @@ def test_legacy_unmarked_labels_still_need_the_confirmed_record(workspace):
     assert workspace.restore_text(legacy, first.record_id, confirmed=True)[0] == original
 
 
+def test_label_like_text_of_the_original_is_never_restored_as_a_value(workspace):
+    # QA-1.22: «[ИМЯ-1]» typed in a template became the first person's name when the unchanged
+    # protected file was restored, and when pasted text was restored with the confirmed record.
+    original = "Подпись: [ИМЯ-1] и [ТЕЛЕФОН-1].\nДоговор подписал Иван Петрович Сидоров, тел. +7 701 555 01 19.\n"
+    output = workspace.protect(workspace.analyze_text(original).session_id, reversible=True)
+    protected = output.content.decode()
+    assert "Подпись: [ИМЯ-1] и [ТЕЛЕФОН-1]." in protected
+    restored = workspace.restore(output.name, output.content)
+    assert restored.content == original.encode() and restored.summary == {"restored": 2, "missing": 0}
+    assert workspace.restore_text_left(protected) == (original, 2, 0)
+    for confirmed in (False, True):
+        assert workspace.restore_text(protected, confirmed=confirmed) == (original, 2)
+        assert workspace.restore_text(protected, output.record_id, confirmed=confirmed) == (original, 2)
+    # An edited copy: only the labels the protection wrote come back.
+    edited = protected.replace("Договор", "Контракт")
+    restored = workspace.restore("note.txt", edited.encode(), record_id=output.record_id).content.decode()
+    assert restored == original.replace("Договор", "Контракт")
+    # Markers removed by editing: a label that equals the original's own text is never guessed.
+    with pytest.raises(ProtectionError, match="RESTORE_RECORD_MISMATCH"):
+        workspace.restore_text(unmarked(protected), output.record_id, confirmed=True)
+
+
+def test_labels_of_a_revoked_or_expired_record_say_that_restoration_ended(workspace):
+    original = "Менеджер: Айгерим Сапарова\n"
+    revoked = workspace.protect(workspace.analyze_text(original).session_id, reversible=True)
+    workspace.revoke(revoked.record_id)
+    edited = revoked.content.decode() + "Изменено.\n"
+    for attempt in (lambda: workspace.restore_text(revoked.content.decode()),
+                    lambda: workspace.restore("note.txt", edited.encode()),
+                    lambda: workspace.restore("note.txt", revoked.content)):
+        with pytest.raises(ProtectionError, match="AUTH_SCOPE_INVALID"):
+            attempt()
+    expired = workspace.protect(workspace.analyze_text(original).session_id, reversible=True)
+    clock = workspace._clock
+    workspace._clock = lambda: clock() + 400 * 86_400
+    with pytest.raises(ProtectionError, match="AUTH_SCOPE_INVALID"):
+        workspace.restore_text(expired.content.decode())
+    workspace.forget(revoked.record_id)
+    with pytest.raises(ProtectionError, match="RESTORE_RECORD_REQUIRED"):
+        workspace.restore_text(revoked.content.decode())
+
+
 # Editable review (BUG-019) ---------------------------------------------------------------------------
 
 def _element(workspace, session, needle):
@@ -351,6 +393,18 @@ def _found(detector, text, language="ru"):
     ("kk", "Қалған 850 000 теңгені аударады.", ("COMMERCIAL_AMOUNT", "850 000 теңгені")),
     ("en", "The fee is EUR 45,000 plus USD 125,000.", ("COMMERCIAL_AMOUNT", "USD 125,000")),
     ("en", "The fee is EUR 45,000 plus USD 125,000.", ("COMMERCIAL_AMOUNT", "EUR 45,000")),
+    # detection.v24 (QA-1.22): a sum repeated in words is hidden whole, words and kopecks included.
+    ("ru", "Стоимость договора составляет 2 500 000 (два миллиона пятьсот тысяч) рублей 00 копеек.",
+     ("COMMERCIAL_AMOUNT", "2 500 000 (два миллиона пятьсот тысяч) рублей 00 копеек")),
+    ("ru", "Сумма договора: 15 000 000 (пятнадцать миллионов) тенге.",
+     ("COMMERCIAL_AMOUNT", "15 000 000 (пятнадцать миллионов) тенге")),
+    ("kk", "Шарттың құны 850 000 (сегіз жүз елу мың) теңге.", ("COMMERCIAL_AMOUNT", "850 000 (сегіз жүз елу мың) теңге")),
+    ("en", "The price is 10,000 (ten thousand) USD.", ("COMMERCIAL_AMOUNT", "10,000 (ten thousand) USD")),
+    # A passport named with its country (detection.v24, QA-1.22).
+    ("ru", "Паспорт РФ 45 10 123456 выдан ОВД.", ("DOCUMENT_NUMBER", "45 10 123456")),
+    ("ru", "Паспорт гражданина Республики Казахстан: N12345678.", ("DOCUMENT_NUMBER", "N12345678")),
+    ("ru", "паспорт гражданина РФ серия 45 10 № 123456", ("DOCUMENT_NUMBER", "123456")),
+    ("ru", "паспорт гражданина РФ серия 45 10 № 123456", ("DOCUMENT_NUMBER", "45 10")),
 ])
 def test_contract_numbers_terms_and_amounts(rules, language, text, expected):
     assert expected in _found(rules, text, language)
@@ -362,10 +416,12 @@ def test_contract_numbers_terms_and_amounts(rules, language, text, expected):
     ("ru", "Договор от 15.01.2026 заключён."),
     ("en", "The contractor No. 7 arrived in 2026."),
     ("ru", "Купили яблоки за 1500 тенге."),
+    ("ru", "Оплата в течение 15 (пятнадцати) рабочих дней."),
+    ("ru", "Паспорт РФ получен в 2015 году."),
 ])
 def test_ordinary_numbers_dates_and_percentages_stay_readable(rules, language, text):
     assert not {entity for entity, _ in _found(rules, text, language)} & {
-        "CONTRACT_NUMBER", "COMMERCIAL_TERMS", "COMMERCIAL_AMOUNT"}
+        "CONTRACT_NUMBER", "COMMERCIAL_TERMS", "COMMERCIAL_AMOUNT", "DOCUMENT_NUMBER"}
 
 
 def test_salutation_and_case_word_are_not_part_of_a_name(rules):

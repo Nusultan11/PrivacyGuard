@@ -98,6 +98,8 @@ LABEL = re.compile(rf"\[(?P<tag>{_TAGS})-(?P<number>[1-9][0-9]{{0,5}})(?:\.(?P<v
                    rf"(?:#(?P<marker>[0-9a-f]{{4}}(?:[0-9a-f]{{12}})?))?\]")
 # Values never contain NUL: decoders reject control characters and XML forbids it.
 _SEPARATOR = "\x00"
+# At most this many distinct label-like texts of an original are kept with its record.
+_LITERALS = 4096
 _PRODUCER = re.compile(r"MuPDF [0-9.]{1,16}")
 _CONFIDENCE = {
     Validation.CHECKSUM_VALID: "high", Validation.STRUCTURE_VALID: "high",
@@ -229,6 +231,17 @@ class _History:
             # 1.21: markers of copies protected without return. A marker is random and names no value;
             # it lets restoration say that such a copy cannot be restored (BUG-008).
             db.execute("CREATE TABLE IF NOT EXISTS masked (marker TEXT PRIMARY KEY, created INTEGER NOT NULL)")
+            # 1.22: a record's marker beside its sealed payload, so finding a record by its labels or choosing
+            # a fresh marker no longer unseals every record (about 1 ms each with DPAPI; QA-1.22).
+            if "marker" not in columns:
+                db.execute("ALTER TABLE records ADD COLUMN marker TEXT")
+            db.execute("CREATE INDEX IF NOT EXISTS records_by_marker ON records(marker)")
+            for record_id, payload in db.execute("SELECT id, payload FROM records WHERE marker IS NULL").fetchall():
+                try:
+                    marker = json.loads(self._unseal(payload)).get("marker") or ""
+                except (OSError, ValueError, AttributeError):
+                    marker = ""
+                db.execute("UPDATE records SET marker=? WHERE id=?", (marker, record_id))
 
     @contextmanager
     def _connect(self):
@@ -253,8 +266,8 @@ class _History:
         except OSError:
             raise ProtectionError("VAULT_UNAVAILABLE") from None
         with self._connect() as db:
-            db.execute("INSERT INTO records (id, created, expires, output_sha, payload) VALUES (?, ?, ?, ?, ?)",
-                       (record_id, created, expires, output_sha, sealed))
+            db.execute("INSERT INTO records (id, created, expires, output_sha, payload, marker) VALUES (?, ?, ?, ?, ?, ?)",
+                       (record_id, created, expires, output_sha, sealed, payload.get("marker") or ""))
 
     def get(self, record_id: str) -> dict | None:
         with self._connect() as db:
@@ -310,8 +323,8 @@ class _History:
         """Label markers of every listed record (any state) and of copies protected without return,
         so a new marker is never reused."""
         with self._connect() as db:
-            masked = {row[0] for row in db.execute("SELECT marker FROM masked")}
-        return masked | {payload["marker"] for _, _, _, payload, _ in self.list() if payload.get("marker")}
+            return {row[0] for row in db.execute("SELECT marker FROM masked UNION SELECT marker FROM records"
+                                                 " WHERE marker <> ''")}
 
     def add_masked(self, marker: str, created: int) -> None:
         with self._connect() as db:
@@ -319,21 +332,24 @@ class _History:
 
     def masked(self, markers: set[str]) -> bool:
         """Whether every one of these markers belongs to a copy protected without return."""
-        if not markers:
-            return False
-        with self._connect() as db:
-            found = {row[0] for row in db.execute(
-                f"SELECT marker FROM masked WHERE marker IN ({','.join('?' * len(markers))})", tuple(markers))}
-        return found == markers
+        return bool(markers) and set(self._select("SELECT marker FROM masked", markers)) == markers
 
     def purge_masked(self, before: int) -> None:
         with self._connect() as db:
             db.execute("DELETE FROM masked WHERE created < ?", (before,))
 
     def by_marker(self, markers: set[str]) -> tuple[str, ...]:
-        """Active records whose labels carry one of these markers."""
-        return tuple(record_id for record_id, _, _, payload, state in self.list()
-                     if state == "active" and payload.get("marker") in markers)
+        """Listed records, in any state, whose labels carry one of these markers."""
+        return self._select("SELECT id FROM records", markers)
+
+    def _select(self, query: str, markers: set[str]) -> tuple[str, ...]:
+        """`query` rows whose marker is one of `markers`, in chunks within SQLite's parameter limit."""
+        values, found = sorted(markers), []
+        with self._connect() as db:
+            for start in range(0, len(values), 500):
+                chunk = values[start:start + 500]
+                found += [row[0] for row in db.execute(f"{query} WHERE marker IN ({','.join('?' * len(chunk))})", chunk)]
+        return tuple(found)
 
 
 def _windows_seal() -> tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]]:
@@ -964,6 +980,10 @@ class Workspace:
                       scope.document_version],
             "epoch": epoch, "labels": refs,
             "policy": [session.policy.policy_id, session.policy.version, session.profile.profile_id],
+            # Label-like text the document held before protection («Подпись: [ИМЯ-1]»): it is never
+            # one of this record's labels, even when the person confirms the record.
+            "literals": sorted({match[0] for element in document.elements
+                                for match in LABEL.finditer(element.segment.text) if not match["marker"]})[:_LITERALS],
         }
         return record, result
 
@@ -1189,12 +1209,16 @@ class Workspace:
             raise ProtectionError("RESTORE_IRREVERSIBLE")
 
     def record_for_labels(self, text: str) -> str | None:
-        """The one active record whose marker the labels in this text carry, if there is exactly one."""
+        """The one listed record whose marker the labels in this text carry, if there is exactly one.
+
+        A revoked or expired record is returned too, so restoration says that it ended
+        (`AUTH_SCOPE_INVALID`) instead of asking the person to choose a document."""
         markers = {match["marker"] for match in LABEL.finditer(text) if match["marker"]} if type(text) is str else set()
         found = self._history.by_marker(markers) if markers else []
         return found[0] if len(found) == 1 else None
 
-    def _bind(self, record: dict, found: set[str], *, exact: bool, confirmed: bool) -> dict[str, str]:
+    def _bind(self, record: dict, found: set[str], *, exact: bool, confirmed: bool,
+              text: set[str] | None = None) -> dict[str, str]:
         """Map labels in a text or file to this record's labels, refusing labels of another document.
 
         A label restores only when it carries the record's marker, or when the protected file is
@@ -1203,6 +1227,7 @@ class Workspace:
         """
         marker = record.get("marker") or None
         own = record["labels"]
+        literals = set(record.get("literals", ()))
         bound: dict[str, str] = {}
         unmarked: dict[str, str] = {}
         for label in found:
@@ -1211,10 +1236,19 @@ class Workspace:
             key = label if marker is None or match["marker"] else f"[{match['tag']}-{match['number']}{variant}#{marker}]"
             if key not in own:
                 continue
-            elif exact or (marker is not None and match["marker"] == marker):
+            elif marker is not None and match["marker"] == marker:
                 bound[label] = key
-            else:
+            elif marker is not None and exact:
+                # The released copy marks every label it wrote; an unmarked one there is the
+                # document's own text («Подпись: [ИМЯ-1]») and stays as it is.
+                if text is not None:
+                    text.add(label)
+            elif exact:
+                bound[label] = key  # A record before markers: the released file itself.
+            elif label not in literals:
                 unmarked[label] = key
+            elif text is not None:
+                text.add(label)
         if unmarked and not confirmed:
             raise ProtectionError("RESTORE_RECORD_UNVERIFIED")
         bound.update(unmarked)
@@ -1223,6 +1257,13 @@ class Workspace:
         return bound
 
     def restore_text(self, text: str, record_id: str | None = None, *, confirmed: bool = False) -> tuple[str, int]:
+        restored, count, _ = self.restore_text_left(text, record_id, confirmed=confirmed)
+        return restored, count
+
+    def restore_text_left(self, text: str, record_id: str | None = None, *,
+                          confirmed: bool = False) -> tuple[str, int, int]:
+        """`restore_text` with the number of labels left unchanged, not counting the original's own
+        label-like text, which was never a label of this record."""
         policy = self._authorize_restore()
         if type(text) is not str or len(text) > MAX_INPUT:
             raise ProtectionError("INPUT_INVALID")
@@ -1235,7 +1276,8 @@ class Workspace:
             if record_id is None:
                 raise ProtectionError("RESTORE_RECORD_REQUIRED")
             record = self._active_record(record_id)
-            bound = self._bind(record, found, exact=False, confirmed=confirmed)
+            own_text: set[str] = set()
+            bound = self._bind(record, found, exact=False, confirmed=confirmed, text=own_text)
             values = self._values(record, set(bound.values()))
         except ProtectionError as error:
             self._log("restore", "failed", code=error.code, policy=policy, format="txt")
@@ -1244,7 +1286,8 @@ class Workspace:
         count = sum(1 for match in LABEL.finditer(text) if bound.get(match[0]) in values)
         # Restoration is accountable: no value is shown unless its entry is written (D-37).
         self._log("restore", strict=True, policy=policy, format="txt", counts={"LABELS": count})
-        return restored, count
+        left = sum(1 for match in LABEL.finditer(text) if bound.get(match[0]) not in values and match[0] not in own_text)
+        return restored, count, left
 
     def restore(self, name: str, blob: bytes, *, record_id: str | None = None,
                 progress: Progress | None = None, language: str = "ru", confirmed: bool = False) -> Output:
@@ -1296,7 +1339,8 @@ class Workspace:
         if record.get("format") and record["format"] != format.value:
             raise ProtectionError("RESTORE_RECORD_MISMATCH")
         progress("Восстанавливаем значения", 0.3)
-        bound = self._bind(record, found, exact=released == record_id, confirmed=confirmed)
+        own_text: set[str] = set()
+        bound = self._bind(record, found, exact=released == record_id, confirmed=confirmed, text=own_text)
         restored = self._values(record, set(bound.values()))
         values = {label: restored[key] for label, key in bound.items() if key in restored}
         edits, expected = {}, {}
@@ -1329,7 +1373,7 @@ class Workspace:
             raise ProtectionError("OUTPUT_UNVERIFIED")
         progress("Готово", 1.0)
         summary = {"restored": sum(len(spans) for path, spans in edits.items() if path[-1] != _CACHE),
-                   "missing": len(found - values.keys())}
+                   "missing": len(found - values.keys() - own_text)}
         return Output(_restored_name(name, language), _MEDIA[format], content, summary, record_id)
 
 

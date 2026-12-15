@@ -32,7 +32,7 @@ from ..audit import AuditError, Query
 from ..categories import CATEGORIES, REVIEW_ONLY, localized, rule_hint
 from ..document_ir import MAX_INPUT
 from ..messages import LANGUAGES, describe_issue, explain
-from ..protection import LABEL, Item, Output, ProtectionError, Session, Workspace, detect_format
+from ..protection import Item, Output, ProtectionError, Session, Workspace, detect_format
 from . import enterprise
 
 
@@ -286,7 +286,9 @@ class AppState:
             raise ProtectionError(self.startup_error or "SANDBOX_UNAVAILABLE")
         found, other, skipped = enterprise.collect_paths(paths)
         if not found:
-            raise ProtectionError("FILE_TYPE_UNSUPPORTED")
+            # Gone since Explorer handed it over (moved, deleted, a disconnected drive): not its type (QA-1.22).
+            raise ProtectionError("FILE_TYPE_UNSUPPORTED" if any(Path(path).exists() for path in paths)
+                                  else "FILE_UNREADABLE")
         now = time.monotonic()
         if len(found) == 1 and len(paths) == 1 and Path(paths[0]).is_file() and mode != "inspect":
             name, _, path = found[0]
@@ -621,9 +623,8 @@ class _Handler(BaseHTTPRequestHandler):
                     if (record is not None and not _identifier(record)) or type(confirm) is not bool:
                         raise ProtectionError("RESTORE_NOT_FOUND")
                     _text_bytes(body.get("text"))
-                    text, count = workspace.restore_text(body["text"], record, confirmed=confirm)
-                    labels = len(LABEL.findall(body["text"]))
-                    self._json(200, {"text": text, "count": count, "left": labels - count})
+                    text, count, left = workspace.restore_text_left(body["text"], record, confirmed=confirm)
+                    self._json(200, {"text": text, "count": count, "left": left})
                 case ("GET", "history"):
                     self._json(200, {"records": workspace.history(), "restore_allowed": workspace.restore_allowed()})
                 case ("DELETE", "history", record_id) if _identifier(record_id):
@@ -1248,7 +1249,11 @@ class _WindowServer(ThreadingHTTPServer):
 
 def make_server(state: AppState, port: int = 0) -> ThreadingHTTPServer:
     server = _WindowServer(port)
-    handler = type("Handler", (_Handler,), {"state": state, "port": server.server_address[1]})
+    # Every read and write waits at most this long. Without it a connection that sends nothing holds
+    # its handler thread even after `service_actions` shuts it down (a blocked recv is not woken on
+    # Windows), and sixteen such connections from any local process locked the window (QA-1.22).
+    handler = type("Handler", (_Handler,), {"state": state, "port": server.server_address[1],
+                                            "timeout": _CONNECTION_SECONDS})
     server.RequestHandlerClass = handler
     return server
 

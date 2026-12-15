@@ -12,9 +12,20 @@
   const enPlural = (n, one, other) => (n === 1 ? one : other);
   const fmt = (locale) => (n) => Number(n).toLocaleString(locale);
   const ruN = fmt("ru-RU"), kkN = fmt("kk-KZ"), enN = fmt("en-US");
+  const intlDate = (locale) => (value, withTime) => value.toLocaleString(locale, withTime
+    ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
+  // Edge has no long Kazakh date pattern and wrote «2026 M12 15» (QA-1.22): the month is named here.
+  const KK_MONTHS = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан",
+    "қараша", "желтоқсан"];
+  const kkDate = (value, withTime) => {
+    const day = `${value.getFullYear()} ж. ${value.getDate()} ${KK_MONTHS[value.getMonth()]}`;
+    const time = `${String(value.getHours()).padStart(2, "0")}:${String(value.getMinutes()).padStart(2, "0")}`;
+    return withTime ? `${day}, ${time}` : day;
+  };
 
   const ru = {
     locale: "ru-RU",
+    date: intlDate("ru-RU"),
     skip: "Перейти к содержимому", brandLabel: "PrivacyGuard: защитить документ", navLabel: "Разделы",
     navProtect: "Защитить", navRestore: "Восстановить", navHistory: "История", navHelp: "Справка", navSettings: "Настройки",
     offline: "Без интернета", offlineTitle: "Документы обрабатываются только на этом компьютере",
@@ -252,6 +263,7 @@
 
   const kk = {
     locale: "kk-KZ",
+    date: kkDate,
     skip: "Мазмұнға өту", brandLabel: "PrivacyGuard: құжатты қорғау", navLabel: "Бөлімдер",
     navProtect: "Қорғау", navRestore: "Қалпына келтіру", navHistory: "Тарих", navHelp: "Анықтама", navSettings: "Баптаулар",
     offline: "Интернетсіз", offlineTitle: "Құжаттар тек осы компьютерде өңделеді",
@@ -485,6 +497,7 @@
 
   const en = {
     locale: "en-US",
+    date: intlDate("en-US"),
     skip: "Skip to content", brandLabel: "PrivacyGuard: protect a document", navLabel: "Sections",
     navProtect: "Protect", navRestore: "Restore", navHistory: "History", navHelp: "Help", navSettings: "Settings",
     offline: "Offline", offlineTitle: "Documents are processed on this computer only",

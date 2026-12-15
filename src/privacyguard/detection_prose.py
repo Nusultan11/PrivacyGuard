@@ -309,6 +309,10 @@ _NAME_LEAD_STOP = (
     r"(?![\p{L}\p{M}]*(?:ға|ге|қа|ке|ның|нің|дың|дің|тың|тің|ымен|імен|ндағы|ндегі)(?![\p{L}\p{M}]))"
 )
 _CURRENCY_NUMBER = r"(?:[0-9]{1,3}(?:[ ,.\u00a0][0-9]{3})+|[0-9]{1,12})(?:[.,][0-9]{1,2})?"
+# A sum repeated in words in brackets («(пятнадцать миллионов)», "(one hundred thousand)") and the
+# minor units after the currency («00 копеек», «50 тиын»).
+_IN_WORDS = r"\((?=[^()\r\n]{0,160}\p{L})[\p{L}\p{M} \t\u00a0,'’-]{3,160}\)"
+_MINOR_UNITS = r"(?:[ \t\u00a0]+[0-9]{1,2}[ \t\u00a0]*(?:копе(?:ек|йки|йка)|коп\.|тиын|cents?)(?!\w))?"
 _CONTRACT_NOUN = (
     r"(?:договор|контракт|соглашени[еяю]|допсоглашени[еяю]|дополнительн\p{L}{2,3}[ \t]+соглашени[еяю]|"
     r"шарт|келісімшарт|келісім|contract|agreement|purchase[ \t]+order)(?!(?:or|ors|ор|ора)\b)\p{L}{0,6}"
@@ -613,12 +617,15 @@ PROSE_RULES = (
     # A sum written with its currency after a commercial word of the same sentence (detection.v22):
     # "Общая стоимость поставки составляет 12 450 000 KZT", "will invoice $12,500", "Damages
     # claimed: $1,250,000". A shop price ("купили яблоки за 1500 тенге") has no such word. Thousands
-    # must be grouped, so a year or a date before a sum stays outside it.
+    # must be grouped, so a year or a date before a sum stays outside it. A sum also written in words
+    # before its currency is hidden whole, words and kopecks included: «2 500 000 (два миллиона
+    # пятьсот тысяч) рублей 00 копеек» (detection.v24; before, «рублей 00» was hidden and the sum stayed).
     _prose(
         "amount.currency", "COMMERCIAL_AMOUNT",
         rf"(?<=\b{_COMMERCIAL_CUE}(?:[^.;!?\r\n]|\.(?=[0-9])){{0,80}}|"
         rf"(?:^|[\r\n]|[ \t][–—-]){_S}{{0,16}})(?<![\p{{L}}\p{{N}}.,$€£¥₸₽])"
-        rf"(?P<value>{_MONEY}{_SPACE}*{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE}(?!\w))?|"
+        rf"(?P<value>{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_IN_WORDS}{_SPACE}*{_MONEY}{_MINOR_UNITS}|"
+        rf"{_MONEY}{_SPACE}*{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE}(?!\w))?|"
         rf"{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_MONEY})(?![\p{{L}}\p{{N}}]|[.,][0-9])",
         "kk", "ru", "en",
     ),

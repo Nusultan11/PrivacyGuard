@@ -11,8 +11,7 @@
     return value === undefined ? key : value;
   };
   const num = (n) => Number(n).toLocaleString(t("locale"));
-  const date = (seconds, withTime = false) => new Date(seconds * 1000)
-    .toLocaleString(t("locale"), withTime ? { dateStyle: "long", timeStyle: "short" } : { dateStyle: "long" });
+  const date = (seconds, withTime = false) => t("date", new Date(seconds * 1000), withTime);
   const FORMAT = { pdf: "PDF", docx: "DOCX", xlsx: "XLSX", pptx: "PPTX", csv: "CSV", txt: "TXT" };
   const PLACE = {
     ru: { page: "Страница {0}", notes: "Заметки к слайду {0}", slide_comment: "Примечание к слайду {0}", slide: "Слайд {0}",

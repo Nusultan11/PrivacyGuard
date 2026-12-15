@@ -31,6 +31,7 @@ BATCH_SECONDS = 15 * 60
 """A finished batch's results stay in memory this long after the last window activity on it."""
 INTAKE_SECONDS = 15 * 60
 MAX_INTAKE = 16
+MAX_WALK_ENTRIES = 50_000
 MAX_DRAFT_BYTES = 16 * 1024 * 1024
 _UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?")
@@ -446,7 +447,7 @@ class IntakeEntry:
 def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[tuple[str, str]], int]:
     """Supported files under the given files and folders as (name, relative path, path), the other files
     as (name, relative path) so a batch can list them with their reason, and the number skipped."""
-    found, other, skipped = [], [], 0
+    found, other, skipped, visited = [], [], 0, 0
     for raw in paths:
         root = Path(raw)
         if not root.is_absolute():
@@ -458,6 +459,11 @@ def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[t
             skipped += 1
             continue
         for directory, folders, files in os.walk(root, followlinks=False):
+            # A folder with few documents among very many other files (a whole disk or profile) is
+            # refused instead of holding the window while it is listed (QA-1.22).
+            visited += len(files) + len(folders)
+            if visited > MAX_WALK_ENTRIES:
+                raise ProtectionError("BATCH_LIMIT")
             depth = len(Path(directory).relative_to(root).parts)
             folders[:] = sorted(folder for folder in folders if depth < 15 and not os.path.islink(
                 os.path.join(directory, folder)))

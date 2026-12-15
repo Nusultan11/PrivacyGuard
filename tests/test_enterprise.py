@@ -27,7 +27,7 @@ from privacyguard.organization import (
 )
 from privacyguard.protection import ProtectionError, Workspace
 from privacyguard.segments import Segment
-from conftest import SEALER, TEXT, MemoryKeys, call, inprocess_parse, serve, wait
+from conftest import SEALER, TEXT, MemoryKeys, call, inprocess_parse, marker, serve, wait
 
 PROJECT_TEXT = "Отчёт по проекту Альфа-Север: Айгерим Сапарова согласовала договор ДОГ-2024/17 с ТОО «Береке Агро»."
 
@@ -351,6 +351,29 @@ def test_history_from_an_earlier_version_is_migrated(tmp_path, make_workspace):
     assert workspace.restore_text(output.content.decode(), output.record_id)[1] >= 1
 
 
+def test_history_of_1_21_gets_its_markers_once_and_finds_records_without_unsealing(tmp_path, make_workspace):
+    # QA-1.22: every protection and restoration unsealed every record to read its marker.
+    keys = MemoryKeys()
+    workspace = Workspace(tmp_path, object(), key_store=keys, sealer=SEALER, policy=active(BUILT_IN))
+    output = workspace.protect(workspace.analyze_text(TEXT).session_id)
+    path = tmp_path / "history.db"
+    with sqlite3.connect(path) as db:
+        db.execute("DROP INDEX records_by_marker")
+        db.execute("ALTER TABLE records DROP COLUMN marker")  # the 1.21 schema
+    db.close()
+    reopened = Workspace(tmp_path, object(), key_store=keys, sealer=SEALER, policy=active(BUILT_IN))
+    with sqlite3.connect(path) as db:
+        markers = [row[0] for row in db.execute("SELECT marker FROM records")]
+    db.close()
+    assert markers == [marker(output.content.decode())[1:]]
+    unsealed = []
+    original = reopened._history._unseal
+    reopened._history._unseal = lambda data: unsealed.append(1) or original(data)
+    assert reopened.record_for_labels(output.content.decode()) == output.record_id
+    assert marker(output.content.decode())[1:] in reopened._history.markers() and not unsealed
+    assert reopened.restore_text(output.content.decode())[1] >= 1
+
+
 # Audit log --------------------------------------------------------------------------------------
 
 def test_audit_log_holds_no_content_and_detects_tampering(make_workspace, tmp_path):
@@ -523,6 +546,29 @@ def test_explorer_intake_opens_one_file_or_a_folder_as_a_batch(enterprise_server
     for bad in ({"mode": "protect", "paths": ["relative.txt"]}, {"mode": "delete", "paths": [str(folder)]},
                 {"mode": "protect", "paths": []}):
         assert call(base, "POST", "/api/intake", json.dumps(bad).encode(), token)[0] == 400
+
+
+def test_explorer_intake_names_a_missing_file_and_refuses_an_endless_folder(enterprise_server, tmp_path, monkeypatch):
+    # QA-1.22: a file deleted before the hand-over was reported as an unsupported type, and a folder
+    # with many other files was listed in full while the window waited.
+    from privacyguard.app import enterprise
+
+    base, state = enterprise_server
+    gone = {"mode": "protect", "paths": [str(tmp_path / "удалённый.docx")]}
+    status, _, body = call(base, "POST", "/api/intake", json.dumps(gone).encode(), state.token)
+    assert status == 400 and json.loads(body)["error"]["code"] == "FILE_UNREADABLE"
+    (tmp_path / "picture.png").write_bytes(b"\x89PNG")
+    status, _, body = call(base, "POST", "/api/intake", json.dumps(
+        {"mode": "protect", "paths": [str(tmp_path / "picture.png")]}).encode(), state.token)
+    assert json.loads(body).get("error", {}).get("code") != "FILE_UNREADABLE"  # an existing file is read
+    folder = tmp_path / "many"
+    folder.mkdir()
+    for index in range(30):
+        (folder / f"{index}.bin").write_bytes(b"")
+    monkeypatch.setattr(enterprise, "MAX_WALK_ENTRIES", 20)
+    status, _, body = call(base, "POST", "/api/intake", json.dumps(
+        {"mode": "inspect", "paths": [str(folder)]}).encode(), state.token)
+    assert status == 413 and json.loads(body)["error"]["code"] == "BATCH_LIMIT"
 
 
 def test_administrator_draft_test_export_and_local_policy(enterprise_server, tmp_path):

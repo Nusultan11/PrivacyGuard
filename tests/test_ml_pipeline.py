@@ -189,6 +189,24 @@ def test_decoding_drops_separators_at_the_edges_of_a_mention():
     assert [text[s:e] for s, e, *_ in spans] == ["Иванов И.И.", "John Smith"]
 
 
+@pytest.mark.parametrize(("text", "offsets", "tags", "expected"), [
+    # QA-1.22: a closing quote kept in the name cut an Excel formula's string literal, so a real
+    # workbook could not be protected in its own format; an opening bracket broke a sentence.
+    ('&"Кузнецов Сергей"', [(0, 2), (2, 10), (11, 17), (17, 18)], "OBII", "Кузнецов Сергей"),
+    ('="Кузнецов Сергей"', [(0, 1), (1, 10), (11, 17), (17, 18)], "OBII", "Кузнецов Сергей"),
+    ("иванов иван (строчными)", [(0, 6), (7, 11), (12, 13), (13, 22)], "BIIO", "иванов иван"),
+    ("[Сапарова Айгерим] уволен", [(0, 9), (10, 17), (17, 18), (19, 25)], "BIIO", "Сапарова Айгерим"),
+    # A pair inside the mention is part of the name.
+    ("ТОО «Береке Агро» сообщает", [(0, 3), (4, 11), (12, 16), (16, 17), (18, 26)], "BIIIO", "ТОО «Береке Агро»"),
+    ("Mr. O'Neil-Smith (CFO)", [(4, 10), (10, 16), (17, 22)], "BIO", "O'Neil-Smith"),
+    ("K. Smith", [(0, 1), (1, 2), (3, 8)], "BOO", "K"),  # a one-letter mention stays
+])
+def test_decoding_drops_brackets_and_quotes_without_their_pair(text, offsets, tags, expected):
+    tags = [{"B": "B-PERSON", "I": "I-PERSON", "O": "O"}[tag] for tag in tags]
+    spans = onnx_ner.decode_window(text, offsets, _probabilities(tags))
+    assert [text[s:e] for s, e, *_ in spans] == [expected]
+
+
 def test_decoding_starts_a_new_mention_when_the_category_changes():
     text = "Иван Kaspi"
     offsets = [(0, 4), (5, 10)]

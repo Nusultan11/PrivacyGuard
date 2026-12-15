@@ -77,7 +77,10 @@ _SNILS_LABEL = (
 )
 _NON_PHONE_LABEL = regex.compile(_SNILS_LABEL + r"\Z", regex.IGNORECASE)
 _SNILS_GAP = r"(?:[ \t\u00a0]{0,3}[-.][ \t\u00a0]{0,3}|[ \t\u00a0]{0,3})"
-_RU_PASSPORT_LABEL = r"\bпаспорт(?:а|ные данные)?"
+# «Паспорт РФ», «паспорт гражданина Республики Казахстан» (detection.v24).
+_CITIZEN = (r"(?:[ \t]+(?:гражданина[ \t]+)?(?:РФ|РК|России|Российской[ \t]+Федерации|"
+            r"Республики[ \t]+Казахстан))?")
+_RU_PASSPORT_LABEL = rf"\bпаспорт(?:а|ные данные)?{_CITIZEN}"
 _RU_PASSPORT_GAP = r"(?:[ \t]*[:,][ \t]*|[ \t]+)"
 _RU_PASSPORT = r"[0-9]{2}[ \t-]?[0-9]{2}[ \t-]+[0-9]{6}|[0-9]{10}"
 _RU_PASSPORT_SPLIT = rf"{_RU_PASSPORT_LABEL}{_RU_PASSPORT_GAP}серия[ \t]*[:№]?[ \t]*"
@@ -197,7 +200,7 @@ BASE_RULES = (
     Rule(
         "ru.passport.series.v1", "DOCUMENT_NUMBER",
         rf"(?:\bпаспортные данные{_RU_PASSPORT_GAP}(?:серия[ \t]+)?|"
-        rf"\bпаспорта?{_RU_PASSPORT_GAP}серия[ \t]+)"
+        rf"\bпаспорта?{_CITIZEN}{_RU_PASSPORT_GAP}серия[ \t]+)"
         rf"(?P<value>{_RU_PASSPORT})(?!\w|[ -][0-9])",
         0.65, priority=9, validator=validate_document,
     ),
@@ -256,7 +259,7 @@ BASE_RULES = (
         "document.label.v1", "DOCUMENT_NUMBER",
         r"\b(?:номер (?:документа|паспорта|удостоверения(?: личности)?)|"
         r"(?:жеке |жүргізуші )?куәлік(?:тің)?(?: нөмірі)?|төлқұжат(?:тың)?(?: нөмірі)?|"
-        r"(?:загран)?паспорт(?:а)?|(?:водительск(?:ое|ого)[ \t]+)?удостоверени[ея](?: личности)?|"
+        rf"(?:загран)?паспорт(?:а)?{_CITIZEN}|(?:водительск(?:ое|ого)[ \t]+)?удостоверени[ея](?: личности)?|"
         r"passport|document|identity card|driver'?s?[ \t]+licen[cs]e|id[ \t]+(?:no\.?|number))\b"
         r"(?:[ \t]+(?:no\.?|number|номер|нөмірі))?" + _LABEL_GAP +
         rf"(?P<value>(?<!\w){DOCUMENT}(?!\w|[ -][0-9]))",

@@ -239,7 +239,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Document worker | 384 MiB RAM (no swap), 1 process, 12 s CPU, 25 s wall time |
 | Statistical recognizer | Process lifetime for verified model resources. Input caches are scoped to a document part (§7.4). Resource budget in `QR-07` criterion 4 |
 | Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 150,000 manual occurrences per session; the window keeps the last 200 changes for undo |
-| Window connections / jobs | 16 connections, 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
+| Window connections / jobs | 16 connections, 30 s per read or write and 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
 | Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
 | Window rendering | Review clears on close, expiry, or successful protection; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
 | Window settings | One JSON file of at most 4 KiB (theme, language, profile); an unreadable or unknown value falls back to its default |
@@ -247,7 +247,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Window server idle shutdown | 90 s after the last ping (600 s if never connected) |
 | Restore records / Vault restore | Profile term, at most 365 days / 32 MiB restored text, 150,000 fragments, 5 s SQLite lock timeout |
 | Organization policy | 32 MiB file, 32 profiles, 50,000 dictionary terms (8 words, 200 characters each), 64 patterns (500 characters, probe-tested), administrator draft 16 MiB |
-| Batch / intake | 300 files and 256 MiB input per batch, 2 batches, one document at a time, results 15 min after last activity / 16 pending hand-overs, 64 paths, 15 min |
+| Batch / intake | 300 files and 256 MiB input per batch, 2 batches, one document at a time, results 15 min after last activity / 16 pending hand-overs, 64 paths, 50,000 folder entries listed, 15 min |
 | Audit | 100 entries per page, 100,000 per CSV export |
 
 ## 13. Decisions
@@ -304,6 +304,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-48 | Labels number entities, not spellings (1.21, `linking.py`): within one document, spellings of the same person, organization, project, product, term or code share a number and differ by a variant (`[ИМЯ-1]`, `[ИМЯ-1.2]`). Words compare after case folding with one grammatical ending, legal forms and quotes ignored for organizations; a shorter personal name of two words or more joins a longer one only when exactly one fits. One label maps to one Vault reference. | A reader of the protected copy must see that «Иванова Анна Викторовна» and «Ивановой Анной Викторовной» are one person; a shared label would restore one spelling for another. Linking stays inside one document, so no identity crosses records. |
 | D-49 | Review edits are manual ranges that replace the findings they touch while they exist (corrected boundaries, splits, merges, reclassification); removing an edit is the undo. `apply_review(replaced=…)` re-checks every replacement, and a locked or mandatory finding is replaced only by ranges of its own category covering it whole. | People must correct wrong boundaries («Жобаға Әлихан Нұрланұлы Сәрсенов») without accepting or rejecting a whole span; the backend keeps locked categories closed whatever the window sends. |
 | D-50 | A copy without a restore record carries a fresh marker listed in `history.db` (`masked`, kept 365 days); labels whose markers are all masked never restore. | An irreversible copy of a text protected earlier with restoration could be restored through that record by manual choice and confirmation (BUG-008). Unmarked copies from before 1.21 stay indistinguishable from legacy reversible labels. |
+| D-51 | A reversible record keeps the label-like texts its original held without a marker (`literals`, at most 4,096). Restoring the released file itself binds only labels with the record's marker; restoring edited copies or pasted text never binds a label that equals such a text, even after confirmation (1.22). Revoked and expired records are still found by their marker, so restoration reports that it ended. | «Подпись: [ИМЯ-1]» in a template was replaced by the first person's name on restoration, and labels of a revoked record were answered with a request to choose a document ([QA 1.22](quality/qa-1.22.md)). |
 
 ## 14. Glossary
 

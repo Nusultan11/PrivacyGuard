@@ -202,6 +202,49 @@ def is_structured_stopword(text: str, start: int, end: int) -> bool:
     return key in _STRUCTURED_STOPWORDS
 
 
+_OPENERS = {"(": ")", "[": "]", "{": "}", "«": "»", "‹": "›", "„": "“", "“": "”", '"': '"'}
+_CLOSERS = {")": "(", "]": "[", "}": "{", "»": "«", "›": "‹", "”": "“", '"': '"'}
+
+
+def _closing(span: str) -> int:
+    """Where the bracket or quote opening `span` is closed, or -1."""
+    opener, closer, depth = span[0], _OPENERS[span[0]], 0
+    for index, char in enumerate(span):
+        if char == closer and (depth == 1 or opener == closer and index):
+            return index
+        depth += char == opener
+        depth -= char == closer
+    return -1
+
+
+def _balanced(text: str, start: int, end: int, category: str = "PERSON") -> tuple[int, int]:
+    """Trim blanks, list separators, and brackets or quotes that are not a pair inside the mention.
+
+    A model may tag the quote or bracket after a name («"Иванов Иван"», "[Сапарова Айгерим]»,
+    «иванов (»); kept, it cut a formula's string literal or a sentence's brackets in the protected
+    copy (QA-1.22). A pair inside a mention («ТОО «Береке Агро»») is part of the name. An
+    organization keeps the quotes around its name and an opening quote after its legal form
+    («АО «»), so a model's parts of «АО «КАЗМУНАЙГАЗ»» still overlap and join; a name loses them."""
+    organization = category != "PERSON"
+    while start < end:
+        span = text[start:end]
+        first, last = span[0], span[-1]
+        closing = _closing(span) if first in _OPENERS else None
+        if _edge(first) or (first in _CLOSERS and first not in _OPENERS):
+            start += 1
+        elif _edge(last) or (last in _OPENERS and last not in _CLOSERS and not (organization and last in "«„“")):
+            end -= 1
+        elif closing is not None and (closing == -1 or (closing == len(span) - 1 and not organization)):
+            # Never closed, or closed only by the last character: the pair is not part of the name.
+            start, end = start + 1, end - (closing == len(span) - 1)
+        elif last in _CLOSERS and _CLOSERS[last] not in span[:-1] and not (
+                organization and last == '"' and len(span) > 1 and span[-2].isspace()):
+            end -= 1
+        else:
+            break
+    return start, end
+
+
 def _line(text: str, start: int, end: int) -> str:
     first = text.rfind(chr(10), 0, start) + 1
     stop = text.find(chr(10), end)
@@ -243,10 +286,7 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
             start -= 1
         while end < len(text) and _word_char(text[end]) and _word_char(text[end - 1]):
             end += 1
-        while start < end and _edge(text[start]):
-            start += 1
-        while end > start and _edge(text[end - 1]):
-            end -= 1
+        start, end = _balanced(text, start, end, category)
         if start < end and any(char.isalpha() for char in text[start:end]):
             result.append((start, end, category, sum(scores) / len(scores)))
     return result

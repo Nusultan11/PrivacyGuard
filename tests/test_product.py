@@ -20,7 +20,7 @@ import pymupdf
 import pytest
 
 from conftest import (
-    R, S, SEALER, TEXT, W, MemoryKeys, call, inprocess_parse, make_package, make_pptx, marker, relationships, unmarked, values,
+    R, S, SEALER, TEXT, W, MemoryKeys, call, inprocess_parse, make_package, make_pptx, marker, relationships, serve, unmarked, values,
     wait,
 )
 from privacyguard import ingestion
@@ -530,6 +530,32 @@ def test_window_partial_request_releases_connection_at_deadline(server, monkeypa
         client.sendall(b"GET /api/status HTTP/1.1\r\nHost: ")
         assert client.recv(1) == b""
     assert call(base, "GET", "/api/status", token=state.token)[0] == 200
+
+
+def test_window_idle_connections_at_the_limit_are_released(workspace, monkeypatch):
+    # QA-1.22: sixteen connections that never send a request held every handler after the deadline,
+    # so any local process could lock the window until the idle timer closed the program.
+    from privacyguard.app import server as window
+
+    monkeypatch.setattr(window, "_CONNECTION_SECONDS", 0.5)
+    state = window.AppState(workspace, "test")
+    with serve(state) as base:
+        port = int(base.rsplit(":", 1)[1])
+        idle = [socket.create_connection(("127.0.0.1", port), timeout=5) for _ in range(window._MAX_CONNECTIONS)]
+        try:
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                try:
+                    if call(base, "GET", "/api/status", token=state.token)[0] == 200:
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.2)
+            else:
+                pytest.fail("the window stayed locked by idle connections")
+        finally:
+            for connection in idle:
+                connection.close()
 
 
 @pytest.mark.parametrize("language, image_title, format_title", [
