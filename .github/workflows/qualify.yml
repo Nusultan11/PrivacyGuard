@@ -1,0 +1,88 @@
+name: Qualify lifecycle
+
+# Installed lifecycle (ROADMAP 5) and enterprise deployment (ROADMAP 9) on a disposable, elevated
+# Windows runner: tests/lifecycle/qualify.ps1 installs, updates, rolls back and removes PrivacyGuard for
+# the runner account and for the machine, and checks a standard employee account. Development
+# signatures only: production Authenticode, the production Ed25519 key and SmartScreen stay outside CI.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualify-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The 1.19.0 release commit: the upgrade baseline recorded in docs/STATE.md.
+  PREVIOUS_COMMIT: bad4cde9cabc1cd185f59010c6981e6bd7356690
+
+jobs:
+  lifecycle:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.10'
+      - name: Verify locked dependencies
+        run: |
+          python -m pip install --force-reinstall --require-hashes --only-binary=:all: -r installer/requirements.lock -r tests/requirements.lock
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Build, sign and verify the candidate and the previous release
+        run: |
+          $root = $env:RUNNER_TEMP
+          git worktree add --detach "$root\previous-source" $env:PREVIOUS_COMMIT
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python installer/build_release.py build --out "$root\candidate"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python "$root\previous-source\installer\build_release.py" build --out "$root\previous"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python installer/build_release.py keygen --private "$root\release.key" --public "$root\release.pub"
+          python installer/build_release.py keygen --private "$root\foreign.key" --public "$root\foreign.pub"
+          foreach ($package in @('candidate', 'previous')) {
+            python installer/build_release.py sign --package "$root\$package" --private-key "$root\release.key" --kind development
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python installer/build_release.py verify --package "$root\$package" --public-key "$root\release.pub" --allow-dev --extract-to "$root\$package-verified"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Remove-Item -LiteralPath "$root\release.key", "$root\foreign.key"
+          $roslyn = Join-Path $root 'roslyn.zip'
+          Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.net.compilers.toolset/4.12.0/microsoft.net.compilers.toolset.4.12.0.nupkg' -OutFile $roslyn
+          python installer/build_release.py setup --package "$root\candidate" --public-key "$root\release.pub" --development --compiler-package $roslyn --out "$root\setup\PrivacyGuard-Setup.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Prepare the offline installation folder
+        run: |
+          $wheels = Join-Path $env:RUNNER_TEMP 'wheels'
+          foreach ($lock in @('installer\requirements.lock', "$env:RUNNER_TEMP\previous-source\installer\requirements.lock")) {
+            python -m pip download --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 --no-deps --require-hashes -r $lock -d $wheels
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile "$wheels\python-3.12.10-embed-amd64.zip"
+          Invoke-WebRequest -Uri 'https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl' -OutFile "$wheels\pip-26.3-py3-none-any.whl"
+      - name: Qualify the installed lifecycle and enterprise deployment
+        run: |
+          $root = $env:RUNNER_TEMP
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\lifecycle\qualify.ps1 `
+            -Candidate "$root\candidate-verified" -Previous "$root\previous-verified" `
+            -CandidatePackage "$root\candidate" -PreviousPackage "$root\previous" `
+            -PublicKey "$root\release.pub" -ForeignKey "$root\foreign.pub" -Wheels "$root\wheels" `
+            -Setup "$root\setup\PrivacyGuard-Setup.exe" -Verifier (Get-Command python).Source `
+            -Work "$root\qualify" -Receipt "$root\qualify-receipt.json"
+          exit $LASTEXITCODE
+      - name: Qualification receipt
+        if: always()
+        run: |
+          $receipt = Join-Path $env:RUNNER_TEMP 'qualify-receipt.json'
+          if (Test-Path -LiteralPath $receipt) { Get-Content -LiteralPath $receipt -Raw }
+          Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'qualify\logs') -File -ErrorAction SilentlyContinue |
+            ForEach-Object { "---- $($_.Name)"; Get-Content -LiteralPath $_.FullName -Tail 15 }
