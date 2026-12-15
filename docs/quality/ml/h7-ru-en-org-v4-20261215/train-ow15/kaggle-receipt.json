@@ -1,0 +1,21 @@
+{
+  "job": "h7-v4-ow15-20261215",
+  "version": 1,
+  "source": {
+    "commit": "6615636e19e7d039daedc593d95ca47d6d767a01",
+    "src_modified": false,
+    "source_tree_sha256": "8ecec9f5d069363a1fff194395410ba2fdd01ea240f04b085db84c4815cd6ef6"
+  },
+  "source_dataset": "pg-src-c130007bef20ddfb7f7a",
+  "source_archive_sha256": "c130007bef20ddfb7f7a41790205a340e44382825a57d6cc29ac5f8164486ee3",
+  "gpu": false,
+  "sources": [
+    "h7-v4-prep-20261215"
+  ],
+  "private_releases": [],
+  "artifacts": {},
+  "kernel": "privacyguard-h7-v4-ow15-20261215",
+  "status": "privacyguard-h7-v4-ow15-20261215/1 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 40197
+}

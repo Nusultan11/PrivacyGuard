@@ -1,0 +1,37 @@
+{
+  "job": "h7-v4-eval-ow15-20261215",
+  "version": 2,
+  "source": {
+    "commit": "40d5346b99b98d6ed484864bcb2739d73073d579",
+    "src_modified": false,
+    "source_tree_sha256": "c13132447d4e5ee3ca3a431736686b1239681f2f7cd365c73a062f792f8b22fe"
+  },
+  "source_dataset": "pg-src-77d75c33a4f238f54df4",
+  "source_archive_sha256": "77d75c33a4f238f54df4bfc4723b0360eb7b6da33f533a932f2041c2b6d3608c",
+  "gpu": false,
+  "sources": [
+    "h7-v4-ow15-20261215"
+  ],
+  "private_releases": [
+    "2b697a208b3126793c87ddc45dd62389e006ce1ef9484782c6b607378bdbbf36",
+    "30ed5f02df61004eeba7231238692a0495825f7872705e217aabde9770ae6154",
+    "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+    "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "5651d0a18ef5995d2ba3d6bf4b0efdb0b6f22eab6cf0ffb84500f1b3b8921af5",
+    "5f2b1951d517fd0a64cbd45d04f899ece24353afcc07c4521789b9dc576ee1ef",
+    "723c4cc7a9bae730252b844db96ac2087ec80702e1d8e13e2178593aac631b32",
+    "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "d96ae3b53d9fcebf5074210ed69aa0073fb73d6802001074dfa40304a44baf1a",
+    "e0b96273b8ad983ce95ae8ff0bc9b868d1fa4d3ebb855832132a420a70a059ba",
+    "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+    "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+    "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+    "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259"
+  ],
+  "artifacts": {},
+  "kernel": "privacyguard-h7-v4-eval-ow15-20261215",
+  "status": "privacyguard-h7-v4-eval-ow15-20261215/2 has status \"kernelworkerstatus.complete\"",
+  "docker_image": "gcr.io/kaggle-images/python@sha256:7de5e1496c568335455c8bb1f86f5c36f0591e87e92e9aa9f0eefcd07f227c66",
+  "wall_seconds": 10290
+}

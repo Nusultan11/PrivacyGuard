@@ -8,8 +8,8 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
 - `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.70) on segments containing Kazakh
   letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
-- `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.90) on non-Kazakh text
+- `ner-org` (`e5-small-l6-org-v4-bal50-ow15-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.88) on non-Kazakh text
   (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
@@ -55,13 +55,13 @@ PERSON_MODEL_SHA256 = "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
-# Multilingual ONNX organization encoder (e5-small-l6-org-v2-fresh-20261207, evaluation/models.json):
-# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v16, D-35).
+# Multilingual ONNX organization encoder (e5-small-l6-org-v4-bal50-ow15-20261215, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v25, D-35).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "948e3c1982d9b3e44cfbccbad6529d63a826dc5ed5c9d992f86b8a9e040fce27"
+ORG_MODEL_SHA256 = "09df9cfe5f1b1448147e8ec2a99b298920105365617182a725eb27514a12d17a"
 ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 ORG_MODEL_SCOPE = "non_kazakh"
-ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.90}
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.88}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.

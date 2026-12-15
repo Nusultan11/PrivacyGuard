@@ -65,6 +65,10 @@ _HEADING_STEMS = tuple(word.casefold() for word in """
 """.split())
 _HEADING_LINKS = frozenset("of and the for to on мен және и по о об на для".split())
 _WORDS = regex.compile(r"[\p{L}\p{M}]+")
+_BANK_FIELD_HEADING = regex.compile(
+    r"банк[ \t\u00a0]+(?:поставщика|покупателя|заказчика|исполнителя|получателя|плательщика)\Z",
+    regex.IGNORECASE,
+)
 
 
 def _generic_heading(value: str) -> bool:
@@ -634,6 +638,10 @@ class Detector:
                         item = replace(item, end=trimmed.start())
                     value = segment.text[item.start:item.end]
                     if item.entity_type == "ORGANIZATION" and _generic_heading(value):
+                        continue
+                    if (item.entity_type == "ORGANIZATION"
+                            and _BANK_FIELD_HEADING.fullmatch(value)
+                            and segment.text[item.end:].lstrip(" \t\u00a0").startswith(":")):
                         continue
                     if value.endswith(".") and len(value) > 1 and not _KEEPS_DOT.search(value):
                         item = replace(item, end=item.end - 1)

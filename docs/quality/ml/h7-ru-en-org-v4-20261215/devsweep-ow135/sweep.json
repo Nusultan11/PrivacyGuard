@@ -1,0 +1,22 @@
+{
+  "pipeline": "document",
+  "grid": {
+    "ORGANIZATION": [
+      0.8,
+      0.85,
+      0.88,
+      0.9,
+      0.92,
+      0.95
+    ]
+  },
+  "reports": {
+    "shipped": "shipped.json",
+    "{\"ORGANIZATION\": 0.8}": "candidate-org0.8.json",
+    "{\"ORGANIZATION\": 0.85}": "candidate-org0.85.json",
+    "{\"ORGANIZATION\": 0.88}": "candidate-org0.88.json",
+    "{\"ORGANIZATION\": 0.9}": "candidate-org0.9.json",
+    "{\"ORGANIZATION\": 0.92}": "candidate-org0.92.json",
+    "{\"ORGANIZATION\": 0.95}": "candidate-org0.95.json"
+  }
+}

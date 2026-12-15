@@ -1,0 +1,36 @@
+{
+  "purpose": "development selection (QR-03); never quality evidence",
+  "pipeline": "document",
+  "parity": 0.995,
+  "failures": {
+    "{\"ORGANIZATION\": 0.8}": [
+      "fewnerd-dev/ORGANIZATION/precision 0.8444",
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8025",
+      "wnut17-dev/ORGANIZATION/precision 0.625"
+    ],
+    "{\"ORGANIZATION\": 0.85}": [
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8261"
+    ],
+    "{\"ORGANIZATION\": 0.88}": [
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8487"
+    ],
+    "{\"ORGANIZATION\": 0.9}": [
+      "fewnerd-dev/document-leakage 0.449->0.4595",
+      "uner-en-ewt-dev/ORGANIZATION/precision 0.8426"
+    ],
+    "{\"ORGANIZATION\": 0.92}": [
+      "btc-twitter/document-leakage 0.8133->0.8283",
+      "fewnerd-dev/document-leakage 0.449->0.4786",
+      "uner-en-ewt-dev/document-leakage 0.3558->0.3678"
+    ],
+    "{\"ORGANIZATION\": 0.95}": [
+      "btc-twitter/document-leakage 0.8133->0.8509",
+      "fewnerd-dev/document-leakage 0.449->0.52",
+      "tab-echr-dev/document-leakage 0.9213->0.9764",
+      "uner-en-ewt-dev/document-leakage 0.3558->0.3846",
+      "wnut17-dev/document-leakage 0.5535->0.5651"
+    ]
+  },
+  "selected_thresholds": null,
+  "rule": "docs/quality/ml/v6-20261202/qualification-plan.json development_selection"
+}
