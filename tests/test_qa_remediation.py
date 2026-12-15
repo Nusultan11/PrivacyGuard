@@ -7,6 +7,7 @@ printer settings, legacy note drawings, pagination artifacts); the text values a
 
 import io
 import json
+import time
 import zipfile
 from pathlib import Path
 
@@ -533,10 +534,12 @@ def test_batch_lists_skipped_files_and_writes_a_readable_report(server, workspac
     assert call(base, "POST", f"/api/batch/{batch['id']}/skipped", b"", state.token,
                 {"X-File-Name": "x.png", "X-Skip-Reason": "other"})[0] == 400
     call(base, "POST", f"/api/batch/{batch['id']}/start", b"", state.token)
-    for _ in range(400):
+    for _ in range(600):  # A slow host needs more than 400 immediate polls (hosted runner, 1.22.1).
         view = json.loads(call(base, "GET", f"/api/batch/{batch['id']}", token=state.token)[2])
         if view["state"] != "running":
             break
+        time.sleep(0.05)
+    assert view["state"] != "running"
     exported = json.loads(call(base, "POST", f"/api/batch/{batch['id']}/export", b"", state.token)[2])
     status, _, content = call(base, "GET", f"/api/downloads/{exported['download']}", token=state.token)
     with zipfile.ZipFile(io.BytesIO(content)) as archive:

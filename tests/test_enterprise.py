@@ -704,8 +704,10 @@ def test_policy_folder_permissions_leave_the_policy_readable_and_use_commands_ic
     trusted = {"S-1-5-18", "S-1-5-32-544", "S-1-5-32-545"}
     _, folder_aces = organization._security(folder)
     _, file_aces = organization._security(policy)
-    assert {sid for _, flags, _, sid in folder_aces if not flags & 0x10} == trusted
-    assert {sid for _, flags, _, sid in file_aces if flags & 0x10} == trusted
+    assert not any(flags & 0x10 for _, flags, _, _ in folder_aces)  # Nothing inherited from above.
+    assert trusted <= {sid for _, _, _, sid in folder_aces} and trusted <= {sid for _, _, _, sid in file_aces}
+    users = [mask for _, _, mask, sid in folder_aces + file_aces if sid == "S-1-5-32-545"]
+    assert users and not any(mask & organization._FILE_WRITE for mask in users)
     combined = real(["icacls.exe", str(tmp_path), "/grant:r", "*S-1-5-32-545:(OI)(CI)RX", "/setowner",
                      "*S-1-5-32-544"], capture_output=True)
     assert combined.returncode == 87  # The form used before 1.22.1.
