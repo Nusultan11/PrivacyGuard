@@ -104,7 +104,6 @@ _RUN_MARKERS = {q(W, name) for name in (
 _NOTES = (("footnotes", "footnotes", "footnote"), ("endnotes", "endnotes", "endnote"),
           ("comments", "comments", "comment"))
 _NOTE_ATTRIBUTES = {q(W, name) for name in ("id", "type", "author", "date", "initials")}
-_MAX_GENERIC = 50_000
 
 
 def layout(

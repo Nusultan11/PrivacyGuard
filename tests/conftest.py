@@ -1,12 +1,26 @@
-"""Reproducible synthetic document bytes. No external sources."""
+"""Shared test fixtures: reproducible synthetic document bytes (no external sources), an in-process
+document worker for logic tests and the local window server."""
 
+import json
 import os
+import re
 import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pymupdf
 import pytest
+
+from privacyguard import ingestion
+from privacyguard._parser_worker import extract
+from privacyguard._write_document import write_document as worker_write
+from privacyguard.document_ir import DocumentFormat, IngestionError, decode_ir
+from privacyguard.protection import Workspace, detect_format
 
 
 @pytest.fixture(scope="session")
@@ -276,3 +290,118 @@ def make_pptx(*, slide="", extra_parts=None, extra_types=None, slide_rels=(), ro
 @pytest.fixture
 def pptx_bytes():
     return make_pptx
+
+
+# Product scenarios: an in-process worker, memory keys and the local window API ----------------
+
+class MemoryKeys:
+    def __init__(self):
+        self.values = {}
+
+    def create(self, vault_id, version):
+        return self.values.setdefault((vault_id, version), os.urandom(32))
+
+    def load(self, vault_id, version):
+        return self.values[vault_id, version]
+
+
+SEALER = (lambda data: b"sealed:" + data, lambda data: data.removeprefix(b"sealed:"))
+# Labels of a reversible protection carry the record's marker, [ИМЯ-1#3f2a19b027a1b8d2] (PG-QA-06).
+MARKER = re.compile(r"#[0-9a-f]{16}(?=\])")
+
+
+def unmarked(text):
+    return MARKER.sub("", text) if isinstance(text, str) else {key: unmarked(value) for key, value in text.items()}
+
+
+def marker(text: str) -> str:
+    return MARKER.search(text)[0]
+
+
+TEXT = ("Менеджер: Айгерим Сапарова\nТелефон: +7 701 555 01 19\nE-mail: aigerim.saparova@example.kz\n"
+        "IBAN: KZ86125KZT5004100100\nКарта 4111 1111 1111 1111")
+
+
+def inprocess_parse(_sandbox, header: bytes, blob: bytes) -> bytes:
+    """The worker protocol without process isolation, for logic tests only."""
+    request = json.loads(header)
+    try:
+        if request[0] == "write":
+            _, raw_format, _, options, edits_length = request
+            document = worker_write(blob[edits_length:], DocumentFormat(raw_format), options,
+                                    json.loads(blob[:edits_length]))
+            return json.dumps(["ok", len(document)]).encode() + b"\n" + document
+        raw_format, _, options = request
+        return json.dumps(["ok", extract(blob, DocumentFormat(raw_format), options)], ensure_ascii=False).encode()
+    except IngestionError as error:
+        return json.dumps(["error", error.code]).encode()
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingestion, "parse_isolated", inprocess_parse)
+    return Workspace(tmp_path, object(), key_store=MemoryKeys(), sealer=SEALER)
+
+
+def values(workspace, blob, name):
+    document = ingestion.ingest_document(blob, detect_format(name, blob), sandbox=object())
+    return {element.locator.path: element.segment.text for element in document.elements}
+
+
+def local(blob, format, *, encoding=None, delimiter=None, header=False):
+    """Exercise parser semantics using only trusted, synthetic test bytes."""
+    format = DocumentFormat(format)
+    wire = json.loads(json.dumps(extract(blob, format, [encoding, delimiter, header])))
+    return decode_ir(wire, "fictional-doc", 2, format)
+
+
+def elements_by_path(ir):
+    return {element.locator.path: element for element in ir.elements}
+
+
+@contextmanager
+def serve(state):
+    """Run the window server for `state` on a free loopback port; yield its base URL."""
+    from privacyguard.app.server import make_server
+
+    httpd = make_server(state)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_address[1]}"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        state.executor.shutdown(wait=True)
+
+
+@pytest.fixture
+def server(workspace):
+    from privacyguard.app.server import AppState
+
+    state = AppState(workspace, "test")
+    with serve(state) as base:
+        yield base, state
+
+
+_DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def call(base, method, path, body=None, token=None, headers=None):
+    request = urllib.request.Request(base + path, method=method, data=body, headers=headers or {})
+    if token:
+        request.add_header("X-PrivacyGuard-Token", token)
+    try:
+        with _DIRECT_HTTP.open(request, timeout=20) as response:
+            return response.status, response.headers, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers, error.read()
+
+
+def wait(base, token, job):
+    for _ in range(200):
+        status, _, body = call(base, "GET", f"/api/jobs/{job}", token=token)
+        data = json.loads(body)
+        if data["state"] != "running":
+            return data
+        time.sleep(0.05)
+    raise AssertionError("job did not finish")

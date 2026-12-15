@@ -40,7 +40,7 @@ from .validation import Validation
 from .vault import Permission, Scope, TrustedContext, Vault, VaultAuthority, VaultError
 
 
-__all__ = ["Item", "Output", "ProtectionError", "Session", "Workspace", "detect_format"]
+__all__ = ["SUPPORTED_EXTENSIONS", "Item", "Output", "ProtectionError", "Session", "Workspace", "detect_format"]
 
 Progress = Callable[[str, float], None]
 RESTORE_DAYS = 365
@@ -52,6 +52,7 @@ _EXTENSIONS = {
     ".pdf": DocumentFormat.PDF, ".docx": DocumentFormat.DOCX, ".xlsx": DocumentFormat.XLSX,
     ".pptx": DocumentFormat.PPTX, ".csv": DocumentFormat.CSV, ".txt": DocumentFormat.TEXT,
 }
+SUPPORTED_EXTENSIONS = tuple(_EXTENSIONS)
 _OFFICE = frozenset({DocumentFormat.DOCX, DocumentFormat.XLSX, DocumentFormat.PPTX})
 _IMAGES = frozenset({".png", ".jpg", ".jpeg", ".jfif", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic",
                      ".heif"})
@@ -306,10 +307,9 @@ class _History:
 
 
 def _windows_seal() -> tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]]:
-    from .vault_keys import _dpapi
+    from .vault_keys import dpapi_sealer
 
-    entropy = b"PrivacyGuard history v1"
-    return (lambda data: _dpapi(data, entropy, protect=True)), (lambda data: _dpapi(data, entropy, protect=False))
+    return dpapi_sealer(b"PrivacyGuard history v1")
 
 
 class Workspace:

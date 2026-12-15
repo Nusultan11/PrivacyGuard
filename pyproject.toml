@@ -40,6 +40,8 @@ privacyguard = ["app/static/*", "models/ner-kk/*", "models/ner-person/*", "model
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "--strict-config --strict-markers"
+# Temporary folders of passed tests hold large synthetic files; keep only those of failed tests.
+tmp_path_retention_policy = "failed"
 markers = [
     "docker_worker: requires a real Linux Docker worker image",
 ]

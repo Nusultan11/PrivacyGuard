@@ -3,6 +3,7 @@
 import ctypes
 import os
 import tempfile
+from collections.abc import Callable
 from ctypes import wintypes
 from pathlib import Path
 from typing import Protocol
@@ -49,6 +50,11 @@ def _dpapi(data: bytes, entropy: bytes, *, protect: bool) -> bytes:
         if output.data:
             ctypes.memset(output.data, 0, output.size)
             kernel.LocalFree(output.data)
+
+
+def dpapi_sealer(entropy: bytes) -> tuple[Callable[[bytes], bytes], Callable[[bytes], bytes]]:
+    """Seal and unseal functions bound to the current Windows account and `entropy`."""
+    return (lambda data: _dpapi(data, entropy, protect=True)), (lambda data: _dpapi(data, entropy, protect=False))
 
 
 class WindowsKeyStore:

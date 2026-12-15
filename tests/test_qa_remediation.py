@@ -13,9 +13,9 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from conftest import A, PML, R, S, W, make_package, make_pptx, relationships
-from test_documents import elements_by_path, local
-from test_product import call, marker, server, unmarked, values, wait, workspace  # noqa: F401 (fixtures)
+from conftest import (
+    A, R, S, W, call, elements_by_path, local, make_package, make_pptx, marker, relationships, unmarked, values,
+)
 from privacyguard import _office_vocabulary as vocabulary
 from privacyguard.detection import Detector
 from privacyguard.document_ir import Issue

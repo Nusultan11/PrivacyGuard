@@ -21,7 +21,7 @@ from uuid import uuid4
 from ..categories import CATEGORIES
 from ..document_ir import MAX_INPUT
 from ..organization import PolicyError, compile_source, source_from_policy, template_source
-from ..protection import Output, ProtectionError, Workspace, detect_format
+from ..protection import SUPPORTED_EXTENSIONS, Output, ProtectionError, Workspace, detect_format
 
 MAX_BATCH_FILES = 300
 MAX_BATCH_BYTES = 256 * 1024 * 1024
@@ -31,7 +31,6 @@ BATCH_SECONDS = 15 * 60
 INTAKE_SECONDS = 15 * 60
 MAX_INTAKE = 16
 MAX_DRAFT_BYTES = 16 * 1024 * 1024
-_EXTENSIONS = (".pdf", ".docx", ".xlsx", ".pptx", ".csv", ".txt")
 _UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?")
 
@@ -417,7 +416,7 @@ def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[t
                 os.path.join(directory, folder)))
             for name in sorted(files):
                 path = Path(directory) / name
-                if path.suffix.lower() in _EXTENSIONS and not name.startswith("~$"):
+                if path.suffix.lower() in SUPPORTED_EXTENSIONS and not name.startswith("~$"):
                     found.append((name, str(Path(root.name) / path.relative_to(root)), path))
                 else:
                     skipped += 1

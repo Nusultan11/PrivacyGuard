@@ -12,8 +12,6 @@ import re
 import socket
 import threading
 import time
-import urllib.error
-import urllib.request
 import zipfile
 from contextlib import closing
 from pathlib import Path
@@ -21,63 +19,17 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from conftest import R, S, W, make_package, make_pptx, relationships
+from conftest import (
+    R, S, SEALER, TEXT, W, MemoryKeys, call, inprocess_parse, make_package, make_pptx, marker, relationships, unmarked, values,
+    wait,
+)
 from privacyguard import ingestion
 from privacyguard._write_document import write_document as worker_write
 from privacyguard.categories import CATEGORIES
 from privacyguard.detection import Detector
 from privacyguard.document_ir import DocumentFormat, IngestionError, Issue
-from privacyguard.protection import LABEL, ProtectionError, Workspace, detect_format
+from privacyguard.protection import LABEL, ProtectionError, Workspace
 from privacyguard.segments import Segment
-
-
-class MemoryKeys:
-    def __init__(self):
-        self.values = {}
-
-    def create(self, vault_id, version):
-        return self.values.setdefault((vault_id, version), os.urandom(32))
-
-    def load(self, vault_id, version):
-        return self.values[vault_id, version]
-
-
-SEALER = (lambda data: b"sealed:" + data, lambda data: data.removeprefix(b"sealed:"))
-# Labels of a reversible protection carry the record's marker, [ИМЯ-1#3f2a19b027a1b8d2] (PG-QA-06).
-MARKER = re.compile(r"#[0-9a-f]{16}(?=\])")
-
-
-def unmarked(text):
-    return MARKER.sub("", text) if isinstance(text, str) else {key: unmarked(value) for key, value in text.items()}
-
-
-def marker(text: str) -> str:
-    return MARKER.search(text)[0]
-TEXT = ("Менеджер: Айгерим Сапарова\nТелефон: +7 701 555 01 19\nE-mail: aigerim.saparova@example.kz\n"
-        "IBAN: KZ86125KZT5004100100\nКарта 4111 1111 1111 1111")
-
-
-def inprocess_parse(_sandbox, header: bytes, blob: bytes) -> bytes:
-    """The worker protocol without process isolation, for logic tests only."""
-    from privacyguard._parser_worker import extract
-
-    request = json.loads(header)
-    try:
-        if request[0] == "write":
-            _, raw_format, _, options, edits_length = request
-            document = worker_write(blob[edits_length:], DocumentFormat(raw_format), options,
-                                    json.loads(blob[:edits_length]))
-            return json.dumps(["ok", len(document)]).encode() + b"\n" + document
-        raw_format, _, options = request
-        return json.dumps(["ok", extract(blob, DocumentFormat(raw_format), options)], ensure_ascii=False).encode()
-    except IngestionError as error:
-        return json.dumps(["error", error.code]).encode()
-
-
-@pytest.fixture
-def workspace(tmp_path, monkeypatch):
-    monkeypatch.setattr(ingestion, "parse_isolated", inprocess_parse)
-    return Workspace(tmp_path, object(), key_store=MemoryKeys(), sealer=SEALER)
 
 
 def docx_bytes(paragraphs, *, core_author="Автор Документа"):
@@ -159,11 +111,6 @@ def pdf_bytes(*lines):
         for index, line in enumerate(lines):
             page.insert_text((72, 80 + 30 * index), line)
         return document.tobytes()
-
-
-def values(workspace, blob, name):
-    document = ingestion.ingest_document(blob, detect_format(name, blob), sandbox=object())
-    return {element.locator.path: element.segment.text for element in document.elements}
 
 
 # Detection through Presidio -----------------------------------------------------
@@ -548,46 +495,6 @@ def test_writer_refuses_unknown_paths_and_unsupported_nodes():
 
 
 # Local window API ---------------------------------------------------------------
-
-@pytest.fixture
-def server(workspace):
-    from privacyguard.app.server import AppState, make_server
-
-    state = AppState(workspace, "test")
-    httpd = make_server(state)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{httpd.server_address[1]}", state
-    finally:
-        httpd.shutdown()
-        httpd.server_close()
-        state.executor.shutdown(wait=True)
-
-
-_DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-
-def call(base, method, path, body=None, token=None, headers=None):
-    request = urllib.request.Request(base + path, method=method, data=body, headers=headers or {})
-    if token:
-        request.add_header("X-PrivacyGuard-Token", token)
-    try:
-        with _DIRECT_HTTP.open(request, timeout=20) as response:
-            return response.status, response.headers, response.read()
-    except urllib.error.HTTPError as error:
-        return error.code, error.headers, error.read()
-
-
-def wait(base, token, job):
-    for _ in range(200):
-        status, _, body = call(base, "GET", f"/api/jobs/{job}", token=token)
-        data = json.loads(body)
-        if data["state"] != "running":
-            return data
-        time.sleep(0.05)
-    raise AssertionError("job did not finish")
-
 
 def test_window_api_requires_token_host_and_origin(server):
     base, state = server

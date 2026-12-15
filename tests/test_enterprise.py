@@ -27,7 +27,7 @@ from privacyguard.organization import (
 )
 from privacyguard.protection import ProtectionError, Workspace
 from privacyguard.segments import Segment
-from test_product import SEALER, TEXT, MemoryKeys, call, inprocess_parse, wait
+from conftest import SEALER, TEXT, MemoryKeys, call, inprocess_parse, serve, wait
 
 PROJECT_TEXT = "Отчёт по проекту Альфа-Север: Айгерим Сапарова согласовала договор ДОГ-2024/17 с ТОО «Береке Агро»."
 
@@ -392,22 +392,13 @@ def test_audit_retention_keeps_the_chain_verifiable(tmp_path):
 
 @pytest.fixture
 def enterprise_server(make_workspace, tmp_path):
-    import threading
-
-    from privacyguard.app.server import AppState, make_server
+    from privacyguard.app.server import AppState
 
     workspace = make_workspace(home=tmp_path / "data")
     state = AppState(workspace, "test", home=tmp_path / "data", draft_sealer=SEALER)
     state.settings = {"theme": "system", "language": "ru", "profile": None}
-    httpd = make_server(state)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{httpd.server_address[1]}", state
-    finally:
-        httpd.shutdown()
-        httpd.server_close()
-        state.executor.shutdown(wait=True)
+    with serve(state) as base:
+        yield base, state
 
 
 def _batch_done(base, token, batch):
@@ -470,6 +461,11 @@ def test_batch_inspection_cancellation_and_limits(enterprise_server, monkeypatch
     token = state.token
     batch = json.loads(call(base, "POST", "/api/batch", json.dumps({"mode": "inspect", "reversible": True}).encode(),
                             token)[2])["id"]
+    # A folder path that is not percent-encoded UTF-8 is refused with a plain error, for files and skipped files.
+    for action, headers in (("files", {}), ("skipped", {"X-Skip-Reason": "type"})):
+        status, _, body = call(base, "POST", f"/api/batch/{batch}/{action}", TEXT.encode() if action == "files" else b"",
+                               token, {"X-File-Name": "f.txt", "X-Relative-Path": "%ff/f.txt", **headers})
+        assert status == 400 and json.loads(body)["error"]["code"] == "INPUT_INVALID"
     for index in range(3):
         call(base, "POST", f"/api/batch/{batch}/files", TEXT.encode(), token, {"X-File-Name": f"f{index}.txt"})
     call(base, "POST", f"/api/batch/{batch}/start", b"", token)

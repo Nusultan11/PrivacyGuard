@@ -55,7 +55,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 | `_parser_*.py`, `_document_extract.py`, `_extract_*.py`, `_ooxml.py`, `_office_vocabulary.py`, `_formula.py`, `_write_document.py` | Worker side: isolation self-check, extractors (PDF, DOCX, XLSX, PPTX, CSV, TXT), coverage inventory, closed Excel formula grammar, format-preserving writer |
 | `detection.py`, `detection_rules.py`, `detection_context.py`, `detection_prose.py`, `detection_text.py`, `validation.py` | Presidio registry and execution plan, deterministic recognizers, source-mapped normalization (`DetectionText`), union overlap merge |
 | `detection_ner.py`, `models/` | Statistical recognizer adapter (§7), digest verification, script route; packaged model artifacts |
-| `policies.py`, `categories.py`, `tokenization.py` | Decision rules (`PR-*`), category registry (Russian labels, tags, `locked`), typed projection fragments |
+| `policies.py`, `categories.py`, `tokenization.py` | Decision rules (`PR-*`), category registry (labels in three languages, tags, `locked`), typed projection fragments |
 | `vault.py`, `_vault_store.py`, `vault_keys.py` | Scoped pseudonymization, single-transaction restoration, AES-256-GCM, DPAPI key store |
 | `doctor.py`, `messages.py` | Readiness self-check (`privacyguard-doctor`, includes the policy); plain-language explanations of error codes in Kazakh, Russian and English |
 | `storage.py` | Maintainer tool only: persistent storage and source backups (§9) |
@@ -152,7 +152,7 @@ A recognizer's scope is the set of scripts and categories on which it passed `QR
 | Effect | Adds evidence only; never removes, shortens, re-types, or confirms another finding; never a locked category |
 | Failure | Unverifiable or missing artifact → `NER_MODEL_UNAVAILABLE`, analysis stops; inference exception or missing output → segment blocked (`COVERAGE_INCOMPLETE`); never an empty result |
 | Determinism | Compare source spans and ordered evidence against the previous build. Invalid shapes, nonfinite logits and failed futures block analysis, including on partial documents |
-| Packaging | Program folder `privacyguard/models/<model>/`; per-file SHA-256 combined into one digest checked before loading; nothing downloaded; inference packages only in `installer/requirements.lock` (spaCy; `onnxruntime` and `tokenizers` for a transformer, never PyTorch, D-13); threads capped against the job executor |
+| Packaging | Program folder `privacyguard/models/<model>/`; per-file SHA-256 combined into one digest checked before loading; nothing downloaded; inference packages only in `installer/requirements.lock` (`onnxruntime` and `tokenizers`; spaCy only as a Presidio dependency and for the research adapter; never PyTorch, D-13); threads capped against the job executor |
 | Privacy | No telemetry, no input logging; the artifact holds no training text |
 
 ### 7.5 Model lifecycle
@@ -217,7 +217,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 ## 10. Failure handling
 
-- Every failure raises `ProtectionError` (or a module error mapped to it) with a stable code and no document content; `messages.explain(code)` gives the Russian text (`SR-11`).
+- Every failure raises `ProtectionError` (or a module error mapped to it) with a stable code and no document content; `messages.explain(code, language)` gives the plain text in Kazakh, Russian or English (`SR-11`).
 - Failures stop the affected action and never degrade to a weaker mode: no unisolated parser, plaintext fallback, partial detection, or unverified release (security model preamble).
 - The history insert is the commit point for reversible protection. Before it, any failed tokenization, render, write, verification or history insert attempts to tombstone the new scope. History and Vault remain separate databases. A crash before the insert can leave a scope that normal restoration cannot reach. Start-up purges expired and tombstoned values.
 - The window server finishes active jobs before idle shutdown.
@@ -242,7 +242,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Window connections / jobs | 16 connections, 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
 | Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
 | Window rendering | Review clears on close, expiry, or successful protection; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
-| Window settings | One JSON file of at most 4 KiB with the theme only; anything unreadable falls back to `system` |
+| Window settings | One JSON file of at most 4 KiB (theme, language, profile); an unreadable or unknown value falls back to its default |
 | Review preview / result comparison | 2,000 elements per page / first 400 changed elements, 4,000 characters each |
 | Window server idle shutdown | 90 s after the last ping (600 s if never connected) |
 | Restore records / Vault restore | Profile term, at most 365 days / 32 MiB restored text, 150,000 fragments, 5 s SQLite lock timeout |
@@ -265,7 +265,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-09 | `AnalyzerEngine.analyze`, Presidio Structured, and Image Redactor not used | `analyze` drops contained results and catches no timeouts before precedence (`PR-05`), inventory (`PR-07`), and fail-closed handling (`SR-12`); Structured adds pandas without a gain over cell detection; OCR output cannot prove an image clean (`SR-04`, `SR-05`) |
 | D-10 | Framework-free window UI (one HTML, CSS, and JS file) | No build chain or third-party code in the trusted window; CSP `'self'` |
 | D-11 | Presidio predefined recognizers run through a PrivacyGuard pattern pass | Presidio's `PatternRecognizer` logs a regex timeout and returns partial results, which would fail open; the pass reuses Presidio's patterns, checksums, and scores with the 2 s timeout |
-| D-12 | Own spaCy recognizers, gated by script, one per category where the shared one fails: a name model (`models/ner`) and an organization model (`models/ner-org`), each mapping only the category it qualified for | spaCy is already a Presidio dependency; a script gate expresses the scope on which a model qualifies; each model's other category failed `QR-07` (the organization model's names lost 1 point on KazNERD test, the name model's organizations lost precision), so the routed pair is the smallest passing set (§7.2) |
+| D-12 | Superseded by D-34 and D-35: script-gated spaCy name and organization recognizers, replaced by quantized ONNX encoders | A script gate still expresses a recognizer's qualified scope (§7.3) |
 | D-13 | Transformers ship only as ONNX with `onnxruntime` and `tokenizers` | Training packages and GPUs stay in research runtimes. PyTorch would multiply the installed size. |
 | D-14 | ML only for names and organizations in free text (T1); shared recognizer first, specialized ones only by evidence | Every other capability has exact semantics a score can only weaken; one recognizer keeps one artifact, one inference cost, and one qualification |
 | D-15 | Excel formulas through a closed token grammar; only string-literal contents are written; stored results are removed and Excel recalculates on opening | A label inside a literal keeps the formula valid and is re-verified token by token; a stored result may repeat values protected elsewhere and cannot be recomputed without evaluation, which PrivacyGuard never performs |

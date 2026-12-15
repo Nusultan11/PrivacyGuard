@@ -156,7 +156,11 @@ class AppState:
         self.intake = enterprise.Intake()
         self.draft = None
         if self.home is not None and (draft_sealer is not None or os.name == "nt"):
-            seal, unseal = draft_sealer if draft_sealer is not None else _draft_sealer()
+            if draft_sealer is None:
+                from ..vault_keys import dpapi_sealer
+
+                draft_sealer = dpapi_sealer(b"PrivacyGuard policy draft v1")
+            seal, unseal = draft_sealer
             self.draft = enterprise.DraftStore(self.home / "organization" / "draft.sealed", seal, unseal)
         self.token = secrets.token_urlsafe(32)
         self.jobs: dict[str, _Job] = {}
@@ -299,12 +303,7 @@ class AppState:
             # Files of other types stay in the list and the report with their reason (PG-QA-18).
             for name, relative in other:
                 try:
-                    detect_format(name, b"")
-                    code = "INPUT_INVALID"
-                except ProtectionError as error:
-                    code = error.code
-                try:
-                    self.batches.reject(batch.batch_id, name, relative, self.error(code))
+                    self.batches.reject(batch.batch_id, name, relative, self.error(_unsupported(name)))
                 except ProtectionError:
                     break  # The list is full; the count of skipped files still reaches the window.
             label = Path(paths[0]).name if len(paths) == 1 else str(len(found))
@@ -393,15 +392,6 @@ def _organization_view(state: "AppState") -> dict:
                      if policy.allow_profile_choice or profile.profile_id == policy.default_profile],
     })
     return view
-
-
-def _draft_sealer():
-    if os.name != "nt":
-        raise ProtectionError("ORG_DRAFT_UNAVAILABLE")
-    from ..vault_keys import _dpapi
-
-    entropy = b"PrivacyGuard policy draft v1"
-    return (lambda data: _dpapi(data, entropy, protect=True)), (lambda data: _dpapi(data, entropy, protect=False))
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -801,6 +791,15 @@ class _Handler(BaseHTTPRequestHandler):
             raise ProtectionError("INPUT_INVALID")
         return name
 
+    def _relative_path(self) -> str:
+        names = self.headers.get_all("X-Relative-Path", [])
+        if len(names) > 1:
+            raise ProtectionError("INPUT_INVALID")
+        try:
+            return unquote(names[0], errors="strict") if names else ""
+        except UnicodeError:
+            raise ProtectionError("INPUT_INVALID") from None
+
     def _analyze(self, name: str, blob: bytes) -> None:
         if not blob:
             raise ProtectionError("INPUT_INVALID")
@@ -892,28 +891,16 @@ class _Handler(BaseHTTPRequestHandler):
         state = self.state
         batches = state.batches
         if action == "files":
-            names = self.headers.get_all("X-Relative-Path", [])
-            if len(names) > 1:
-                raise ProtectionError("INPUT_INVALID")
-            relative = unquote(names[0], errors="strict") if names else ""
-            item = batches.add(batch_id, self._filename(), relative, self._body(MAX_INPUT))
+            item = batches.add(batch_id, self._filename(), self._relative_path(), self._body(MAX_INPUT))
             self._json(200, item.view())
         elif action == "skipped":
             # A file the window did not send (type or size): listed with its reason and in the report (PG-QA-18).
-            names = self.headers.get_all("X-Relative-Path", [])
             reasons = self.headers.get_all("X-Skip-Reason", [])
-            if len(names) > 1 or reasons not in (["type"], ["size"]):
+            if reasons not in (["type"], ["size"]):
                 raise ProtectionError("INPUT_INVALID")
             self._require_empty_body()
-            name, relative = self._filename(), unquote(names[0], errors="strict") if names else ""
-            if reasons == ["size"]:
-                code = "RESOURCE_LIMIT"
-            else:
-                try:
-                    detect_format(name, b"")
-                    code = "INPUT_INVALID"
-                except ProtectionError as error:
-                    code = error.code
+            name, relative = self._filename(), self._relative_path()
+            code = "RESOURCE_LIMIT" if reasons == ["size"] else _unsupported(name)
             batches.reject(batch_id, name, relative, self.state.error(code))
             self._json(200, batches.get(batch_id).view())
         elif action == "configure":
@@ -1140,6 +1127,15 @@ def _install_machine_policy(state: "AppState", document: dict, progress) -> dict
     state.workspace.set_policy(load_active_policy(state.home))
     progress("Готово", 1.0)
     return _organization_view(state)
+
+
+def _unsupported(name: str) -> str:
+    """Why the window cannot take a file of this name: its type, else an invalid input (PG-QA-18)."""
+    try:
+        detect_format(name, b"")
+    except ProtectionError as error:
+        return error.code
+    return "INPUT_INVALID"
 
 
 def _suffix(name: str) -> str:

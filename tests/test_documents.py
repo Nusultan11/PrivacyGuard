@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 
-from conftest import R, S
+from conftest import R, S, elements_by_path, local
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionContext
 from privacyguard.document_ir import (
@@ -17,17 +17,6 @@ from privacyguard.document_ir import (
 P = "http://schemas.openxmlformats.org/package/2006/relationships"
 from privacyguard.ingestion import ParserSandbox, analyze_document, ingest_document
 from privacyguard.policies import Action
-
-
-def local(blob, format, *, encoding=None, delimiter=None, header=False):
-    """Exercise parser semantics using only trusted, synthetic test bytes."""
-    format = DocumentFormat(format)
-    wire = json.loads(json.dumps(extract(blob, format, [encoding, delimiter, header])))
-    return decode_ir(wire, "fictional-doc", 2, format)
-
-
-def elements_by_path(ir):
-    return {element.locator.path: element for element in ir.elements}
 
 
 @pytest.mark.parametrize("section", [1, 2, 3])
