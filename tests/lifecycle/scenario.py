@@ -227,7 +227,7 @@ def smoke(args) -> dict:
     home = home_of(args.home)
     checks = run_checks(home=home, language="en")
     check(all(item["ok"] for item in checks),
-          "smoke_self_check:" + ",".join(item["name"] for item in checks if not item["ok"]))
+          "smoke_self_check:" + ",".join(f"{item['name']}={item['detail']}" for item in checks if not item["ok"]))
     ws = workspace(home)
     for name, original in FILES.items():
         session = ws.analyze(name, original)
@@ -283,7 +283,7 @@ def employee(args) -> dict:
     check(load_active_policy(home).policy.version == expect["version"], "employee_local_policy_ignored")
     checks = run_checks(home=home, language="en")
     check(all(item["ok"] for item in checks),
-          "employee_self_check:" + ",".join(item["name"] for item in checks if not item["ok"]))
+          "employee_self_check:" + ",".join(f"{item['name']}={item['detail']}" for item in checks if not item["ok"]))
 
     ws = workspace(home)
     session = ws.analyze_text(TEXT)

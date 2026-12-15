@@ -392,46 +392,42 @@ function New-Employee {
     $alphabet = [char[]]'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     $random = New-Object byte[] 24
     [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($random)
-    $script:EmployeeSecret = 'Qa1!' + (-join ($random | ForEach-Object { $alphabet[$_ % $alphabet.Length] }))
-    $secure = ConvertTo-SecureString $script:EmployeeSecret -AsPlainText -Force
+    $secret = 'Qa1!' + (-join ($random | ForEach-Object { $alphabet[$_ % $alphabet.Length] }))
+    $secure = ConvertTo-SecureString $secret -AsPlainText -Force
     New-LocalUser -Name $Employee -Password $secure -PasswordNeverExpires -AccountNeverExpires | Out-Null
     try { Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $Employee } catch { }  # Usually a member already.
+    $script:EmployeeCredential = New-Object Management.Automation.PSCredential ($Employee, $secure)
     $sid = (Get-LocalUser -Name $Employee).SID.Value
-    # Scheduled tasks with a stored password need "Log on as a batch job" for the account.
+    # An employee signs in interactively; the server image grants that right to administrators only.
     $inf = Join-Path $Work 'rights.inf'
     $null = Invoke-Native { secedit /export /cfg $inf /areas USER_RIGHTS }
-    $lines = Get-Content -LiteralPath $inf
-    $lines = $lines | ForEach-Object { if ($_ -match '^SeBatchLogonRight\s*=') { "$_,*$sid" } else { $_ } }
-    if (-not ($lines -match '^SeBatchLogonRight')) { $lines = $lines -replace '^\[Privilege Rights\]$', "[Privilege Rights]`r`nSeBatchLogonRight = *$sid" }
+    $lines = @(Get-Content -LiteralPath $inf)
+    if ($lines -match '^SeInteractiveLogonRight') {
+        $lines = $lines | ForEach-Object { if ($_ -match '^SeInteractiveLogonRight\s*=') { "$_,*$sid" } else { $_ } }
+    } else {
+        $lines = $lines -replace '^\[Privilege Rights\]$', "[Privilege Rights]`r`nSeInteractiveLogonRight = *$sid"
+    }
     Set-Content -LiteralPath $inf -Value $lines -Encoding Unicode
     $code = Invoke-Native { secedit /configure /db (Join-Path $Work 'rights.sdb') /cfg $inf /areas USER_RIGHTS }
-    Assert-That ($code -eq 0) "batch_logon_right_$code"
+    Assert-That ($code -eq 0) "interactive_logon_right_$code"
     New-Item -ItemType Directory -Path $Shared -Force | Out-Null
     Copy-Item -LiteralPath $Scenario -Destination $Shared -Force
-    & icacls.exe $Shared /grant "*${sid}:(OI)(CI)M" /Q | Out-Null
+    $null = Invoke-Native { & icacls.exe $Shared /grant "*${sid}:(OI)(CI)M" /Q }
     return $sid
 }
 
 function Invoke-AsEmployee([string]$Expect, [string]$Name) {
+    # A secondary logon with the employee's profile in this desktop session, as when the employee
+    # starts PrivacyGuard after signing in.
     $out = Join-Path $Shared $Name
     $runner = Join-Path $Shared "$Name.cmd"
     Copy-Item -LiteralPath $Expect -Destination (Join-Path $Shared "$Name.json") -Force
     [IO.File]::WriteAllText($runner, "@`"$MachineDir\runtime\python.exe`" -I `"$Shared\scenario.py`" employee --dir `"$out`" --expect `"$Shared\$Name.json`" > `"$Shared\$Name.log`" 2>&1`r`n@exit /b %ERRORLEVEL%`r`n")
-    $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$runner`""
-    $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
-    Register-ScheduledTask -TaskName 'PrivacyGuardQualification' -Action $action -Settings $settings -User $Employee `
-        -Password $script:EmployeeSecret -RunLevel Limited -Force | Out-Null
-    try {
-        $start = Get-Date
-        Start-ScheduledTask -TaskName 'PrivacyGuardQualification'
-        Wait-Until {
-            $info = Get-ScheduledTaskInfo -TaskName 'PrivacyGuardQualification'
-            (Get-ScheduledTask -TaskName 'PrivacyGuardQualification').State -eq 'Ready' -and $info.LastRunTime -ge $start.AddSeconds(-1) -and $info.LastTaskResult -ne 267009
-        } 900 "employee_$Name"
-        $code = (Get-ScheduledTaskInfo -TaskName 'PrivacyGuardQualification').LastTaskResult
-    } finally {
-        Unregister-ScheduledTask -TaskName 'PrivacyGuardQualification' -Confirm:$false
-    }
+    $process = Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList "/c `"$runner`"" `
+        -Credential $script:EmployeeCredential -LoadUserProfile -WorkingDirectory $Shared -WindowStyle Hidden -PassThru
+    $null = $process.Handle
+    Assert-That ($process.WaitForExit(900000)) "employee_${Name}_timeout"
+    $code = $process.ExitCode
     $log = Join-Path $Shared "$Name.log"
     if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Select-Object -Last 3 | Write-Host }
     $receipt = Join-Path $out 'receipt-employee.json'
