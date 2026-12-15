@@ -62,3 +62,86 @@ earlier corpus is identical.
 - The name model missed «(Сапарова Айгерим)» in brackets (0.62 < 0.70) and found «ИМЯ-1» inside a literal label.
 - Opening History still unseals every record to show names (≈0.5 s per 1,000 records).
 - Reloading the window (F5) disconnects it by design; the window says so and asks to start PrivacyGuard again.
+
+## Release qualification for 1.22.1
+
+Scope: the verification gaps left by the QA above, the installed lifecycle (ROADMAP 5) and enterprise
+deployment (ROADMAP 9), on 2026-12-15 and 16. A concurrent ML assignment released 1.23.0 (`ner-org` v4,
+`detection.v25`) on top of these fixes; the hosted checks were repeated on that release. Local runs used the maintainer's workstation (standard account,
+Docker Desktop, scratch installs without shortcuts; the maintainer's own installation and data were
+not touched). The installed lifecycle and the machine scope ran on disposable, elevated GitHub-hosted
+Windows Server 2025 runners ([Qualify lifecycle](../../.github/workflows/qualify.yml),
+[`tests/lifecycle/qualify.ps1`](../../tests/lifecycle/qualify.ps1)) with fictional data and a temporary
+standard account. Packages and Setup carry development signatures only. These are functional checks
+(E2, E3 for installed programs), not recognition-quality evidence.
+
+| ID | Reproduced | Cause | Change | Regression check |
+| --- | --- | --- | --- | --- |
+| REL-01 | Hosted Verify failed on `main` five times in a row since 1.20.0 | A test expected the Russian report name; the runner's Windows speaks English | The test sets the window language | Hosted Verify green |
+| REL-02 | After `-AllowDowngrade` to 1.19.0 the restored release refused the whole Vault («Хранилище PrivacyGuard недоступно») once 1.22 had protected one document | Start-up verification read an authentic projection of a later detection policy as damage | Such projections are skipped at start-up and refused on restoration (`VAULT_RECORD_NEWER`, D-52, 1.22.1). Releases up to 1.22.0 keep the old behaviour | `test_rollback_keeps_the_vault_open_beside_records_of_a_later_version`; installed 1.22.1 refused a simulated later record and restored the 1.19.0 records |
+| REL-03 | Every managed policy installation failed (`install.ps1 -PolicyFile`, Setup `--machine --policy`, the window's UAC path) | One icacls call combined `/grant:r` with `/setowner`; icacls refuses it (exit 87) | Two icacls calls | `test_policy_folder_permissions_leave_the_policy_readable_and_use_commands_icacls_accepts`; hosted machine install |
+| REL-04 | With REL-03 fixed, employees' PrivacyGuard stopped with `ORG_POLICY_UNAVAILABLE` | `/T` applied the inheritable grants to `policy.json`; a file takes no `(OI)(CI)` entry, so it was left with an empty DACL | The folder gets the protected DACL, its files reset to inherit it | Same test; hosted `show-policy` and employee runs |
+| REL-05 | A standard employee could not start a machine-scope PrivacyGuard (`presidio_analyzer` unreadable) | pip builds packages in the administrator's `%TEMP%` and moves them with that folder's permissions | The staged program resets to the program folder's permissions before the isolated environment is granted | Hosted employee runs |
+| REL-06 | A failed or incomplete offline component installation showed pip's English error | Windows PowerShell 5.1 turns redirected stderr into a terminating error under `Stop` | pip and the self-check run with `Continue`; Setup also tells an invalid policy from one it could not save | Hosted failed-update step asserts the plain message |
+| REL-07 | The batch report test failed once on a slow runner | 400 polls without waiting | Waits 50 ms between polls and asserts the batch finished | Hosted Verify |
+| REL-08 | Hosted Verify failed on 1.23.0 (`5b02163`, released concurrently with the new `ner-org` v4) | The production register entry had no artifact licence or attribution notices (QR-14); the register named annotation profiles whose roles were not committed; a test still expected `ner-org` v2 | Licence CC BY-SA 4.0 and the attributions its lineage requires, as for earlier `ner-org` models; the referenced roles committed; the test names v4. Model files and thresholds unchanged | `provenance.py check` PASS; hosted Verify |
+
+REL-03 to REL-05 mean that no release before 1.22.1 could be deployed for the machine with a managed
+policy usable by employees. They were found only by running the deployment with a real standard
+account, which the earlier assignments lacked (`NOT_VERIFIED`).
+
+### Results
+
+- Local, final source: 1,027 tests passed with `--require-no-skips` (fresh scratch install with
+  AppContainer, Docker worker image built from the same tree), including the 13 Docker tests skipped
+  in the 1.22.0 QA.
+- Hosted Verify: Windows (installed development payload, AppContainer, uninstall with both data
+  choices) and Docker (13 tests) passed.
+- Per-user lifecycle (hosted): clean offline install of 1.19.0 with shortcuts and Explorer entries;
+  fictional records in TXT, CSV, DOCX and pasted text, a revoked record, an irreversible copy, a
+  personal policy with a dictionary and a pattern, and window settings; an upgrade killed during package
+  installation left 1.19.0 ready; the next setup recovered the transaction while a concurrent setup got
+  1618; after the upgrade every record restored (unmarked 1.19 text after confirmation, files found by
+  SHA-256), the revoked one answered `AUTH_SCOPE_INVALID`, settings and the personal policy were
+  byte-identical and applied; an update with an incomplete offline folder failed with the plain message
+  and changed nothing; a repeated install repaired in place; the verified updater refused a tampered
+  archive, an untrusted key, the same version and an older version; rollback to 1.19.0 succeeded but
+  1.19.0 refused the Vault (REL-02, data intact) and the forward update through the updater restored
+  every record; desktop and Start shortcuts, 17 file verbs and 2 folder verbs, the Send To link and the
+  uninstall entry pointed at the installed program; the desktop shortcut opened the Edge app window on
+  the loopback server; the registered verb command, Send To with two files and
+  `Shell.Application.InvokeVerb` handed three entries to the one running program; self-check and
+  TXT, CSV, DOCX round trips passed with the program's outbound traffic blocked by Windows Firewall; the
+  quiet uninstall string removed program, shortcuts, verbs, Send To, registration and AppContainer
+  profile and kept the data byte for byte; a reinstall restored every record; `-RemoveData` removed the
+  data folder.
+- Machine scope (hosted): 1.19.0 installed for the computer, upgraded to 1.22.1 with a managed policy;
+  `detect.ps1` reported `PrivacyGuard 1.22.1 (Machine)` and refused a higher minimum and the user
+  scope; common shortcuts, HKLM verbs and a quiet uninstall command with `-KeepData`; no write, delete
+  or permission right for Users, Authenticated Users, Everyone or Interactive on the program folder, the
+  package, the policy folder and the policy, owned by Administrators. A standard employee: managed policy
+  in force, a personal policy ignored, self-check ready, dictionary, pattern and names found, keeping a
+  mandatory name refused (`REVIEW_LOCKED`), protection and restoration; creating, changing or deleting
+  program files, changing, deleting or adding policy files and writing `HKLM\SOFTWARE\Policies` were
+  denied, and the machine uninstall answered 1641. A policy replaced by `install-policy` and by the
+  window's UAC helper took effect (restoration «никто» gave `RESTORE_FORBIDDEN`). A policy writable by
+  Users and a registry path to a public folder both stopped analysis with `ORG_POLICY_UNTRUSTED`.
+  Diagnostics named the policy and held no names, values or account names. The development Setup
+  refused `--machine --policy` (unsigned, exit 1) and malformed arguments (exit 2) without change.
+  Rollback to 1.19.0 kept the policy trusted; the forward update kept the employee's data usable. The
+  quiet uninstall removed program, registration, verbs and common shortcuts and kept the employee's
+  data and the managed policy.
+- Release package: the unsigned ZIP and manifest and the development Setup rebuilt byte-identically;
+  a development signature is refused without `--allow-dev`; the unsigned Setup fails `--verify`.
+
+### Not verified
+
+- Production signing: no publicly trusted code-signing identity, timestamp authority access, production
+  Ed25519 key or `signtool` on the workstation. Authenticode trust of the published Setup, its
+  installation path (Setup refuses any other signature by design) and SmartScreen or Smart App Control
+  behaviour on a downloaded Setup remain `NOT_VERIFIED`.
+- Intune or Configuration Manager delivery, a hand click on the Explorer verbs, native drag from
+  Explorer and Outlook attachment drag.
+- In a scheduled task's batch logon the self-check «Изолированная среда» failed for the employee; the
+  same account passed from a desktop session. PrivacyGuard is started from a signed-in desktop; the
+  non-interactive case was not investigated further.
