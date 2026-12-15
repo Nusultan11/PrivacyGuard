@@ -288,7 +288,7 @@ def employee(args) -> dict:
     person = frozenset(item.item_id for item in session.items.values() if item.entity_type == "PERSON")
     receipt["keep_mandatory"] = code_of(lambda: ws.protect(session.session_id, kept=person, reversible=True))
     check(receipt["keep_mandatory"] == "REVIEW_LOCKED", "employee_mandatory_enforced")
-    output = ws.protect(session.session_id, reversible=True)
+    output = ws.protect(ws.analyze_text(TEXT).session_id, reversible=True)
     text = output.content.decode("utf-8")
     check(not any(value in text for value in VALUES) and TERM not in text, "employee_protected")
     if expect["restore"] == "none":

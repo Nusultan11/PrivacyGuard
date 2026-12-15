@@ -87,8 +87,10 @@ function Invoke-Install([string]$Source, [hashtable]$Options, [string]$Log, [str
 
 function Start-Install([string]$Source, [string]$Log) {
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $Source 'installer\install.ps1')`" -WheelDir `"$Wheels`" -NoLaunch"
-    return Start-Process -FilePath $PowerShell -ArgumentList $arguments -PassThru -WindowStyle Hidden `
+    $process = Start-Process -FilePath $PowerShell -ArgumentList $arguments -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $Logs "$Log.out") -RedirectStandardError (Join-Path $Logs "$Log.err")
+    $null = $process.Handle  # Keeps the exit code readable after the process ends.
+    return $process
 }
 
 function Get-Version([string]$Dir) {
@@ -383,7 +385,7 @@ function New-Employee {
     $script:EmployeeSecret = 'Qa1!' + (-join ($random | ForEach-Object { $alphabet[$_ % $alphabet.Length] }))
     $secure = ConvertTo-SecureString $script:EmployeeSecret -AsPlainText -Force
     New-LocalUser -Name $Employee -Password $secure -PasswordNeverExpires -AccountNeverExpires | Out-Null
-    Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $Employee
+    try { Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $Employee } catch { }  # Usually a member already.
     $sid = (Get-LocalUser -Name $Employee).SID.Value
     # Scheduled tasks with a stored password need "Log on as a batch job" for the account.
     $inf = Join-Path $Work 'rights.inf'
@@ -526,7 +528,9 @@ function Invoke-MachinePart {
         $policy = Join-Path $policies 'policy-v1.json'
         foreach ($case in @(@(@('--machine', '--policy', $policy, '--no-launch'), 1), @(@('--policy', $policy), 2),
                             @(@('--machine', '--unknown'), 2), @(@('--verify'), 1))) {
-            $process = Start-Process -FilePath $Setup -ArgumentList $case[0] -Wait -PassThru -WindowStyle Hidden
+            $process = Start-Process -FilePath $Setup -ArgumentList $case[0] -PassThru -WindowStyle Hidden
+            $null = $process.Handle
+            $process.WaitForExit()
             Assert-That ($process.ExitCode -eq $case[1]) "setup_$($case[0] -join '_')_$($process.ExitCode)"
         }
         Assert-That ((Get-Version $MachineDir) -eq $CandidateVersion) 'setup_changed_nothing'

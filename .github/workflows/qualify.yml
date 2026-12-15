@@ -9,17 +9,24 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      part:
+        description: Steps to run
+        type: choice
+        options: [All, User, Machine]
+        default: All
 
 permissions:
   contents: read
 
 concurrency:
-  group: qualify-${{ github.ref }}
+  group: qualify-${{ github.ref }}-${{ inputs.part || 'All' }}
   cancel-in-progress: false
 
 env:
   # The 1.19.0 release commit: the upgrade baseline recorded in docs/STATE.md.
   PREVIOUS_COMMIT: bad4cde9cabc1cd185f59010c6981e6bd7356690
+  PART: ${{ inputs.part || 'All' }}
 
 jobs:
   lifecycle:
@@ -77,7 +84,7 @@ jobs:
             -CandidatePackage "$root\candidate" -PreviousPackage "$root\previous" `
             -PublicKey "$root\release.pub" -ForeignKey "$root\foreign.pub" -Wheels "$root\wheels" `
             -Setup "$root\setup\PrivacyGuard-Setup.exe" -Verifier (Get-Command python).Source `
-            -Work "$root\qualify" -Receipt "$root\qualify-receipt.json"
+            -Work "$root\qualify" -Receipt "$root\qualify-receipt.json" -Part $env:PART
           exit $LASTEXITCODE
       - name: Qualification receipt
         if: always()
