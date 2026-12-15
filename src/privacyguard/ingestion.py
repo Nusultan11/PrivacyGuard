@@ -3,7 +3,7 @@
 import json
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from uuid import UUID, uuid4
 
 from ._extract_csv import DELIMITERS, ENCODINGS
@@ -151,12 +151,28 @@ def analyze_document(
             except Exception:
                 # A failed submission must not reach review as an ordinary format gap.
                 return DocumentAnalysis(document, (), Action.BLOCK, ("COVERAGE_INCOMPLETE",))
+            # The default policy and language are fixed for this document. Like model
+            # prefetch, share work only for identical inputs in this bounded chunk.
+            # Custom engines may be stateful and trusted fields are locator-specific.
+            cells: dict[str, PolicyDecision] = {}
             for element in chunk:
                 if checkpoint is not None:
                     checkpoint()
                 path = element.locator.path
-                decision = policy.evaluate(element.segment, profile=profile, context=context, language=language,
-                                           detection_context=fields.get(path), structured=_structured(element))
+                segment = element.segment
+                structured = _structured(element)
+                reuse = engine is None and structured and path not in fields and type(segment.text) is str
+                prior = cells.get(segment.text) if reuse else None
+                if prior is not None and prior.report is not None:
+                    findings = tuple(replace(f, segment_id=segment.segment_id) for f in prior.report.findings)
+                    report = replace(prior.report, segment_id=segment.segment_id, findings=findings)
+                    spans = tuple(replace(span, finding=f) for span, f in zip(prior.spans, findings, strict=True))
+                    decision = replace(prior, report=report, spans=spans)
+                else:
+                    decision = policy.evaluate(segment, profile=profile, context=context, language=language,
+                                               detection_context=fields.get(path), structured=structured)
+                    if reuse and decision.action is not Action.BLOCK:
+                        cells[segment.text] = decision
                 planned.append((path, decision))
     finally:
         policy.release()

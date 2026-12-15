@@ -378,6 +378,56 @@ def test_pdf_unhandled_content_and_blank_page():
         assert any(path[-1] == "content_grammar" for path, _ in ir.coverage.unsupported)
 
 
+def test_repeated_cells_keep_identity_context_and_checkpoints(monkeypatch):
+    from privacyguard import ingestion
+    from privacyguard.policies import PolicyEngine
+
+    ir = local(("Иванов Иван\n" * 5).encode(), "csv", delimiter=",")
+    paths = [element.locator.path for element in ir.elements]
+    fields = {paths[1]: DetectionContext(header="ФИО")}
+    calls, checks = [], []
+    evaluate = PolicyEngine.evaluate
+
+    def counted(self, segment, **kwargs):
+        calls.append(segment.segment_id)
+        return evaluate(self, segment, **kwargs)
+
+    monkeypatch.setattr(PolicyEngine, "evaluate", counted)
+    monkeypatch.setattr(ingestion, "_CHUNK_ELEMENTS", 3)
+    options = dict(access_granted=True, profile="financial_analysis", trusted_fields=fields)
+    result = analyze_document(ir, checkpoint=lambda: checks.append(True), **options)
+    assert len(checks) == len(paths) == 5
+    assert calls == [ir.elements[i].segment.segment_id for i in (0, 1, 3)]
+    assert [choice.report.segment_id for _, choice in result.decisions] == [
+        element.segment.segment_id for element in ir.elements]
+    assert ["field.person.v1" in choice.report.rules_run for _, choice in result.decisions] == [
+        False, True, False, False, False]
+    calls.clear()
+    reference = analyze_document(ir, engine=PolicyEngine(), **options)
+    assert len(calls) == 5
+    assert result.decisions == reference.decisions
+
+
+def test_failed_cell_is_not_reused_or_hidden_by_a_successful_retry(monkeypatch):
+    from privacyguard.policies import PolicyDecision, PolicyEngine
+
+    ir = local(b"100\n100\n100\n", "csv", delimiter=",")
+    evaluate = PolicyEngine.evaluate
+    calls = []
+
+    def interrupted(self, segment, **kwargs):
+        calls.append(segment.segment_id)
+        if len(calls) == 1:
+            return PolicyDecision(Action.BLOCK, ("DETECTION_TIMEOUT",))
+        return evaluate(self, segment, **kwargs)
+
+    monkeypatch.setattr(PolicyEngine, "evaluate", interrupted)
+    result = analyze_document(ir, access_granted=True)
+    assert result.action is Action.BLOCK and result.reasons == ("DETECTION_TIMEOUT",)
+    assert len(calls) == 2
+    assert result.decisions[2][1].report.segment_id == ir.elements[2].segment.segment_id
+
+
 def test_trusted_schema_does_not_come_from_header():
     ir = local("ФИО\nИванов Иван".encode(), "csv", delimiter=",", header=True)
     path = ("table", "row.2", "cell.1")
