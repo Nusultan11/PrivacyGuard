@@ -521,6 +521,7 @@ def test_table_headers_and_totals_are_not_names(workspace):
 
 def test_batch_lists_skipped_files_and_writes_a_readable_report(server, workspace):
     base, state = server
+    state.settings["language"] = "ru"  # The default follows the Windows display language of the host.
     batch = json.loads(call(base, "POST", "/api/batch", json.dumps({"mode": "protect"}).encode(), state.token)[2])
     call(base, "POST", f"/api/batch/{batch['id']}/files", "Почта =aigerim@example.kz\n".encode(), state.token,
          {"X-File-Name": "note.txt", "X-Relative-Path": "folder/note.txt"})
