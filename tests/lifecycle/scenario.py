@@ -382,6 +382,9 @@ def main() -> int:
         receipt = {"ok": False, "failed": str(failure)}
     except Exception as error:  # A receipt names the failure type only, never content.
         receipt = {"ok": False, "failed": type(error).__name__, "code": getattr(error, "code", None)}
+        if isinstance(error, ImportError):  # Module and library names only, never document content.
+            receipt["module"] = error.name
+            receipt["message"] = str(error)[:300]
     receipt_path.write_text(json.dumps(receipt, indent=1), encoding="utf-8")
     print(json.dumps(receipt))
     return 0 if receipt["ok"] else 1
