@@ -672,16 +672,18 @@ def test_admin_command_validates_and_publishes_a_policy(tmp_path, capsys):
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows icacls")
-def test_policy_folder_permissions_are_set_by_commands_icacls_accepts(tmp_path, monkeypatch):
-    """Before 1.22.1 one icacls call combined /grant:r and /setowner; icacls refused it (exit 87), so
-    every managed policy installation failed. The grant runs for real here; changing the owner to
-    Administrators needs an elevated account (verified by the hosted lifecycle qualification)."""
+def test_policy_folder_permissions_leave_the_policy_readable_and_use_commands_icacls_accepts(tmp_path, monkeypatch):
+    """Before 1.22.1 one icacls call combined /grant:r with /setowner (refused, exit 87), and its /T gave
+    policy.json an empty DACL that nobody could read. The grant and reset run for real here; changing
+    the owner to Administrators needs an elevated account (hosted lifecycle qualification)."""
     import subprocess
 
     from privacyguard import admin, organization
 
     folder = tmp_path / "PrivacyGuard"
     folder.mkdir()
+    policy = folder / "policy.json"
+    policy.write_text("{}", encoding="utf-8")
     real, calls = subprocess.run, []
 
     def run(command, **kwargs):
@@ -692,12 +694,18 @@ def test_policy_folder_permissions_are_set_by_commands_icacls_accepts(tmp_path, 
 
     monkeypatch.setattr(admin.subprocess, "run", run)
     admin._protect_folder(folder)
-    assert [command[2:] for command in calls] == [
-        ["/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-32-545:(OI)(CI)RX",
-         "/T", "/C", "/Q"], ["/setowner", "*S-1-5-32-544", "/T", "/C", "/Q"]]
-    assert real(calls[1], capture_output=True).returncode != 87  # A command icacls parses.
-    _, aces = organization._security(folder)
-    assert {sid for _, flags, _, sid in aces if not flags & 0x10} == {"S-1-5-18", "S-1-5-32-544", "S-1-5-32-545"}
+    assert [command[1:] for command in calls] == [
+        [str(folder), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
+         "*S-1-5-32-545:(OI)(CI)RX", "/C", "/Q"],
+        [str(folder / "*"), "/reset", "/T", "/C", "/Q"],
+        [str(folder), "/setowner", "*S-1-5-32-544", "/T", "/C", "/Q"]]
+    assert real(calls[2], capture_output=True).returncode != 87  # A command icacls parses.
+    assert policy.read_text(encoding="utf-8") == "{}"  # Readable by Users (the empty DACL was not).
+    trusted = {"S-1-5-18", "S-1-5-32-544", "S-1-5-32-545"}
+    _, folder_aces = organization._security(folder)
+    _, file_aces = organization._security(policy)
+    assert {sid for _, flags, _, sid in folder_aces if not flags & 0x10} == trusted
+    assert {sid for _, flags, _, sid in file_aces if flags & 0x10} == trusted
     combined = real(["icacls.exe", str(tmp_path), "/grant:r", "*S-1-5-32-545:(OI)(CI)RX", "/setowner",
                      "*S-1-5-32-544"], capture_output=True)
     assert combined.returncode == 87  # The form used before 1.22.1.

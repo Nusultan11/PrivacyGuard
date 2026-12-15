@@ -41,13 +41,19 @@ def _elevated() -> bool:
 
 
 def _protect_folder(folder: Path) -> None:
-    """SYSTEM and Administrators full control, Users read and execute; nothing inherited; owned by
-    Administrators. icacls takes the owner change as a command of its own: combined with /grant it
-    refuses the whole call (`Invalid parameter "/setowner"`), which failed every policy installation
-    before 1.22.1."""
-    for arguments in (["/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
-                       "*S-1-5-32-545:(OI)(CI)RX"], ["/setowner", "*S-1-5-32-544"]):
-        result = subprocess.run(["icacls.exe", str(folder), *arguments, "/T", "/C", "/Q"],
+    """SYSTEM and Administrators full control, Users read and execute, set on the folder alone and
+    inherited by its files; owned by Administrators.
+
+    Before 1.22.1 one icacls call combined /grant:r with /setowner, which icacls refuses (exit 87), and
+    its /T applied the inheritable grants to policy.json itself: a file takes no (OI)(CI) entry, so the
+    file was left with an empty DACL that nobody, administrators included, could read."""
+    commands = [[str(folder), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F",
+                 "*S-1-5-32-545:(OI)(CI)RX"]]
+    if any(folder.iterdir()):
+        commands.append([str(folder / "*"), "/reset", "/T"])  # Files and folders inside inherit the folder's.
+    commands.append([str(folder), "/setowner", "*S-1-5-32-544", "/T"])
+    for arguments in commands:
+        result = subprocess.run(["icacls.exe", *arguments, "/C", "/Q"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         if result.returncode != 0:
             raise OSError("ACL")
