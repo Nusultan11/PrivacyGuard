@@ -52,6 +52,11 @@ fixtures. The protected copies contained none of those expected strings.
 All six protected and restored copies opened and exported in Microsoft Office.
 Three supported PDFs produced irreversible PDF copies.
 
+The recording shows a separate literal search after restoration: 17/18
+PowerPoint, 24/25 Excel and 21/21 Word. Each absent name occurred only in
+the original package's `docProps/core.xml`. Those author properties are
+deliberately stripped and never restored. The counts above measure detection.
+
 The installed AppContainer matrix covered 22 inputs. The 18 reversible outputs
 matched 3,710/3,710 original values by locator after the exclusions above.
 Three PDFs and one negative control had no restore record. The initial verifier
@@ -64,7 +69,9 @@ that mismatch separate from detector misses.
 The upgrade restored the old TXT file and pasted labels exactly. Uninstall with
 `-KeepData` preserved all seven test data files by SHA-256. A different registered
 installation owns the Windows profile. Its shortcuts and registration were left
-alone. The final-owner removal branch, native Explorer drag, system Send To,
+alone. An isolated Windows shortcut started the installed launcher with two
+files, both received by the already open window. The final-owner removal
+branch, native Explorer drag, system Send To,
 machine scope, trusted signing and SmartScreen remain `NOT_VERIFIED`.
 
 The installed runtime enforced Windows group membership for allowed and denied
@@ -73,6 +80,41 @@ API passed 19 explicit boundary checks. The installed settings, review and resul
 views had no horizontal overflow at 375 px. A failed policy pattern followed by
 successful application cleared the earlier error.
 
+The all-categories TXT fixture matched 21 of 22 expected values automatically.
+The reviewer added the missed court name manually. Two additional spans (an
+agency and a payment term) were outside the fixture list. The protected copy
+contained none of the expected strings and restoration recovered all 22.
+This result depends on review. It does not qualify automatic recognition.
+
+The final adverse run covered 23 inputs. The installed application rejected
+encrypted Office and PDF files, a compressed bomb, traversal and external
+entity fixtures, malformed files, and both size and row-limit cases.
+The scan-only PDF reported incomplete coverage. The Windows DPAPI regression
+terminated a subprocess inside a Vault write transaction and verified recovery
+and restoration after restart. The batch run protected eight files and refused
+two. Intentional negative operations generated HTTP 400/403 console entries.
+
+## Regression runs and recordings
+
+On 14 December a concurrent installer held the lifecycle mutex during three
+tests (934 passed). All six release tests passed on retry. A later run passed
+936 with one PDF sandbox availability failure. On 15 December the shared
+working tree passed 935 tests and failed two provenance checks because its
+modified dataset register invalidated leakage evidence. All 64 provenance
+tests passed on the committed snapshot. This does not clear the modified
+research register. An intermediate archive lacked a Git index for three
+packaging tests and the runner supplied a Docker tag instead of an immutable
+digest for 13 tests (921 passed). The final run used a local Git clone of
+`6615636`, installed Windows runtime and Docker image
+`sha256:967ae9426157e5ed6777ace3a21510a894167cb2f2c7c4f2ea68926be63265db`.
+With `--require-no-skips`, all 937 tests passed in 198.35 s in one run.
+
+The local `deliverables` folder contains the installed QA recording (28:39,
+56 chapters) and demo (1:18, eight chapters). Both H.264 files passed full
+decoding and chapter checks. Each has a timestamp list and SHA-256 receipt.
+The final Office repeat starts at 10:04. The recorded browser sessions
+reported no external requests, uncaught script exceptions or CSP violations.
+
 ## Performance notes
 
 [Three interleaved pairs](load-1.20.0.json) used the same 4,004-cell synthetic
@@ -80,3 +122,17 @@ CSV, AppContainer and model digests. During concurrent work, median analysis
 was 11.50 s on 1.19.0 and 11.64 s on 1.20.0. Protection was 2.16 s and 6.43 s,
 respectively. All six runs restored exactly. Host contention and high variation
 limit attribution. These measurements do not establish a speedup.
+
+The [repeat without simultaneous QA recording](load-1.20.0-repeat.json)
+used three more interleaved pairs. Median seconds for 1.19.0 → 1.20.0
+were 8.77 → 8.85 for analysis, 2.01 → 2.26 for protection and 1.88 → 2.26
+for restoration. Median peak RSS was 743 → 748 MiB. Every output restored
+exactly. The host was shared throughout. The smaller workload cannot establish
+an improvement on the original 20,000-row case.
+
+On 15 December the installed window returned to the start screen 0.3 s
+after cancellation during file opening. The next analysis of the same
+20,000-row CSV took 118.3 s and displayed 60,000 occurrences. The first
+recording under load took 385.4 s. Its script read an incomplete list and
+reported zero despite the visible count. The repeat asserted the count on
+the review button. These are single observations on 1.20.0 only.
