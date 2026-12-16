@@ -117,9 +117,16 @@ def version(name):
 
 gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
                      capture_output=True, text=True).stdout.strip() if shutil.which("nvidia-smi") else ""
+tpu = os.environ.get("TPU_NAME") or os.environ.get("PJRT_DEVICE") or ""
+if not tpu:
+    try:
+        import torch_xla
+        tpu = str(torch_xla.device())
+    except Exception:
+        tpu = ""
 environment = {{"python": platform.python_version(), "platform": platform.platform(), "cpus": os.cpu_count(),
-               "gpu": gpu, "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
-               "packages": {{name: version(name) for name in ("torch", "transformers", "tokenizers", "optuna",
+               "gpu": gpu, "tpu": tpu, "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
+               "packages": {{name: version(name) for name in ("torch", "torch-xla", "transformers", "tokenizers", "optuna",
                "onnx", "onnxruntime", "spacy", "presidio-analyzer", "numpy", "scikit-learn", "matplotlib")}},
                "source_sha256": EXPECTED, "command": COMMAND}}
 os.makedirs(OUT, exist_ok=True)
@@ -337,8 +344,13 @@ def upload_artifacts(work: Path, user: str, folders: list[Path]) -> tuple[list[s
         if not folder.is_dir() or folder.name in digests or not re.fullmatch(r"[A-Za-z0-9_.+-]+", folder.name):
             raise SystemExit(f"{folder}: an artifact is a uniquely named folder")
         try:
-            provenance.require_parent_integrity(folder, allow_research=True)
-        except provenance.ProvenanceError as exc:
+            prov_path = folder / "provenance.json"
+            prov_stage = json.loads(prov_path.read_text(encoding="utf-8")).get("stage") if prov_path.is_file() else None
+            if prov_stage == "corpus":
+                provenance.require_corpus_integrity(folder, allow_research=True, require_fresh=True)
+            else:
+                provenance.require_parent_integrity(folder, allow_research=True)
+        except (provenance.ProvenanceError, OSError, ValueError) as exc:
             raise SystemExit(f"{folder.name}: artifact provenance gate: {exc}") from None
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
@@ -376,10 +388,12 @@ def _exists(kernel: str) -> bool:
     return subprocess.run([_kaggle_bin(), "kernels", "status", kernel], capture_output=True).returncode == 0
 
 
-def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout: int | None, fetch: str,
+def run(job: str, command: list[str], *, gpu: bool, tpu: bool = False, sources: list[str], timeout: int | None, fetch: str,
         work_root: Path, extra_pip: list[str], replace: bool = False, data_only: bool = False,
         baseline: str | None = None, private_releases: list[str] | None = None,
-        artifacts: list[Path] | None = None) -> Path:
+        artifacts: list[Path] | None = None, accelerator: str | None = None) -> Path:
+    if gpu and tpu:
+        raise SystemExit("choose at most one of --gpu or --tpu")
     if work_root.resolve().is_relative_to(ROOT):
         raise SystemExit("the work folder must be outside the repository")
     user = _user()
@@ -400,14 +414,22 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     (kernel / "run.py").write_text(script, encoding="utf-8", newline="\n")
     slug = f"privacyguard-{job}"
     meta = {"id": f"{user}/{slug}", "title": f"privacyguard-{job}", "code_file": "run.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": tpu,
             "enable_internet": True, "dataset_sources": [dataset, *releases, *artifact_sets],
             "kernel_sources": [f"{user}/privacyguard-{name}" for name in sources],
             "competition_sources": [], "model_sources": []}
-    if gpu:
-        meta["machine_shape"] = "NvidiaTeslaT4"
+    acc = accelerator
+    if acc is None:
+        if tpu:
+            acc = "TpuV5E8"
+        elif gpu:
+            acc = "NvidiaTeslaT4"
+    if acc:
+        meta["machine_shape"] = acc
     (kernel / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    push = ["kernels", "push", "-p", str(kernel)] + (["-t", str(timeout)] if timeout else [])
+    push = ["kernels", "push", "-p", str(kernel)] + (["-t", str(timeout)] if timeout else []) + (
+        ["--accelerator", acc] if acc else []
+    )
     response = _kaggle(*push).strip()
     print(response, flush=True)
     match = re.search(r"\bKernel version ([1-9][0-9]*) successfully\b", response)
@@ -417,7 +439,7 @@ def run(job: str, command: list[str], *, gpu: bool, sources: list[str], timeout:
     pushed = {"job": job, "kernel": slug, "version": int(match[1]), "source": source,
               "source_dataset": source_dataset(expected),
               "source_archive_sha256": expected,
-              "gpu": gpu, "sources": sources, "private_releases": sorted(mirror.values()),
+              "gpu": gpu, "tpu": tpu, "accelerator": acc, "sources": sources, "private_releases": sorted(mirror.values()),
               "artifacts": artifact_digests,
               "started": time.time()}
     pushed_json = json.dumps(pushed, indent=2) + "\n"
@@ -482,6 +504,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("job", help="job name, e.g. audit; the kernel is privacyguard-JOB")
     parser.add_argument("--gpu", action="store_true", help="NVIDIA T4 (transformer training only)")
+    parser.add_argument("--tpu", action="store_true", help="Kaggle TPU v5e-8 (PyTorch/XLA training and evaluation)")
+    parser.add_argument("--accelerator", default=None, help="explicit Kaggle accelerator shape (e.g. TpuV5E8, NvidiaTeslaT4)")
     parser.add_argument("--data-only", action="store_true",
                         help="audit and preparation source bundle without packaged model files")
     parser.add_argument("--baseline", default=None,
@@ -519,9 +543,10 @@ def main() -> int:
         parser.error("COMMAND is required after --")
     if any(not re.fullmatch(r"[A-Za-z0-9_.+-]+==[A-Za-z0-9_.+-]+", pin) for pin in args.pip):
         parser.error("--pip takes exact pins name==version")
-    run(args.job, command, gpu=args.gpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
+    run(args.job, command, gpu=args.gpu, tpu=args.tpu, sources=args.source, timeout=args.timeout, fetch=args.fetch,
         work_root=args.work, extra_pip=args.pip, replace=args.replace, data_only=args.data_only,
-        baseline=args.baseline, private_releases=args.private_release, artifacts=args.artifact)
+        baseline=args.baseline, private_releases=args.private_release, artifacts=args.artifact,
+        accelerator=args.accelerator)
     return 0
 
 

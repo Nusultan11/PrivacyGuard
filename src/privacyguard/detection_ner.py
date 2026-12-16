@@ -434,7 +434,7 @@ def _scope_matches(scope: str, text: str) -> bool:
             return True
         # Mixed KZ + EN/Latin segment: allow multilingual model to read Latin names alongside Kazakh spaCy.
         return any("A" <= char <= "Z" or "a" <= char <= "z" for char in text)
-    return any(char.isalpha() for char in text)
+    return any(char.isalpha() for char in text) and not _structured_non_name(text)
 
 
 class NerModel:
@@ -492,7 +492,7 @@ class NerModel:
         a Kazakh-specific letter (the only language where QR-07 evidence supports the model)."""
         if self.scope == "kazakh":
             return not KAZAKH_LETTERS.isdisjoint(text)
-        return any(char.isalpha() for char in text)
+        return any(char.isalpha() for char in text) and not _structured_non_name(text)
 
     def prefetch(self, texts) -> None:
         """Process the in-scope texts of the next document part as one spaCy batch.

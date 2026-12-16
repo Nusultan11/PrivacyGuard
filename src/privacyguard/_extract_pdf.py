@@ -77,7 +77,7 @@ _PROPERTIES = re.compile(
 
 def _plain_content(content: bytes) -> bool:
     """Account for operands of every operator in the supported text-only grammar."""
-    if len(content) > 16 * 1024 * 1024:
+    if len(content) > 32 * 1024 * 1024:
         raise IngestionError(Issue.RESOURCE_LIMIT)
     position = graphics = marked = 0
     in_text = in_array = False
@@ -319,7 +319,7 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
             raise IngestionError(Issue.PDF_ENCRYPTED)
         if doc.is_repaired or not doc.page_count:
             raise IngestionError(Issue.FORMAT_INVALID)
-        if doc.page_count > 512 or doc.xref_length() > 40_000:
+        if doc.page_count > 2048 or doc.xref_length() > 120_000:
             raise IngestionError(Issue.RESOURCE_LIMIT)
         pages = [doc.load_page(index) for index in range(doc.page_count)]
         contents = {xref for page in pages for xref in page.get_contents()}

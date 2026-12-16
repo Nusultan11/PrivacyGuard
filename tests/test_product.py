@@ -815,8 +815,10 @@ def runtime():
 
 
 def test_appcontainer_denies_network_files_and_processes(runtime):
+    from privacyguard._parser_protocol import MEMORY_LIMIT
     from privacyguard._win_sandbox import run_contained
 
+    over_limit = MEMORY_LIMIT + 128 * 1024 * 1024
     probe = (
         "import os,socket,subprocess,sys\n"
         "out=sys.stdout\nout.write('privacyguard-worker/stage4.v1\\n')\n"
@@ -828,7 +830,7 @@ def test_appcontainer_denies_network_files_and_processes(runtime):
         "t('loopback', lambda: socket.create_connection(('127.0.0.1',445),timeout=2))\n"
         "t('dns', lambda: socket.getaddrinfo('example.com',443))\n"
         "t('spawn', lambda: subprocess.run([sys.executable,'-c','pass'],timeout=5))\n"
-        "t('memory', lambda: bytearray(600*1024*1024))\n"
+        f"t('memory', lambda: bytearray({over_limit}))\n"
         "from privacyguard._win_sandbox import verify_worker_isolation as v\nt('verified', v)\nout.flush()\n"
     )
     with pytest.raises(IngestionError):

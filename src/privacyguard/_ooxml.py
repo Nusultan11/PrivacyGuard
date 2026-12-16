@@ -28,9 +28,9 @@ DRAWING = "http://schemas.openxmlformats.org/drawingml/2006/main"
 # Microsoft Office extension namespaces (x14ac, xr, a16, p14, p188 and others) share this prefix.
 OFFICE_EXTENSION = "http://schemas.microsoft.com/office/"
 _NAME = re.compile(r"[A-Za-z0-9_\[\]. -]+(?:/[A-Za-z0-9_\[\]. -]+)*")
-_MAX_PARTS = 2048
-_MAX_UNCOMPRESSED = 64 * 1024 * 1024
-_MAX_PART = 16 * 1024 * 1024
+_MAX_PARTS = 4096
+_MAX_UNCOMPRESSED = 256 * 1024 * 1024
+_MAX_PART = 64 * 1024 * 1024
 _CORE = "application/vnd.openxmlformats-package.core-properties+xml"
 _APP = "application/vnd.openxmlformats-officedocument.extended-properties+xml"
 _REL_CONTENT = "application/vnd.openxmlformats-package.relationships+xml"
@@ -389,7 +389,7 @@ class Package:
         while nodes:
             node, depth = nodes.pop()
             count += 1
-            if depth > 64 or count > 500_000 or len(node.attrib) > 128:
+            if depth > 64 or count > 2_000_000 or len(node.attrib) > 128:
                 raise IngestionError(Issue.RESOURCE_LIMIT)
             nodes.extend((child, depth + 1) for child in node)
         return root

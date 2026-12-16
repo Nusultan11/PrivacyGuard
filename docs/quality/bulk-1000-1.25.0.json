@@ -1,0 +1,56 @@
+{
+  "dataset": "bulk-mixed-v1",
+  "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+  "documents": 1000,
+  "cells": 5991,
+  "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "isolation": "AppContainer",
+  "python": "Python 3.12.10",
+  "version": "1.25.0",
+  "policy": "detection.v27",
+  "git": {
+    "commit": "7f5dcbdf349d45af7714cfc61daf8d911caede72",
+    "src_modified": true
+  },
+  "rule_inventory_sha256": "e5a3774b8582b259e01f27a4189aaf66614f1242b6bee11dae1ebd101bed7cc6",
+  "input_bytes": 421942,
+  "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 1000",
+  "method": "E4 synthetic TXT/CSV. Kill after eight items, recover, recheck. Parent peak working set.",
+  "runs": [
+    {
+      "counts": {
+        "Saved": 8
+      },
+      "exit": 1,
+      "seconds": 7.70299999999952,
+      "parent_peak_bytes": 1768419328,
+      "saved_per_second": 1.038556406594898,
+      "logical_bytes": 593107,
+      "outputs": 8
+    },
+    {
+      "counts": {
+        "Rechecked": 8,
+        "Saved": 992
+      },
+      "exit": 0,
+      "seconds": 276.1409999999996,
+      "parent_peak_bytes": 1771352064,
+      "saved_per_second": 3.5923676672424643,
+      "logical_bytes": 2244088,
+      "outputs": 1000
+    },
+    {
+      "counts": {
+        "Rechecked": 1000
+      },
+      "exit": 0,
+      "seconds": 7.780999999999949,
+      "parent_peak_bytes": 106336256,
+      "saved_per_second": 0.0,
+      "logical_bytes": 2244088,
+      "outputs": 1000
+    }
+  ]
+}

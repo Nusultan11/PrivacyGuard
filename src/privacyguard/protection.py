@@ -250,6 +250,7 @@ class Workspace:
         self._active = policy if policy is not None else load_active_policy(self._home)
         self._audit = AuditLog(self._home / "audit.db", clock=clock) if audit is True else (audit or None)
         self.audit_failures = 0
+        self._corporate_engines: dict[tuple[str, str], PolicyEngine] = {}
         self.enforce_retention()
 
     # Organization policy and audit ------------------------------------------------
@@ -354,12 +355,20 @@ class Workspace:
 
         engine = None
         if policy.corporate is not None:
-            from .detection import DetectionError, Detector
+            cache_key = (policy.source, policy.digest)
+            with self._lock:
+                engine = self._corporate_engines.get(cache_key)
+            if engine is None:
+                from .detection import DetectionError, Detector
 
-            try:
-                engine = PolicyEngine(Detector(corporate=policy.corporate))
-            except DetectionError as error:
-                raise ProtectionError(error.code) from None
+                try:
+                    built = PolicyEngine(Detector(corporate=policy.corporate))
+                except DetectionError as error:
+                    raise ProtectionError(error.code) from None
+                with self._lock:
+                    if len(self._corporate_engines) >= 4:
+                        self._corporate_engines.clear()
+                    engine = self._corporate_engines.setdefault(cache_key, built)
         analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS,
                                     checkpoint=checkpoint, engine=engine)
         if analysis.action is Action.BLOCK and (

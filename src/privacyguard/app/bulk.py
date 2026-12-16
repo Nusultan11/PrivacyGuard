@@ -7,7 +7,8 @@ import json
 import os
 import sqlite3
 import stat
-from collections import Counter
+from collections import Counter, deque
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 from uuid import uuid4
@@ -21,6 +22,7 @@ from .enterprise import read_file
 from .launch import _claim, find_sandbox
 
 LIMIT = 100_000
+DEFAULT_WORKERS = min(8, max(2, (os.cpu_count() or 4) // 2))
 
 
 def _key(*fields):
@@ -160,36 +162,17 @@ def _matches(path, expected):
             return hashlib.file_digest(stream, "sha256").hexdigest() == expected
 
 
-def _save(workspace, db, folder, index, source, blob, digest, seal, unseal, job, policy_check, language):
-    identity = _key(source.suffix.lower(), digest.hex())
-    row = db.execute("SELECT id, receipt FROM saved WHERE source=?", (identity,)).fetchone()
-    if row:
-        number, receipt = row
-        data = json.loads(unseal(receipt))
-        if (data[:3] != [job, number, identity.hex()] or data[3] not in SUPPORTED_EXTENSIONS
-                or len(data) != 7 or not _uuid_valid(data[5]) or not 1 <= number <= index):
-            raise ProtectionError("VAULT_INTEGRITY")
-        target = folder / f"{number:06d}{data[3]}"
-        partial = folder / (data[5] + ".partial")
-        if os.path.lexists(partial):
-            if not stat.S_ISREG(_check(partial).st_mode):
-                raise ProtectionError("OUTPUT_UNVERIFIED")
-            if not os.path.lexists(target) and _matches(partial, data[4]):
-                policy_check()
-                os.link(partial, target)
-            partial.unlink()
-        if os.path.lexists(target):
-            if not _matches(target, data[4]):
-                raise ProtectionError("OUTPUT_UNVERIFIED")
-            return ("duplicate" if number != index else "resumed"), number, data[6]
-        if number != index:
-            raise ProtectionError("FILE_UNREADABLE")
-    session = workspace.analyze(source.name, blob)
+def _protect_one(workspace, name, blob, language):
+    session = workspace.analyze(name, blob)
     try:
         partial_coverage = not session.complete
         output = workspace.protect(session.session_id, reversible=False, text_only=partial_coverage, language=language)
+        return output, partial_coverage
     finally:
         workspace.close(session.session_id)
+
+
+def _publish(db, folder, index, identity, output, partial_coverage, seal, job, policy_check):
     suffix = Path(output.name).suffix.lower()
     target = folder / f"{index:06d}{suffix}"
     if os.path.lexists(target):
@@ -218,11 +201,50 @@ def _save(workspace, db, folder, index, source, blob, digest, seal, unseal, job,
     return "saved", index, partial_coverage
 
 
+def _check_existing(db, folder, index, identity, unseal, job, policy_check):
+    row = db.execute("SELECT id, receipt FROM saved WHERE source=?", (identity,)).fetchone()
+    if not row:
+        return None
+    number, receipt = row
+    data = json.loads(unseal(receipt))
+    if (data[:3] != [job, number, identity.hex()] or data[3] not in SUPPORTED_EXTENSIONS
+            or len(data) != 7 or not _uuid_valid(data[5]) or not 1 <= number <= index):
+        raise ProtectionError("VAULT_INTEGRITY")
+    target = folder / f"{number:06d}{data[3]}"
+    partial = folder / (data[5] + ".partial")
+    if os.path.lexists(partial):
+        if not stat.S_ISREG(_check(partial).st_mode):
+            raise ProtectionError("OUTPUT_UNVERIFIED")
+        if not os.path.lexists(target) and _matches(partial, data[4]):
+            policy_check()
+            os.link(partial, target)
+        partial.unlink()
+    if os.path.lexists(target):
+        if not _matches(target, data[4]):
+            raise ProtectionError("OUTPUT_UNVERIFIED")
+        return ("duplicate" if number != index else "resumed"), number, data[6]
+    if number != index:
+        raise ProtectionError("FILE_UNREADABLE")
+    return None
+
+
+def _save(workspace, db, folder, index, source, blob, digest, seal, unseal, job, policy_check, language):
+    identity = _key(source.suffix.lower(), digest.hex())
+    existing = _check_existing(db, folder, index, identity, unseal, job, policy_check)
+    if existing is not None:
+        return existing
+    output, partial_coverage = _protect_one(workspace, source.name, blob, language)
+    return _publish(db, folder, index, identity, output, partial_coverage, seal, job, policy_check)
+
+
 def _uuid_valid(value):
     return isinstance(value, str) and len(value) == 32 and all(c in "0123456789abcdef" for c in value)
 
 
-def export(workspace, source, destination, home, sealer, report, *, detail=None, language="ru", live=False):
+def export(workspace, source, destination, home, sealer, report, *, detail=None, language="ru", live=False,
+           workers=1):
+    if type(workers) is not int or not 1 <= workers <= 16:
+        raise ProtectionError("INPUT_INVALID")
     with ExitStack() as stack:
         source, destination, home = (_folder(stack, p) for p in (source, destination, home))
         policy = workspace.policy.policy
@@ -260,37 +282,114 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
             if current is None or (current.source, current.digest) != (policy.source, policy.digest):
                 raise ProtectionError("ORG_POLICY_INVALID")
 
-        failures = missing = 0
-        for index, (path, expected) in enumerate(items, 1):
-            policy_check()
-            try:
-                if path is None:
-                    missing += 1
-                    raise ProtectionError("FILE_UNREADABLE")
-                with _input(source, path) as blob:
-                    digest = hashlib.sha256(blob).digest()
-                    if expected == bytes(32):
-                        # A file unreadable at admission is bound on its first successful read.
-                        stamp = _key(job, index, digest.hex())
-                        prior = db.execute("SELECT receipt FROM saved WHERE id=?", (-index,)).fetchone()
-                        if prior is None:
-                            with db:
-                                db.execute("INSERT INTO saved VALUES(?,NULL,?)", (-index, seal(stamp)))
-                        elif unseal(prior[0]) != stamp:
-                            raise ProtectionError("INPUT_INVALID")
-                    elif digest != expected:
+        def _read_and_verify(index, path, expected):
+            if path is None:
+                raise ProtectionError("FILE_UNREADABLE")
+            with _input(source, path) as blob:
+                digest = hashlib.sha256(blob).digest()
+                if expected == bytes(32):
+                    # A file unreadable at admission is bound on its first successful read.
+                    stamp = _key(job, index, digest.hex())
+                    prior = db.execute("SELECT receipt FROM saved WHERE id=?", (-index,)).fetchone()
+                    if prior is None:
+                        with db:
+                            db.execute("INSERT INTO saved VALUES(?,NULL,?)", (-index, seal(stamp)))
+                    elif unseal(prior[0]) != stamp:
                         raise ProtectionError("INPUT_INVALID")
+                elif digest != expected:
+                    raise ProtectionError("INPUT_INVALID")
+                return blob, digest
+
+        failures = missing = 0
+        total = len(items)
+        if workers == 1:
+            for index, (path, expected) in enumerate(items, 1):
+                policy_check()
+                try:
+                    if path is None:
+                        missing += 1
+                    blob, digest = _read_and_verify(index, path, expected)
                     status, number, partial = _save(workspace, db, destination, index, path, blob, digest,
                                                     seal, unseal, job, policy_check, language)
-                del blob
-                code = None
-            except (ProtectionError, OSError) as error:
-                failures += 1
-                status, number, partial = "failed", index, False
-                code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
-            if detail:
-                detail(index, number, partial, code)
-            report(index, len(items), status)
+                    del blob
+                    code = None
+                except (ProtectionError, OSError) as error:
+                    failures += 1
+                    status, number, partial = "failed", index, False
+                    code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
+                if detail:
+                    detail(index, number, partial, code)
+                report(index, total, status)
+        else:
+            # Bounded-memory ordered pipeline: analyze+protect run concurrently in worker threads
+            # (each using its own single-use AppContainer worker per SR-02), while SQLite receipts,
+            # atomic publication, duplicate detection, and progress reporting commit in strict ordinal order.
+            window_limit = workers * 2
+            pending: deque = deque()
+            inflight_identities: set[bytes] = set()
+            executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="privacyguard-bulk")
+
+            def _drain_one():
+                nonlocal failures
+                entry = pending.popleft()
+                kind = entry[0]
+                if kind == "ready":
+                    _, index, status, number, partial, code = entry
+                else:
+                    _, index, identity, future = entry
+                    try:
+                        output, partial_coverage = future.result()
+                        policy_check()
+                        status, number, partial = _publish(
+                            db, destination, index, identity, output, partial_coverage, seal, job, policy_check
+                        )
+                        del output
+                        code = None
+                    except (ProtectionError, OSError) as error:
+                        failures += 1
+                        status, number, partial = "failed", index, False
+                        code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
+                    finally:
+                        inflight_identities.discard(identity)
+                if detail:
+                    detail(index, number, partial, code)
+                report(index, total, status)
+
+            try:
+                for index, (path, expected) in enumerate(items, 1):
+                    while len(pending) >= window_limit:
+                        _drain_one()
+                    policy_check()
+                    try:
+                        if path is None:
+                            missing += 1
+                        blob, digest = _read_and_verify(index, path, expected)
+                        identity = _key(path.suffix.lower(), digest.hex())
+                        # If an earlier ordinal with the same (suffix, digest) is still in flight,
+                        # drain until it commits so duplicate detection stays exact (number < index).
+                        while identity in inflight_identities:
+                            _drain_one()
+                        existing = _check_existing(db, destination, index, identity, unseal, job, policy_check)
+                        if existing is not None:
+                            del blob
+                            status, number, partial = existing
+                            pending.append(("ready", index, status, number, partial, None))
+                        else:
+                            inflight_identities.add(identity)
+                            future = executor.submit(_protect_one, workspace, path.name, blob, language)
+                            del blob
+                            pending.append(("future", index, identity, future))
+                    except (ProtectionError, OSError) as error:
+                        failures += 1
+                        code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
+                        pending.append(("ready", index, "failed", index, False, code))
+                    # Commit any leading ready items immediately so resume/recheck streams smoothly.
+                    while pending and (pending[0][0] == "ready" or pending[0][3].done()):
+                        _drain_one()
+                while pending:
+                    _drain_one()
+            finally:
+                executor.shutdown(wait=True, cancel_futures=True)
         if missing:
             raise ProtectionError("INPUT_INVALID")
         return int(bool(failures))
@@ -303,6 +402,7 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("--save-to", required=True, type=Path)
     parser.add_argument("--language", choices=BULK, default=_default_language())
+    parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     args = parser.parse_args()
     words = BULK[args.language]
     labels = dict(zip(("saved", "resumed", "duplicate", "failed"), words[1:5]))
@@ -335,7 +435,7 @@ def main():
             sandbox, _ = find_sandbox()
             return export(Workspace(home, sandbox), args.source, args.save_to, home,
                           dpapi_sealer(b"PrivacyGuard bulk v2"), report,
-                          detail=detail, language=args.language, live=True)
+                          detail=detail, language=args.language, live=True, workers=args.workers)
     except KeyboardInterrupt:
         print(words[6])
         return 130

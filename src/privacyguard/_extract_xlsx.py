@@ -561,7 +561,7 @@ def extract_xlsx(blob: bytes, header: bool, inventory: Inventory) -> None:
     sheets = root.findall(q(S, "sheets"))
     if len(sheets) != 1 or not len(sheets[0]):
         raise invalid()
-    if len(sheets[0]) > 512:
+    if len(sheets[0]) > 1024:
         raise IngestionError(Issue.RESOURCE_LIMIT)
     for index, child in enumerate(root, 1):
         tag = local(child.tag)

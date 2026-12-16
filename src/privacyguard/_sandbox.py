@@ -172,7 +172,11 @@ def parse_isolated(sandbox: Sandbox, header: bytes, blob: bytes) -> bytes:
     if type(sandbox) is WindowsSandbox:
         from ._win_sandbox import run_contained
 
-        return run_contained(sandbox.runtime, ["-m", "privacyguard._parser_worker"], header, blob)
+        return run_contained(
+            sandbox.runtime,
+            ["-c", "from privacyguard._parser_worker import main; raise SystemExit(main())"],
+            header, blob,
+        )
     if type(sandbox) is not ParserSandbox:
         raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
     return run_isolated(sandbox.image_id, header, blob)

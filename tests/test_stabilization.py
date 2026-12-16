@@ -490,3 +490,54 @@ def test_a_wrong_draft_field_is_named_as_a_draft_error_not_a_damaged_policy(app)
     # A deployable file that fails validation is still reported as a damaged policy.
     status, _, body = call(base, "POST", "/api/admin/import", b'{"schema": "nonsense"}', token)
     assert status == 400 and json.loads(body)["error"]["code"] != "ORG_DRAFT_INVALID"
+
+
+def test_long_document_repeat_propagation_exceeds_128_and_covers_all_caps_and_suffix():
+    from privacyguard.document_ir import (
+        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
+    )
+    from privacyguard.ingestion import _propagate_document_repeats
+    from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
+    from privacyguard.detection import DetectionReport, Evidence, Finding
+    from privacyguard.segments import Segment
+    from privacyguard.validation import Validation
+
+    # Build a synthetic document with 160 distinct organizations on paragraph 1, repeated on paragraph 2,
+    # plus an English corporation repeated in ALL CAPS and without its trailing ", Inc." suffix.
+    orgs = [f"Alpha Holdings {i:03d} Corp" for i in range(160)]
+    p1 = "\n".join(orgs) + "\nAcme Technologies, Inc. signed the agreement."
+    p2 = "\n".join(orgs) + "\nACME TECHNOLOGIES, INC. and Acme Technologies agreed to the terms."
+    inv = (InventoryItem(("document",), "document"), InventoryItem(("body",), "body"),
+           InventoryItem(("body", "paragraph.1"), "value"), InventoryItem(("body", "paragraph.2"), "value"))
+    el1 = DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1))
+    el2 = DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2))
+    doc = DocumentIR("d1", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), (el1, el2))
+    ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
+
+    spans1 = []
+    for name in (*orgs, "Acme Technologies, Inc."):
+        start = p1.index(name)
+        ev = Evidence("ORGANIZATION", start, start + len(name), "ner.organization.v1", 0.9, Validation.CONTEXTUAL, 1)
+        spans1.append(_decide_span(Finding("s1", start, start + len(name), (ev,), False), Profile.FINANCIAL_ANALYSIS, ctx))
+    d1 = PolicyDecision(Action.MASK, ("MATCH_UNCONFIRMED",), Profile.FINANCIAL_ANALYSIS, "local",
+                        DetectionReport("s1", "mixed", tuple(s.finding for s in spans1), (), ()), tuple(spans1), "detection.v28")
+    d2 = PolicyDecision(Action.ALLOW, ("LOCAL_ACCESS",), Profile.FINANCIAL_ANALYSIS, "local",
+                        DetectionReport("s2", "mixed", (), (), ()), (), "detection.v28")
+
+    updated = _propagate_document_repeats(doc, [(el1.locator.path, d1), (el2.locator.path, d2)],
+                                          profile=Profile.FINANCIAL_ANALYSIS, context=ctx)
+    found_p2 = {p2[sp.finding.start:sp.finding.end] for sp in updated[1][1].spans}
+    assert len(orgs) == 160
+    assert all(name in found_p2 for name in orgs)
+    assert "ACME TECHNOLOGIES, INC." in found_p2
+    assert "Acme Technologies" in found_p2
+
+
+def test_structured_non_name_skipped_in_all_scope():
+    from privacyguard.detection_ner import _scope_matches
+
+    assert not _scope_matches("all", "user123@example.kz")
+    assert not _scope_matches("all", "https://example.org/invoice/123")
+    assert not _scope_matches("all", "15000 KZT")
+    assert _scope_matches("all", "Иван Петров")
+    assert _scope_matches("all", "Иван Петров user123@example.kz")

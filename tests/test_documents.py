@@ -543,8 +543,9 @@ def test_real_sandbox_fails_closed_and_cleans_up(sandbox, word_bytes, xlsx_bytes
         ingest_document(b"contact@example.test", "csv", sandbox=invalid, delimiter=",")
     with pytest.raises(IngestionError, match="FORMAT_INVALID"):
         ingest_document(word_bytes()[:-2], "docx", sandbox=sandbox)
+    from privacyguard.document_ir import MAX_VALUE
     with pytest.raises(IngestionError, match="RESOURCE_LIMIT"):
-        ingest_document(b"x" * 250_001, "csv", sandbox=sandbox, delimiter=",")
+        ingest_document(b"x" * (MAX_VALUE + 1), "csv", sandbox=sandbox, delimiter=",")
     partial = ingest_document(pdf_bytes(mode="mixed"), "pdf", sandbox=sandbox)
     assert not partial.complete
     assert any(code is Issue.PDF_MIXED_CONTENT for _, code in partial.coverage.unsupported)

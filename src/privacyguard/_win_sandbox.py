@@ -113,7 +113,16 @@ class _ExtendedLimits(ctypes.Structure):
     ]
 
 
+_CACHED_API = None
+_CACHED_USER32 = None
+_CACHED_SID = None
+_CACHED_SID_STR = None
+
+
 def _api():
+    global _CACHED_API
+    if _CACHED_API is not None:
+        return _CACHED_API
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
     userenv = ctypes.WinDLL("userenv", use_last_error=True)
@@ -159,7 +168,40 @@ def _api():
     userenv.CreateAppContainerProfile.restype = ctypes.c_long
     userenv.DeriveAppContainerSidFromAppContainerName.argtypes = (wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p))
     userenv.DeriveAppContainerSidFromAppContainerName.restype = ctypes.c_long
-    return kernel32, advapi32, userenv
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                                     wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    _CACHED_API = (kernel32, advapi32, userenv)
+    return _CACHED_API
+
+
+def _user32():
+    global _CACHED_USER32
+    if _CACHED_USER32 is not None:
+        return _CACHED_USER32
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.CreateDesktopW.argtypes = (
+        wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p,
+        wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p)
+    user32.CreateDesktopW.restype = wintypes.HANDLE
+    user32.CloseDesktop.argtypes = (wintypes.HANDLE,)
+    user32.CloseDesktop.restype = wintypes.BOOL
+    _CACHED_USER32 = user32
+    return user32
+
+
+def _cached_sid(kernel32, advapi32, userenv) -> tuple[ctypes.c_void_p, str]:
+    """Process-lifetime cached AppContainer SID and SDDL string (caller holds `_STARTING`)."""
+    global _CACHED_SID, _CACHED_SID_STR
+    if _CACHED_SID is None:
+        sid = _container_sid(userenv)
+        try:
+            sid_text = _sid_string(kernel32, advapi32, sid)
+        except OSError:
+            advapi32.FreeSid(sid)
+            raise
+        _CACHED_SID, _CACHED_SID_STR = sid, sid_text
+    return _CACHED_SID, _CACHED_SID_STR
 
 
 def _container_sid(userenv) -> ctypes.c_void_p:
@@ -184,7 +226,7 @@ def _sid_string(kernel32, advapi32, sid) -> str:
         kernel32.LocalFree(text)
 
 
-def _create_worker_desktop(kernel32, advapi32, sid) -> tuple[wintypes.HANDLE | None, str | None]:
+def _create_worker_desktop(kernel32, advapi32, sid_text: str) -> tuple[wintypes.HANDLE | None, str | None]:
     """Create a dedicated empty desktop for one AppContainer worker (defense-in-depth for SR-02).
 
     A worker never shares the user's interactive desktop, and DLLs that link user32.dll
@@ -192,12 +234,7 @@ def _create_worker_desktop(kernel32, advapi32, sid) -> tuple[wintypes.HANDLE | N
     caller runs on a restricted or non-default desktop whose DACL excludes AppContainers.
     """
     try:
-        sid_text = _sid_string(kernel32, advapi32, sid)
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.CreateDesktopW.argtypes = (
-            wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p,
-            wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p)
-        user32.CreateDesktopW.restype = wintypes.HANDLE
+        user32 = _user32()
         sddl = f"D:(A;;GA;;;OW)(A;;0x{_DESKTOP_AC_RIGHTS:08X};;;{sid_text})"
         sd = ctypes.c_void_p()
         if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(sd), None):
@@ -217,10 +254,7 @@ def _close_desktop(handle) -> None:
     if not handle:
         return
     try:
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.CloseDesktop.argtypes = (wintypes.HANDLE,)
-        user32.CloseDesktop.restype = wintypes.BOOL
-        user32.CloseDesktop(handle)
+        _user32().CloseDesktop(handle)
     except OSError:
         pass
 
@@ -331,14 +365,14 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             python = runtime / "python.exe"
             if not python.is_file():
                 raise OSError
-            sid = _container_sid(userenv)
+            sid, sid_text = _cached_sid(kernel32, advapi32, userenv)
         except OSError:
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
         handles: list = []
         job = process = thread = desktop = None
         attribute_list = None
         try:
-            desktop, desktop_name = _create_worker_desktop(kernel32, advapi32, sid)
+            desktop, desktop_name = _create_worker_desktop(kernel32, advapi32, sid_text)
             if not desktop or not desktop_name:
                 # Fail closed (SR-02): never silently fall back to the user's interactive desktop.
                 raise OSError
@@ -347,9 +381,6 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             parent_out, child_out = _pipe(kernel32, child_reads=False)
             handles.extend((parent_out, child_out))
             nul_attributes = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), None, True)
-            kernel32.CreateFileW.restype = wintypes.HANDLE
-            kernel32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
-                                             wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
             child_err = kernel32.CreateFileW("NUL", 0x40000000, 3, ctypes.byref(nul_attributes), 3, 0, None)
             if child_err in (None, wintypes.HANDLE(-1).value):
                 raise OSError
@@ -426,9 +457,7 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
                 kernel32.TerminateProcess(process, 1)
             _close(kernel32, handles, job, process, thread, attribute_list)
             _close_desktop(desktop)
-            advapi32.FreeSid(sid)
             raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
-        advapi32.FreeSid(sid)
     streams = []
     try:
         try:

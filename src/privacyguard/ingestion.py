@@ -355,7 +355,11 @@ def _covers(spans: list[ReviewedSpan], start: int, end: int) -> bool:
     return cursor >= end
 
 
-# The name inside quotes of an organization value such as «ТОО «Береке Агро»».
+# Trailing corporate legal suffix on an English/international organization name (e.g. "Acme Systems, Inc.")
+# so later mentions that omit the suffix ("Acme Systems") remain protected consistently in long contracts.
+_TRAILING_LEGAL_SUFFIX = re.compile(
+    r",?\s+(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|L\.L\.C\.|LLP|L\.L\.P\.|LP|L\.P\.|PLC|GmbH|AG|S\.A\.|B\.V\.|N\.V\.|Co\.?)\Z"
+)
 _QUOTED_CORE = re.compile(r"[«\"“„]([^«»\"“”„\r\n]{4,120})[»\"”“]")
 # A short form defined in parentheses right after a name: 'IPC International, Inc. ("IPC")',
 # "Army Corps of Engineers (Corps)", «ТОО «Береке Агро» (далее — «Береке»)» (detection.v21).
@@ -417,21 +421,49 @@ def _propagate_document_repeats(
             if ent not in ("PERSON", "ORGANIZATION"):
                 continue
             val = text[span.finding.start:span.finding.end].strip()
-            if len(val) >= 6 and len(val.split()) >= 2 and val not in surfaces:
-                surfaces[val] = ent
+            if len(val) >= 6 and len(val.split()) >= 2:
+                surfaces.setdefault(val, ent)
+                upper_val = val.upper()
+                if upper_val != val and any(ch.isalpha() for ch in upper_val):
+                    surfaces.setdefault(upper_val, ent)
             defined = _DEFINED_SHORT.match(text, span.finding.end)
             if defined and _short_form(val, defined["short"]):
-                surfaces.setdefault(defined["short"].strip(), ent)
+                short_val = defined["short"].strip()
+                surfaces.setdefault(short_val, ent)
+                if short_val.upper() != short_val and len(short_val) >= 4:
+                    surfaces.setdefault(short_val.upper(), ent)
             if ent == "ORGANIZATION":
                 # «Береке Агро» of «ТОО «Береке Агро»»: later mentions usually drop the legal form.
                 for core in _QUOTED_CORE.findall(val):
                     core = core.strip()
                     if len(core) >= 4 and any(char.isupper() for char in core) and len(core) < len(val):
                         surfaces.setdefault(core, ent)
+                        if core.upper() != core and len(core) >= 6:
+                            surfaces.setdefault(core.upper(), ent)
+                stripped = _TRAILING_LEGAL_SUFFIX.sub("", val).strip(" ,")
+                if (stripped and stripped != val and len(stripped) >= 6 and len(stripped.split()) >= 2
+                        and stripped.casefold() not in _GENERIC_SHORT
+                        and all(w[0].isupper() for w in stripped.split() if w and w[0].isalpha())):
+                    surfaces.setdefault(stripped, ent)
+                    if stripped.upper() != stripped:
+                        surfaces.setdefault(stripped.upper(), ent)
     if not surfaces:
         return planned
-    ordered = sorted(surfaces, key=len, reverse=True)[:128]
-    pattern = _re.compile(r"(?<!\w)(?:" + "|".join(_re.escape(s) for s in ordered) + r")(?!\w)")
+    # Support up to 4,096 distinct entities in large documents without quadratic regex backtracking:
+    # index surfaces by their first word token so each segment only checks surfaces whose anchor
+    # word actually appears in that segment.
+    ordered = sorted(surfaces, key=len, reverse=True)[:4096]
+    word_re = _re.compile(r"\w+")
+    by_anchor: dict[str, list[tuple[str, str]]] = {}
+    fallback: list[tuple[str, str]] = []
+    for surf in ordered:
+        ent = surfaces[surf]
+        first_word = word_re.search(surf)
+        if first_word is not None:
+            by_anchor.setdefault(first_word.group(0), []).append((surf, ent))
+        else:
+            fallback.append((surf, ent))
+    anchor_keys = frozenset(by_anchor)
     updated = list(planned)
     for idx, (element, (path, decision)) in enumerate(zip(document.elements, planned, strict=True)):
         if decision.action is Action.BLOCK or decision.report is None or element.locator.path[-1] == "formula_cache":
@@ -441,17 +473,34 @@ def _propagate_document_repeats(
         text = element.segment.text
         if not text:
             continue
+        candidates = list(fallback)
+        if anchor_keys:
+            seen_anchors = set()
+            for wm in word_re.finditer(text):
+                w = wm.group(0)
+                if w in anchor_keys and w not in seen_anchors:
+                    seen_anchors.add(w)
+                    candidates.extend(by_anchor[w])
+        if not candidates:
+            continue
+        if len(candidates) > 1:
+            candidates.sort(key=lambda item: len(item[0]), reverse=True)
         occupied = [(sp.finding.start, sp.finding.end) for sp in decision.spans]
         added_spans = []
-        for m in pattern.finditer(text):
-            s, e = m.start(), m.end()
-            if any(os_ < e and s < oe for os_, oe in occupied):
-                continue
-            ent = surfaces[m.group(0)]
-            ev = Evidence(ent, s, e, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
-            finding = Finding(element.segment.segment_id, s, e, (ev,), False)
-            added_spans.append(_decide_span(finding, profile, context))
-            occupied.append((s, e))
+        text_len = len(text)
+        for surf, ent in candidates:
+            slen = len(surf)
+            pos = text.find(surf)
+            while pos != -1:
+                end = pos + slen
+                left_ok = pos == 0 or not (text[pos - 1].isalnum() or text[pos - 1] == "_")
+                right_ok = end == text_len or not (text[end].isalnum() or text[end] == "_")
+                if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
+                    ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                    finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
+                    added_spans.append(_decide_span(finding, profile, context))
+                    occupied.append((pos, end))
+                pos = text.find(surf, pos + 1)
         if not added_spans:
             continue
         all_spans = tuple(sorted((*decision.spans, *added_spans), key=lambda sp: (sp.finding.start, sp.finding.end)))

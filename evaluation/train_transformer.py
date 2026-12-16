@@ -122,10 +122,39 @@ def _batches(features, size, shuffle, generator=None):
         yield [features[i] for i in order[begin:begin + size]]
 
 
-def _tensors(batch, pad, device):
+def _select_device():
+    """Return (device, kind, xm_module) supporting Kaggle TPU (torch_xla), CUDA, or CPU."""
+    import os
     import torch
 
-    width = max(len(f["input_ids"]) for f in batch)
+    if os.environ.get("PJRT_DEVICE") == "TPU" or os.environ.get("TPU_NAME") or os.environ.get("COLAB_TPU_ADDR"):
+        try:
+            import torch_xla
+            import torch_xla.core.xla_model as xm
+
+            dev = torch_xla.device() if hasattr(torch_xla, "device") else xm.xla_device()
+            return dev, "xla", xm
+        except Exception:
+            pass
+    if torch.cuda.is_available():
+        return "cuda", "cuda", None
+    return "cpu", "cpu", None
+
+
+def _bucket_width(width: int, is_xla: bool) -> int:
+    """Pad sequence length to a small set of static buckets on XLA/TPU to avoid graph recompilations."""
+    if not is_xla:
+        return width
+    for bucket in (64, 128, 192, 256):
+        if width <= bucket:
+            return bucket
+    return width
+
+
+def _tensors(batch, pad, device, *, is_xla: bool = False):
+    import torch
+
+    width = _bucket_width(max(len(f["input_ids"]) for f in batch), is_xla)
     ids = [f["input_ids"] + [pad] * (width - len(f["input_ids"])) for f in batch]
     mask = [[1] * len(f["input_ids"]) + [0] * (width - len(f["input_ids"])) for f in batch]
     tags = [f["labels"] + [-100] * (width - len(f["input_ids"])) for f in batch]
@@ -134,17 +163,28 @@ def _tensors(batch, pad, device):
             torch.tensor(tags, dtype=torch.long, device=device))
 
 
-def predict(model, tokenizer, rows, features, device, batch_size=64) -> list[list]:
+def predict(model, tokenizer, rows, features, device, batch_size=64, *, kind: str | None = None, xm=None) -> list[list]:
     import torch
 
+    if kind is None:
+        kind = "cuda" if device == "cuda" else ("xla" if str(device).startswith("xla") else "cpu")
+    is_xla = kind == "xla"
     found = [[] for _ in rows]
     model.eval()
     with torch.no_grad():
         for batch in _batches(features, batch_size, shuffle=False):
-            ids, mask, _ = _tensors(batch, tokenizer.pad_token_id, device)
-            with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
+            ids, mask, _ = _tensors(batch, tokenizer.pad_token_id, device, is_xla=is_xla)
+            if kind == "cuda":
+                with torch.autocast("cuda", dtype=torch.float16):
+                    logits = model(input_ids=ids, attention_mask=mask).logits
+            elif is_xla:
+                with torch.autocast("xla", dtype=torch.bfloat16):
+                    logits = model(input_ids=ids, attention_mask=mask).logits
+            else:
                 logits = model(input_ids=ids, attention_mask=mask).logits
             probabilities = torch.softmax(logits.float(), dim=-1).cpu().numpy()
+            if is_xla and xm is not None:
+                xm.mark_step()
             for row, feature in enumerate(batch):
                 text = rows[feature["row"]]["text"]
                 count = len(feature["input_ids"])
@@ -269,7 +309,9 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
     )
 
     _seed(seed)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device, kind, xm = _select_device()
+    is_cuda = kind == "cuda"
+    is_xla = kind == "xla"
     base, layers = _base(model_id)
     if encoded is not None:
         tokenizer, train_features, dev_features = encoded
@@ -310,8 +352,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         weight=weights, ignore_index=-100, label_smoothing=label_smoothing,
         reduction="none" if weighted else "mean",
     )
-    scaler = torch.amp.GradScaler(enabled=device == "cuda")
-    if device == "cuda":
+    scaler = torch.amp.GradScaler(enabled=is_cuda)
+    if is_cuda:
         torch.cuda.reset_peak_memory_stats()
     generator = random.Random(seed)
     history, best = [], (-1e9, None)
@@ -325,8 +367,14 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         optimizer.zero_grad(set_to_none=True)
         batch_list = list(_batches(train_features, params["batch_size"], True, generator))
         for step_idx, batch in enumerate(batch_list, 1):
-            ids, mask, tags = _tensors(batch, tokenizer.pad_token_id, device)
-            with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
+            ids, mask, tags = _tensors(batch, tokenizer.pad_token_id, device, is_xla=is_xla)
+            if is_cuda:
+                with torch.autocast("cuda", dtype=torch.float16):
+                    logits = model(input_ids=ids, attention_mask=mask).logits
+            elif is_xla:
+                with torch.autocast("xla", dtype=torch.bfloat16):
+                    logits = model(input_ids=ids, attention_mask=mask).logits
+            else:
                 logits = model(input_ids=ids, attention_mask=mask).logits
             if weighted:
                 per_token = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1)).view_as(tags)
@@ -345,20 +393,30 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
                 loss = (per_token * valid * row_scale).sum() / denom
             else:
                 loss = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1))
-            scaler.scale(loss / grad_accum).backward()
-            if step_idx % grad_accum == 0 or step_idx == len(batch_list):
-                scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                scale_before = scaler.get_scale() if device == "cuda" else 1.0
-                scaler.step(optimizer)
-                scaler.update()
-                optimizer.zero_grad(set_to_none=True)
-                # Only advance LR scheduler if optimizer actually stepped (not skipped by FP16 overflow).
-                if device != "cuda" or scaler.get_scale() >= scale_before:
+            if is_xla:
+                (loss / grad_accum).backward()
+                if step_idx % grad_accum == 0 or step_idx == len(batch_list):
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    xm.optimizer_step(optimizer, barrier=True)
+                    optimizer.zero_grad(set_to_none=True)
                     schedule.step()
-            total, batches = total + loss.item(), batches + 1
+                else:
+                    xm.mark_step()
+            else:
+                scaler.scale(loss / grad_accum).backward()
+                if step_idx % grad_accum == 0 or step_idx == len(batch_list):
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    scale_before = scaler.get_scale() if is_cuda else 1.0
+                    scaler.step(optimizer)
+                    scaler.update()
+                    optimizer.zero_grad(set_to_none=True)
+                    # Only advance LR scheduler if optimizer actually stepped (not skipped by FP16 overflow).
+                    if not is_cuda or scaler.get_scale() >= scale_before:
+                        schedule.step()
+            total, batches = total + float(loss.detach().item()), batches + 1
         metrics = score(dev_rows, predict(model, tokenizer, dev_rows, dev_features, device,
-                                          batch_size=128 if device == "cuda" else 64),
+                                          batch_size=128 if (is_cuda or is_xla) else 64, kind=kind, xm=xm),
                         threshold=float(params.get("objective_threshold", 0.0)))
         value = selection_objective(metrics, dataset_languages, params)
         history.append({"epoch": epoch + 1, "train_loss": round(total / max(1, batches), 4),
@@ -370,24 +428,30 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             best = (value, metrics)
             no_improve = 0
             if out is not None:
-                model.save_pretrained(out)
+                if is_xla:
+                    model.to("cpu")
+                    model.save_pretrained(out)
+                    model.to(device)
+                else:
+                    model.save_pretrained(out)
                 tokenizer.save_pretrained(out)
         else:
             no_improve += 1
         if trial is not None:
             trial.set_user_attr("history", history)
             trial.set_user_attr("cuda_peak_allocated_bytes",
-                                torch.cuda.max_memory_allocated() if device == "cuda" else None)
+                                torch.cuda.max_memory_allocated() if is_cuda else None)
             trial.report(value, epoch)
             if trial.should_prune():
                 raise optuna.TrialPruned()
         if patience > 0 and no_improve >= patience:
             break
+    device_name = torch.cuda.get_device_name(0) if is_cuda else (str(device) if is_xla else "cpu")
     return {"objective": round(best[0], 4), "metrics": best[1], "history": history,
             "parameters": sum(p.numel() for p in model.parameters()), "train_windows": len(train_features),
             "seconds": round(time.time() - started),
-            "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
-            "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated() if device == "cuda" else None}
+            "device": device_name,
+            "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated() if is_cuda else None}
 
 
 def _base(model_id: str) -> tuple[str, int | None]:

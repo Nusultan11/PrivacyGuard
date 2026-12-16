@@ -894,3 +894,39 @@ def test_read_file_rejects_size_change(tmp_path, monkeypatch, actual):
     monkeypatch.setattr(enterprise, "open", lambda *_: io.BytesIO(actual), raising=False)
     with pytest.raises(ProtectionError, match="FILE_UNREADABLE"):
         enterprise.read_file(path)
+
+
+def test_folder_parallel_workers_order_duplicates_and_resume(workspace, private_folder):
+    from privacyguard.app import bulk
+
+    root, out = private_folder / "in_par", private_folder / "out_par"
+    root.mkdir()
+    out.mkdir()
+    for i in range(12):
+        # Files 2 and 7 share identical content with file 0 to test inflight and committed dedup.
+        body = TEXT + ("0" if i in (0, 2, 7) else str(i))
+        (root / f"{i:02d}.txt").write_text(body, encoding="utf8")
+    events = []
+
+    def report(index, total, status):
+        events.append((index, total, status))
+        if len(events) == 5:
+            raise KeyboardInterrupt()
+
+    with pytest.raises(KeyboardInterrupt):
+        bulk.export(workspace, root, out, private_folder, SEALER, report, workers=4)
+    assert [idx for idx, _, _ in events] == [1, 2, 3, 4, 5]
+    assert events[2][2] == "duplicate"
+
+    resumed = []
+    rc = bulk.export(workspace, root, out, private_folder, SEALER, lambda i, t, s: resumed.append((i, s)), workers=4)
+    assert rc == 0
+    assert [idx for idx, _ in resumed] == list(range(1, 13))
+    assert resumed[0][1] == "resumed"
+    assert resumed[2][1] == "duplicate"
+    assert resumed[7][1] == "duplicate"
+    assert sum(1 for _, s in resumed if s == "saved") == 6
+    assert len(list(out.glob("*.txt"))) == 10  # 12 files minus 2 duplicates
+
+    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+        bulk.export(workspace, root, out, private_folder, SEALER, lambda *_: None, workers=0)

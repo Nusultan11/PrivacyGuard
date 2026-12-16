@@ -126,7 +126,7 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 ### 7.3 Routing
 
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
-- `scope="all"` (`PERSON`, `detection.v18`, D-41): packaged quantized ONNX encoder `ner-person` (`e5-small-person-v5c-20261211`, confidence threshold `0.70`) reads every segment with a letter in Kazakh, Russian, English or mixed text. It reads the `unglue-v1` view declared in its `labels.json`: a blank is inserted where text extraction glued two words together (an upper-case letter or digit after three lower-case letters, an upper-case word after a digit), and every finding maps back to source offsets (`detection_ner.glue_view`).
+- `scope="all"` (`PERSON`, `detection.v18`, D-41; updated in `detection.v28`, D-54): packaged quantized ONNX encoder `ner-person` (`e5-small-person-v5c-20261211`, confidence threshold `0.70`) reads every segment with a letter in Kazakh, Russian, English or mixed text except bare e-mail, URL or quantity cells (`_structured_non_name`). It reads the `unglue-v1` view declared in its `labels.json`: a blank is inserted where text extraction glued two words together (an upper-case letter or digit after three lower-case letters, an upper-case word after a digit), and every finding maps back to source offsets (`detection_ner.glue_view`).
 - `scope="kazakh"` (`PERSON`, D-43) adds `ner-kk-person` at 0.70 with the same offset-preserving view alongside the all-text name encoder. Both contribute to the same Presidio route.
 - `scope="kazakh"` (`ORGANIZATION`; at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged quantized ONNX encoder `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, threshold `0.70`, trained on KazNERD, WikiANN kk, and calibrated AI-verified legal corpus `kk-legal-ai-v1`, `detection.v15`, D-34). Its `PERSON` output is not used since `detection.v18`.
 - `scope="non_kazakh"` (`ORGANIZATION`; at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, threshold `0.90`, D-35), composed with `ner-kk` via `RoutedNerModel`. On mixed Kazakh segments with Latin letters, both organization routes may run. In structured elements `is_structured_stopword` filters lowercase-only spans and listed table words on single-word lines. Capitalized names remain eligible.
@@ -232,11 +232,11 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 | Area | Limit |
 | --- | --- |
-| Input file / worker response | 16 MiB / 32 MiB |
-| Inventory entries / single value | 150,000 / 250,000 code points |
-| ZIP / XML | 2,048 parts, 64 MiB uncompressed, 16 MiB per part, ratio ≤ 500:1 / depth 64, 500,000 nodes, 128 attributes |
-| PDF / XLSX / formula | 512 pages, 40,000 xref slots / 512 sheets / 8,192 characters |
-| Document worker | 384 MiB RAM (no swap), 1 process, 12 s CPU, 25 s wall time |
+| Input file / worker response | 64 MiB / 128 MiB |
+| Inventory entries / single value | 500,000 / 500,000 code points |
+| ZIP / XML | 4,096 parts, 256 MiB uncompressed, 64 MiB per part, ratio ≤ 500:1 / depth 64, 2,000,000 nodes, 128 attributes |
+| PDF / XLSX / formula | 2,048 pages, 120,000 xref slots / 1,024 sheets / 8,192 characters |
+| Document worker | 768 MiB RAM (no swap), 1 process, 45 s CPU, 90 s wall time |
 | Statistical recognizer | Process lifetime for verified model resources. Input caches are scoped to a document part (§7.4). Resource budget in `QR-07` criterion 4 |
 | Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 150,000 manual occurrences per session; the window keeps the last 200 changes for undo |
 | Window connections / jobs | 16 connections, 30 s per read or write and 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
@@ -307,6 +307,7 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | D-51 | A reversible record keeps the label-like texts its original held without a marker (`literals`, at most 4,096). Restoring the released file itself binds only labels with the record's marker; restoring edited copies or pasted text never binds a label that equals such a text, even after confirmation (1.22). Revoked and expired records are still found by their marker, so restoration reports that it ended. | «Подпись: [ИМЯ-1]» in a template was replaced by the first person's name on restoration, and labels of a revoked record were answered with a request to choose a document ([QA 1.22](quality/qa-1.22.md)). |
 | D-52 | Vault start-up and restoration treat an authenticated projection whose detection policy is later than the running one as a record of that version: start-up verification skips it and restoring it is refused with `VAULT_RECORD_NEWER`; malformed or earlier unknown versions stay `VAULT_INTEGRITY` (1.22.1). | 1.19.0–1.22.0 refused the whole Vault after a rollback (`-AllowDowngrade`) once the newer version had protected one document, so every record became unreachable until the newer version was reinstalled ([lifecycle qualification](STATE.md#3-test-runs)). |
 | D-53 | [Explicit resumable folder export](decisions/0053-folder-export.md) | A sealed recursive snapshot binds stable ordinals to input and policy. Recheck published bytes on resume (SR-07). |
+| D-54 | Scale large-document limits, worker startup, repeat propagation, and ordered multi-worker bulk export (`detection.v28`) | Measured real documents and large spreadsheets exceeded 16 MiB / 150k items / 128 propagated entities; raising bounded worker limits (64 MiB input, 128 MiB IR, 500k items, 768 MiB / 45 s CPU / 90 s wall), caching AppContainer WinDLL/SID and bypassing `runpy` in worker launch, filtering bare email/URL/quantity cells in `scope="all"`, indexing up to 4,096 document repeats (including ALL-CAPS and trailing-legal-suffix cores), caching corporate `PolicyEngine` per policy digest, and running a bounded-memory ordered worker pool in `bulk.py` cut CSV CPU by 50.8% and lifted AppContainer bulk throughput ×5.56 (0.646 → 3.592 files/s) while keeping `SR-02`, `SR-04`, `SR-07`, and D-53 invariants intact. |
 
 ## 14. Glossary
 
