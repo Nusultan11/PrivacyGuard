@@ -190,10 +190,10 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `1.24.0-ner-org-v5-business` |
-| Commit | `384346fb6e99d021c310926b1180c0ef2c5e3815` |
+| Identifier | `candidate-1.24.1-20261216` |
+| Commit | `28a0fe6d680b1a95e71304abccf87d9b2be07159` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 390,520,237 bytes (SHA-256 `e2137d5ed7d7406dc6783227bd8caebf92f7ced82d6460dc6e68632038fb2b55`) and reproduced Git tree `82de465234cb91c99ec7b6e8ed80e8ddf29170e8`. |
+| Restoration check | `backup-source` archived 390,530,271 bytes (SHA-256 `d7cac5dbe364a6966ededc248041b2b217f7df10660c9717f65589e6a0e150eb`) and reproduced Git tree `ba1fce5ba41e9166c815181e3731dbe9b9add951`. |
 
 Retained source archives, one per released version plus the latest (identifier, commit): `release-1.5.0-20261129` (`1750e320b`), `release-1.6.0-20261129` (`36228e335`), `release-1.6.1-20261129` (`0a1273bee`), `release-1.6.1-distribution-20261129` (`0d326d6d3`), `v6-cycle-20261203` (`781a33855`, 1.8.0, last archive with the removed `docs/history/`), `window-1.9.0-20261203` (`df0544d70`), `window-1.10.0-20261203` (`ca576460b`), `window-1.11.0-20261203` (`2ad77bafe`), `kk-generalization-20261204` (`ebee74855`, 1.12.0), `kk-transformer-20261205` (`5efdd4f3d`, 1.12.1), `release-1.13.0-20261208` (`34b188607`), `release-1.14.0-20261208` (`bfe91dae1`), `release-1.15.0-20261208` (`06040b75c`), `release-1.16.0-20261211` (`8a444f414`), `release-1.16.1-20261212` (`7e147a86d`), `kk-person-v6-20261213` (`61f64879e`, 1.17.0), `ml-1.18.0-20261214` (`ade807409`), `cap-us-court-1.19.0-20261214` (`3889157e8`), `windows-qa-1.20.0-20261214` (`6615636e1`), `cleanup-1.20.0-20261215` (`b5ccc3d76`), `stabilization-1.21.0-20261215` (`187fbee80`), `qa-1.22.0-20261215` (`dd3e76137`), `1.23.0-ner-org-v4` (`905e5880e`) and the archive above.
 
