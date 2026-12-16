@@ -1,6 +1,6 @@
 # PrivacyGuard Protection Policy
 
-Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v24`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, `categories.py`, `organization.py`, and `corporate.py`).
+Type: normative. Owns protection decision rules `PR-*` (policy version `detection.v27`, implemented in `src/privacyguard/policies.py`, `ingestion.py`, `categories.py`, `organization.py`, and `corporate.py`).
 
 ## PR-01 Actions and precedence
 Spans receive one action: `ALLOW` (readable), `TOKENIZE` (reversible reference), `MASK` (irreversible label/removal), or `BLOCK` (operation stops). Strictest wins: `BLOCK` > `MASK` > `TOKENIZE` > `ALLOW`. Rule order MUST NOT affect results. Document decision is the strictest element decision.

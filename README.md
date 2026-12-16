@@ -2,7 +2,9 @@
 
 PrivacyGuard is a Windows program (it opens as a window in Microsoft Edge and works without the internet) that removes personal and confidential data from documents before you send them. It finds names, phone numbers, e-mail addresses, Kazakhstan IIN and BIN numbers, passport and ID numbers, bank accounts, and card numbers. It replaces them with labels such as `[ИМЯ-1]` or `[ТЕЛЕФОН-2]` and saves a protected copy of the file. You can bring the original data back on the same computer.
 
-Everything happens on your computer. Your documents are not sent to the internet.
+PrivacyGuard processes documents locally. Review the copy before sharing it. Recognition can miss sensitive data, and protection with restoration is pseudonymization.
+
+**Distribution status.** This is a development candidate. Production publisher trust, SmartScreen behavior, independent document leakage measurements and managed rollout remain open. See [verification records](docs/STATE.md). The window accepts up to 300 files and 256 MiB per batch. An [experimental folder command](docs/admin/deployment.md#resumable-folder-export) saves masked copies one at a time and can resume. Its 100,000-file admission limit has no full-scale performance qualification.
 
 **На русском:** [руководство пользователя](docs/user/guide.ru.md). **Қазақша:** [нұсқаулық](docs/user/guide.kk.md). The program window speaks Kazakh, Russian and English.
 
@@ -54,7 +56,7 @@ Open **«Восстановить»** (Restore) at the top of the window and dro
 
 - Documents are processed only on your computer. Each file is opened in an isolated Windows environment that has no access to the internet, to your folders, or to starting other programs.
 - The program window talks only to this computer and is protected by a one-time key.
-- Documents and results stay only in memory: an open document is discarded after 30 minutes without any action in the window, a finished file after 15 minutes. On disk, PrivacyGuard keeps only encrypted restore keys. They are tied to your Windows account.
+- Documents and results stay only in memory: an open document is discarded after 30 minutes without any action in the window, a finished file after 15 minutes. Local storage includes the encrypted Vault, sealed history, settings, content-free audit records and folder export receipts. Windows protects restore keys for your account. Files you explicitly save persist until you delete them.
 - Every finished file is opened again and compared with the expected result. If the check fails, you do not get the file.
 - You can revoke or delete restore keys in **«История»** (History), one document at a time or all at once. After that, labels can no longer be turned back into the original data.
 - «Проверено после записи» (Verified after writing) means every marked value was replaced in the file. It does not mean automatic search found everything.
