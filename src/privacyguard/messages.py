@@ -655,3 +655,16 @@ _UNKNOWN_ISSUE = ("Часть документа неизвестного тип
 def describe_issue(code: str, language: str = "ru") -> str:
     texts = _ISSUES.get(code, _UNKNOWN_ISSUE)
     return texts[LANGUAGES.index(language) if language in LANGUAGES else 0]
+
+
+BULK = {
+    "ru": ("Маскирование без восстановления. Возможны пропуски. Проверьте копии. Ctrl+C — пауза.",
+           "Сохранено", "Проверено повторно", "Повтор", "Ошибка", "Неполное покрытие, только TXT",
+           "Для продолжения повторите команду.", "Проверьте права, свободное место и доступ к папкам."),
+    "kk": ("Қалпына келтіру мүмкін емес. Деректер қалып қоюы мүмкін. Көшірмелерді тексеріңіз. Ctrl+C — кідіріс.",
+           "Сақталды", "Қайта тексерілді", "Қайталанады", "Қате", "Толық қамтылмады, тек TXT",
+           "Жалғастыру үшін пәрменді қайталаңыз.", "Рұқсаттарды, бос орынды және қалталарға кіруді тексеріңіз."),
+    "en": ("Irreversible masking. Detection can miss data. Review copies. Ctrl+C pauses.",
+           "Saved", "Rechecked", "Duplicate", "Failed", "Partial coverage, TXT only",
+           "Repeat the command to resume.", "Check permissions, free space and folder access."),
+}

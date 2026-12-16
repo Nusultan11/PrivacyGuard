@@ -1,16 +1,20 @@
-"""Explicit local folder export. Re-run the same command to resume an interrupted save."""
+"""Explicit, resumable local folder export through Workspace."""
 
 import argparse
+import ctypes
 import hashlib
 import json
 import os
 import sqlite3
 import stat
-from contextlib import ExitStack, closing
+from collections import Counter
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 from .. import __version__
+from ..messages import BULK, explain
+from ..organization import _CREATOR_OWNER, _TRUSTED_SIDS, _security, load_active_policy
 from ..protection import SUPPORTED_EXTENSIONS, ProtectionError, Workspace, default_home
 from ..vault_keys import dpapi_sealer
 from .enterprise import read_file
@@ -23,142 +27,328 @@ def _key(*fields):
     return hashlib.sha256(json.dumps(fields, ensure_ascii=True).encode()).digest()
 
 
-def _local_folder(path):
+def _private(path):
+    if os.name != "nt":
+        return
+    # Current process token pseudo-handle, TokenUser.
+    token = ctypes.create_string_buffer(256)
+    api = ctypes.windll.advapi32
+    if not api.GetTokenInformation(ctypes.c_void_p(-4), 1, token, len(token), ctypes.byref(ctypes.c_ulong())):
+        raise ctypes.WinError()
+    sid = ctypes.c_wchar_p()
+    if not api.ConvertSidToStringSidW(ctypes.c_void_p.from_buffer(token), ctypes.byref(sid)):
+        raise ctypes.WinError()
+    try:
+        allowed = _TRUSTED_SIDS | {sid.value, _CREATOR_OWNER}
+        owner, entries = _security(path)
+        if owner not in allowed or entries is None or any(
+            kind != 1 and (kind != 0 or principal not in allowed)
+            for kind, _, _, principal in entries
+        ):
+            raise ProtectionError("INPUT_INVALID")
+    finally:
+        ctypes.windll.kernel32.LocalFree(sid)
+
+
+def _check(path):
+    info = path.lstat()
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ProtectionError("INPUT_INVALID")
+    return info
+
+
+def _pin(stack, path, directory=True):
+    """Deny rename/delete while walking Windows paths, and writes while reading a file."""
+    if os.name == "nt":
+        kernel = ctypes.windll.kernel32
+        create = kernel.CreateFileW
+        create.restype = ctypes.c_void_p
+        handle = create(str(path), 0x80, 3 if directory else 1, None, 3, 0x02200000, None)
+        if handle == ctypes.c_void_p(-1).value:
+            raise ctypes.WinError()
+        stack.callback(kernel.CloseHandle, ctypes.c_void_p(handle))
+    info = _check(path)
+    if not (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode) and info.st_nlink == 1):
+        raise ProtectionError("INPUT_INVALID")
+
+
+def _folder(stack, path):
     path = path.absolute()
     if os.name == "nt":
-        import ctypes
-
-        if len(path.drive) != 2 or ctypes.windll.kernel32.GetDriveTypeW(path.anchor) != 3:
+        fs = ctypes.create_unicode_buffer(32)
+        kernel = ctypes.windll.kernel32
+        if (len(path.drive) != 2 or kernel.GetDriveTypeW(path.anchor) != 3
+                or not kernel.GetVolumeInformationW(path.anchor, None, 0, None, None, None, fs, len(fs))
+                or fs.value != "NTFS"):
             raise ProtectionError("INPUT_INVALID")
-        for part in reversed((path, *path.parents)):
-            if part.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                raise ProtectionError("INPUT_INVALID")
+    for part in reversed((path, *path.parents)):
+        _pin(stack, part)
     return path.resolve(strict=True)
 
 
 def _files(folder):
     files = []
-    for path in folder.iterdir():
-        if path.suffix.lower() in SUPPORTED_EXTENSIONS and not path.name.startswith("~$"):
-            if len(files) >= LIMIT:
-                raise ProtectionError("BATCH_LIMIT")
-            files.append(path)
-    if not files:
+    pending = [folder]
+    visited = 0
+    while pending:
+        parent = pending.pop()
+        with ExitStack() as stack:
+            current = folder
+            for part in parent.relative_to(folder).parts:
+                current /= part
+                _pin(stack, current)
+            for path in parent.iterdir():
+                visited += 1
+                if visited > 400_000 or len(path.parts) > 128:
+                    raise ProtectionError("BATCH_LIMIT")
+                if path.is_symlink() or (os.name == "nt" and path.is_junction()):
+                    raise ProtectionError("INPUT_INVALID")
+                if path.is_dir():
+                    _check(path)
+                    pending.append(path)
+                elif path.suffix.lower() in SUPPORTED_EXTENSIONS and not path.name.startswith("~$"):
+                    if len(files) >= LIMIT:
+                        raise ProtectionError("BATCH_LIMIT")
+                    files.append(path)
+    return sorted(files, key=lambda p: p.as_posix())
+
+
+@contextmanager
+def _input(root, path):
+    with ExitStack() as stack:
+        current = root
+        for part in path.parent.relative_to(root).parts:
+            current /= part
+            _pin(stack, current)
+        _pin(stack, path, False)
+        yield read_file(path)
+
+
+def _manifest(db, files, root, destination, binding, seal, unseal):
+    paths = {_key(p.relative_to(root).as_posix()): p for p in files}
+    header = db.execute("SELECT receipt FROM saved WHERE id=0").fetchone()
+    if header is None:
+        if not files or any(destination.iterdir()) or db.execute("SELECT 1 FROM saved").fetchone():
+            raise ProtectionError("INPUT_INVALID")
+        records = bytearray()
+        for name, path in paths.items():
+            try:
+                with _input(root, path) as blob:
+                    digest = hashlib.sha256(blob).digest()
+            except (OSError, ProtectionError):
+                digest = bytes(32)
+            records.extend(name + digest)
+        with db:
+            db.execute("INSERT INTO saved VALUES(0,NULL,?)", (seal(binding + records),))
+    else:
+        raw = unseal(header[0])
+        if raw[:32] != binding or len(raw) <= 32 or (len(raw) - 32) % 64 or len(raw) > 32 + LIMIT * 64:
+            raise ProtectionError("INPUT_INVALID")
+        records = raw[32:]
+    items = [(paths.pop(bytes(records[i:i+32]), None), bytes(records[i+32:i+64]))
+             for i in range(0, len(records), 64)]
+    if paths:
         raise ProtectionError("INPUT_INVALID")
-    return sorted(files, key=lambda path: path.name)
+    return _key(binding.hex(), hashlib.sha256(records).hexdigest()).hex(), items
 
 
-def _digest(path):
-    if path.is_symlink() or not path.is_file():
-        raise ProtectionError("FILE_UNREADABLE")
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").digest()
+def _matches(path, expected):
+    with ExitStack() as stack:
+        _pin(stack, path, False)
+        _private(path)
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest() == expected
 
 
-def _save(workspace, db, folder, index, source, seal, unseal, job):
-    if source.is_symlink() or not source.is_file():
-        raise ProtectionError("FILE_UNREADABLE")
-    blob = read_file(source)
-    digest = hashlib.sha256(blob).digest()
-    existing = db.execute("SELECT source FROM saved WHERE id=?", (index,)).fetchone()
-    if existing and existing[0] != digest:
-        raise ProtectionError("INPUT_INVALID")
-    row = db.execute("SELECT id, receipt FROM saved WHERE source=?", (digest,)).fetchone()
+def _save(workspace, db, folder, index, source, blob, digest, seal, unseal, job, policy_check, language):
+    identity = _key(source.suffix.lower(), digest.hex())
+    row = db.execute("SELECT id, receipt FROM saved WHERE source=?", (identity,)).fetchone()
     if row:
         number, receipt = row
         data = json.loads(unseal(receipt))
-        if data[:3] != [job.hex(), number, digest.hex()] or data[3] not in SUPPORTED_EXTENSIONS:
+        if (data[:3] != [job, number, identity.hex()] or data[3] not in SUPPORTED_EXTENSIONS
+                or len(data) != 7 or not _uuid_valid(data[5]) or not 1 <= number <= index):
             raise ProtectionError("VAULT_INTEGRITY")
         target = folder / f"{number:06d}{data[3]}"
-        if target.exists():
-            if _digest(target).hex() != data[4]:
+        partial = folder / (data[5] + ".partial")
+        if os.path.lexists(partial):
+            if not stat.S_ISREG(_check(partial).st_mode):
                 raise ProtectionError("OUTPUT_UNVERIFIED")
-            return "duplicate" if number != index else "resumed"
+            if not os.path.lexists(target) and _matches(partial, data[4]):
+                policy_check()
+                os.link(partial, target)
+            partial.unlink()
+        if os.path.lexists(target):
+            if not _matches(target, data[4]):
+                raise ProtectionError("OUTPUT_UNVERIFIED")
+            return ("duplicate" if number != index else "resumed"), number, data[6]
         if number != index:
             raise ProtectionError("FILE_UNREADABLE")
     session = workspace.analyze(source.name, blob)
     try:
-        output = workspace.protect(session.session_id, reversible=False, text_only=not session.complete)
+        partial_coverage = not session.complete
+        output = workspace.protect(session.session_id, reversible=False, text_only=partial_coverage, language=language)
     finally:
         workspace.close(session.session_id)
     suffix = Path(output.name).suffix.lower()
     target = folder / f"{index:06d}{suffix}"
-    if target.exists() or target.is_symlink():
+    if os.path.lexists(target):
         raise ProtectionError("OUTPUT_UNVERIFIED")
-    # Commit the intent before publishing. A crash after publication is reconciled by digest.
-    receipt = seal(json.dumps([job.hex(), index, digest.hex(), suffix,
-                               hashlib.sha256(output.content).hexdigest()]).encode())
+    token = uuid4().hex
+    expected = hashlib.sha256(output.content).hexdigest()
+    receipt = seal(json.dumps([job, index, identity.hex(), suffix, expected, token, partial_coverage]).encode())
     with db:
         db.execute("INSERT INTO saved VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET receipt=excluded.receipt "
-                   "WHERE source=excluded.source", (index, digest, receipt))
+                   "WHERE source=excluded.source", (index, identity, receipt))
         if not db.execute("SELECT changes()").fetchone()[0]:
-            raise ProtectionError("INPUT_INVALID")
-    temporary = folder / (uuid4().hex + ".partial")
+            raise ProtectionError("VAULT_INTEGRITY")
+    temporary = folder / (token + ".partial")
     stream = temporary.open("xb")
     try:
         with stream:
             stream.write(output.content)
             stream.flush()
             os.fsync(stream.fileno())
-        os.link(temporary, target)  # Atomic publication without replacing an existing file.
+        if not _matches(temporary, expected):
+            raise ProtectionError("OUTPUT_UNVERIFIED")
+        policy_check()
+        os.link(temporary, target)
     finally:
         temporary.unlink(missing_ok=True)
-    return "saved"
+    return "saved", index, partial_coverage
 
 
-def export(workspace, source, destination, home, sealer, report):
-    source, destination = _local_folder(source), _local_folder(destination)
-    if source == destination or not destination.is_dir() or workspace.policy.policy is None:
-        raise ProtectionError("INPUT_INVALID")
-    files = _files(source)
-    job = _key(__version__, str(source), str(destination), workspace.policy.policy.digest, [p.name for p in files])
-    journal = home / (_key(str(destination)).hex() + ".db")
-    seal, unseal = sealer
-    with closing(sqlite3.connect(journal)) as db:
+def _uuid_valid(value):
+    return isinstance(value, str) and len(value) == 32 and all(c in "0123456789abcdef" for c in value)
+
+
+def export(workspace, source, destination, home, sealer, report, *, detail=None, language="ru", live=False):
+    with ExitStack() as stack:
+        source, destination, home = (_folder(stack, p) for p in (source, destination, home))
+        policy = workspace.policy.policy
+        if (source.is_relative_to(destination) or destination.is_relative_to(source) or policy is None
+                or home.is_relative_to(destination) or home.is_relative_to(source)):
+            raise ProtectionError("INPUT_INVALID")
+        _private(destination)
+        _private(home)
+        journal = home / (_key(str(destination).casefold()).hex() + ".db")
+        for path in (journal, Path(str(journal) + "-journal"), Path(str(journal) + "-wal"), Path(str(journal) + "-shm")):
+            if os.path.lexists(path):
+                if _check(path).st_nlink != 1 or not path.is_file():
+                    raise ProtectionError("VAULT_INTEGRITY")
+                _private(path)
+        if not _claim(stack, home, "bulk.lock"):
+            raise ProtectionError("APP_BUSY")
+        files = _files(source)
+        binding = _key("bulk-v2", __version__, str(source), str(destination), destination.stat().st_ino,
+                       policy.source, policy.digest, policy.default_profile, language)
+        seal, unseal = sealer
+        db = stack.enter_context(closing(sqlite3.connect(journal)))
+        db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 8_000_000)
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA journal_mode=DELETE")
         db.execute("PRAGMA synchronous=FULL")
-        with db:
-            db.execute("CREATE TABLE IF NOT EXISTS saved(id INTEGER PRIMARY KEY, source BLOB UNIQUE, receipt BLOB)")
-            header = db.execute("SELECT receipt FROM saved WHERE id=0").fetchone()
-            if header is None:
-                if any(destination.iterdir()):
-                    raise ProtectionError("INPUT_INVALID")
-                db.execute("INSERT INTO saved VALUES(0,NULL,?)", (seal(job),))
-            elif unseal(header[0]) != job:
-                raise ProtectionError("INPUT_INVALID")
-        failures = 0
-        for index, path in enumerate(files, 1):
+        schema = "CREATE TABLE saved(id INTEGER PRIMARY KEY, source BLOB UNIQUE, receipt BLOB NOT NULL)"
+        if not db.execute("SELECT 1 FROM sqlite_schema").fetchone():
+            db.execute(schema)
+        if db.execute("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL").fetchall() != [(schema,)]:
+            raise ProtectionError("VAULT_INTEGRITY")
+        job, items = _manifest(db, files, source, destination, binding, seal, unseal)
+
+        def policy_check():
+            current = load_active_policy(home).policy if live else workspace.policy.policy
+            if current is None or (current.source, current.digest) != (policy.source, policy.digest):
+                raise ProtectionError("ORG_POLICY_INVALID")
+
+        failures = missing = 0
+        for index, (path, expected) in enumerate(items, 1):
+            policy_check()
             try:
-                status = _save(workspace, db, destination, index, path, seal, unseal, job)
-            except (ProtectionError, OSError):
+                if path is None:
+                    missing += 1
+                    raise ProtectionError("FILE_UNREADABLE")
+                with _input(source, path) as blob:
+                    digest = hashlib.sha256(blob).digest()
+                    if expected == bytes(32):
+                        # A file unreadable at admission is bound on its first successful read.
+                        stamp = _key(job, index, digest.hex())
+                        prior = db.execute("SELECT receipt FROM saved WHERE id=?", (-index,)).fetchone()
+                        if prior is None:
+                            with db:
+                                db.execute("INSERT INTO saved VALUES(?,NULL,?)", (-index, seal(stamp)))
+                        elif unseal(prior[0]) != stamp:
+                            raise ProtectionError("INPUT_INVALID")
+                    elif digest != expected:
+                        raise ProtectionError("INPUT_INVALID")
+                    status, number, partial = _save(workspace, db, destination, index, path, blob, digest,
+                                                    seal, unseal, job, policy_check, language)
+                del blob
+                code = None
+            except (ProtectionError, OSError) as error:
                 failures += 1
-                status = "failed"
-            report(index, len(files), status)
+                status, number, partial = "failed", index, False
+                code = error.code if isinstance(error, ProtectionError) else "FILE_UNREADABLE"
+            if detail:
+                detail(index, number, partial, code)
+            report(index, len(items), status)
+        if missing:
+            raise ProtectionError("INPUT_INVALID")
         return int(bool(failures))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Mask a flat folder locally without restoration. Ctrl+C to pause.")
+    from .server import _default_language
+
+    parser = argparse.ArgumentParser(description=BULK[_default_language()][0])
     parser.add_argument("source", type=Path)
-    parser.add_argument("--save-to", required=True, type=Path, help="Empty local NTFS folder, or same folder to resume")
+    parser.add_argument("--save-to", required=True, type=Path)
+    parser.add_argument("--language", choices=BULK, default=_default_language())
     args = parser.parse_args()
+    words = BULK[args.language]
+    labels = dict(zip(("saved", "resumed", "duplicate", "failed"), words[1:5]))
+    counts = Counter()
+    print(words[0], flush=True)
+
+    def detail(index, number, partial, code):
+        if partial:
+            counts["partial"] += 1
+            print(number, words[5])
+        if code:
+            message = explain(code, args.language)
+            print(number, message.title, message.action)
+        if not code and number != index:
+            print(index, "->", number)
+
+    def report(index, total, status):
+        counts[status] += 1
+        print(f"{index}/{total}", labels[status], flush=True)
+
     try:
         home = default_home()
         home.mkdir(parents=True, exist_ok=True)
         with ExitStack() as stack:
+            home = _folder(stack, home)
+            _private(home)
             with ExitStack() as starting:
                 if not _claim(starting, home, "startup.lock") or not _claim(stack, home, "server.lock"):
                     raise ProtectionError("APP_BUSY")
                 (home / "instance.json").unlink(missing_ok=True)
             sandbox, _ = find_sandbox()
             return export(Workspace(home, sandbox), args.source, args.save_to, home,
-                          dpapi_sealer(b"PrivacyGuard bulk v1"), lambda i, n, state: print(i, n, state, flush=True))
+                          dpapi_sealer(b"PrivacyGuard bulk v2"), report,
+                          detail=detail, language=args.language, live=True)
     except KeyboardInterrupt:
+        print(words[6])
         return 130
-    except Exception:
-        print("Export stopped. Check local folders, free space and application availability.")
+    except ProtectionError as error:
+        message = explain(error.code, args.language)
+        print(message.title, message.action)
         return 1
+    except Exception:
+        print(words[7])
+        return 1
+    finally:
+        print(*(f"{label} {counts[key]}" for key, label in labels.items()), words[5], counts["partial"])
 
 
 if __name__ == "__main__":

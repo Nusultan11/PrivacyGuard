@@ -764,9 +764,22 @@ def test_startup_and_lifetime_are_independent(tmp_path):
         assert _claim(restarted, tmp_path, "server.lock")
 
 
-def test_folder_export_resume_duplicate_and_conflict(workspace, tmp_path, monkeypatch):
+@pytest.fixture
+def private_folder(tmp_path):
+    path = tmp_path / "private"
+    path.mkdir()
+    if os.name == "nt":
+        import subprocess
+
+        for options in (["/reset"], ["/grant:r", os.environ["USERNAME"] + ":(OI)(CI)F"], ["/inheritance:r"]):
+            subprocess.run(["icacls", str(path), *options], check=True, capture_output=True)
+    return path
+
+
+def test_folder_export_resume_duplicate_and_conflict(workspace, private_folder, monkeypatch):
     from privacyguard.app import bulk
 
+    tmp_path = private_folder
     source, output = tmp_path / "input", tmp_path / "output"
     source.mkdir()
     output.mkdir()
@@ -814,3 +827,59 @@ def test_folder_manifest_limit_without_reading_contents(monkeypatch):
     monkeypatch.setattr(Path, "iterdir", lambda self: entries(100_001))
     with pytest.raises(ProtectionError, match="BATCH_LIMIT"):
         bulk._files(Path("input"))
+
+
+def test_folder_snapshot_and_recovery(workspace, private_folder, monkeypatch):
+    from privacyguard.app import bulk
+
+    root, out = private_folder / "in", private_folder / "out"
+    (root / "nested").mkdir(parents=True)
+    out.mkdir()
+    first, second = root / "a.txt", root / "nested" / "a.txt"
+    first.write_text(TEXT, encoding="utf8")
+    second.write_text(TEXT, encoding="utf8")
+    args = workspace, root, out, private_folder, SEALER
+    states = []
+
+    def report(i, total, status):
+        states.append(status)
+
+    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+        bulk.export(workspace, root, second.parent, private_folder, SEALER, report)
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", lambda *_a, **_k: (_ for _ in ()).throw(KeyboardInterrupt()))
+        with pytest.raises(KeyboardInterrupt):
+            bulk.export(*args, report)
+    assert len(list(out.glob("*.partial"))) == 1
+    second.write_text(TEXT + " changed", encoding="utf8")
+    assert bulk.export(*args, report) == 1
+    assert states == ["resumed", "failed"]
+    assert not list(out.glob("*.partial"))
+    second.write_text(TEXT, encoding="utf8")
+    assert bulk.export(*args, report) == 0
+    assert states[-2:] == ["resumed", "duplicate"]
+    with sqlite3.connect(next(private_folder.glob("*.db"))) as db:
+        db.execute("UPDATE saved SET receipt=zeroblob(32) WHERE id=0")
+    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+        bulk.export(*args, report)
+
+
+def test_folder_missing_pending_and_policy(workspace, private_folder, monkeypatch):
+    from privacyguard.app import bulk
+
+    root, out = private_folder / "in", private_folder / "out"
+    root.mkdir()
+    out.mkdir()
+    for i in range(3):
+        (root / f"{i}.txt").write_text(TEXT + str(i), encoding="utf8")
+    args = workspace, root, out, private_folder, SEALER
+    with pytest.raises(KeyboardInterrupt):
+        bulk.export(*args, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    (root / "1.txt").unlink()
+    states = []
+    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+        bulk.export(*args, lambda *row: states.append(row[-1]))
+    assert states == ["resumed", "failed", "saved"]
+    monkeypatch.setattr(bulk, "load_active_policy", lambda _: active(None))
+    with pytest.raises(ProtectionError, match="ORG_POLICY_INVALID"):
+        bulk.export(*args, lambda *_: None, live=True)
