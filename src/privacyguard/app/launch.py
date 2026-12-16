@@ -5,7 +5,9 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import webbrowser
+from contextlib import ExitStack
 from pathlib import Path
 
 RUNTIME_MARKER = "privacyguard-runtime.json"
@@ -53,10 +55,10 @@ def open_window(url: str, profile: Path) -> None:
         webbrowser.open(url)
 
 
-def focus_window() -> None:
+def focus_window() -> bool:
     """Bring an open PrivacyGuard window forward (Explorer started this process, so Windows allows it)."""
     if os.name != "nt":
-        return
+        return False
     import ctypes
     from ctypes import wintypes
 
@@ -78,3 +80,28 @@ def focus_window() -> None:
     if found:
         user.ShowWindow(found[0], 9)  # SW_RESTORE
         user.SetForegroundWindow(found[0])
+    return bool(found)
+
+
+def _claim(stack: ExitStack, home: Path, name: str, timeout: float = 0) -> bool:
+    """A kernel lock scoped to this data folder. Process death releases it even before publication."""
+    import errno
+
+    handle = stack.enter_context((home / name).open("a+b"))
+    handle.seek(0)
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError as error:
+            if error.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)

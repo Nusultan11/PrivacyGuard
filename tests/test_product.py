@@ -1120,3 +1120,57 @@ def test_repeated_name_is_protected_in_every_segment(workspace):
     assert "Айгерим Сапарова" not in output.content.decode("utf-8")
     assert workspace.restore(output.name, output.content).content == blob
 
+
+
+def test_installed_concurrent_launch_and_stale_recovery(runtime, tmp_path):
+    import subprocess
+
+    home = tmp_path / "isolated"
+    home.mkdir()
+    instance = home / "instance.json"
+    instance.write_bytes(b"{interrupted")
+    command = [str(runtime / "pythonw.exe"), "-I", "-m", "privacyguard.app", "--no-window", "--home", str(home)]
+    processes = []
+
+    def launch(*args):
+        child = subprocess.Popen([*command, *args], cwd=runtime)
+        processes.append(child)
+        return child
+
+    def owner_after_start(previous=None):
+        end = time.monotonic() + 120
+        while time.monotonic() < end:
+            try:
+                info = json.loads(instance.read_bytes())
+                if info["pid"] != previous:
+                    return info
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.1)
+        pytest.fail("no new owner")
+
+    try:
+        for i in range(3):
+            source = tmp_path / f"file{i}.txt"
+            source.write_bytes(b"example")
+            launch("--intake", "protect", str(source))
+        launch()
+        info = owner_after_start()
+        owner = next(child for child in processes if child.pid == info["pid"])
+        for child in processes:
+            if child is not owner:
+                assert child.wait(120) == 0
+        base = "http://127.0.0.1:" + str(info["port"])
+        entries = json.loads(call(base, "GET", "/api/intake", token=info["token"])[2])["entries"]
+        assert sorted(entry["name"] for entry in entries) == [f"file{i}.txt" for i in range(3)]
+        assert launch("--intake", "protect", str(tmp_path / "gone.txt")).wait(60) == 1
+        assert owner.poll() is None
+        owner.kill()
+        owner.wait(30)
+        restarted = launch()
+        assert owner_after_start(owner.pid)["pid"] == restarted.pid
+    finally:
+        for child in processes:
+            if child.poll() is None:
+                child.kill()
+            child.wait(30)

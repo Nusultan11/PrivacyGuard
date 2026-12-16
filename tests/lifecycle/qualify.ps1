@@ -310,7 +310,7 @@ function Invoke-UserPart {
         }
         # A window that does not open the handed files itself, so the queue stays observable.
         $launcher = Join-Path $UserDir 'runtime\pythonw.exe'
-        Start-Process -FilePath $launcher -ArgumentList '-I -m privacyguard.app --no-window' -WorkingDirectory (Join-Path $UserDir 'runtime')
+        $owner = Start-Process -PassThru -FilePath $launcher -ArgumentList '-I -m privacyguard.app --no-window' -WorkingDirectory (Join-Path $UserDir 'runtime')
         Wait-Until { Test-Path -LiteralPath (Join-Path $UserData 'instance.json') } 120 'server_started'
         # Explorer runs the registered command once per file.
         $command = Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\Classes\SystemFileAssociations\.txt\shell\PrivacyGuard.Protect\command' -Name '(default)'
@@ -328,10 +328,18 @@ function Invoke-UserPart {
             $invoked = 'invoked'
         } catch { }
         Wait-Until { @((Invoke-Api GET 'intake').entries).Count -ge $expected } 60 'intake_entries'
+        # InvokeVerb returns asynchronously. The sender can still be unwinding after the POST.
+        # Require convergence to the original PID, then check the exact queue after all senders exit.
+        Wait-Until {
+            $servers = @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
+                Where-Object { $_.ExecutablePath -eq $launcher -and $_.CommandLine -like '*privacyguard.app*' })
+            $servers.Count -eq 1 -and $servers[0].ProcessId -eq $owner.Id
+        } 30 'single_instance'
+        $instance = Get-Content -LiteralPath (Join-Path $UserData 'instance.json') -Raw | ConvertFrom-Json
+        Assert-That ($instance.pid -eq $owner.Id -and -not $owner.HasExited) 'original_server'
         $entries = @((Invoke-Api GET 'intake').entries)
-        $servers = @(Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
-            Where-Object { $_.ExecutablePath -eq $launcher -and $_.CommandLine -like '*privacyguard.app*' })
-        Assert-That ($servers.Count -eq 1) "single_instance_$($servers.Count)"
+        Assert-That ($entries.Count -eq $expected) 'exact_intake_count'
+        Assert-That (@($entries | Where-Object { $_.mode -eq 'inspect' }).Count -eq ($expected - 2)) 'inspect_count'
         Assert-That ((@($entries | Where-Object { $_.kind -eq 'batch' }).Count -ge 1) -and
                      (@($entries | Where-Object { $_.kind -eq 'single' }).Count -ge 1)) 'intake_kinds'
         Stop-PrivacyGuard $UserDir

@@ -29,14 +29,15 @@ from uuid import uuid4
 
 from .. import __version__
 from ..audit import AuditError, Query
-from ..categories import CATEGORIES, REVIEW_ONLY, localized, rule_hint
+from ..categories import CATEGORIES, REVIEW_ONLY, localized
 from ..document_ir import MAX_INPUT
 from ..messages import LANGUAGES, describe_issue, explain
-from ..protection import Item, Output, ProtectionError, Session, Workspace, detect_format
+from ..protection import Item, Output, ProtectionError, Workspace, detect_format
 from . import enterprise
+from .views import _organization_view, _session_view
 
 
-_STATIC = {"/": "index.html", "/app.js": "app.js", "/i18n.js": "i18n.js", "/app.css": "app.css",
+_STATIC = {"/": "index.html", "/app.js": "app.js", "/dom.js": "dom.js", "/i18n.js": "i18n.js", "/app.css": "app.css",
            "/favicon.svg": "favicon.svg"}
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
         "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -297,23 +298,27 @@ class AppState:
         else:
             if mode == "restore":
                 raise ProtectionError("INPUT_INVALID")
-            batch = self.batches.create(mode, True, self.settings.get("profile"), self.language)
-            for name, relative, path in found:
-                try:
-                    self.batches.add(batch.batch_id, name, relative, enterprise.read_file(path))
-                except ProtectionError as error:
-                    if error.code == "BATCH_LIMIT":
-                        raise
-                    self.batches.reject(batch.batch_id, name, relative, self.error(error.code))
-            # Files of other types stay in the list and the report with their reason (PG-QA-18).
-            for name, relative in other:
-                try:
-                    self.batches.reject(batch.batch_id, name, relative, self.error(_unsupported(name)))
-                except ProtectionError:
-                    break  # The list is full; the count of skipped files still reaches the window.
-            label = Path(paths[0]).name if len(paths) == 1 else str(len(found))
-            self.intake.put(enterprise.IntakeEntry(uuid4().hex, "batch", label, now, batch=batch.batch_id,
-                                                   mode=mode, skipped=skipped))
+            batch = self.batches.create(mode, True, self.settings.get("profile"), self.language, pending_intake=True)
+            try:
+                for name, relative, path in found:
+                    try:
+                        self.batches.add(batch.batch_id, name, relative, enterprise.read_file(path))
+                    except ProtectionError as error:
+                        if error.code == "BATCH_LIMIT":
+                            raise
+                        self.batches.reject(batch.batch_id, name, relative, self.error(error.code))
+                # Files of other types stay in the list and the report with their reason (PG-QA-18).
+                for name, relative in other:
+                    try:
+                        self.batches.reject(batch.batch_id, name, relative, self.error(_unsupported(name)))
+                    except ProtectionError:
+                        break  # The list is full; the count of skipped files still reaches the window.
+                label = Path(paths[0]).name if len(paths) == 1 else str(len(found))
+                self.intake.put(enterprise.IntakeEntry(uuid4().hex, "batch", label, now, batch=batch.batch_id,
+                                                       mode=mode, skipped=skipped))
+            except Exception:
+                self.batches.remove(batch.batch_id)
+                raise
         return {"ok": True, "files": len(found), "skipped": skipped}
 
     def keep(self, output: Output) -> dict:
@@ -325,78 +330,6 @@ class AppState:
             self.downloads[download_id] = _Download(output, time.monotonic())
         return {"download": download_id, "name": output.name, "size": len(output.content),
                 "summary": output.summary, "record": output.record_id}
-
-
-_CATEGORY_ORDER = {category: index for index, category in enumerate(CATEGORIES)}
-
-
-def _reason(item: Item) -> str:
-    """Why an item was found, as a key the window explains in plain words (never a rule name)."""
-    rule = item.rule
-    if item.source in ("column", "manual"):
-        return item.source
-    if rule.startswith("corp.dict."):
-        return "dictionary"
-    if rule.startswith("corp.pattern."):
-        return "pattern"
-    if rule.startswith("ner."):
-        return "model"
-    if rule.startswith("doc.repeat"):
-        return "repeat"
-    if rule.startswith(("context.", "field.")) or ".label" in rule:
-        return "label"
-    if rule.startswith("prose."):
-        return "grammar"
-    return "checksum" if item.confidence == "high" else "format"
-
-
-def _session_view(session: Session, items: tuple[Item, ...], language: str = "ru") -> dict:
-    items = sorted(items, key=lambda item: (_CATEGORY_ORDER.get(item.entity_type, 99),
-                                            item.occurrences[0] if item.occurrences else ()))
-    profile = session.profile
-    return {
-        "session": session.session_id, "name": session.name, "format": session.format.value,
-        "complete": session.complete, "issues": [describe_issue(code, language) for code in session.issues],
-        "notes": list(session.notes),
-        "items": [{"id": item.item_id, "category": item.entity_type, "label": localized(item.entity_type, language)[0],
-                   "value": item.value, "count": len(item.occurrences), "confidence": item.confidence,
-                   "locked": item.locked, "mandatory": item.locked and not CATEGORIES.get(
-                       item.entity_type, CATEGORIES["SENSITIVE_OTHER"]).locked,
-                   "manual": item.manual, "source": item.source, "default_keep": item.default_keep,
-                   "reason": _reason(item), "hint": rule_hint(item.rule, language) or (
-                       item.hint if language == "ru" else "")} for item in items],
-        "reversible_available": (session.complete and session.format.value != "pdf"
-                                 and (profile is None or profile.reversible)),
-        "reversible_policy": profile is None or profile.reversible,
-        "profile": None if profile is None else {"id": profile.profile_id, "name": profile.name(language),
-                                                 "retention_days": profile.retention_days},
-    }
-
-
-def _organization_view(state: "AppState") -> dict:
-    language = state.language
-    workspace = state.workspace
-    active = workspace.policy if workspace is not None else None
-    policy = active.policy if active is not None else None
-    view = {"error": None if active is None or active.error is None else state.error(active.error),
-            "managed": bool(active and active.managed_path), "local_allowed": bool(active and active.local_allowed)}
-    if policy is None:
-        return view
-    selected = policy.profile(state.settings.get("profile"))
-    view.update({
-        "source": policy.source, "id": policy.policy_id, "name": policy.name, "version": policy.version,
-        "digest": policy.digest[:16], "allow_choice": policy.allow_profile_choice, "selected": selected.profile_id,
-        "dictionary_entries": policy.dictionary_entries, "patterns": policy.pattern_count,
-        "audit_days": policy.audit_days,
-        "restore": {"mode": policy.restore_mode, "group": policy.restore_group_name or policy.restore_group,
-                    "allowed": workspace.restore_allowed()},
-        "profiles": [{"id": profile.profile_id, "name": profile.name(language), "reversible": profile.reversible,
-                      "retention_days": profile.retention_days, "mandatory": sorted(profile.mandatory),
-                      "optional": sorted(profile.optional)}
-                     for profile in policy.profiles.values()
-                     if policy.allow_profile_choice or profile.profile_id == policy.default_profile],
-    })
-    return view
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -988,13 +921,16 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(200, self.state.add_intake(body.get("mode"), body.get("paths")))
 
     def _intake_open(self, intake_id: str) -> None:
-        entry = self.state.intake.take(intake_id)
-        if entry.kind == "single":
-            self._json(202, {"job": self._analysis_job(entry.name, entry.blob), "kind": "single"})
-        elif entry.kind == "restore":
-            self._json(202, {"job": self._restore_job(entry.name, entry.blob, None), "kind": "restore"})
-        else:
-            self._json(200, {"kind": "batch", "batch": self.state.batches.get(entry.batch).view()})
+        with self.state.intake.take(intake_id) as entry:
+            if entry.kind == "single":
+                status, result = 202, {"job": self._analysis_job(entry.name, entry.blob), "kind": "single"}
+            elif entry.kind == "restore":
+                status, result = 202, {"job": self._restore_job(entry.name, entry.blob, None), "kind": "restore"}
+            else:
+                batch = self.state.batches.get(entry.batch)
+                status, result = 200, {"kind": "batch", "batch": batch.view()}
+                batch.pending_intake = False
+        self._json(status, result)
 
     def _draft(self):
         if self.state.draft is None:
@@ -1268,9 +1204,11 @@ def serve_until_idle(server: ThreadingHTTPServer, state: AppState, *, idle: floa
             time.sleep(2)
             state.expire()
             now = time.monotonic()
+            # Never acquire intake while holding state.lock: admission takes them in reverse order.
+            pending = state.intake.count() or (state.batches is not None and state.batches.running())
             with state.lock:
                 inactive = now - state.last_ping > idle if state.pinged else now - started > 600
-                if inactive and not any(job.state == "running" for job in state.jobs.values()):
+                if inactive and not pending and not any(job.state == "running" for job in state.jobs.values()):
                     state.accepting = False
                     break
     finally:

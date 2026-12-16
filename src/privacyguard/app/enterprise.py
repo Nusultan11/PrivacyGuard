@@ -15,6 +15,7 @@ import threading
 import time
 import zipfile
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
@@ -94,6 +95,7 @@ class Batch:
     state: str = "collecting"
     """collecting, running, done, cancelled."""
     touched: float = field(default_factory=time.monotonic)
+    pending_intake: bool = False
     cancel: bool = False
     current: str | None = None
     progress: float = 0.0
@@ -132,18 +134,18 @@ class BatchManager:
         with self._lock:
             return any(batch.state == "running" for batch in self._batches.values())
 
-    def create(self, mode: str, reversible: bool, profile: str | None, language: str) -> Batch:
+    def create(self, mode: str, reversible: bool, profile: str | None, language: str, *, pending_intake: bool = False) -> Batch:
         if mode not in ("protect", "inspect") or type(reversible) is not bool:
             raise ProtectionError("INPUT_INVALID")
         self.expire()
         with self._lock:
             if len(self._batches) >= MAX_BATCHES:
                 # The oldest finished batch gives way; a running one never does.
-                idle = [key for key, batch in self._batches.items() if batch.state != "running"]
+                idle = [key for key, batch in self._batches.items() if batch.state != "running" and not batch.pending_intake]
                 if not idle:
                     raise ProtectionError("APP_BUSY")
                 del self._batches[min(idle, key=lambda key: self._batches[key].touched)]
-            batch = Batch(uuid4().hex, mode, reversible, profile, language, touched=self._clock())
+            batch = Batch(uuid4().hex, mode, reversible, profile, language, touched=self._clock(), pending_intake=pending_intake)
             self._batches[batch.batch_id] = batch
             return batch
 
@@ -497,7 +499,7 @@ class Intake:
         self.expire()
         with self._lock:
             if len(self._entries) >= MAX_INTAKE:
-                del self._entries[min(self._entries, key=lambda key: self._entries[key].created)]
+                raise ProtectionError("APP_BUSY")
             self._entries[entry.intake_id] = entry
 
     def pending(self) -> list[dict]:
@@ -510,12 +512,16 @@ class Intake:
         with self._lock:
             return len(self._entries)
 
-    def take(self, intake_id: str) -> IntakeEntry:
+    @contextmanager
+    def take(self, intake_id: str):
+        """Consume only after admission. Concurrent callers cannot open the same entry twice."""
+        self.expire()
         with self._lock:
-            entry = self._entries.pop(intake_id, None)
-        if entry is None:
-            raise ProtectionError("JOB_NOT_FOUND")
-        return entry
+            entry = self._entries.get(intake_id)
+            if entry is None:
+                raise ProtectionError("JOB_NOT_FOUND")
+            yield entry
+            del self._entries[intake_id]
 
 
 def read_file(path: Path) -> bytes:

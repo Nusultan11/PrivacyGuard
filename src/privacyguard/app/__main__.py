@@ -10,11 +10,12 @@ import argparse
 import json
 import os
 import sys
-import urllib.request
+from contextlib import ExitStack
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from .launch import find_sandbox, focus_window, open_window
-from .server import AppState, make_server, serve_until_idle
+from .launch import _claim, find_sandbox, focus_window, open_window
+
 
 INSTANCE = "instance.json"
 
@@ -26,65 +27,52 @@ def _handoff(home: Path, mode: str, paths: list[str]) -> bool:
         port, token = int(data["port"]), str(data["token"])
     except (OSError, ValueError, KeyError, TypeError):
         return False
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    body = json.dumps({"mode": mode, "paths": paths}).encode("utf-8")
-    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/intake", data=body, method="POST", headers={
-        "X-PrivacyGuard-Token": token, "Content-Type": "application/json"})
+    connection = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
-        with opener.open(request, timeout=30) as response:
+        # Never follow redirects or replay an ambiguous POST.
+        body = json.dumps({"mode": mode, "paths": paths}).encode() if paths else None
+        connection.request("POST", "/api/intake" if paths else "/api/ping", body,
+                           {"X-PrivacyGuard-Token": token, "Content-Type": "application/json"})
+        with connection.getresponse() as response:
             if response.status != 200:
                 return False
-    except OSError:
+    except (OSError, HTTPException, ValueError):
         return False
-    focus_window()
+    finally:
+        connection.close()
+    if data.get("window") and not focus_window():
+        # The user can reopen during the idle grace period after closing Edge.
+        _show(f"http://127.0.0.1:{port}/#{token}")
     return True
 
 
-class _StartLock:
-    """One starting window per Windows account: Explorer runs a verb once per selected file, so the
-    first launch starts the window and the others wait, then hand their files to it."""
-
-    def __init__(self) -> None:
-        self._handle = None
-
-    def acquire(self, seconds: float) -> bool:
-        if os.name != "nt":
-            return True
-        import ctypes
-
-        kernel = ctypes.windll.kernel32
-        kernel.CreateMutexW.restype = ctypes.c_void_p
-        self._handle = kernel.CreateMutexW(None, False, r"Local\PrivacyGuard.Start")
-        if not self._handle:
-            return True
-        return kernel.WaitForSingleObject(ctypes.c_void_p(self._handle), int(seconds * 1000)) in (0, 0x80)
-
-    def release(self) -> None:
-        if self._handle:
-            import ctypes
-
-            ctypes.windll.kernel32.ReleaseMutex(ctypes.c_void_p(self._handle))
-            ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(self._handle))
-            self._handle = None
+def _show(url: str) -> None:
+    base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard"
+    open_window(url, base / "window")
 
 
-def _publish_instance(home: Path, port: int, token: str) -> Path:
+def _publish_instance(home: Path, port: int, token: str, window: bool) -> Path:
     path = home / INSTANCE
     temporary = path.with_name(INSTANCE + ".tmp")
-    temporary.write_text(json.dumps({"port": port, "token": token, "pid": os.getpid()}), encoding="utf-8")
+    temporary.write_text(json.dumps({"port": port, "token": token, "pid": os.getpid(), "window": window}), encoding="utf-8")
     os.replace(temporary, path)
     return path
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PrivacyGuard")
-    parser.add_argument("--no-window", action="store_true", help="Не открывать окно, напечатать адрес")
-    parser.add_argument("--port", type=int, default=0, help="Порт на 127.0.0.1 (по умолчанию случайный)")
-    parser.add_argument("--home", type=Path, help="Папка данных (по умолчанию %%LOCALAPPDATA%%\\PrivacyGuard\\data)")
+    parser.add_argument("--no-window", action="store_true", help="РќРµ РѕС‚РєСЂС‹РІР°С‚СЊ РѕРєРЅРѕ, РЅР°РїРµС‡Р°С‚Р°С‚СЊ Р°РґСЂРµСЃ")
+    parser.add_argument("--port", type=int, default=0, help="РџРѕСЂС‚ РЅР° 127.0.0.1 (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ СЃР»СѓС‡Р°Р№РЅС‹Р№)")
+    parser.add_argument("--home", type=Path, help="РџР°РїРєР° РґР°РЅРЅС‹С… (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ %%LOCALAPPDATA%%\\PrivacyGuard\\data)")
     parser.add_argument("--intake", choices=("protect", "inspect", "restore"),
-                        help="Открыть файлы или папки из Проводника")
-    parser.add_argument("paths", nargs="*", help="Файлы или папки для --intake")
+                        help="РћС‚РєСЂС‹С‚СЊ С„Р°Р№Р»С‹ РёР»Рё РїР°РїРєРё РёР· РџСЂРѕРІРѕРґРЅРёРєР°")
+    parser.add_argument("paths", nargs="*", help="Р¤Р°Р№Р»С‹ РёР»Рё РїР°РїРєРё РґР»СЏ --intake")
     args = parser.parse_args()
+    with ExitStack() as owner, ExitStack() as starting:
+        return _run(args, owner, starting)
+
+
+def _run(args, owner: ExitStack, starting: ExitStack) -> int:
     from ..protection import ProtectionError, Workspace, default_home
 
     paths = [str(Path(path).resolve()) for path in args.paths] if args.intake else []
@@ -93,12 +81,18 @@ def main() -> int:
         home = home or default_home()
     except ProtectionError:
         home = None
-    if home is not None and paths and _handoff(home, args.intake, paths):
-        return 0
-    start = _StartLock()
-    if paths and start.acquire(30) and home is not None and _handoff(home, args.intake, paths):
-        start.release()  # Another launch finished starting the window while this one waited.
-        return 0
+    if home is not None:
+        try:
+            home.mkdir(parents=True, exist_ok=True)
+            if not _claim(starting, home, "startup.lock", 120):
+                return 1
+            if not _claim(owner, home, "server.lock"):
+                return 0 if _handoff(home, args.intake, paths) else 1
+            (home / INSTANCE).unlink(missing_ok=True)
+        except OSError:
+            return 1
+    from .server import AppState, make_server, serve_until_idle
+
     try:
         if home is None:
             raise ProtectionError("VAULT_UNAVAILABLE")
@@ -115,24 +109,24 @@ def main() -> int:
         try:
             state.add_intake(args.intake, paths)
         except ProtectionError:
-            pass  # The window opens anyway; the person can choose the files again.
+            return 1
     server = make_server(state, args.port)
     port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/#{state.token}"
     instance = None
-    if home is not None and workspace is not None:
+    if home is not None:
         try:
-            instance = _publish_instance(home, port, state.token)
+            instance = _publish_instance(home, port, state.token, not args.no_window)
         except OSError:
-            instance = None
-    start.release()
+            server.server_close()
+            return 1
     try:
         if args.no_window:
             if sys.stdout is not None:
                 print(url, flush=True)
         else:
-            base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard"
-            open_window(url, base / "window")
+            _show(url)
+        starting.close()
         serve_until_idle(server, state)
     finally:
         if instance is not None:
