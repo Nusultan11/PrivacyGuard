@@ -4,6 +4,18 @@
 
 Guide for administrators installing, updating, diagnosing, or removing PrivacyGuard (`SR-13`).
 
+## Resumable folder export
+
+Close the window and wait for the server to stop. From the installation folder run the following command with two separate local, non-synchronized NTFS directories. The destination must already exist and be empty on first use.
+
+```powershell
+.\runtime\python.exe -I -m privacyguard.app.bulk C:\Input --save-to C:\Protected
+```
+
+This experimental command authorizes saving **irreversibly masked** numbered copies using the default organization profile. It hides all detected items. It handles up to 100,000 supported files directly inside one folder, skips Office temporary names and ignores subfolders and unsupported extensions. It writes verified text for partial coverage. Review every copy before sharing. Full-scale throughput and restart after power loss are unqualified.
+
+Progress is the ordinal in case-sensitive filename order, total and status. Identical bytes share the first result. Use Ctrl+C to pause. Repeat the same command under the same account with unchanged files, policy and application version. Existing matching outputs count as resumed. A changed or missing file can block resume. Restore the original inputs or use a new empty destination. A failed item or conflict returns a nonzero exit code. Check available space and permissions before retrying. Never distribute a .partial file left by forced termination. Remove such fragments from the chosen destination after stopping the command.
+
 ## Installer behavior
 
 The Windows distribution entry point is `PrivacyGuard-Setup.exe`. The current candidate status is recorded in [STATE](../STATE.md). Setup checks the Windows signature and timestamp before unpacking its embedded payload. The signed `installer\install.ps1` runs for the current user without admin rights (`-Scope User`, default) or, run by an administrator or SYSTEM with `-Scope Machine` (Setup `--machine`), for every user from `%ProgramFiles%\PrivacyGuard`. Only the machine scope makes the program folder unchangeable by employees, which organization policy enforcement relies on (`SR-18`).

@@ -720,3 +720,97 @@ def test_batch_paths_are_cleaned_for_archives():
     assert safe_relative("C:\\Users\\me\\doc.txt") == ("C_", "Users", "me", "doc.txt")
     with pytest.raises(ProtectionError):
         safe_relative("/".join(["d"] * 20))
+
+
+def test_intake_admission_preserves_pending_files(enterprise_server, tmp_path, monkeypatch):
+    from privacyguard.app import enterprise
+
+    _, state = enterprise_server
+    path = tmp_path / "sample.txt"
+    path.write_bytes(b"sample")
+    monkeypatch.setattr(enterprise, "MAX_INTAKE", 1)
+    state.add_intake("protect", [str(path)])
+    before = state.intake.pending()
+    with pytest.raises(ProtectionError, match="APP_BUSY"):
+        state.add_intake("inspect", [str(path)])
+    assert not state.batches._batches
+    key = before[0]["id"]
+    with pytest.raises(ProtectionError, match="APP_BUSY"):
+        with state.intake.take(key):
+            raise ProtectionError("APP_BUSY")
+    assert state.intake.pending() == before
+    with state.intake.take(key) as entry:
+        assert entry.blob == b"sample"
+    with pytest.raises(ProtectionError, match="JOB_NOT_FOUND"):
+        with state.intake.take(key):
+            pytest.fail("duplicate admission")
+    monkeypatch.setattr(enterprise, "MAX_BATCHES", 1)
+    state.add_intake("inspect", [str(path)])
+    original = state.intake.pending()[0]["batch"]
+    with pytest.raises(ProtectionError, match="APP_BUSY"):
+        state.add_intake("inspect", [str(path)])
+    assert state.batches.get(original).pending_intake
+
+
+def test_startup_and_lifetime_are_independent(tmp_path):
+    from contextlib import ExitStack
+    from privacyguard.app.__main__ import _claim
+
+    with ExitStack() as owner, ExitStack() as sender:
+        assert _claim(owner, tmp_path, "server.lock")
+        assert _claim(sender, tmp_path, "startup.lock")
+        assert not _claim(sender, tmp_path, "server.lock")
+    with ExitStack() as restarted:
+        assert _claim(restarted, tmp_path, "server.lock")
+
+
+def test_folder_export_resume_duplicate_and_conflict(workspace, tmp_path, monkeypatch):
+    from privacyguard.app import bulk
+
+    source, output = tmp_path / "input", tmp_path / "output"
+    source.mkdir()
+    output.mkdir()
+    for name, content in (("a", TEXT), ("b", TEXT), ("c", TEXT + " 2")):
+        (source / (name + ".txt")).write_text(content, encoding="utf-8")
+    args = workspace, source, output, tmp_path, SEALER
+    states = []
+
+    def report(index, total, status):
+        assert total == 3
+        states.append(status)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(bulk, "LIMIT", 2)
+        with pytest.raises(ProtectionError, match="BATCH_LIMIT"):
+            bulk.export(*args, report)
+    with pytest.raises(KeyboardInterrupt):
+        bulk.export(*args, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    first = output / "000001.txt"
+    original = first.read_bytes()
+    assert b"example.kz" not in original
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "link", lambda *_: (_ for _ in ()).throw(OSError(28, "full")))
+        assert bulk.export(*args, report) == 1
+        assert states == ["resumed", "duplicate", "failed"]
+    assert bulk.export(*args, report) == 0
+    assert states[-3:] == ["resumed", "duplicate", "saved"]
+    assert first.read_bytes() == original and len(list(output.iterdir())) == 2
+    first.write_bytes(b"conflict")
+    assert bulk.export(*args, report) == 1
+    assert first.read_bytes() == b"conflict"
+    (source / "a.txt").unlink()
+    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+        bulk.export(*args, report)
+
+
+def test_folder_manifest_limit_without_reading_contents(monkeypatch):
+    from privacyguard.app import bulk
+
+    def entries(count):
+        return (Path(f"{i:06}.txt") for i in range(count))
+
+    monkeypatch.setattr(Path, "iterdir", lambda self: entries(100_000))
+    assert len(bulk._files(Path("input"))) == 100_000
+    monkeypatch.setattr(Path, "iterdir", lambda self: entries(100_001))
+    with pytest.raises(ProtectionError, match="BATCH_LIMIT"):
+        bulk._files(Path("input"))
