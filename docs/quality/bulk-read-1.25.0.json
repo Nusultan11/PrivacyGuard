@@ -1,0 +1,72 @@
+{
+  "dataset": "bulk-mixed-v1 first 1000",
+  "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+  "documents": 1000,
+  "cells": 5991,
+  "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "isolation": "Windows trusted input side, no worker invoked",
+  "python": "Python 3.12.10",
+  "version": "1.25.0",
+  "policy": "detection.v27",
+  "rule_inventory_sha256": "e5a3774b8582b259e01f27a4189aaf66614f1242b6bee11dae1ebd101bed7cc6",
+  "command": "runtime/python.exe -I -c <script> PRIVATE_LAB/input",
+  "method": "E4 trusted input read and SHA-256 only, alternating installed builds A B three times on a shared host during other test activity. No parsing, recognition or publication in this timer.",
+  "runs": [
+    {
+      "seconds": 12.930082999999286,
+      "peak_bytes": 118792192,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    },
+    {
+      "seconds": 1.6800442000003386,
+      "peak_bytes": 101838848,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    },
+    {
+      "seconds": 9.25469449999946,
+      "peak_bytes": 118648832,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    },
+    {
+      "seconds": 0.97566580000057,
+      "peak_bytes": 101740544,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    },
+    {
+      "seconds": 7.413191900000129,
+      "peak_bytes": 118505472,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    },
+    {
+      "seconds": 1.1145626999996239,
+      "peak_bytes": 101912576,
+      "documents": 1000,
+      "hash": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "version": "1.25.0"
+    }
+  ],
+  "script": "from pathlib import Path\nimport sys, hashlib, time, json, ctypes\nfrom privacyguard.app.bulk import _input\nfrom privacyguard import __version__\nroot = Path(sys.argv[1])\npaths = sorted((root / \"000\").iterdir())\ndigest = hashlib.sha256()\nstart = time.perf_counter()\nfor path in paths:\n    with _input(root, path) as blob:\n        digest.update(hashlib.sha256(blob).digest())\nwall = time.perf_counter() - start\nclass Counters(ctypes.Structure):\n    _fields_ = [(\"size\",ctypes.c_ulong),(\"faults\",ctypes.c_ulong),(\"peak\",ctypes.c_size_t),(\"rest\",ctypes.c_size_t*9)]\nc = Counters()\nassert ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(-1),ctypes.byref(c),ctypes.sizeof(c))\nprint(json.dumps(dict(seconds=wall, peak_bytes=c.peak, documents=len(paths), hash=digest.hexdigest(), version=__version__)))",
+  "baseline": {
+    "commit": "43952139574474b7217a0ad5db5595700fe41334",
+    "src_modified": false
+  },
+  "candidate": {
+    "commit": "e936bd8b44f83b1f64601c7f5ea1bfa7d1bbd3e8",
+    "src_modified": false
+  },
+  "median_seconds": [
+    9.25469449999946,
+    1.1145626999996239
+  ]
+}
