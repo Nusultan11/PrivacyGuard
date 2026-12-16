@@ -101,3 +101,7 @@ All messages and solutions are in the [user guide](docs/user/guide.md).
 - [Rules for contributors and AI agents](AGENTS.md) — the map of all project documents is in its section 2.
 
 PrivacyGuard is built on [Microsoft Presidio](https://github.com/data-privacy-stack/presidio): Presidio Analyzer finds the data and Presidio Anonymizer replaces it with labels.
+
+## Licensing
+
+The [third-party notices](src/privacyguard/THIRD_PARTY_NOTICES.txt) identify the four derived model licences, training credits and upstream licence texts for runtime packages without separate licence files. Keep the runtime package metadata with the installation. This repository has no project-wide source licence from its owner. Distribution clearance remains open.

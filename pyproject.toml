@@ -34,7 +34,7 @@ test = ["pytest>=8,<10"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-privacyguard = ["app/static/*", "models/ner-kk/*", "models/ner-person/*", "models/ner-kk-person/*", "models/ner-org/*"]
+privacyguard = ["THIRD_PARTY_NOTICES.txt", "app/static/*", "models/ner-kk/*", "models/ner-person/*", "models/ner-kk-person/*", "models/ner-org/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

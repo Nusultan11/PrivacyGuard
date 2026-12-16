@@ -1212,3 +1212,13 @@ def test_registered_ancestry_never_claims_more_than_the_evidence():
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
     assert production["e5-small-kk-screen-c-ai-20261207"]["learned_protected_parts"] == []
     assert production["e5-small-person-v5c-20261211"]["learned_protected_parts"] == []
+
+
+def test_shipped_model_attributions_follow_the_register():
+    notices = (ROOT / "src/privacyguard/THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8").splitlines()
+    for model in MODELS["models"]:
+        if model["status"] == "production":
+            assert f"{model['id']} ({model['artifact_licence']})" in notices
+            for line in model["notices"]:
+                if line.startswith("attribution:"):
+                    assert line.removeprefix("attribution:") in notices
