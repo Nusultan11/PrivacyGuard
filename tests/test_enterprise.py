@@ -883,3 +883,14 @@ def test_folder_missing_pending_and_policy(workspace, private_folder, monkeypatc
     monkeypatch.setattr(bulk, "load_active_policy", lambda _: active(None))
     with pytest.raises(ProtectionError, match="ORG_POLICY_INVALID"):
         bulk.export(*args, lambda *_: None, live=True)
+
+
+@pytest.mark.parametrize("actual", [b"a", b"abc"])
+def test_read_file_rejects_size_change(tmp_path, monkeypatch, actual):
+    from privacyguard.app import enterprise
+
+    path = tmp_path / "input.txt"
+    path.write_bytes(b"ab")
+    monkeypatch.setattr(enterprise, "open", lambda *_: io.BytesIO(actual), raising=False)
+    with pytest.raises(ProtectionError, match="FILE_UNREADABLE"):
+        enterprise.read_file(path)

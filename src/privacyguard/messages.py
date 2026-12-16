@@ -668,3 +668,26 @@ BULK = {
            "Saved", "Rechecked", "Duplicate", "Failed", "Partial coverage, TXT only",
            "Repeat the command to resume.", "Check permissions, free space and folder access."),
 }
+
+
+def bulk_error(code: str, language: str) -> str:
+    messages = {
+        "INPUT_INVALID": (
+            "Проверьте папки и права доступа. Для продолжения нужны исходные файлы, прежние правила, язык и версия.",
+            "Қалталар мен рұқсаттарды тексеріңіз. Жалғастыру үшін бастапқы файлдар, бұрынғы ережелер, тіл және нұсқа қажет.",
+            "Check folders and permissions. Resume with the original inputs, policy, language and version."),
+        "OUTPUT_UNVERIFIED": (
+            "Копия не прошла проверку. Переместите её из папки результатов и повторите команду.",
+            "Көшірме тексеруден өтпеді. Оны нәтижелер қалтасынан жылжытып, пәрменді қайталаңыз.",
+            "Copy failed verification. Move it out of the destination and retry."),
+        "BATCH_LIMIT": (
+            "Слишком много файлов или папок. Разделите их на группы до 100 000 документов.",
+            "Файлдар немесе қалталар тым көп. Әр топқа 100 000 құжаттан асырмай бөліңіз.",
+            "Too many files or folders. Split into groups of up to 100,000 documents."),
+    }
+    if code in messages:
+        return messages[code][LANGUAGES.index(language)]
+    if code == "BULK_IO":
+        return BULK[language][7]
+    message = explain(code, language)
+    return f"{message.title} {message.action}"

@@ -526,14 +526,18 @@ class Intake:
 
 def read_file(path: Path) -> bytes:
     try:
-        if path.stat().st_size > MAX_INPUT:
+        size = path.stat().st_size
+        if size > MAX_INPUT:
             raise ProtectionError("RESOURCE_LIMIT")
         with open(path, "rb") as handle:
-            data = handle.read(MAX_INPUT + 1)
+            # Bound allocation by the observed file, even for very small batch inputs.
+            data = handle.read(size + 1)
     except OSError:
         raise ProtectionError("FILE_UNREADABLE") from None
     if len(data) > MAX_INPUT:
         raise ProtectionError("RESOURCE_LIMIT")
+    if len(data) != size:
+        raise ProtectionError("FILE_UNREADABLE")
     return data
 
 

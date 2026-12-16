@@ -13,7 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .. import __version__
-from ..messages import BULK, explain
+from ..messages import BULK, bulk_error
 from ..organization import _CREATOR_OWNER, _TRUSTED_SIDS, _security, load_active_policy
 from ..protection import SUPPORTED_EXTENSIONS, ProtectionError, Workspace, default_home
 from ..vault_keys import dpapi_sealer
@@ -287,7 +287,7 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
             except (ProtectionError, OSError) as error:
                 failures += 1
                 status, number, partial = "failed", index, False
-                code = error.code if isinstance(error, ProtectionError) else "FILE_UNREADABLE"
+                code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
             if detail:
                 detail(index, number, partial, code)
             report(index, len(items), status)
@@ -314,8 +314,7 @@ def main():
             counts["partial"] += 1
             print(number, words[5])
         if code:
-            message = explain(code, args.language)
-            print(number, message.title, message.action)
+            print(number, bulk_error(code, args.language))
         if not code and number != index:
             print(index, "->", number)
 
@@ -341,8 +340,7 @@ def main():
         print(words[6])
         return 130
     except ProtectionError as error:
-        message = explain(error.code, args.language)
-        print(message.title, message.action)
+        print(bulk_error(error.code, args.language))
         return 1
     except Exception:
         print(words[7])
