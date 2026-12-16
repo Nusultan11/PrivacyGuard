@@ -314,6 +314,8 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
                     del blob
                     code = None
                 except (ProtectionError, OSError) as error:
+                    if isinstance(error, ProtectionError) and error.code in ("ORG_POLICY_INVALID", "VAULT_INTEGRITY"):
+                        raise
                     failures += 1
                     status, number, partial = "failed", index, False
                     code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
@@ -346,6 +348,8 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
                         del output
                         code = None
                     except (ProtectionError, OSError) as error:
+                        if isinstance(error, ProtectionError) and error.code in ("ORG_POLICY_INVALID", "VAULT_INTEGRITY"):
+                            raise
                         failures += 1
                         status, number, partial = "failed", index, False
                         code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
@@ -380,6 +384,8 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
                             del blob
                             pending.append(("future", index, identity, future))
                     except (ProtectionError, OSError) as error:
+                        if isinstance(error, ProtectionError) and error.code in ("ORG_POLICY_INVALID", "VAULT_INTEGRITY"):
+                            raise
                         failures += 1
                         code = error.code if isinstance(error, ProtectionError) else "BULK_IO"
                         pending.append(("ready", index, "failed", index, False, code))

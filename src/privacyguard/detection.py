@@ -39,6 +39,7 @@ _ET_AL = regex.compile(r"al\.?", regex.IGNORECASE)
 _FONT_CONTEXT = re.compile(r"\b(?:шрифт|қаріп|font)[ \t:]+$", re.IGNORECASE)
 # Identifier and currency labels (detection.v22).
 _IDENTIFIER_WORDS = r"(?:ИИН|БИН|ЖСН|БСН|ИНН|КПП|ОГРНИП|ОГРН|СНИЛС|БИК|ИИК|ЖСК|IBAN|IIN|BIN|INN)"
+_NAME_HEAD = regex.compile(rf"\A[ \t\u00a0,;:]*{_IDENTIFIER_WORDS}[ \t\u00a0]*[,;:]?[ \t\u00a0]+")
 _NAME_TAIL = regex.compile(rf"(?:[ \t\u00a0]*[,;:]?[ \t\u00a0]+{_IDENTIFIER_WORDS})+[ \t\u00a0,;:]*\Z")
 _NOT_A_NAME = frozenset(word.casefold() for word in (
     "ИИН", "БИН", "ЖСН", "БСН", "ИНН", "КПП", "ОГРН", "ОГРНИП", "СНИЛС", "БИК", "ИИК", "ЖСК", "IBAN", "SWIFT",
@@ -632,7 +633,10 @@ class Detector:
                         continue
                     if segment.text[item.start:item.end].casefold() in _NOT_A_NAME:
                         continue
-                    # "Петров Сергей, ИИН": a name ends before the identifier word that follows it.
+                    # "ИИН Армана" / "Петров Сергей, ИИН": a name never includes a leading or trailing identifier label.
+                    leading = _NAME_HEAD.match(segment.text, item.start, item.end)
+                    if leading is not None and leading.end() < item.end:
+                        item = replace(item, start=leading.end())
                     trimmed = _NAME_TAIL.search(segment.text, item.start, item.end)
                     if trimmed is not None and trimmed.start() > item.start:
                         item = replace(item, end=trimmed.start())

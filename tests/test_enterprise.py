@@ -930,3 +930,66 @@ def test_folder_parallel_workers_order_duplicates_and_resume(workspace, private_
 
     with pytest.raises(ProtectionError, match="INPUT_INVALID"):
         bulk.export(workspace, root, out, private_folder, SEALER, lambda *_: None, workers=0)
+
+
+def test_folder_parallel_recovery_disk_full_worker_failure_and_policy(workspace, private_folder, monkeypatch):
+    from privacyguard.app import bulk
+
+    root, out = private_folder / "in_rec", private_folder / "out_rec"
+    root.mkdir()
+    out.mkdir()
+    for i in range(6):
+        (root / f"{i:02d}.txt").write_text(TEXT + f" rec-{i}", encoding="utf8")
+
+    # 1. Disk exhaustion during parallel publish leaves no .partial files and recovers on retry.
+    real_link = os.link
+    calls = {"n": 0}
+
+    def flaky_link(src, dst):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise OSError(28, "No space left on device")
+        return real_link(src, dst)
+
+    states = []
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "link", flaky_link)
+        rc = bulk.export(workspace, root, out, private_folder, SEALER, lambda i, t, s: states.append((i, s)), workers=3)
+    assert rc == 1
+    assert states[2] == (3, "failed")
+    assert not list(out.glob("*.partial"))
+
+    # 2. Worker failure on the retryable item reports failed without corrupting earlier files.
+    real_protect = bulk._protect_one
+    with monkeypatch.context() as patch:
+        patch.setattr(bulk, "_protect_one", lambda *a, **k: (_ for _ in ()).throw(ProtectionError("PARSER_FAILED")))
+        retry_states = []
+        rc = bulk.export(workspace, root, out, private_folder, SEALER, lambda i, t, s: retry_states.append((i, s)), workers=3)
+    assert rc == 1
+    assert retry_states[2] == (3, "failed")
+    assert all(s == "resumed" for idx, s in retry_states if idx != 3)
+
+    # 3. Clean recovery finishes the remaining item.
+    done_states = []
+    assert bulk.export(workspace, root, out, private_folder, SEALER, lambda i, t, s: done_states.append((i, s)), workers=3) == 0
+    assert done_states[2] == (3, "saved")
+
+    # 4. Mid-run policy invalidation inside _drain_one aborts immediately (never swallowed as per-file failure).
+    root2, out2 = private_folder / "in_pol", private_folder / "out_pol"
+    root2.mkdir()
+    out2.mkdir()
+    for i in range(4):
+        (root2 / f"{i:02d}.txt").write_text(TEXT + f" pol-{i}", encoding="utf8")
+    pol_calls = {"n": 0}
+
+    def drop_policy(_home):
+        pol_calls["n"] += 1
+        if pol_calls["n"] >= 3:
+            return active(None)
+        return workspace.policy
+
+    with monkeypatch.context() as patch:
+        patch.setattr(bulk, "load_active_policy", drop_policy)
+        with pytest.raises(ProtectionError, match="ORG_POLICY_INVALID"):
+            bulk.export(workspace, root2, out2, private_folder, SEALER, lambda *_: None, live=True, workers=2)
+

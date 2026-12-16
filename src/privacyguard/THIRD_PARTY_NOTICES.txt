@@ -8,7 +8,7 @@ Quantized ONNX models
 Fine-tuned and quantized for PrivacyGuard. Derived weights are distributed under
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
-e5-small-person-v5c-20261211 (CC BY-SA 4.0)
+e5-small-person-v8-prec-20261216 (CC BY-SA 4.0)
 e5-small-kk-screen-c-ai-20261207 (CC BY-SA 4.0)
 e5-small-person-v6-expanded-20261213 (CC BY-SA 4.0)
 e5-small-l6-org-v5-business-20261215 (CC BY-SA 4.0)
@@ -19,6 +19,8 @@ American National Corpus (MASC 3.0.0), CC BY 3.0 US, https://anc.org/data/masc/
 CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0
 Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)
 Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD
+KazNERD (Yeshpanov et al., 2022), CC BY 4.0
+Kazakh Legal Text Chunks (saken-tukenov, Adilet official acts), CC BY 4.0
 Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan
 Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org
 MAPA EUR-Lex corpus, de Gibert Bonet et al. (2022), joelniklaus/mapa, CC BY 4.0; EUR-Lex, European Union

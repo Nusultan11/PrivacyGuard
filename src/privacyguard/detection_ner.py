@@ -1,7 +1,7 @@
 """Local statistical recognizers for personal and organization names (QR-07, D-13, D-34, D-35).
 
 Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Microsoft Presidio:
-- `ner-person` (`e5-small-person-v5c-20261211`, intfloat/multilingual-e5-small@6, int8 per-row
+- `ner-person` (`e5-small-person-v8-prec-20261216`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
   and mixed text (`scope="all"`, D-41).
 - `ner-kk-person` adds v6 PERSON evidence on segments with Kazakh letters (D-43).
@@ -45,13 +45,13 @@ MODEL_SHA256 = "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f
 MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 MODEL_THRESHOLD = {"ORGANIZATION": 0.70}
 MODEL_REQUIRE_UPPER = False
-# Trilingual ONNX PERSON encoder (e5-small-person-v5c-20261211, evaluation/models.json): PERSON on
-# Kazakh, Russian, English and mixed text; replaces ner-multi and the PERSON route of ner-kk
-# (detection.v18, D-41, docs/quality/ml/person-v5-20261209).
+# Trilingual ONNX PERSON encoder (e5-small-person-v8-prec-20261216, evaluation/models.json): PERSON on
+# Kazakh, Russian, English and mixed text; continued fine-tuning from v5c on person-v8-corpus with
+# o_weight=1.35 and hard_negative_weight=2.0 (detection.v29, docs/quality/ml/person-v8-20261216).
 KK_PERSON_MODEL_DIR = MODEL_DIR.parent / "ner-kk-person"
 KK_PERSON_MODEL_SHA256 = "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09"
 PERSON_MODEL_DIR = MODEL_DIR.parent / "ner-person"
-PERSON_MODEL_SHA256 = "b2e39bdd953de57278d3b701f25a6094da92b07317d0c68c111589e6c5a0e1d4"
+PERSON_MODEL_SHA256 = "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62"
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
