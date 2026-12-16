@@ -613,6 +613,11 @@ def test_standalone_geographical_names_are_not_postal_addresses(detector, text):
      "COMMERCIAL_TERMS", "минимальный годовой объём закупок"),
     ("ru", "Стороны согласовали режим наибольшего благоприятствования при поставках.",
      "COMMERCIAL_TERMS", "режим наибольшего благоприятствования"),
+    ("en", "Invoices shall be paid within thirty (30) calendar days of receipt.",
+     "COMMERCIAL_TERMS", "thirty (30) calendar days"),
+    ("ru", "Оплата производится в течение 15 (пятнадцати) банковских дней.",
+     "COMMERCIAL_TERMS", "15 (пятнадцати) банковских дней"),
+    ("kk", "Төлем 10 жұмыс күні ішінде жүргізіледі.", "COMMERCIAL_TERMS", "10 жұмыс күні"),
     ("ru", "Выплата роялти в размере 6.5% ежеквартально.",
      "COMMERCIAL_TERMS", "роялти в размере 6.5%"),
     ("kk", "Жеткізушіге айрықша құқық беріледі.", "COMMERCIAL_TERMS", "айрықша құқық"),
@@ -628,6 +633,9 @@ def test_confidential_commercial_information(detector, language, text, entity, v
 
 @pytest.mark.parametrize("text", [
     "Купили 5 кг яблок за 1500 тенге в магазине.",
+    "Invoices shall be reviewed within thirty (30) calendar days.",
+    "Проверка производится в течение 15 банковских дней.",
+    "Кездесу 10 жұмыс күні ішінде өтеді.",
     "The conference lasted 30 days in total.",
     "Temperature increased by 15% over the decade.",
     "The building has 500 windows and 12 floors.",
