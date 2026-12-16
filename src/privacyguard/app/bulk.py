@@ -22,7 +22,7 @@ from .enterprise import read_file
 from .launch import _claim, find_sandbox
 
 LIMIT = 100_000
-DEFAULT_WORKERS = min(8, max(2, (os.cpu_count() or 4) // 2))
+DEFAULT_WORKERS = min(12, max(2, os.cpu_count() or 4))
 
 
 def _key(*fields):

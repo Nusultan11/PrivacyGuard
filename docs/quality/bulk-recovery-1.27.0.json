@@ -1,0 +1,55 @@
+{
+  "real_documents_recovery": {
+    "documents": 92,
+    "kill_run": {
+      "Saved": 10
+    },
+    "kill_seconds": 9.12,
+    "recovery_run": {
+      "Rechecked": 10,
+      "Saved": 81,
+      "Failed": 1
+    },
+    "recovery_exit": 1,
+    "recovery_seconds": 35.81,
+    "recheck_run": {
+      "Rechecked": 91,
+      "Saved": 1
+    },
+    "recheck_exit": 0,
+    "recheck_seconds": 4.97,
+    "sources_intact": true,
+    "outputs_count": 92
+  },
+  "modified_source_refused": {
+    "exit": 1,
+    "passed": true
+  },
+  "missing_source_refused": {
+    "exit": 1,
+    "passed": true
+  },
+  "corrupt_file_isolated": {
+    "counts": {
+      "failed": 1,
+      "saved": 1
+    },
+    "codes": [
+      "FORMAT_INVALID",
+      null
+    ],
+    "passed": true
+  },
+  "disk_exhaustion_recovery": {
+    "during_enospc": {
+      "failed": 1
+    },
+    "codes": [
+      "BULK_IO"
+    ],
+    "after_space_restored": {
+      "saved": 1
+    },
+    "passed": true
+  }
+}

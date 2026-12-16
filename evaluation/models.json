@@ -11545,6 +11545,81 @@
       "reuse": "Archived in persistent storage; not shipped.",
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-kk-org-v4-20261216",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh ORGANIZATION candidate (scope=kazakh, unglue-v1 view); not shipped",
+      "training": "Colab T4 GPU (include_partial=true, complete_kk_legal_repeat=3, unglue-v1, uppercase_prob=0.15, lr=3e-5, batch=32, 3 epochs); exported int8-embeddings-per-row-latin-cyrillic ONNX (sha256 0a0f09e5ce5caedcb3f14100ddab87299b7e4ceb73213ee1bef3417492b8ee4d, 98.91% parity)",
+      "artifact_licence": "CC BY-SA 4.0",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation/training",
+          "wikiann-kk-test/training",
+          "kk-legal-ai-v1/training",
+          "kk-legal-person-ai-v2/training",
+          "kk-legal-complete-ai-v2/training",
+          "kk-legal-person-ai-v3/training"
+        ],
+        "development": [
+          "kaznerd-valid/development"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212/held_out"
+        ]
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4-train.json",
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4-export.json",
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4-corpus-prepare.json"
+      ],
+      "result": "Rejected under QR-07 (Colab T4 GPU, include_partial=true, complete_kk_legal_repeat=3, unglue-v1, uppercase_prob=0.15): raised kaznerd-valid ORG F1 86.36->88.04% (R 88.20%, full 86.43%) and kk-adilet-reserve-ai-20261212 ORG F1 55.68->60.82% (t=0.85), but ONNX int8 parity was 98.91% (<99% floor) and noisy un-adjudicated ORG spans from partial kk-legal-person-ai-v3 degraded kk-adilet-r2-20261204 precision (at matched precision t=0.95, P 97.96% but R 77.60% vs shipped 84.15%). No code in src/.",
+      "reuse": "Development comparison only; not preserved in repository.",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-kk-org-v4b-clean-20261216",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Kazakh ORGANIZATION candidate (scope=kazakh, unglue-v1 view); not shipped",
+      "training": "Colab T4 GPU (complete-only 300 Kazakh legal acts excluding partial kk-legal-person-ai-v3, complete_kk_legal_repeat=2, unglue-v1, uppercase_prob=0.15, o_weight=1.05, hard_negative_weight=1.2, lr=3e-5, batch=32, 3 epochs); exported int8-embeddings-per-row-latin-cyrillic ONNX (sha256 ad36e4e32d482222249d92a49d864d5595ac134150eaacf3fb7400697f060494, 99.15% parity)",
+      "artifact_licence": "CC BY-SA 4.0",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation/training",
+          "wikiann-kk-test/training",
+          "kk-legal-ai-v1/training",
+          "kk-legal-person-ai-v2/training",
+          "kk-legal-complete-ai-v2/training"
+        ],
+        "development": [
+          "kaznerd-valid/development"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212/held_out"
+        ]
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4b-train.json",
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4b-export.json",
+        "docs/quality/ml/kk-org-v4-20261216/kk-org-v4-corpus-prepare.json"
+      ],
+      "result": "Rejected under QR-07 (Colab T4 GPU, complete-only 300 Kazakh legal acts excluding partial kk-legal-person-ai-v3, complete_kk_legal_repeat=2, unglue-v1, uppercase_prob=0.15, o_weight=1.05, hard_negative_weight=1.2): passed ONNX int8 parity (99.15%, 33,923/34,213 rows, 11,765 chars/s), lifted E1 kaznerd-valid ORG F1 86.36->88.97% (+2.61 pp) and E1-AI kk-adilet-reserve-ai-20261212 ORG F1 55.68->59.72% (+4.04 pp, full +9.86 pp at t=0.75), but regressed R2 kk-adilet-r2-20261204 protected_fully 74.86->69.40% (-5.46 pp) due to shorter span boundaries inherited from KazNERD-ensemble labels in kk-legal-complete-ai-v2. Shipped ner-kk preserved; no code in src/.",
+      "reuse": "Development comparison only; not preserved in repository.",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
     }
   ],
   "base_models": [

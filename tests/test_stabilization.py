@@ -658,3 +658,20 @@ def test_document_level_inflected_repeats_aliases_initials_and_fragments():
     assert any("Береке" in v for v in p1_vals)
     assert any("Агро" in v for v in p2_vals)
     assert "NS-2026-048" in p4_vals
+
+
+def test_kazakh_corporate_court_and_inflected_legal_suffix_rules():
+    from privacyguard.detection import Detector
+    from privacyguard.segments import Segment
+
+    detector = Detector(ner_model=None)
+    samples = [
+        ("«Береке Агро» ЖШС-нің өкілі шартқа қол қойды.", "ORGANIZATION", "«Береке Агро» ЖШС-нің"),
+        ("«ҚазМұнайГаз» акционерлік қоғамының шешімі.", "ORGANIZATION", "«ҚазМұнайГаз» акционерлік қоғамының"),
+        ("«Алатау» жауапкершілігі шектеулі серіктестігіне төлем.", "ORGANIZATION", "«Алатау» жауапкершілігі шектеулі серіктестігіне"),
+        ("Қазақстан Республикасының Жоғарғы сотының қаулысы.", "ORGANIZATION", "Қазақстан Республикасының Жоғарғы сотының"),
+    ]
+    for text, expected_cat, expected_sub in samples:
+        report = detector.scan(Segment("kk-org", text), language="kk")
+        hits = [text[f.start:f.end] for f in report.findings if f.entity_type == expected_cat]
+        assert any(expected_sub in h for h in hits), f"missed {expected_sub!r} in {hits!r}"
