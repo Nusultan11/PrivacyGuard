@@ -29,6 +29,33 @@ LEGAL_FORMS = frozenset(word.casefold() for word in """
 _ORGANIZATION_LIKE = frozenset({
     "ORGANIZATION", "CORPORATE_PROJECT", "CORPORATE_PRODUCT", "CORPORATE_TERM", "CORPORATE_ID", "CONTRACT_NUMBER",
 })
+_ACRONYM_SKIP = frozenset({"of", "and", "the", "for", "in", "on", "at", "by", "и", "в", "по", "на", "және", "мен", "бен", "пен"})
+
+
+def _org_acronyms(value: str) -> set[str]:
+    """Candidate uppercase acronyms derived from an organization name's word-initial or camelCase capitals.
+    E.g. 'ТОО «ҚазМұнайГаз»' -> {'ҚМГ'}, 'Immigration and Naturalization Service' -> {'INS'}."""
+    raw_words = [w for w in _WORD.findall(unicodedata.normalize("NFKC", value.strip()))
+                 if w.casefold() not in LEGAL_FORMS]
+    if not raw_words:
+        return set()
+    out: set[str] = set()
+    # 1. Word-initial letters of non-stopword words (when >= 2 words)
+    content = [w for w in raw_words if w.casefold() not in _ACRONYM_SKIP and w[0].isalpha()]
+    if len(content) >= 2:
+        ini = "".join(w[0].upper() for w in content)
+        if 2 <= len(ini) <= 8:
+            out.add(ini.casefold().replace("ё", "е"))
+    # 2. All uppercase letters across non-ALL-CAPS words (handles camelCase like ҚазМұнайГаз -> ҚМГ)
+    caps = "".join(ch for w in content if not w.isupper() for ch in w if ch.isupper())
+    if 2 <= len(caps) <= 8:
+        out.add(caps.casefold().replace("ё", "е"))
+    return out
+
+
+def _is_acronym_surface(value: str, words: tuple[str, ...]) -> bool:
+    stripped = value.strip(" «»\"“”'()[]")
+    return len(words) == 1 and 2 <= len(words[0]) <= 8 and words[0].isalpha() and stripped.isupper()
 
 
 def _words(entity_type: str, value: str) -> tuple[str, ...]:
@@ -104,6 +131,7 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
     # part before listed endings), so only groups sharing one with every full word of a value are
     # compared with it, and a table of thousands of names stays near linear.
     index: dict[tuple[str, str], set[int]] = {}
+    acronym_index: dict[str, set[int]] = {}
     for pair in by_length:
         entity_type, value = pair
         words = words_of[pair]
@@ -113,6 +141,10 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
         for options in keys[1:]:
             pool = {group for group in pool if any(group in index.get(key, ()) for key in options)}
         candidates = [group for group in sorted(pool) if _related(entity_type, words, canonical[group][1])]
+        if not candidates and entity_type == "ORGANIZATION" and _is_acronym_surface(value, words):
+            ac_groups = sorted(acronym_index.get(words[0], ()))
+            if len(ac_groups) == 1:
+                candidates = ac_groups
         if len(candidates) == 1:
             members[pair] = candidates[0]
         else:
@@ -122,6 +154,10 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
                 if len(word) > 1:
                     for stem in _stems(word):
                         index.setdefault((entity_type, stem), set()).add(members[pair])
+            if entity_type == "ORGANIZATION":
+                for ac in _org_acronyms(value):
+                    if not (len(words) == 1 and words[0] == ac):
+                        acronym_index.setdefault(ac, set()).add(members[pair])
     first: dict[int, int] = {}
     for pair in order:
         first.setdefault(members[pair], order[pair])

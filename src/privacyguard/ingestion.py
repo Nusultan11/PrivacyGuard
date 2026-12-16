@@ -12,10 +12,12 @@ from .categories import CATEGORIES
 from .detection import DetectionContext, DetectionError, Evidence, Finding
 from .detection_rules import LANGUAGES
 from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, Path, decode_ir
+from .linking import LEGAL_FORMS as _LINK_LEGAL_FORMS, _same_word as _link_same_word, _stems as _link_stems
 from .policies import (
     POLICY_VERSION, Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile,
     _decide_span,
 )
+from .segments import Segment
 from .validation import Validation
 
 
@@ -176,6 +178,9 @@ def analyze_document(
                 planned.append((path, decision))
     finally:
         policy.release()
+    planned = _recover_fragmented_entities(
+        document, planned, policy=policy, profile=Profile(profile), context=context, language=language
+    )
     planned = _propagate_document_repeats(document, planned, profile=Profile(profile), context=context)
     decisions = tuple(planned)
     if not complete:
@@ -355,17 +360,49 @@ def _covers(spans: list[ReviewedSpan], start: int, end: int) -> bool:
     return cursor >= end
 
 
+# Leading Cyrillic corporate legal form on an unquoted organization name (e.g. "ТОО Береке Агро")
+# so later mentions without the legal form remain protected consistently.
+_LEADING_CYR_LEGAL = re.compile(
+    r"^(?:ТОО|ООО|АО|ПАО|ОАО|ЗАО|НАО|ЖШС|АҚ|ИП|ГУ|КГУ|РГП|ГКП|ФГУП|МУП|КММ|МКК|РМҚК)\s+"
+)
 # Trailing corporate legal suffix on an English/international organization name (e.g. "Acme Systems, Inc.")
 # so later mentions that omit the suffix ("Acme Systems") remain protected consistently in long contracts.
 _TRAILING_LEGAL_SUFFIX = re.compile(
-    r",?\s+(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|L\.L\.C\.|LLP|L\.L\.P\.|LP|L\.P\.|PLC|GmbH|AG|S\.A\.|B\.V\.|N\.V\.|Co\.?)\Z"
+    r",?\s+(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|LLC|L\.L\.C\.|LLP|L\.L\.P\.|LP|L\.P\.|PLC|GmbH|AG|S\.A\.|B\.V\.|N\.V\.|Co\.?)\Z",
+    re.IGNORECASE,
 )
 _QUOTED_CORE = re.compile(r"[«\"“„]([^«»\"“”„\r\n]{4,120})[»\"”“]")
-# A short form defined in parentheses right after a name: 'IPC International, Inc. ("IPC")',
-# "Army Corps of Engineers (Corps)", «ТОО «Береке Агро» (далее — «Береке»)» (detection.v21).
+# A short form defined in parentheses or appositive clause right after a name:
+# 'IPC International, Inc. ("IPC")', "Army Corps of Engineers (Corps)",
+# «ТОО «Береке Агро» (далее — «Береке»)», «АҚ «ҚазМұнайГаз» (бұдан әрі – «ҚМГ»)»,
+# 'Acme Corp., hereinafter referred to as "ACME"' (detection.v21, expanded in detection.v30).
 _DEFINED_SHORT = re.compile(
-    r"[ \t]*\([ \t]*(?:(?:далее|бұдан әрі|hereinafter)(?:[ \t]+(?:по тексту|referred to as))?[ \t]*[-–—:,]?[ \t]*|"
-    r"the[ \t]+)?[«\"“'‘]?(?P<short>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]?[ \t]*\)")
+    r"[ \t]*(?:"
+    r"\([ \t]*(?:(?:(?:именуем(?:ое|ый|ая)[ \t]+)?далее|бұдан[ \t]+әрі|hereinafter)"
+    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+as|called))?[ \t]*[-–—:,]?[ \t]*|"
+    r"the[ \t]+)?[«\"“'‘]?(?P<short>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]?[ \t]*\)"
+    r"|,[ \t]*(?:(?:именуем(?:ое|ый|ая)[ \t]+)?далее|бұдан[ \t]+әрі|hereinafter)"
+    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+as))?[ \t]*[-–—:,]?[ \t]*"
+    r"[«\"“'‘](?P<short_clause>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]"
+    r")",
+    re.IGNORECASE,
+)
+# Label-only cell/line preceding an adjacent value element (e.g. table row: ["ИИН:", "850101300015"]
+# or ["Договор №", "47/2026"] or ["Контрагент:", "Береке Агро"]).
+_FIELD_LABEL_CUE = re.compile(
+    r"^\s*(?:ИИН|БИН|ЖСН|БСН|ИНН|ОГРН|БИК|СНИЛС|КПП|ИИК|IBAN|Р/с|Расч[её]тный\s+сч[её]т|"
+    r"Телефон|Тел\.?|Phone|Tel\.?|E-?mail|Почта|Эл\.?\s*почта|"
+    r"ФИО|Ф\.И\.О\.|Заявитель|Подписант|Контактное\s+лицо|Ответственное\s+лицо|Аты-жөні|"
+    r"Контрагент|Организация|Поставщик|Заказчик|Подрядчик|Работодатель|Жеткізуші|Мердігер|"
+    r"Адрес|Мекенжай|Address|Договор|Контракт|Шарт|Contract|Agreement|Паспорт|Passport|Дело|Іс|Case)"
+    r"(?:\s*(?:№|No\.?|#))?\s*:?\s*$",
+    re.IGNORECASE,
+)
+_FRAGMENT_LEGAL_END = re.compile(
+    r"(?:ТОО|ООО|АО|ПАО|ОАО|ЗАО|НАО|ЖШС|АҚ|ИП|ГУ|КГУ|РГП|ГКП|Mr\.|Mrs\.|Ms\.|Dr\.|Prof\.|ул\.|пр\.|д\.)\s*$"
+)
+_FRAGMENT_MAX_CHECKS = 512
+_FRAGMENT_WINDOW = 120
 # Role and generic nouns are defined terms, not names: protecting "Company" or «Заказчик» everywhere
 # would hide ordinary words.
 _GENERIC_SHORT = frozenset("""
@@ -376,13 +413,13 @@ seller lender borrower licensor licensee supplier customer client contractor sub
 parent subsidiary party parties agreement contract the
 общество компания банк фонд заказчик исполнитель поставщик покупатель продавец арендатор арендодатель
 подрядчик субподрядчик работодатель работник сторона стороны договор учреждение предприятие организация
-серіктестік компания тапсырыс беруші орындаушы жеткізуші тараптар шарт мекеме кәсіпорын
+серіктестік компания тапсырыс беруші орындаушы жеткізуші тараптар шарт мекеме кәсіпорын қоғам
 """.split())
 
 
 def _short_form(value: str, short: str) -> bool:
     """A defined short form of `value`: its own words in order, or the initials of its capitalised
-    words ("Immigration and Naturalization Service" → INS)."""
+    words ("Immigration and Naturalization Service" → INS, "ҚазМұнайГаз" → ҚМГ)."""
     short = short.strip()
     if (not short or short.casefold() in _GENERIC_SHORT or not short[0].isupper()
             or not any(char.isalpha() for char in short)):
@@ -391,8 +428,187 @@ def _short_form(value: str, short: str) -> bool:
     parts = short.split()
     if parts and any(parts == words[i:i + len(parts)] for i in range(len(words) - len(parts) + 1)):
         return len(parts) < len(words)
-    initials = "".join(word[0] for word in words if word[0].isupper())
-    return 2 <= len(short) <= 8 and short.isupper() and short.isalpha() and short in initials
+    if 2 <= len(short) <= 8 and short.isupper() and short.isalpha():
+        initials = "".join(word[0] for word in words if word[0].isupper())
+        if short in initials:
+            return True
+        # Handle camelCase compound names like "ҚазМұнайГаз" -> "ҚМГ" or "КазТрансОйл" -> "КТО"
+        caps = "".join(ch for word in words if not word.isupper() for ch in word if ch.isupper())
+        if short in caps:
+            return True
+    return False
+
+
+def _same_container(left_path: Path, right_path: Path) -> bool:
+    """Whether two consecutive elements belong to the same structural container (same page/body/table row)."""
+    if len(left_path) != len(right_path):
+        return False
+    return left_path[:-1] == right_path[:-1]
+
+
+def _needs_fragment_check(left_text: str, right_text: str) -> tuple[bool, bool]:
+    """Return (check_straddle, check_label_value) for consecutive elements."""
+    ls = left_text.rstrip()
+    rs = right_text.lstrip()
+    if not ls or not rs:
+        return False, False
+    # Check 2: short field label in left element, value in right element.
+    if len(ls) <= 48 and _FIELD_LABEL_CUE.match(ls):
+        return False, True
+    # Check 1: unclosed quote at end of left + closing quote near start of right.
+    tail = ls[-_FRAGMENT_WINDOW:]
+    head = rs[:_FRAGMENT_WINDOW]
+    unclosed_quote = (
+        (tail.count("«") > tail.count("»") and "»" in head)
+        or (tail.count('"') % 2 == 1 and '"' in head)
+        or (tail.count("“") > tail.count("”") and "”" in head)
+    )
+    if unclosed_quote:
+        return True, False
+    # Trailing legal form or honorific at end of left + capitalized/quoted start in right.
+    if _FRAGMENT_LEGAL_END.search(tail) and (rs[0].isupper() or rs[0] in '«"“'):
+        return True, False
+    return False, False
+
+
+def _append_spans(
+    element, path: Path, decision: PolicyDecision, new_spans: list, *,
+    profile: Profile, context: PolicyContext,
+) -> tuple[Path, PolicyDecision]:
+    all_spans = tuple(sorted((*decision.spans, *new_spans), key=lambda sp: (sp.finding.start, sp.finding.end)))
+    action = max((sp.action for sp in all_spans), key=_ACTION_ORDER.index, default=decision.action)
+    reasons = tuple(sorted({*decision.reasons, *(r for sp in new_spans for r in sp.reasons)}))
+    report = replace(decision.report, findings=tuple(sp.finding for sp in all_spans))
+    return path, replace(decision, action=action, reasons=reasons, report=report, spans=all_spans)
+
+
+def _recover_fragmented_entities(
+    document: DocumentIR,
+    planned: list[tuple[Path, PolicyDecision]],
+    *,
+    policy: PolicyEngine,
+    profile: Profile,
+    context: PolicyContext,
+    language: str,
+) -> list[tuple[Path, PolicyDecision]]:
+    """Recover sensitive entities split across consecutive elements (unclosed quotes, legal-form
+    line wraps, or label-in-previous-cell / value-in-next-cell pairs) while preserving exact
+    per-element source offsets (doc.fragment.v1 / doc.context.v1)."""
+    if len(document.elements) < 2:
+        return planned
+    updated = list(planned)
+    checks = 0
+    for idx in range(len(document.elements) - 1):
+        if checks >= _FRAGMENT_MAX_CHECKS:
+            break
+        left_el, right_el = document.elements[idx], document.elements[idx + 1]
+        left_path, left_dec = updated[idx]
+        right_path, right_dec = updated[idx + 1]
+        if (left_dec.action is Action.BLOCK or right_dec.action is Action.BLOCK
+                or left_dec.report is None or right_dec.report is None
+                or left_el.element_type is ElementType.METADATA or right_el.element_type is ElementType.METADATA
+                or left_path[-1] == "formula_cache" or right_path[-1] == "formula_cache"):
+            continue
+        if not _same_container(left_path, right_path):
+            continue
+        left_text, right_text = left_el.segment.text, right_el.segment.text
+        check_straddle, check_label = _needs_fragment_check(left_text, right_text)
+        if not (check_straddle or check_label):
+            continue
+        checks += 1
+        left_offset = max(0, len(left_text) - _FRAGMENT_WINDOW)
+        tail_left = left_text[left_offset:]
+        if check_label:
+            stripped_tail = tail_left.rstrip()
+            if stripped_tail.endswith((":",)) and len(stripped_tail) >= 2 and stripped_tail[-2] in "№#.":
+                tail_left = stripped_tail[:-1]
+        head_right = right_text[:_FRAGMENT_WINDOW]
+        joined = f"{tail_left} {head_right}"
+        sep_pos = len(tail_left)
+        try:
+            probe = policy.evaluate(
+                Segment(segment_id=f"frag:{idx}", text=joined),
+                profile=profile, context=context, language=language, structured=False,
+            )
+        except Exception:
+            continue
+        if probe.action is Action.BLOCK or not probe.spans:
+            continue
+        left_occ = [(sp.finding.start, sp.finding.end) for sp in left_dec.spans]
+        right_occ = [(sp.finding.start, sp.finding.end) for sp in right_dec.spans]
+        left_add = []
+        right_add = []
+        for sp in probe.spans:
+            f = sp.finding
+            if check_straddle and f.start < sep_pos and f.end > sep_pos + 1:
+                ls = left_offset + f.start
+                le = len(left_text)
+                while ls < le and left_text[le - 1].isspace():
+                    le -= 1
+                rs = 0
+                re_ = min(len(right_text), f.end - (sep_pos + 1))
+                while rs < re_ and right_text[rs].isspace():
+                    rs += 1
+                if ls < le and not any(os_ < le and ls < oe for os_, oe in left_occ):
+                    ev = Evidence(f.entity_type, ls, le, "doc.fragment.v1", 0.65, Validation.CONTEXTUAL, 1)
+                    left_add.append(_decide_span(Finding(left_el.segment.segment_id, ls, le, (ev,), False), profile, context))
+                    left_occ.append((ls, le))
+                if rs < re_ and not any(os_ < re_ and rs < oe for os_, oe in right_occ):
+                    ev = Evidence(f.entity_type, rs, re_, "doc.fragment.v1", 0.65, Validation.CONTEXTUAL, 1)
+                    right_add.append(_decide_span(Finding(right_el.segment.segment_id, rs, re_, (ev,), False), profile, context))
+                    right_occ.append((rs, re_))
+            elif check_label and f.end > sep_pos + 1:
+                rs = max(0, f.start - (sep_pos + 1))
+                re_ = min(len(right_text), f.end - (sep_pos + 1))
+                while rs < re_ and right_text[rs].isspace():
+                    rs += 1
+                if rs < re_ and not any(os_ < re_ and rs < oe for os_, oe in right_occ):
+                    ev = Evidence(f.entity_type, rs, re_, "doc.context.v1", f.score, f.validation,
+                                  f.evidence[0].priority if f.evidence else 1)
+                    right_add.append(_decide_span(Finding(right_el.segment.segment_id, rs, re_, (ev,), False), profile, context))
+                    right_occ.append((rs, re_))
+        if left_add:
+            updated[idx] = _append_spans(left_el, left_path, left_dec, left_add, profile=profile, context=context)
+        if right_add:
+            updated[idx + 1] = _append_spans(right_el, right_path, right_dec, right_add, profile=profile, context=context)
+    return updated
+
+
+_WORD_SPAN_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)?")
+_CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
+
+
+def _extract_person_initials(val: str) -> list[tuple[str, str]]:
+    """For a 3-word Cyrillic/Kazakh full name ('Иванов Иван Петрович' or 'Әлихан Нұрланұлы Сәрсенов'),
+    return [(surname_key, form), ...] for conservative initialed-name propagation."""
+    words = [w for w in val.split() if w and w[0].isupper() and w.isalpha()]
+    if len(words) != 3 or not _CYRILLIC_RE.search(val):
+        return []
+    # Heuristic: if word[2] ends with Russian/Kazakh patronymic marker -> Surname Given Patronymic
+    w0, w1, w2 = words
+    if re.search(r"(?:ович|евич|овна|евна|ұлы|қызы|улы|кызы)[а-яёәғқңөұүһі]{0,3}\Z", w2, re.IGNORECASE):
+        surname, i1, i2 = w0, w1[0], w2[0]
+    elif re.search(r"(?:ович|евич|овна|евна|ұлы|қызы|улы|кызы)[а-яёәғқңөұүһі]{0,3}\Z", w1, re.IGNORECASE):
+        surname, i1, i2 = w2, w0[0], w1[0]
+    else:
+        return []
+    if len(surname) < 4:
+        return []
+    key = surname.casefold()
+    return [
+        (key, f"{i1}.{i2}. {surname}"),
+        (key, f"{i1}. {i2}. {surname}"),
+        (key, f"{surname} {i1}.{i2}."),
+        (key, f"{surname} {i1}. {i2}."),
+    ]
+
+
+def _title_variant(val: str) -> str | None:
+    """Convert an ALL-CAPS multi-word name ('ACME TECHNOLOGIES') to Title Case ('Acme Technologies')."""
+    if not (val.isupper() and any(ch.isalpha() for ch in val)):
+        return None
+    titled = " ".join(w[0].upper() + w[1:].lower() if w and w[0].isalpha() else w for w in val.split())
+    return titled if titled != val else None
 
 
 def _propagate_document_repeats(
@@ -402,16 +618,34 @@ def _propagate_document_repeats(
     profile: Profile,
     context: PolicyContext,
 ) -> list[tuple[Path, PolicyDecision]]:
-    """Propagate exact repeated occurrences of multi-word PERSON/ORGANIZATION surfaces, and the
-    quoted name inside such an organization value (detection.v12), found anywhere in the document
-    to other segments where they were missed (e.g. mixed language segments, table cells, or long paragraphs). Recorded as unconfirmed `doc.repeat.v1`
-    so the user still reviews them cleanly. Since detection.v21 a short form defined in parentheses
-    after such a value is propagated too, and a single-element document is covered as well."""
+    """Propagate exact, ALL-CAPS, inflected (Russian/Kazakh morphology), legal-form-stripped,
+    defined short-form, and unambiguous initialed repeats of PERSON/ORGANIZATION surfaces found
+    anywhere in the document to other segments where they were missed. Recorded as unconfirmed
+    `doc.repeat.v1` so the user still reviews them cleanly."""
     import re as _re
     from dataclasses import replace as _replace
     from .policies import _decide_span
 
     surfaces: dict[str, str] = {}
+    # Inflected multi-word templates: (tuple of (fold_word, must_be_upper), entity_type)
+    inflected_templates: dict[tuple[tuple[str, bool], ...], str] = {}
+    # Candidate initialed person forms keyed by surname so ambiguous surnames are skipped.
+    person_initials_by_surname: dict[str, set[str]] = {}
+    person_surname_owners: dict[str, set[str]] = {}
+
+    def _register_inflected(phrase: str, ent: str) -> None:
+        if not _CYRILLIC_RE.search(phrase):
+            return
+        toks = _WORD_SPAN_RE.findall(phrase)
+        if not (2 <= len(toks) <= 6):
+            return
+        if not toks[0][0].isupper() or len(toks[0]) < 4:
+            return
+        if ent == "PERSON" and not all(t[0].isupper() for t in toks):
+            return
+        tpl = tuple((t.casefold().replace("ё", "е"), t[0].isupper()) for t in toks)
+        inflected_templates.setdefault(tpl, ent)
+
     for element, (_, decision) in zip(document.elements, planned, strict=True):
         if decision.action is Action.BLOCK or decision.report is None:
             continue
@@ -423,31 +657,63 @@ def _propagate_document_repeats(
             val = text[span.finding.start:span.finding.end].strip()
             if len(val) >= 6 and len(val.split()) >= 2:
                 surfaces.setdefault(val, ent)
+                _register_inflected(val, ent)
                 upper_val = val.upper()
                 if upper_val != val and any(ch.isalpha() for ch in upper_val):
                     surfaces.setdefault(upper_val, ent)
+                titled_val = _title_variant(val)
+                if titled_val:
+                    surfaces.setdefault(titled_val, ent)
+                    _register_inflected(titled_val, ent)
+            if ent == "PERSON":
+                for skey, form in _extract_person_initials(val):
+                    person_surname_owners.setdefault(skey, set()).add(val.casefold())
+                    person_initials_by_surname.setdefault(skey, set()).add(form)
             defined = _DEFINED_SHORT.match(text, span.finding.end)
-            if defined and _short_form(val, defined["short"]):
-                short_val = defined["short"].strip()
-                surfaces.setdefault(short_val, ent)
-                if short_val.upper() != short_val and len(short_val) >= 4:
-                    surfaces.setdefault(short_val.upper(), ent)
+            if defined:
+                raw_short = (defined["short"] or defined["short_clause"] or "").strip()
+                if raw_short and _short_form(val, raw_short):
+                    surfaces.setdefault(raw_short, ent)
+                    if raw_short.upper() != raw_short and len(raw_short) >= 4:
+                        surfaces.setdefault(raw_short.upper(), ent)
             if ent == "ORGANIZATION":
                 # «Береке Агро» of «ТОО «Береке Агро»»: later mentions usually drop the legal form.
                 for core in _QUOTED_CORE.findall(val):
                     core = core.strip()
                     if len(core) >= 4 and any(char.isupper() for char in core) and len(core) < len(val):
                         surfaces.setdefault(core, ent)
+                        _register_inflected(core, ent)
                         if core.upper() != core and len(core) >= 6:
                             surfaces.setdefault(core.upper(), ent)
+                # Leading Cyrillic legal form without quotes: "ТОО Береке Агро" -> "Береке Агро"
+                cyr_core = _LEADING_CYR_LEGAL.sub("", val).strip(" «»\"“”,")
+                if (cyr_core and cyr_core != val and len(cyr_core) >= 6 and len(cyr_core.split()) >= 2
+                        and cyr_core.casefold() not in _GENERIC_SHORT
+                        and all(w[0].isupper() for w in cyr_core.split() if w and w[0].isalpha())):
+                    surfaces.setdefault(cyr_core, ent)
+                    _register_inflected(cyr_core, ent)
+                    if cyr_core.upper() != cyr_core:
+                        surfaces.setdefault(cyr_core.upper(), ent)
                 stripped = _TRAILING_LEGAL_SUFFIX.sub("", val).strip(" ,")
-                if (stripped and stripped != val and len(stripped) >= 6 and len(stripped.split()) >= 2
-                        and stripped.casefold() not in _GENERIC_SHORT
+                if (stripped and stripped != val and stripped.casefold() not in _GENERIC_SHORT
                         and all(w[0].isupper() for w in stripped.split() if w and w[0].isalpha())):
-                    surfaces.setdefault(stripped, ent)
-                    if stripped.upper() != stripped:
-                        surfaces.setdefault(stripped.upper(), ent)
-    if not surfaces:
+                    is_multi = len(stripped) >= 6 and len(stripped.split()) >= 2
+                    is_single_brand = len(stripped.split()) == 1 and len(stripped) >= 5 and stripped.isalpha()
+                    if is_multi or is_single_brand:
+                        surfaces.setdefault(stripped, ent)
+                        if stripped.upper() != stripped:
+                            surfaces.setdefault(stripped.upper(), ent)
+                        titled_stripped = _title_variant(stripped)
+                        if titled_stripped:
+                            surfaces.setdefault(titled_stripped, ent)
+
+    # Only add initialed person forms when the surname is unambiguous within the document.
+    for skey, forms in person_initials_by_surname.items():
+        if len(person_surname_owners.get(skey, ())) == 1:
+            for form in forms:
+                surfaces.setdefault(form, "PERSON")
+
+    if not surfaces and not inflected_templates:
         return planned
     # Support up to 4,096 distinct entities in large documents without quadratic regex backtracking:
     # index surfaces by their first word token so each segment only checks surfaces whose anchor
@@ -464,6 +730,16 @@ def _propagate_document_repeats(
         else:
             fallback.append((surf, ent))
     anchor_keys = frozenset(by_anchor)
+
+    # Index inflected Cyrillic/Kazakh multi-word templates by first-word stem (>= 4 chars).
+    inflected_by_stem: dict[str, list[tuple[tuple[tuple[str, bool], ...], str]]] = {}
+    for tpl, ent in list(inflected_templates.items())[:1024]:
+        first_fold = tpl[0][0]
+        for stem in _link_stems(first_fold):
+            if len(stem) >= 4:
+                inflected_by_stem.setdefault(stem, []).append((tpl, ent))
+    stem_keys = frozenset(inflected_by_stem)
+
     updated = list(planned)
     for idx, (element, (path, decision)) in enumerate(zip(document.elements, planned, strict=True)):
         if decision.action is Action.BLOCK or decision.report is None or element.locator.path[-1] == "formula_cache":
@@ -481,26 +757,70 @@ def _propagate_document_repeats(
                 if w in anchor_keys and w not in seen_anchors:
                     seen_anchors.add(w)
                     candidates.extend(by_anchor[w])
-        if not candidates:
-            continue
-        if len(candidates) > 1:
-            candidates.sort(key=lambda item: len(item[0]), reverse=True)
         occupied = [(sp.finding.start, sp.finding.end) for sp in decision.spans]
         added_spans = []
         text_len = len(text)
-        for surf, ent in candidates:
-            slen = len(surf)
-            pos = text.find(surf)
-            while pos != -1:
-                end = pos + slen
-                left_ok = pos == 0 or not (text[pos - 1].isalnum() or text[pos - 1] == "_")
-                right_ok = end == text_len or not (text[end].isalnum() or text[end] == "_")
-                if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
-                    ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
-                    finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
-                    added_spans.append(_decide_span(finding, profile, context))
-                    occupied.append((pos, end))
-                pos = text.find(surf, pos + 1)
+        if candidates:
+            if len(candidates) > 1:
+                candidates.sort(key=lambda item: len(item[0]), reverse=True)
+            for surf, ent in candidates:
+                slen = len(surf)
+                pos = text.find(surf)
+                while pos != -1:
+                    end = pos + slen
+                    left_ok = pos == 0 or not (text[pos - 1].isalnum() or text[pos - 1] == "_")
+                    right_ok = end == text_len or not (text[end].isalnum() or text[end] == "_")
+                    if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
+                        ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                        finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
+                        added_spans.append(_decide_span(finding, profile, context))
+                        occupied.append((pos, end))
+                    pos = text.find(surf, pos + 1)
+        # Inflected multi-word repeat pass (Cyrillic/Kazakh morphology, only when segment has Cyrillic).
+        if stem_keys and _CYRILLIC_RE.search(text):
+            tok_matches = list(_WORD_SPAN_RE.finditer(text))
+            n_toks = len(tok_matches)
+            for ti, m in enumerate(tok_matches):
+                tok = m.group(0)
+                if not tok[0].isupper() or len(tok) < 4:
+                    continue
+                fold = tok.casefold().replace("ё", "е")
+                matched_tpls = []
+                for stem in _link_stems(fold):
+                    if stem in stem_keys:
+                        matched_tpls.extend(inflected_by_stem[stem])
+                if not matched_tpls:
+                    continue
+                # Try longest template first.
+                matched_tpls.sort(key=lambda item: len(item[0]), reverse=True)
+                for tpl, ent in matched_tpls:
+                    tlen = len(tpl)
+                    if ti + tlen > n_toks:
+                        continue
+                    ok = True
+                    for offset in range(tlen):
+                        cur_m = tok_matches[ti + offset]
+                        if offset > 0:
+                            gap = text[tok_matches[ti + offset - 1].end():cur_m.start()]
+                            if not gap or len(gap) > 4 or any(c not in " \t\u00a0-–—" for c in gap):
+                                ok = False
+                                break
+                        cur_tok = cur_m.group(0)
+                        want_fold, want_upper = tpl[offset]
+                        if want_upper and not cur_tok[0].isupper():
+                            ok = False
+                            break
+                        if not _link_same_word(cur_tok.casefold().replace("ё", "е"), want_fold):
+                            ok = False
+                            break
+                    if ok:
+                        pos, end = m.start(), tok_matches[ti + tlen - 1].end()
+                        if not any(os_ < end and pos < oe for os_, oe in occupied):
+                            ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                            finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
+                            added_spans.append(_decide_span(finding, profile, context))
+                            occupied.append((pos, end))
+                        break
         if not added_spans:
             continue
         all_spans = tuple(sorted((*decision.spans, *added_spans), key=lambda sp: (sp.finding.start, sp.finding.end)))

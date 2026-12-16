@@ -541,3 +541,120 @@ def test_structured_non_name_skipped_in_all_scope():
     assert not _scope_matches("all", "15000 KZT")
     assert _scope_matches("all", "Иван Петров")
     assert _scope_matches("all", "Иван Петров user123@example.kz")
+
+
+def test_mixed_language_routing_covers_kazakh_without_special_letters_and_ru_orgs_in_kk():
+    from privacyguard.detection_ner import _scope_matches
+
+    # Kazakh administrative/org text written in common Cyrillic without әғқңөұүһі still routes to kazakh.
+    assert _scope_matches("kazakh", "Алматы облысы билим баскармасы")
+    assert _scope_matches("kazakh", "ЖШС Алатау Строй")
+    # Pure Russian prose does not trigger kazakh scope.
+    assert not _scope_matches("kazakh", "Министерство финансов Российской Федерации")
+    # Kazakh segment embedding a Russian organization (no Latin letters) also routes to non_kazakh.
+    assert _scope_matches("non_kazakh", "Қазақстандық компания ООО «Сбербанк» арқылы төлем жасады.")
+    assert _scope_matches("non_kazakh", "Бұл келісім ПАО «Газпром» өкілдерімен жасалды.")
+    # Pure Kazakh administrative text without Latin or Russian org cues stays on kazakh only.
+    assert not _scope_matches("non_kazakh", "Ақмола облысы Бурабай ауданының әкімдігі шешім қабылдады.")
+
+
+def test_document_level_inflected_repeats_aliases_initials_and_fragments():
+    from privacyguard.detection import DetectionReport, Evidence, Finding
+    from privacyguard.document_ir import (
+        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
+    )
+    from privacyguard.ingestion import _propagate_document_repeats, analyze_document
+    from privacyguard.linking import link
+    from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
+    from privacyguard.segments import Segment
+    from privacyguard.validation import Validation
+
+    # 1. Inflected Russian/Kazakh repeats, ALL-CAPS <-> Title-Case, camelCase acronym, and unique initials.
+    p1 = (
+        "Иванов Иван Петрович подписал договор с АҚ «ҚазМұнайГаз» (бұдан әрі – «ҚМГ») и "
+        "ACME TECHNOLOGIES, INC."
+    )
+    p2 = (
+        "Оплата направлена Иванову Ивану Петровичу (И.П. Иванов) от имени ҚМГ и Acme Technologies. "
+        "Также уведомлен ТОО Береке Агро."
+    )
+    p3 = "Представитель Береке Агроның подтвердил получение письма."
+    inv = (
+        InventoryItem(("document",), "document"),
+        InventoryItem(("body",), "body"),
+        InventoryItem(("body", "paragraph.1"), "value"),
+        InventoryItem(("body", "paragraph.2"), "value"),
+        InventoryItem(("body", "paragraph.3"), "value"),
+    )
+    els = (
+        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1)),
+        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2)),
+        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("s3", p3)),
+    )
+    doc = DocumentIR("d2", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), els)
+    ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
+
+    def _dec(sid, text, items):
+        spans = []
+        for ent, val in items:
+            s = text.index(val)
+            ev = Evidence(ent, s, s + len(val), "ner.test.v1", 0.9, Validation.CONTEXTUAL, 1)
+            spans.append(_decide_span(Finding(sid, s, s + len(val), (ev,), False), Profile.FINANCIAL_ANALYSIS, ctx))
+        act = Action.MASK if spans else Action.ALLOW
+        return PolicyDecision(act, ("MATCH_UNCONFIRMED",) if spans else ("LOCAL_ACCESS",),
+                              Profile.FINANCIAL_ANALYSIS, "local",
+                              DetectionReport(sid, "mixed", tuple(sp.finding for sp in spans), (), ()),
+                              tuple(spans), "detection.v30")
+
+    planned = [
+        (els[0].locator.path, _dec("s1", p1, [
+            ("PERSON", "Иванов Иван Петрович"),
+            ("ORGANIZATION", "АҚ «ҚазМұнайГаз»"),
+            ("ORGANIZATION", "ACME TECHNOLOGIES, INC."),
+        ])),
+        (els[1].locator.path, _dec("s2", p2, [("ORGANIZATION", "ТОО Береке Агро")])),
+        (els[2].locator.path, _dec("s3", p3, [])),
+    ]
+    updated = _propagate_document_repeats(doc, planned, profile=Profile.FINANCIAL_ANALYSIS, context=ctx)
+    found_p2 = {p2[sp.finding.start:sp.finding.end] for sp in updated[1][1].spans}
+    found_p3 = {p3[sp.finding.start:sp.finding.end] for sp in updated[2][1].spans}
+    assert "Иванову Ивану Петровичу" in found_p2
+    assert "И.П. Иванов" in found_p2
+    assert "ҚМГ" in found_p2
+    assert "Acme Technologies" in found_p2
+    assert "Береке Агроның" in found_p3
+
+    # 2. Acronym linking links ҚМГ <-> АҚ «ҚазМұнайГаз» and INS <-> Immigration and Naturalization Service.
+    groups = link([
+        ("ORGANIZATION", "АҚ «ҚазМұнайГаз»"),
+        ("ORGANIZATION", "ҚМГ"),
+        ("ORGANIZATION", "Immigration and Naturalization Service"),
+        ("ORGANIZATION", "INS"),
+    ])
+    assert groups[("ORGANIZATION", "АҚ «ҚазМұнайГаз»")] == groups[("ORGANIZATION", "ҚМГ")]
+    assert groups[("ORGANIZATION", "Immigration and Naturalization Service")] == groups[("ORGANIZATION", "INS")]
+    assert groups[("ORGANIZATION", "ҚМГ")] != groups[("ORGANIZATION", "INS")]
+
+    # 3. Cross-element fragmented quote and label-value cell recovery through analyze_document.
+    f_inv = (
+        InventoryItem(("document",), "document"),
+        InventoryItem(("body",), "body"),
+        InventoryItem(("body", "paragraph.1"), "value"),
+        InventoryItem(("body", "paragraph.2"), "value"),
+        InventoryItem(("body", "paragraph.3"), "value"),
+        InventoryItem(("body", "paragraph.4"), "value"),
+    )
+    f_els = (
+        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("f1", "Договор заключен с ТОО «Береке")),
+        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("f2", "Агро» на поставку оборудования.")),
+        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("f3", "Договор №:")),
+        DocumentElement(Locator(("body", "paragraph.4")), ValueKind.TEXT, Segment("f4", "NS-2026-048")),
+    )
+    f_doc = DocumentIR("d3", 1, DocumentFormat.TEXT, CoverageReport(f_inv, frozenset(i.path for i in f_inv), ()), f_els)
+    analysis = analyze_document(f_doc, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS)
+    p1_vals = {f_els[0].segment.text[sp.finding.start:sp.finding.end] for sp in analysis.decisions[0][1].spans}
+    p2_vals = {f_els[1].segment.text[sp.finding.start:sp.finding.end] for sp in analysis.decisions[1][1].spans}
+    p4_vals = {f_els[3].segment.text[sp.finding.start:sp.finding.end] for sp in analysis.decisions[3][1].spans}
+    assert any("Береке" in v for v in p1_vals)
+    assert any("Агро" in v for v in p2_vals)
+    assert "NS-2026-048" in p4_vals

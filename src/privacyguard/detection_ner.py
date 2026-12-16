@@ -69,6 +69,22 @@ SCOPES = ("kazakh", "all")
 CANDIDATE_SCOPES = ("kazakh", "cyrillic", "cyrillic_non_kazakh", "latin", "non_kazakh", "non_kazakh_latin", "all")
 MODEL_SCOPE = "kazakh"
 KAZAKH_LETTERS = frozenset("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+# Kazakh administrative/legal/corporate words written in common Cyrillic without distinctive
+# Kazakh letters (e.g. "Алматы облысы билим баскармасы", "ЖШС Алатау"): never occur in Russian.
+_KAZAKH_CYRILLIC_CUE = re.compile(
+    r"(?<!\w)(?:ЖШС|МКК|КММ|облысы(?:нын|на|нда)?|ауданы(?:нын|на|нда)?|каласы(?:нын|на|нда)?|"
+    r"акимдиги(?:нин|не|нде)?|маслихаты(?:нын|на|нда)?|баскармасы(?:нын|на|нда)?|"
+    r"болими(?:нин|не|нде)?|министрлиги(?:нин|не|нде)?|комитети(?:нин|не|нде)?|"
+    r"департаменти(?:нин|не|нде)?|мекемеси(?:нин|не|нде)?|касипорны(?:нын|на|нда)?|"
+    r"атындагы|тенген[иі]|шарты(?:нын|на)?|буйрык|каулы|шешим|торагасы|басшысы)(?!\w)",
+    re.IGNORECASE,
+)
+# Russian/CIS organization cues inside a Kazakh-letter segment (e.g. "ООО «Сбербанк»", "ПАО «Газпром»",
+# "Министерство финансов РФ") so ner-org also reads embedded Russian organizations without Latin letters.
+_RUSSIAN_ORG_IN_KK_CUE = re.compile(
+    r"(?<!\w)(?:ООО|ПАО|ОАО|ЗАО|ФГУП|ФГБУ|МУП|ГБУ|АНО|НКО|РФ|"
+    r"Российск\w+|Федеральн\w+|Министерств\w+|Сбербанк\w*|Газпром\w*|Яндекс\w*|Роснефт\w*|Лукойл\w*|ВТБ)(?!\w)"
+)
 # Standalone structured cells (bare email, bare URL, or numeric quantity + non-title-case
 # currency/unit code like "1000 KZT" or "12.5 kg") never hold a personal name; skipping them
 # avoids wasting neural inference on table cells already owned by deterministic rules.
@@ -411,11 +427,13 @@ class _Entity:
 
 def _scope_matches(scope: str, text: str) -> bool:
     """Deterministic script scope for routing.
-    `non_kazakh` runs on non-Kazakh text AND on mixed segments that contain Kazakh letters
-    alongside Latin words (eliminating the blind spot where one Kazakh letter suppressed English
-    names in bilingual paragraphs)."""
+    - `kazakh` matches segments with Kazakh-specific letters OR unmistakable Kazakh legal/org words
+      written in common Cyrillic (eliminating the blind spot on Kazakh text without `ә ғ қ ң ө ұ ү һ і`).
+    - `non_kazakh` runs on non-Kazakh text AND on mixed segments that contain Kazakh letters
+      alongside Latin words or Russian organization cues (eliminating the blind spot where one
+      Kazakh letter suppressed English or Russian organizations in bilingual paragraphs)."""
     if scope == "kazakh":
-        return not KAZAKH_LETTERS.isdisjoint(text)
+        return not KAZAKH_LETTERS.isdisjoint(text) or bool(_KAZAKH_CYRILLIC_CUE.search(text))
     if scope == "cyrillic":
         return any(0x400 <= ord(char) <= 0x4FF for char in text)
     if scope == "cyrillic_non_kazakh":
@@ -432,8 +450,10 @@ def _scope_matches(scope: str, text: str) -> bool:
             return False
         if KAZAKH_LETTERS.isdisjoint(text):
             return True
-        # Mixed KZ + EN/Latin segment: allow multilingual model to read Latin names alongside Kazakh spaCy.
-        return any("A" <= char <= "Z" or "a" <= char <= "z" for char in text)
+        # Mixed KZ + EN/Latin or KZ + RU organization cues: allow multilingual model to read
+        # embedded foreign organizations alongside ner-kk.
+        return (any("A" <= char <= "Z" or "a" <= char <= "z" for char in text)
+                or bool(_RUSSIAN_ORG_IN_KK_CUE.search(text)))
     return any(char.isalpha() for char in text) and not _structured_non_name(text)
 
 

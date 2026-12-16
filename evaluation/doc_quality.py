@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import platform
 import sys
 import time
@@ -130,6 +131,17 @@ def _load_documents(item: dict, data: bytes) -> list[dict]:
     return docs
 
 
+def _wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> list[float] | None:
+    """Wilson 95% confidence interval [low, high] for a binomial proportion (QR-05)."""
+    if total <= 0:
+        return None
+    p = successes / total
+    denom = 1.0 + z * z / total
+    center = (p + z * z / (2.0 * total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + z * z / (4.0 * total)) / total)) / denom
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
 def _score_bucket(stats: Counter) -> dict:
     gold = stats["gold"]
     pred = stats["predicted"]
@@ -148,23 +160,35 @@ def _score_bucket(stats: Counter) -> dict:
     words = stats["words"]
     repeat_groups = stats["repeat_groups"]
     repeat_consistent = stats["repeat_consistent"]
+    docs_leaking = docs_with_gold - docs_zero_leak
     return {
         "documents": stats["documents"],
         "docs_with_gold": docs_with_gold,
+        "docs_zero_leak": docs_zero_leak,
         "gold": gold,
         "predicted": pred,
         "precision": round(p, 4) if p is not None else None,
+        "precision_ci95": _wilson_ci(correct, pred),
         "recall": round(r, 4) if r is not None else None,
+        "recall_ci95": _wilson_ci(found, gold),
         "f1": round(f1, 4) if f1 is not None else None,
         "exact_precision": round(ep, 4) if ep is not None else None,
         "exact_recall": round(er, 4) if er is not None else None,
         "exact_f1": round(ef1, 4) if ef1 is not None else None,
         "protected_fully": round(covered / gold, 4) if gold else None,
-        "document_leakage_rate": round(1.0 - docs_zero_leak / docs_with_gold, 4) if docs_with_gold else None,
+        "protected_fully_ci95": _wilson_ci(covered, gold),
+        "document_leakage_rate": round(docs_leaking / docs_with_gold, 4) if docs_with_gold else None,
+        "document_leakage_ci95": _wilson_ci(docs_leaking, docs_with_gold),
         "residual_mentions": gold - covered,
         "fp_per_1k_words": round((pred - correct) * 1000.0 / words, 2) if words else None,
         "repeat_groups": repeat_groups,
         "repeat_consistency": round(repeat_consistent / repeat_groups, 4) if repeat_groups else None,
+        "stage_breakdown": {
+            "extraction_failures": stats["extraction_failures"],
+            "recognition_misses": gold - found,
+            "boundary_under_coverage": found - covered,
+            "policy_unmasked": stats["policy_unmasked"],
+        },
     }
 
 
@@ -296,14 +320,22 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Document-level length-stratified quality evaluation (QR-05)")
     parser.add_argument("--datasets", nargs="+", default=list(DEFAULT_COHORTS))
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--compare", type=Path, default=None, help="baseline doc_quality.py JSON receipt to diff against")
     args = parser.parse_args()
 
     registry = {d["id"]: d for d in real_data.load_registry()["datasets"]}
     storage_root = resolve_storage_root(None, repo_root=ROOT)
-    storage = CloudStorage(storage_root) if storage_root else None
+    storage = CloudStorage(storage_root) if (storage_root and Path(storage_root).is_dir()) else None
     engine = PolicyEngine(Detector())
 
+    baseline_map = {}
+    if args.compare and args.compare.is_file():
+        bdata = json.loads(args.compare.read_text(encoding="utf-8"))
+        for c in bdata.get("cohorts", []):
+            baseline_map[c["dataset"]] = c
+
     results = []
+    comparisons = {}
     for ds_id in args.datasets:
         item = registry.get(ds_id)
         if item is None:
@@ -312,8 +344,25 @@ def main() -> int:
         res = evaluate_cohort(item, data, engine)
         results.append(res)
         print(f"=== {ds_id} ({res['evidence_class']}, {res['language']}, {res['documents']} docs, {res['elapsed_seconds']}s) ===")
+        base_c = baseline_map.get(ds_id)
+        if base_c:
+            comparisons[ds_id] = {}
         for cat, m in res["categories"].items():
-            print(f"  {cat:12s}: P={m['precision']} R={m['recall']} F1={m['f1']} exF1={m['exact_f1']} full={m['protected_fully']} docLeak={m['document_leakage_rate']} resid={m['residual_mentions']} fp/1k={m['fp_per_1k_words']} repCons={m['repeat_consistency']}")
+            delta_str = ""
+            if base_c and cat in base_c.get("categories", {}):
+                bm = base_c["categories"][cat]
+                diff = {}
+                for k in ("precision", "recall", "f1", "protected_fully", "document_leakage_rate", "repeat_consistency"):
+                    if m.get(k) is not None and bm.get(k) is not None:
+                        diff[k] = round(m[k] - bm[k], 4)
+                if m.get("residual_mentions") is not None and bm.get("residual_mentions") is not None:
+                    diff["residual_mentions"] = m["residual_mentions"] - bm["residual_mentions"]
+                comparisons[ds_id][cat] = diff
+                delta_str = (
+                    f" | ΔF1={diff.get('f1', 0):+.4f} Δfull={diff.get('protected_fully', 0):+.4f} "
+                    f"Δleak={diff.get('document_leakage_rate', 0):+.4f} Δresid={diff.get('residual_mentions', 0):+d}"
+                )
+            print(f"  {cat:12s}: P={m['precision']} R={m['recall']} F1={m['f1']} exF1={m['exact_f1']} full={m['protected_fully']} docLeak={m['document_leakage_rate']} resid={m['residual_mentions']} fp/1k={m['fp_per_1k_words']} repCons={m['repeat_consistency']}{delta_str}")
 
     receipt = {
         "tool": "evaluation/doc_quality.py",
@@ -325,6 +374,8 @@ def main() -> int:
         "platform": platform.platform(),
         "cohorts": results,
     }
+    if comparisons:
+        receipt["vs_baseline"] = {"baseline_file": str(args.compare.name), "deltas": comparisons}
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -29,9 +29,13 @@ def _key(*fields):
     return hashlib.sha256(json.dumps(fields, ensure_ascii=True).encode()).digest()
 
 
-def _private(path):
-    if os.name != "nt":
-        return
+_CACHED_USER_SID = None
+
+
+def _current_user_sid():
+    global _CACHED_USER_SID
+    if _CACHED_USER_SID is not None:
+        return _CACHED_USER_SID
     # Current process token pseudo-handle, TokenUser.
     token = ctypes.create_string_buffer(256)
     api = ctypes.windll.advapi32
@@ -41,15 +45,22 @@ def _private(path):
     if not api.ConvertSidToStringSidW(ctypes.c_void_p.from_buffer(token), ctypes.byref(sid)):
         raise ctypes.WinError()
     try:
-        allowed = _TRUSTED_SIDS | {sid.value, _CREATOR_OWNER}
-        owner, entries = _security(path)
-        if owner not in allowed or entries is None or any(
-            kind != 1 and (kind != 0 or principal not in allowed)
-            for kind, _, _, principal in entries
-        ):
-            raise ProtectionError("INPUT_INVALID")
+        _CACHED_USER_SID = sid.value
     finally:
         ctypes.windll.kernel32.LocalFree(sid)
+    return _CACHED_USER_SID
+
+
+def _private(path):
+    if os.name != "nt":
+        return
+    allowed = _TRUSTED_SIDS | {_current_user_sid(), _CREATOR_OWNER}
+    owner, entries = _security(path)
+    if owner not in allowed or entries is None or any(
+        kind != 1 and (kind != 0 or principal not in allowed)
+        for kind, _, _, principal in entries
+    ):
+        raise ProtectionError("INPUT_INVALID")
 
 
 def _check(path):
@@ -126,20 +137,30 @@ def _input(root, path):
         yield read_file(path)
 
 
-def _manifest(db, files, root, destination, binding, seal, unseal):
+def _manifest(db, files, root, destination, binding, seal, unseal, *, workers=1):
     paths = {_key(p.relative_to(root).as_posix()): p for p in files}
     header = db.execute("SELECT receipt FROM saved WHERE id=0").fetchone()
     if header is None:
         if not files or any(destination.iterdir()) or db.execute("SELECT 1 FROM saved").fetchone():
             raise ProtectionError("INPUT_INVALID")
-        records = bytearray()
-        for name, path in paths.items():
+
+        def _hash_one(item):
+            name, path = item
             try:
                 with _input(root, path) as blob:
                     digest = hashlib.sha256(blob).digest()
             except (OSError, ProtectionError):
                 digest = bytes(32)
-            records.extend(name + digest)
+            return name + digest
+
+        records = bytearray()
+        if workers > 1 and len(paths) >= 64:
+            with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="privacyguard-manifest") as pool:
+                for rec in pool.map(_hash_one, paths.items()):
+                    records.extend(rec)
+        else:
+            for item in paths.items():
+                records.extend(_hash_one(item))
         with db:
             db.execute("INSERT INTO saved VALUES(0,NULL,?)", (seal(binding + records),))
     else:
@@ -275,7 +296,7 @@ def export(workspace, source, destination, home, sealer, report, *, detail=None,
             db.execute(schema)
         if db.execute("SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL").fetchall() != [(schema,)]:
             raise ProtectionError("VAULT_INTEGRITY")
-        job, items = _manifest(db, files, source, destination, binding, seal, unseal)
+        job, items = _manifest(db, files, source, destination, binding, seal, unseal, workers=workers)
 
         def policy_check():
             current = load_active_policy(home).policy if live else workspace.policy.policy
