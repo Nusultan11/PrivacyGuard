@@ -756,3 +756,20 @@ def test_short_form_check_needs_the_name_words_or_initials():
     assert not _short_form("Acme Holdings, Inc.", "Company")
     assert not _short_form("Acme Holdings, Inc.", "AH Inc")
     assert not _short_form("Great Lakes Dredge & Dock Company", "gldd")
+
+
+def test_worker_envelope_mutations_fail_without_content(monkeypatch):
+    """Every inventory group must be a list even when all the other fields are well formed."""
+    import privacyguard.ingestion as module
+
+    sandbox = ParserSandbox("sha256:" + "0" * 64)
+    wire = json.loads(json.dumps(extract(b"a,b\n", DocumentFormat.CSV, [None, ",", False])))
+    for position in range(4):
+        for bad in (None, True, 0, -1, 0.25, {}, {"private": 42}, "private", ["private"]):
+            mutated = wire.copy()
+            mutated[position] = bad
+            raw = json.dumps(["ok", mutated]).encode()
+            monkeypatch.setattr(module, "parse_isolated", lambda *args: raw)
+            with pytest.raises(IngestionError, match="RESPONSE_INVALID") as failure:
+                ingest_document(b"a,b\n", "csv", sandbox=sandbox)
+            assert failure.value.__context__ is None and "private" not in str(failure.value)
