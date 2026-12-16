@@ -544,8 +544,23 @@ def view_rows(rows: list[dict], view: str | None = None) -> list[dict]:
 
 def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
           max_partial_per_dataset: int | None = None, *,
-          complete_kk_legal_repeat: int = 1, uppercase_prob: float = 0.0):
+          complete_kk_legal_repeat: int = 1, uppercase_prob: float = 0.0,
+          max_per_dataset: int | None = None, train_languages: list[str] | None = None):
     training = read(directory / "training.jsonl")
+    if train_languages:
+        allowed_langs = set(train_languages)
+        training = [row for row in training if row.get("language") in allowed_langs]
+    if max_per_dataset is not None:
+        by_ds_complete: dict[str, list[dict]] = defaultdict(list)
+        for row in training:
+            by_ds_complete[row.get("dataset", "")].append(row)
+        capped = []
+        for ds_name, rows in sorted(by_ds_complete.items()):
+            if len(rows) > max_per_dataset:
+                rows.sort(key=lambda r: hashlib.sha256(r["text"].encode("utf-8")).hexdigest())
+                rows = rows[:max_per_dataset]
+            capped.extend(rows)
+        training = capped
     if complete_ru_repeat > 1:
         ru_complete = [row for row in training if row.get("language") == "ru"]
         for _ in range(complete_ru_repeat - 1):
@@ -741,6 +756,8 @@ def train(args) -> None:
         args.data, args.include_partial, getattr(args, "complete_ru_repeat", 1), max_partial,
         complete_kk_legal_repeat=getattr(args, "complete_kk_legal_repeat", 1),
         uppercase_prob=getattr(args, "uppercase_prob", 0.0),
+        max_per_dataset=getattr(args, "max_per_dataset", None),
+        train_languages=getattr(args, "train_languages", None),
     )
     raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
                   if Path(args.params).is_file() else json.loads(args.params))
@@ -1136,6 +1153,10 @@ def main() -> int:
                         help="deterministic training-only ALL-CAPS case-augmentation probability on real rows")
     parser.add_argument("--max-partial-per-dataset", type=int, default=None,
                         help="optional deterministic hash cap per partial auxiliary dataset")
+    parser.add_argument("--max-per-dataset", type=int, default=None,
+                        help="optional deterministic hash cap per complete training dataset")
+    parser.add_argument("--train-languages", nargs="+", default=None,
+                        help="optional subset of training languages (e.g. kk or ru en)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)
