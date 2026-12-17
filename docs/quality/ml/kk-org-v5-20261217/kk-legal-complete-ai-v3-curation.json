@@ -1,0 +1,52 @@
+{
+  "tool": "evaluation/kk_annotation_curate.py",
+  "method": "kk-org-curate-v1",
+  "input_sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+  "output_sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c",
+  "documents": 200,
+  "verified_by_release_rows": true,
+  "curation_actions": {
+    "added_from_prose_rule": 144,
+    "docs_curated": 200,
+    "expanded_leading_region_or_rk": 86,
+    "expanded_trailing_legal_form": 4,
+    "final_org_mentions": 3363,
+    "final_person_mentions": 520,
+    "fixed_quotes": 1,
+    "recovered_exact_repeat": 922,
+    "recovered_inflected_repeat": 121,
+    "uncertain_resolved_to_org": 619,
+    "widened_from_prose_rule": 82
+  },
+  "before_audit": {
+    "docs": 200,
+    "missed_exact_repeat_in_doc": 1326,
+    "missing_leading_legal_form_or_quote": 71,
+    "missing_leading_region_or_rk": 135,
+    "missing_trailing_legal_form": 4,
+    "org_mentions": 2204,
+    "person_mentions": 520,
+    "prose_completely_missed_by_gold": 165,
+    "prose_exact_match": 184,
+    "prose_gold_truncated": 86,
+    "prose_other_overlap": 123,
+    "segments": 3098,
+    "unbalanced_quotes": 48,
+    "uncertain": 3297
+  },
+  "after_audit": {
+    "docs": 200,
+    "missed_exact_repeat_in_doc": 9,
+    "missing_leading_legal_form_or_quote": 231,
+    "missing_leading_region_or_rk": 122,
+    "org_mentions": 3363,
+    "person_mentions": 520,
+    "prose_completely_missed_by_gold": 8,
+    "prose_exact_match": 394,
+    "prose_gold_truncated": 3,
+    "prose_other_overlap": 153,
+    "segments": 3098,
+    "unbalanced_quotes": 51,
+    "uncertain": 2678
+  }
+}

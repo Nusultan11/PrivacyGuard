@@ -2374,6 +2374,7 @@
         "kk-bert-small-unigram-kaznerd"
       ],
       "source_family": "kk-adilet-legal",
+      "release_family": "kk-legal-complete-v2",
       "rights_review": "2026-12-14: 200 stratified Kazakh legal acts from kk-legalrag-distant-v2 strictly disjoint from kk-adilet-r2-20261204, kk-adilet-reserve-ai-20261212, kk-legal-ai-v1 (40 acts), and kk-legal-person-ai-v2 (120 acts). Annotated under protocol ai-annotation-v3 with 3 registered deployable KazNERD encoders and unglue-v1 view; single-vote disagreements masked as uncertain regions (QR-02, QR-15).",
       "annotation": {
         "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (PERSON+ORGANIZATION+LOCATION contrast, unglue-v1, uncertain masking, QR-15)",
@@ -2387,6 +2388,72 @@
         "storage": "datasets/processed/h7-20261214/kk-legal-complete-ai-v2-release.jsonl"
       },
       "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+      "parsed_samples": 200,
+      "content_licence_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "rights_review_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "domains": [
+        "adilet-h-balanced",
+        "adilet-h-org_rich",
+        "adilet-o-balanced",
+        "adilet-o-per_rich",
+        "adilet-p-balanced",
+        "adilet-p-org_rich",
+        "adilet-p-per_rich",
+        "adilet-s-balanced",
+        "adilet-s-org_rich",
+        "adilet-s-per_rich",
+        "adilet-u-balanced",
+        "adilet-u-org_rich",
+        "adilet-u-per_rich",
+        "adilet-v-balanced",
+        "adilet-v-org_rich",
+        "adilet-v-per_rich",
+        "adilet-z-balanced",
+        "adilet-z-org_rich",
+        "adilet-z-per_rich"
+      ]
+    },
+    {
+      "id": "kk-legal-complete-ai-v3",
+      "name": "Kazakh legal acts, policy-aligned curated PERSON+ORGANIZATION ai-annotation-v3 release (Adilet, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "public-administration-kz",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Legal Text Chunks (saken-tukenov, Adilet official acts), CC BY 4.0",
+        "attribution:KazNERD (Yeshpanov et al., 2022), CC BY 4.0",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-adilet-legal",
+      "release_family": "kk-legal-complete-v2",
+      "rights_review": "2026-12-17: Policy-aligned boundary and repeat-consistency curation (evaluation/kk_annotation_curate.py, kk-org-curate-v1) of the exact 200 human-written Kazakh legal acts in kk-legal-complete-ai-v2. Preserves source text, source_sha256, and PERSON links; resolves truncated regional/legal-form boundaries, deterministic Kazakh institutional gaps, and 1,043 missed exact/inflected in-document repeats (missed_exact_repeat_in_doc 1,326 -> 9, prose_gold_truncated 86 -> 3, prose_completely_missed_by_gold 165 -> 8). Verified by annotation.release_rows.",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble + kk-org-curate-v1 boundary/repeat reconciliation (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v5-20261217/kk-legal-complete-ai-v3-curation.json"
+      },
+      "provenance": "200 acts (3,098 segments; 3,363 ORGANIZATION, 520 PERSON, 2,678 masked uncertain regions) curated from kk-legal-complete-ai-v2 (152c007e...) via evaluation/kk_annotation_curate.py.",
+      "private_release": {
+        "storage": "datasets/processed/kk-legal-complete-ai-v3-release.jsonl"
+      },
+      "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c",
       "parsed_samples": 200,
       "content_licence_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
       "rights_review_url": "https://huggingface.co/datasets/saken-tukenov/kazakh-legal-text-chunks",
