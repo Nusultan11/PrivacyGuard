@@ -8,6 +8,7 @@ and a shorter personal name (two words or more) joins a longer one only when it 
 Anything ambiguous keeps its own number. Nothing here leaves the document being protected.
 """
 
+import functools
 import os
 import unicodedata
 
@@ -18,13 +19,14 @@ _POSSESSIVE = regex.compile(r"['’]s\Z", regex.IGNORECASE)
 # Russian and Kazakh case endings that may separate two spellings of one word. Surname suffixes
 # («-ов», «-ев», «-ин») are not endings, so «Иван» never joins «Иванов».
 _ENDINGS = frozenset("""
-    а я у ю е ы и о ой ей ом ем ою ею ами ями ах ях ого его ому ему ым им ых их ую юю ая яя ий ый
+    а я у ю е ы и і о ой ей ом ем ою ею ами ями ах ях ого его ому ему ым им ых их ую юю ая яя ий ый
     ға ге қа ке на не да де та те нда нде дан ден тан тен нан нен ның нің дың дің тың тің мен бен пен
     ымен імен ды ді ты ті ны ні сы сі ын ін сын сін ына іне сына сіне нда ндағы ндегі
 """.split()) | {""}
 LEGAL_FORMS = frozenset(word.casefold() for word in """
-    ТОО ООО АО ПАО ОАО ЗАО НАО ИП ЖШС АҚ ҚБ ЖК ГКП РГП ГУ КГУ ФГУП МУП ОФ ЧУ НКО
-    LLP LLC Ltd Limited Inc Incorporated Corp Corporation Co PLC GmbH AG SA BV NV SARL LP
+    ТОО ООО АО ПАО ОАО ЗАО НАО ИП ЖШС АҚ ҚБ ҚҚ ЖК ГКП ГККП РГП РГКП ГУ КГУ ФГУП ФГБУ ФГАОУ ФГБОУ
+    ФКУ ФКП МУП МКУ МБУ ГБУ ГКУ ГАУ АНО ОФ ЧУ НКО КММ МКҚК РММ РМК ММ ШЖҚ КМҚК ҰАҚ ҰК
+    LLP LLC Ltd Limited Inc Incorporated Corp Corporation Co PLC GmbH AG SA BV NV SARL LP PLLC PC PA LC Pty
 """.split())
 _ORGANIZATION_LIKE = frozenset({
     "ORGANIZATION", "CORPORATE_PROJECT", "CORPORATE_PRODUCT", "CORPORATE_TERM", "CORPORATE_ID", "CONTRACT_NUMBER",
@@ -67,18 +69,40 @@ def _words(entity_type: str, value: str) -> tuple[str, ...]:
     return words
 
 
-def _stems(word: str) -> set[str]:
+def _kk_voicing_key(stem: str) -> str:
+    """Normalize Kazakh stem-final consonant voicing alternation (к↔г, қ↔ғ, п↔б) before vowel suffixes.
+    E.g., 'әкімдік' / 'әкімдіг(і)', 'министрлік' / 'министрліг(і)', 'орталық' / 'орталығ(ы)'."""
+    if len(stem) >= 4:
+        if stem[-1] == "г":
+            return stem[:-1] + "к"
+        if stem[-1] == "ғ":
+            return stem[:-1] + "қ"
+        if stem[-1] == "б":
+            return stem[:-1] + "п"
+    return stem
+
+
+@functools.lru_cache(maxsize=8192)
+def _stems(word: str) -> frozenset[str]:
     """The word and the word without each listed ending it has (at least three letters remain)."""
-    return {word[:len(word) - len(ending)] for ending in _ENDINGS
-            if word.endswith(ending) and len(word) - len(ending) >= 3} | {word}
+    raw = {word[:len(word) - len(ending)] for ending in _ENDINGS
+           if word.endswith(ending) and len(word) - len(ending) >= 3} | {word}
+    return frozenset(raw | {_kk_voicing_key(s) for s in raw})
 
 
 def _same_word(left: str, right: str) -> bool:
     if left == right:
         return True
     common = len(os.path.commonprefix((left, right)))
-    return (common >= 3 and not left[:common].isdigit()
-            and left[common:] in _ENDINGS and right[common:] in _ENDINGS)
+    if (common >= 3 and not left[:common].isdigit()
+            and left[common:] in _ENDINGS and right[common:] in _ENDINGS):
+        return True
+    # Handle Kazakh stem-final consonant voicing alternation (әкімдік ↔ әкімдігі, орталық ↔ орталығы).
+    if common >= 3 and not left[:common].isdigit():
+        l_tail, r_tail = left[common:], right[common:]
+        if (l_tail[:1], r_tail[:1]) in (("к", "г"), ("г", "к"), ("қ", "ғ"), ("ғ", "қ"), ("п", "б"), ("б", "п")):
+            return l_tail[1:] in _ENDINGS and r_tail[1:] in _ENDINGS
+    return False
 
 
 def _initial(short: str, word: str) -> bool:

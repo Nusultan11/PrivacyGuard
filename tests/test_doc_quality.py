@@ -262,3 +262,91 @@ def test_linking_identity_consistency_detects_over_split_and_over_merge(monkeypa
     assert res["linking"]["entity_groups_over_split"] == 0
     assert res["linking"]["distinct_entities_over_merged"] == 0
     assert res["linking"]["identity_consistency_rate"] == 1.0
+
+
+def test_kk_annotation_curate_expands_boundaries_and_recovers_repeats():
+    import kk_annotation_curate as curate  # noqa: PLC0415
+
+    seg0 = "Қазақстан Республикасының Қаржы министрлігі және ЖШС «Алатау Инвест» шарт жасасты."
+    seg1 = "Қаржы министрлігінің шешімі бойынша Алатау Инвест есеп тапсырды."
+    # Simulate KazNERD-truncated initial annotations:
+    # - "Қаржы министрлігі" missing "Қазақстан Республикасының "
+    # - "Алатау Инвест" missing "ЖШС «" and "»"
+    # - seg1 repeats completely missed!
+    raw_doc = {
+        "format": "ai_documents_v1",
+        "categories": ["ORGANIZATION", "PERSON"],
+        "document": {
+            "document_id": "test-kk-1",
+            "source_group": "test-kk-1",
+            "source_record": "test-kk-1",
+            "source_sha256": "a" * 64,
+            "domain": "public-administration-kz",
+            "language": "kk",
+            "segments": [seg0, seg1],
+        },
+        "mentions": [
+            [0, seg0.index("Қаржы министрлігі"), seg0.index("Қаржы министрлігі") + len("Қаржы министрлігі"), "ORGANIZATION", None],
+            [0, seg0.index("Алатау Инвест"), seg0.index("Алатау Инвест") + len("Алатау Инвест"), "ORGANIZATION", None],
+        ],
+        "uncertain": [],
+    }
+    stats = Counter()
+    curated = curate.curate_document(raw_doc, curate._compiled_kk_rules(), stats)
+    seg0_orgs = [seg0[m[1]:m[2]] for m in curated["mentions"] if m[0] == 0 and m[3] == "ORGANIZATION"]
+    seg1_orgs = [seg1[m[1]:m[2]] for m in curated["mentions"] if m[0] == 1 and m[3] == "ORGANIZATION"]
+    assert "Қазақстан Республикасының Қаржы министрлігі" in seg0_orgs
+    assert any("ЖШС «Алатау Инвест»" in s for s in seg0_orgs)
+    assert any("Алатау Инвест" in s for s in seg1_orgs)
+    assert any("Қаржы министрлігінің" in s for s in seg1_orgs)
+
+
+def test_linking_kazakh_voicing_and_extended_legal_forms():
+    from privacyguard.linking import link  # noqa: PLC0415
+
+    pairs = [
+        ("ORGANIZATION", "Алматы облысы әкімдік"),
+        ("ORGANIZATION", "Алматы облысы әкімдігі"),
+        ("ORGANIZATION", "КММ «Балабақша Нұр»"),
+        ("ORGANIZATION", "Балабақша Нұр"),
+        ("ORGANIZATION", "ФГБУ «Рослесинфорг»"),
+        ("ORGANIZATION", "Рослесинфорг"),
+    ]
+    groups = link(pairs)
+    assert groups[("ORGANIZATION", "Алматы облысы әкімдік")] == groups[("ORGANIZATION", "Алматы облысы әкімдігі")]
+    assert groups[("ORGANIZATION", "КММ «Балабақша Нұр»")] == groups[("ORGANIZATION", "Балабақша Нұр")]
+    assert groups[("ORGANIZATION", "ФГБУ «Рослесинфорг»")] == groups[("ORGANIZATION", "Рослесинфорг")]
+
+
+def test_glue_view_regex_matches_reference_behaviour():
+    from privacyguard.detection_ner import glue_view  # noqa: PLC0415
+
+    samples = [
+        "директорыВ.И. Тараскин2017Қазақстан",
+        "SaparovaAigerim McDonald DiCaprio iPhone MacArthur",
+        "2026Алматы облысы әкіміАсқар Серікбаев",
+        "plain ASCII text without glued tokens 12345",
+    ]
+    for text in samples:
+        view, origin = glue_view(text)
+        # Reference character-loop cuts
+        ref_cuts = []
+        for i in range(1, len(text)):
+            ch, prev = text[i], text[i - 1]
+            up = ch.isupper()
+            if (up or ch.isdigit()) and i >= 3 and prev.islower() and text[i - 2].islower() and text[i - 3].islower():
+                ref_cuts.append(i)
+            elif up and prev.isdigit() and i + 1 < len(text) and text[i + 1].islower():
+                ref_cuts.append(i)
+        if not ref_cuts:
+            assert view == text and origin is None
+        else:
+            parts, prev_i = [], 0
+            for c in ref_cuts:
+                parts.append(text[prev_i:c])
+                parts.append(" ")
+                prev_i = c
+            parts.append(text[prev_i:])
+            assert view == "".join(parts)
+            assert origin is not None
+

@@ -1,0 +1,182 @@
+{
+  "tool": "evaluation/kk_diverse_job.py",
+  "sources": {
+    "kknews": {
+      "url": "https://huggingface.co/datasets/kaa-ml/kknews-dataset/resolve/fcbaf27b91509fb8a42ec2851ef7759de5d4f6ff/data/train-00000-of-00004.parquet",
+      "sha256": "7d1a2bade1264dc4e90ff5767858b95f33f95c1f1a037b3508c4dae6235245b3",
+      "licence": "CC BY 4.0"
+    },
+    "kkwiki": {
+      "url": "https://huggingface.co/datasets/ffatty/plaintext-wikipedia-full-kazakh/resolve/8a0d9d5f016a78503ef2c5a0638cc2292d9c3544/data/kkwiki_01_of_02_part01_of_03.txt.gz",
+      "sha256": "6ad97f4166419053328f092011319af19f43deac66f40a221e7d7a9cce628efb",
+      "licence": "CC BY-SA 4.0"
+    }
+  },
+  "teacher_models": [
+    "xlm-roberta-large-kaznerd",
+    "kk-bert-small-morph-bpe-kaznerd",
+    "kk-bert-small-unigram-kaznerd"
+  ],
+  "elapsed_seconds": 130.8,
+  "splits": {
+    "training": {
+      "file": "kk-diverse-ai-v1-training.jsonl",
+      "sha256": "841e4c778f122a216d9bbd28b728b0623f15d837ed81bcb48b9e3a70bfea3509",
+      "documents": 566,
+      "domains": {
+        "kk-corporate-finance": 540,
+        "kk-education-science": 6,
+        "kk-judicial-admin": 19,
+        "kk-news-general": 1
+      },
+      "curated": true,
+      "curation_actions": {
+        "added_from_prose_rule": 31,
+        "docs_curated": 566,
+        "expanded_leading_legal_form": 1,
+        "expanded_leading_region_or_rk": 6,
+        "expanded_trailing_legal_form": 7,
+        "final_org_mentions": 3663,
+        "final_person_mentions": 5741,
+        "recovered_exact_repeat": 1235,
+        "recovered_inflected_repeat": 13,
+        "uncertain_resolved_to_org": 980,
+        "widened_from_prose_rule": 14
+      },
+      "before_audit": {
+        "docs": 566,
+        "missed_exact_repeat_in_doc": 1741,
+        "missing_leading_legal_form_or_quote": 46,
+        "missing_leading_region_or_rk": 14,
+        "missing_trailing_legal_form": 7,
+        "org_mentions": 2393,
+        "person_mentions": 5741,
+        "prose_completely_missed_by_gold": 31,
+        "prose_exact_match": 5,
+        "prose_gold_truncated": 14,
+        "prose_other_overlap": 4,
+        "segments": 1827,
+        "unbalanced_quotes": 8,
+        "uncertain": 13339
+      },
+      "after_audit": {
+        "docs": 566,
+        "missed_exact_repeat_in_doc": 212,
+        "missing_leading_legal_form_or_quote": 88,
+        "missing_leading_region_or_rk": 10,
+        "org_mentions": 3663,
+        "person_mentions": 5741,
+        "prose_exact_match": 49,
+        "prose_other_overlap": 5,
+        "segments": 1827,
+        "unbalanced_quotes": 9,
+        "uncertain": 12359
+      }
+    },
+    "development": {
+      "file": "kk-diverse-ai-v1-development.jsonl",
+      "sha256": "cc8c4545c5d6e394fd0d4ff2038fd3d5b21fea43c1eb84ef8ea369ba5f23f800",
+      "documents": 121,
+      "domains": {
+        "kk-corporate-finance": 116,
+        "kk-education-science": 3,
+        "kk-judicial-admin": 2
+      },
+      "curated": true,
+      "curation_actions": {
+        "added_from_prose_rule": 7,
+        "docs_curated": 121,
+        "expanded_leading_region_or_rk": 1,
+        "expanded_trailing_legal_form": 2,
+        "final_org_mentions": 625,
+        "final_person_mentions": 1478,
+        "recovered_exact_repeat": 200,
+        "recovered_inflected_repeat": 2,
+        "uncertain_resolved_to_org": 178,
+        "widened_from_prose_rule": 5
+      },
+      "before_audit": {
+        "docs": 121,
+        "missed_exact_repeat_in_doc": 348,
+        "missing_leading_legal_form_or_quote": 6,
+        "missing_leading_region_or_rk": 2,
+        "missing_trailing_legal_form": 3,
+        "org_mentions": 418,
+        "person_mentions": 1478,
+        "prose_completely_missed_by_gold": 7,
+        "prose_gold_truncated": 5,
+        "prose_other_overlap": 1,
+        "segments": 376,
+        "unbalanced_quotes": 1,
+        "uncertain": 2739
+      },
+      "after_audit": {
+        "docs": 121,
+        "missed_exact_repeat_in_doc": 76,
+        "missing_leading_legal_form_or_quote": 15,
+        "missing_leading_region_or_rk": 1,
+        "missing_trailing_legal_form": 1,
+        "org_mentions": 625,
+        "person_mentions": 1478,
+        "prose_exact_match": 12,
+        "prose_other_overlap": 1,
+        "segments": 376,
+        "unbalanced_quotes": 3,
+        "uncertain": 2561
+      }
+    },
+    "held_out": {
+      "file": "kk-diverse-ai-v1-held_out.jsonl",
+      "sha256": "7d25b41d0c5afb0583f9960174ff0730daf83359e6c9943da1facaa84d505272",
+      "documents": 113,
+      "domains": {
+        "kk-corporate-finance": 107,
+        "kk-education-science": 1,
+        "kk-encyclopedia": 1,
+        "kk-judicial-admin": 4
+      },
+      "curated": true,
+      "curation_actions": {
+        "added_from_prose_rule": 11,
+        "docs_curated": 113,
+        "expanded_leading_region_or_rk": 3,
+        "expanded_trailing_legal_form": 1,
+        "final_org_mentions": 568,
+        "final_person_mentions": 1228,
+        "fixed_quotes": 1,
+        "recovered_exact_repeat": 133,
+        "recovered_inflected_repeat": 1,
+        "uncertain_resolved_to_org": 124,
+        "widened_from_prose_rule": 6
+      },
+      "before_audit": {
+        "docs": 113,
+        "missed_exact_repeat_in_doc": 222,
+        "missing_leading_legal_form_or_quote": 1,
+        "missing_leading_region_or_rk": 3,
+        "missing_trailing_legal_form": 1,
+        "org_mentions": 427,
+        "person_mentions": 1228,
+        "prose_completely_missed_by_gold": 11,
+        "prose_exact_match": 2,
+        "prose_gold_truncated": 8,
+        "prose_other_overlap": 2,
+        "segments": 379,
+        "unbalanced_quotes": 4,
+        "uncertain": 2920
+      },
+      "after_audit": {
+        "docs": 113,
+        "missed_exact_repeat_in_doc": 11,
+        "missing_leading_legal_form_or_quote": 2,
+        "org_mentions": 568,
+        "person_mentions": 1228,
+        "prose_exact_match": 19,
+        "prose_other_overlap": 4,
+        "segments": 379,
+        "unbalanced_quotes": 3,
+        "uncertain": 2796
+      }
+    }
+  }
+}

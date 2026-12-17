@@ -41,11 +41,11 @@ from privacyguard.detection_ner import KAZAKH_LETTERS  # noqa: E402
 
 KKNEWS_URL = (
     "https://huggingface.co/datasets/kaa-ml/kknews-dataset/resolve/"
-    "fcbaf27b9150075c3d988eb70f1557a298a19660/data/train-00000-of-00004.parquet"
+    "fcbaf27b91509fb8a42ec2851ef7759de5d4f6ff/data/train-00000-of-00004.parquet"
 )
 KKWIKI_URL = (
     "https://huggingface.co/datasets/ffatty/plaintext-wikipedia-full-kazakh/resolve/"
-    "8a0d9d5f016a2185c1b0a372f2950e6e4d23c1b3/data/kkwiki_01_of_02_part01_of_03.txt.gz"
+    "8a0d9d5f016a78503ef2c5a0638cc2292d9c3544/data/kkwiki_01_of_02_part01_of_03.txt.gz"
 )
 
 _ORG_CUE_RE = re.compile(
@@ -124,7 +124,7 @@ def _select_kknews(parquet_path: Path, source_sha: str, limit: int) -> list[dict
 
     table = pq.read_table(parquet_path)
     cols = table.column_names
-    text_col = next((c for c in ("text", "content", "article", "body") if c in cols), cols[0])
+    text_col = next((c for c in ("content_text", "text", "content", "article", "body") if c in cols), cols[0])
     title_col = next((c for c in ("title", "headline") if c in cols), None)
 
     docs = []
@@ -152,7 +152,7 @@ def _select_kknews(parquet_path: Path, source_sha: str, limit: int) -> list[dict
         docs.append({
             "document_id": doc_id,
             "source_group": f"kknews-{norm_h[:12]}",
-            "source_record": f"kknews-00000:{idx}",
+            "source_record": f"kknews-00000-{idx}",
             "source_sha256": source_sha,
             "domain": _classify_domain(raw, "kk-news-general"),
             "language": "kk",
@@ -192,7 +192,7 @@ def _select_kkwiki(gz_path: Path, source_sha: str, limit: int) -> list[dict]:
         docs.append({
             "document_id": f"kkwiki-{norm_h[:12]}",
             "source_group": f"kkwiki-{norm_h[:12]}",
-            "source_record": f"kkwiki-p01:{art_idx}",
+            "source_record": f"kkwiki-p01-{art_idx}",
             "source_sha256": source_sha,
             "domain": _classify_domain(raw, "kk-encyclopedia"),
             "language": "kk",

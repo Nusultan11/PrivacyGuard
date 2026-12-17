@@ -264,6 +264,7 @@ def curate_document(raw_doc: dict, compiled_rules: list[tuple[str, regex.Pattern
     # Step 5: Recover missed exact & inflected repeated ORGANIZATION mentions within the same document
     confirmed_surfaces: list[str] = []
     seen_cf: set[str] = set()
+    quoted_core_re = re.compile(r"[«\"„]([^«»\"“”]{4,80})[»\"”]")
     for si, text in enumerate(segments):
         for s, e in curated_org.get(si, ()):
             surf = text[s:e].strip()
@@ -271,6 +272,12 @@ def curate_document(raw_doc: dict, compiled_rules: list[tuple[str, regex.Pattern
             if len(cf) >= 6 and cf not in seen_cf:
                 seen_cf.add(cf)
                 confirmed_surfaces.append(surf)
+            for qm in quoted_core_re.finditer(surf):
+                core = qm.group(1).strip()
+                ccf = core.casefold()
+                if len(ccf) >= 6 and any(ch.isupper() for ch in core) and ccf not in seen_cf:
+                    seen_cf.add(ccf)
+                    confirmed_surfaces.append(core)
     confirmed_surfaces.sort(key=len, reverse=True)
 
     stem_patterns: list[regex.Pattern] = []

@@ -339,9 +339,12 @@ def decode_window(text: str, offsets, probabilities) -> list[tuple[int, int, str
     return result
 
 
+import regex as _regex
+
 # Input views a model may declare in its labels.json ("view"); the view is part of the artifact
 # (its digest) and is applied identically in training (evaluation/train_transformer.py --view).
 VIEWS = ("unglue-v1",)
+_GLUE_CUT_RE = _regex.compile(r"(?<=\p{Ll}{3})(?=[\p{Lu}\p{Nd}])|(?<=\p{Nd})(?=\p{Lu}\p{Ll})")
 
 
 def glue_view(text: str) -> tuple[str, array | None]:
@@ -354,15 +357,7 @@ def glue_view(text: str) -> tuple[str, array | None]:
     («2017Қазақстан»). Short lower-case runs keep their capitals ("McDonald", "DiCaprio",
     "MacArthur", "iPhone"). Inserting blanks never changes or removes a source character, so every
     mention maps back to the source text exactly."""
-    cuts = []
-    for index in range(1, len(text)):
-        char, before = text[index], text[index - 1]
-        upper = char.isupper()
-        if (upper or char.isdigit()) and index >= 3 and before.islower() \
-                and text[index - 2].islower() and text[index - 3].islower():
-            cuts.append(index)
-        elif upper and before.isdigit() and index + 1 < len(text) and text[index + 1].islower():
-            cuts.append(index)
+    cuts = [m.start() for m in _GLUE_CUT_RE.finditer(text)]
     if not cuts:
         return text, None
     parts, origin, previous = [], array("I"), 0
