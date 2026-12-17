@@ -9,7 +9,7 @@ Fine-tuned and quantized for PrivacyGuard. Derived weights are distributed under
 CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 
 e5-small-person-v8-prec-20261216 (CC BY-SA 4.0)
-e5-small-kk-screen-c-ai-20261207 (CC BY-SA 4.0)
+e5-small-kk-org-v6f-20261217 (CC BY-SA 4.0)
 e5-small-person-v6-expanded-20261213 (CC BY-SA 4.0)
 e5-small-l6-org-v5-business-20261215 (CC BY-SA 4.0)
 

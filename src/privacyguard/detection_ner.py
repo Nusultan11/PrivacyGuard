@@ -5,12 +5,12 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
   and mixed text (`scope="all"`, D-41).
 - `ner-kk-person` adds v6 PERSON evidence on segments with Kazakh letters (D-43).
-- `ner-kk` (`e5-small-kk-screen-c-ai-20261207`, intfloat/multilingual-e5-small@6, int8 per-row
+- `ner-kk` (`e5-small-kk-org-v6f-20261217`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.70) on segments containing Kazakh
   letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
-- `ner-org` (`e5-small-l6-org-v4-bal50-ow15-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.88) on non-Kazakh text
-  (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
+- `ner-org` (`e5-small-l6-org-v5-business-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.85) on
+  non-Kazakh text (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
 directory is verified by SHA-256 before loading and is never downloaded: a missing or altered
@@ -38,10 +38,11 @@ from .validation import Validation
 
 
 MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner-kk"
-# Kazakh ONNX encoder (e5-small-kk-screen-c-ai-20261207, evaluation/models.json): PERSON and
-# ORGANIZATION on Kazakh text (scope="kazakh"), trained on KazNERD, WikiANN kk, and calibrated
-# AI-verified legal corpus kk-legal-ai-v1 (detection.v15, D-34).
-MODEL_SHA256 = "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f"
+# Kazakh ONNX encoder (e5-small-kk-org-v6f-20261217, evaluation/models.json): ORGANIZATION on Kazakh
+# text (scope="kazakh"); continued from e5-small-kk-screen-c-ai-20261207 on KazNERD and the calibrated
+# AI-verified Adilet legal corpora with ORGANIZATION loss weight 1.8 (detection.v32,
+# docs/quality/ml/kk-org-v6-20261217).
+MODEL_SHA256 = "3bddce83e5d002f09b58ca1687c5ae5d5beeba6780d12539ebf8a6fd18afdd37"
 MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 MODEL_THRESHOLD = {"ORGANIZATION": 0.70}
 MODEL_REQUIRE_UPPER = False

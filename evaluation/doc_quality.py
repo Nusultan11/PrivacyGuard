@@ -799,6 +799,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-diagnostic-training", action="store_true", help="allow scoring a training split as diagnostic only")
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--kk-org", type=Path, help="diagnostic Kazakh ORGANIZATION replacement only")
+    parser.add_argument("--kk-union", action="store_true", help="retain shipped Kazakh ORGANIZATION alongside candidate")
     parser.add_argument("--kk-threshold", type=float, default=0.70)
     parser.add_argument("--compare", type=Path, default=None, help="baseline doc_quality.py JSON receipt to diff against")
     parser.add_argument("--allow-incompatible-compare", action="store_true", help="compute deltas even when baseline contract differs (still flagged incompatible)")
@@ -808,6 +809,8 @@ def main(argv: list[str] | None = None) -> int:
     storage_root = resolve_storage_root(None, repo_root=ROOT)
     storage = CloudStorage(storage_root) if (storage_root and Path(storage_root).is_dir()) else None
     digests = _active_model_digests()
+    if args.kk_union and not args.kk_org:
+        parser.error("--kk-union requires --kk-org")
     if args.kk_org:
         from privacyguard.detection_ner import MODEL_LABELS, MODEL_SCOPE, OnnxNerModel, model_digest
 
@@ -815,11 +818,18 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("invalid Kazakh threshold")
         origin = provenance.require_parent_integrity(args.kk_org, allow_research=False)
         lineage = provenance.require_deployable(origin)
-        digests["ner-kk"] = model_digest(args.kk_org)
-        candidate = OnnxNerModel(args.kk_org, digests["ner-kk"], labels=MODEL_LABELS,
+        key = "ner-kk-additional" if args.kk_union else "ner-kk"
+        digests[key] = model_digest(args.kk_org)
+        candidate = OnnxNerModel(args.kk_org, digests[key], labels=MODEL_LABELS,
                                  scope=MODEL_SCOPE, threshold=args.kk_threshold)
-        lineup = real_data.packaged_lineup(
-            '{"kazakh":"candidate","cyrillic":"ner-org","latin":"ner-org"}', 0.90, candidate)
+        if args.kk_union:
+            from privacyguard.detection_ner import RoutedNerModel, packaged_model
+
+            person, org = packaged_model()
+            lineup = person, RoutedNerModel("ORGANIZATION", (*org._models, candidate))
+        else:
+            lineup = real_data.packaged_lineup(
+                '{"kazakh":"candidate","cyrillic":"ner-org","latin":"ner-org"}', 0.90, candidate)
         engine = PolicyEngine(Detector(ner_model=lineup))
     else:
         engine = PolicyEngine(Detector())

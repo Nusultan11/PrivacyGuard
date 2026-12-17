@@ -1,0 +1,213 @@
+{
+  "tool": "evaluation/e2e_doc_quality.py",
+  "scoring_contract": "e2e-original-file.v1",
+  "evaluation_mode": "e2e_original_file",
+  "stages_exercised": {
+    "original_file_extraction": true,
+    "detection": true,
+    "policy_decision": true,
+    "entity_linking": true,
+    "protected_file_write": true,
+    "output_reextraction": true,
+    "restoration": true
+  },
+  "version": "1.28.0",
+  "policy": "detection.v31",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "protected_partitions_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+  "active_model_digests": {
+    "ner-kk": "ae254948a2b2e831633fbc9bb54595e86f37b722c5c62910e244fab32a2d855f",
+    "ner-kk-person": "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+    "ner-person": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62",
+    "ner-org": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+  },
+  "git": {
+    "commit": "e416f40985e1cf8abf98520153c18ab6b8cf9f9c",
+    "src_modified": true
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "elapsed_seconds": 66.15,
+  "peak_python_mib": 135.96,
+  "summary_by_format": {
+    "txt": {
+      "extraction_complete": 24,
+      "files": 24,
+      "protect_ok": 24,
+      "reextract_ok": 24,
+      "restoration_applicable": 24,
+      "restoration_exact": 24
+    }
+  },
+  "gold_by_dataset_and_category": {
+    "kk-adilet-r2-20261204": {
+      "ORGANIZATION": {
+        "gold_total": 68,
+        "residual_in_output": 16,
+        "detection_misses": 11,
+        "protected_verified_in_output": 52,
+        "boundary_under_coverage": 5
+      },
+      "PERSON": {
+        "gold_total": 24,
+        "protected_verified_in_output": 22,
+        "residual_in_output": 2,
+        "detection_misses": 1,
+        "boundary_under_coverage": 1
+      }
+    },
+    "cuad-contracts-r2-confirm-20261214": {
+      "ORGANIZATION": {
+        "gold_total": 84,
+        "protected_verified_in_output": 54,
+        "residual_in_output": 30,
+        "detection_misses": 10,
+        "boundary_under_coverage": 2,
+        "repeat_detection_misses": 18
+      },
+      "PERSON": {
+        "gold_total": 8,
+        "protected_verified_in_output": 4,
+        "residual_in_output": 4,
+        "repeat_detection_misses": 4
+      }
+    },
+    "cap-us-court-r2-confirm-20261214": {
+      "PERSON": {
+        "gold_total": 102,
+        "protected_verified_in_output": 91,
+        "residual_in_output": 11,
+        "repeat_detection_misses": 8,
+        "detection_misses": 3
+      },
+      "ORGANIZATION": {
+        "gold_total": 76,
+        "protected_verified_in_output": 71,
+        "residual_in_output": 5,
+        "detection_misses": 5
+      }
+    }
+  },
+  "gold_output_verification": {
+    "boundary_under_coverage": 8,
+    "detection_misses": 30,
+    "docs_unverified": 0,
+    "docs_with_gold": 24,
+    "docs_zero_leak": 9,
+    "extraction_omissions": 0,
+    "gold_total": 362,
+    "output_verification_failures": 0,
+    "policy_unmasked": 0,
+    "protected_verified_in_output": 294,
+    "rendering_or_write_failures": 0,
+    "repeat_detection_misses": 30,
+    "residual_in_output": 68,
+    "output_protection_rate": 0.8122,
+    "document_leakage_rate": 0.625
+  },
+  "files": [
+    {
+      "sha256": "e1126f405eab1dacd99adae9b81949ac265d0548a97e7fc8e0732f7fa2a25127",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "8766aaa18f2b37d10fd339c14e2637d76d6c68f3e00703c9b3782ab11859016f",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "150329f2f48ec464390afda24a4214a5be329961f06f4fe07f7cb9a21fcc81db",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "a3c1bca6c5741de5a5ac0e465c0f0ff925001aa80869e5b3b9af3c730a93a1d1",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "389ef51d66ef4b08b4a13c7a3d7bfb15450f288be1d21bda84e68550d781bdb8",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "64c67ef7a4262b4e5a078817a7e35846fa737d02df83f4607ff3e87e52a8b674",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "c2c1bf3a02c77267107f06bf8c6981ff34bb01e519375de96e8a582bac1c293f",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "784da6f39b45e0de8abfcecfb3039beb0589b2cee246caa92eca2e603340997e",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "beefc5a5ae16a582b5ee9c635f0dfbf5a453037d3a30f50b213f54f792060ea4",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "ea170b295ffd2879f45bd6011e67f63e3611e1aa8e7d88425b17f65c4628912e",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "9ccdafc1d6ae77f80f3a9046c963daf0b835ef4b4e2be38cfd6a07d0b7f3ae5f",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "f7555ff783c4c23ed1f2fa216f15ee6d4b1f121dfc849c3c9ac6a8178ea79172",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "60ca9502de28db068e5583a7c48713f59e9fbfbaee9602b83d74293dbcebbb01",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "e9d95681aee6ec4bfe8a86f1ed7662897d18fad3e3f6217a6970895c6f06a84b",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "31d2880691f0848594ff207525df43988fc0dc7e7c0aa81584bfdf66403131a7",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "e16000454b45ad0f7c9a917d34bc722fc4522a1c779d3bf3e6a0795b2b60b03b",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "728066eba6223e225fc0462d419a112edc8f2ae2be278d69748279fdd9c7d79a",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "3cb27b7e24c04a393fb9fe97bf7e80ae07fd8fbe670626616e0bac67adedb103",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "eed49d4afa0fc19bebebbc26d0b12349645fb03dda925c56ec24b3959f75d2ba",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "2830751b8ac60588f9fd66a73a1d8dfffc31365f9bc7a8a8b2fe06282394b92c",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "72ed7f3a8f73c0fa31fc978a53dd073b8304e9a7a92acdab4cee7c71534350bb",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "cca3d45b31af2cbfec1f6de830ee86f3b10c8434bb55362285e513a9d864bf7c",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "9942d4b933dfd87aff545d9b7d0841bf336718241e47d12c57b71ec97757f076",
+      "evidence_class": "R2"
+    },
+    {
+      "sha256": "4f5c6ea4f48c28ca515b78f6ad2e35183dcad841e5825f0a8c41a0c1c5360382",
+      "evidence_class": "R2"
+    }
+  ],
+  "method": "Installed 70b245e Workspace and AppContainer. Evaluation helper imports storage from the checkout. First eight R2 documents per dataset rendered as UTF-8 TXT. Equal surfaces count as residual if any copy survives. Prior exposure. No independent claim or non-TXT rerun.",
+  "command": "python evaluation/e2e_doc_quality.py --runtime <installed-runtime> --max-per-dataset 8 --output <receipt> (pre-import installed privacyguard and append source package for storage)",
+  "sources": {
+    "kk-adilet-r2-20261204": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "cap-us-court-r2-confirm-20261214": "d96ae3b53d9fcebf5074210ed69aa0073fb73d6802001074dfa40304a44baf1a",
+    "cuad-contracts-r2-confirm-20261214": "58eb347eb84f5c58f39058a84c2539f216f432c772a2efea873759bd1a36f9cb"
+  }
+}

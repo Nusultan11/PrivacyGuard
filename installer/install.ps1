@@ -47,7 +47,7 @@ Set-StrictMode -Version Latest
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$Version = '1.28.0'
+$Version = '1.29.0'
 $Source = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'lifecycle.ps1')
 Set-InstallScope $Scope

@@ -1,0 +1,177 @@
+{
+  "datasets": [
+    {
+      "deployable_training": true,
+      "id": "btc-twitter",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1370,
+        "training": 0
+      },
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+    },
+    {
+      "deployable_training": true,
+      "id": "factrueval-2016",
+      "parts": {
+        "auxiliary": 0,
+        "development": 105,
+        "training": 0
+      },
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+    },
+    {
+      "deployable_training": null,
+      "id": "fewnerd-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 17811,
+        "training": 0
+      },
+      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+    },
+    {
+      "deployable_training": true,
+      "id": "kaznerd-train",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 72076
+      },
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+    },
+    {
+      "deployable_training": null,
+      "id": "kaznerd-valid",
+      "parts": {
+        "auxiliary": 0,
+        "development": 10980,
+        "training": 0
+      },
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+    },
+    {
+      "deployable_training": true,
+      "id": "kk-legal-ai-v1",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 796
+      },
+      "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+    },
+    {
+      "deployable_training": true,
+      "id": "kk-legal-complete-ai-v3",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 1216
+      },
+      "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c"
+    },
+    {
+      "deployable_training": true,
+      "id": "kk-legal-person-ai-v2",
+      "parts": {
+        "auxiliary": 0,
+        "development": 0,
+        "training": 1863
+      },
+      "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+    },
+    {
+      "deployable_training": null,
+      "id": "mapa-en-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 96,
+        "training": 0
+      },
+      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+    },
+    {
+      "deployable_training": null,
+      "id": "tab-echr-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1011,
+        "training": 0
+      },
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+    },
+    {
+      "deployable_training": null,
+      "id": "uner-en-ewt-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1838,
+        "training": 0
+      },
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+    },
+    {
+      "deployable_training": null,
+      "id": "wnut17-dev",
+      "parts": {
+        "auxiliary": 0,
+        "development": 1002,
+        "training": 0
+      },
+      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+    }
+  ],
+  "files": {
+    "auxiliary.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "development.jsonl": "0721b4b5b396cccc454b9266763836afb33097a2c3982e660c4c3c91e30efc30",
+    "training.jsonl": "29b9d32170d93f3843ff6034798fb470c561d79df788e7266a3346e12f978701"
+  },
+  "leakage_audit": {
+    "checks": [
+      "exact",
+      "normalized",
+      "line_normalized",
+      "shingle_8_substantive",
+      "near_duplicate_jaccard",
+      "near_duplicate_containment",
+      "near_duplicate_short",
+      "repository_shingles",
+      "dev_vs_train_near_duplicate"
+    ],
+    "datasets_register_sha256": "a6ca712cfffb7b4c5d08f2c845d85cd1ad4a0bdce755ef3dc162e6b1857c552b",
+    "protected_datasets": [
+      "btc-twitter",
+      "cap-us-court-r2-confirm-20261214",
+      "cap-us-court-r2-dev-20261214",
+      "crossner-ai-test",
+      "crossner-literature-test",
+      "crossner-music-test",
+      "crossner-politics-test",
+      "crossner-science-test",
+      "cuad-contracts-r2-confirm-20261214",
+      "ener-sec-filings-test",
+      "enron-correspondence-r2-confirm-20261214",
+      "factrueval-2016",
+      "fewnerd-test",
+      "kaznerd-test",
+      "kaznerd-train",
+      "kk-adilet-r2-20261204",
+      "kk-adilet-reserve-ai-20261212",
+      "mapa-en-test",
+      "ru-admin-reselect-20261202",
+      "ru-multidomain-e1ai-heldout-20261208",
+      "ru-multidomain-e1ai-heldout-20261209",
+      "tab-echr-test",
+      "uner-en-ewt-test",
+      "uner-en-pud-test",
+      "uner-ru-pud-test",
+      "wikigold-en-test",
+      "wnut17-test"
+    ],
+    "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+    "scan_version": "contamination-scan.v3"
+  },
+  "purpose": "deployment",
+  "schema": "privacyguard.provenance.v1",
+  "stage": "corpus"
+}

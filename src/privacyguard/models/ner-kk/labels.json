@@ -9,5 +9,5 @@
     "I-LOCATION"
   ],
   "pad_token_id": 1,
-  "base_model": "intfloat/multilingual-e5-small"
+  "base_model": null
 }
