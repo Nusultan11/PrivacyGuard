@@ -1643,6 +1643,17 @@ def test_held_out_publication_and_shared_teachers_are_disclosed():
                                          {"mapa-en-train"}, set())["shared_source_family"] == "eu-eurlex"
 
 
+def test_wrong_language_releases_are_not_learning_or_evaluation_sources():
+    from kk_org_v5_job import KK_V5_TRAINING_DATASETS
+
+    registry = real_data.load_registry()
+    withdrawn = {"kk-diverse-ai-v1", "kk-diverse-dev-ai-v1"}
+    assert withdrawn.isdisjoint(KK_V5_TRAINING_DATASETS)
+    assert withdrawn.isdisjoint(item["id"] for item in registry["datasets"])
+    assert withdrawn <= {item["id"] for item in registry["acquisition_candidates"]
+                         if item.get("status", "").startswith("withdrawn")}
+
+
 def test_hard_negatives_exclude_unknowns_partial_and_machine_labels():
     rows = [{"annotation": {"coverage": c, "human_verified": h}}
             for c, h in [("complete", True), ("partial", True), ("complete", False), ("unlabeled", False)]]

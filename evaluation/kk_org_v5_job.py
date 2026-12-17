@@ -1,8 +1,6 @@
 """End-to-end Colab/Kaggle GPU training & ONNX export job for Kazakh ORGANIZATION v5 (QR-07, QR-13).
 
-Uses our newly curated, policy-aligned Kazakh legal release (`kk-legal-complete-ai-v3`) and
-newly acquired diverse Kazakh corporate/financial/university/news/encyclopedic corpus
-(`kk-diverse-ai-v1`) alongside KazNERD, WikiANN kk, `kk-legal-ai-v1`, and `kk-legal-person-ai-v2`,
+Excludes the withdrawn mixed-language releases. Uses KazNERD and the admitted legal releases
 with `contamination-scan.v3` leakage exclusion, `unglue-v1`, `uppercase_prob=0.15`, and `masked-v2`
 uncertain-region masking.
 """
@@ -25,7 +23,6 @@ KK_V5_TRAINING_DATASETS = (
     "kk-legal-ai-v1",
     "kk-legal-person-ai-v2",
     "kk-legal-complete-ai-v3",
-    "kk-diverse-ai-v1",
 )
 
 

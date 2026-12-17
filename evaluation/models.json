@@ -11676,8 +11676,8 @@
         "docs/quality/ml/kk-org-v5-20261217/kk-org-v5-export.json",
         "docs/quality/ml/kk-org-v5-20261217/kk-diverse-heldout-confirm.json"
       ],
-      "result": "REJECTED under QR-07: improved KazNERD valid ORG F1 (86.36% -> 88.34%), kk-adilet-reserve-ai-20261212 fully protected ORG (57.75% -> 83.10% at t=0.75; 76.06% at t=0.85), and external kk-diverse-heldout-ai-v1 (113 docs, F1 33.36% -> 39.19%, FP/1k 12.08 -> 7.83), with 99.03% ONNX parity (33882/34214). However, on kk-adilet-r2-20261204 it failed precision/F1 balance across thresholds t=0.75..0.97 (best F1 86.87% at t=0.85 vs shipped ner-kk 90.34%, P=87.98% vs 97.52%, FP/1k 4.26 vs 0.77) because kk-diverse-ai-v1 was dropped during v5 corpus preparation due to shared archive source_sha256 and complete-kk-legal-repeat=3 with o_weight=1.0 over-weighted legal positives. Qualified e5-small-kk-screen-c-ai-20261207 preserved in production.",
-      "reuse": "Per-document source_sha256 has been fixed in kk-diverse-ai-v1 (verified 1,751 samples / 3,548 ORG included in v6 corpus preparation); retrain v6 from MIT base with kk-diverse-ai-v1 included, o_weight=1.35, hard_negative_weight=1.5, and complete-kk-legal-repeat=2 when GPU runtime is available.",
+      "result": "REJECTED under QR-07: improved KazNERD valid ORG F1 (86.36% -> 88.34%), kk-adilet-reserve-ai-20261212 fully protected ORG (57.75% -> 83.10% at t=0.75; 76.06% at t=0.85), with 99.03% ONNX parity (33882/34214). However, on kk-adilet-r2-20261204 it failed precision/F1 balance across thresholds t=0.75..0.97 (best F1 86.87% at t=0.85 vs shipped ner-kk 90.34%, P=87.98% vs 97.52%, FP/1k 4.26 vs 0.77) in the same run as the corpus omission and legal oversampling. Neither effect was isolated. The mixed external score is withdrawn as Kazakh evidence. Qualified e5-small-kk-screen-c-ai-20261207 preserved in production.",
+      "reuse": "Do not reuse the mixed releases. The Kazakh news source was misidentified. See docs/quality/ml/kk-org-v6-20261217/source-audit.json.",
       "provenance": {
         "artifact": {
           "sha256": "1ed0366d069e0f7d4959b20c682797d2c449b3dac0a6e99923415f0b65a82586"

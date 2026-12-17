@@ -2480,108 +2480,6 @@
       ]
     },
     {
-      "id": "kk-diverse-ai-v1",
-      "name": "Kazakh diverse corporate/finance/institutional/news/encyclopedic corpus, training split (E1-AI)",
-      "language": "kk",
-      "real": true,
-      "domain": "kk-corporate-finance",
-      "licence": "CC BY-SA 4.0",
-      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
-      "public_redistribution": true,
-      "deployable_training": true,
-      "format": "ai_documents_v1",
-      "role": "training",
-      "labels": {
-        "PERSON": "PERSON",
-        "ORGANIZATION": "ORGANIZATION"
-      },
-      "obligations": [
-        "attribution:Kazakh News Dataset (kaa-ml/kknews-dataset), CC BY 4.0, https://huggingface.co/datasets/kaa-ml/kknews-dataset",
-        "attribution:Kazakh Wikipedia plaintext (ffatty/plaintext-wikipedia-full-kazakh), CC BY-SA 4.0, https://huggingface.co/datasets/ffatty/plaintext-wikipedia-full-kazakh",
-        "attribution:KazNERD (Yeshpanov et al., 2022), CC BY 4.0",
-        "licence:CC BY-SA 4.0"
-      ],
-      "teacher_models": [
-        "xlm-roberta-large-kaznerd",
-        "kk-bert-small-morph-bpe-kaznerd",
-        "kk-bert-small-unigram-kaznerd"
-      ],
-      "source_family": "kk-diverse-news-wiki",
-      "rights_review": "2026-12-17: 566 diverse original Kazakh documents (70% source-group hash split from pinned kaa-ml/kknews-dataset CC BY 4.0 and ffatty/plaintext-wikipedia-full-kazakh CC BY-SA 4.0). Annotated by 3 registered deployable KazNERD teachers (unglue-v1, 2-of-3 quorum, uncertain masking) and curated with kk-org-curate-v1. Verified by annotation.release_rows.",
-      "annotation": {
-        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble + kk-org-curate-v1 boundary/repeat reconciliation (QR-02, QR-15)",
-        "coverage": "complete",
-        "human_verified": false,
-        "ai_verified": true,
-        "quality_report": "docs/quality/ml/kk-org-v5-20261217/kk-diverse-ai-v1-receipt.json"
-      },
-      "provenance": "566 documents (1,827 segments; 3,663 ORGANIZATION, 5,741 PERSON, 12,359 masked uncertain regions) produced by evaluation/kk_diverse_job.py.",
-      "private_release": {
-        "storage": "datasets/processed/kk-diverse-ai-v1-training.jsonl"
-      },
-      "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
-      "parsed_samples": 566,
-      "content_licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
-      "rights_review_url": "https://huggingface.co/datasets/kaa-ml/kknews-dataset",
-      "domains": [
-        "kk-corporate-finance",
-        "kk-education-science",
-        "kk-judicial-admin",
-        "kk-news-general",
-        "kk-encyclopedia"
-      ]
-    },
-    {
-      "id": "kk-diverse-dev-ai-v1",
-      "name": "Kazakh diverse corporate/finance/institutional/news/encyclopedic corpus, development split (E1-AI)",
-      "language": "kk",
-      "real": true,
-      "domain": "kk-corporate-finance",
-      "licence": "CC BY-SA 4.0",
-      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
-      "public_redistribution": true,
-      "deployable_training": false,
-      "format": "ai_documents_v1",
-      "role": "development",
-      "labels": {
-        "PERSON": "PERSON",
-        "ORGANIZATION": "ORGANIZATION"
-      },
-      "obligations": [
-        "attribution:Kazakh News Dataset (kaa-ml/kknews-dataset), CC BY 4.0",
-        "attribution:Kazakh Wikipedia plaintext (ffatty/plaintext-wikipedia-full-kazakh), CC BY-SA 4.0"
-      ],
-      "teacher_models": [
-        "xlm-roberta-large-kaznerd",
-        "kk-bert-small-morph-bpe-kaznerd",
-        "kk-bert-small-unigram-kaznerd"
-      ],
-      "source_family": "kk-diverse-news-wiki",
-      "rights_review": "2026-12-17: 121 diverse original Kazakh documents (15% development split, source-group disjoint from training and held_out). Verified by annotation.release_rows.",
-      "annotation": {
-        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble + kk-org-curate-v1 boundary/repeat reconciliation (QR-02, QR-15)",
-        "coverage": "complete",
-        "human_verified": false,
-        "ai_verified": true,
-        "quality_report": "docs/quality/ml/kk-org-v5-20261217/kk-diverse-ai-v1-receipt.json"
-      },
-      "provenance": "121 documents (376 segments; 625 ORGANIZATION, 1,478 PERSON, 2,561 masked uncertain regions) produced by evaluation/kk_diverse_job.py.",
-      "private_release": {
-        "storage": "datasets/processed/kk-diverse-ai-v1-development.jsonl"
-      },
-      "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
-      "parsed_samples": 121,
-      "content_licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
-      "rights_review_url": "https://huggingface.co/datasets/kaa-ml/kknews-dataset",
-      "domains": [
-        "kk-corporate-finance",
-        "kk-education-science",
-        "kk-judicial-admin",
-        "kk-news-general",
-        "kk-encyclopedia"
-      ]
-    },
-    {
       "id": "cap-us-court-ai-v1",
       "name": "US court record openings, ai-annotation-v3 training release (Caselaw Access Project, E1-AI)",
       "language": "en",
@@ -3239,6 +3137,32 @@
       "sha256": "463f03192c9978a849ee85b2dc6e22f10d1ba9c9809e21bd45b7aca93dcc4e4c",
       "status": "withdrawn 2026-12-09 (maintainer decision); never used by a committed model",
       "decision": "QR-15 kazakh-gpu release of 14 acts (476 sentences, 20 PERSON) from the 2026-12-08 PERSON session. Withdrawn from the register before any commit: complete-coverage labels miss evident personal names (initialled Russian and Kazakh names in several acts), so as training data it would teach real names as negatives (QR-02), and its corpus-level source_sha256 excluded kk-legal-ai-v1 under document-level leakage control. The file stays in persistent storage with this SHA-256; Kazakh legal PERSON data is re-annotated by the 2026-12-09 workflow (input view unglue-v1, majority fallback, per-document source SHA-256)."
+    },
+    {
+      "id": "kk-diverse-ai-v1",
+      "languages": [
+        "kk",
+        "ru",
+        "uz"
+      ],
+      "domain": "mixed",
+      "source": "datasets/processed/kk-diverse-ai-v1-training.jsonl",
+      "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
+      "status": "withdrawn 2026-12-17 (wrong source languages)",
+      "decision": "Not admissible for training, selection or qualification. The pinned kknews shard contains only ru and uz. Preserve the original release and receipt for historical exposure. See docs/quality/ml/kk-org-v6-20261217/source-audit.json."
+    },
+    {
+      "id": "kk-diverse-dev-ai-v1",
+      "languages": [
+        "kk",
+        "ru",
+        "uz"
+      ],
+      "domain": "mixed",
+      "source": "datasets/processed/kk-diverse-ai-v1-development.jsonl",
+      "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
+      "status": "withdrawn 2026-12-17 (wrong source languages)",
+      "decision": "Not admissible for training, selection or qualification. The pinned kknews shard contains only ru and uz. Preserve the original release and receipt for historical exposure. See docs/quality/ml/kk-org-v6-20261217/source-audit.json."
     }
   ],
   "excluded": [

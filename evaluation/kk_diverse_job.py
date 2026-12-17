@@ -1,8 +1,5 @@
-"""Scalable, resumable acquisition and calibrated AI annotation of diverse Kazakh documents (QR-01..QR-15).
+"""Acquire Kazakh Wikipedia candidates for annotation. No release is automatically admitted.
 
-Downloads pinned, rights-cleared Kazakh public datasets from Hugging Face:
-- `kaa-ml/kknews-dataset` (CC BY 4.0, rev fcbaf27b9150...): Kazakh news across business, finance,
-  economy, government, courts, universities, and corporate announcements.
 - `ffatty/plaintext-wikipedia-full-kazakh` (CC BY-SA 4.0, rev 8a0d9d5f016a...): Kazakh Wikipedia
   articles covering companies (ЖШС/АҚ), banks, universities, ministries, courts, and mixed-language
   institutions.
@@ -39,10 +36,6 @@ import kk_annotation_curate as curate  # noqa: E402
 from privacyguard.detection_ner import KAZAKH_LETTERS  # noqa: E402
 
 
-KKNEWS_URL = (
-    "https://huggingface.co/datasets/kaa-ml/kknews-dataset/resolve/"
-    "fcbaf27b91509fb8a42ec2851ef7759de5d4f6ff/data/train-00000-of-00004.parquet"
-)
 KKWIKI_URL = (
     "https://huggingface.co/datasets/ffatty/plaintext-wikipedia-full-kazakh/resolve/"
     "8a0d9d5f016a78503ef2c5a0638cc2292d9c3544/data/kkwiki_01_of_02_part01_of_03.txt.gz"
@@ -119,51 +112,6 @@ def _bucket_split(source_group: str) -> str:
     return "held_out"
 
 
-def _select_kknews(parquet_path: Path, source_sha: str, limit: int) -> list[dict]:
-    import pyarrow.parquet as pq
-
-    table = pq.read_table(parquet_path)
-    cols = table.column_names
-    text_col = next((c for c in ("content_text", "text", "content", "article", "body") if c in cols), cols[0])
-    title_col = next((c for c in ("title", "headline") if c in cols), None)
-
-    docs = []
-    seen_hashes: set[str] = set()
-    for idx in range(table.num_rows):
-        raw = str(table[text_col][idx].as_py() or "").strip()
-        if title_col:
-            t = str(table[title_col][idx].as_py() or "").strip()
-            if t and t not in raw[:len(t) + 20]:
-                raw = f"{t}\n{raw}"
-        if not (450 <= len(raw) <= 6000):
-            continue
-        if KAZAKH_LETTERS.isdisjoint(raw):
-            continue
-        if len(_ORG_CUE_RE.findall(raw)) < 2:
-            continue
-        norm_h = hashlib.sha256(re.sub(r"\s+", " ", raw.casefold()).encode("utf-8")).hexdigest()
-        if norm_h in seen_hashes:
-            continue
-        seen_hashes.add(norm_h)
-        segs = _split_segments(raw)
-        if len(segs) < 2:
-            continue
-        doc_id = f"kknews-{norm_h[:12]}"
-        raw_doc_sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
-        docs.append({
-            "document_id": doc_id,
-            "source_group": f"kknews-{norm_h[:12]}",
-            "source_record": f"kknews-00000-{idx}",
-            "source_sha256": raw_doc_sha,
-            "domain": _classify_domain(raw, "kk-news-general"),
-            "language": "kk",
-            "segments": segs,
-        })
-        if len(docs) >= limit:
-            break
-    return docs
-
-
 def _select_kkwiki(gz_path: Path, source_sha: str, limit: int) -> list[dict]:
     docs = []
     seen_hashes: set[str] = set()
@@ -201,14 +149,13 @@ def _select_kkwiki(gz_path: Path, source_sha: str, limit: int) -> list[dict]:
             "segments": segs,
         })
 
-    with gzip.open(gz_path, "rt", encoding="utf-8", errors="ignore") as f:
+    with gzip.open(gz_path, "rt", encoding="utf-8") as f:
         for line in f:
             s = line.strip()
             if not s:
-                if sum(len(x) for x in buf) >= 500:
-                    _flush()
-                    if len(docs) >= limit:
-                        break
+                _flush()
+                if len(docs) >= limit:
+                    break
             else:
                 buf.append(s)
         if len(docs) < limit:
@@ -306,7 +253,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cache", type=Path, default=Path("/tmp/kk-diverse-cache"))
-    parser.add_argument("--kknews-limit", type=int, default=450)
     parser.add_argument("--kkwiki-limit", type=int, default=350)
     parser.add_argument("--batch-size", type=int, default=32)
     args = parser.parse_args(argv)
@@ -315,11 +261,10 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
 
     print("Downloading pinned Kazakh sources...", flush=True)
-    kknews_path, kknews_sha = _download_cached(KKNEWS_URL, args.cache / "kknews-train-00000.parquet")
     kkwiki_path, kkwiki_sha = _download_cached(KKWIKI_URL, args.cache / "kkwiki-p01.txt.gz")
-    print(f"kknews sha256={kknews_sha[:12]} kkwiki sha256={kkwiki_sha[:12]}", flush=True)
-
-    docs = _select_kknews(kknews_path, kknews_sha, args.kknews_limit) + _select_kkwiki(kkwiki_path, kkwiki_sha, args.kkwiki_limit)
+    if kkwiki_sha != "6ad97f4166419053328f092011319af19f43deac66f40a221e7d7a9cce628efb":
+        raise SystemExit("Kazakh Wikipedia source digest mismatch")
+    docs = _select_kkwiki(kkwiki_path, kkwiki_sha, args.kkwiki_limit)
     print(f"Selected {len(docs)} diverse Kazakh documents", flush=True)
 
     splits: dict[str, list[dict]] = {"training": [], "development": [], "held_out": []}
@@ -345,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Annotating split={sname} ({len(sdocs)} docs)...", flush=True)
         # Curate training & development with policy-aligned boundaries; also curate held_out with
         # identical policy-aligned rules so boundary definitions are consistent (clearly disclosed).
-        out_file = args.out / f"kk-diverse-ai-v1-{sname}.jsonl"
+        out_file = args.out / f"kk-wiki-candidate-v1-{sname}.jsonl"
         split_receipts[sname] = _annotate_and_write(
             sdocs, teacher_specs, teacher_paths, out_file,
             curate_orgs=True, batch_size=args.batch_size,
@@ -354,14 +299,13 @@ def main(argv: list[str] | None = None) -> int:
     receipt = {
         "tool": "evaluation/kk_diverse_job.py",
         "sources": {
-            "kknews": {"url": KKNEWS_URL, "sha256": kknews_sha, "licence": "CC BY 4.0"},
             "kkwiki": {"url": KKWIKI_URL, "sha256": kkwiki_sha, "licence": "CC BY-SA 4.0"},
         },
         "teacher_models": list(h7.KK_TEACHERS),
         "elapsed_seconds": round(time.perf_counter() - started, 1),
         "splits": split_receipts,
     }
-    (args.out / "kk-diverse-ai-v1-receipt.json").write_text(
+    (args.out / "kk-wiki-candidate-v1-receipt.json").write_text(
         json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     print(json.dumps(receipt, indent=2, ensure_ascii=False))

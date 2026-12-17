@@ -1,0 +1,37 @@
+{
+  "sha256": "7d1a2bade1264dc4e90ff5767858b95f33f95c1f1a037b3508c4dae6235245b3",
+  "rows": 21489,
+  "counts": {
+    "ru": 5530,
+    "uz": 15959
+  },
+  "first_uz": 5530,
+  "source": "https://huggingface.co/datasets/kaa-ml/kknews-dataset/resolve/fcbaf27b91509fb8a42ec2851ef7759de5d4f6ff/data/train-00000-of-00004.parquet",
+  "verified_by": [
+    "Colab CPU",
+    "Kaggle CPU kk-public-audit-1217/1"
+  ],
+  "audit_script_sha256_lf_stripped": "1dad922a3a4901f309516f3777d5f51e4b362e96975d8d9e965d95328a8311f2",
+  "method": "Check pinned bytes, read Parquet lang column, assert first 5530 rows ru and remainder uz. Join zero-based source_record suffix to row index. Wikipedia counted separately by source, not language verified.",
+  "releases": {
+    "kk-diverse-ai-v1-training": {
+      "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
+      "documents": 566,
+      "by_source": {
+        "ru": 54,
+        "uz": 264,
+        "wikipedia": 248
+      }
+    },
+    "kk-diverse-ai-v1-development": {
+      "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
+      "documents": 121,
+      "by_source": {
+        "ru": 15,
+        "uz": 60,
+        "wikipedia": 46
+      }
+    }
+  },
+  "decision": "Withdraw both releases including development. Exclude the already inspected mixed held-out release from Kazakh evidence. V6a stopped before first checkpoint. No deployable weights."
+}
