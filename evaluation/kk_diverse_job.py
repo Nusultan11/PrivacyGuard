@@ -149,11 +149,12 @@ def _select_kknews(parquet_path: Path, source_sha: str, limit: int) -> list[dict
         if len(segs) < 2:
             continue
         doc_id = f"kknews-{norm_h[:12]}"
+        raw_doc_sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         docs.append({
             "document_id": doc_id,
             "source_group": f"kknews-{norm_h[:12]}",
             "source_record": f"kknews-00000-{idx}",
-            "source_sha256": source_sha,
+            "source_sha256": raw_doc_sha,
             "domain": _classify_domain(raw, "kk-news-general"),
             "language": "kk",
             "segments": segs,
@@ -189,11 +190,12 @@ def _select_kkwiki(gz_path: Path, source_sha: str, limit: int) -> list[dict]:
         segs = _split_segments(raw)
         if len(segs) < 2:
             return
+        raw_doc_sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         docs.append({
             "document_id": f"kkwiki-{norm_h[:12]}",
             "source_group": f"kkwiki-{norm_h[:12]}",
             "source_record": f"kkwiki-p01-{art_idx}",
-            "source_sha256": source_sha,
+            "source_sha256": raw_doc_sha,
             "domain": _classify_domain(raw, "kk-encyclopedia"),
             "language": "kk",
             "segments": segs,

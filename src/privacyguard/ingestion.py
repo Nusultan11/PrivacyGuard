@@ -378,11 +378,12 @@ _QUOTED_CORE = re.compile(r"[«\"“„]([^«»\"“”„\r\n]{4,120})[»\"”�
 # 'Acme Corp., hereinafter referred to as "ACME"' (detection.v21, expanded in detection.v30).
 _DEFINED_SHORT = re.compile(
     r"[ \t]*(?:"
-    r"\([ \t]*(?:(?:(?:именуем(?:ое|ый|ая)[ \t]+)?далее|бұдан[ \t]+әрі|hereinafter)"
-    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+as|called))?[ \t]*[-–—:,]?[ \t]*|"
+    r"\([ \t]*(?:(?:(?:именуем(?:ое|ый|ая)[ \t]+)?далее|бұдан[ \t]+әрі|hereinafter|herein|collectively|together)"
+    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+(?:herein[ \t]+)?as|called))?[ \t]*[-–—:,]?[ \t]*|"
+    r"referred[ \t]+to[ \t]+(?:herein[ \t]+)?as[ \t]*|"
     r"the[ \t]+)?[«\"“'‘]?(?P<short>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]?[ \t]*\)"
     r"|,[ \t]*(?:(?:именуем(?:ое|ый|ая)[ \t]+)?далее|бұдан[ \t]+әрі|hereinafter)"
-    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+as))?[ \t]*[-–—:,]?[ \t]*"
+    r"(?:[ \t]+(?:по[ \t]+тексту|мәтін[ \t]+бойынша|referred[ \t]+to[ \t]+(?:herein[ \t]+)?as))?[ \t]*[-–—:,]?[ \t]*"
     r"[«\"“'‘](?P<short_clause>[^()«»\"“”'‘’\r\n]{2,40}?)[»\"”'’]"
     r")",
     re.IGNORECASE,
@@ -426,10 +427,12 @@ def _short_form(value: str, short: str) -> bool:
         return False
     words = re.findall(r"[^\W\d_][\w’'.&-]*", value)
     parts = short.split()
-    if parts and any(parts == words[i:i + len(parts)] for i in range(len(words) - len(parts) + 1)):
-        return len(parts) < len(words)
+    words_cf = [w.casefold() for w in words]
+    parts_cf = [p.casefold() for p in parts]
+    if parts_cf and any(parts_cf == words_cf[i:i + len(parts_cf)] for i in range(len(words_cf) - len(parts_cf) + 1)):
+        return len(parts_cf) < len(words_cf)
     if 2 <= len(short) <= 8 and short.isupper() and short.isalpha():
-        initials = "".join(word[0] for word in words if word[0].isupper())
+        initials = "".join(word[0].upper() for word in words if word[0].isupper())
         if short in initials:
             return True
         # Handle camelCase compound names like "ҚазМұнайГаз" -> "ҚМГ" or "КазТрансОйл" -> "КТО"

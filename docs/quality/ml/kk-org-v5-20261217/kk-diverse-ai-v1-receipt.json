@@ -21,7 +21,7 @@
   "splits": {
     "training": {
       "file": "kk-diverse-ai-v1-training.jsonl",
-      "sha256": "841e4c778f122a216d9bbd28b728b0623f15d837ed81bcb48b9e3a70bfea3509",
+      "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
       "documents": 566,
       "domains": {
         "kk-corporate-finance": 540,
@@ -75,7 +75,7 @@
     },
     "development": {
       "file": "kk-diverse-ai-v1-development.jsonl",
-      "sha256": "cc8c4545c5d6e394fd0d4ff2038fd3d5b21fea43c1eb84ef8ea369ba5f23f800",
+      "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
       "documents": 121,
       "domains": {
         "kk-corporate-finance": 116,
@@ -127,7 +127,7 @@
     },
     "held_out": {
       "file": "kk-diverse-ai-v1-held_out.jsonl",
-      "sha256": "7d25b41d0c5afb0583f9960174ff0730daf83359e6c9943da1facaa84d505272",
+      "sha256": "486644fa4ee319365f389ae6e5157e97e90967ea852e59febefa8c2b040497c2",
       "documents": 113,
       "domains": {
         "kk-corporate-finance": 107,

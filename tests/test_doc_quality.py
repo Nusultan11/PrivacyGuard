@@ -350,3 +350,24 @@ def test_glue_view_regex_matches_reference_behaviour():
             assert view == "".join(parts)
             assert origin is not None
 
+
+def test_e2e_label_regex_matches_reversible_and_irreversible_labels():
+    import e2e_doc_quality as e2e  # noqa: PLC0415
+
+    sample = "Шарт [ОРГАНИЗАЦИЯ-1#a3f1] және [ИМЯ-2.2#00ff] мен [ОРГАНИЗАЦИЯ-3] арасында жасалды."
+    found = e2e._LABEL_RE.findall(sample)
+    assert len(found) == 3
+
+
+def test_ingestion_short_form_case_insensitive_and_referred_to_herein():
+    from privacyguard.ingestion import _DEFINED_SHORT, _short_form  # noqa: PLC0415
+
+    intro = 'This Agreement is made by Acme Biotech Solutions Inc. (referred to herein as "ACME").'
+    m = _DEFINED_SHORT.search(intro)
+    assert m is not None and (m.group(1) or m.group(2)) == "ACME"
+
+    assert _short_form("Acme Biotech Solutions Inc.", "ACME")
+    assert _short_form("ACME BIOTECH SOLUTIONS INC.", "Acme")
+    assert not _short_form("Acme Biotech Solutions Inc.", "acme")
+
+

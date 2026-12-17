@@ -2519,7 +2519,7 @@
       "private_release": {
         "storage": "datasets/processed/kk-diverse-ai-v1-training.jsonl"
       },
-      "sha256": "841e4c778f122a216d9bbd28b728b0623f15d837ed81bcb48b9e3a70bfea3509",
+      "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
       "parsed_samples": 566,
       "content_licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
       "rights_review_url": "https://huggingface.co/datasets/kaa-ml/kknews-dataset",
@@ -2569,7 +2569,7 @@
       "private_release": {
         "storage": "datasets/processed/kk-diverse-ai-v1-development.jsonl"
       },
-      "sha256": "cc8c4545c5d6e394fd0d4ff2038fd3d5b21fea43c1eb84ef8ea369ba5f23f800",
+      "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
       "parsed_samples": 121,
       "content_licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
       "rights_review_url": "https://huggingface.co/datasets/kaa-ml/kknews-dataset",

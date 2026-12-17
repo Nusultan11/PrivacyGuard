@@ -43,7 +43,7 @@ from privacyguard.detection_ner import (  # noqa: E402
 from privacyguard.document_ir import DocumentFormat, IngestionError  # noqa: E402
 from privacyguard.ingestion import WindowsSandbox, analyze_document, ingest_document  # noqa: E402
 from privacyguard.policies import POLICY_VERSION, Action, PolicyEngine, Profile  # noqa: E402
-from privacyguard.protection import ProtectionError, Workspace  # noqa: E402
+from privacyguard.protection import LABEL, ProtectionError, Workspace  # noqa: E402
 from privacyguard.storage import CloudStorage, resolve_storage_root  # noqa: E402
 
 import provenance  # noqa: E402
@@ -80,7 +80,7 @@ REVERSIBLE_FORMATS = frozenset({
     DocumentFormat.PPTX,
 })
 
-_LABEL_RE = re.compile(r"\[[A-ZА-ЯЁҚӘҒҢӨҰҮҺІ_]+-\d+(?:\.\d+)?\]")
+_LABEL_RE = LABEL
 
 
 def _build_sandbox(explicit_runtime: Path | None = None) -> WindowsSandbox:
@@ -145,8 +145,10 @@ def _evaluate_one_file(
         for el, (_, dec) in zip(orig_ir.elements, analysis.decisions, strict=True)
         for sp in dec.spans
     ]
-    masked_values_cf = {val.strip().casefold() for val, _, act in protected_spans if act in (Action.MASK, Action.TOKENIZE)}
-    unmasked_values_cf = {val.strip().casefold() for val, _, act in protected_spans if act is Action.ALLOW}
+    masked_counts_cf = Counter(val.strip().casefold() for val, _, act in protected_spans if act in (Action.MASK, Action.TOKENIZE))
+    unmasked_counts_cf = Counter(val.strip().casefold() for val, _, act in protected_spans if act is Action.ALLOW)
+    masked_values_cf = set(masked_counts_cf)
+    unmasked_values_cf = set(unmasked_counts_cf)
 
     # 2. Actual file protection through Workspace.protect (Vault + isolated write + verification)
     reversible = fmt in REVERSIBLE_FORMATS and orig_ir.complete
@@ -211,8 +213,13 @@ def _evaluate_one_file(
                 g_stats["protected_verified_in_output"] += 1
             else:
                 g_stats["residual_in_output"] += 1
-                if surf_cf in masked_values_cf:
+                orig_occ = orig_low.count(surf_cf)
+                out_occ = reextracted_low.count(surf_cf)
+                masked_occ = masked_counts_cf.get(surf_cf, 0)
+                if masked_occ > 0 and out_occ > max(0, orig_occ - masked_occ):
                     g_stats["rendering_or_write_failures"] += 1
+                elif masked_occ > 0:
+                    g_stats["repeat_detection_misses"] += 1
                 elif surf_cf in unmasked_values_cf:
                     g_stats["policy_unmasked"] += 1
                 elif any(surf_cf in mv or mv in surf_cf for mv in masked_values_cf if len(mv) >= 3):
@@ -230,14 +237,17 @@ def _evaluate_one_file(
     t4 = time.perf_counter()
     restoration_status = "NOT_APPLICABLE"
     if reversible and protected_bytes is not None and record_id is not None and protect_error is None:
-        try:
-            restored = workspace.restore(out_name, protected_bytes, record_id=record_id)
-            restored_ir = ingest_document(restored.content, out_fmt, sandbox=sandbox)
-            orig_elems = [el.segment.text for el in orig_ir.elements]
-            rest_elems = [el.segment.text for el in restored_ir.elements]
-            restoration_status = "EXACT_MATCH" if orig_elems == rest_elems else "MISMATCH"
-        except Exception as exc:
-            restoration_status = f"FAILED:{getattr(exc, 'code', type(exc).__name__)}"
+        if not labels_in_output:
+            restoration_status = "NOT_APPLICABLE_NO_LABELS"
+        else:
+            try:
+                restored = workspace.restore(out_name, protected_bytes, record_id=record_id)
+                restored_ir = ingest_document(restored.content, out_fmt, sandbox=sandbox)
+                orig_elems = [el.segment.text for el in orig_ir.elements]
+                rest_elems = [el.segment.text for el in restored_ir.elements]
+                restoration_status = "EXACT_MATCH" if orig_elems == rest_elems else "MISMATCH"
+            except Exception as exc:
+                restoration_status = f"FAILED:{getattr(exc, 'code', type(exc).__name__)}"
     t_restore = time.perf_counter() - t4
     workspace.close(session.session_id)
 
@@ -361,18 +371,19 @@ def main(argv: list[str] | None = None) -> int:
         f = r["format"]
         by_format[f]["files"] += 1
         by_format[f]["extraction_complete"] += int(bool(r.get("extraction_complete")))
-        by_format[f]["protect_ok"] += int(r.get("protect_error") is None and r.get("status") != "EXTRACTION_FAILED")
-        by_format[f]["reextract_ok"] += int(r.get("reextract_error") is None and r.get("status") != "EXTRACTION_FAILED")
+        by_format[f]["protect_ok"] += int(r.get("protect_error") is None and r.get("status") != "ANALYZE_FAILED")
+        by_format[f]["reextract_ok"] += int(r.get("reextract_error") is None and r.get("status") != "ANALYZE_FAILED")
         by_format[f]["restoration_exact"] += int(r.get("restoration") == "EXACT_MATCH")
-        by_format[f]["restoration_applicable"] += int(r.get("restoration") != "NOT_APPLICABLE")
+        by_format[f]["restoration_applicable"] += int(not str(r.get("restoration", "")).startswith("NOT_APPLICABLE"))
         gv = r.get("gold_verification")
         if gv:
             gold_agg["docs_with_gold"] += 1
             gold_agg["docs_zero_leak"] += int(not gv["document_leaked"])
             for k in (
                 "gold_total", "extraction_omissions", "protected_verified_in_output",
-                "residual_in_output", "detection_misses", "boundary_under_coverage",
-                "policy_unmasked", "rendering_or_write_failures", "output_verification_failures",
+                "residual_in_output", "detection_misses", "repeat_detection_misses",
+                "boundary_under_coverage", "policy_unmasked",
+                "rendering_or_write_failures", "output_verification_failures",
             ):
                 gold_agg[k] += gv.get(k, 0)
 
