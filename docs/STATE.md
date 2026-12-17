@@ -193,10 +193,10 @@ Engineering:
 
 | Field | Value |
 | --- | --- |
-| Identifier | `scale-ml-1.26.0` |
-| Commit | `ebbc9c134b961a46ae037b8f4a289988f314847e` |
-| Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 390,729,585 bytes (SHA-256 `ac7751bb17db41235a9385a99f322a68adf6c7046073783c69f90e4880f9c2fb`) and reproduced Git tree `c827b2a72c9087d39bb937a4d4ee898786ff3882`. (`1.27.0` source backup pending: `G:\Мой диск\PrivacyGuard` is unmounted on this host.) |
+| Identifier | `ml-doc-quality-1.28.0` |
+| Commit | `2c38557ba80c8b39059b045e586d099bb43806db` |
+| Location | `%LOCALAPPDATA%\PrivacyGuard\private-releases\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`; `G:\Мой диск\PrivacyGuard` unmounted on this host) |
+| Restoration check | `backup-source` archived 390,857,409 bytes (SHA-256 `55bbd0f5b856aa8a160b1bb6b7fb3d71944c08bd307b8bad7596d53348380c8e`) and reproduced Git tree `7cc4d1ccac1f00d4e0b7ada4ee4337ac3ac11505`. |
 
 Retained source archives, one per released version plus the latest (identifier, commit): `release-1.5.0-20261129` (`1750e320b`), `release-1.6.0-20261129` (`36228e335`), `release-1.6.1-20261129` (`0a1273bee`), `release-1.6.1-distribution-20261129` (`0d326d6d3`), `v6-cycle-20261203` (`781a33855`, 1.8.0, last archive with the removed `docs/history/`), `window-1.9.0-20261203` (`df0544d70`), `window-1.10.0-20261203` (`ca576460b`), `window-1.11.0-20261203` (`2ad77bafe`), `kk-generalization-20261204` (`ebee74855`, 1.12.0), `kk-transformer-20261205` (`5efdd4f3d`, 1.12.1), `release-1.13.0-20261208` (`34b188607`), `release-1.14.0-20261208` (`bfe91dae1`), `release-1.15.0-20261208` (`06040b75c`), `release-1.16.0-20261211` (`8a444f414`), `release-1.16.1-20261212` (`7e147a86d`), `kk-person-v6-20261213` (`61f64879e`, 1.17.0), `ml-1.18.0-20261214` (`ade807409`), `cap-us-court-1.19.0-20261214` (`3889157e8`), `windows-qa-1.20.0-20261214` (`6615636e1`), `cleanup-1.20.0-20261215` (`b5ccc3d76`), `stabilization-1.21.0-20261215` (`187fbee80`), `qa-1.22.0-20261215` (`dd3e76137`), `1.23.0-ner-org-v4` (`905e5880e`), `candidate-1.24.1-notices-20261216` (`1ee8794`), `bulk-1.25.0-4395213` (`4395213`), `bulk-1.25.0-e936bd8` (`e936bd8`) and the archive above.
 
