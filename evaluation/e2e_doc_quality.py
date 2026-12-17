@@ -103,6 +103,51 @@ def _extract_full_text(ir) -> str:
     return "\n".join(el.segment.text for el in ir.elements)
 
 
+def _gold_output(gold_values, orig_low, reextracted_low, masked_counts_cf, unmasked_values_cf):
+    """Surface-presence diagnostic. A surviving copy flags all equal mentions, without assigning offsets."""
+    categories = defaultdict(Counter)
+    masked_values_cf = set(masked_counts_cf)
+    for cat, surface in gold_values:
+        surf_cf = surface.strip().casefold()
+        if len(surf_cf) < 2:
+            continue
+        g_stats = categories[cat]
+        g_stats["gold_total"] += 1
+        if surf_cf not in orig_low:
+            g_stats["extraction_omissions"] += 1
+            continue
+        if reextracted_low is None:
+            g_stats["output_verification_failures"] += 1
+            continue
+        leaked_in_output = surf_cf in reextracted_low
+        if not leaked_in_output:
+            g_stats["protected_verified_in_output"] += 1
+        else:
+            g_stats["residual_in_output"] += 1
+            orig_occ = orig_low.count(surf_cf)
+            out_occ = reextracted_low.count(surf_cf)
+            masked_occ = masked_counts_cf.get(surf_cf, 0)
+            if masked_occ > 0 and out_occ > max(0, orig_occ - masked_occ):
+                g_stats["rendering_or_write_failures"] += 1
+            elif masked_occ > 0:
+                g_stats["repeat_detection_misses"] += 1
+            elif surf_cf in unmasked_values_cf:
+                g_stats["policy_unmasked"] += 1
+            elif any(surf_cf in mv or mv in surf_cf for mv in masked_values_cf if len(mv) >= 3):
+                g_stats["boundary_under_coverage"] += 1
+            else:
+                g_stats["detection_misses"] += 1
+    g_stats = sum(categories.values(), Counter())
+    total_g = g_stats["gold_total"]
+    return {
+        "by_category": {name: dict(counts) for name, counts in categories.items()},
+        **dict(sorted(g_stats.items())),
+        "output_protection_rate": round(g_stats["protected_verified_in_output"] / total_g, 4) if total_g else None,
+        "document_leaked": (None if not total_g or g_stats["extraction_omissions"]
+                            or g_stats["output_verification_failures"] else bool(g_stats["residual_in_output"])),
+    }
+
+
 def _evaluate_one_file(
     *,
     file_id: str,
@@ -130,6 +175,8 @@ def _evaluate_one_file(
             "bytes": len(raw_bytes),
             "evidence_class": evidence_class,
             "status": "ANALYZE_FAILED",
+            "gold_verification": (_gold_output(gold_values, "", None, {}, set())
+                                  if gold_values is not None else None),
             "error_code": getattr(exc, "code", getattr(exc, "issue", type(exc).__name__)),
             "elapsed_seconds": round(time.perf_counter() - started, 3),
         }
@@ -147,7 +194,6 @@ def _evaluate_one_file(
     ]
     masked_counts_cf = Counter(val.strip().casefold() for val, _, act in protected_spans if act in (Action.MASK, Action.TOKENIZE))
     unmasked_counts_cf = Counter(val.strip().casefold() for val, _, act in protected_spans if act is Action.ALLOW)
-    masked_values_cf = set(masked_counts_cf)
     unmasked_values_cf = set(unmasked_counts_cf)
 
     # 2. Actual file protection through Workspace.protect (Vault + isolated write + verification)
@@ -196,42 +242,8 @@ def _evaluate_one_file(
     # 4. Gold-value residual leakage & stage attribution on actual protected output
     gold_summary = None
     if gold_values is not None:
-        g_stats = Counter()
-        for cat, surface in gold_values:
-            surf_cf = surface.strip().casefold()
-            if len(surf_cf) < 2:
-                continue
-            g_stats["gold_total"] += 1
-            if surf_cf not in orig_low:
-                g_stats["extraction_omissions"] += 1
-                continue
-            if reextracted_ir is None:
-                g_stats["output_verification_failures"] += 1
-                continue
-            leaked_in_output = surf_cf in reextracted_low
-            if not leaked_in_output:
-                g_stats["protected_verified_in_output"] += 1
-            else:
-                g_stats["residual_in_output"] += 1
-                orig_occ = orig_low.count(surf_cf)
-                out_occ = reextracted_low.count(surf_cf)
-                masked_occ = masked_counts_cf.get(surf_cf, 0)
-                if masked_occ > 0 and out_occ > max(0, orig_occ - masked_occ):
-                    g_stats["rendering_or_write_failures"] += 1
-                elif masked_occ > 0:
-                    g_stats["repeat_detection_misses"] += 1
-                elif surf_cf in unmasked_values_cf:
-                    g_stats["policy_unmasked"] += 1
-                elif any(surf_cf in mv or mv in surf_cf for mv in masked_values_cf if len(mv) >= 3):
-                    g_stats["boundary_under_coverage"] += 1
-                else:
-                    g_stats["detection_misses"] += 1
-        total_g = g_stats["gold_total"]
-        gold_summary = {
-            **dict(sorted(g_stats.items())),
-            "output_protection_rate": round(g_stats["protected_verified_in_output"] / total_g, 4) if total_g else None,
-            "document_leaked": bool(g_stats["residual_in_output"] > 0),
-        }
+        gold_summary = _gold_output(gold_values, orig_low, reextracted_low if reextracted_ir is not None else None,
+                                    masked_counts_cf, unmasked_values_cf)
 
     # 5. Restoration verification for reversible formats
     t4 = time.perf_counter()
@@ -367,18 +379,24 @@ def main(argv: list[str] | None = None) -> int:
     # Aggregate summary by format and gold verification
     by_format: dict[str, Counter] = defaultdict(Counter)
     gold_agg = Counter()
+    cohorts = defaultdict(lambda: defaultdict(Counter))
     for r in file_results:
         f = r["format"]
         by_format[f]["files"] += 1
         by_format[f]["extraction_complete"] += int(bool(r.get("extraction_complete")))
         by_format[f]["protect_ok"] += int(r.get("protect_error") is None and r.get("status") != "ANALYZE_FAILED")
-        by_format[f]["reextract_ok"] += int(r.get("reextract_error") is None and r.get("status") != "ANALYZE_FAILED")
+        by_format[f]["reextract_ok"] += int(r.get("reextract_error") is None and r.get("protect_error") is None
+                                           and r.get("status") != "ANALYZE_FAILED")
         by_format[f]["restoration_exact"] += int(r.get("restoration") == "EXACT_MATCH")
         by_format[f]["restoration_applicable"] += int(not str(r.get("restoration", "")).startswith("NOT_APPLICABLE"))
         gv = r.get("gold_verification")
         if gv:
+            cohort = r["file_id"].split(":", 1)[0]
+            for category, counts in gv["by_category"].items():
+                cohorts[cohort][category].update(counts)
             gold_agg["docs_with_gold"] += 1
-            gold_agg["docs_zero_leak"] += int(not gv["document_leaked"])
+            gold_agg["docs_zero_leak"] += int(gv["document_leaked"] is False)
+            gold_agg["docs_unverified"] += int(gv["document_leaked"] is None)
             for k in (
                 "gold_total", "extraction_omissions", "protected_verified_in_output",
                 "residual_in_output", "detection_misses", "repeat_detection_misses",
@@ -410,10 +428,12 @@ def main(argv: list[str] | None = None) -> int:
         "elapsed_seconds": round(time.perf_counter() - started, 2),
         "peak_python_mib": round(peak_py_bytes / (1024 * 1024), 2),
         "summary_by_format": {k: dict(sorted(v.items())) for k, v in sorted(by_format.items())},
+        "gold_by_dataset_and_category": cohorts,
         "gold_output_verification": {
             **dict(sorted(gold_agg.items())),
             "output_protection_rate": round(gold_agg["protected_verified_in_output"] / total_g, 4) if total_g else None,
-            "document_leakage_rate": round((d_gold - gold_agg["docs_zero_leak"]) / d_gold, 4) if d_gold else None,
+            "document_leakage_rate": (round((d_gold - gold_agg["docs_zero_leak"]) / d_gold, 4)
+                                      if d_gold and not gold_agg["docs_unverified"] else None),
         },
         "files": file_results,
     }

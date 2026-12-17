@@ -174,7 +174,7 @@ def _check_dataset_admissibility(item: dict, *, part: str | None = None, allow_d
         disqualifications.append("r2_self_verified_diagnostic_only")
     elif evidence == "E1-AI":
         disqualifications.append("ai_verified_not_human_e1")
-    if role == "reported_before":
+    if role == "reported_before" or item.get("reported_in"):
         disqualifications.append("reported_before_exposed_benchmark")
     elif role == "development":
         disqualifications.append("development_split_not_held_out")
@@ -189,6 +189,8 @@ def _check_dataset_admissibility(item: dict, *, part: str | None = None, allow_d
             disqualifications.append(f"active_model_trained_on_dataset:{mid}")
         elif "development" in kinds:
             disqualifications.append(f"active_model_selected_on_dataset:{mid}")
+        elif "test" in kinds:
+            disqualifications.append(f"active_model_previously_tested:{mid}")
 
     # Shared teacher disclosure for E1-AI datasets
     teachers = list(item.get("teacher_models", ()))
@@ -201,7 +203,8 @@ def _check_dataset_admissibility(item: dict, *, part: str | None = None, allow_d
         role == "held_out"
         and evidence in ("E1", "E1-AI")
         and not any(
-            d.startswith(("contaminated_for_", "active_model_trained_", "active_model_selected_"))
+            d.startswith(("contaminated_for_", "active_model_trained_", "active_model_selected_",
+                          "active_model_previously_tested:", "reported_before_exposed_benchmark"))
             for d in disqualifications
         )
     )
@@ -795,6 +798,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--part", default=None, help="explicit split part for split datasets (e.g. reported_before)")
     parser.add_argument("--allow-diagnostic-training", action="store_true", help="allow scoring a training split as diagnostic only")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--kk-org", type=Path, help="diagnostic Kazakh ORGANIZATION replacement only")
+    parser.add_argument("--kk-threshold", type=float, default=0.70)
     parser.add_argument("--compare", type=Path, default=None, help="baseline doc_quality.py JSON receipt to diff against")
     parser.add_argument("--allow-incompatible-compare", action="store_true", help="compute deltas even when baseline contract differs (still flagged incompatible)")
     args = parser.parse_args(argv)
@@ -802,7 +807,22 @@ def main(argv: list[str] | None = None) -> int:
     registry = {d["id"]: d for d in real_data.load_registry()["datasets"]}
     storage_root = resolve_storage_root(None, repo_root=ROOT)
     storage = CloudStorage(storage_root) if (storage_root and Path(storage_root).is_dir()) else None
-    engine = PolicyEngine(Detector())
+    digests = _active_model_digests()
+    if args.kk_org:
+        from privacyguard.detection_ner import MODEL_LABELS, MODEL_SCOPE, OnnxNerModel, model_digest
+
+        if not 0 <= args.kk_threshold <= 1:
+            parser.error("invalid Kazakh threshold")
+        origin = provenance.require_parent_integrity(args.kk_org, allow_research=False)
+        lineage = provenance.require_deployable(origin)
+        digests["ner-kk"] = model_digest(args.kk_org)
+        candidate = OnnxNerModel(args.kk_org, digests["ner-kk"], labels=MODEL_LABELS,
+                                 scope=MODEL_SCOPE, threshold=args.kk_threshold)
+        lineup = real_data.packaged_lineup(
+            '{"kazakh":"candidate","cyrillic":"ner-org","latin":"ner-org"}', 0.90, candidate)
+        engine = PolicyEngine(Detector(ner_model=lineup))
+    else:
+        engine = PolicyEngine(Detector())
 
     results = []
     for ds_id in args.datasets:
@@ -815,6 +835,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         results.append(res)
         adm = res["admissibility"]
+        if args.kk_org:
+            adm["text_level_independent_allowed"] = False
+            adm["disqualifications"].append("candidate_diagnostic_only")
+            adm["packaged_baseline_exposure"] = adm.pop("exposure")
+            adm["candidate_exposure"] = lineage["exposure"]
         print(
             f"=== {ds_id} ({adm['evidence_class']}, role={adm['dataset_role']}, {res['language']}, "
             f"{res['documents']} docs, {res['elapsed_seconds']}s, text_indep={adm['text_level_independent_allowed']}) ==="
@@ -853,7 +878,8 @@ def main(argv: list[str] | None = None) -> int:
         "rule_inventory_sha256": real_data.rule_inventory(),
         "protected_partitions_fingerprint": provenance.protected_partitions_fingerprint(),
         "leakage_scan_version": provenance.LEAKAGE_POLICY["scan_version"],
-        "active_model_digests": _active_model_digests(),
+        "active_model_digests": digests,
+        **({"diagnostic_kk_org_threshold": args.kk_threshold} if args.kk_org else {}),
         "git": real_data.git_state(),
         "python": platform.python_version(),
         "platform": platform.platform(),

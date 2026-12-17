@@ -331,6 +331,8 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             label2id={label: i for i, label in enumerate(LABELS)}, revision=revision,
             **_dropout(base, params["dropout"], revision),
             **({"num_hidden_layers": layers} if layers else {})).to(device)
+    if params.get("freeze_embeddings", False):
+        model.get_input_embeddings().requires_grad_(False)
     grad_accum = max(1, int(params.get("gradient_accumulation", 1)))
     steps = math.ceil(math.ceil(len(train_features) / params["batch_size"]) / grad_accum) * params["epochs"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
@@ -759,6 +761,13 @@ def train(args) -> None:
         max_per_dataset=getattr(args, "max_per_dataset", None),
         train_languages=getattr(args, "train_languages", None),
     )
+    selection = {
+        "train_languages": getattr(args, "train_languages", None),
+        "max_per_dataset": getattr(args, "max_per_dataset", None),
+        "complete_kk_legal_repeat": getattr(args, "complete_kk_legal_repeat", 1),
+        "uppercase_prob": getattr(args, "uppercase_prob", 0.0),
+        "view": VIEW, "training_rows": dict(Counter(row["dataset"] for row in train_rows)),
+    }
     raw_params = (json.loads(Path(args.params).read_text(encoding="utf-8"))
                   if Path(args.params).is_file() else json.loads(args.params))
     if "best_params" in raw_params and isinstance(raw_params["best_params"], dict):
@@ -795,11 +804,11 @@ def train(args) -> None:
                 "continue" if init_checkpoint is not None else "train",
                 source=parent_record, corpus=corpus, include_partial=args.include_partial,
                 base_model=_base(args.model)[0], unverified=[],
-                settings={"model": args.model, "revision": revision, "params": params, "seed": seed,
+                settings={**selection, "model": args.model, "revision": revision, "params": params, "seed": seed,
                           "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
                           "max_partial_per_dataset": max_partial,
                           "supervision": "masked-v2"}))
-        _write(args.out / "train.json", {"model": args.model, "revision": revision,
+        _write(args.out / "train.json", {**selection, "model": args.model, "revision": revision,
                                          "init_checkpoint": str(init_checkpoint) if init_checkpoint else None,
                                          "params": params, "include_partial": args.include_partial,
                                          "complete_ru_repeat": getattr(args, "complete_ru_repeat", 1),
