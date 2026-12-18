@@ -926,11 +926,50 @@ def assign_roles(clean: list[dict], context: RegisteredContext, stats) -> list[d
     return rows
 
 
+def candidate_sample_exclusions(extra, registry, storage, models):
+    """Apply the sample scan before admitting protected releases, including short containment.
+
+    Document grouping alone misses a short learning sentence inside a longer news item.
+    No origin exemption applies when claiming new, unseen confirmation material.
+    """
+    import provenance
+    import real_data
+
+    protected = [(item, docs) for item, docs, _ in extra if item["role"] in real_data.PROTECTED_ROLES]
+    if not protected:
+        return {}
+    scan = real_data.ContaminationScan()
+    keys = defaultdict(list)
+    for item, docs in protected:
+        for doc in docs:
+            text, spans = real_data.evaluated_sample(item, doc)
+            scan.add(text, spans)
+            keys[item["id"]].append(scan.key(text))
+    exposure, digests = set(), set()
+    for model in models["models"]:
+        if model["status"] == "production":
+            exposure.update(provenance.lineage_exposure(model["id"], models, include_test=True))
+            for artifact in model["artifacts"]:
+                digest = artifact.get("digest") or artifact.get("sha256")
+                if digest:
+                    digests.add(digest)
+    for item, part in real_data.learning_parts(registry, digests, model_exposure=exposure):
+        scan.scan_source(item, part, real_data.fetch(item, None, storage=storage))
+    for item, docs, _ in extra:
+        if item["role"] in real_data.LEARNING_ROLES:
+            for doc in docs:
+                scan.scan(item["id"] + "/" + item["role"], real_data.evaluated_sample(item, doc)[0])
+    scan.complete()
+    decisions = scan.decisions()
+    return {name: dict(Counter(kind for key in values
+                               if real_data.excludes(kind := decisions.get(key, (None,))[0])))
+            for name, values in keys.items()}
+
+
 def verify_releases(candidates: list[tuple[Path, str, str]], *, legacy: bool = True) -> dict:
     """The register's document policy (`real_data.document_leakage`, entity context included) over
-    every registered entry plus annotated candidate releases (path, format, role) not yet registered:
-    candidate documents it blocks, and registered protected documents the candidates would make
-    ineligible. A candidate is admitted only with both counts at zero for its evaluation roles."""
+    every registered entry plus annotated candidate releases (path, format, role) not yet registered.
+    Require zero document conflicts and zero protected sample exclusions. A partial scan is diagnostic."""
     import annotation
     import real_data
     from privacyguard.storage import CloudStorage, resolve_storage_root
@@ -973,10 +1012,14 @@ def verify_releases(candidates: list[tuple[Path, str, str]], *, legacy: bool = T
             continue
         key = f"{item_id}/{role}"
         report["registered_newly_blocked"][key] = report["registered_newly_blocked"].get(key, 0) + 1
+    exclusions = candidate_sample_exclusions(
+        extra, registry, storage, json.loads((ROOT / "evaluation/models.json").read_bytes())) if legacy else {}
     for item_id, meta in names.items():
         hit = Counter(role for owner_id, role, _ in blocked if owner_id == item_id)
-        report["candidates"][meta["path"]] = {**meta, "blocked": sum(hit.values())}
-    report["admissible"] = (legacy and all(v["blocked"] == 0 for v in report["candidates"].values())
+        report["candidates"][meta["path"]] = {**meta, "blocked": sum(hit.values()),
+                                             "sample_exclusions": exclusions.get(item_id, {})}
+    report["admissible"] = (legacy and not any(exclusions.values())
+                            and all(v["blocked"] == 0 for v in report["candidates"].values())
                             and not report["registered_newly_blocked"])
     return report
 
@@ -1265,6 +1308,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         result = build(store, args.receipt)
     print(json.dumps(result, ensure_ascii=False, indent=1))
+    if args.command == "verify-releases" and not result["admissible"]:
+        return 1
     return 0
 
 

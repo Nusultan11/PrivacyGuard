@@ -137,3 +137,37 @@ def test_context_shared_only_with_learning_text_keeps_a_document_for_training():
     for i in range(60):
         assert intake.constrained_role(f"g{i}", "adilet", set(), context, learned=True) == "training"
         assert intake.constrained_role(f"g{i}", "govkz", set(), context, learned=True) is None
+
+
+def test_protected_intake_checks_short_learning_containment_before_admission():
+    def release(name, role, text):
+        return ({"id": name, "role": role, "labels": {}}, [(text, [])], [role])
+
+    learning = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+    longer = learning + " " + " ".join(f"extra{i}" for i in range(100))
+    candidates = [release("train", "training", learning), release("news", "reference", longer),
+                  release("clean", "held_out", "entirely separate unrelated sample")]
+    result = intake.candidate_sample_exclusions(candidates, {"datasets": []}, None, {"models": []})
+    assert result == {"news": {"near_duplicate_containment": 1}, "clean": {}}
+
+
+def test_intake_scans_registered_sources_and_propagates_incomplete_sources(monkeypatch):
+    import real_data
+
+    item = {"id": "old", "role": "training"}
+
+    def fail_fetch(*args, **kwargs):
+        raise SystemExit("incomplete source")
+
+    monkeypatch.setattr(real_data, "fetch", fail_fetch)
+    extra = [({"id": "news", "role": "reference", "labels": {}}, [("report", [])], ["reference"])]
+    with pytest.raises(SystemExit, match="incomplete source"):
+        intake.candidate_sample_exclusions(extra, {"datasets": [item]}, None, {"models": []})
+
+
+@pytest.mark.parametrize("admissible", [False, True])
+def test_intake_cli_propagates_admission_result(monkeypatch, tmp_path, admissible):
+    monkeypatch.setattr(intake, "verify_releases", lambda *args, **kwargs: {"admissible": admissible})
+    code = intake.main(["verify-releases", "--store", str(tmp_path), "--candidate",
+                        "news.jsonl", "agent_documents_v1", "reference"])
+    assert code == (0 if admissible else 1)
