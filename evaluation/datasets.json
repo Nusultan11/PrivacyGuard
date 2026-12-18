@@ -2818,6 +2818,46 @@
       "exposure_note": "Confirmation reference for the V7 study (kk-org-v7-20261217): scored once for the frozen candidate, the shipped 1.29.0 configuration and the 1.28.0 predecessor encoder under preregistered criteria. Any later decision informed by it makes it examined evidence."
     },
     {
+      "id": "kk-confirm-news-r2-20261218",
+      "name": "Independent Kazakh confirmation cohort: 2026 official press releases of state bodies (direct single-agent R2 reference with organization identities)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-official-news",
+      "domains": [
+        "kk-official-news"
+      ],
+      "provenance": "All 23 documents of the confirmation partition of the kk-fresh-intake.v2 pool (evaluation/kk_fresh_intake.py; receipt docs/quality/ml/kk-org-v8-20261218/intake.json): gov.kz Kazakh press releases collected on 2026-12-18 with a Kazakh Word authoring tag and no other, language verified from each text, contamination-scan.v3 against every registered Kazakh entry, no rare (df <= entity_context_max_df) line or 8-word shingle shared with any registered Kazakh document release, publishers (gov.kz feeds) not learned from, grouped by publisher and rare shared context; 2,447 new Adilet acts were all excluded or kept for training because every publisher already appears in the register. Before registration the register's own document policy (real_data.document_leakage, entity context and legacy text) found 0 blocked documents and 0 newly blocked registered documents (verify-confirm.json). Annotated directly by one coding agent in two passes (pass 2: systematic audit of unmarked organization head words and acronyms, no change) with document-local PERSON and ORGANIZATION identity numbers following docs/developer/annotation-guide.ru.md; no detector was run on the texts before scoring; criteria preregistered (preregistration.json). 126 mentions: 77 ORGANIZATION, 49 PERSON.",
+      "licence": "gov.kz informational press releases: reports of events and facts of an informational character, excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v8-20261218/kk-confirm-news-r2-20261218.agent.jsonl"
+      },
+      "sha256": "40f1b979170d77b30059db105ef4d23de767dbb61b0cc45995089d550d63593a",
+      "parsed_samples": 23,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [],
+      "rights_review": "2026-12-18: state-body press releases of an informational character (art. 8), kept in private persistent storage; receipts carry counts and hashes only (QR-04). Named people are officials acting publicly.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification with document-local PERSON and ORGANIZATION identity numbers (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "claude-opus-agent-20261218",
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/agent-validation-kaznerd.json"
+      },
+      "source_family": "kk-fresh-v2-20261218",
+      "exposure_note": "Confirmation reference for kk-org-v8-20261218: scored once for the selected candidate, the shipped 1.30.0 configuration and detection.v34 with the shipped weights under preregistered criteria."
+    },
+    {
       "id": "cap-us-court-ai-v1",
       "name": "US court record openings, ai-annotation-v3 training release (Caselaw Access Project, E1-AI)",
       "language": "en",
