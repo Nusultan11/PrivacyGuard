@@ -1,13 +1,52 @@
-"""Offline checks for both project clients. No product fixtures or live servers."""
+"""Offline checks for project clients. No product fixtures or live servers."""
 
 import json
 import re
+import subprocess
 import sys
 import tomllib
 
 import pytest
 
 from tools import sync_mcp as sync
+
+
+def test_hook_command_checks_index_only(tmp_path):
+    def git(*args, check=True):
+        return subprocess.run(["git", "-c", "core.hooksPath=.no-hooks", *args],
+                              cwd=tmp_path, capture_output=True,
+                              check=check, timeout=15)
+
+    git("init", "-q")
+    # Exercise the exact command without requiring a POSIX shell in the sandbox.
+    hook = (sync.ROOT / "tools/pre-commit").read_bytes()
+    assert hook.startswith(b"#!/bin/sh\n")
+    commands = [line for line in hook.decode().splitlines() if not line.startswith("#")]
+    assert commands == ["exec git diff --cached --check"]
+    check_index = commands[0].split()[2:]
+    path = tmp_path / "example.txt"
+    path.write_bytes(b"clean\n")
+    git("add", "example.txt")
+    path.write_bytes(b"bad \n")
+    git(*check_index)
+    for invalid in (b"bad \n", b"<<<<<<< branch\n"):
+        path.write_bytes(invalid)
+        git("add", "example.txt")
+        path.write_bytes(b"clean\n")
+        result = git(*check_index, check=False)
+        assert result.returncode and b"example.txt:1" in result.stdout + result.stderr
+
+
+def test_preserve_local_extensions():
+    generated = sync.generate(sync.ROOT, "", set())
+    for modified in (generated + "private = true\n",
+                     generated.replace("env = {", 'env = { "LOCAL" = "value",')):
+        with pytest.raises(ValueError, match="unmanaged"):
+            sync.generate(sync.ROOT, modified, set())
+    for current in ('{"mcpServers":{"serena":{"command":"custom"}}}',
+                    '{"mcpServers":{}, "mcpServers":{}}'):
+        with pytest.raises(ValueError):
+            sync.antigravity(sync.ROOT, current, set())
 
 
 def test_project_defaults_and_session_scope():
@@ -60,7 +99,7 @@ def test_preserve_unmanaged_or_invalid_config(current):
         sync.generate(sync.ROOT, current, set())
 
 
-def test_check_failure_and_recovery(tmp_path, monkeypatch):
+def test_check_failure_and_recovery(tmp_path, monkeypatch, capsys):
     (tmp_path / ".mcp.json").write_bytes((sync.ROOT / ".mcp.json").read_bytes())
     monkeypatch.setattr(sync, "ROOT", tmp_path)
     path = tmp_path / ".codex/config.toml"
@@ -69,6 +108,9 @@ def test_check_failure_and_recovery(tmp_path, monkeypatch):
         with pytest.raises(SystemExit) as error:
             sync.main()
         assert error.value.code == 1 and not path.exists()
+        diagnostic = capsys.readouterr()
+        assert not diagnostic.out and len(diagnostic.err.splitlines()) == 1
+        assert len(diagnostic.err) < 120
     monkeypatch.setattr(sys, "argv", ["sync"])
     sync.main()
     before = path.read_bytes()
@@ -121,18 +163,23 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     sync.main()
     path = tmp_path / ".agents/mcp_config.json"
     default = path.read_bytes()
-    servers = json.loads(default)["mcpServers"]
-    assert set(servers) == set(sync.project_servers(tmp_path, set()))
-    assert all(s["disabled"] for s in servers.values())
+    assert json.loads(default) == {"mcpServers": {}}
+    names = set(sync.project_servers(tmp_path, set()))
+    servers = json.loads(sync.antigravity(tmp_path, "", names))["mcpServers"]
+    assert set(servers) == names
     assert servers["serena"]["cwd"] == str(tmp_path)
     assert servers["serena"]["enabledTools"] == sync.SERENA_TOOLS
     assert servers["playwright"]["disabledTools"] == ["browser_run_code_unsafe"]
     assert servers["structurizr"]["enabledTools"] == ["validate", "inspect"]
     assert servers["structurizr"]["serverUrl"] == "http://127.0.0.1:3790/mcp"
+    # Upgrade a previously generated file that listed all disabled servers.
+    for server in servers.values():
+        server["disabled"] = True
+    path.write_text(json.dumps({"mcpServers": servers}))
     monkeypatch.setattr(sys, "argv", [*args, "--enable", "serena"])
     sync.main()
     active = json.loads(path.read_bytes())["mcpServers"]
-    assert [k for k, v in active.items() if not v["disabled"]] == ["serena"]
+    assert list(active) == ["serena"] and not active["serena"]["disabled"]
     monkeypatch.setattr(sys, "argv", args)
     sync.main()
     assert path.read_bytes() == default and not (tmp_path / ".codex").exists()

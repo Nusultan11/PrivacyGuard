@@ -27,8 +27,25 @@ def render_value(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+def unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def compatible(previous, templates):
+    return isinstance(previous, dict) and all(
+        name in templates and isinstance(entry, dict)
+        and entry.keys() == templates[name].keys()
+        and entry.get("env") == templates[name].get("env")
+        for name, entry in previous.items()
+    )
+
+
 def project_servers(root, on_demand):
-    servers = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    servers = json.loads((root / ".mcp.json").read_text(encoding="utf-8"),
+                         object_pairs_hook=unique_keys)["mcpServers"]
     if not isinstance(servers, dict) or not servers:
         raise ValueError("Expected project MCP definitions")
     unknown = on_demand - servers.keys()
@@ -76,7 +93,7 @@ def generate(root, current, on_demand):
     servers = project_servers(root, on_demand)
     existing = tomllib.loads(current)
     managed = existing.get("mcp_servers", {})
-    if (not isinstance(managed, dict) or managed.keys() - servers.keys() - {"github"}
+    if (not compatible(managed, {"github": {"enabled": False, "url": ""}, **servers})
             or (managed and GENERATED_NOTICE not in current.splitlines())):
         raise ValueError("Refusing to replace unmanaged MCP settings")
     current = current.replace(GENERATED_NOTICE + "\n", "")
@@ -113,15 +130,15 @@ def antigravity(root, current, on_demand):
             if key in entry:
                 entry[alias] = entry.pop(key)
     if current:
-        previous = json.loads(current)
+        previous = json.loads(current, object_pairs_hook=unique_keys)
         if not isinstance(previous, dict) or set(previous) != {"mcpServers"}:
             raise ValueError("Unexpected Antigravity settings")
         old = previous["mcpServers"]
-        if (not isinstance(old, dict) or old.keys() - tables.keys()
-                or any(not isinstance(v, dict) or v.keys() - tables[k].keys()
-                       for k, v in old.items())):
+        if not compatible(old, tables):
             raise ValueError("Refusing to replace unmanaged Antigravity settings")
-    return json.dumps({"mcpServers": tables}, indent=2, ensure_ascii=False) + "\n"
+    # ACP can start disabled entries during discovery. Omit them entirely.
+    selected = {name: entry for name, entry in tables.items() if name in on_demand}
+    return json.dumps({"mcpServers": selected}, indent=2, ensure_ascii=False) + "\n"
 
 
 def main():

@@ -26,6 +26,8 @@ Status applies to the build and path exercised. For per-feature versions, negati
 
 ## 3. Test runs
 
+- Local Windows `ee2a3a1` passed 1,110 tests with `--require-no-skips` in a clean clone using a fresh 1.30.0 AppContainer installation and Docker worker `sha256:539d98c37b6ee36f97733d5d933b43cf9871006d1af5e1a8db5f66b93b25839a`.
+- [Agent tooling](developer/api.md#8-development-mcp-servers) follow-up passed 18 standalone checks. Codex CLI 0.144.0 exposed seven Serena tools and Claude Code 2.1.337 connected on demand. Antigravity CLI 1.6.0 ACP returned seven tools in an isolated profile. Workspace-only loading remains `NOT_VERIFIED` because ACP started no server from the workspace file alone.
 - 1.30.0 `930b313` passed hosted [Verify](https://github.com/Nusultan11/PrivacyGuard/actions/runs/50234503234) and [Qualify lifecycle](https://github.com/Nusultan11/PrivacyGuard/actions/runs/50234503300). Local Docker daemon unavailable during verification.
 - Installed AppContainer 1.30.0 passed 81 product tests without skips. The window linked Kazakh spellings and inflected acronyms, excluded dates and titles, verified output and restored exactly without console/CSP errors. Invented input tests behavior only.
 - [Earlier runs including failures and skips](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#3-test-runs). Hosted 1.24.0 [Qualify failed](https://github.com/Nusultan11/PrivacyGuard/actions/runs/49629049706) at `single_instance_2`.
