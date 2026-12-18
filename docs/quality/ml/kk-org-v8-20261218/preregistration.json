@@ -1,0 +1,32 @@
+{
+  "study": "kk-org-v8-20261218",
+  "registered": "2026-12-18, before any detector ran on the confirmation cohort and before the candidate was chosen",
+  "confirmation_cohort": {
+    "id": "kk-confirm-news-r2-20261218",
+    "evidence": "R2 (single-agent two-pass self-verified, annotated before any detector ran on the texts)",
+    "sha256": "40f1b979170d77b30059db105ef4d23de767dbb61b0cc45995089d550d63593a",
+    "documents": 23,
+    "mentions": {"ORGANIZATION": 77, "PERSON": 49},
+    "domain": "kk-official-news (gov.kz press releases with a Kazakh authoring tag, collected 2026-12-18)",
+    "independence": "kk-fresh-intake.v2: no rare line or shingle shared with any registered Kazakh document release; publishers not learned from; admitted only if verify-releases reports zero blocked documents"
+  },
+  "comparisons": {
+    "shipped": "1.30.0 (detection.v33, ner-kk ce7555d1)",
+    "pipeline_only": "detection.v34 with the shipped ner-kk weights",
+    "candidate": "the encoder chosen on development evidence only (kk-fresh-dev-r2, kk-adilet-r2, kaznerd-valid), under detection.v34"
+  },
+  "scoring": "evaluation/doc_quality.py application path (text_ir_diagnostic), ORGANIZATION and PERSON, scored once per configuration",
+  "criteria_candidate_vs_shipped": {
+    "organization_fully_protected": "not lower (point estimate)",
+    "organization_overlap_precision": "drop of at most 3.0 percentage points",
+    "organization_fp_per_1k_words": "increase of at most 1.5",
+    "person_fully_protected": "not lower",
+    "linking_merges_of_distinct_organizations": "no increase"
+  },
+  "regression_checks": {
+    "kaznerd-test (E1, reported_before)": "ORGANIZATION fully protected drop of at most 1.0 point and overlap precision drop of at most 2.0 points vs 1.30.0; PERSON fully protected not lower",
+    "English and Russian document cohorts (doc_quality.py default cohorts)": "identical results (the changes are Kazakh-scoped)",
+    "detection_snapshot.py --rules-only": "byte-identical to 1.30.0"
+  },
+  "reporting": "Wilson 95 % intervals and paired document bootstrap; the cohort is one domain and 77 organizations, so a pass supports a scoped claim (Kazakh official news) only; other domains are development or diagnostic evidence."
+}
