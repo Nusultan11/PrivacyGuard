@@ -1,0 +1,240 @@
+{
+ "study": "kk-org-v8-20261218",
+ "stage": "confirmation, scored once per configuration after the candidate was fixed by the round-2 development rule",
+ "dataset": "kk-confirm-news-r2-20261218",
+ "dataset_sha256": "40f1b979170d77b30059db105ef4d23de767dbb61b0cc45995089d550d63593a",
+ "evidence_class": "R2 (single-agent two-pass self-verified, annotated before any detector ran on the texts)",
+ "eligibility": "The preregistered text-IR run scored all 23 documents. verify-confirm.json found no document-level collisions. The separate contamination-scan.v3 in scan-audit.json excludes two by containment. The 21 eligible documents were not separately scored. Full-cohort numbers are diagnostic only.",
+ "harness": "evaluation/doc_quality.py application path, Windows workstation; 1.30.0 from a worktree of 0710cf9",
+ "candidate": {
+  "id": "C4 seed 0 (kk-org-v8)",
+  "onnx_digest": "5b145a37bc19dc1463f15cf4052145136a45a46301b4e5f0e242aba52dbfea58",
+  "threshold": 0.7
+ },
+ "results": {
+  "shipped_1_30_0": {
+   "version": "1.30.0",
+   "policy": "detection.v33",
+   "git": {
+    "commit": "0710cf9f91234d7d6d427dd5999d4b54b2c0b082",
+    "src_modified": false
+   },
+   "ner_kk": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+   "ORGANIZATION": {
+    "gold": 77,
+    "predicted": 95,
+    "precision": 0.6,
+    "precision_ci95": [
+     0.4995,
+     0.6928
+    ],
+    "recall": 0.7403,
+    "exact_f1": 0.4535,
+    "protected_fully": 0.5844,
+    "protected_fully_ci95": [
+     0.4729,
+     0.6879
+    ],
+    "residual_mentions": 32,
+    "fp_per_1k_words": 5.22,
+    "document_leakage_rate": 0.6667,
+    "f1": 0.6628,
+    "docs_with_gold": 21,
+    "docs_zero_leak": 7
+   },
+   "PERSON": {
+    "gold": 49,
+    "protected_fully": 1.0,
+    "residual_mentions": 0,
+    "precision": 0.98,
+    "predicted": 50,
+    "recall": 1.0,
+    "f1": 0.9899,
+    "exact_f1": 0.9899,
+    "docs_with_gold": 14,
+    "docs_zero_leak": 14,
+    "fp_per_1k_words": 0.14,
+    "document_leakage_rate": 0.0,
+    "protected_fully_ci95": [
+     0.9273,
+     1.0
+    ]
+   },
+   "linking": {
+    "identity_consistency_rate": 0.85,
+    "entity_groups_over_split": 3,
+    "distinct_entities_over_merged": 1
+   },
+   "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+   "python": "3.12.3",
+   "platform": "Windows-11-10.0.26300-SP0",
+   "scoring_contract": "doc-quality.v2",
+   "command": "python evaluation/doc_quality.py --datasets kk-confirm-news-r2-20261218"
+  },
+  "pipeline_only_v34": {
+   "version": "1.31.0",
+   "policy": "detection.v34",
+   "git": {
+    "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+    "src_modified": false
+   },
+   "ner_kk": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+   "ORGANIZATION": {
+    "gold": 77,
+    "predicted": 94,
+    "precision": 0.5957,
+    "precision_ci95": [
+     0.4947,
+     0.6893
+    ],
+    "recall": 0.7273,
+    "exact_f1": 0.4561,
+    "protected_fully": 0.5844,
+    "protected_fully_ci95": [
+     0.4729,
+     0.6879
+    ],
+    "residual_mentions": 32,
+    "fp_per_1k_words": 5.22,
+    "document_leakage_rate": 0.6667,
+    "f1": 0.655,
+    "docs_with_gold": 21,
+    "docs_zero_leak": 7
+   },
+   "PERSON": {
+    "gold": 49,
+    "protected_fully": 1.0,
+    "residual_mentions": 0,
+    "precision": 0.98,
+    "predicted": 50,
+    "recall": 1.0,
+    "f1": 0.9899,
+    "exact_f1": 0.9899,
+    "docs_with_gold": 14,
+    "docs_zero_leak": 14,
+    "fp_per_1k_words": 0.14,
+    "document_leakage_rate": 0.0,
+    "protected_fully_ci95": [
+     0.9273,
+     1.0
+    ]
+   },
+   "linking": {
+    "identity_consistency_rate": 0.85,
+    "entity_groups_over_split": 3,
+    "distinct_entities_over_merged": 1
+   },
+   "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+   "python": "3.12.3",
+   "platform": "Windows-11-10.0.26300-SP0",
+   "scoring_contract": "doc-quality.v2",
+   "command": "python evaluation/doc_quality.py --datasets kk-confirm-news-r2-20261218"
+  },
+  "candidate_C4": {
+   "version": "1.31.0",
+   "policy": "detection.v34",
+   "git": {
+    "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+    "src_modified": false
+   },
+   "ner_kk": "5b145a37bc19dc1463f15cf4052145136a45a46301b4e5f0e242aba52dbfea58",
+   "ORGANIZATION": {
+    "gold": 77,
+    "predicted": 116,
+    "precision": 0.5431,
+    "precision_ci95": [
+     0.4525,
+     0.6309
+    ],
+    "recall": 0.8182,
+    "exact_f1": 0.4767,
+    "protected_fully": 0.6753,
+    "protected_fully_ci95": [
+     0.5646,
+     0.7694
+    ],
+    "residual_mentions": 25,
+    "fp_per_1k_words": 7.28,
+    "document_leakage_rate": 0.619,
+    "f1": 0.6528,
+    "docs_with_gold": 21,
+    "docs_zero_leak": 8
+   },
+   "PERSON": {
+    "gold": 49,
+    "protected_fully": 1.0,
+    "residual_mentions": 0,
+    "precision": 0.98,
+    "predicted": 50,
+    "recall": 1.0,
+    "f1": 0.9899,
+    "exact_f1": 0.9899,
+    "docs_with_gold": 14,
+    "docs_zero_leak": 14,
+    "fp_per_1k_words": 0.14,
+    "document_leakage_rate": 0.0,
+    "protected_fully_ci95": [
+     0.9273,
+     1.0
+    ]
+   },
+   "linking": {
+    "identity_consistency_rate": 0.8571,
+    "entity_groups_over_split": 3,
+    "distinct_entities_over_merged": 1
+   },
+   "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+   "python": "3.12.3",
+   "platform": "Windows-11-10.0.26300-SP0",
+   "scoring_contract": "doc-quality.v2",
+   "command": "python evaluation/doc_quality.py --datasets kk-confirm-news-r2-20261218 --kk-org <C4-export> --kk-threshold 0.70"
+  }
+ },
+ "paired_bootstrap_candidate_vs_shipped": {
+  "tool": "per-document ORGANIZATION outcomes (organization-category coverage), 10,000 resamples, seed 20261218",
+  "documents_with_any_organization_or_finding": 21,
+  "shipped": {
+   "residual": 30,
+   "false_positives": 38
+  },
+  "candidate": {
+   "residual": 23,
+   "false_positives": 53
+  },
+  "residual_difference_95ci": [
+   -17,
+   0
+  ],
+  "false_positive_difference_95ci": [
+   3,
+   30
+  ],
+  "status": "INVALID",
+  "reason": "Residual totals 30 and 23 differ from 32 and 25 in doc_quality.py. No matching per-document input receipt is available. Do not use these intervals for inference."
+ },
+ "criteria": {
+  "organization_fully_protected_not_lower": {
+   "candidate": true,
+   "pipeline_only": true
+  },
+  "organization_overlap_precision_drop_at_most_3_points": {
+   "candidate": false,
+   "pipeline_only": true
+  },
+  "organization_fp_per_1k_increase_at_most_1_5": {
+   "candidate": false,
+   "pipeline_only": true
+  },
+  "person_fully_protected_not_lower": {
+   "candidate": true,
+   "pipeline_only": true
+  },
+  "no_increase_of_linking_merges": {
+   "candidate": true,
+   "pipeline_only": true
+  }
+ },
+ "decision": "Reject C4. On all 23 documents, the precision drop of 5.69 points and 2.06 additional false positives per 1,000 words exceed the limits. Retain V6f. The pipeline alone met the point tolerances on all 23 but did not improve organization coverage. No eligible-only qualification is claimed.",
+ "development_follow_up": "On the development cohorts only, C4 at threshold 0.85 keeps most of its administrative gain (Adilet fully covered 150 -> 167 of 183) with fewer false positives; a threshold or calibration change needs a new independent news cohort before any claim.",
+ "eligible_only_confirmation": "NOT_EVALUATED"
+}

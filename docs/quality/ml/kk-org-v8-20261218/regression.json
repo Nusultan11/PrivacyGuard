@@ -1,0 +1,260 @@
+{
+ "tool": "evaluation/doc_quality.py",
+ "contract": "doc-quality.v2",
+ "baseline": {
+  "commit": "0710cf9f91234d7d6d427dd5999d4b54b2c0b082",
+  "src_modified": false,
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "version": "1.30.0",
+  "policy": "detection.v33",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc"
+ },
+ "current": {
+  "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+  "src_modified": false,
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "version": "1.31.0",
+  "policy": "detection.v34",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc"
+ },
+ "policies": [
+  "detection.v33",
+  "detection.v34"
+ ],
+ "comparison": "Exact equality of categories, linking, error_classes and by_length on identical releases. Results shown once. Regression only.",
+ "cohorts": [
+  {
+   "dataset": "cuad-contracts-r2-confirm-20261214",
+   "sha256": "58eb347eb84f5c58f39058a84c2539f216f432c772a2efea873759bd1a36f9cb",
+   "documents": 20,
+   "language": "en",
+   "evidence": "R2",
+   "metrics": {
+    "PERSON": {
+     "gold": 18,
+     "predicted": 16,
+     "precision": 0.4375,
+     "recall": 0.3889,
+     "f1": 0.4118,
+     "exact_f1": 0.3529,
+     "protected_fully": 0.3889,
+     "protected_fully_ci95": [
+      0.2031,
+      0.6138
+     ],
+     "residual_mentions": 11,
+     "document_leakage_rate": 0.5,
+     "fp_per_1k_words": 1.36,
+     "docs_with_gold": 4,
+     "docs_zero_leak": 2
+    },
+    "ORGANIZATION": {
+     "gold": 245,
+     "predicted": 210,
+     "precision": 0.8476,
+     "recall": 0.7306,
+     "f1": 0.7848,
+     "exact_f1": 0.7121,
+     "protected_fully": 0.6816,
+     "protected_fully_ci95": [
+      0.6209,
+      0.7368
+     ],
+     "residual_mentions": 78,
+     "document_leakage_rate": 0.9,
+     "fp_per_1k_words": 4.85,
+     "docs_with_gold": 20,
+     "docs_zero_leak": 2
+    }
+   }
+  },
+  {
+   "dataset": "enron-correspondence-r2-confirm-20261214",
+   "sha256": "ace3a9d24184abd858533728044c545628b3228b95e75dafde21ee9e543c3abd",
+   "documents": 18,
+   "language": "en",
+   "evidence": "R2",
+   "metrics": {
+    "PERSON": {
+     "gold": 213,
+     "predicted": 203,
+     "precision": 0.9803,
+     "recall": 0.9343,
+     "f1": 0.9567,
+     "exact_f1": 0.875,
+     "protected_fully": 0.9296,
+     "protected_fully_ci95": [
+      0.8871,
+      0.9569
+     ],
+     "residual_mentions": 15,
+     "document_leakage_rate": 0.4118,
+     "fp_per_1k_words": 1.24,
+     "docs_with_gold": 17,
+     "docs_zero_leak": 10
+    },
+    "ORGANIZATION": {
+     "gold": 62,
+     "predicted": 83,
+     "precision": 0.506,
+     "recall": 0.6774,
+     "f1": 0.5793,
+     "exact_f1": 0.5655,
+     "protected_fully": 0.6613,
+     "protected_fully_ci95": [
+      0.5372,
+      0.7666
+     ],
+     "residual_mentions": 21,
+     "document_leakage_rate": 0.6364,
+     "fp_per_1k_words": 12.69,
+     "docs_with_gold": 11,
+     "docs_zero_leak": 4
+    }
+   }
+  },
+  {
+   "dataset": "cap-us-court-r2-confirm-20261214",
+   "sha256": "d96ae3b53d9fcebf5074210ed69aa0073fb73d6802001074dfa40304a44baf1a",
+   "documents": 18,
+   "language": "en",
+   "evidence": "R2",
+   "metrics": {
+    "PERSON": {
+     "gold": 283,
+     "predicted": 311,
+     "precision": 0.8778,
+     "recall": 0.9541,
+     "f1": 0.9144,
+     "exact_f1": 0.8721,
+     "protected_fully": 0.9435,
+     "protected_fully_ci95": [
+      0.9101,
+      0.9649
+     ],
+     "residual_mentions": 16,
+     "document_leakage_rate": 0.5,
+     "fp_per_1k_words": 6.56,
+     "docs_with_gold": 18,
+     "docs_zero_leak": 9
+    },
+    "ORGANIZATION": {
+     "gold": 184,
+     "predicted": 179,
+     "precision": 0.8492,
+     "recall": 0.8315,
+     "f1": 0.8402,
+     "exact_f1": 0.7438,
+     "protected_fully": 0.788,
+     "protected_fully_ci95": [
+      0.7234,
+      0.8409
+     ],
+     "residual_mentions": 39,
+     "document_leakage_rate": 0.7778,
+     "fp_per_1k_words": 4.66,
+     "docs_with_gold": 18,
+     "docs_zero_leak": 4
+    }
+   }
+  },
+  {
+   "dataset": "ru-admin-reselect-20261202",
+   "sha256": "f550657c6ad8ce1f1bbce67cac250900b4470560f8cd05e5965fcb283a071f47",
+   "documents": 120,
+   "language": "ru",
+   "evidence": "R2",
+   "metrics": {
+    "PERSON": {
+     "gold": 1756,
+     "predicted": 1635,
+     "precision": 0.9498,
+     "recall": 0.8844,
+     "f1": 0.916,
+     "exact_f1": 0.9047,
+     "protected_fully": 0.8833,
+     "protected_fully_ci95": [
+      0.8674,
+      0.8974
+     ],
+     "residual_mentions": 205,
+     "document_leakage_rate": 0.1017,
+     "fp_per_1k_words": 1.42,
+     "docs_with_gold": 118,
+     "docs_zero_leak": 106
+    },
+    "ORGANIZATION": {
+     "gold": 2780,
+     "predicted": 2905,
+     "precision": 0.8093,
+     "recall": 0.8371,
+     "f1": 0.8229,
+     "exact_f1": 0.6273,
+     "protected_fully": 0.7281,
+     "protected_fully_ci95": [
+      0.7112,
+      0.7443
+     ],
+     "residual_mentions": 756,
+     "document_leakage_rate": 0.8879,
+     "fp_per_1k_words": 9.62,
+     "docs_with_gold": 116,
+     "docs_zero_leak": 13
+    }
+   }
+  },
+  {
+   "dataset": "ru-multidomain-e1ai-heldout-20261209",
+   "sha256": "e0f79a6652e30834250117d63728c198c12575d14229d044aab33e5bc03e62a2",
+   "documents": 402,
+   "language": "ru",
+   "evidence": "E1-AI",
+   "metrics": {
+    "PERSON": {
+     "gold": 716,
+     "predicted": 720,
+     "precision": 0.9375,
+     "recall": 0.9427,
+     "f1": 0.9401,
+     "exact_f1": 0.8858,
+     "protected_fully": 0.9344,
+     "protected_fully_ci95": [
+      0.9138,
+      0.9503
+     ],
+     "residual_mentions": 47,
+     "document_leakage_rate": 0.1523,
+     "fp_per_1k_words": 0.63,
+     "docs_with_gold": 197,
+     "docs_zero_leak": 167
+    },
+    "ORGANIZATION": {
+     "gold": 1614,
+     "predicted": 1398,
+     "precision": 0.9506,
+     "recall": 0.8228,
+     "f1": 0.8821,
+     "exact_f1": 0.7656,
+     "protected_fully": 0.78,
+     "protected_fully_ci95": [
+      0.7592,
+      0.7996
+     ],
+     "residual_mentions": 355,
+     "document_leakage_rate": 0.5579,
+     "fp_per_1k_words": 0.97,
+     "docs_with_gold": 380,
+     "docs_zero_leak": 168
+    }
+   }
+  }
+ ],
+ "rules_only": {
+  "tool": "evaluation/detection_snapshot.py --rules-only",
+  "cases": 35564,
+  "identical_sha256": "085347efabb58fe2bf788b24f90e2cf80d430c45f2bc0bd1c53b33ef7cd820cb"
+ },
+ "command": "python evaluation/doc_quality.py --datasets cuad-contracts-r2-confirm-20261214 enron-correspondence-r2-confirm-20261214 cap-us-court-r2-confirm-20261214 ru-admin-reselect-20261202 ru-multidomain-e1ai-heldout-20261209"
+}

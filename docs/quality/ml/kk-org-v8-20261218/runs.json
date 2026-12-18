@@ -1,0 +1,1704 @@
+{
+ "A0": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kaznerd-train": 8000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 8000,
+    "kk-legal-ai-v1": 784,
+    "kk-legal-complete-ai-v3": 1204,
+    "kk-legal-person-ai-v2": 1822
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "466f3821203cd494d09ed58b2c7318ebda29af9745da13831a1ad925a630bb23",
+  "export_provenance_sha256": "8e5b8ca9daf3cd5f3276142fdc8b75d3b5d04e704517432903d2485443e940ca",
+  "export": {
+   "parity_rows": 36102,
+   "parity_identical_rows_vs_pytorch_fp32": 35773,
+   "parity_share": 0.9909,
+   "directory_bytes": 106333797
+  }
+ },
+ "A1": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": null,
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-legal-ai-v1": 784,
+    "kk-legal-complete-ai-v3": 1204,
+    "kk-legal-person-ai-v2": 1822
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "466f3821203cd494d09ed58b2c7318ebda29af9745da13831a1ad925a630bb23",
+  "export_provenance_sha256": "30be3f3d9d052fc0227a6da0b0e2d1ac2e590b49bd15a42e93f2fc56a9f862b0",
+  "export": {
+   "parity_rows": 36102,
+   "parity_identical_rows_vs_pytorch_fp32": 35762,
+   "parity_share": 0.9906,
+   "directory_bytes": 106333763
+  }
+ },
+ "A1s": {
+  "source_stage": "train",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": null,
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 3,
+    "freeze_embeddings": false,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 5e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-legal-ai-v1": 784,
+    "kk-legal-complete-ai-v3": 1204,
+    "kk-legal-person-ai-v2": 1822
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "466f3821203cd494d09ed58b2c7318ebda29af9745da13831a1ad925a630bb23",
+  "export_provenance_sha256": "eb744b5d2b38418d3bee88b8949f91ddeaaae898304ed6ea2370c92c2d745196"
+ },
+ "A4": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-ai-20261217": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-ai-20261217"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-ai-20261217": 16000,
+    "kk-legal-ai-v1": 784,
+    "kk-legal-complete-ai-v3": 1204,
+    "kk-legal-person-ai-v2": 1822
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "466f3821203cd494d09ed58b2c7318ebda29af9745da13831a1ad925a630bb23",
+  "export_provenance_sha256": "0d4cedbe9020c5f00ff229ac2730817745dfdb450c108e89dd6e2c047fde90ae",
+  "export": {
+   "parity_rows": 36102,
+   "parity_identical_rows_vs_pytorch_fp32": 35754,
+   "parity_share": 0.9904,
+   "directory_bytes": 106333895
+  }
+ },
+ "B1": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-20261218": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-consensus-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-20261218": 16000,
+    "kk-legal-ai-v1": 788,
+    "kk-legal-complete-ai-v3": 1202,
+    "kk-legal-person-ai-v2": 1820
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "0e6b28b13d40fe02616eaf31c978b92b109e64950ae7a7717da25385fc6662fb",
+  "export_provenance_sha256": "46eb8c4505f9373c6758742c2ef0a82bef7bd20a61511ad87a8d273bf44786c6",
+  "export": {
+   "parity_rows": 36278,
+   "parity_identical_rows_vs_pytorch_fp32": 35987,
+   "parity_share": 0.992,
+   "directory_bytes": 106333923
+  }
+ },
+ "B2": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-20261218": 32000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-20261218": 32000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "0e6b28b13d40fe02616eaf31c978b92b109e64950ae7a7717da25385fc6662fb",
+  "export_provenance_sha256": "e120351ca8858ffb79ede672f3486192bf01062710739b8502ee57b5c81b0897",
+  "export": {
+   "parity_rows": 36278,
+   "parity_identical_rows_vs_pytorch_fp32": 36010,
+   "parity_share": 0.9926,
+   "directory_bytes": 106333718
+  }
+ },
+ "B2s": {
+  "source_stage": "train",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-20261218": 32000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 3,
+    "freeze_embeddings": false,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 5e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-20261218": 32000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "0e6b28b13d40fe02616eaf31c978b92b109e64950ae7a7717da25385fc6662fb",
+  "export_provenance_sha256": "4cc7a9d40b9ad0d1826ec4680f4f75589e7a4637538e02c376cee5c1335f7103"
+ },
+ "B3s": {
+  "source_stage": "train",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "factrueval-2016": 8000,
+    "fewnerd-train": 8000,
+    "kk-fresh-train-consensus-20261218": 32000,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 3,
+    "freeze_embeddings": false,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 5e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-20261218",
+    "factrueval-2016",
+    "ru-ai-complete-v3",
+    "uner-en-ewt-train",
+    "fewnerd-train",
+    "tab-echr-train",
+    "cuad-contracts-ai-v1",
+    "enron-business-ai-v1"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "cuad-contracts-ai-v1": 1464,
+    "enron-business-ai-v1": 2156,
+    "factrueval-2016": 481,
+    "fewnerd-train": 8000,
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-20261218": 32000,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "0e6b28b13d40fe02616eaf31c978b92b109e64950ae7a7717da25385fc6662fb",
+  "export_provenance_sha256": "ba1961da1375e7ea099f89d7423a0e2c54088f6f006fc2ea8e1a7211bbb807dd"
+ },
+ "C1": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-v2-20261218": 16000,
+    "kk-legal-ai-v1": 783,
+    "kk-legal-complete-ai-v3": 1203,
+    "kk-legal-person-ai-v2": 1813
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "5c986b83ec6c3d466b5178449d84fce5df240b8db730f24c006bf5c2967a956c",
+  "export_provenance_sha256": "44cf3b5cb0addca9b6f124f349514e2158a74414f821e36fba8bfad95cc375d7",
+  "export": {
+   "parity_rows": 37991,
+   "parity_identical_rows_vs_pytorch_fp32": 37652,
+   "parity_share": 0.9911,
+   "directory_bytes": 106333935
+  }
+ },
+ "C1r1": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 1,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-v2-20261218": 16000,
+    "kk-legal-ai-v1": 783,
+    "kk-legal-complete-ai-v3": 1203,
+    "kk-legal-person-ai-v2": 1813
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "5c986b83ec6c3d466b5178449d84fce5df240b8db730f24c006bf5c2967a956c",
+  "export_provenance_sha256": "6fb29e53f8bb6c246003c379cc870f48967099159374527d60450e7581860bd0",
+  "export": {
+   "parity_rows": 37991,
+   "parity_identical_rows_vs_pytorch_fp32": 37658,
+   "parity_share": 0.9912,
+   "directory_bytes": 106337798
+  }
+ },
+ "C2": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 32000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-v2-20261218": 32000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "5c986b83ec6c3d466b5178449d84fce5df240b8db730f24c006bf5c2967a956c",
+  "export_provenance_sha256": "458cc992251dcdc587e668326c66b1503bd98295394f4b060200f0e905d72cde"
+ },
+ "C2f": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 32000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72070,
+    "kk-fresh-train-consensus-v2-20261218": 32000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "448353f74c05a9fd31732559801dad168150cea6823d6bf6c7f462e0776f34e0",
+  "export_provenance_sha256": "52a5332042e925d6069167e0a2d22fa343107a365e6c724e1aaac54264e1faf6",
+  "export": {
+   "parity_rows": 37987,
+   "parity_identical_rows_vs_pytorch_fp32": 37703,
+   "parity_share": 0.9925,
+   "directory_bytes": 106333771
+  },
+  "documents": {
+   "kk-fresh-dev-r2-20261217": {
+    "PERSON": {
+     "gold": 28,
+     "predicted": 34,
+     "precision": 0.8235,
+     "recall": 1.0,
+     "exact_f1": 0.871,
+     "protected_fully": 0.9643,
+     "residual_mentions": 1,
+     "fp_per_1k_words": 0.95,
+     "document_leakage_rate": 0.0714,
+     "protected_fully_ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 241,
+     "predicted": 238,
+     "precision": 0.8782,
+     "recall": 0.8838,
+     "exact_f1": 0.7056,
+     "protected_fully": 0.8257,
+     "residual_mentions": 42,
+     "fp_per_1k_words": 4.57,
+     "document_leakage_rate": 0.6957,
+     "protected_fully_ci95": [
+      0.7728,
+      0.8684
+     ]
+    }
+   },
+   "kk-adilet-r2-20261204": {
+    "PERSON": {
+     "gold": 54,
+     "predicted": 36,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "exact_f1": 0.6222,
+     "protected_fully": 0.6667,
+     "residual_mentions": 18,
+     "fp_per_1k_words": 0.0,
+     "document_leakage_rate": 0.6667,
+     "protected_fully_ci95": [
+      0.5336,
+      0.7776
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 183,
+     "predicted": 184,
+     "precision": 0.9457,
+     "recall": 0.9344,
+     "exact_f1": 0.8011,
+     "protected_fully": 0.9071,
+     "residual_mentions": 17,
+     "fp_per_1k_words": 1.93,
+     "document_leakage_rate": 0.4167,
+     "protected_fully_ci95": [
+      0.8563,
+      0.9412
+     ]
+    }
+   },
+   "kk-fresh-dev-ai-20261217": {
+    "PERSON": {
+     "gold": 1104,
+     "predicted": 1343,
+     "precision": 0.6731,
+     "recall": 0.8361,
+     "exact_f1": 0.4724,
+     "protected_fully": 0.7989,
+     "residual_mentions": 222,
+     "fp_per_1k_words": 1.11,
+     "document_leakage_rate": 0.3532,
+     "protected_fully_ci95": [
+      0.7743,
+      0.8215
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 5711,
+     "predicted": 7337,
+     "precision": 0.545,
+     "recall": 0.7466,
+     "exact_f1": 0.2601,
+     "protected_fully": 0.6123,
+     "residual_mentions": 2214,
+     "fp_per_1k_words": 8.45,
+     "document_leakage_rate": 0.8481,
+     "protected_fully_ci95": [
+      0.5996,
+      0.6249
+     ]
+    }
+   }
+  },
+  "kaznerd-valid": {
+   "ORGANIZATION": {
+    "gold": 759,
+    "predicted": 779,
+    "exact": {
+     "precision": 0.7317,
+     "recall": 0.751,
+     "f1": 0.7412
+    },
+    "overlap": {
+     "precision": 0.8357,
+     "recall": 0.8617,
+     "f1": 0.8485
+    },
+    "protected_fully": 0.8485,
+    "residual_mentions": 115,
+    "residual_rate": 0.1515,
+    "false_negative_rate": 0.1383,
+    "exact_false_negative_rate": 0.249,
+    "documents_with_gold": 703,
+    "document_zero_leakage_rate": 0.8407,
+    "document_leakage_rate": 0.1593,
+    "misses": {
+     "missed": 104,
+     "partial": 11,
+     "other_category": 1
+    },
+    "false_positives_by_rule_family": {
+     "prose": 51,
+     "ner": 77
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.6995,
+      0.7616
+     ],
+     "exact_recall": [
+      0.719,
+      0.7804
+     ],
+     "overlap_precision": [
+      0.808,
+      0.86
+     ],
+     "overlap_recall": [
+      0.8353,
+      0.8844
+     ],
+     "protected_fully": [
+      0.8212,
+      0.8722
+     ],
+     "document_zero_leakage_rate": [
+      0.8118,
+      0.8659
+     ]
+    }
+   },
+   "PERSON": {
+    "gold": 1352,
+    "predicted": 1355,
+    "exact": {
+     "precision": 0.955,
+     "recall": 0.9571,
+     "f1": 0.956
+    },
+    "overlap": {
+     "precision": 0.9756,
+     "recall": 0.9786,
+     "f1": 0.9771
+    },
+    "protected_fully": 0.9815,
+    "residual_mentions": 25,
+    "residual_rate": 0.0185,
+    "false_negative_rate": 0.0214,
+    "exact_false_negative_rate": 0.0429,
+    "documents_with_gold": 1063,
+    "document_zero_leakage_rate": 0.9765,
+    "document_leakage_rate": 0.0235,
+    "misses": {
+     "missed": 23,
+     "other_category": 6,
+     "partial": 2
+    },
+    "false_positives_by_rule_family": {
+     "ner": 33
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.9426,
+      0.9648
+     ],
+     "exact_recall": [
+      0.9449,
+      0.9667
+     ],
+     "overlap_precision": [
+      0.966,
+      0.9826
+     ],
+     "overlap_recall": [
+      0.9694,
+      0.985
+     ],
+     "protected_fully": [
+      0.9728,
+      0.9874
+     ],
+     "document_zero_leakage_rate": [
+      0.9655,
+      0.984
+     ]
+    }
+   }
+  },
+  "measurements": {
+   "dq": {
+    "git": {
+     "commit": "02616ef4ac5a40a3b96c9f7fb2ffc21180dca212",
+     "src_modified": true
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kk-fresh-dev-r2-20261217": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+     "kk-adilet-r2-20261204": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+     "kk-fresh-dev-ai-20261217": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+    },
+    "command": "python evaluation/doc_quality.py --datasets kk-fresh-dev-r2-20261217 kk-adilet-r2-20261204 kk-fresh-dev-ai-20261217 --kk-org <export> --kk-threshold 0.70"
+   },
+   "kv": {
+    "git": {
+     "commit": "02616ef4ac5a40a3b96c9f7fb2ffc21180dca212",
+     "src_modified": true
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kaznerd-valid": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+    },
+    "command": "python evaluation/real_data.py --only kaznerd-valid --split development --pipeline document --language-mode mixed --ner <export> --ner-lineup '{\"kazakh\":\"candidate\",\"cyrillic\":\"ner-org\",\"latin\":\"ner-org\"}' --ner-threshold 0.70"
+   }
+  }
+ },
+ "C3": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "factrueval-2016": 8000,
+    "fewnerd-train": 8000,
+    "kk-fresh-train-consensus-v2-20261218": 16000,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-consensus-v2-20261218",
+    "factrueval-2016",
+    "ru-ai-complete-v3",
+    "uner-en-ewt-train",
+    "fewnerd-train",
+    "tab-echr-train",
+    "cuad-contracts-ai-v1",
+    "enron-business-ai-v1"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "cuad-contracts-ai-v1": 1464,
+    "enron-business-ai-v1": 2156,
+    "factrueval-2016": 481,
+    "fewnerd-train": 8000,
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-v2-20261218": 16000,
+    "kk-legal-ai-v1": 783,
+    "kk-legal-complete-ai-v3": 1203,
+    "kk-legal-person-ai-v2": 1813,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "5c986b83ec6c3d466b5178449d84fce5df240b8db730f24c006bf5c2967a956c",
+  "export_provenance_sha256": "61e1ad78e8d7b1edf9ac4b4de6ad747217e94b3412ea4a0dc82cee4f1c7f578d",
+  "export": {
+   "parity_rows": 37991,
+   "parity_identical_rows_vs_pytorch_fp32": 37811,
+   "parity_share": 0.9953,
+   "directory_bytes": 106334542
+  }
+ },
+ "C3s": {
+  "source_stage": "train",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "factrueval-2016": 8000,
+    "fewnerd-train": 8000,
+    "kk-fresh-train-consensus-v2-20261218": 32000,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 3,
+    "freeze_embeddings": false,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 5e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-v2-20261218",
+    "factrueval-2016",
+    "ru-ai-complete-v3",
+    "uner-en-ewt-train",
+    "fewnerd-train",
+    "tab-echr-train",
+    "cuad-contracts-ai-v1",
+    "enron-business-ai-v1"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "cuad-contracts-ai-v1": 1464,
+    "enron-business-ai-v1": 2156,
+    "factrueval-2016": 481,
+    "fewnerd-train": 8000,
+    "kaznerd-train": 72072,
+    "kk-fresh-train-consensus-v2-20261218": 32000,
+    "ru-ai-complete-v3": 8000,
+    "tab-echr-train": 4000,
+    "uner-en-ewt-train": 8000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "5c986b83ec6c3d466b5178449d84fce5df240b8db730f24c006bf5c2967a956c",
+  "export_provenance_sha256": "6e18d3b8e48ae419aa140efcb26eb4c420d23d64b95c261dba2e8d0f622f2227"
+ },
+ "C4": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 0,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72070,
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "448353f74c05a9fd31732559801dad168150cea6823d6bf6c7f462e0776f34e0",
+  "export_provenance_sha256": "ce2843599393a21ef2f01f43b8c68a64fd06b0e7da34f2b349a95ad324e81b7a",
+  "export": {
+   "parity_rows": 37987,
+   "parity_identical_rows_vs_pytorch_fp32": 37688,
+   "parity_share": 0.9921,
+   "directory_bytes": 106333771
+  },
+  "documents": {
+   "kk-fresh-dev-r2-20261217": {
+    "PERSON": {
+     "gold": 28,
+     "predicted": 34,
+     "precision": 0.8235,
+     "recall": 1.0,
+     "exact_f1": 0.871,
+     "protected_fully": 0.9643,
+     "residual_mentions": 1,
+     "fp_per_1k_words": 0.95,
+     "document_leakage_rate": 0.0714,
+     "protected_fully_ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 241,
+     "predicted": 249,
+     "precision": 0.8594,
+     "recall": 0.8963,
+     "exact_f1": 0.7061,
+     "protected_fully": 0.8465,
+     "residual_mentions": 37,
+     "fp_per_1k_words": 5.52,
+     "document_leakage_rate": 0.6087,
+     "protected_fully_ci95": [
+      0.7956,
+      0.8865
+     ]
+    }
+   },
+   "kk-adilet-r2-20261204": {
+    "PERSON": {
+     "gold": 54,
+     "predicted": 36,
+     "precision": 1.0,
+     "recall": 0.6667,
+     "exact_f1": 0.6222,
+     "protected_fully": 0.6667,
+     "residual_mentions": 18,
+     "fp_per_1k_words": 0.0,
+     "document_leakage_rate": 0.625,
+     "protected_fully_ci95": [
+      0.5336,
+      0.7776
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 183,
+     "predicted": 205,
+     "precision": 0.8732,
+     "recall": 0.9617,
+     "exact_f1": 0.7268,
+     "protected_fully": 0.9235,
+     "residual_mentions": 14,
+     "fp_per_1k_words": 5.03,
+     "document_leakage_rate": 0.2917,
+     "protected_fully_ci95": [
+      0.8757,
+      0.9539
+     ]
+    }
+   },
+   "kk-fresh-dev-ai-20261217": {
+    "PERSON": {
+     "gold": 1104,
+     "predicted": 1323,
+     "precision": 0.6818,
+     "recall": 0.8342,
+     "exact_f1": 0.4747,
+     "protected_fully": 0.7971,
+     "residual_mentions": 224,
+     "fp_per_1k_words": 1.07,
+     "document_leakage_rate": 0.3532,
+     "protected_fully_ci95": [
+      0.7724,
+      0.8198
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 5711,
+     "predicted": 8318,
+     "precision": 0.5058,
+     "recall": 0.7806,
+     "exact_f1": 0.2495,
+     "protected_fully": 0.6389,
+     "residual_mentions": 2062,
+     "fp_per_1k_words": 10.4,
+     "document_leakage_rate": 0.837,
+     "protected_fully_ci95": [
+      0.6264,
+      0.6513
+     ]
+    }
+   }
+  },
+  "kaznerd-valid": {
+   "ORGANIZATION": {
+    "gold": 759,
+    "predicted": 808,
+    "exact": {
+     "precision": 0.7252,
+     "recall": 0.7721,
+     "f1": 0.7479
+    },
+    "overlap": {
+     "precision": 0.8317,
+     "recall": 0.8893,
+     "f1": 0.8595
+    },
+    "protected_fully": 0.8656,
+    "residual_mentions": 102,
+    "residual_rate": 0.1344,
+    "false_negative_rate": 0.1107,
+    "exact_false_negative_rate": 0.2279,
+    "documents_with_gold": 703,
+    "document_zero_leakage_rate": 0.862,
+    "document_leakage_rate": 0.138,
+    "misses": {
+     "missed": 83,
+     "partial": 19,
+     "other_category": 1
+    },
+    "false_positives_by_rule_family": {
+     "prose": 50,
+     "ner": 86
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.6935,
+      0.7549
+     ],
+     "exact_recall": [
+      0.7409,
+      0.8005
+     ],
+     "overlap_precision": [
+      0.8043,
+      0.8559
+     ],
+     "overlap_recall": [
+      0.865,
+      0.9097
+     ],
+     "protected_fully": [
+      0.8395,
+      0.888
+     ],
+     "document_zero_leakage_rate": [
+      0.8346,
+      0.8856
+     ]
+    }
+   },
+   "PERSON": {
+    "gold": 1352,
+    "predicted": 1355,
+    "exact": {
+     "precision": 0.955,
+     "recall": 0.9571,
+     "f1": 0.956
+    },
+    "overlap": {
+     "precision": 0.9756,
+     "recall": 0.9786,
+     "f1": 0.9771
+    },
+    "protected_fully": 0.9815,
+    "residual_mentions": 25,
+    "residual_rate": 0.0185,
+    "false_negative_rate": 0.0214,
+    "exact_false_negative_rate": 0.0429,
+    "documents_with_gold": 1063,
+    "document_zero_leakage_rate": 0.9765,
+    "document_leakage_rate": 0.0235,
+    "misses": {
+     "missed": 23,
+     "other_category": 6,
+     "partial": 2
+    },
+    "false_positives_by_rule_family": {
+     "ner": 33
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.9426,
+      0.9648
+     ],
+     "exact_recall": [
+      0.9449,
+      0.9667
+     ],
+     "overlap_precision": [
+      0.966,
+      0.9826
+     ],
+     "overlap_recall": [
+      0.9694,
+      0.985
+     ],
+     "protected_fully": [
+      0.9728,
+      0.9874
+     ],
+     "document_zero_leakage_rate": [
+      0.9655,
+      0.984
+     ]
+    }
+   }
+  },
+  "measurements": {
+   "dq": {
+    "git": {
+     "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+     "src_modified": false
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kk-fresh-dev-r2-20261217": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+     "kk-adilet-r2-20261204": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+     "kk-fresh-dev-ai-20261217": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+    },
+    "command": "python evaluation/doc_quality.py --datasets kk-fresh-dev-r2-20261217 kk-adilet-r2-20261204 kk-fresh-dev-ai-20261217 --kk-org <export> --kk-threshold 0.70"
+   },
+   "kv": {
+    "git": {
+     "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+     "src_modified": false
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kaznerd-valid": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+    },
+    "command": "python evaluation/real_data.py --only kaznerd-valid --split development --pipeline document --language-mode mixed --ner <export> --ner-lineup '{\"kazakh\":\"candidate\",\"cyrillic\":\"ner-org\",\"latin\":\"ner-org\"}' --ner-threshold 0.70"
+   }
+  }
+ },
+ "C4r1": {
+  "source_stage": "continue",
+  "settings": {
+   "complete_kk_legal_repeat": 1,
+   "complete_ru_repeat": 1,
+   "dataset_caps": {
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "max_partial_per_dataset": null,
+   "max_per_dataset": null,
+   "model": "intfloat/multilingual-e5-small@6",
+   "params": {
+    "batch_size": 16,
+    "dropout": 0.1,
+    "epochs": 2,
+    "freeze_embeddings": true,
+    "hard_negative_weight": 1.8,
+    "label_smoothing": 0.0,
+    "learning_rate": 2e-05,
+    "o_weight": 1.0,
+    "objective_category": "ORGANIZATION",
+    "objective_languages": [
+     "kk"
+    ],
+    "objective_threshold": 0.7,
+    "org_weight": 1.8,
+    "partial_weight": 1.0,
+    "precision_floor": 0.9,
+    "privacy_weight": 0.35,
+    "warmup": 0.1,
+    "weight_decay": 0.01
+   },
+   "revision": null,
+   "seed": 1,
+   "supervision": "masked-v2",
+   "train_datasets": [
+    "kaznerd-train",
+    "kk-fresh-train-consensus-v2-20261218"
+   ],
+   "train_languages": null,
+   "training_rows": {
+    "kaznerd-train": 72070,
+    "kk-fresh-train-consensus-v2-20261218": 16000
+   },
+   "uppercase_prob": 0.0,
+   "view": "unglue-v1"
+  },
+  "corpus_training_sha256": "448353f74c05a9fd31732559801dad168150cea6823d6bf6c7f462e0776f34e0",
+  "export_provenance_sha256": "3592f36d0bf5c8e1f506c13f71fa71d141878e8f70cfbe3bc554ea0d431c4b2f",
+  "export": {
+   "parity_rows": 37987,
+   "parity_identical_rows_vs_pytorch_fp32": 37718,
+   "parity_share": 0.9929,
+   "directory_bytes": 106333771
+  },
+  "documents": {
+   "kk-fresh-dev-r2-20261217": {
+    "PERSON": {
+     "gold": 28,
+     "predicted": 34,
+     "precision": 0.8235,
+     "recall": 1.0,
+     "exact_f1": 0.871,
+     "protected_fully": 0.9643,
+     "residual_mentions": 1,
+     "fp_per_1k_words": 0.95,
+     "document_leakage_rate": 0.0714,
+     "protected_fully_ci95": [
+      0.8229,
+      0.9937
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 241,
+     "predicted": 248,
+     "precision": 0.871,
+     "recall": 0.8797,
+     "exact_f1": 0.6871,
+     "protected_fully": 0.7884,
+     "residual_mentions": 51,
+     "fp_per_1k_words": 5.04,
+     "document_leakage_rate": 0.6957,
+     "protected_fully_ci95": [
+      0.7325,
+      0.8352
+     ]
+    }
+   },
+   "kk-adilet-r2-20261204": {
+    "PERSON": {
+     "gold": 54,
+     "predicted": 38,
+     "precision": 1.0,
+     "recall": 0.7037,
+     "exact_f1": 0.6522,
+     "protected_fully": 0.7037,
+     "residual_mentions": 16,
+     "fp_per_1k_words": 0.0,
+     "document_leakage_rate": 0.5833,
+     "protected_fully_ci95": [
+      0.5717,
+      0.8086
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 183,
+     "predicted": 185,
+     "precision": 0.9405,
+     "recall": 0.929,
+     "exact_f1": 0.7935,
+     "protected_fully": 0.8798,
+     "residual_mentions": 22,
+     "fp_per_1k_words": 2.13,
+     "document_leakage_rate": 0.5,
+     "protected_fully_ci95": [
+      0.8247,
+      0.9193
+     ]
+    }
+   },
+   "kk-fresh-dev-ai-20261217": {
+    "PERSON": {
+     "gold": 1104,
+     "predicted": 1340,
+     "precision": 0.6731,
+     "recall": 0.8342,
+     "exact_f1": 0.4714,
+     "protected_fully": 0.7971,
+     "residual_mentions": 224,
+     "fp_per_1k_words": 1.11,
+     "document_leakage_rate": 0.3532,
+     "protected_fully_ci95": [
+      0.7724,
+      0.8198
+     ]
+    },
+    "ORGANIZATION": {
+     "gold": 5711,
+     "predicted": 7816,
+     "precision": 0.5218,
+     "recall": 0.755,
+     "exact_f1": 0.2496,
+     "protected_fully": 0.6072,
+     "residual_mentions": 2243,
+     "fp_per_1k_words": 9.46,
+     "document_leakage_rate": 0.8481,
+     "protected_fully_ci95": [
+      0.5945,
+      0.6198
+     ]
+    }
+   }
+  },
+  "kaznerd-valid": {
+   "ORGANIZATION": {
+    "gold": 759,
+    "predicted": 815,
+    "exact": {
+     "precision": 0.7166,
+     "recall": 0.7694,
+     "f1": 0.7421
+    },
+    "overlap": {
+     "precision": 0.8184,
+     "recall": 0.8827,
+     "f1": 0.8494
+    },
+    "protected_fully": 0.8643,
+    "residual_mentions": 103,
+    "residual_rate": 0.1357,
+    "false_negative_rate": 0.1173,
+    "exact_false_negative_rate": 0.2306,
+    "documents_with_gold": 703,
+    "document_zero_leakage_rate": 0.8578,
+    "document_leakage_rate": 0.1422,
+    "misses": {
+     "missed": 88,
+     "partial": 15,
+     "other_category": 1
+    },
+    "false_positives_by_rule_family": {
+     "prose": 52,
+     "ner": 96
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.6847,
+      0.7464
+     ],
+     "exact_recall": [
+      0.7382,
+      0.798
+     ],
+     "overlap_precision": [
+      0.7905,
+      0.8434
+     ],
+     "overlap_recall": [
+      0.8579,
+      0.9037
+     ],
+     "protected_fully": [
+      0.8381,
+      0.8868
+     ],
+     "document_zero_leakage_rate": [
+      0.83,
+      0.8816
+     ]
+    }
+   },
+   "PERSON": {
+    "gold": 1352,
+    "predicted": 1355,
+    "exact": {
+     "precision": 0.955,
+     "recall": 0.9571,
+     "f1": 0.956
+    },
+    "overlap": {
+     "precision": 0.9756,
+     "recall": 0.9786,
+     "f1": 0.9771
+    },
+    "protected_fully": 0.9815,
+    "residual_mentions": 25,
+    "residual_rate": 0.0185,
+    "false_negative_rate": 0.0214,
+    "exact_false_negative_rate": 0.0429,
+    "documents_with_gold": 1063,
+    "document_zero_leakage_rate": 0.9765,
+    "document_leakage_rate": 0.0235,
+    "misses": {
+     "missed": 23,
+     "other_category": 6,
+     "partial": 2
+    },
+    "false_positives_by_rule_family": {
+     "ner": 33
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.9426,
+      0.9648
+     ],
+     "exact_recall": [
+      0.9449,
+      0.9667
+     ],
+     "overlap_precision": [
+      0.966,
+      0.9826
+     ],
+     "overlap_recall": [
+      0.9694,
+      0.985
+     ],
+     "protected_fully": [
+      0.9728,
+      0.9874
+     ],
+     "document_zero_leakage_rate": [
+      0.9655,
+      0.984
+     ]
+    }
+   }
+  },
+  "measurements": {
+   "dq": {
+    "git": {
+     "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+     "src_modified": false
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kk-fresh-dev-r2-20261217": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+     "kk-adilet-r2-20261204": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+     "kk-fresh-dev-ai-20261217": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+    },
+    "command": "python evaluation/doc_quality.py --datasets kk-fresh-dev-r2-20261217 kk-adilet-r2-20261204 kk-fresh-dev-ai-20261217 --kk-org <export> --kk-threshold 0.70"
+   },
+   "kv": {
+    "git": {
+     "commit": "b39b8cdbadcf6ea4343544d5daea96295335ae42",
+     "src_modified": true
+    },
+    "policy": "detection.v34",
+    "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+    "python": "3.12.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "version": "1.31.0",
+    "datasets": {
+     "kaznerd-valid": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+    },
+    "command": "python evaluation/real_data.py --only kaznerd-valid --split development --pipeline document --language-mode mixed --ner <export> --ner-lineup '{\"kazakh\":\"candidate\",\"cyrillic\":\"ner-org\",\"latin\":\"ner-org\"}' --ner-threshold 0.70"
+   }
+  }
+ }
+}

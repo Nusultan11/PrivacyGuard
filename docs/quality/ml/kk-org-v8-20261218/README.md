@@ -33,6 +33,8 @@ A Kazakh model organization now runs to the type word of its compound name: a qu
 
 Release `kk-fresh-train-consensus-20261218` (E1-AI, the same 997 documents as `kk-fresh-train-ai-20261217`, one `release_family`): 36,802 ORGANIZATION, 3,278 PERSON, 31,562 uncertain regions ([teacher-annotation.json](teacher-annotation.json)). Limits: the calibration reference is R2 (single agent) and only 24 documents; the pipeline teacher was developed on the same development reference, so its agreement is optimistic; candidates trained on the release inherit the exposure of `ner-kk` and `ner-org`.
 
+The [second annotation](teacher-annotation-v2.json) reuses the same 997 source documents. It supplies 36,734 organizations, 3,278 people and 31,580 uncertain regions. [Calibration](teacher-calibration-v2.json) is diagnostic R2 and shares model exposure. These labels cannot independently establish student quality.
+
 ## 4. Independent intake (`kk-fresh-intake.v2`)
 
 The 1.30.0 intake passed the sample-level scan, yet the register-wide document audit kept only 19 of 40 confirmation documents eligible: acts of one publisher share headings, signature blocks and organization names. Version 2 (`evaluation/kk_fresh_intake.py`) checks document independence before any annotation: a rare line or 8-word shingle (document frequency ≤ `entity_context_max_df`) shared with a registered Kazakh evaluation or development document excludes a document; context shared only with learning documents keeps it in training; publishers, near duplicates and rare shared context join documents into one group; publishers already learned from stay in training and publishers already evaluated stay out of it. After annotation, `verify-releases` runs the register's own `real_data.document_leakage` over the register plus the candidate releases. Receipt: [intake.json](intake.json).
@@ -65,4 +67,27 @@ What the arms show:
 - **Multilingual data**: adding the Russian and English organization corpora helps a model trained from the base (B2s → B3s: fresh residuals 56 → 43, `kaznerd-valid` 77.5 → 83.1 %) but not a continuation of the Kazakh V6f (C1 → C3: 36 → 45). Models from the base model stay below the shipped weights on news (≤ 86 %); the specialized continued encoder is retained.
 - **Seed variance**: C1 with seed 1 differs from seed 0 by 7 fully protected organizations on each development cohort (about 3 points); smaller differences are noise.
 
-Selection ([selection-rule.json](selection-rule.json), fixed before the C-arm news results): lowest fresh + Adilet residual among arms with `kaznerd-valid` fully hidden ≥ 86.17 %, its overlap precision ≥ 0.824 and fresh precision ≥ 0.85. C1 (precision 0.813), C3 (0.817) and C3s (85.9 %, 0.780) fail; **C2 is selected** (60 against 90 residual). The selected arm was trained in a Colab runtime that was reclaimed with its PyTorch checkpoint, so the recipe was retrained on the workstation from the re-prepared corpus D (the confirmation cohort registered) for a complete artifact chain; that model is the candidate.
+Selection ([selection-rule.json](selection-rule.json), fixed before the C-arm news results): lowest fresh + Adilet residual among arms with `kaznerd-valid` fully hidden ≥ 86.17 %, its overlap precision ≥ 0.824 and fresh precision ≥ 0.85. C1 (precision 0.813), C3 (0.817) and C3s (85.9 %, 0.780) fail; **C2 is selected** (60 against 90 residual). Colab reclaimed the C2 runtime before the PyTorch checkpoint was recovered. The retained ONNX file alone cannot establish parity. C2f repeated the recipe on corpus D and missed the news coverage floor at 84.85 %.
+
+## 6. Second round and decision
+
+[Training records](runs.json) link the actual dataset counts, seed, hyperparameters, corpus hashes, available parity comparisons and final development scores to the [model register](../../../../evaluation/models.json). The C4 recipe continued V6f on 72,070 KazNERD rows with schema masking and 16,000 consensus-v2 rows, half the C2 cap. Both runs used the same ONNX view and threshold 0.70.
+
+| Model | Fresh R2 residual / 241 | Adilet R2 residual / 183 | Combined residual |
+| --- | ---: | ---: | ---: |
+| V6f, final v34 rules | 57 | 33 | 90 |
+| C4 seed 0 | 37 | 14 | 51 |
+| C4 seed 1 | 51 | 22 | 73 |
+
+Seed 0 passed the development floors at 86.56 % KazNERD protection, 83.17 % news precision and 85.9 % fresh precision. ONNX parity was 99.21 %. Seed 1 reached 86.43 % protection but 81.84 % precision on KazNERD validation, below the 82.4 % floor. This development run finished after selection, during restoration work. Its higher document residual already ruled it out. The candidate was frozen before scoring news. Multilingual C3 and C3s had already failed news precision. The specialized production models remain in place.
+
+[Official news](confirmation.json) was scored once on the 23 preregistered documents. The [document audit](verify-confirm.json) found no blocked documents. The separate [sample scan](scan-audit.json) excluded two by containment. Its mention counts precede filtering. No eligible-only score is available. Treat all 23 documents as consumed, including for any future threshold change. The bootstrap's residual counts differ from the official scorer and its intervals cannot support a claim.
+
+On the full diagnostic cohort C4 protected 52/77 organizations compared with 45/77 for 1.30.0. Precision fell from 60.00 % to 54.31 % and false positives rose from 5.22 to 7.28 per 1,000 words. Both exceed [the allowed losses](preregistration.json). Reject C4. V6f with v34 protected 45/77 organizations and 49/49 people. Reassess only on newly admitted, independent material after development. Kazakh business correspondence and contracts remain NOT_EVALUATED.
+
+
+## 7. Verification and intake correction
+
+[Regression results](regression.json) compare the same 578 English and Russian documents under v33 and v34. Category metrics, linking, length buckets and error counts matched. Rules-only snapshots on the same 35,564 cases were byte-identical.
+
+The historic [document-only check](verify-confirm.json) predates the sample gate. Future `verify-releases` runs also scan proposed protected documents against registered learning parts and proposed training and development data. Exclusions, missing legacy checks and incomplete sources block admission. A failed check exits nonzero. Always run the register-wide audit after admission. The 23 news documents remain consumed.

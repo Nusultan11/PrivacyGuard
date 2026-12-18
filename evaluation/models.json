@@ -14665,6 +14665,1016 @@
         "stage": "quantize",
         "unverified": []
       }
+    },
+    {
+      "id": "e5-small-kk-org-v8a0-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 A0, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a0-onnx-aa342d59",
+          "sha256": "aa342d59f358c87fda175dcbaec7febc407aef07dd3ca6a03042f8fe0f0b2662"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a0-pytorch-4d7fe164",
+          "sha256": "5747e3d5cd5ab0b878798112981f8846ceab87d79a2282f1bfcbcf37ac7fe7c3"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8a1-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 A1, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a1-onnx-27fd4891",
+          "sha256": "27fd4891379ae72ac80efb291be98b88ca19c8b36d42aa684084c822701778c8"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a1-pytorch-867f60e8",
+          "sha256": "3a427e3ea1ee16d7dd9c12135584934e16a22fd949071f73980b1ea92620297f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8a1s-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "training": "V8 A1s, train, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a1s-onnx-1c766451",
+          "sha256": "1c76645147ab468a442feec7e27f2ec210f1842e141a1fe00490cfbe0f6bf5a5"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only.",
+      "parent": null
+    },
+    {
+      "id": "e5-small-kk-org-v8a4-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 A4, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-ai-20261217",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-ai-20261217",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a4-onnx-1e3359bd",
+          "sha256": "1e3359bdbbf1bad3675930953b84fc729a0123611139bd2e11bafa1ecafc18af"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8a4-pytorch-7b209b4b",
+          "sha256": "c2a180d781c2a11847a66d0feee2adb45b12af60f0f6af62f422d2779a271f2e"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8b1-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 B1, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-20261218",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-20261218",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b1-onnx-2e0356d8",
+          "sha256": "2e0356d8f061386ac463475da2ed501a1fcff188aec6bd8629713e38e754826f"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b1-pytorch-d0c5e439",
+          "sha256": "e4ff4fa74a0d672695a3709a9c24caee778ebacfa62ba24016b540059b81685a"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8b2-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 B2, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b2-onnx-878e8487",
+          "sha256": "878e8487a9a2e49c6ae1a5286b7b4894fada5691455f7ab317c279c0318eaa13"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b2-pytorch-f9a8aeeb",
+          "sha256": "77f47e76db195d4928e5cb996a323c1253311efe2028506dfbb9fe82a1b4cc15"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8b2s-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "training": "V8 B2s, train, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b2s-onnx-67f5daae",
+          "sha256": "67f5daaeb1fd28ec75055dac17222ea89f7e0e5e67d4c3828e7ff96f46d91fde"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only.",
+      "parent": null
+    },
+    {
+      "id": "e5-small-kk-org-v8b3s-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "training": "V8 B3s, train, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "cuad-contracts-ai-v1",
+        "enron-business-ai-v1",
+        "factrueval-2016",
+        "fewnerd-train",
+        "kaznerd-train",
+        "kk-fresh-train-consensus-20261218",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train"
+      ],
+      "exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-fresh-train-consensus-20261218",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8b3s-onnx-b4804d3a",
+          "sha256": "b4804d3a967633fd8bbbb72a97f13382c10c0ce2b063f68f2486e61cf89801ae"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only.",
+      "parent": null
+    },
+    {
+      "id": "e5-small-kk-org-v8c1-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C1, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c1-onnx-27dfacba",
+          "sha256": "27dfacba2293e48cc662d1c597688b2173a7f082f485a1bb59011507b4999ee2"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c1-pytorch-b43008fb",
+          "sha256": "a6cee088aa16d9247d63384165aad100df0b5017d922d2df8d0b88cb275a3b1f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c1r1-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C1r1, continue, seed 1. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c1r1-onnx-223c488b",
+          "sha256": "223c488b5b5397f8a7297e6be17ab9a39e664a562d6c2c7d7772db14639c6dfd"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c2-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C2, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c2-onnx-ef6fb8f9",
+          "sha256": "ef6fb8f9a73b382a02a9b0eacee17b91b4736088694c57c8c741803d9f402d2f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Round 1 selection. The PyTorch checkpoint was lost when the runtime ended. Parity could not be verified.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c2f-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C2f, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c2-onnx-553f9c79",
+          "sha256": "553f9c798d89bfa9fa3f2a503651710e874207475f728847ac3307061116e1e6"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c2-pytorch-5ec0b3ab",
+          "sha256": "ce6e606a89f39837bc3e522ffc005c38ecb154ce70756d156df6024f143c2e26"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Retraining C2 yielded 84.85% fully protected on KazNERD validation, below the 86.17% floor.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c3-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C3, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "cuad-contracts-ai-v1",
+        "enron-business-ai-v1",
+        "factrueval-2016",
+        "fewnerd-train",
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train"
+      ],
+      "exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c3-onnx-05906351",
+          "sha256": "0590635145ff9340ca53884273344fca1e6f8529a310a11e5c83dc409f36c9b1"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c3-pytorch-0bec0a51",
+          "sha256": "d14b7168a44228dd3dda9b84af2821e2d1c008d46ab2683b6893657d731afafd"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c3s-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "training": "V8 C3s, train, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "cuad-contracts-ai-v1",
+        "enron-business-ai-v1",
+        "factrueval-2016",
+        "fewnerd-train",
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train"
+      ],
+      "exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c3s-onnx-92b30958",
+          "sha256": "92b30958dba7e9165d4ee875ddf9bf014fe0f3bd389659356db0e62db2a15da1"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Development arm only. No separate confirmation or installation qualification.",
+      "reuse": "None. Research only.",
+      "parent": null
+    },
+    {
+      "id": "e5-small-kk-org-v8c4-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C4, continue, seed 0. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217",
+          "kk-confirm-news-r2-20261218"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c4-onnx-5b145a37",
+          "sha256": "5b145a37bc19dc1463f15cf4052145136a45a46301b4e5f0e242aba52dbfea58"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c4-pytorch-1bab5d9e",
+          "sha256": "4436487e65150c515a2bafb7b697bdcab94a405001ede7c30a88085020620b0c"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json",
+        "docs/quality/ml/kk-org-v8-20261218/confirmation.json"
+      ],
+      "result": "Round 2 selection failed the precision and false positive gates on official news. No promotion.",
+      "reuse": "None. Research only."
+    },
+    {
+      "id": "e5-small-kk-org-v8c4r1-20261218",
+      "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION candidate (threshold 0.70, scope=kazakh, unglue-v1)",
+      "date": "2026-12-18",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V8 C4r1, continue, seed 1. Exact settings and input digests in runs.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-fresh-train-consensus-v2-20261218"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-adilet-r2-20261204",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "onnx",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c4r1-onnx-796bad7b",
+          "sha256": "796bad7b37567f138911b55a1c4f18cf722dad50d4031aa24ce2d7046d8716cc"
+        },
+        {
+          "kind": "pytorch",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-kk-org-v8c4r1-pytorch-3021df7f",
+          "sha256": "34317285ce7d1fe35f73e8bffb8b2ac68230ec39eef842d539db4eeea1685207"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v8-20261218/runs.json",
+        "docs/quality/ml/kk-org-v8-20261218/development.json",
+        "docs/quality/ml/kk-org-v8-20261218/selection-rule.json"
+      ],
+      "result": "Round 2 seed 1 left 73 organizations exposed on the two R2 development cohorts versus 51 for seed 0.",
+      "reuse": "None. Research only."
     }
   ],
   "base_models": [
