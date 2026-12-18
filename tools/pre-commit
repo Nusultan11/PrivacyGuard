@@ -1,0 +1,3 @@
+#!/bin/sh
+# Check only the index, including partially staged files. Never invoke a client.
+exec git diff --cached --check

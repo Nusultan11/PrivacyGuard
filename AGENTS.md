@@ -1,16 +1,14 @@
 # PrivacyGuard — Agent Instructions
 
-Operating procedure for development agents and contributors.
-
 ## 1. Mission and language
 
 - PrivacyGuard runs locally on Windows (loopback server, Edge window). Presidio finds sensitive data. Workspace verifies labeled copies and controls same-account restoration.
 - Reply to the maintainer in Russian. Keep code, commands, paths, and identifiers as written.
-- Use English for repository prose, comments, docstrings and commits. Preserve localized guides. Application UI: Kazakh, Russian, English (default: the Windows UI language, else Russian). Detection: Kazakh, Russian, English, mixed text.
+- English prose, comments, docstrings and commits. Preserve localized guides. Application UI: Kazakh, Russian, English (default: the Windows UI language, else Russian). Detection: Kazakh, Russian, English, mixed text.
 
 ## 2. Governing documents
 
-Each fact has one owner; other documents link to it. On conflict the higher rank wins.
+Link to each fact's owner. Higher ranks prevail.
 
 | Rank | Document | Owns |
 | --- | --- | --- |
@@ -40,9 +38,12 @@ Apply ranks 1–4 even when a skill or historical example disagrees. Fix violati
 
 ## 4. Engineering autonomy and workflow
 
-Check `git status` first. Preserve concurrent changes. Read the relevant owner section and matching skill only. Consult STATE for verified claims, ROADMAP for planning and individual receipts for evidence. Use headings or IDs to select sections. Agents decide implementation and research within §3 and QR-13/15 without routine external approval.
+Check `git status` first. Preserve concurrent work. Read only the owner section by ID and the relevant skill. Use STATE for claims, ROADMAP for plans and receipts for evidence. Decide within §3 and QR-13/15 autonomously.
 
-Use [test commands](docs/developer/api.md#6-tests-and-verification). Apply every relevant row. Higher risk adds checks. Release gates always apply to release claims.
+- Script routine checks. Use economical models for scoped edits, deeper reasoning for debugging, design, security and ML. Parallelize independent reads. Delegate only authorized disjoint work. Protect active jobs.
+- Start with symbols and counts. Expand failures. Compact with constraints, dirty paths, decisions, job IDs, evidence, gaps and next step.
+
+Apply every relevant [test level](docs/developer/api.md#6-tests-and-verification) once per unchanged input and environment. Release claims require all release gates.
 
 | Work | Required checks |
 | --- | --- |
@@ -60,7 +61,7 @@ Update only changed facts at their owner. For component or boundary changes upda
 
 ## 5. Agent skills
 
-One source under [.agents/skills/](.agents/skills/). Add another skill only for an affected boundary.
+Read [.agents/skills/](.agents/skills/) by boundary.
 
 ### Agent Skills
 
@@ -77,11 +78,11 @@ One source under [.agents/skills/](.agents/skills/). Add another skill only for 
 
 ## 6. MCP policy
 
-Use native tools first. All project MCP servers are on demand and development-only (shared definitions in [.mcp.json](.mcp.json), Claude approvals in [.claude/settings.json](.claude/settings.json), Serena policy in [.serena/project.yml](.serena/project.yml)).
+Native tools first. Enable only needed [development servers](docs/developer/api.md#8-development-mcp-servers) for this session.
 
 | Server | Use only for |
 | --- | --- |
-| Serena | Read-only symbols, references, implementations and diagnostics across modules |
+| Serena | Read-only symbols, references, implementations and diagnostics. Bound results, omit bodies first |
 | Context7 | Version-specific API facts absent from local source or installed packages |
 | Playwright | Loopback window flows, console, accessibility and the 375 px layout |
 | Hugging Face | Anonymous discovery of public datasets, models, licences and papers |
@@ -91,8 +92,8 @@ Send only public library, dataset, or model names to MCP servers — never proje
 
 ## 7. Environment (Windows workstation)
 
-- Use `.venv\Scripts\python.exe`; system Python lacks project dependencies. `PYTHONPATH` entries are separated by `;`.
-- Line endings: LF everywhere, CRLF for `*.ps1` and `*.cmd` (`.gitattributes`).
-- The window server reloads static files per request, Python code only at start.
+- Use `.venv\Scripts\python.exe` and `;` in `PYTHONPATH`.
+- LF except CRLF for `*.ps1` and `*.cmd`.
+- Static files reload per request, Python on restart.
 - In Git Bash, prefix `docker run` and `kaggle_run.py` with `MSYS_NO_PATHCONV=1`.
-- Baselines for comparisons come from `git worktree add --detach <scratch> HEAD` outside the repository; remove the worktree afterwards.
+- Benchmark with `git worktree add --detach <scratch> HEAD` outside the repo. Remove it afterwards.

@@ -16,12 +16,12 @@
     },
     "context7": {
       "command": "cmd.exe",
-      "args": ["/d", "/c", "npx", "-y", "@upstash/context7-mcp@4.7.3"]
+      "args": ["/d", "/c", "npx", "--prefer-offline", "-y", "@upstash/context7-mcp@4.7.3"]
     },
     "playwright": {
       "command": "cmd.exe",
       "args": [
-        "/d", "/c", "npx", "-y", "@playwright/mcp@0.0.86",
+        "/d", "/c", "npx", "--prefer-offline", "-y", "@playwright/mcp@0.0.86",
         "--isolated", "--headless", "--browser", "msedge",
         "--allowed-origins", "http://127.0.0.1:*;http://localhost:*",
         "--block-service-workers",

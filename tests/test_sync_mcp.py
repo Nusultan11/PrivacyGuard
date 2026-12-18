@@ -1,0 +1,143 @@
+"""Offline checks for both project clients. No product fixtures or live servers."""
+
+import json
+import re
+import sys
+import tomllib
+
+import pytest
+
+from tools import sync_mcp as sync
+
+
+def test_project_defaults_and_session_scope():
+    root = sync.ROOT
+    assert (root / "CLAUDE.md").read_text().strip() == "@AGENTS.md"
+    settings = json.loads((root / ".claude/settings.json").read_text(encoding="utf-8"))
+    assert settings["enabledMcpjsonServers"] == []
+    assert not settings.get("enableAllProjectMcpServers")
+    assert {"mcp__playwright__browser_run_code_unsafe", "mcp__structurizr__parse"} <= set(
+        settings["permissions"]["deny"]
+    )
+    project = (root / ".serena/project.yml").read_text(encoding="utf-8")
+    assert "read_only: true" in project and "ignore_all_files_in_gitignore: true" in project
+    fixed = project.split("fixed_tools:\n")[1].split("default_modes:")[0]
+    assert re.findall(r"^- (\w+)$", fixed, re.M) == sync.SERENA_TOOLS
+    original = 'model = "local"\n[features]\nexample = false\n'
+    default = sync.generate(root, original, set())
+    assert default == sync.generate(root, default, set())
+    assert not any(s["enabled"] for s in tomllib.loads(default)["mcp_servers"].values())
+    manifest = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    assert set(manifest) == {"context7", "playwright", "serena", "structurizr", "huggingface"}
+    for name, source in manifest.items():
+        active = sync.generate(root, default, {name})
+        config = tomllib.loads(active)
+        servers = config.pop("mcp_servers")
+        assert config == tomllib.loads(original)
+        assert [k for k, v in servers.items() if v["enabled"]] == [name]
+        assert all(servers[name][k] == v for k, v in source.items() if k != "type")
+        assert servers["serena"]["enabled_tools"] == sync.SERENA_TOOLS
+        assert servers["playwright"]["disabled_tools"] == ["browser_run_code_unsafe"]
+        assert servers["structurizr"]["enabled_tools"] == ["validate", "inspect"]
+        assert sync.generate(root, active, set()) == default
+    assert "--isolated" in manifest["playwright"]["args"]
+    assert "--block-service-workers" in manifest["playwright"]["args"]
+    assert manifest["serena"]["env"]["SERENA_USAGE_REPORTING"] == "false"
+
+
+@pytest.mark.parametrize("source", [None, {}, {"command": "cmd", "args": "bad"},
+                                    {"type": "http", "url": "http://external"},
+                                    {"type": "sse"}])
+def test_invalid_manifest(tmp_path, source):
+    (tmp_path / ".mcp.json").write_text(json.dumps({"mcpServers": {"x": source}}))
+    with pytest.raises(ValueError):
+        sync.generate(tmp_path, "", set())
+
+
+@pytest.mark.parametrize("current", ["[broken", "[mcp_servers.private]", "mcp_servers = {}"])
+def test_preserve_unmanaged_or_invalid_config(current):
+    with pytest.raises(ValueError):
+        sync.generate(sync.ROOT, current, set())
+
+
+def test_check_failure_and_recovery(tmp_path, monkeypatch):
+    (tmp_path / ".mcp.json").write_bytes((sync.ROOT / ".mcp.json").read_bytes())
+    monkeypatch.setattr(sync, "ROOT", tmp_path)
+    path = tmp_path / ".codex/config.toml"
+    for args in (["--enable", "unknown"], ["--check"]):
+        monkeypatch.setattr(sys, "argv", ["sync", *args])
+        with pytest.raises(SystemExit) as error:
+            sync.main()
+        assert error.value.code == 1 and not path.exists()
+    monkeypatch.setattr(sys, "argv", ["sync"])
+    sync.main()
+    before = path.read_bytes()
+    monkeypatch.setattr(sys, "argv", ["sync", "--enable", "serena"])
+    for failure in (PermissionError, KeyboardInterrupt):
+        def interrupt(*args):
+            raise failure()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(sync.os, "replace", interrupt)
+            with pytest.raises(SystemExit if failure is PermissionError else KeyboardInterrupt):
+                sync.main()
+        assert path.read_bytes() == before
+        assert list(path.parent.iterdir()) == [path]
+    sync.main()
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--check"])
+    sync.main()
+    assert tomllib.loads(path.read_text(encoding="utf-8"))["mcp_servers"]["serena"]["enabled"]
+
+
+def test_exclusive_creation_and_concurrent_edit(tmp_path, monkeypatch):
+    (tmp_path / ".mcp.json").write_bytes((sync.ROOT / ".mcp.json").read_bytes())
+    monkeypatch.setattr(sync, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["sync"])
+    path = tmp_path / ".codex/config.toml"
+    path.parent.mkdir()
+    other = path.with_suffix(".other.tmp")
+    other.write_text("busy")
+    monkeypatch.setattr(sync.secrets, "token_hex", lambda size: "other")
+    with pytest.raises(SystemExit):
+        sync.main()
+    assert other.read_text() == "busy" and not path.exists()
+
+    def concurrent_edit(size):
+        path.write_text("# changed")
+        return "ours"
+
+    monkeypatch.setattr(sync.secrets, "token_hex", concurrent_edit)
+    with pytest.raises(SystemExit):
+        sync.main()
+    assert path.read_text() == "# changed"
+    assert not path.with_suffix(".ours.tmp").exists()
+
+
+def test_antigravity_workspace_only(tmp_path, monkeypatch):
+    (tmp_path / ".mcp.json").write_bytes((sync.ROOT / ".mcp.json").read_bytes())
+    monkeypatch.setattr(sync, "ROOT", tmp_path)
+    args = ["sync", "--client", "antigravity"]
+    monkeypatch.setattr(sys, "argv", args)
+    sync.main()
+    path = tmp_path / ".agents/mcp_config.json"
+    default = path.read_bytes()
+    servers = json.loads(default)["mcpServers"]
+    assert set(servers) == set(sync.project_servers(tmp_path, set()))
+    assert all(s["disabled"] for s in servers.values())
+    assert servers["serena"]["cwd"] == str(tmp_path)
+    assert servers["serena"]["enabledTools"] == sync.SERENA_TOOLS
+    assert servers["playwright"]["disabledTools"] == ["browser_run_code_unsafe"]
+    assert servers["structurizr"]["enabledTools"] == ["validate", "inspect"]
+    assert servers["structurizr"]["serverUrl"] == "http://127.0.0.1:3790/mcp"
+    monkeypatch.setattr(sys, "argv", [*args, "--enable", "serena"])
+    sync.main()
+    active = json.loads(path.read_bytes())["mcpServers"]
+    assert [k for k, v in active.items() if not v["disabled"]] == ["serena"]
+    monkeypatch.setattr(sys, "argv", args)
+    sync.main()
+    assert path.read_bytes() == default and not (tmp_path / ".codex").exists()
+    for other in ("{}", '{"mcpServers":{"other":{}}}', '{"mcpServers":{"serena":{"extra":1}}}'):
+        path.write_text(other)
+        with pytest.raises(SystemExit):
+            sync.main()
+        assert path.read_text() == other

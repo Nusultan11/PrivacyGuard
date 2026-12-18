@@ -5,27 +5,30 @@ language_servers:
 - python
 encoding: "utf-8"
 ignore_all_files_in_gitignore: true
-ignored_paths: []
+ignored_paths:
+- "docs/quality/**/*.json"
+- "src/privacyguard/models/**/*.onnx"
+- "src/privacyguard/models/**/tokenizer.json"
+- ".serena/cache/"
 read_only: true
 agent_interface: tools
-excluded_tools:
-- execute_shell_command
-- onboarding
-- write_memory
-- edit_memory
-- rename_memory
-- delete_memory
-- read_memory
-- list_memories
+excluded_tools: []
 included_optional_tools: []
-fixed_tools: []
+fixed_tools:
+- find_symbol
+- find_referencing_symbols
+- find_declaration
+- find_implementations
+- get_symbols_overview
+- get_diagnostics_for_file
+- initial_instructions
 default_modes:
 - "planning"
 added_modes: []
 initial_prompt: ""
 included_apis: []
 excluded_apis: []
-symbol_info_budget:
+symbol_info_budget: 2
 language_backend:
 line_ending:
 read_only_memory_patterns: []

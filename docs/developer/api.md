@@ -279,8 +279,11 @@ Choose the required levels by [change risk](../../AGENTS.md#4-engineering-autono
 
 Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.
 
+Optional for a checkout with unused default Git hooks, copy [pre-commit](../../tools/pre-commit) to `.git/hooks/pre-commit` without overwriting an existing hook. It checks staged whitespace and conflict markers once across clients, without loading Python.
+
 | Level | Command | Covers |
 | --- | --- | --- |
+| Agent tooling only | `.\.venv\Scripts\python.exe -m pytest -q -ra --noconftest tests/test_agent_skills.py tests/test_sync_mcp.py` | Standalone checks without product imports. Never use this flag for product or release tests. |
 | Source tree | `.\.venv\Scripts\python.exe -m pytest -q -ra` | Everything except real workers (those tests skip) |
 | Linux worker | `docker build -f containers/parser.Dockerfile -t privacyguard-parser:test .`, then `$env:PRIVACYGUARD_TEST_IMAGE = docker image inspect privacyguard-parser:test --format '{{.Id}}'` | `tests/test_documents.py`, `tests/test_vault.py` |
 | Windows worker | `powershell -ExecutionPolicy Bypass -File installer\install.ps1 -InstallDir <test>\PrivacyGuard -NoShortcuts -NoLaunch`, then `$env:PRIVACYGUARD_RUNTIME = "<test>\PrivacyGuard\runtime"` | `tests/test_product.py` AppContainer tests |
@@ -334,17 +337,14 @@ Record the identifier, commit, location, and tree-hash verification in [STATE.md
 
 ## 8. Development MCP servers
 
-Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.mcp.json) defines commands, endpoints and pinned package versions for both clients. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Nothing here is installed with the product.
+Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.mcp.json) defines commands, endpoints and pinned package versions for all three clients. Requirements: Node.js ≥ 20 (`npx`), `uv`, Microsoft Edge, and Docker Desktop for Structurizr. Nothing here is installed with the product.
 
-- **Claude Code** reads [.mcp.json](../../.mcp.json). [Project settings](../../.claude/settings.json) start with an empty approval list. Approve a server for the session that needs it through the approval prompt or the gitignored `.claude/settings.local.json`.
-- **Codex** uses the generated, gitignored `.codex/config.toml`. Run the sync after editing server definitions or project approvals, then reopen the client in the trusted project. The sync preserves unrelated project settings and limits Serena and Playwright tools according to project policy.
-
-```powershell
-.\.venv\Scripts\python.exe tools\sync_mcp.py
-.\.venv\Scripts\python.exe tools\sync_mcp.py --check
-```
-
-For an on-demand Codex server, run the sync with `--enable <server>` before opening the session. Run it without that option afterwards to restore the project defaults. Use `codex mcp list` and Claude Code's `/mcp` to inspect client status.
+- **Claude Code** imports [AGENTS.md](../../AGENTS.md) through [CLAUDE.md](../../CLAUDE.md). Keep [shared approvals](../../.claude/settings.json) empty. Use `claude --strict-mcp-config` without MCP or inspect `/mcp` and approve only required servers. Local approvals may persist.
+- **Antigravity** uses [workspace rules](https://antigravity.google/docs/rules/) from `AGENTS.md` and the same skills. Run `.\.venv\Scripts\python.exe tools\sync_mcp.py --client antigravity` for the ignored [workspace configuration](https://antigravity.google/docs/mcp/) in `.agents/mcp_config.json`. Add `--enable serena` only when needed and repeat without it afterwards. Use `--check` with the same flags. Inspect effective servers in Customizations in a trusted workspace. Global and plugin servers are separate and must follow the same project policy.
+- **Codex** uses ignored `.codex/config.toml`. Run `.\.venv\Scripts\python.exe tools\sync_mcp.py` once in a trusted checkout and after manifest changes. It owns project MCP tables and disables project servers by default. Check drift with `--check`. Claude approvals never enable Codex tools.
+- Prefer `codex -c mcp_servers.serena.enabled=true` for one session (repeat `-c` per server). Inspect with the same options and `mcp list`. For Desktop coordinate shared checkout changes, sync with `--enable serena`, reopen, then sync without flags to restore defaults. Running sessions retain their tools.
+- Use available models with Codex `-m` or Claude `--model` and supported effort levels (Codex `-c model_reasoning_effort=...`, Claude `--effort`). Keep automatic compaction enabled. Use `/compact` at phase boundaries if needed.
+- Benchmark the standalone checks with and without `--noconftest` in at least three alternating pairs on one checkout. Compare median wall time including startup, peak process memory, exit codes and counts. Match model, effort and cache state for agent comparisons. Include retries and calls. Use only aggregate token counters. Never export transcripts.
 
 Structurizr (DSL tools only, loopback port, read-only container, no capabilities):
 

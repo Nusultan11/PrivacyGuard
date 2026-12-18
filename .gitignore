@@ -11,6 +11,8 @@ dist/
 
 # Machine-specific configuration, credentials and runtime data
 /.codex/
+/.agents/mcp_config.json
+/.agents/mcp_config.*.tmp
 .privacyguard-storage.json
 .env
 .env.*
