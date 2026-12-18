@@ -1,0 +1,17 @@
+{
+ "tool": "kk_fresh_intake.py verify-releases",
+ "intake": "kk-fresh-intake.v2",
+ "scan_version": "contamination-scan.v3",
+ "legacy_sources": true,
+ "candidates": {
+  "kk-confirm-news-r2-20261218.agent.jsonl": {
+   "path": "kk-confirm-news-r2-20261218.agent.jsonl",
+   "sha256": "40f1b979170d77b30059db105ef4d23de767dbb61b0cc45995089d550d63593a",
+   "role": "reference",
+   "documents": 23,
+   "blocked": 0
+  }
+ },
+ "registered_newly_blocked": {},
+ "admissible": true
+}

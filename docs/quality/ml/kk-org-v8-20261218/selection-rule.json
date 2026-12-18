@@ -1,0 +1,13 @@
+{
+  "study": "kk-org-v8-20261218",
+  "written": "2026-12-18, before the E1 kaznerd-valid results of C1-C3s and before the C3 and C3s document results were seen",
+  "candidates": ["C1", "C2", "C3", "C3s"],
+  "pipeline": "detection.v34 final (boundaries, repeats, state-name, title, system and reference-bank hygiene)",
+  "eligibility": {
+    "kaznerd-valid (E1, development) ORGANIZATION fully protected": ">= 0.8617 (the shipped weights under detection.v34)",
+    "kaznerd-valid ORGANIZATION overlap precision": ">= 0.824 (shipped 0.8435 minus 2 points)",
+    "kk-fresh-dev-r2-20261217 ORGANIZATION overlap precision": ">= 0.85"
+  },
+  "objective": "lowest sum of ORGANIZATION residual mentions on kk-fresh-dev-r2-20261217 and kk-adilet-r2-20261204 (doc_quality.py); ties: higher exact F1 on the fresh development reference",
+  "if_none_eligible": "keep the shipped weights; ship detection.v34 pipeline changes only if they pass confirmation on their own"
+}
