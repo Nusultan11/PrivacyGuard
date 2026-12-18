@@ -14,6 +14,7 @@ MAX_INPUT = 64 * 1024 * 1024
 MAX_OUTPUT = 128 * 1024 * 1024
 MAX_ITEMS = 500_000
 MAX_VALUE = 500_000
+MAX_REPLACEMENT = 200
 Path = tuple[str, ...]
 _PATH = re.compile(r"[a-z_]{1,28}(?:\.[1-9][0-9]{0,8})?")
 _NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,6})?")

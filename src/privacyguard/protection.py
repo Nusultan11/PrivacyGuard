@@ -29,7 +29,9 @@ from .errors import ProtectionError
 from ._sandbox import Sandbox
 from .audit import AuditError, AuditLog
 from .categories import CATEGORIES, describe, rule_hint
-from .document_ir import MAX_INPUT, MAX_ITEMS, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind
+from .document_ir import (
+    MAX_INPUT, MAX_ITEMS, MAX_REPLACEMENT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, ValueKind,
+)
 from .linking import link
 from .ingestion import (
     DocumentAnalysis, ReviewedSpan, ReviewError, analyze_document, apply_review, ingest_document, write_document,
@@ -755,6 +757,10 @@ class Workspace:
                         reviewed: DocumentAnalysis, labels: dict, reversible: bool,
                         text_only: bool, progress: Progress, language: str = "ru") -> Output:
         edits, expected = self._render(session, reviewed, labels)
+        if reversible and not text_only and any(
+                label and end - start > len(label) * MAX_REPLACEMENT
+                for spans in edits.values() for start, end, label in spans):
+            raise ProtectionError("RESOURCE_LIMIT")
         summary = self._summary(session, items, kept, reviewed, reversible, text_only)
         # Labels are never empty, so an empty replacement is a cleared author or metadata field.
         summary["metadata_cleared"] = not text_only and any(
@@ -1206,6 +1212,7 @@ class Workspace:
         restored = self._values(record, set(bound.values()))
         values = {label: restored[key] for label, key in bound.items() if key in restored}
         edits, expected = {}, {}
+        restored_count = 0
         for element in document.elements:
             text, path = element.segment.text, element.locator.path
             if path[-1] == _CACHE:
@@ -1215,11 +1222,14 @@ class Workspace:
                 else:
                     expected[path] = text
                 continue
-            spans = tuple((match.start(), match.end(), values[match[0]])
-                          for match in LABEL.finditer(text) if match[0] in values)
+            spans = []
+            for match in LABEL.finditer(text):
+                if match[0] in values:
+                    spans.extend(_restore_edits(match.start(), match.end(), values[match[0]]))
+                    restored_count += 1
             expected[path] = LABEL.sub(lambda match: values.get(match[0], match[0]), text)
             if spans:
-                edits[path] = spans
+                edits[path] = tuple(spans)
         if not any(path[-1] != _CACHE for path in edits):
             raise ProtectionError("RESTORE_NO_LABELS")
         progress("Записываем документ", 0.5)
@@ -1234,9 +1244,21 @@ class Workspace:
                 item.kind == "thumbnail" for item in written.coverage.inventory):
             raise ProtectionError("OUTPUT_UNVERIFIED")
         progress("Готово", 1.0)
-        summary = {"restored": sum(len(spans) for path, spans in edits.items() if path[-1] != _CACHE),
+        summary = {"restored": restored_count,
                    "missing": len(found - values.keys() - own_text)}
         return Output(_restored_name(name, language), _MEDIA[format], content, summary, record_id)
+
+
+def _restore_edits(start: int, end: int, value: str):
+    """Partition one label into nonempty adjacent ranges within the worker's edit limit."""
+    if len(value) > (end - start) * MAX_REPLACEMENT:
+        raise ProtectionError("RESOURCE_LIMIT")
+    offset = 0
+    while len(value) - offset > MAX_REPLACEMENT:
+        yield start, start + 1, value[offset:offset + MAX_REPLACEMENT]
+        start += 1
+        offset += MAX_REPLACEMENT
+    yield start, end, value[offset:]
 
 
 class _Labels:

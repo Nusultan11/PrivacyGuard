@@ -211,6 +211,42 @@ def test_manual_mark_limit_leaves_review_intact(workspace, monkeypatch):
     assert tuple(item for item in workspace.review_items(session) if item.manual) == (mark,)
 
 
+def _long_label_round_trip(workspace, length):
+    value = "ә" * length
+    text = f"({value}) / ({value})"
+    session = workspace.analyze_text(text)
+    workspace.add_manual(session.session_id, value, "ORGANIZATION")
+    output = workspace.protect(session.session_id)
+    assert value not in output.content.decode()
+    restored = workspace.restore(output.name, output.content)
+    assert restored.content == text.encode()
+    assert restored.summary["restored"] == 2
+
+
+@pytest.mark.parametrize("length", [200, 201, 216, 400, 500])
+def test_long_label_counts_occurrences_not_writer_edits(workspace, length):
+    _long_label_round_trip(workspace, length)
+
+
+def test_oversized_restoration_is_rejected_before_history_commit(workspace, monkeypatch):
+    from privacyguard import protection
+
+    value = "ә" * 216
+    session = workspace.analyze_text(value)
+    workspace.add_manual(session.session_id, value, "ORGANIZATION")
+    monkeypatch.setattr(protection, "MAX_REPLACEMENT", 1)
+    with pytest.raises(ProtectionError, match="RESOURCE_LIMIT") as error:
+        workspace.protect(session.session_id)
+    assert value not in str(error.value)
+    with pytest.raises(ProtectionError, match="RESOURCE_LIMIT"):
+        list(protection._restore_edits(0, 2, value))
+
+
+@pytest.mark.docker_worker
+def test_long_label_docker_round_trip(tmp_path, sandbox):
+    _long_label_round_trip(Workspace(tmp_path, sandbox, key_store=MemoryKeys(), sealer=SEALER), 216)
+
+
 def test_csv_preserves_quoting_and_encoding(workspace):
     blob = ("name;phone\r\nАйгерим Сапарова;+7 701 555 01 19\r\n\"Жанна; Ли\";a.b@example.kz\r\n").encode("cp1251")
     session = workspace.analyze("table.csv", blob)
@@ -861,6 +897,7 @@ def test_appcontainer_full_protection(runtime, tmp_path):
     from privacyguard.ingestion import WindowsSandbox
 
     workspace = Workspace(tmp_path, WindowsSandbox(runtime), key_store=MemoryKeys(), sealer=SEALER)
+    _long_label_round_trip(workspace, 500)
     cases = [("note.txt", TEXT.encode()), ("letter.docx", docx_bytes([run("Телефон: +7 701 555 01 19")])),
              ("book.xlsx", xlsx_bytes()), ("scan.pdf", pdf_bytes("Contact: contact@example.test")),
              ("formulas.xlsx", formula_xlsx()), ("deck.pptx", make_pptx())]

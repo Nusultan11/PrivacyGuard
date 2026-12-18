@@ -14,10 +14,9 @@ from xml.sax.saxutils import escape
 
 from ._document_extract import Inventory
 from ._extract_csv import _BOMS, _decode
-from .document_ir import MAX_ITEMS, DocumentFormat, IngestionError, Issue
+from .document_ir import MAX_ITEMS, MAX_REPLACEMENT, DocumentFormat, IngestionError, Issue
 
 
-_MAX_REPLACEMENT = 200
 _XLSX_ESCAPE = re.compile(r"_(x[0-9A-Fa-f]{4}_)")
 _TYPE_ATTRIBUTE = re.compile(rb"""\s+t\s*=\s*(?:"[^"]*"|'[^']*')""")
 _EMPTY_ANNOTS = re.compile(r"/Annots\s*(?:\[\s*\]|null)")
@@ -43,7 +42,7 @@ def parse_edits(raw: object, *, empty: bool = False) -> dict[tuple[str, ...], tu
         for span in item[1]:
             if (type(span) is not list or len(span) != 3 or type(span[0]) is not int
                     or type(span[1]) is not int or type(span[2]) is not str
-                    or not cursor <= span[0] < span[1] or len(span[2]) > _MAX_REPLACEMENT
+                    or not cursor <= span[0] < span[1] or len(span[2]) > MAX_REPLACEMENT
                     or any(ord(char) < 32 for char in span[2])):
                 raise IngestionError(Issue.INPUT_INVALID)
             spans.append((span[0], span[1], span[2]))
