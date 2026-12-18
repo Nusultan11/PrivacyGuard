@@ -1,6 +1,6 @@
 # PrivacyGuard Project State
 
-**1.30.0 · development candidate · `detection.v33` (D-57)** — 2026-12-18. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
+**1.31.1 · development candidate · `detection.v34` (D-58, D-59)** — 2026-12-19. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
 
 Windows 10/11 x64, embedded Python 3.12.10. External dispatch **BLOCK**. Production signing, Windows reputation, independent security assessment, managed rollout and pilot remain **NOT_VERIFIED**. Hosted lifecycle checks use development credentials.
 
@@ -18,14 +18,19 @@ Status applies to the build and path exercised. For per-feature versions, negati
 
 ## 2. Measurements
 
+- [V8 KazNERD regression](quality/ml/kk-org-v8-20261218/kaznerd-test.json) passed the v33 comparison on 10,770 samples. ORGANIZATION fully protected 590 → 589 of 681, overlap precision 85.49 → 85.59 %, exact F1 0.7471 → 0.7438. PERSON remained 999/1,032.
+- [1.31.0 V8](quality/ml/kk-org-v8-20261218/) keeps the shipped V6f weights. Final v34 fully covers 184/241 organizations on fresh development R2 and 150/183 on Adilet. On official news, V6f covers 45/77 and C4 covers 52/77. C4 failed the precision and false positive criteria. These are diagnostic counts.
 - **Diagnostic only.** Register-wide leakage checks retained **19/40** confirmation and **10/24** development documents. The full cohorts below cannot establish independent quality. [Intake, rejected retraining, overlap and decision](quality/ml/kk-org-v7-20261217/).
 - [Kazakh organizations 1.30.0](quality/ml/kk-org-v7-20261217/) (application pipeline, `detection.v33`): fresh R2 confirmation (40 documents, 302 organizations, preregistered, scored once) residual 75 → 74, precision 79.0 → 80.2 %, FP 7.80 → 7.21 per 1,000 words, identity consistency 35.1 → 51.4 %, 0 linking merges; fresh R2 development residual 80 → 70 of 241, identity 36.7 → 59.4 %; E1 `kaznerd-test` fully hidden 86.80 → 86.64 %, precision 84.99 → 85.49 %; Adilet R2 residual 43 → 42, precision 92.4 → 97.6 %, identity 71 → 86 %; English and Russian cohorts identical.
-- [Installed file pipeline](quality/e2e-doc-quality-1.30.0.json) against 1.29.0 cohorts improved from 296 to 298 of 362 verified-protected mentions. Fresh confirmation covered 72/75, restoration exact on 31/31. No extraction, write or verification failure observed.
+- [Installed 1.31.1 TXT pipeline](quality/e2e-doc-quality-1.31.1.json) verified protection of 374/437 mentions against [370/437 on 1.30.0](quality/e2e-doc-quality-1.30.0.json) with the same 32 input hashes in order. The 63 residuals comprise 29 misses, 30 missed repeats and 4 incomplete boundaries. One document was unverified, so document leakage is unknown. Restoration was exact for all 31 applicable files.
+- [Historical 1.30.0 subset](quality/e2e-doc-quality-1.30.0.json) against 1.29.0 cohorts improved from 296 to 298 of 362 verified-protected mentions. Fresh confirmation covered 72/75, restoration exact on 31/31. No extraction, write or verification failure observed.
 - [AppContainer load](quality/ml/kk-org-v7-20261217/load-1.30.0.json), three interleaved runs against 1.29.0. Median analysis 20.72 → 21.29 s (200 prose rows), 25.34 → 25.29 s (5,000 Kazakh rows). Peak RSS 1,288 → 1,312 and 991 → 990 MiB respectively.
 - [Historical measurements](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#2-measurements) and [research records](quality/README.md) are specific to their corpora and versions. Human E1, calibrated E1-AI (possible teacher correlation) and self-verified R2 remain separate.
 
 ## 3. Test runs
 
+- Windows `ae2b2fc` passed 1,139 tests in 335.31 seconds with `--require-no-skips`, the fresh 1.31.1 installation, AppContainer and Docker image `sha256:d3ad6ed539d17dcb014c0077c2aceff4ababb1285ce6a745f205fd15da98db0e`.
+- [V8 regression](quality/ml/kk-org-v8-20261218/regression.json) matched 1.30.0 on 578 Russian and English documents. The 1.31.0 installed TXT run restored 30/31 applicable copies exactly. One long organization exceeded the worker replacement limit. D-59 corrects the mapping in 1.31.1. In a fresh install, headless Edge masked the ministry name, email and a manual 216-character value. After cancellation and confirmation, the restored TXT matched the input bytes. No console, CSP or page errors were observed.
 - Local Windows `ee2a3a1` passed 1,110 tests with `--require-no-skips` in a clean clone using a fresh 1.30.0 AppContainer installation and Docker worker `sha256:539d98c37b6ee36f97733d5d933b43cf9871006d1af5e1a8db5f66b93b25839a`.
 - [Agent tooling](developer/api.md#8-development-mcp-servers) follow-up passed 18 standalone checks. Codex CLI 0.144.0 exposed seven Serena tools and Claude Code 2.1.337 connected on demand. Antigravity CLI 1.6.0 ACP returned seven tools in an isolated profile. Workspace-only loading remains `NOT_VERIFIED` because ACP started no server from the workspace file alone.
 - 1.30.0 `930b313` passed hosted [Verify](https://github.com/Nusultan11/PrivacyGuard/actions/runs/50234503234) and [Qualify lifecycle](https://github.com/Nusultan11/PrivacyGuard/actions/runs/50234503300). Local Docker daemon unavailable during verification.
@@ -34,7 +39,7 @@ Status applies to the build and path exercised. For per-feature versions, negati
 
 ## 4. Limitations and blockers
 
-- Kazakh organizations (1.30.0): about a quarter of organizations on fresh 2026 acts, press releases and encyclopedia articles stay fully or partly visible, mostly long compound names; 18 of 37 repeated organizations still get more than one label (no merges). Evidence is single-agent R2 plus E1 news, and only 19 of 40 confirmation documents are leakage-clean under the register-wide policy; the KazNERD teacher ensemble is too weak in these domains (organization overlap P 0.79–0.83 / R 0.71–0.78 against R2) to train on. Kazakh business correspondence and contracts remain `NOT_EVALUATED`: no rights-cleared source, court decisions unreachable. Press releases count as Kazakh-authored only by their Word language tag; Wikipedia articles are screened for machine translation only by Content Translation tags.
+- [Kazakh organizations](quality/ml/kk-org-v8-20261218/). Official news remains weak. The 23-document R2 cohort is consumed and only 21 documents pass the sample scan. The aggregate scores cover all 23. Independent confirmation remains NOT_EVALUATED. Kazakh business correspondence and contracts remain NOT_EVALUATED. Press release authorship and Wikipedia translation screening depend on source metadata.
 - Irreversible copies made before 1.21 carry no marker: choosing an old reversible record of the same text and confirming can still restore them. Irreversible protection never withdraws the original document or restorable copies released earlier.
 - Entity labels link spellings within one document only and conservatively: a short name that fits two people, a single word or initials alone keep their own number.
 - A male and a female form of one name («Александр Ким», «Александра Ким») share a number, because the genitive of the first is spelled like the second; some declined spellings of one person («Сергей», «Сергея») keep separate numbers. Every label still restores its own spelling.
@@ -58,6 +63,7 @@ Status applies to the build and path exercised. For per-feature versions, negati
 Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh route) and ORGANIZATION (overlapping Kazakh and Russian/English routes). [Routing and thresholds](ARCHITECTURE.md#73-routing) · [Model lineage, exposure, licences and digests](../evaluation/models.json) · [historical checkpoints, studies and unavailable artifacts](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#5-model-artifacts).
 
 - Kazakh PERSON continuation (2026-12-13). Private storage `models/checkpoints/kkp6-{control,expanded}-20261213/train/checkpoint-seed0` and `models/checkpoints/kkp6-expanded-20261213/export/int8-embeddings-per-row-latin-cyrillic`. [Receipts](quality/ml/kk-person-v6-20261212/) and [model register](../evaluation/models.json). Partial learning and reserve releases in [datasets.json](../evaluation/datasets.json).
+- Kazakh ORGANIZATION 1.31.0. The [register](../evaluation/models.json) records 16 rejected V8 arms, 16 ONNX exports and 10 PyTorch checkpoints verified in persistent storage. [Training records](quality/ml/kk-org-v8-20261218/runs.json).
 - Kazakh ORGANIZATION 1.30.0 (2026-12-18): shipped `models/checkpoints/e5-small-kk-org-v6f-unglue-onnx-ce7555d1` (V6f weights from `e5-small-kk-org-v6f-pytorch-52621140`, `unglue-v1`); rejected `e5-small-kk-org-v7-onnx-474feee5` and `e5-small-kk-org-v7b-onnx-3540b08f`; V6f ONNX `e5-small-kk-org-v6f-onnx-3bddce83` kept for rollback (`superseded`). [Receipts](quality/ml/kk-org-v7-20261217/).
 
 ## 6. Backup

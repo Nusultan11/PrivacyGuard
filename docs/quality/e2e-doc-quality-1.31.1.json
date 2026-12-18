@@ -1,0 +1,1442 @@
+{
+  "tool": "evaluation/e2e_doc_quality.py",
+  "scoring_contract": "e2e-original-file.v1",
+  "evaluation_mode": "e2e_original_file",
+  "stages_exercised": {
+    "original_file_extraction": true,
+    "detection": true,
+    "policy_decision": true,
+    "entity_linking": true,
+    "protected_file_write": true,
+    "output_reextraction": true,
+    "restoration": true
+  },
+  "version": "1.31.1",
+  "policy": "detection.v34",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "protected_partitions_fingerprint": "8a4e7096778a7596f0ed82ab1bc0816916a8798c290b0b52898371dba13740b8",
+  "active_model_digests": {
+    "ner-kk": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+    "ner-kk-person": "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+    "ner-person": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62",
+    "ner-org": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+  },
+  "git": {
+    "commit": "ae2b2fc678b641b7e87a1c2d8075bcafb9f106ff",
+    "src_modified": false
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "elapsed_seconds": 112.11,
+  "peak_python_mib": 136.76,
+  "summary_by_format": {
+    "txt": {
+      "extraction_complete": 32,
+      "files": 32,
+      "protect_ok": 32,
+      "reextract_ok": 32,
+      "restoration_applicable": 31,
+      "restoration_exact": 31
+    }
+  },
+  "gold_by_dataset_and_category": {
+    "kk-adilet-r2-20261204": {
+      "ORGANIZATION": {
+        "gold_total": 68,
+        "residual_in_output": 8,
+        "detection_misses": 7,
+        "protected_verified_in_output": 60,
+        "boundary_under_coverage": 1
+      },
+      "PERSON": {
+        "gold_total": 24,
+        "protected_verified_in_output": 22,
+        "residual_in_output": 2,
+        "detection_misses": 1,
+        "boundary_under_coverage": 1
+      }
+    },
+    "cuad-contracts-r2-confirm-20261214": {
+      "ORGANIZATION": {
+        "gold_total": 84,
+        "protected_verified_in_output": 54,
+        "residual_in_output": 30,
+        "detection_misses": 10,
+        "boundary_under_coverage": 2,
+        "repeat_detection_misses": 18
+      },
+      "PERSON": {
+        "gold_total": 8,
+        "protected_verified_in_output": 4,
+        "residual_in_output": 4,
+        "repeat_detection_misses": 4
+      }
+    },
+    "cap-us-court-r2-confirm-20261214": {
+      "PERSON": {
+        "gold_total": 102,
+        "protected_verified_in_output": 91,
+        "residual_in_output": 11,
+        "repeat_detection_misses": 8,
+        "detection_misses": 3
+      },
+      "ORGANIZATION": {
+        "gold_total": 76,
+        "protected_verified_in_output": 71,
+        "residual_in_output": 5,
+        "detection_misses": 5
+      }
+    },
+    "kk-fresh-confirm-r2-20261217": {
+      "ORGANIZATION": {
+        "gold_total": 68,
+        "protected_verified_in_output": 65,
+        "residual_in_output": 3,
+        "detection_misses": 3
+      },
+      "PERSON": {
+        "gold_total": 7,
+        "protected_verified_in_output": 7
+      }
+    }
+  },
+  "gold_output_verification": {
+    "boundary_under_coverage": 4,
+    "detection_misses": 29,
+    "docs_unverified": 1,
+    "docs_with_gold": 32,
+    "docs_zero_leak": 16,
+    "extraction_omissions": 0,
+    "gold_total": 437,
+    "output_verification_failures": 0,
+    "policy_unmasked": 0,
+    "protected_verified_in_output": 374,
+    "rendering_or_write_failures": 0,
+    "repeat_detection_misses": 30,
+    "residual_in_output": 63,
+    "output_protection_rate": 0.8558,
+    "document_leakage_rate": null
+  },
+  "files": [
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v1400009767",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "e1126f405eab1dacd99adae9b81949ac265d0548a97e7fc8e0732f7fa2a25127",
+      "bytes": 3567,
+      "protected_bytes": 3435,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 5,
+      "extraction_unsupported": [],
+      "findings": 3,
+      "labels_in_reextracted_output": 3,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 5,
+            "residual_in_output": 3,
+            "detection_misses": 2,
+            "protected_verified_in_output": 2,
+            "boundary_under_coverage": 1
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "boundary_under_coverage": 1,
+        "detection_misses": 2,
+        "gold_total": 6,
+        "protected_verified_in_output": 3,
+        "residual_in_output": 3,
+        "output_protection_rate": 0.5,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 5.823,
+        "protect": 0.719,
+        "reextract": 0.238,
+        "restore": 1.009,
+        "total": 7.791
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v16l0005610",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "8766aaa18f2b37d10fd339c14e2637d76d6c68f3e00703c9b3782ab11859016f",
+      "bytes": 2996,
+      "protected_bytes": 2944,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 3,
+      "extraction_unsupported": [],
+      "findings": 7,
+      "labels_in_reextracted_output": 7,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 5,
+            "residual_in_output": 2,
+            "detection_misses": 2
+          },
+          "PERSON": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 9,
+        "protected_verified_in_output": 7,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.7778,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.969,
+        "protect": 0.542,
+        "reextract": 0.22,
+        "restore": 0.922,
+        "total": 2.654
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v17km004410",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "150329f2f48ec464390afda24a4214a5be329961f06f4fe07f7cb9a21fcc81db",
+      "bytes": 4460,
+      "protected_bytes": 4399,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 5,
+      "extraction_unsupported": [],
+      "findings": 15,
+      "labels_in_reextracted_output": 15,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 12
+          },
+          "PERSON": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          }
+        },
+        "gold_total": 15,
+        "protected_verified_in_output": 15,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.945,
+        "protect": 0.621,
+        "reextract": 0.217,
+        "restore": 1.002,
+        "total": 2.786
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v17lg005726",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "a3c1bca6c5741de5a5ac0e465c0f0ff925001aa80869e5b3b9af3c730a93a1d1",
+      "bytes": 3464,
+      "protected_bytes": 2969,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 3,
+      "extraction_unsupported": [],
+      "findings": 13,
+      "labels_in_reextracted_output": 13,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 12
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 13,
+        "protected_verified_in_output": 13,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.606,
+        "protect": 0.538,
+        "reextract": 0.194,
+        "restore": 0.901,
+        "total": 2.24
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v17mb003332",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "389ef51d66ef4b08b4a13c7a3d7bfb15450f288be1d21bda84e68550d781bdb8",
+      "bytes": 6483,
+      "protected_bytes": 6306,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 3,
+      "extraction_unsupported": [],
+      "findings": 16,
+      "labels_in_reextracted_output": 16,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 11,
+            "residual_in_output": 1,
+            "detection_misses": 1,
+            "protected_verified_in_output": 10
+          },
+          "PERSON": {
+            "gold_total": 7,
+            "protected_verified_in_output": 6,
+            "residual_in_output": 1,
+            "detection_misses": 1
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 18,
+        "protected_verified_in_output": 16,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.8889,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.228,
+        "protect": 0.635,
+        "reextract": 0.224,
+        "restore": 1.024,
+        "total": 3.112
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v18nm007519",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "64c67ef7a4262b4e5a078817a7e35846fa737d02df83f4607ff3e87e52a8b674",
+      "bytes": 2192,
+      "protected_bytes": 1915,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 5,
+      "extraction_unsupported": [],
+      "findings": 10,
+      "labels_in_reextracted_output": 10,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 5,
+            "protected_verified_in_output": 5
+          },
+          "PERSON": {
+            "gold_total": 5,
+            "residual_in_output": 1,
+            "boundary_under_coverage": 1,
+            "protected_verified_in_output": 4
+          }
+        },
+        "boundary_under_coverage": 1,
+        "gold_total": 10,
+        "protected_verified_in_output": 9,
+        "residual_in_output": 1,
+        "output_protection_rate": 0.9,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.472,
+        "protect": 0.528,
+        "reextract": 0.198,
+        "restore": 0.896,
+        "total": 2.095
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v1900019775",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "c2c1bf3a02c77267107f06bf8c6981ff34bb01e519375de96e8a582bac1c293f",
+      "bytes": 8794,
+      "protected_bytes": 8479,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 7,
+      "extraction_unsupported": [],
+      "findings": 6,
+      "labels_in_reextracted_output": 6,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 5,
+            "protected_verified_in_output": 5
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 6,
+        "protected_verified_in_output": 6,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.61,
+        "protect": 0.523,
+        "reextract": 0.197,
+        "restore": 0.904,
+        "total": 3.234
+      }
+    },
+    {
+      "file_id": "kk-adilet-r2-20261204:adilet-v20vm007344",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "784da6f39b45e0de8abfcecfb3039beb0589b2cee246caa92eca2e603340997e",
+      "bytes": 3515,
+      "protected_bytes": 3413,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 7,
+      "extraction_unsupported": [],
+      "findings": 13,
+      "labels_in_reextracted_output": 13,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 11,
+            "residual_in_output": 2,
+            "detection_misses": 2,
+            "protected_verified_in_output": 9
+          },
+          "PERSON": {
+            "gold_total": 4,
+            "protected_verified_in_output": 4
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 15,
+        "protected_verified_in_output": 13,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.8667,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.697,
+        "protect": 0.551,
+        "reextract": 0.201,
+        "restore": 1.128,
+        "total": 2.577
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-aimmunetherapeuticsinc_20200205_8-k_ex-10_3_1196_3060a01d",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "beefc5a5ae16a582b5ee9c635f0dfbf5a453037d3a30f50b213f54f792060ea4",
+      "bytes": 2208,
+      "protected_bytes": 2779,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 77,
+      "extraction_unsupported": [],
+      "findings": 18,
+      "labels_in_reextracted_output": 18,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 18,
+            "protected_verified_in_output": 18
+          }
+        },
+        "gold_total": 18,
+        "protected_verified_in_output": 18,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.878,
+        "protect": 0.754,
+        "reextract": 0.259,
+        "restore": 1.184,
+        "total": 3.076
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-ambassadoreyeweargroupinc_11_17_1997-ex-10_28-en_8793df7d",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "ea170b295ffd2879f45bd6011e67f63e3611e1aa8e7d88425b17f65c4628912e",
+      "bytes": 2164,
+      "protected_bytes": 2551,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 37,
+      "extraction_unsupported": [],
+      "findings": 12,
+      "labels_in_reextracted_output": 12,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 15,
+            "protected_verified_in_output": 7,
+            "residual_in_output": 8,
+            "detection_misses": 8
+          },
+          "PERSON": {
+            "gold_total": 5,
+            "protected_verified_in_output": 1,
+            "residual_in_output": 4,
+            "repeat_detection_misses": 4
+          }
+        },
+        "detection_misses": 8,
+        "gold_total": 20,
+        "protected_verified_in_output": 8,
+        "repeat_detection_misses": 4,
+        "residual_in_output": 12,
+        "output_protection_rate": 0.4,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.79,
+        "protect": 0.625,
+        "reextract": 0.227,
+        "restore": 1.044,
+        "total": 2.688
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-bioamberinc_04_10_2013-ex-10_34-development_agre_65b642a2",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "9ccdafc1d6ae77f80f3a9046c963daf0b835ef4b4e2be38cfd6a07d0b7f3ae5f",
+      "bytes": 2188,
+      "protected_bytes": 2406,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 23,
+      "extraction_unsupported": [],
+      "findings": 7,
+      "labels_in_reextracted_output": 7,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 17,
+            "residual_in_output": 17,
+            "boundary_under_coverage": 2,
+            "detection_misses": 1,
+            "repeat_detection_misses": 14
+          }
+        },
+        "boundary_under_coverage": 2,
+        "detection_misses": 1,
+        "gold_total": 17,
+        "repeat_detection_misses": 14,
+        "residual_in_output": 17,
+        "output_protection_rate": 0.0,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.691,
+        "protect": 0.581,
+        "reextract": 0.22,
+        "restore": 1.033,
+        "total": 2.526
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-chaparralresourcesinc_03_30_2000-ex-10_66-transp_0e03737e",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "f7555ff783c4c23ed1f2fa216f15ee6d4b1f121dfc849c3c9ac6a8178ea79172",
+      "bytes": 1871,
+      "protected_bytes": 2172,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 31,
+      "extraction_unsupported": [],
+      "findings": 12,
+      "labels_in_reextracted_output": 12,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 5,
+            "protected_verified_in_output": 5
+          },
+          "PERSON": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          }
+        },
+        "gold_total": 8,
+        "protected_verified_in_output": 8,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.719,
+        "protect": 0.749,
+        "reextract": 0.257,
+        "restore": 1.137,
+        "total": 2.864
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-chinarealestateinformationcorp_20090929_f-1_ex-1_8881b581",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "60ca9502de28db068e5583a7c48713f59e9fbfbaee9602b83d74293dbcebbb01",
+      "bytes": 2355,
+      "protected_bytes": 2570,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 23,
+      "extraction_unsupported": [],
+      "findings": 10,
+      "labels_in_reextracted_output": 10,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 11,
+            "protected_verified_in_output": 9,
+            "residual_in_output": 2,
+            "repeat_detection_misses": 2
+          }
+        },
+        "gold_total": 11,
+        "protected_verified_in_output": 9,
+        "repeat_detection_misses": 2,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.8182,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.709,
+        "protect": 0.615,
+        "reextract": 0.229,
+        "restore": 1.026,
+        "total": 2.58
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-icoreconnectinc_10_13_2010-ex-7_1-strategic_alli_6536f2b9",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "e9d95681aee6ec4bfe8a86f1ed7662897d18fad3e3f6217a6970895c6f06a84b",
+      "bytes": 1784,
+      "protected_bytes": 2208,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 11,
+      "extraction_unsupported": [],
+      "findings": 13,
+      "labels_in_reextracted_output": 13,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 9,
+            "protected_verified_in_output": 8,
+            "residual_in_output": 1,
+            "detection_misses": 1
+          }
+        },
+        "detection_misses": 1,
+        "gold_total": 9,
+        "protected_verified_in_output": 8,
+        "residual_in_output": 1,
+        "output_protection_rate": 0.8889,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.623,
+        "protect": 0.683,
+        "reextract": 0.278,
+        "restore": 1.211,
+        "total": 2.797
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-jingweiinternationalltd_10_04_2007-ex-10_7-intel_b85b2879",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "31d2880691f0848594ff207525df43988fc0dc7e7c0aa81584bfdf66403131a7",
+      "bytes": 2225,
+      "protected_bytes": 2224,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 29,
+      "extraction_unsupported": [],
+      "findings": 5,
+      "labels_in_reextracted_output": 5,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "gold_total": 2,
+        "protected_verified_in_output": 2,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.663,
+        "protect": 0.632,
+        "reextract": 0.261,
+        "restore": 1.242,
+        "total": 2.799
+      }
+    },
+    {
+      "file_id": "cuad-contracts-r2-confirm-20261214:cuad-lightbridgecorp_11_23_2015-ex-10_26-strategic_al_66048676",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "e16000454b45ad0f7c9a917d34bc722fc4522a1c779d3bf3e6a0795b2b60b03b",
+      "bytes": 2298,
+      "protected_bytes": 2505,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 21,
+      "extraction_unsupported": [],
+      "findings": 7,
+      "labels_in_reextracted_output": 7,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 5,
+            "residual_in_output": 2,
+            "repeat_detection_misses": 2
+          }
+        },
+        "gold_total": 7,
+        "protected_verified_in_output": 5,
+        "repeat_detection_misses": 2,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.7143,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.06,
+        "protect": 0.919,
+        "reextract": 0.282,
+        "restore": 0.98,
+        "total": 3.243
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-br-500-0256-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "728066eba6223e225fc0462d419a112edc8f2ae2be278d69748279fdd9c7d79a",
+      "bytes": 2113,
+      "protected_bytes": 2897,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 15,
+      "extraction_unsupported": [],
+      "findings": 36,
+      "labels_in_reextracted_output": 36,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 20,
+            "protected_verified_in_output": 20
+          },
+          "ORGANIZATION": {
+            "gold_total": 9,
+            "protected_verified_in_output": 9
+          }
+        },
+        "gold_total": 29,
+        "protected_verified_in_output": 29,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.765,
+        "protect": 0.575,
+        "reextract": 0.218,
+        "restore": 1.087,
+        "total": 2.646
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-br-500-0314-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "3cb27b7e24c04a393fb9fe97bf7e80ae07fd8fbe670626616e0bac67adedb103",
+      "bytes": 1776,
+      "protected_bytes": 2037,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 17,
+      "extraction_unsupported": [],
+      "findings": 23,
+      "labels_in_reextracted_output": 23,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 11,
+            "residual_in_output": 1,
+            "detection_misses": 1
+          },
+          "PERSON": {
+            "gold_total": 9,
+            "protected_verified_in_output": 9
+          }
+        },
+        "detection_misses": 1,
+        "gold_total": 21,
+        "protected_verified_in_output": 20,
+        "residual_in_output": 1,
+        "output_protection_rate": 0.9524,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.776,
+        "protect": 0.749,
+        "reextract": 0.284,
+        "restore": 1.261,
+        "total": 3.071
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-br-500-0817-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "eed49d4afa0fc19bebebbc26d0b12349645fb03dda925c56ec24b3959f75d2ba",
+      "bytes": 2198,
+      "protected_bytes": 2568,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 24,
+      "labels_in_reextracted_output": 24,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 14,
+            "protected_verified_in_output": 14
+          },
+          "PERSON": {
+            "gold_total": 8,
+            "protected_verified_in_output": 8
+          }
+        },
+        "gold_total": 22,
+        "protected_verified_in_output": 22,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.317,
+        "protect": 1.835,
+        "reextract": 0.569,
+        "restore": 1.54,
+        "total": 5.264
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-cal-app-4th-200-0338-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "2830751b8ac60588f9fd66a73a1d8dfffc31365f9bc7a8a8b2fe06282394b92c",
+      "bytes": 2291,
+      "protected_bytes": 2444,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 21,
+      "extraction_unsupported": [],
+      "findings": 11,
+      "labels_in_reextracted_output": 11,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 9,
+            "protected_verified_in_output": 9
+          },
+          "ORGANIZATION": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 10,
+        "protected_verified_in_output": 10,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.99,
+        "protect": 1.248,
+        "reextract": 0.55,
+        "restore": 2.267,
+        "total": 5.057
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-cal-app-4th-200-0758-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "72ed7f3a8f73c0fa31fc978a53dd073b8304e9a7a92acdab4cee7c71534350bb",
+      "bytes": 2381,
+      "protected_bytes": 2776,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 25,
+      "labels_in_reextracted_output": 25,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 16,
+            "protected_verified_in_output": 11,
+            "residual_in_output": 5,
+            "repeat_detection_misses": 5
+          },
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          }
+        },
+        "gold_total": 23,
+        "protected_verified_in_output": 18,
+        "repeat_detection_misses": 5,
+        "residual_in_output": 5,
+        "output_protection_rate": 0.7826,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.723,
+        "protect": 1.367,
+        "reextract": 0.468,
+        "restore": 2.219,
+        "total": 5.782
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-cal-app-4th-200-0811-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "cca3d45b31af2cbfec1f6de830ee86f3b10c8434bb55362285e513a9d864bf7c",
+      "bytes": 1999,
+      "protected_bytes": 2297,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 17,
+      "labels_in_reextracted_output": 17,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 11,
+            "protected_verified_in_output": 10,
+            "residual_in_output": 1,
+            "detection_misses": 1
+          },
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "residual_in_output": 3,
+            "detection_misses": 3,
+            "protected_verified_in_output": 4
+          }
+        },
+        "detection_misses": 4,
+        "gold_total": 18,
+        "protected_verified_in_output": 14,
+        "residual_in_output": 4,
+        "output_protection_rate": 0.7778,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.358,
+        "protect": 1.257,
+        "reextract": 0.429,
+        "restore": 1.998,
+        "total": 5.043
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-f-supp-2d-700-0171-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "9942d4b933dfd87aff545d9b7d0841bf336718241e47d12c57b71ec97757f076",
+      "bytes": 2316,
+      "protected_bytes": 2656,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 23,
+      "labels_in_reextracted_output": 23,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 19,
+            "protected_verified_in_output": 14,
+            "residual_in_output": 5,
+            "repeat_detection_misses": 3,
+            "detection_misses": 2
+          },
+          "ORGANIZATION": {
+            "gold_total": 6,
+            "residual_in_output": 1,
+            "detection_misses": 1,
+            "protected_verified_in_output": 5
+          }
+        },
+        "detection_misses": 3,
+        "gold_total": 25,
+        "protected_verified_in_output": 19,
+        "repeat_detection_misses": 3,
+        "residual_in_output": 6,
+        "output_protection_rate": 0.76,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.423,
+        "protect": 1.193,
+        "reextract": 0.48,
+        "restore": 1.803,
+        "total": 4.902
+      }
+    },
+    {
+      "file_id": "cap-us-court-r2-confirm-20261214:cap-f-supp-2d-700-0186-01",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "4f5c6ea4f48c28ca515b78f6ad2e35183dcad841e5825f0a8c41a0c1c5360382",
+      "bytes": 2440,
+      "protected_bytes": 2981,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 15,
+      "extraction_unsupported": [],
+      "findings": 32,
+      "labels_in_reextracted_output": 32,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 20,
+            "protected_verified_in_output": 20
+          },
+          "PERSON": {
+            "gold_total": 10,
+            "protected_verified_in_output": 10
+          }
+        },
+        "gold_total": 30,
+        "protected_verified_in_output": 30,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.439,
+        "protect": 1.277,
+        "reextract": 0.431,
+        "restore": 1.877,
+        "total": 5.026
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26aaz4675m",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "92d0561ccb76cc65be90ec4618abc37b0b4fff07b3a60349f8c7e49970b463a1",
+      "bytes": 4323,
+      "protected_bytes": 4317,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 105,
+      "extraction_unsupported": [],
+      "findings": 12,
+      "labels_in_reextracted_output": 12,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 8,
+        "protected_verified_in_output": 8,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.828,
+        "protect": 1.295,
+        "reextract": 0.51,
+        "restore": 1.884,
+        "total": 5.518
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26cj00015m",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "5aa965aeb86e8fd7d525641f371965d9efea72a5cd4b43ff78b3f20920eaff1d",
+      "bytes": 4612,
+      "protected_bytes": 4767,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 115,
+      "extraction_unsupported": [],
+      "findings": 21,
+      "labels_in_reextracted_output": 21,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 8,
+        "protected_verified_in_output": 8,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.656,
+        "protect": 0.975,
+        "reextract": 0.372,
+        "restore": 1.565,
+        "total": 4.57
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26d000263a",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "cc1219b8c82cb19ccc3e4dc7c97e22c2cc2c5ee950035940276a1047680d6116",
+      "bytes": 4351,
+      "protected_bytes": 3347,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 51,
+      "extraction_unsupported": [],
+      "findings": 15,
+      "labels_in_reextracted_output": 15,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 12
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 13,
+        "protected_verified_in_output": 13,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.434,
+        "protect": 0.686,
+        "reextract": 0.202,
+        "restore": 0.99,
+        "total": 3.314
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26g0000429",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "28ce476f3a610d8d4130b06459f68978f5154d352188cb9f3026f179047c4a88",
+      "bytes": 4099,
+      "protected_bytes": 3520,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 63,
+      "extraction_unsupported": [],
+      "findings": 17,
+      "labels_in_reextracted_output": 17,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 13,
+            "protected_verified_in_output": 10,
+            "residual_in_output": 3,
+            "detection_misses": 3
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "detection_misses": 3,
+        "gold_total": 14,
+        "protected_verified_in_output": 11,
+        "residual_in_output": 3,
+        "output_protection_rate": 0.7857,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.773,
+        "protect": 0.679,
+        "reextract": 0.233,
+        "restore": 1.048,
+        "total": 2.735
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26ik000191",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "02c1249116e4725c6935f0075faa676789772a4b62e2488181f1315a0f75a9d8",
+      "bytes": 4610,
+      "protected_bytes": 4084,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 73,
+      "extraction_unsupported": [],
+      "findings": 23,
+      "labels_in_reextracted_output": 23,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 14,
+            "protected_verified_in_output": 14
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 15,
+        "protected_verified_in_output": 15,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.819,
+        "protect": 0.612,
+        "reextract": 0.218,
+        "restore": 1.002,
+        "total": 2.652
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26is000571",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "64b56f779d15013daf1d20b7f8743b543a107a5e832acc53102423e83cb07554",
+      "bytes": 4595,
+      "protected_bytes": 4595,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 61,
+      "extraction_unsupported": [],
+      "findings": 0,
+      "labels_in_reextracted_output": 0,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "NOT_APPLICABLE",
+      "gold_verification": {
+        "by_category": {},
+        "output_protection_rate": null,
+        "document_leaked": null
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.806,
+        "protect": 0.295,
+        "reextract": 0.241,
+        "restore": 0.0,
+        "total": 1.342
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26nj00003b",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "1f8d329f1151b959bbefd20b3c7caa06b906422e78ca56a523c45d314e87c9b4",
+      "bytes": 4624,
+      "protected_bytes": 3409,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 57,
+      "extraction_unsupported": [],
+      "findings": 9,
+      "labels_in_reextracted_output": 9,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 8,
+            "protected_verified_in_output": 8
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 9,
+        "protected_verified_in_output": 9,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.86,
+        "protect": 0.601,
+        "reextract": 0.22,
+        "restore": 0.997,
+        "total": 2.678
+      }
+    },
+    {
+      "file_id": "kk-fresh-confirm-r2-20261217:kkf-adilet-g26nm00216a",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "2687b86406b91a750596045acb7dc4d163ddb2f722d1f118f23a7f7cbbde68fb",
+      "bytes": 3195,
+      "protected_bytes": 2550,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 21,
+      "extraction_unsupported": [],
+      "findings": 8,
+      "labels_in_reextracted_output": 8,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 8,
+        "protected_verified_in_output": 8,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.615,
+        "protect": 0.576,
+        "reextract": 0.217,
+        "restore": 0.982,
+        "total": 2.391
+      }
+    }
+  ]
+}

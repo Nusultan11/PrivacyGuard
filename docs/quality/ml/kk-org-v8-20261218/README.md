@@ -91,3 +91,20 @@ On the full diagnostic cohort C4 protected 52/77 organizations compared with 45/
 [Regression results](regression.json) compare the same 578 English and Russian documents under v33 and v34. Category metrics, linking, length buckets and error counts matched. Rules-only snapshots on the same 35,564 cases were byte-identical.
 
 The historic [document-only check](verify-confirm.json) predates the sample gate. Future `verify-releases` runs also scan proposed protected documents against registered learning parts and proposed training and development data. Exclusions, missing legacy checks and incomplete sources block admission. A failed check exits nonzero. Always run the register-wide audit after admission. The 23 news documents remain consumed.
+
+## 8. Packaged detector regression
+
+[Local KazNERD test](kaznerd-test.json) against [the v33 candidate](../kk-org-v7-20261217/test-candidate.json), E1 reported before. The source digest, packaged model digests, exclusion counts and 10,770 scored samples agree. The complete scan covered 950,817 learning texts. It excluded 319 duplicate and 218 near-duplicate samples from 11,307. This checks regression only.
+
+| Metric | v33 | v34 |
+| --- | ---: | ---: |
+| ORGANIZATION fully hidden | 590/681 | 589/681 |
+| ORGANIZATION overlap precision | 85.49 % | 85.59 % |
+| ORGANIZATION exact F1 | 0.7471 | 0.7438 |
+| PERSON fully hidden | 999/1,032 | 999/1,032 |
+
+All three [regression limits](preregistration.json) passed. The run loaded 1.31.0 at `b39b8cd` and recorded HEAD `ae2b2fc` on completion. The intervening restoration and intake changes did not change the detector. The earlier v33 receipt reports the pre-version-bump 1.29.0 working tree. Compare policies and packaged hashes.
+
+```text
+python evaluation/real_data.py --only kaznerd-test --split test --pipeline document --language-mode mixed --ner packaged --contamination <local-scan> --output <local-receipt>
+```

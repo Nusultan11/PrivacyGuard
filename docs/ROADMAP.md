@@ -16,7 +16,7 @@ Opening external communication is not planned; it requires item 3 with `QR-06` `
 
 - **Russian and English organizations.** Measure informal and emerging entities, hard negatives (products, events, common nouns) and human-verified non-news Russian text. Compare with the [business encoder](quality/README.md#47-business-domain-and-legal-organization-encoder-v5-ner-org-in-1240-detectionv26-2026-12-15).
 - **Legal and business coverage.** Calibrate E1-AI annotation for additional [CAP volumes](quality/ml/cap-us-court-20261214/). Obtain rights-cleared correspondence and contracts, including Kazakh sources.
-- **Kazakh organizations.** Address long names and encyclopedia boundaries with a calibrated in-domain teacher or human labels. Require publisher-separated roles and register-wide document leakage checks before splitting. Compare protected coverage, precision, false positives and identity errors against [the baseline](STATE.md#2-measurements). Keep consumed confirmation data out of selection.
+- **Kazakh organizations.** Reduce false positives in original official news while preserving long-name coverage. Select using development data only. Require fresh publisher-separated news and eligible-only scoring after both document and sample checks. Keep [V8 confirmation](quality/ml/kk-org-v8-20261218/confirmation.json) out of selection and future qualification. Obtain rights-cleared Kazakh business correspondence and contracts.
 - **Russian PERSON precision.** Require more complete parallel-news development data before a new precision claim. Keep the previously scored UNER PUD test out of selection ([replay](quality/ml/supervision-20261213/)).
 
 ## Hypotheses, not scheduled
