@@ -742,7 +742,9 @@ def test_defined_short_form_is_propagated_only_when_it_abbreviates_the_name():
     result = analyze_document(ir, access_granted=True, engine=PolicyEngine(Detector(ner_model=None)))
     found = [(element.segment.text[span.finding.start:span.finding.end], span.finding.rule_id)
              for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans]
-    repeats = [value for value, rule in found if rule == "doc.repeat.v1"]
+    # detection.v33: an acronym defined after an organization head word is a document-level
+    # organization of its own (`doc.acronym.v1`), so both "INS" occurrences may carry that rule.
+    repeats = [value for value, rule in found if rule in {"doc.repeat.v1", "doc.acronym.v1"}]
     assert repeats.count("INS") == 2 and repeats.count("Береке") == 2
     assert not {"Company", "Omega", "INSIDE", "INSURANCE"} & {value for value, _ in found}
 

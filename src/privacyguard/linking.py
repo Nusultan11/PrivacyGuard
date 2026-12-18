@@ -5,7 +5,11 @@ become [ИМЯ-1] and [ИМЯ-1.2]. Every spelling keeps a label of its own, so 
 exact original of each occurrence. Linking is deterministic and conservative: words are compared after
 case folding, a grammatical ending may differ, legal forms and quotes are ignored for organizations,
 and a shorter personal name (two words or more) joins a longer one only when it fits exactly one.
-Anything ambiguous keeps its own number. Nothing here leaves the document being protected.
+Organization words also match across Kazakh possessive and case endings («мәслихат» / «мәслихатының»),
+the adjective and possessive of one administrative unit («аудандық» / «ауданы», «облыстық» / «облысы»),
+and a leading territorial qualifier («Қызылорда облысы Қазалы ауданы әкімдігі» / «Қазалы ауданы
+әкімдігі») or a trailing state qualifier («... Республики Казахстан»), again only when exactly one
+group fits. Anything ambiguous keeps its own number. Nothing here leaves the document being protected.
 """
 
 import functools
@@ -28,6 +32,19 @@ LEGAL_FORMS = frozenset(word.casefold() for word in """
     ФКУ ФКП МУП МКУ МБУ ГБУ ГКУ ГАУ АНО ОФ ЧУ НКО КММ МКҚК РММ РМК ММ ШЖҚ КМҚК ҰАҚ ҰК
     LLP LLC Ltd Limited Inc Incorporated Corp Corporation Co PLC GmbH AG SA BV NV SARL LP PLLC PC PA LC Pty
 """.split())
+# Kazakh third-person possessive followed by a case ending («мәслихат-ы-ның», «басқарма-сы-на»): an
+# organization head word takes them in a genitive chain, so they separate spellings of one name.
+_KK_POSSESSIVE_CASES = frozenset(
+    possessive + case
+    for possessive in ("ы", "і", "сы", "сі")
+    for case in ("", "ның", "нің", "на", "не", "н", "нда", "нде", "нан", "нен", "мен", "ндағы", "ндегі")
+)
+_ORG_ENDINGS = _ENDINGS | _KK_POSSESSIVE_CASES | frozenset("дағы дегі тағы тегі ға ге қа ке".split())
+# Administrative units named as an adjective («аудандық») or a possessive («ауданы», «ауданының»).
+_KK_UNITS = {"аудан": "дық", "облыс": "тық", "қала": "лық", "ауыл": "дық", "кент": "тік"}
+_KK_QUALIFIER_STATE = (("қазақстан", "республикасы"), ("қазақстан", "республикасының"), ("қр",))
+_TRAILING_STATE = (("республики", "казахстан"), ("рк",), ("of", "the", "republic", "of", "kazakhstan"),
+                   ("of", "kazakhstan"))
 _ORGANIZATION_LIKE = frozenset({
     "ORGANIZATION", "CORPORATE_PROJECT", "CORPORATE_PRODUCT", "CORPORATE_TERM", "CORPORATE_ID", "CONTRACT_NUMBER",
 })
@@ -57,15 +74,51 @@ def _org_acronyms(value: str) -> set[str]:
 
 def _is_acronym_surface(value: str, words: tuple[str, ...]) -> bool:
     stripped = value.strip(" «»\"“”'()[]")
-    return len(words) == 1 and 2 <= len(words[0]) <= 8 and words[0].isalpha() and stripped.isupper()
+    acronym = _ACRONYM_CASE.fullmatch(stripped)
+    capitals = acronym[1] if acronym else stripped
+    return len(words) == 1 and 2 <= len(words[0]) <= 8 and words[0].isalpha() and capitals.isupper()
+
+
+_ACRONYM_CASE = regex.compile(r"(\p{Lu}{2,8})[-‐‑–](\p{Ll}{1,6})\Z")
+_HYPHEN_CASE = regex.compile(r"[\p{L}\p{N}][-‐‑–](\p{Ll}{1,6})[»\"”']*\Z")
+# Spelled-out legal forms and organization type words (word prefixes; the last word may be inflected):
+# «"Береке" жауапкершілігі шектеулі серіктестігіне» names the same company as «Береке».
+_LEGAL_PHRASES = tuple(tuple(phrase.split()) for phrase in (
+    "жауапкершілігі шектеулі серіктест", "коммерциялық емес акционерлік қоғам", "ашық акционерлік қоғам",
+    "жабық акционерлік қоғам", "акционерлік қоғам", "мемлекеттік корпорац", "коммуналдық мемлекеттік мекеме",
+    "коммуналдық мемлекеттік кәсіпор", "мемлекеттік коммуналдық кәсіпор", "республикалық мемлекеттік кәсіпор",
+    "мемлекеттік мекеме", "товарищество с ограниченной ответственност", "публичное акционерное обществ",
+    "акционерное обществ", "государственное учреждени", "компания", "фирма", "холдинг",
+))
+
+
+def _strip_legal_phrases(words: tuple[str, ...]) -> tuple[str, ...]:
+    """Words without leading or trailing spelled-out legal forms, keeping at least one word."""
+    changed = True
+    while changed:
+        changed = False
+        for phrase in _LEGAL_PHRASES:
+            n = len(phrase)
+            if len(words) > n and all(w.startswith(p) for w, p in zip(words[-n:], phrase)):
+                words, changed = words[:-n], True
+            elif len(words) > n and all(w.startswith(p) for w, p in zip(words[:n], phrase)):
+                words, changed = words[n:], True
+    return words
 
 
 def _words(entity_type: str, value: str) -> tuple[str, ...]:
+    stripped = value.strip(" «»\"“”'()[]")
+    acronym = _ACRONYM_CASE.fullmatch(stripped) if entity_type == "ORGANIZATION" else None
+    if acronym and acronym[2].casefold() in _ORG_ENDINGS:  # «ҰҚК-ның», «ЕАЭО-ға»
+        value = acronym[1]
     text = unicodedata.normalize("NFKC", _POSSESSIVE.sub("", value.strip())).casefold().replace("ё", "е")
     words = tuple(_WORD.findall(text))
     if entity_type == "ORGANIZATION":
+        hyphen = _HYPHEN_CASE.search(value.strip())
+        if hyphen and len(words) > 1 and words[-1] == hyphen[1].casefold() and words[-1] in _ORG_ENDINGS:
+            words = words[:-1]  # «BI Group-тың»
         core = tuple(word for word in words if word not in LEGAL_FORMS)
-        words = core or words
+        words = _strip_legal_phrases(core) if core else words
     return words
 
 
@@ -105,6 +158,112 @@ def _same_word(left: str, right: str) -> bool:
     return False
 
 
+def _unit(word: str) -> str | None:
+    """The administrative unit a Kazakh word names as an adjective («аудандық») or a possessive
+    («ауданы», «ауданының», «қаласы»), or None."""
+    for stem, adjective in _KK_UNITS.items():
+        if word.startswith(stem):
+            tail = word[len(stem):]
+            if tail == adjective or tail in _KK_POSSESSIVE_CASES:
+                return stem
+    return None
+
+
+def _same_org_word(left: str, right: str) -> bool:
+    """`_same_word` with the possessive and case endings of organization head words and the
+    administrative unit adjective/possessive alternation."""
+    if _same_word(left, right):
+        return True
+    unit = _unit(left)
+    if unit is not None and unit == _unit(right):
+        return True
+    common = len(os.path.commonprefix((left, right)))
+    if common < 3 or left[:common].isdigit():
+        return False
+    l_tail, r_tail = left[common:], right[common:]
+    if l_tail in _ORG_ENDINGS and r_tail in _ORG_ENDINGS:
+        return True
+    if any(len(stem) >= 6 and len(stem) >= 0.8 * max(len(left), len(right))
+           for stem in _org_stems(left) & _org_stems(right)):
+        return True  # «серіктестігінің» / «серіктестігіне»: long words that keep most letters of one base
+    if (l_tail[:1], r_tail[:1]) in (("к", "г"), ("г", "к"), ("қ", "ғ"), ("ғ", "қ"), ("п", "б"), ("б", "п")):
+        return l_tail[1:] in _ORG_ENDINGS and r_tail[1:] in _ORG_ENDINGS
+    return False
+
+
+@functools.lru_cache(maxsize=8192)
+def _org_stems(word: str) -> frozenset[str]:
+    """Index keys of an organization word: its stems, with possessive-case endings and the unit."""
+    raw = {word[:len(word) - len(ending)] for ending in _ORG_ENDINGS
+           if ending and word.endswith(ending) and len(word) - len(ending) >= 3} | {word}
+    keys = raw | {_kk_voicing_key(stem) for stem in raw}
+    unit = _unit(word)
+    return frozenset(keys | ({f"§{unit}"} if unit else set()))
+
+
+def _qualifier(words: tuple[str, ...]) -> bool:
+    """Whether leading words only place an organization: «Қызылорда облысы», «Алматы қаласының»,
+    «Қазақстан Республикасы», «ҚР», or several of them."""
+    index = 0
+    while index < len(words):
+        for state in _KK_QUALIFIER_STATE:
+            if words[index:index + len(state)] == state:
+                index += len(state)
+                break
+        else:
+            if index + 1 < len(words) and _unit(words[index]) is None and _unit(words[index + 1]) is not None:
+                index += 2
+            else:
+                return False
+    return bool(words)
+
+
+def _qualifier_key(words: tuple[str, ...]) -> frozenset:
+    key, index = set(), 0
+    while index < len(words):
+        for state in _KK_QUALIFIER_STATE:
+            if words[index:index + len(state)] == state:
+                key.add("§state")
+                index += len(state)
+                break
+        else:
+            key.add((words[index], _unit(words[index + 1])))
+            index += 2
+    return frozenset(key)
+
+
+@functools.lru_cache(maxsize=8192)
+def _org_core(words: tuple[str, ...]) -> tuple[frozenset, tuple[str, ...]]:
+    """An organization's territorial qualifiers and the rest of its words: «Қызылорда облысы Қазалы
+    ауданы әкімдігі» -> ({(қызылорда, облыс)}, (қазалы, ауданы, әкімдігі)); at least two words stay."""
+    qualifier: frozenset = frozenset()
+    for tail in _TRAILING_STATE:
+        if len(words) - len(tail) >= 2 and words[len(words) - len(tail):] == tail:
+            words, qualifier = words[:len(words) - len(tail)], frozenset({"§state"})
+            break
+    for cut in range(len(words) - 2, 0, -1):
+        if _qualifier(words[:cut]):
+            return qualifier | _qualifier_key(words[:cut]), words[cut:]
+    for state in _KK_QUALIFIER_STATE:  # «ҚР Үкіметі» / «Қазақстан Республикасының Үкіметі»
+        if len(words) == len(state) + 1 and words[:len(state)] == state and _unit(words[-1]) is None:
+            return qualifier | frozenset({"§state"}), words[len(state):]
+    return qualifier, words
+
+
+def _same_organization(left: tuple[str, ...], right: tuple[str, ...]) -> bool:
+    """Same words after their territorial qualifiers, and qualifiers that do not contradict: one is
+    absent or contains the other («Жамбыл ауданы» of two different regions stays apart)."""
+    left_place, left_core = _org_core(left)
+    right_place, right_core = _org_core(right)
+    if len(left_core) != len(right_core) or not all(_same_org_word(a, b) for a, b in zip(left_core, right_core)):
+        joined_left, joined_right = "".join(left_core), "".join(right_core)
+        if not (joined_left == joined_right and len(joined_left) >= 4 and len(left_core) != len(right_core)):
+            return False  # «АТФБанк» / «АТФ Банк» are one name; anything else differs
+    if _unit(left_core[0]) is not None and (left_place or right_place):
+        return False  # «ауданы әкімдігі» names no unit of its own
+    return left_place <= right_place or right_place <= left_place
+
+
 def _initial(short: str, word: str) -> bool:
     return len(short) == 1 and not short.isdigit() and word.startswith(short) and len(word) > 1
 
@@ -134,6 +293,8 @@ def _related(entity_type: str, left: tuple[str, ...], right: tuple[str, ...]) ->
     if entity_type == "PERSON":
         shorter, longer = sorted((left, right), key=len)
         return len(shorter) >= 2 and _fits(shorter, longer)
+    if entity_type == "ORGANIZATION":
+        return _same_organization(left, right)
     if entity_type in _ORGANIZATION_LIKE:
         return len(left) == len(right) and all(_same_word(a, b) for a, b in zip(left, right))
     return left == right
@@ -159,7 +320,11 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
     for pair in by_length:
         entity_type, value = pair
         words = words_of[pair]
-        keys = sorted(([(entity_type, stem) for stem in _stems(word)] for word in words if len(word) > 1),
+        stems_of = _org_stems if entity_type == "ORGANIZATION" else _stems
+        # A leading qualifier («Қызылорда облысы») need not be indexed by a shorter spelling's group.
+        keyed = _org_core(words)[1] if entity_type == "ORGANIZATION" else words
+        joined = [(entity_type, "§join:" + "".join(keyed))] if entity_type == "ORGANIZATION" else []
+        keys = sorted(([(entity_type, stem) for stem in stems_of(word)] + joined for word in keyed if len(word) > 1),
                       key=lambda options: sum(len(index.get(key, ())) for key in options))
         pool = set().union(*(index.get(key, set()) for key in keys[0])) if keys else set()
         for options in keys[1:]:
@@ -176,10 +341,14 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
             canonical.append((entity_type, words))
             for word in words:
                 if len(word) > 1:
-                    for stem in _stems(word):
+                    for stem in stems_of(word):
                         index.setdefault((entity_type, stem), set()).add(members[pair])
+            for key in joined:  # «АТФ Банк» is found by «АТФБанк»
+                index.setdefault(key, set()).add(members[pair])
             if entity_type == "ORGANIZATION":
-                for ac in _org_acronyms(value):
+                core = _org_core(words)[1]
+                acronyms = _org_acronyms(value) | (_org_acronyms(" ".join(core)) if core != words else set())
+                for ac in acronyms:
                     if not (len(words) == 1 and words[0] == ac):
                         acronym_index.setdefault(ac, set()).add(members[pair])
     first: dict[int, int] = {}

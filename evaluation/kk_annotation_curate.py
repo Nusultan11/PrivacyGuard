@@ -187,6 +187,12 @@ def _merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
     return merged
 
 
+def _fold(text: str) -> str:
+    """Case folding that keeps every offset: a character whose folding changes length
+    («ß», «İ») stays as it is, so positions found in the folded text are source positions."""
+    return "".join(char if len(folded := char.casefold()) != 1 else folded for char in text)
+
+
 def _is_word_boundary(text: str, start: int, end: int) -> bool:
     left_ok = start == 0 or not (text[start - 1].isalnum() or text[start - 1] == "_")
     right_ok = end == len(text) or not (text[end].isalnum() or text[end] == "_")
@@ -268,13 +274,13 @@ def curate_document(raw_doc: dict, compiled_rules: list[tuple[str, regex.Pattern
     for si, text in enumerate(segments):
         for s, e in curated_org.get(si, ()):
             surf = text[s:e].strip()
-            cf = surf.casefold()
+            cf = _fold(surf)
             if len(cf) >= 6 and cf not in seen_cf:
                 seen_cf.add(cf)
                 confirmed_surfaces.append(surf)
             for qm in quoted_core_re.finditer(surf):
                 core = qm.group(1).strip()
-                ccf = core.casefold()
+                ccf = _fold(core)
                 if len(ccf) >= 6 and any(ch.isupper() for ch in core) and ccf not in seen_cf:
                     seen_cf.add(ccf)
                     confirmed_surfaces.append(core)
@@ -297,10 +303,10 @@ def curate_document(raw_doc: dict, compiled_rules: list[tuple[str, regex.Pattern
     for si, text in enumerate(segments):
         p_spans = [(int(m[1]), int(m[2])) for m in person_by_seg.get(si, ())]
         orgs = list(curated_org[si])
-        low = text.casefold()
+        low = _fold(text)
 
         for surf in confirmed_surfaces:
-            cf = surf.casefold()
+            cf = _fold(surf)
             pos = 0
             while True:
                 idx = low.find(cf, pos)
@@ -397,7 +403,7 @@ def audit_release(docs: list[dict], compiled_rules: list[tuple[str, regex.Patter
                 org_by_seg[si].append((s, e))
                 seg_txt = segments[si]
                 surf = seg_txt[s:e]
-                doc_org_surfaces[surf.casefold()] += 1
+                doc_org_surfaces[_fold(surf)] += 1
                 before = seg_txt[max(0, s - 50):s]
                 after = seg_txt[e:min(len(seg_txt), e + 30)]
                 if legal_prefix.search(before):
@@ -415,7 +421,7 @@ def audit_release(docs: list[dict], compiled_rules: list[tuple[str, regex.Patter
             if len(surf_cf) < 6:
                 continue
             for si, seg_txt in enumerate(segments):
-                low = seg_txt.casefold()
+                low = _fold(seg_txt)
                 pos = 0
                 annotated = org_by_seg.get(si, [])
                 while True:

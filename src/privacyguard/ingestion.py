@@ -418,6 +418,45 @@ parent subsidiary party parties agreement contract the
 """.split())
 
 
+_ACRONYM_FILLERS = frozenset("және мен бен пен мен немесе и или по в на для of and the for in on at de".split())
+# Head words of organization names (prefixes of the case-folded last word), Kazakh, Russian, English.
+_ORG_HEADS = tuple("""
+ұйым одақ қор банк агенттіг агенттік комитет министрліг министрлік кеңес орталығ орталық институт университет
+корпорац компания бірлестіг бірлестік ассоциац палата қызмет партия академия федерац кәсіпорн кәсіпорын
+организац союз фонд агентств министерств совет центр корпорац компани объединени ассоциац палат служб парти
+академи федерац предприяти
+organization organisation union fund bank agency committee ministry council centre center institute
+university corporation company association chamber service party academy federation
+""".split())
+# A name defined with its acronym in brackets right after it: «Экономикалық ынтымақтастық ұйымы (ЭЫҰ)»,
+# «Организация экономического сотрудничества (ОЭС)». Both are organizations when the acronym spells the
+# initials of the name's last words and the name ends with an organization head word (detection.v33).
+_DEFINED_ACRONYM = re.compile(r"(?P<name>(?:[^\W\d_][\w’'-]*[ \t]+){1,9}?[^\W\d_][\w’'-]*)[ \t]*\([ \t]*"
+                              r"(?P<acronym>[^\W\d_a-zа-яәғқңөұүһі]{2,8})[ \t]*\)")
+_KAZAKH_HYPHEN_CASE = re.compile(r"[-‐‑–](?:ның|нің|дың|дің|тың|тің|ға|ге|қа|ке|на|не|да|де|та|те|"
+                                 r"дан|ден|тан|тен|нан|нен|мен|бен|пен|ны|ні|ды|ді|ты|ті|дағы|дегі|тағы|тегі)(?![^\W\d_])")
+
+
+def _defined_acronyms(text: str):
+    """(name start, name end, acronym start, acronym end) of every acronym defined after a name."""
+    for match in _DEFINED_ACRONYM.finditer(text):
+        acronym = match["acronym"]
+        if not acronym.isupper():
+            continue
+        words = list(re.finditer(r"[^\W\d_][\w’'-]*", match["name"]))
+        content = [w for w in words if w.group(0).casefold() not in _ACRONYM_FILLERS]
+        if len(content) < len(acronym):
+            continue
+        tail = content[-len(acronym):]
+        if "".join(w.group(0)[0].upper() for w in tail) != acronym:
+            continue
+        head = (tail[-1].group(0).casefold(), tail[0].group(0).casefold())  # Kazakh: last; Russian, English: first
+        if not any(word.startswith(_ORG_HEADS) for word in head) or not tail[0].group(0)[0].isupper():
+            continue
+        base = match.start("name")
+        yield base + tail[0].start(), base + tail[-1].end(), match.start("acronym"), match.end("acronym")
+
+
 def _short_form(value: str, short: str) -> bool:
     """A defined short form of `value`: its own words in order, or the initials of its capitalised
     words ("Immigration and Naturalization Service" → INS, "ҚазМұнайГаз" → ҚМГ)."""
@@ -434,6 +473,11 @@ def _short_form(value: str, short: str) -> bool:
     if 2 <= len(short) <= 8 and short.isupper() and short.isalpha():
         initials = "".join(word[0].upper() for word in words if word[0].isupper())
         if short in initials:
+            return True
+        # Kazakh and Russian names keep later words in lower case: «Еуропадағы қауіпсіздік және
+        # ынтымақтастық ұйымы» → ЕҚЫҰ (detection.v33).
+        content = "".join(word[0].upper() for word in words if word.casefold() not in _ACRONYM_FILLERS)
+        if short in content:
             return True
         # Handle camelCase compound names like "ҚазМұнайГаз" -> "ҚМГ" or "КазТрансОйл" -> "КТО"
         caps = "".join(ch for word in words if not word.isupper() for ch in word if ch.isupper())
@@ -649,10 +693,17 @@ def _propagate_document_repeats(
         tpl = tuple((t.casefold().replace("ё", "е"), t[0].isupper()) for t in toks)
         inflected_templates.setdefault(tpl, ent)
 
+    rule_of: dict[str, str] = {}
     for element, (_, decision) in zip(document.elements, planned, strict=True):
         if decision.action is Action.BLOCK or decision.report is None:
             continue
         text = element.segment.text
+        for name_start, name_end, acronym_start, acronym_end in _defined_acronyms(text):
+            for surface in (text[name_start:name_end], text[acronym_start:acronym_end]):
+                if surface not in surfaces:
+                    surfaces[surface] = "ORGANIZATION"
+                    rule_of[surface] = "doc.acronym.v1"
+            _register_inflected(text[name_start:name_end], "ORGANIZATION")
         for span in decision.spans:
             ent = span.finding.entity_type
             if ent not in ("PERSON", "ORGANIZATION"):
@@ -773,8 +824,12 @@ def _propagate_document_repeats(
                     end = pos + slen
                     left_ok = pos == 0 or not (text[pos - 1].isalnum() or text[pos - 1] == "_")
                     right_ok = end == text_len or not (text[end].isalnum() or text[end] == "_")
+                    if left_ok and right_ok and ent == "ORGANIZATION":
+                        suffix = _KAZAKH_HYPHEN_CASE.match(text, end)
+                        if suffix is not None:  # «ЕҚЫҰ-ның»: the case ending belongs to the name
+                            end = suffix.end()
                     if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
-                        ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                        ev = Evidence(ent, pos, end, rule_of.get(surf, "doc.repeat.v1"), 0.65, Validation.CONTEXTUAL, 1)
                         finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
                         added_spans.append(_decide_span(finding, profile, context))
                         occupied.append((pos, end))

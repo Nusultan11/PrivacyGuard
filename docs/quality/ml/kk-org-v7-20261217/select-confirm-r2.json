@@ -1,0 +1,29 @@
+{
+ "cohort": "kk-fresh-confirm-r2",
+ "role": "confirmation",
+ "per_domain": 10,
+ "limit_chars": 2500,
+ "documents": 40,
+ "inventory_sha256": "4292548a70bd21eb45abc410cdbc72de6371a7b219821959dff0673719c3d415",
+ "by_domain": {
+  "administrative": 10,
+  "business-subject": 10,
+  "official-news": 10,
+  "encyclopedia": 10
+ },
+ "fine_domains": {
+  "kk-admin-akimat": 4,
+  "kk-admin-ministerial": 4,
+  "kk-admin-maslikhat": 2,
+  "kk-business-subject-acts": 10,
+  "kk-official-news": 10,
+  "kk-encyclopedia-organizations": 10
+ },
+ "characters": 82818,
+ "truncated": {
+  "administrative:truncated": 7,
+  "business-subject:truncated": 7,
+  "official-news:truncated": 4,
+  "encyclopedia:truncated": 5
+ }
+}

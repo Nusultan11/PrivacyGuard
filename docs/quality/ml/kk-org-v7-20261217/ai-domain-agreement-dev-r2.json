@@ -1,0 +1,157 @@
+{
+ "tool": "evaluation/ai_domain_agreement.py",
+ "reference_sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+ "documents": 24,
+ "releases": {
+  "dev-r2-teacher.raw.jsonl": {
+   "sha256": "85f01110b1159fd1b4660a974f213c606e9b2c7e6446e8cff65643089016808b",
+   "by_category": {
+    "PERSON": {
+     "gold": 26,
+     "predicted": 32,
+     "gold_masked_uncertain": 2,
+     "exact": {
+      "precision": 0.4062,
+      "recall": 0.5,
+      "f1": 0.4483,
+      "wilson_95ci": {
+       "precision": [
+        0.2552,
+        0.5774
+       ],
+       "recall": [
+        0.3206,
+        0.6794
+       ]
+      }
+     },
+     "overlap": {
+      "precision": 0.8125,
+      "recall": 0.9231,
+      "f1": 0.8643,
+      "wilson_95ci": {
+       "precision": [
+        0.6469,
+        0.9111
+       ],
+       "recall": [
+        0.7586,
+        0.9786
+       ]
+      }
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 228,
+     "predicted": 207,
+     "gold_masked_uncertain": 13,
+     "exact": {
+      "precision": 0.3913,
+      "recall": 0.3553,
+      "f1": 0.3724,
+      "wilson_95ci": {
+       "precision": [
+        0.3274,
+        0.4592
+       ],
+       "recall": [
+        0.296,
+        0.4193
+       ]
+      }
+     },
+     "overlap": {
+      "precision": 0.8309,
+      "recall": 0.7061,
+      "f1": 0.7635,
+      "wilson_95ci": {
+       "precision": [
+        0.7739,
+        0.8758
+       ],
+       "recall": [
+        0.644,
+        0.7615
+       ]
+      }
+     }
+    }
+   }
+  },
+  "dev-r2-teacher.curated.jsonl": {
+   "sha256": "b148de967c3aef0db62db89b75a81d4ff6909ff3f435de67e8f6915254660461",
+   "by_category": {
+    "PERSON": {
+     "gold": 26,
+     "predicted": 32,
+     "gold_masked_uncertain": 2,
+     "exact": {
+      "precision": 0.4062,
+      "recall": 0.5,
+      "f1": 0.4483,
+      "wilson_95ci": {
+       "precision": [
+        0.2552,
+        0.5774
+       ],
+       "recall": [
+        0.3206,
+        0.6794
+       ]
+      }
+     },
+     "overlap": {
+      "precision": 0.8125,
+      "recall": 0.9231,
+      "f1": 0.8643,
+      "wilson_95ci": {
+       "precision": [
+        0.6469,
+        0.9111
+       ],
+       "recall": [
+        0.7586,
+        0.9786
+       ]
+      }
+     }
+    },
+    "ORGANIZATION": {
+     "gold": 231,
+     "predicted": 247,
+     "gold_masked_uncertain": 10,
+     "exact": {
+      "precision": 0.413,
+      "recall": 0.4416,
+      "f1": 0.4268,
+      "wilson_95ci": {
+       "precision": [
+        0.3533,
+        0.4752
+       ],
+       "recall": [
+        0.379,
+        0.506
+       ]
+      }
+     },
+     "overlap": {
+      "precision": 0.7935,
+      "recall": 0.7792,
+      "f1": 0.7863,
+      "wilson_95ci": {
+       "precision": [
+        0.7387,
+        0.8393
+       ],
+       "recall": [
+        0.7214,
+        0.8279
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

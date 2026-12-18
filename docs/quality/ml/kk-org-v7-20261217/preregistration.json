@@ -1,0 +1,26 @@
+{
+ "registered": "2026-12-17T20:45:00+05:00",
+ "state_at_registration": "The confirmation cohort kk-fresh-confirm-r2-20261217 (40 documents, inventory sha256 4292548a70bd21eb45abc410cdbc72de6371a7b219821959dff0673719c3d415) was selected blind to any detector and has not been annotated, read for development or scored. Pipeline and encoder choices are made on development evidence only (kaznerd-valid E1, kk-fresh-dev-r2-20261217 R2, kk-fresh-dev-ai E1-AI, and the previously examined Adilet R2 and E1-AI reserve as diagnostics).",
+ "annotation_rule": "The confirmation cohort is annotated by the same agent in two passes under docs/developer/annotation-guide.ru.md (Kazakh section, organization identity numbers) without running any detector on it, before any candidate is scored on it. It is scored once for the frozen candidate, the shipped 1.29.0 configuration and the 1.28.0 predecessor encoder under the same harness.",
+ "harness": "evaluation/doc_quality.py (application pipeline: detection, policy, document propagation, linking), overlap match, Wilson 95% intervals; document-level paired bootstrap of residual and precision differences is reported, not gating.",
+ "baselines": {
+  "shipped": "1.29.0 tree 047229a (detection.v32, ner-kk e5-small-kk-org-v6f-20261217, raw view)",
+  "predecessor": "ner-kk e5-small-kk-screen-c-ai-20261207 on the candidate pipeline and on the 1.29.0 pipeline (diagnostic)"
+ },
+ "primary_criteria_all_required": [
+  "C1 ORGANIZATION residual mentions: candidate <= shipped",
+  "C2 ORGANIZATION overlap precision: candidate >= shipped - 1.0 point",
+  "C3 ORGANIZATION identity consistency on gold entity numbers >= shipped, and linking false merges (over_merged_linking) <= shipped",
+  "C4 PERSON fully protected >= shipped - 0.5 point and PERSON residual <= shipped + 1",
+  "C5 demonstrated gain: at least one of ORGANIZATION residual -10% relative, ORGANIZATION false positives per 1,000 words -15% relative, ORGANIZATION identity consistency +5 points",
+  "C6 no domain (administrative, business-subject, official-news, encyclopedia) where ORGANIZATION residual rises by more than 2 mentions"
+ ],
+ "regression_checks_not_confirmation": [
+  "R1 kaznerd-test (E1, reported_before, scored once): ORGANIZATION fully protected >= shipped - 0.5 point; ORGANIZATION precision >= shipped - 2 points; PERSON fully protected >= shipped - 0.5 point",
+  "R2 English and Russian doc_quality cohorts (CUAD, Enron, CAP, ru-admin, ru-multidomain): residual mentions per category not above shipped",
+  "R3 evaluation/detection_snapshot.py --rules-only byte-identical to 047229a",
+  "R4 installed program (installer/install.ps1, AppContainer) on original files: verified-protected mentions >= shipped, 100% exact restoration, 0 extraction, write or verification failures",
+  "R5 QR-07 criterion 4 and QR-10: analysis time <= 2x shipped, peak RSS growth <= 600 MiB, model load <= 5 s, size growth <= 250 MB; ONNX parity >= 99% for a new encoder"
+ ],
+ "failure_rule": "If any primary criterion fails, the candidate is not shipped; the confirmation cohort then becomes examined (reference with exposure) and cannot confirm a later candidate."
+}

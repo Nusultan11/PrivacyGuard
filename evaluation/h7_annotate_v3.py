@@ -357,8 +357,8 @@ def cmd_kk_annotate(args) -> int:
     for mid in KK_TEACHERS:
         t0 = time.time()
         model_path = snapshot_download(specs[mid]["repo"], revision=specs[mid]["revision"])
-        cal_passes[mid] = predict_docs(model_path, specs[mid], cal_docs, unglue=True, batch_size=32)
-        inv_passes[mid] = predict_docs(model_path, specs[mid], inv_rows, unglue=True, batch_size=32)
+        cal_passes[mid] = predict_docs(model_path, specs[mid], cal_docs, unglue=True, batch_size=args.batch_size)
+        inv_passes[mid] = predict_docs(model_path, specs[mid], inv_rows, unglue=True, batch_size=args.batch_size)
         print(f"[kk] {mid} done in {time.time() - t0:.1f}s", flush=True)
 
     cal_metrics = _score_ensemble(cal_docs, cal_passes, drop_single_lower=True)
@@ -636,6 +636,7 @@ def main() -> int:
     p_kk.add_argument("--cal-receipt", type=Path, required=True)
     p_kk.add_argument("--ann-receipt", type=Path, required=True)
     p_kk.add_argument("--data-cache", type=Path, default=Path(r"G:\Мой диск\PrivacyGuard\datasets\raw"))
+    p_kk.add_argument("--batch-size", type=int, default=32, help="teacher batch (lower on small GPUs)")
 
     p_fit = sub.add_parser("en-fit")
     p_fit.add_argument("--teachers-dir", type=Path, required=True)

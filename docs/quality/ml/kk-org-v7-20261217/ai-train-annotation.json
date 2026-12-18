@@ -1,0 +1,30 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "kk",
+  "input_view": "unglue-v1",
+  "calibration_sha256": "1d53f2df2490bf8bbcc9a927ea5ec2faed78cce9e2fd55ae2ac094accb9be92a",
+  "inventory_sha256": "3dc20c663b4570f077b508b8c41e66b717de95c5edc2d266ab5163d9c5aebe95",
+  "release": {
+    "sha256": "7edd1ebfbf9ad2be6ebc1d2cee3fec624b16909c7a5ca3aeb411089433e493e7",
+    "documents": 997,
+    "segments": 164263,
+    "positive_segments": 17686,
+    "negative_segments": 146577,
+    "uncertain_regions": 35626,
+    "mentions": {
+      "ORGANIZATION": 20973,
+      "PERSON": 3410
+    },
+    "domains": {
+      "kk-admin-akim": 22,
+      "kk-admin-akimat": 193,
+      "kk-admin-government": 37,
+      "kk-admin-maslikhat": 212,
+      "kk-admin-ministerial": 236,
+      "kk-admin-other": 24,
+      "kk-business-subject-acts": 210,
+      "kk-encyclopedia-organizations": 63
+    }
+  },
+  "seconds": 2699.3
+}

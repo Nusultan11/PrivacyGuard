@@ -1,0 +1,402 @@
+{
+ "study": "kk-org-v7-20261217",
+ "stage": "confirmation (scored once, preregistration.json)",
+ "dataset": "kk-fresh-confirm-r2-20261217",
+ "evidence_class": "R2 (direct single-agent two-pass annotation; independent of the KazNERD teachers; the annotating agent also developed the candidate on separate development documents)",
+ "dataset_sha256": "945357b009d633c2dea848f1720f721ab5ea3f68618512db3f373fe28782d128",
+ "harness": "evaluation/doc_quality.py, application pipeline, overlap match",
+ "git_base": "047229a4faa9a3770a08aa8748da8d7dd1015403",
+ "candidate": "detection.v33 + ner-kk ce7555d1 (V6f weights, unglue-v1)",
+ "shipped": "1.29.0 tree 047229a (detection.v32, ner-kk 3bddce83)",
+ "results": {
+  "candidate": {
+   "documents": 40,
+   "ORGANIZATION": {
+    "gold": 302,
+    "predicted": 374,
+    "precision": 0.8021,
+    "recall": 0.9305,
+    "f1": 0.8615,
+    "exact_f1": 0.6213,
+    "protected_fully": 0.755,
+    "residual_mentions": 74,
+    "fp_per_1k_words": 7.21,
+    "document_leakage_rate": 0.6579
+   },
+   "PERSON": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "organization_identity": {
+    "entity_groups_evaluated": 37,
+    "identity_consistency_rate": 0.5135,
+    "identity_consistency_wilson95": [
+     0.3589,
+     0.6655
+    ],
+    "linking_consistency_rate": 0.5588,
+    "over_split_linking": 15,
+    "over_split_boundary": 3,
+    "distinct_entities_over_merged": 7,
+    "over_merged_linking": 0,
+    "over_merged_boundary": 2,
+    "over_merged_identical_value": 5
+   }
+  },
+  "shipped_1_29_0": {
+   "documents": 40,
+   "ORGANIZATION": {
+    "gold": 302,
+    "predicted": 380,
+    "precision": 0.7895,
+    "recall": 0.9272,
+    "f1": 0.8528,
+    "exact_f1": 0.61,
+    "protected_fully": 0.7517,
+    "residual_mentions": 75,
+    "fp_per_1k_words": 7.8,
+    "document_leakage_rate": 0.6842
+   },
+   "PERSON": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "organization_identity": {
+    "entity_groups_evaluated": 37,
+    "identity_consistency_rate": 0.3514,
+    "identity_consistency_wilson95": [
+     0.2183,
+     0.5124
+    ],
+    "linking_consistency_rate": 0.3824,
+    "over_split_linking": 21,
+    "over_split_boundary": 3,
+    "distinct_entities_over_merged": 7,
+    "over_merged_linking": 0,
+    "over_merged_boundary": 2,
+    "over_merged_identical_value": 5
+   }
+  },
+  "predecessor_c_ai_on_1_29_0_pipeline": {
+   "documents": 40,
+   "ORGANIZATION": {
+    "gold": 302,
+    "predicted": 602,
+    "precision": 0.5133,
+    "recall": 0.9371,
+    "f1": 0.6633,
+    "exact_f1": 0.4558,
+    "protected_fully": 0.7517,
+    "residual_mentions": 75,
+    "fp_per_1k_words": 28.56,
+    "document_leakage_rate": 0.6842
+   },
+   "PERSON": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "organization_identity": {
+    "entity_groups_evaluated": 38,
+    "identity_consistency_rate": 0.3158,
+    "identity_consistency_wilson95": [
+     0.1908,
+     0.4746
+    ],
+    "linking_consistency_rate": 0.3333,
+    "over_split_linking": 24,
+    "over_split_boundary": 2,
+    "distinct_entities_over_merged": 7,
+    "over_merged_linking": 0,
+    "over_merged_boundary": 2,
+    "over_merged_identical_value": 5
+   }
+  },
+  "predecessor_c_ai_on_candidate_pipeline": {
+   "documents": 40,
+   "ORGANIZATION": {
+    "gold": 302,
+    "predicted": 564,
+    "precision": 0.5443,
+    "recall": 0.9371,
+    "f1": 0.6886,
+    "exact_f1": 0.4827,
+    "protected_fully": 0.755,
+    "residual_mentions": 74,
+    "fp_per_1k_words": 25.05,
+    "document_leakage_rate": 0.6579
+   },
+   "PERSON": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "organization_identity": {
+    "entity_groups_evaluated": 38,
+    "identity_consistency_rate": 0.5,
+    "identity_consistency_wilson95": [
+     0.3485,
+     0.6515
+    ],
+    "linking_consistency_rate": 0.5278,
+    "over_split_linking": 17,
+    "over_split_boundary": 2,
+    "distinct_entities_over_merged": 7,
+    "over_merged_linking": 0,
+    "over_merged_boundary": 2,
+    "over_merged_identical_value": 5
+   }
+  }
+ },
+ "by_domain": {
+  "candidate": {
+   "administrative": {
+    "documents": 10,
+    "gold": 69,
+    "residual": 8,
+    "precision": 0.7527,
+    "fp_per_1k_words": 8.22,
+    "identity": 0.6667,
+    "groups": 12
+   },
+   "business-subject": {
+    "documents": 10,
+    "gold": 77,
+    "residual": 13,
+    "precision": 0.7217,
+    "fp_per_1k_words": 11.71,
+    "identity": 0.5,
+    "groups": 14
+   },
+   "official-news": {
+    "documents": 10,
+    "gold": 49,
+    "residual": 13,
+    "precision": 0.8936,
+    "fp_per_1k_words": 1.9,
+    "identity": 0.25,
+    "groups": 4
+   },
+   "encyclopedia": {
+    "documents": 10,
+    "gold": 107,
+    "residual": 40,
+    "precision": 0.8824,
+    "fp_per_1k_words": 6.66,
+    "identity": 0.4286,
+    "groups": 7
+   }
+  },
+  "shipped_1_29_0": {
+   "administrative": {
+    "documents": 10,
+    "gold": 69,
+    "residual": 8,
+    "precision": 0.7368,
+    "fp_per_1k_words": 8.93,
+    "identity": 0.4167,
+    "groups": 12
+   },
+   "business-subject": {
+    "documents": 10,
+    "gold": 77,
+    "residual": 13,
+    "precision": 0.7,
+    "fp_per_1k_words": 13.18,
+    "identity": 0.3571,
+    "groups": 14
+   },
+   "official-news": {
+    "documents": 10,
+    "gold": 49,
+    "residual": 13,
+    "precision": 0.8936,
+    "fp_per_1k_words": 1.9,
+    "identity": 0.0,
+    "groups": 4
+   },
+   "encyclopedia": {
+    "documents": 10,
+    "gold": 107,
+    "residual": 41,
+    "precision": 0.8814,
+    "fp_per_1k_words": 6.66,
+    "identity": 0.4286,
+    "groups": 7
+   }
+  }
+ },
+ "paired_bootstrap": {
+  "documents": 40,
+  "resamples": 10000,
+  "seed": 20261217,
+  "unit": "document",
+  "residual_difference_95ci": [
+   -3,
+   0
+  ],
+  "precision_difference_95ci": [
+   0.002,
+   0.0298
+  ],
+  "identity_consistency_difference_95ci": [
+   0.0541,
+   0.2941
+  ]
+ },
+ "criteria": {
+  "C1 residual <= shipped": {
+   "candidate": 74,
+   "shipped": 75,
+   "pass": true
+  },
+  "C2 precision >= shipped - 1 pt": {
+   "candidate": 0.8021,
+   "shipped": 0.7895,
+   "pass": true
+  },
+  "C3 identity >= shipped and linking merges <= shipped": {
+   "candidate": [
+    0.5135,
+    0
+   ],
+   "shipped": [
+    0.3514,
+    0
+   ],
+   "pass": true
+  },
+  "C4 PERSON fully protected >= shipped - 0.5 pt, residual <= shipped + 1": {
+   "candidate": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "shipped": {
+    "gold": 58,
+    "precision": 0.9048,
+    "protected_fully": 1.0,
+    "residual_mentions": 0
+   },
+   "pass": true
+  },
+  "C5 gain (residual -10% or FP -15% or identity +5 pt)": {
+   "candidate": {
+    "residual_change": -0.0133,
+    "fp_change": -0.0756,
+    "identity_change_pt": 16.21
+   },
+   "shipped": null,
+   "pass": true
+  },
+  "C6 no domain residual rise > 2": {
+   "candidate": {
+    "administrative": 8,
+    "business-subject": 13,
+    "official-news": 13,
+    "encyclopedia": 40
+   },
+   "shipped": {
+    "administrative": 8,
+    "business-subject": 13,
+    "official-news": 13,
+    "encyclopedia": 41
+   },
+   "pass": true
+  }
+ },
+ "note": "After this scoring, the Kazakh span hygiene was restricted to segments with Kazakh letters because English and Russian regression cohorts changed (CUAD, ru-multidomain); the rescored confirmation result is identical (doc-quality-1.30.0.json). No confirmation document informed any change.",
+ "decision": "All primary criteria pass",
+ "post_hoc_eligibility": {
+  "status": "not preregistered; added after the register-wide contamination-scan.v3 audit (scan-audit.json)",
+  "finding": "The register-wide document policy blocks 18 of 40 confirmation documents (13 of 24 development R2 documents) for entity-bearing lines or shingles shared with other document releases; 3 more fail the sample-level near-duplicate check (19 of 40 eligible). Blocking sources (document releases only): the fresh training and development AI releases of the same intake (17 and 15 documents), the development R2 release (8), and older Adilet releases (8), of which 6 share context with kk-legal-complete-ai-v3, a training release of the V6f weights used by both builds. Distinct acts of one publisher repeat its organization headings; the intake's sample-level scan and source-group split did not catch this.",
+  "subsets": {
+   "register_eligible": {
+    "documents": 22,
+    "candidate": {
+     "gold": 160,
+     "residual": 51,
+     "predicted": 173,
+     "correct": 152,
+     "consistent": 6,
+     "groups": 11,
+     "precision": 0.8786,
+     "identity": 0.5455,
+     "documents": 22
+    },
+    "shipped_1_29_0": {
+     "gold": 160,
+     "residual": 52,
+     "predicted": 172,
+     "correct": 151,
+     "consistent": 4,
+     "groups": 11,
+     "precision": 0.8779,
+     "identity": 0.3636,
+     "documents": 22
+    },
+    "paired_bootstrap": {
+     "residual_difference_95ci": [
+      -3,
+      0
+     ],
+     "precision_difference_95ci": [
+      0.0,
+      0.0031
+     ],
+     "identity_consistency_difference_95ci": [
+      0.0,
+      0.4615
+     ]
+    }
+   },
+   "eligible_against_model_lineage": {
+    "documents": 34,
+    "candidate": {
+     "gold": 249,
+     "residual": 66,
+     "predicted": 307,
+     "correct": 248,
+     "consistent": 12,
+     "groups": 26,
+     "precision": 0.8078,
+     "identity": 0.4615,
+     "documents": 34
+    },
+    "shipped_1_29_0": {
+     "gold": 249,
+     "residual": 67,
+     "predicted": 308,
+     "correct": 248,
+     "consistent": 8,
+     "groups": 26,
+     "precision": 0.8052,
+     "identity": 0.3077,
+     "documents": 34
+    },
+    "paired_bootstrap": {
+     "residual_difference_95ci": [
+      -3,
+      0
+     ],
+     "precision_difference_95ci": [
+      0.0,
+      0.0074
+     ],
+     "identity_consistency_difference_95ci": [
+      0.0333,
+      0.32
+     ]
+    }
+   }
+  },
+  "reading": "The paired direction holds on both clean subsets (residual and precision equal or better, identity higher). Absolute figures on the whole cohort are application-path diagnostics for QR-04 purposes; the 22-document and 34-document subsets are the leakage-clean reading."
+ }
+}

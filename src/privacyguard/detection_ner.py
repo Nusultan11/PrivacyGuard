@@ -5,9 +5,9 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
   and mixed text (`scope="all"`, D-41).
 - `ner-kk-person` adds v6 PERSON evidence on segments with Kazakh letters (D-43).
-- `ner-kk` (`e5-small-kk-org-v6f-20261217`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings) handles ORGANIZATION (threshold 0.70) on segments containing Kazakh
-  letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
+- `ner-kk` (`e5-small-kk-org-v6f-unglue-20261217`, intfloat/multilingual-e5-small@6, int8 per-row
+  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.70) on segments
+  containing Kazakh letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
 - `ner-org` (`e5-small-l6-org-v5-business-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.85) on
   non-Kazakh text (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
@@ -38,11 +38,11 @@ from .validation import Validation
 
 
 MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner-kk"
-# Kazakh ONNX encoder (e5-small-kk-org-v6f-20261217, evaluation/models.json): ORGANIZATION on Kazakh
-# text (scope="kazakh"); continued from e5-small-kk-screen-c-ai-20261207 on KazNERD and the calibrated
-# AI-verified Adilet legal corpora with ORGANIZATION loss weight 1.8 (detection.v32,
-# docs/quality/ml/kk-org-v6-20261217).
-MODEL_SHA256 = "3bddce83e5d002f09b58ca1687c5ae5d5beeba6780d12539ebf8a6fd18afdd37"
+# Kazakh ONNX encoder (e5-small-kk-org-v6f-unglue-20261217, evaluation/models.json): ORGANIZATION on
+# Kazakh text (scope="kazakh"); the V6f weights (detection.v32) re-exported to read the `unglue-v1` view,
+# so words glued by text extraction no longer widen or split organization names (detection.v33,
+# docs/quality/ml/kk-org-v7-20261217).
+MODEL_SHA256 = "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875"
 MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 MODEL_THRESHOLD = {"ORGANIZATION": 0.70}
 MODEL_REQUIRE_UPPER = False

@@ -2480,6 +2480,217 @@
       ]
     },
     {
+      "id": "kk-fresh-train-ai-20261217",
+      "name": "Fresh Kazakh training release: 2026 Adilet acts (administrative and acts naming companies) and Kazakh Wikipedia organization articles, calibrated ensemble with boundary and repeat curation (E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-multidomain-2026",
+      "domains": [
+        "kk-admin-akim",
+        "kk-admin-akimat",
+        "kk-admin-government",
+        "kk-admin-maslikhat",
+        "kk-admin-ministerial",
+        "kk-admin-other",
+        "kk-business-subject-acts",
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "997 documents of the training partition of the kk-fresh-20261217 intake (evaluation/kk_fresh_intake.py; receipt docs/quality/ml/kk-org-v7-20261217/intake.json): 934 Adilet acts dated 2026-04-01 or later and 63 Kazakh Wikipedia articles, each kept to whole leading paragraphs of at most 30,000 characters (164,263 lines). Language verified from each text; contamination-scan.v3 against every registered Kazakh entry; source groups separate it from the development and confirmation partitions. Annotated with the ai-annotation-v3 2-of-3 KazNERD encoder ensemble on the unglue-v1 view (calibration gate on kaznerd-valid passed: ORGANIZATION overlap P 0.901 R 0.957, PERSON 0.979 / 0.989; ai-train-calibration.json) and curated with kk-org-curate-v1 (ai-train-curation.json): 37,032 ORGANIZATION, 3,410 PERSON, 28,777 uncertain regions masked in training.",
+      "licence": "Adilet acts: official documents excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: CC BY 4.0 (xlm-roberta-large-kaznerd) and Apache-2.0 (kk-bert-small-*-kaznerd)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-fresh-20261217",
+      "release_family": "kk-fresh-train-v1",
+      "rights_review": "2026-12-17: official acts (art. 8) and CC BY-SA 4.0 encyclopedia text; acts about private persons removed at intake; deployable teachers (models.json annotation_models). Private persistent storage only; receipts carry counts and hashes (QR-04). gov.kz press releases are not in this release.",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (unglue-v1, uncertain masking) + kk-org-curate-v1 boundary/repeat reconciliation (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/ai-train-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-fresh-20261217/kk-fresh-train-ai-20261217.jsonl"
+      },
+      "sha256": "44eb40c5aeccafd5b0e96d84ba16ff7366100eeee75fce4e66863855a46c6834",
+      "parsed_samples": 997,
+      "exposure_note": "Teachers share KazNERD training data with every Kazakh AI release and with the KazNERD encoder ancestry of ner-kk; disclosed as teacher correlation."
+    },
+    {
+      "id": "kk-fresh-dev-ai-20261217",
+      "name": "Fresh Kazakh development release: 2026 Adilet acts, official press releases and Wikipedia organization articles, calibrated ensemble without curation (E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-multidomain-2026",
+      "domains": [
+        "kk-admin-akim",
+        "kk-admin-akimat",
+        "kk-admin-government",
+        "kk-admin-maslikhat",
+        "kk-admin-ministerial",
+        "kk-admin-other",
+        "kk-business-subject-acts",
+        "kk-encyclopedia-organizations",
+        "kk-official-news"
+      ],
+      "provenance": "293 documents of the development partition of the kk-fresh-20261217 intake (Adilet acts dated 2026-04-01 or later, gov.kz press releases with a Kazakh authoring tag, Kazakh Wikipedia articles), without the 24 documents of the R2 cohort kk-fresh-dev-r2-20261217 (30,726 lines). ai-annotation-v3 2-of-3 KazNERD encoder ensemble on the unglue-v1 view, without curation so product rules never enter development labels (5,711 ORGANIZATION, 1,104 PERSON, 10,138 uncertain regions, which are never scored). Calibration: ai-dev-calibration.json (kaznerd-valid gate passed); in-domain agreement with the R2 cohort: ai-domain-agreement-dev-r2.json.",
+      "licence": "Adilet acts and gov.kz informational press releases: excluded from copyright (art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: CC BY 4.0 (xlm-roberta-large-kaznerd) and Apache-2.0 (kk-bert-small-*-kaznerd)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "development",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-fresh-20261217",
+      "rights_review": "2026-12-17: official acts and state-body press releases of an informational character (art. 8) and CC BY-SA 4.0 encyclopedia text. Development only (epoch and candidate selection); never training. Private persistent storage only (QR-04).",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (unglue-v1, uncertain masking), uncurated (QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/ai-dev-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-fresh-20261217/kk-fresh-dev-ai-20261217.jsonl"
+      },
+      "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0",
+      "parsed_samples": 293,
+      "exposure_note": "Teachers share KazNERD training data with every Kazakh AI release and with the KazNERD encoder ancestry of ner-kk; disclosed as teacher correlation."
+    },
+    {
+      "id": "kk-fresh-dev-r2-20261217",
+      "name": "Fresh Kazakh development cohort: 2026 Adilet acts, acts about companies, official press releases and encyclopedia articles (direct single-agent R2 reference with organization identities)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-multidomain-2026",
+      "domains": [
+        "kk-admin-government",
+        "kk-admin-maslikhat",
+        "kk-admin-ministerial",
+        "kk-admin-other",
+        "kk-business-subject-acts",
+        "kk-official-news",
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "24 documents (6 per domain: administrative acts, acts naming companies, official press releases, encyclopedia articles about organizations) drawn at random by seeded hash, blind to any detector, from the development partition of the kk-fresh-20261217 intake (evaluation/kk_fresh_intake.py; receipt docs/quality/ml/kk-org-v7-20261217/intake.json, selection select-dev-r2.json). Adilet acts dated 2026-04-01 or later (after every Adilet-derived corpus; 0 shared act codes with 671 registered codes), gov.kz press releases with a Kazakh Word authoring tag, Kazakh Wikipedia articles at pinned revisions created by humans without Content Translation. Language verified from each text; private-subject acts removed; contamination-scan.v3 against every registered Kazakh entry and the withdrawn releases, plus document-side long containment; source groups by shared non-boilerplate shingles, Jaccard and base-act title. Documents cut to whole leading paragraphs of at most 2,500 characters (18 of 24 cut). Annotated directly by one coding agent in two passes (full annotation, deterministic repeat and cue audit) with document-local PERSON and ORGANIZATION identity numbers following docs/developer/annotation-guide.ru.md (Kazakh section).",
+      "licence": "Adilet acts and gov.kz informational press releases: official documents and reports of events and facts of an informational character, excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-fresh-20261217/kk-fresh-dev-r2-20261217.agent.jsonl"
+      },
+      "sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+      "parsed_samples": 24,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan"
+      ],
+      "rights_review": "2026-12-17: official acts and state-body press releases of an informational character (art. 8) and CC BY-SA 4.0 encyclopedia text, kept in private persistent storage; receipts carry counts and hashes only (QR-04). Signatories are officials acting publicly; acts about private persons were excluded at intake. The texts may be redistributed under these terms (art. 8 public texts; CC BY-SA 4.0 with attribution); PrivacyGuard keeps them private all the same.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification with document-local PERSON and ORGANIZATION identity numbers (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "claude-agent-20261217",
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/agent-validation-kaznerd.json"
+      },
+      "source_family": "kk-fresh-20261217",
+      "exposure_note": "Development reference: the annotating agent read every document, and pipeline and model choices of the V7 study are made with it. It is never independent confirmation. The confirmation partition of the same intake is separate by source group."
+    },
+    {
+      "id": "kk-fresh-confirm-r2-20261217",
+      "name": "Fresh Kazakh confirmation cohort: 2026 Adilet acts, acts about companies, official press releases and encyclopedia articles (direct single-agent R2 reference with organization identities)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-multidomain-2026",
+      "domains": [
+        "kk-admin-akimat",
+        "kk-admin-maslikhat",
+        "kk-admin-ministerial",
+        "kk-business-subject-acts",
+        "kk-official-news",
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "40 documents (10 per domain: administrative acts, acts naming companies, official press releases, encyclopedia articles about organizations) drawn at random by seeded hash, blind to any detector, from the confirmation partition of the kk-fresh-20261217 intake (evaluation/kk_fresh_intake.py; receipt docs/quality/ml/kk-org-v7-20261217/intake.json, selection select-confirm-r2.json). Adilet acts dated 2026-04-01 or later (after every Adilet-derived corpus; 0 shared act codes with 671 registered codes), gov.kz press releases with a Kazakh Word authoring tag, Kazakh Wikipedia articles at pinned revisions created by humans without Content Translation. Language verified from each text; private-subject acts removed; contamination-scan.v3 against every registered Kazakh entry and the withdrawn releases, plus document-side long containment; source groups by shared non-boilerplate shingles, Jaccard and base-act title. Documents cut to whole leading paragraphs of at most 2,500 characters (23 of 40 cut). Annotated directly by one coding agent in two passes (full annotation, deterministic repeat and cue audit) with document-local PERSON and ORGANIZATION identity numbers following docs/developer/annotation-guide.ru.md (Kazakh section). Selected and annotated after the candidate was frozen and the acceptance criteria registered (preregistration.json); no detector was run on it before scoring.",
+      "licence": "Adilet acts and gov.kz informational press releases: official documents and reports of events and facts of an informational character, excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-fresh-20261217/kk-fresh-confirm-r2-20261217.agent.jsonl"
+      },
+      "sha256": "945357b009d633c2dea848f1720f721ab5ea3f68618512db3f373fe28782d128",
+      "parsed_samples": 40,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan"
+      ],
+      "rights_review": "2026-12-17: official acts and state-body press releases of an informational character (art. 8) and CC BY-SA 4.0 encyclopedia text, kept in private persistent storage; receipts carry counts and hashes only (QR-04). Signatories are officials acting publicly; acts about private persons were excluded at intake. The texts may be redistributed under these terms (art. 8 public texts; CC BY-SA 4.0 with attribution); PrivacyGuard keeps them private all the same.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification with document-local PERSON and ORGANIZATION identity numbers (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "claude-agent-20261217",
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/agent-validation-kaznerd.json"
+      },
+      "source_family": "kk-fresh-20261217",
+      "exposure_note": "Confirmation reference for the V7 study (kk-org-v7-20261217): scored once for the frozen candidate, the shipped 1.29.0 configuration and the 1.28.0 predecessor encoder under preregistered criteria. Any later decision informed by it makes it examined evidence."
+    },
+    {
       "id": "cap-us-court-ai-v1",
       "name": "US court record openings, ai-annotation-v3 training release (Caselaw Access Project, E1-AI)",
       "language": "en",
@@ -3430,6 +3641,6 @@
     "ADDRESS: the real NER sets label locations (cities, countries), not postal addresses; the categories are not comparable.",
     "COMMERCIAL_AMOUNT, COMMERCIAL_TERMS: no labelled real commercial corpus in Kazakh or Russian is available. The English CUAD v1 clause-trigger diagnostic measures clause overlap. No independently annotated spans of confidential values or terms have been admitted for any language.",
     "Images and scans (OCR): no admitted real Kazakh or Russian scanned documents with annotation of personal data; recognition after OCR is not measurable.",
-    "PERSON and ORGANIZATION in Kazakh business documents (contracts, letters, forms; ROADMAP 2e): no public Kazakh business text with human entity annotation was found (Hugging Face, OpenNER 1.0, Universal NER v2; checked 2026-11-25). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but independent evaluation needs complete human-verified labels (QR-03). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs an authorized public release with independently verified human span annotation."
+    "PERSON and ORGANIZATION in Kazakh business correspondence and contracts: still NOT_EVALUATED. Re-checked 2026-12-17: no rights-cleared public Kazakh business letters or signed contracts were found (Hugging Face search, Adilet, gov.kz; the court-decision bank office.sud.kz was unreachable; public procurement contracts are filled templates, QR-02). Measured instead, as a business-subject proxy: 2026 Adilet acts that name companies (kk-fresh-dev-r2-20261217, kk-fresh-confirm-r2-20261217, R2) and official press releases about investment and companies (same cohorts). Unannotated licensed Kazakh legal text exists (for example Arailym-tleubayeva/LegalRAG, CC BY 4.0), but independent evaluation needs complete human-verified labels (QR-03). Contractual documents could not be evaluated anyway: QR-13 requires evaluation on Kaggle and SR-16 forbids uploading non-public documents, so a compliant route needs an authorized public release with independently verified human span annotation."
   ]
 }

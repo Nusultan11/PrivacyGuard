@@ -149,7 +149,7 @@ def test_registered_production_models_pass_and_tampering_is_detected():
     production["provenance"]["artifact"]["sha256"] = "0" * 64
     assert any("not bound" in problem for problem in provenance.check_production(models))
     models = copy.deepcopy(MODELS)
-    del next(model for model in models["models"] if model["id"] == "e5-small-kk-org-v6f-20261217")["provenance"]
+    del next(model for model in models["models"] if model["id"] == "e5-small-kk-org-v6f-unglue-20261217")["provenance"]
     assert any("provenance missing" in problem for problem in provenance.check_production(models))
 
 
@@ -447,8 +447,8 @@ def test_beside_packaged_propagates_shipped_exposure_and_digests(tmp_path):
     provenance.stamp(candidate, _trained(datasets=("uner-en-ewt-train",)))
     alone = real_data.lineage("cand", candidate, beside_packaged=False)
     beside = real_data.lineage("cand", candidate, beside_packaged=True)
-    assert "e5-small-kk-org-v6f-20261217" not in alone["models"]
-    assert "e5-small-kk-org-v6f-20261217" in beside["models"] and "e5-small-person-v8-prec-20261216" in beside["models"]
+    assert "e5-small-kk-org-v6f-unglue-20261217" not in alone["models"]
+    assert "e5-small-kk-org-v6f-unglue-20261217" in beside["models"] and "e5-small-person-v8-prec-20261216" in beside["models"]
     assert provenance.exposed("training", "kaznerd-train", set(beside["exposure"]))
     assert not provenance.exposed("training", "kaznerd-train", set(alone["exposure"]))
 
@@ -1195,7 +1195,7 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
     assert set(production) == {
         "e5-small-person-v6-expanded-20261213",
-        "e5-small-kk-org-v6f-20261217",
+        "e5-small-kk-org-v6f-unglue-20261217",
         "e5-small-person-v8-prec-20261216",
         "e5-small-l6-org-v5-business-20261215",
     }
@@ -1212,7 +1212,7 @@ def test_registered_ancestry_never_claims_more_than_the_evidence():
         if model["ancestry_evidence"] == "register":
             assert model["ancestry_status"] == recomputed[model["id"]], model["id"]
     production = {row["id"]: row for row in receipt["models"] if row["status"] == "production"}
-    assert production["e5-small-kk-org-v6f-20261217"]["learned_protected_parts"] == []
+    assert production["e5-small-kk-org-v6f-unglue-20261217"]["learned_protected_parts"] == []
     assert production["e5-small-person-v8-prec-20261216"]["learned_protected_parts"] == []
 
 

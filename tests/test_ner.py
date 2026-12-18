@@ -692,3 +692,46 @@ def test_unknown_input_view_is_refused(tmp_path):
     model = OnnxNerModel(target, model_digest(target), labels={"PERSON": "PERSON"}, scope="all")
     glued = "Приказ подписал директорИван Петров вчера."
     assert "Иван Петров" in [glued[s:e] for s, e, *_ in model.predict([glued])[0]]
+
+
+def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_words(monkeypatch):
+    """detection.v33: a model ORGANIZATION never keeps a trailing date or operative formula, the title
+    of an official, a person position (akim, minister, president) or a lone generic word."""
+    from presidio_analyzer.nlp_engine import NlpArtifacts
+    from privacyguard.detection_ner import _Entity, packaged_model
+
+    person, organization = packaged_model()
+    kazakh, multi = organization._models
+    cases = [
+        ("Жаңақорған ауданы әкімдігінің 2016 жылғы қаулысы күшін жойды.", "Жаңақорған ауданы әкімдігінің 2016 жылғы",
+         "Жаңақорған ауданы әкімдігінің"),
+        ("ШЕШТІ:Маңғыстау аудандық мәслихатының шешімі қабылданды.", "ШЕШТІ:Маңғыстау аудандық мәслихатының",
+         "Маңғыстау аудандық мәслихатының"),
+        ("Ақтау қалалық мәслихатының төрағасы қол қойды.", "Ақтау қалалық мәслихатының төрағасы",
+         "Ақтау қалалық мәслихатының"),
+        ("Бақылау Денсаулық сақтау вице-министріне жүктелсін.", "Денсаулық сақтау вице", None),
+        ("Бақылау Семей қаласы әкімінің орынбасарына жүктелсін.", "Семей қаласы әкімінің", None),
+        ("Алакөл ауданы әкімі аппаратының басшысы келді.", "Алакөл ауданы әкімі", "Алакөл ауданы әкімі аппаратының"),
+        ("Сөз сөйлеген Ұйым өкілі мақұлдады.", "Ұйым", None),
+        ("Келісім Агенттікпен жасалды.", "Агенттікпен", None),
+        ("Келісім Үкіметпен жасалды.", "Үкіметпен", "Үкіметпен"),  # KazNERD: the Government is an organization
+        ("Сессиясы XХХХII сессиясында шешті.", "XХХХII", None),
+        ("Бұл туралы Хабар арнасы хабарлады.", "Хабар", "Хабар"),
+        ("Осы актілерінің күші жойылды.", "актілерінің", None),
+        ("Осы аудандық мәслихат шешті.", "аудандық мәслихат", None),
+        ("Мәслихаттың Регламентін бекіту.", "Регламентін", None),
+        ("Қала бойынша 41-інші мектепте өтті.", "41-інші мектепте", "41-інші мектепте"),
+        ("The MCI board approved the merger.", "MCI", "MCI"),  # Kazakh hygiene never touches other text
+        ("Решение принял Банк в 2020 году.", "Банк", "Банк"),
+    ]
+    for text, predicted, expected in cases:
+        start = text.index(predicted)
+        monkeypatch.setattr(kazakh, "artifacts", lambda value, s=start, e=start + len(predicted): NlpArtifacts(
+            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None,
+            language="xx"))
+        monkeypatch.setattr(multi, "applies_to", lambda value: False)
+        monkeypatch.setattr(kazakh, "applies_to", lambda value: True)  # route every case to the mocked model
+        detector = Detector(ner_model=(person, organization))
+        found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
+                 if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
+        assert found == ([expected] if expected else []), (text, found)

@@ -15,7 +15,8 @@ from presidio_analyzer.predefined_recognizers import (
 from ._office_vocabulary import FONTS
 from .detection_context import CONTEXT_RULES, DetectionContext, context_entities, validate_field
 from .detection_ner import (
-    NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model, prefetch_models,
+    KAZAKH_LETTERS, NER_RULES, NerModel, NerModelError, NerRecognizer, is_structured_stopword, packaged_model,
+    prefetch_models,
 )
 from .detection_prose import PROSE_RULES, REQUIRED_HEADS as _PROSE_HEADS
 from .detection_rules import BASE_RULES, CASE_HEAD, LANGUAGES, Rule, phone_evidence_allowed
@@ -41,6 +42,35 @@ _FONT_CONTEXT = re.compile(r"\b(?:шрифт|қаріп|font)[ \t:]+$", re.IGNOR
 _IDENTIFIER_WORDS = r"(?:ИИН|БИН|ЖСН|БСН|ИНН|КПП|ОГРНИП|ОГРН|СНИЛС|БИК|ИИК|ЖСК|IBAN|IIN|BIN|INN)"
 _NAME_HEAD = regex.compile(rf"\A[ \t\u00a0,;:]*{_IDENTIFIER_WORDS}[ \t\u00a0]*[,;:]?[ \t\u00a0]+")
 _NAME_TAIL = regex.compile(rf"(?:[ \t\u00a0]*[,;:]?[ \t\u00a0]+{_IDENTIFIER_WORDS})+[ \t\u00a0,;:]*\Z")
+# A model organization never starts or ends with a date or the operative formula of a Kazakh act:
+# «... әкімдігінің 2016 жылғы», «... мәслихатының2021», «ШЕШТІ:Маңғыстау ...», «... мәслихат ШЕШІМ ЕТТІ»,
+# and «... вице-министрі» names a person's position, not the ministry (detection.v33).
+_ORG_ACT_FORMULA = r"(?:ШЕШІМ[ \t\u00a0]+(?:ЕТТІ|ҚАБЫЛДАДЫ\p{Lu}*)|ШЕШТІ|ҚАУЛЫ[ \t\u00a0]+ЕТЕДІ|БҰЙЫРАМЫН)"
+_ORG_TAIL = regex.compile(
+    r"(?:(?<=\p{Script=Cyrillic})[ \t\u00a0,]*(?:\d{1,2}[ \t\u00a0]+)?(?:19|20)\d\d(?:[ \t\u00a0]*(?:жылғы|жылы|ж\.?))?"
+    rf"|[ \t\u00a0]+{_ORG_ACT_FORMULA}[ \t\u00a0:.]*)\Z")
+_ORG_POSITION_PREFIX = regex.compile(r"[ \t\u00a0]+(?:вице|бас|орынбасар)\Z", regex.IGNORECASE)
+_ORG_HEAD = regex.compile(rf"\A{_ORG_ACT_FORMULA}[ \t\u00a0]*[:.]?[ \t\u00a0]*(?=\p{{Lu}}|«|\")")
+# One Kazakh generic word standing for an organization already named («Ұйым», «Агенттікпен», «Министрлікке»,
+# «Офистің») identifies nothing; a model finding of that word alone is dropped (detection.v33).
+_KK_GENERIC_ORG = regex.compile(
+    r"(?:ұйым|агенттік|агенттіг|министрлік|министрліг|комитет|департамент|басқарма|офис|серіктестік|"
+    r"серіктестіг|қоғам|банк|компания|корпорация|қор|кеңес|орталық|орталығ|мекеме|кәсіпорын|кәсіпорн|палата|"
+    r"әкімдік|әкімдіг|мәслихат|институт|университет|партия|бірлестік|бірлестіг|"
+    # names of documents, not of organizations («Регламентін», «Ережесін», «бұйрықтың»)
+    r"регламент|ереже|қағида|бұйрық|шешім|қаулы|кодекс|бағдарлама|тұжырымдама|тізбе|актіл)\p{Ll}{0,7}",
+    regex.IGNORECASE)
+_KK_UNIT_ADJECTIVE = regex.compile(r"(?:аудандық|облыстық|қалалық|ауылдық|кенттік|республикалық)", regex.IGNORECASE)
+_ROMAN_NUMERAL = regex.compile(r"[IVXLCDMХІ]{2,}(?:[-‐]\p{Ll}{1,6})?")  # «XХХХII», «VІІІ-сессиясының», never «Хабар»
+# A Kazakh position after an organization: the title of an official is not part of the name
+# («Ақтау қалалық мәслихатының төрағасы»), and an akim, minister or president is a person, not the
+# akimat, ministry or presidency («Семей қаласы әкімінің», «... Ауыл шаруашылығы министрінің»).
+_KK_POSITION_TITLE = regex.compile(
+    r"[ \t\u00a0]+(?:төраға|басшы|орынбасар|хатшы|бастығ|бастық|директор)\p{Ll}{0,6}\Z", regex.IGNORECASE)
+_KK_PERSON_POSITION = regex.compile(
+    r"(?:\A|[ \t\u00a0-])(?:әкім(?:і|інің|іне|ін|імен|нің|ге)?|министр(?:і|інің|іне|ін|імен)?|"
+    r"президент(?:і|інің|іне|ін|імен)?)\Z", regex.IGNORECASE)
+_AKIM_APPARATUS = regex.compile(r"[ \t\u00a0]+аппарат", regex.IGNORECASE)
 _NOT_A_NAME = frozenset(word.casefold() for word in (
     "ИИН", "БИН", "ЖСН", "БСН", "ИНН", "КПП", "ОГРН", "ОГРНИП", "СНИЛС", "БИК", "ИИК", "ЖСК", "IBAN", "SWIFT",
     "BIC", "IIN", "BIN", "INN", "KZT", "RUB", "USD", "EUR", "GBP", "CHF", "CNY", "тенге", "теңге",
@@ -640,6 +670,33 @@ class Detector:
                     trimmed = _NAME_TAIL.search(segment.text, item.start, item.end)
                     if trimmed is not None and trimmed.start() > item.start:
                         item = replace(item, end=trimmed.start())
+                    # Kazakh organization hygiene (detection.v33) applies to Kazakh text only: the
+                    # words, formulas and numerals it knows are Kazakh («LLC» is not a numeral).
+                    if item.entity_type == "ORGANIZATION" and not KAZAKH_LETTERS.isdisjoint(segment.text):
+                        head = _ORG_HEAD.match(segment.text, item.start, item.end)
+                        if head is not None and head.end() < item.end:
+                            item = replace(item, start=head.end())
+                        tail = _ORG_TAIL.search(segment.text, item.start, item.end)
+                        if tail is not None and tail.start() > item.start:
+                            item = replace(item, end=tail.start())
+                        if (segment.text[item.end:item.end + 1] in "-‐‑"
+                                and _ORG_POSITION_PREFIX.search(segment.text, item.start, item.end)):
+                            continue  # «... денсаулық сақтау вице-министрі»: a person's position
+                        title = _KK_POSITION_TITLE.search(segment.text, item.start, item.end)
+                        if title is not None and title.start() > item.start:
+                            item = replace(item, end=title.start())
+                        value = segment.text[item.start:item.end]
+                        words = value.split()
+                        if (_KK_PERSON_POSITION.search(value) and not _AKIM_APPARATUS.match(segment.text, item.end)
+                                or (len(words) == 1 and _KK_GENERIC_ORG.fullmatch(value.strip(" «»\"“”")))
+                                or _ROMAN_NUMERAL.fullmatch(value.strip(" «»\"“”"))
+                                # lower-case words only, no number or quote: a common noun phrase
+                                # («актілерінің», «аудандық мәслихат»), never a name (KazNERD keeps
+                                # numbered units such as «41-інші мектепте»)
+                                or (not any(char.isupper() or char.isdigit() or char in "«\"“" for char in value)
+                                    and (len(words) == 1 or all(_KK_GENERIC_ORG.fullmatch(word)
+                                                                or _KK_UNIT_ADJECTIVE.fullmatch(word) for word in words)))):
+                            continue
                     value = segment.text[item.start:item.end]
                     if item.entity_type == "ORGANIZATION" and _generic_heading(value):
                         continue

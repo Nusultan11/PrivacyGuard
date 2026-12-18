@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -104,7 +105,8 @@ class Document:
     language: str
     segments: tuple[Segment, ...] = field(repr=False)
     targets: frozenset[str]
-    # Segment index, local start/end, category, and document-local entity number (PERSON only).
+    # Segment index, local start/end, category, and document-local entity number (PERSON required,
+    # ORGANIZATION optional; each category numbers its own entities).
     mentions: tuple[tuple[int, int, int, str, int | None], ...] = field(default=(), repr=False)
     # Segment index and local start/end of uncertain regions (AI releases only), yielded as UNKNOWN spans.
     uncertain: tuple[tuple[int, int, int], ...] = field(default=(), repr=False)
@@ -158,17 +160,25 @@ def mentions(doc, values, *, with_surface, require_links=True):
                 "INVALID_BOUNDARY")
         require(not with_surface or surface == value[5], "SURFACE_MISMATCH")
         require(isinstance(label, str) and label in doc.targets, "UNDECLARED_CATEGORY")
-        require((type(entity) is int and 0 < entity <= 20_000) or (entity is None and not require_links)
-                if label == "PERSON" else entity is None,
-                "INVALID_ENTITY_LINK")
+        if label == "PERSON":
+            linked = (type(entity) is int and 0 < entity <= 20_000) or (entity is None and not require_links)
+        elif label == "ORGANIZATION":
+            # Optional organization identity (gold for repeated-organization consistency and merges).
+            linked = entity is None or (type(entity) is int and 0 < entity <= 20_000)
+        else:
+            linked = entity is None
+        require(linked, "INVALID_ENTITY_LINK")
         key = i, start, end, label
         require(key not in keys, "DUPLICATE_MENTION")
         keys.add(key)
         found.append((*key, entity))
-    ordered = []
+    ordered, counts = [], Counter()
     for i, start, end, label, entity in sorted(found):
         if entity is not None:
-            entity = aliases.setdefault(entity, len(aliases) + 1)
+            if (label, entity) not in aliases:
+                counts[label] += 1
+                aliases[(label, entity)] = counts[label]
+            entity = aliases[(label, entity)]
         ordered.append((i, start, end, label, entity))
     return tuple(ordered)
 
@@ -263,9 +273,11 @@ def verify_sources(records, source_hash, rights_path, raw_path):
 
 # Review sheets: one plain-text file per document for reviewers who do not edit JSON. Each
 # segment is one line "NNNN| text"; a reviewer only inserts marks [[ИМЯ-n:surface]] (PERSON with
-# its document-local person number) or [[ОРГ:surface]] (ORGANIZATION) and sets the status line.
+# its document-local person number) or [[ОРГ:surface]] (ORGANIZATION; [[ОРГ-n:surface]] adds an optional
+# document-local organization number for identity gold) and sets the status line.
 # Lines starting with "#" are instructions or adjudication context and are ignored on import.
-SHEET_MARK = re.compile(r"\[\[(?:ИМЯ-(?P<entity>[1-9][0-9]{0,4})|(?P<org>ОРГ(?:АНИЗАЦИЯ)?)):(?P<surface>.+?)\]\]")
+SHEET_MARK = re.compile(r"\[\[(?:ИМЯ(?=-[1-9])|(?P<org>ОРГ(?:АНИЗАЦИЯ)?))(?:-(?P<entity>[1-9][0-9]{0,4}))?"
+                        r":(?P<surface>.+?)\]\]")
 SHEET_LINE = re.compile(r"(?P<index>[0-9]{4,5})\| ?(?P<text>.*)\Z")
 SHEET_DONE = "# Статус: ГОТОВО"
 SHEET_TODO = "# Статус: НЕ ГОТОВО"
@@ -282,7 +294,7 @@ def marked(segment, mentions):
     text, parts, position = segment.text, [], 0
     for start, end, label, entity in sorted(mentions):
         require(start >= position, "OVERLAPPING_MENTIONS")
-        tag = f"ИМЯ-{entity}" if label == "PERSON" else "ОРГ"
+        tag = f"ИМЯ-{entity}" if label == "PERSON" else (f"ОРГ-{entity}" if entity else "ОРГ")
         parts += [text[position:start], f"[[{tag}:{text[start:end]}]]"]
         position = end
     return "".join(parts) + text[position:]

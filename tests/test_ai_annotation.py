@@ -765,3 +765,25 @@ def test_cap_review_converts_exact_surfaces_and_rejects_overlaps(tmp_path):
                    encoding="utf-8")
     with pytest.raises(SystemExit, match="overlapping"):
         cap_cohort.review(inventory, tsv, "agent")
+
+
+def test_organization_identity_marks_are_optional_and_numbered_per_category():
+    row = {"document_id": "kk-org-1", "source_group": "g1", "source_record": "r1",
+           "source_sha256": annotation.digest(b"fixture"), "domain": "fixture", "language": "kk",
+           "segments": ["«Береке Агро» ЖШС мен Талғар ауданы әкімдігі келісті.", "Береке Агро хат жолдады."]}
+    doc = annotation.document(row, annotation.categories(["ORGANIZATION", "PERSON"]))
+    sheet = ("# Статус: ГОТОВО\n"
+             "0001| [[ОРГ-7:«Береке Агро» ЖШС]] мен [[ОРГ:Талғар ауданы әкімдігі]] келісті.\n"
+             "0002| [[ОРГ-7:Береке Агро]] хат жолдады.\n").encode()
+    complete, values = annotation.parse_sheet(doc, sheet)
+    assert complete and [tuple(v[3:5]) for v in values] == [("ORGANIZATION", 7), ("ORGANIZATION", None), ("ORGANIZATION", 7)]
+    found = annotation.mentions(doc, values, with_surface=True)
+    assert [m[3:] for m in found] == [("ORGANIZATION", 1), ("ORGANIZATION", None), ("ORGANIZATION", 1)]
+    # Each category numbers its own entities: a person 1 and an organization 1 are different entities.
+    values.append([1, 0, 11, "PERSON", 7, "Береке Агро"])
+    values.pop(2)
+    found = annotation.mentions(doc, values, with_surface=True)
+    assert ("PERSON", 1) in [m[3:] for m in found] and ("ORGANIZATION", 1) in [m[3:] for m in found]
+    with pytest.raises(annotation.AnnotationError, match="INVALID_ENTITY_LINK"):
+        annotation.mentions(doc, [[0, 0, len("«Береке Агро» ЖШС"), "ORGANIZATION", 0, "«Береке Агро» ЖШС"]], with_surface=True)
+    assert annotation.marked(doc.segments[1], [(0, 11, "ORGANIZATION", 3)]) == "[[ОРГ-3:Береке Агро]] хат жолдады."

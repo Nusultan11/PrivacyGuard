@@ -1,0 +1,30 @@
+{
+ "cohort": "kk-fresh-dev-r2",
+ "role": "development",
+ "per_domain": 6,
+ "limit_chars": 2500,
+ "documents": 24,
+ "inventory_sha256": "76dd956365273d2bfd230ce4d295b3fbea16defc4f3bf30ef29028b56e62c058",
+ "by_domain": {
+  "administrative": 6,
+  "business-subject": 6,
+  "official-news": 6,
+  "encyclopedia": 6
+ },
+ "fine_domains": {
+  "kk-admin-ministerial": 3,
+  "kk-admin-maslikhat": 1,
+  "kk-admin-government": 1,
+  "kk-admin-other": 1,
+  "kk-business-subject-acts": 6,
+  "kk-official-news": 6,
+  "kk-encyclopedia-organizations": 6
+ },
+ "characters": 53188,
+ "truncated": {
+  "administrative:truncated": 6,
+  "business-subject:truncated": 4,
+  "official-news:truncated": 3,
+  "encyclopedia:truncated": 5
+ }
+}

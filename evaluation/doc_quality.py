@@ -488,6 +488,7 @@ def evaluate_cohort(
     by_len: dict[str, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
     errors: dict[str, Counter] = defaultdict(Counter)
     linking_stats = Counter()
+    linking_by_cat: dict[str, Counter] = defaultdict(Counter)
     started = time.perf_counter()
 
     for doc in docs:
@@ -530,6 +531,12 @@ def evaluate_cohort(
             # Track pseudonymization identity IDs assigned to each gold entity cluster.
             cluster_assigned_ids: dict[str, set[int]] = defaultdict(set)
             cluster_protected_mentions: Counter[str] = Counter()
+            # Identity errors are linking errors only when every mention was found as one well-bounded
+            # finding (covers the gold mention, overlaps no other gold mention); otherwise recognition
+            # boundaries (a cut, a bridge over two names, a nested part) decided the labels.
+            cluster_clean_gids: dict[str, set[int]] = defaultdict(set)
+            cluster_unclean: set[str] = set()
+            gid_values: dict[int, set[str]] = defaultdict(set)  # normalized protected values per label
 
             for seg_idx, text in enumerate(doc["segments"]):
                 raw_truth = [(s, e, eid) for s, e, c, eid in doc["spans_by_seg"].get(seg_idx, ()) if c == cat]
@@ -609,11 +616,22 @@ def evaluate_cohort(
                         cluster_key = f"eid:{eid}" if eid else (f"surf:{surf}" if len(surf) >= 3 else None)
                         if cluster_key is not None:
                             cluster_protected_mentions[cluster_key] += 1
-                            for ps, pe in pred:
-                                if ps < e and s < pe:
-                                    gid = groups.get((cat, text[ps:pe]))
-                                    if gid is not None:
-                                        cluster_assigned_ids[cluster_key].add(gid)
+                            touching = [(ps, pe) for ps, pe in pred if ps < e and s < pe]
+                            gold_here = [(gs, ge) for gs, ge, _ in raw_truth] + [
+                                (us, ue) for us, ue, c, _ in doc["spans_by_seg"].get(seg_idx, ()) if c != cat]
+                            for ps, pe in touching:
+                                gid = groups.get((cat, text[ps:pe]))
+                                if gid is not None:
+                                    cluster_assigned_ids[cluster_key].add(gid)
+                            clean = (len(touching) == 1 and touching[0][0] <= s and e <= touching[0][1]
+                                     and sum(1 for gs, ge in set(gold_here)
+                                             if gs < touching[0][1] and touching[0][0] < ge) == 1)
+                            if clean and groups.get((cat, text[touching[0][0]:touching[0][1]])) is not None:
+                                value = text[touching[0][0]:touching[0][1]]
+                                cluster_clean_gids[cluster_key].add(groups[(cat, value)])
+                                gid_values[groups[(cat, value)]].add(" ".join(value.casefold().split()))
+                            else:
+                                cluster_unclean.add(cluster_key)
 
                     # Anonymized error breakdown (counts only, QR-04)
                     if not cover_hit:
@@ -670,17 +688,29 @@ def evaluate_cohort(
                 for gid in assigned:
                     gid_to_clusters[gid].add(ckey)
                 if mcount >= 2 and assigned:
-                    linking_stats["entity_groups_evaluated"] += 1
-                    if len(assigned) == 1:
-                        linking_stats["entity_groups_consistent_id"] += 1
-                    else:
-                        linking_stats["entity_groups_over_split"] += 1
+                    for ls in (linking_stats, linking_by_cat[cat]):
+                        ls["entity_groups_evaluated"] += 1
+                        ls["gold_entity_ids" if ckey.startswith("eid:") else "gold_surface_clusters"] += 1
+                        if len(assigned) == 1:
+                            ls["entity_groups_consistent_id"] += 1
+                        else:
+                            ls["entity_groups_over_split"] += 1
+                            ls["over_split_boundary" if ckey in cluster_unclean else "over_split_linking"] += 1
             # Count over-merges only across distinct gold entity_ids (explicit gold coref) so
             # legitimate surface variants (e.g. "ТОО «А»" and "А") without gold entity_ids are not penalized.
             for gid, ckeys in gid_to_clusters.items():
                 explicit_eids = [k for k in ckeys if k.startswith("eid:")]
                 if len(explicit_eids) > 1:
-                    linking_stats["distinct_entities_over_merged"] += len(explicit_eids) - 1
+                    clean_eids = sum(1 for k in explicit_eids if gid in cluster_clean_gids.get(k, ()))
+                    linking_merges = max(clean_eids - 1, 0)
+                    # One identical text found for different gold entities (a name split across lines,
+                    # «Қазақстан Республикасы» of two ministries) gets one label by construction.
+                    identical = linking_merges if len(gid_values.get(gid, ())) == 1 else 0
+                    for ls in (linking_stats, linking_by_cat[cat]):
+                        ls["distinct_entities_over_merged"] += len(explicit_eids) - 1
+                        ls["over_merged_linking"] += linking_merges - identical
+                        ls["over_merged_identical_value"] += identical
+                        ls["over_merged_boundary"] += len(explicit_eids) - 1 - linking_merges
 
     elapsed = time.perf_counter() - started
     eval_groups = linking_stats["entity_groups_evaluated"]
@@ -695,6 +725,29 @@ def evaluate_cohort(
             round(linking_stats["entity_groups_consistent_id"] / eval_groups, 4) if eval_groups else None
         ),
     }
+
+    def _rate(ls: Counter) -> dict:
+        groups = ls["entity_groups_evaluated"]
+        return {
+            "entity_groups_evaluated": groups,
+            "gold_entity_ids": ls["gold_entity_ids"],
+            "gold_surface_clusters": ls["gold_surface_clusters"],
+            "entity_groups_consistent_id": ls["entity_groups_consistent_id"],
+            "entity_groups_over_split": ls["entity_groups_over_split"],
+            "distinct_entities_over_merged": ls["distinct_entities_over_merged"],
+            "over_split_linking": ls["over_split_linking"],
+            "over_split_boundary": ls["over_split_boundary"],
+            "over_merged_linking": ls["over_merged_linking"],
+            "over_merged_boundary": ls["over_merged_boundary"],
+            "over_merged_identical_value": ls["over_merged_identical_value"],
+            "identity_consistency_rate": round(ls["entity_groups_consistent_id"] / groups, 4) if groups else None,
+            # Consistency of the groups whose every mention was found well-bounded: the linker's own share.
+            "linking_consistency_rate": (round(ls["entity_groups_consistent_id"] / (groups - ls["over_split_boundary"]), 4)
+                                         if groups - ls["over_split_boundary"] else None),
+            "identity_consistency_wilson95": _wilson_ci(ls["entity_groups_consistent_id"], groups),
+        }
+
+    linking_summary["by_category"] = {cat: _rate(linking_by_cat[cat]) for cat in ("PERSON", "ORGANIZATION")}
 
     return {
         "dataset": item["id"],

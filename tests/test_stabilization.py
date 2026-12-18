@@ -48,6 +48,46 @@ def test_ambiguous_or_different_values_are_not_linked(entity, values):
     assert groups[(entity, values[-1])] not in {groups[(entity, value)] for value in values[:-1]}
 
 
+@pytest.mark.parametrize("values", [
+    # Kazakh possessive-case chains, unit adjective/possessive and territorial qualifiers (detection.v33).
+    ["Қызылорда облысы Қазалы ауданы әкімдігінің", "Қазалы ауданы әкімдігінің", "Қазалы ауданының әкімдігі"],
+    ["Сарқан аудандық мәслихатының", "Сарқан ауданы мәслихаты", "Сарқан аудандық мәслихаты"],
+    ["Қазақстан Республикасы Қаржы министрлігі", "Қаржы министрлігінің", "ҚР Қаржы министрлігі"],
+    ["Министерство финансов Республики Казахстан", "Министерство финансов"],
+    ["Қазақстан Республикасы Ұлттық қауіпсіздік комитеті", "ҰҚК-ның", "ҰҚК"],
+    ["Жетісу облысы әкімдігінің", "Жетісу облыстық әкімдігі"],
+    ['"Береке-Құрылыс" жауапкершілігі шектеулі серіктестігінің', '"Береке-Құрылыс" жауапкершілігі шектеулі серіктестігіне',
+     "Береке-Құрылыс"],
+    ["« Демо Банк » акционерлік қоғамы", "Демо Банк", "«ДемоБанк»", "«Демо Банк» АҚ", "Демо Банкті"],
+    ["Альфа Групп", "Альфа Групп-тың", "Альфа Групп компаниясының"],
+    ["Қазақстан Республикасының Үкіметі", "Қазақстан Республикасы Үкіметінің", "ҚР Үкіметінің"],
+    ["«Демо орталығы» мемлекеттік корпорациясы» коммерциялық емес акционерлік қоғамы", "Демо орталығы"],
+])
+def test_kazakh_organization_spellings_are_linked(values):
+    groups = link([("ORGANIZATION", value) for value in values])
+    assert len({groups[("ORGANIZATION", value)] for value in values}) == 1
+
+
+@pytest.mark.parametrize("values", [
+    # Distinct organizations with shared words, contradictory places, or a generic unit phrase stay apart.
+    ["Алматы облысы Талғар ауданы әкімдігі", "Алматы облысы Еңбекшіқазақ ауданы әкімдігі", "ауданы әкімдігі"],
+    ["Қазақстан Республикасы Қаржы министрлігінің Мемлекеттік кірістер комитеті", "Мемлекеттік кірістер комитеті"],
+    ["Алматы облысы әкімдігі", "Алматы қаласы әкімдігі"],
+    ["Алматы облысы Жамбыл ауданы әкімдігі", "Жамбыл облысы Жамбыл ауданы әкімдігі", "Жамбыл ауданы әкімдігі"],
+    ["Департамент госдоходов по г. Алматы", "Департамент госдоходов по г. Астане", "Департамент госдоходов"],
+    ["Талғар ауданы әкімдігі", "Талғар ауданы мәслихаты"],
+    ["Қазалы ауданы әкімдігі", "Қазалы ауылы әкімдігі"],
+    ["Альфа Групп", "Альфа Девелопмент", "Альфа Девелопмент Алматы"],
+    ["«Бета» КС» ЖШС", "«Гамма» КС» ЖШС"],
+    ["Қазақстан Республикасының Үкіметі", "Қазақстан Республикасы Парламенті"],
+    ["Халық банкі", "Ұлттық банкі"],
+    ["Демо Банк", "Демо"],
+])
+def test_distinct_kazakh_organizations_are_not_merged(values):
+    groups = link([("ORGANIZATION", value) for value in values])
+    assert groups[("ORGANIZATION", values[-1])] not in {groups[("ORGANIZATION", v)] for v in values[:-1]}
+
+
 TEXT = ("Иванова Анна Викторовна подписала акт. С Ивановой Анной Викторовной всё согласовано.\n"
         "James Michael Anderson met James Anderson. Иванова Анна Викторовна отбыла.")
 
@@ -675,3 +715,34 @@ def test_kazakh_corporate_court_and_inflected_legal_suffix_rules():
         report = detector.scan(Segment("kk-org", text), language="kk")
         hits = [text[f.start:f.end] for f in report.findings if f.entity_type == expected_cat]
         assert any(expected_sub in h for h in hits), f"missed {expected_sub!r} in {hits!r}"
+
+
+def test_defined_organization_acronyms_are_found_and_propagated_with_case_endings():
+    """detection.v33: «<name ending in an organization head> (ACRONYM)» defines both as organizations,
+    and every later acronym, «ЕҚЫҰ-ның» included, is protected; tax and database acronyms are not."""
+    from privacyguard.document_ir import (
+        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
+    )
+    from privacyguard.ingestion import _defined_acronyms, analyze_document
+    from privacyguard.policies import Profile
+
+    texts = ("Министр Еуропадағы қауіпсіздік және ынтымақтастық ұйымының (ЕҚЫҰ) кеңесіне қатысты.",
+             "ЕҚЫҰ-ның рөлі туралы айтылды, ЕҚЫҰ шеңберінде жұмыс жалғасады.",
+             "Жалпы ішкі өнім (ЖІӨ) өсті, Ұлттық білім беру дерекқоры (ҰБДҚ) толықтырылды.")
+    assert [(texts[0][a:b], texts[0][c:d]) for a, b, c, d in _defined_acronyms(texts[0])] == [
+        ("Еуропадағы қауіпсіздік және ынтымақтастық ұйымының", "ЕҚЫҰ")]
+    assert not list(_defined_acronyms(texts[2]))
+    inventory = [InventoryItem(("document",), "document"), InventoryItem(("body",), "body")]
+    elements = []
+    for index, text in enumerate(texts, 1):
+        path = ("body", f"paragraph.{index}")
+        inventory.append(InventoryItem(path, "value"))
+        elements.append(DocumentElement(Locator(path), ValueKind.TEXT, Segment(f"a{index}", text)))
+    document = DocumentIR("acronyms", 1, DocumentFormat.TEXT,
+                          CoverageReport(tuple(inventory), frozenset(i.path for i in inventory), ()), tuple(elements))
+    analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS)
+    found = [{texts[i][sp.finding.start:sp.finding.end] for sp in decision.spans}  # hidden in any category
+             for i, (_, decision) in enumerate(analysis.decisions)]
+    assert any("ЕҚЫҰ" in value for value in found[0]) and any("ынтымақтастық ұйымының" in value for value in found[0])
+    assert {"ЕҚЫҰ-ның", "ЕҚЫҰ"} <= found[1]
+    assert not any(value in {"ЖІӨ", "ҰБДҚ"} for value in found[2])
