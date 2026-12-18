@@ -547,20 +547,26 @@ def view_rows(rows: list[dict], view: str | None = None) -> list[dict]:
 def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
           max_partial_per_dataset: int | None = None, *,
           complete_kk_legal_repeat: int = 1, uppercase_prob: float = 0.0,
-          max_per_dataset: int | None = None, train_languages: list[str] | None = None):
+          max_per_dataset: int | None = None, train_languages: list[str] | None = None,
+          train_datasets: list[str] | None = None, dataset_caps: dict[str, int] | None = None):
     training = read(directory / "training.jsonl")
     if train_languages:
         allowed_langs = set(train_languages)
         training = [row for row in training if row.get("language") in allowed_langs]
-    if max_per_dataset is not None:
+    if train_datasets:
+        # One prepared corpus serves several data-mix arms; every arm names its datasets.
+        allowed = set(train_datasets)
+        training = [row for row in training if row.get("dataset") in allowed]
+    if max_per_dataset is not None or dataset_caps:
         by_ds_complete: dict[str, list[dict]] = defaultdict(list)
         for row in training:
             by_ds_complete[row.get("dataset", "")].append(row)
         capped = []
         for ds_name, rows in sorted(by_ds_complete.items()):
-            if len(rows) > max_per_dataset:
+            cap = (dataset_caps or {}).get(ds_name, max_per_dataset)
+            if cap is not None and len(rows) > cap:
                 rows.sort(key=lambda r: hashlib.sha256(r["text"].encode("utf-8")).hexdigest())
-                rows = rows[:max_per_dataset]
+                rows = rows[:cap]
             capped.extend(rows)
         training = capped
     if complete_ru_repeat > 1:
@@ -580,15 +586,33 @@ def _data(directory: Path, include_partial=False, complete_ru_repeat: int = 1,
                 row = json.loads(line)
                 if row["annotation"]["coverage"] != "partial":
                     continue
+                if train_datasets and row["dataset"] not in train_datasets:
+                    continue
+                if train_languages and row.get("language") not in allowed_langs:
+                    continue
                 spans = [span for span in row["spans"] if span[2] in SUPERVISED_LABELS]
                 if spans:
                     by_ds[row["dataset"]].append({**row, "spans": spans})
         for ds_name, rows in sorted(by_ds.items()):
-            if max_partial_per_dataset is not None and len(rows) > max_partial_per_dataset:
+            cap = (dataset_caps or {}).get(ds_name, max_partial_per_dataset)
+            if cap is not None and len(rows) > cap:
                 rows.sort(key=lambda r: hashlib.sha256(r["text"].encode("utf-8")).hexdigest())
-                rows = rows[:max_partial_per_dataset]
+                rows = rows[:cap]
             training.extend(rows)
+    selected = {row["dataset"] for row in training}
+    if (set(train_datasets or ()) | set(dataset_caps or ())) - selected:
+        raise SystemExit("requested training datasets or caps have no matching rows")
     return view_rows(training), view_rows(read(directory / "development.jsonl"))
+
+
+def _caps(raw: str | None) -> dict[str, int] | None:
+    """Per-dataset deterministic row caps, a JSON object of dataset id to a positive count."""
+    if not raw:
+        return None
+    caps = json.loads(raw)
+    if not isinstance(caps, dict) or not all(isinstance(k, str) and type(v) is int and v > 0 for k, v in caps.items()):
+        raise SystemExit("--dataset-caps must map dataset ids to positive row counts")
+    return caps
 
 
 def _verify_corpus(directory: Path, *, include_partial: bool = False, need_train: bool = True) -> tuple[dict, str]:
@@ -760,9 +784,13 @@ def train(args) -> None:
         uppercase_prob=getattr(args, "uppercase_prob", 0.0),
         max_per_dataset=getattr(args, "max_per_dataset", None),
         train_languages=getattr(args, "train_languages", None),
+        train_datasets=getattr(args, "train_datasets", None),
+        dataset_caps=_caps(getattr(args, "dataset_caps", None)),
     )
     selection = {
         "train_languages": getattr(args, "train_languages", None),
+        "train_datasets": getattr(args, "train_datasets", None),
+        "dataset_caps": _caps(getattr(args, "dataset_caps", None)),
         "max_per_dataset": getattr(args, "max_per_dataset", None),
         "complete_kk_legal_repeat": getattr(args, "complete_kk_legal_repeat", 1),
         "uppercase_prob": getattr(args, "uppercase_prob", 0.0),
@@ -1166,6 +1194,10 @@ def main() -> int:
                         help="optional deterministic hash cap per complete training dataset")
     parser.add_argument("--train-languages", nargs="+", default=None,
                         help="optional subset of training languages (e.g. kk or ru en)")
+    parser.add_argument("--train-datasets", nargs="+", default=None,
+                        help="optional subset of training datasets of the prepared corpus")
+    parser.add_argument("--dataset-caps", default=None,
+                        help="optional JSON object of per-dataset deterministic hash caps (overrides --max-per-dataset)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", nargs="*", default=[])
     parser.add_argument("--model", default=None)

@@ -130,6 +130,15 @@
         "GPE": "LOCATION",
         "LOCATION": "LOCATION"
       },
+      "schema_masked_labels": [
+        "POSITION",
+        "FACILITY",
+        "EVENT",
+        "PROJECT",
+        "PRODUCT",
+        "ART",
+        "MISCELLANEOUS"
+      ],
       "split": {
         "training": 85,
         "reported_before": 15

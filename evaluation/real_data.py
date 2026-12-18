@@ -99,6 +99,13 @@ def check_admission(item):
         raise SystemExit(f"dataset {item['id']} has malformed obligations")
     if "source_family" in item and not annotation.slug(item.get("source_family")):
         raise SystemExit(f"dataset {item['id']} has malformed source_family")
+    masked = item.get("schema_masked_labels")
+    if masked is not None and (
+            not isinstance(masked, list) or not masked or "training" not in roles
+            or item.get("language") != "kk"
+            or not all(isinstance(label, str) and label.strip() for label in masked)
+            or set(masked) & (set(item.get("labels", {})) | set(item.get("auxiliary_labels") or {}))):
+        raise SystemExit(f"dataset {item['id']} has malformed schema_masked_labels")
     # Alternative releases of the same learning text (re-annotations, subsets) form a release
     # family: training-only, never protected, and never combined in one corpus (`train_ner.prepare`).
     if "release_family" in item and (not annotation.slug(item.get("release_family")) or roles != {"training"}):
@@ -1021,6 +1028,24 @@ LEARNING_ROLES = frozenset({"training", "development"})
 REFERENCE_ROLES = frozenset({"reference"})
 # Parts whose text no learning part may contain.
 PROTECTED_ROLES = EVALUATION_ROLES | REFERENCE_ROLES
+# A Kazakh organization head word (ministry, committee, akimat, maslikhat, party, university,
+# fund, company...) with its case and possessive endings. A span of another class that contains
+# one names an organization inside it: a position («... партиясының төрағасы»), a venue or an
+# event. The annotation guide labels that organization; KazNERD labels the whole span as
+# POSITION, FACILITY or EVENT, so its tokens are masked, never negative (`schema_masked_labels`).
+KK_ORGANIZATION_HEAD = re.compile(
+    r"(?<!\w)(?:министрлі|агентті|комитет|департамент|басқарма|әкімді|мәслихат|кеңес(?!ші)|партия|ұйым"
+    r"|университет|институт|академия|орталығ|орталық|қоры|қорын|қорға|банк|компания|корпорация"
+    r"|қоғам(?!дық)|серіктест|мекеме|кәсіпор|аурухана|емхана|мектеб|мектеп|колледж|театр|бірлест|одағ|палата"
+    r"|инспекция|прокуратура|соты|сотын|сотқа|холдинг|концерн|газет|телеарна|комиссия|парламент|сенат"
+    r"|мәжіліс|үкімет|филиал|штаб|училище|лицей|гимназия|фабрика|зауыт|комбинат|клуб)\w*",
+    re.IGNORECASE)
+
+
+def embedded_organization(text: str) -> bool:
+    return KK_ORGANIZATION_HEAD.search(text) is not None
+
+
 # Shingles shared by more samples than this are boilerplate (greetings, court formulas); they
 # still exclude leaked training samples, but they do not join samples into one split group.
 GROUP_SHINGLE_LIMIT = 50

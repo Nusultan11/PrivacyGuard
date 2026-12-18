@@ -1700,3 +1700,66 @@ def test_lineup_presets_route_organizations_by_script_and_reproduce_the_shipped_
     assert found["shipped"] == [(f.entity_type, f.start, f.end) for f in default.detect(segment)]
     with pytest.raises(SystemExit):
         real_data.packaged_lineup('{"kazakh": "ner-kk", "cyrillic": "candidate", "latin": "ner-org"}', 0.9)
+
+
+def test_organizations_inside_source_positions_are_masked_never_negative(monkeypatch, tmp_path):
+    """kaznerd-train `schema_masked_labels`: a POSITION or FACILITY span that names an organization
+    («"Ақ жол" партиясының төрағасы») is unknown in training; a bare position stays negative."""
+    item = {"id": "kk-fixture", "format": "kaznerd", "language": "kk", "role": "training", "real": True,
+            "sha256": "0" * 64, "licence": "fixture",
+            "labels": {"ORGANISATION": "ORGANIZATION", "PERSON": "PERSON"}, "auxiliary_labels": {},
+            "schema_masked_labels": ["POSITION", "FACILITY"], "deployable_training": True,
+            "annotation": {"method": "fixture", "coverage": "complete", "human_verified": True}}
+    first = "Ақ жол партиясының төрағасы Асқар сөйледі"
+    second = "Министр Асқар Ақтау ауруханасында болды"
+    samples = [(first, [(0, 27, "POSITION"), (28, 33, "PERSON")]),
+               (second, [(0, 7, "POSITION"), (8, 13, "PERSON"), (14, 32, "FACILITY")])]
+    monkeypatch.setattr(train_ner, "load", lambda cache: [(item, samples, ["training", "training"])])
+    receipt = train_ner.prepare(tmp_path)
+    rows = {row["text"]: row for row in map(json.loads, (tmp_path / "training.jsonl").read_text(
+        encoding="utf-8").splitlines())}
+    assert rows[first]["unknown"] == [[0, 27]] and rows[first]["spans"] == [[28, 33, "PERSON"]]
+    assert rows[second]["unknown"] == [[14, 32]]  # the hospital is masked, the bare «Министр» stays negative
+    assert receipt["datasets"]["kk-fixture"]["training_schema_masked_spans"] == 2
+
+
+def test_schema_masked_labels_are_admitted_only_for_kazakh_training_sources():
+    base = {"id": "x", "role": "training", "language": "kk", "labels": {"ORGANISATION": "ORGANIZATION"},
+            "auxiliary_labels": {"GPE": "LOCATION"}}
+    for masked in (["POSITION"], ["FACILITY", "EVENT"]):
+        real_data_check = {**base, "schema_masked_labels": masked}
+        assert set(real_data_check["schema_masked_labels"]) - set(real_data_check["labels"])
+    item = next(d for d in real_data.load_registry()["datasets"] if d["id"] == "kaznerd-train")
+    for change in ({"schema_masked_labels": []}, {"schema_masked_labels": ["ORGANISATION"]},
+                   {"schema_masked_labels": ["GPE"]}, {"language": "ru"}, {"schema_masked_labels": "POSITION"}):
+        with pytest.raises(SystemExit, match="schema_masked_labels"):
+            real_data.check_admission({**item, **change})
+    real_data.check_admission(item)
+    assert real_data.embedded_organization("« Ақ жол » демократиялық партиясының төрағасы")
+    assert real_data.embedded_organization("Біріккен Ұлттар Ұйымының Бас хатшысы")
+    assert not real_data.embedded_organization("Президенттің кеңесшісі")
+
+
+def test_training_arms_select_datasets_and_caps_from_one_corpus(tmp_path):
+    import train_transformer
+
+    rows = [{"dataset": name, "language": "kk", "text": f"{name} {i}", "spans": [],
+             "annotation": {"coverage": "complete"}} for name, n in (("a", 5), ("b", 3), ("c", 4)) for i in range(n)]
+    (tmp_path / "training.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    (tmp_path / "development.jsonl").write_text("", encoding="utf-8")
+    train, _ = train_transformer._data(tmp_path, train_datasets=["a", "b"], dataset_caps={"a": 2})
+    assert Counter(row["dataset"] for row in train) == {"a": 2, "b": 3}
+    train, _ = train_transformer._data(tmp_path, max_per_dataset=1, dataset_caps={"c": 3})
+    assert Counter(row["dataset"] for row in train) == {"a": 1, "b": 1, "c": 3}
+    assert train_transformer._caps('{"a": 2}') == {"a": 2}
+    partial = [{**row, "language": lang, "annotation": {"coverage": "partial"},
+                "spans": [[0, 1, "PERSON"]], "dataset": "p"} for row in rows for lang in ("kk", "ru")]
+    (tmp_path / "auxiliary.jsonl").write_text("".join(json.dumps(r) + "\n" for r in partial), encoding="utf-8")
+    train, _ = train_transformer._data(tmp_path, include_partial=True, train_languages=["kk"],
+                                        train_datasets=["p"], dataset_caps={"p": 3})
+    assert len(train) == 3 and all(row["language"] == "kk" for row in train)
+    with pytest.raises(SystemExit, match="no matching rows"):
+        train_transformer._data(tmp_path, train_datasets=["a", "absent"])
+    for bad in ('{"a": 0}', '[1]', '{"a": "2"}'):
+        with pytest.raises(SystemExit):
+            train_transformer._caps(bad)

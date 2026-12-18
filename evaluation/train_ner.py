@@ -195,12 +195,20 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 counts[f"{part}_skipped_misaligned"] += 1
                 continue
             gold = []
+            schema_masked = frozenset(item.get("schema_masked_labels") or ()) if part == "training" else frozenset()
             for s, e, label in spans:
                 if label in mapped_labels:
                     start, end = _trim(text, s, e)
                     counts["mentions_trimmed"] += (start, end) != (s, e)
                     if start < end:
                         gold.append((start, end, mapped_labels[label]))
+                elif label in schema_masked and real_data.embedded_organization(text[s:e]):
+                    # An organization inside a position, venue or event: unlabelled by the source
+                    # schema, labelled by the guide, so it is masked, never negative (QR-02).
+                    start, end = _trim(text, s, e)
+                    if start < end:
+                        gold.append((start, end, real_data.annotation.UNKNOWN))
+                        counts["training_schema_masked_spans"] += 1
             chunks = list(_chunks(text, gold))
             counts["mentions_crossing_lines_masked"] += sum("\n" in text[s:e] for s, e, _ in gold)
             for chunk, inner in chunks:
