@@ -4,6 +4,8 @@
 
 Guide for administrators installing, updating, diagnosing, or removing PrivacyGuard (`SR-13`).
 
+Check [qualification status](../STATE.md) before rollout. Development signatures only demonstrate the test lifecycle. Set the detection minimum to the version you deploy.
+
 ## Resumable folder export
 
 Close the window and wait for the server to stop. From the installation folder run the following command with two separate local, non-synchronized NTFS directories. The destination must already exist and be empty on first use.
@@ -12,7 +14,7 @@ Close the window and wait for the server to stop. From the installation folder r
 .\runtime\python.exe -I -m privacyguard.app.bulk C:\Input --save-to C:\Protected
 ```
 
-This command authorizes **irreversible masking** with the default organization profile. Use private directories restricted to the operator, SYSTEM and administrators. The destination and source must be disjoint. Keep the data directory outside both. The command refuses shared destination or journal permissions, links and reparse points. Use a stable local source tree. Keep the destination exclusively for this job. Use `--language ru`, `kk` or `en` to override Windows. Review copies for missed data. Partial coverage yields verified TXT only.
+This command authorizes **irreversible masking** with the default organization profile. Use private directories restricted to the operator, SYSTEM and administrators. The destination and source must be disjoint. Keep the data directory outside both. The command refuses shared destination or journal permissions, links and reparse points. Use a stable local source tree. Keep the destination exclusively for this job. Use `--language ru`, `kk` or `en` to override Windows. Use `--workers 1` for serial processing (range 1–16). The backend accepts up to 64 MiB per input, compared with 16 MiB in the window. Review copies for missed data. Partial coverage yields verified TXT only.
 
 The initial snapshot reads up to 100,000 supported files recursively (400,000 entries, 128 path components). Office temporary names and unsupported extensions are excluded. Numbers start at one in case-sensitive relative path order with / separators. For example, 12 maps to 000012 plus the output extension. Equal bytes with the same extension share a result. The arrow gives its number. Keep the original tree for correspondence. No names are printed.
 
@@ -49,7 +51,7 @@ Add `python-3.12.10-embed-amd64.zip` and `pip-26.3-py3-none-any.whl` to `offline
 | Step | Command (run as SYSTEM or an administrator) |
 | --- | --- |
 | Install | `PrivacyGuard-Setup.exe --machine --policy policy.json [--offline <wheels>]` |
-| Detect | `installer\detect.ps1 -MinimumVersion 1.16.0 -Scope Machine` (exit 0 and one output line when installed) |
+| Detect | `installer\detect.ps1 -MinimumVersion 1.30.0 -Scope Machine` (exit 0 and one output line when installed) |
 | Update | Deploy the newer Setup with the same command; data and policy are kept |
 | Roll back | `installer\install.ps1 -Scope Machine -AllowDowngrade` from the kept older release; restoration keys and history are kept. Releases up to 1.22.0 cannot open the Vault once a newer version has protected a document («Хранилище PrivacyGuard недоступно»): nothing is lost, and reinstalling the newer version restores access. From 1.22.1 the older version opens the Vault and refuses only documents protected by the newer one (`VAULT_RECORD_NEWER`, D-52) |
 | Replace the policy | `"%ProgramFiles%\PrivacyGuard\runtime\python.exe" -I -m privacyguard.admin install-policy --file policy.json` |

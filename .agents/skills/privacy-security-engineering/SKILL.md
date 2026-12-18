@@ -1,6 +1,6 @@
 ---
 name: privacy-security-engineering
-description: Protect user data, privacy guarantees, and PrivacyGuard trust boundaries. Use when a change touches document or value flow, pseudonymization, labels, restoration rights, retention or revocation, organization policies or corporate dictionaries, the audit log, Explorer intake, the isolated worker, Vault, keys, history, the window server, logging or errors, temporary files, persistent storage, dependencies, the installer, or anything that could send data off the computer.
+description: Privacy and Security Engineering. Use for trust boundaries, user data, secrets or security controls.
 ---
 
 # Privacy and Security Engineering
@@ -22,9 +22,9 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 
 ## Requirements
 - Worker output validated (`SR-03`); defences against decompression bombs, entity expansion, path traversal.
-- Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, no debug route (`SR-06`).
+- Window server: token, Host, Origin, `Sec-Fetch-Site`, `no-store`, CSP, bounded query and body fields on every route, no debug route (`SR-06`).
 - Organization policy only strengthens and fails closed (`SR-18`); restoration rights and lifecycle live in `Workspace` (`SR-19`); audit entries hold no content (`SR-20`); dictionaries leave the draft only as digests.
-- Persistent storage holds public data only (`SR-15`); research runtimes receive only approved source, model artifacts and pinned public releases (`SR-16`, `QR-15`). Raw research documents, sheets, responses and private releases stay outside Git and MCP; committed receipts hold aggregates only (`QR-04`). Never expose user documents, confidential product data, Vault contents, keys, or results to any external model, runtime, or MCP server. Exchange Colab files through the PrivacyGuard subtree without a general Drive mount.
+- Apply [SR-15 and SR-16](../../../docs/security-model.md#sr-16-ml-research-computation-development-only) to research transfers. Keep sheets, responses and raw corpora private. Use scoped Colab transfer without a general Drive mount. Commit aggregate receipts only.
 
 ## Prohibited
 - Document content in UI errors, logs, codes, or exceptions (`SR-11`).
@@ -33,4 +33,4 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 
 ## Verification
 - Test each control against the real mechanism (`QR-08`); every rejection asserts its code and that no content leaked.
-- Isolation and Vault changes: Docker and AppContainer suites without skips.
+- Exercise missing, invalid and untrusted managed policy with `tests/test_enterprise.py`.

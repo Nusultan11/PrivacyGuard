@@ -4,6 +4,8 @@
 
 The stable public Python interface is `privacyguard.protection.Workspace` (used by the desktop app). Lower-level `ingestion` and `vault` modules are also documented below for trusted local callers.
 
+[Workspace](#2-workspace-api) · [HTTP](#4-window-http-api-internal) · [ML](#5-extending-detection-and-ml) · [Leakage](#leakage-audit-qr-04-qr-14) · [Tests](#6-tests-and-verification) · [Backup](#source-backup) · [MCP](#8-development-mcp-servers)
+
 ## 1. Setup
 
 ```powershell
@@ -44,7 +46,7 @@ text, count = ws.restore_text("Позвоните [ИМЯ-1]", out.record_id)
 
 | Method | Summary |
 | --- | --- |
-| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 16 MiB; image files raise `IMAGE_UNSUPPORTED`), extracts in the worker, runs the configured detector, and returns `Session` (`items`, `complete`, `issues`, `notes`). |
+| `analyze(name, blob)` / `analyze_text(text)` | Validates format/size (≤ 64 MiB backend, 16 MiB in the window; image files raise `IMAGE_UNSUPPORTED`), extracts in the worker, runs the configured detector, and returns `Session` (`items`, `complete`, `issues`, `notes`). |
 | `preview(session_id, offset=0, limit=2000)` | One page of readable elements with highlighted ranges: `{"elements": [...], "next": offset or None}`. |
 | `add_manual(session_id, text, category)` / `remove_manual(session_id, item_id)` | Marks every exact occurrence of typed text (≤ 500 chars, category in `categories.CATEGORIES`); an occurrence inside a finding is skipped, one overlapping findings grows over them. Removing an edit brings back what it replaced (undo). |
 | `mark(session_id, category, [[index, start, end], …], everywhere=False)` | Marks exact ranges of preview elements (`index` from `preview`), replacing the findings they touch: corrected boundaries, splits, merges, another category. A locked or mandatory finding is replaced only by a range of its own category covering it whole; such an edit is itself locked. `effective_items(session)` lists items without replaced occurrences. |
@@ -87,7 +89,7 @@ Organization policies: `organization.template_source()` gives an administrator s
 Add a `detection_rules.Rule` (with validator) or a Presidio recognizer in `detection.PRESIDIO_RULES`:
 1. Register the category in `categories.py` (`test_every_detected_category_has_a_plain_name` enforces this) and decide its `locked` flag (`PR-09`).
 2. Add E2 tests for form and checksum (`QR-02`).
-3. Measure on admitted datasets with `evaluation/real_data.py` in an authorized cloud runtime (rules-only diagnostics on non-name categories: `evaluation/eval_deterministic.py`; commercial clauses: `evaluation/eval_commercial_cuad.py`). Update `docs/quality/README.md` and STATE. Increment `POLICY_VERSION` on decision changes (`PR-10`).
+3. Measure on admitted datasets with `evaluation/real_data.py` locally or in an authorized SR-16 runtime (rules-only diagnostics on non-name categories: `evaluation/eval_deterministic.py`; commercial clauses: `evaluation/eval_commercial_cuad.py`). Update `docs/quality/README.md` and STATE. Increment `POLICY_VERSION` on decision changes (`PR-10`).
 
 ### ML jobs (Kaggle, `QR-13`)
 
@@ -152,18 +154,18 @@ In the runtime verify the archive SHA-256, extract it to `/content/privacyguard`
 
 Packaging and load:
 - Provenance (D-19): every prepared corpus and every trained, exported, quantized, fused or packaged artifact holds `provenance.json`, bound to its files. `python evaluation/provenance.py show <dir>` prints the verified lineage and recomputed eligibility (exit 1 when not deployable); `python evaluation/provenance.py check` verifies every production entry of `models.json` (also run by `tests/test_provenance.py`). Register a promoted model with the record of its package, `artifact_licence` and `notices` its obligations require. Moving or renaming an artifact keeps its record; changing any file invalidates it; a missing record means not deployable.
-- `train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model; into `src/privacyguard/models/` it requires a deployable source lineage (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle-and-reuse).
+- `train_ner.py package --work <corpus> --source <model-best> --target src/privacyguard/models/ner` packages a qualified spaCy model; into `src/privacyguard/models/` it requires a deployable source lineage (machine paths removed, string store reduced after proving identical entities) and prints the digest for `detection_ner.MODEL_SHA256`; prove unchanged rules with `evaluation/detection_snapshot.py --rules-only`. Replacement and rollback: [`QR-14`](../QUALITY.md#qr-14-model-lifecycle).
 - `evaluation/load_app.py [--rows N] [--kazakh | --prose] [--jobs N]` — synthetic CSV or multilingual TXT. Use the same script for both source trees with their respective `PYTHONPATH` and `PRIVACYGUARD_RUNTIME`. Interleave at least three runs per tree. Compare fixture and decision hashes, restoration, model load, import-to-model startup, wall times, process CPU and Windows peak working set (`psutil` in the measurement environment). Worker CPU and memory are separate. The research-only `--candidate DIR` mode accepts an ONNX or spaCy directory. For a qualification comparison, alternate with the packaged configuration on the same host and use identical inputs.
 - `python evaluation/load_metrics.py <tree-root>` measures interval queries, annotation scoring, paired bootstrap and a synthetic Parquet workload in a fresh research process with NumPy, PyArrow and psutil. Use the same script and environment for both trees. Check input and output hashes before comparing medians.
 - `Detector(ner_model=None)` builds the rules-only detector for measurements and rule tests. Model files are byte-hashed, so `.gitattributes` marks `src/privacyguard/models/**` binary.
 
 ### Human annotation and admission
 
-1. **Admit the source for its intended use.** Review the original text and annotation terms, privacy, coverage and quality under [QR-01–QR-04](../QUALITY.md#qr-01-admissible-recognition-evidence). Pin the public bytes by HTTPS URL and SHA-256, record roles and exposure, and retain official splits. Leave unresolved rights in the candidate register. For new documents, keep a local provenance inventory and group revisions and related originals under the same source group. Extract files with the isolated worker.
+1. **Admit the source for its intended use.** Review the original text and annotation terms, privacy, coverage and quality under [QR-01–QR-04](../QUALITY.md#qr-01-admissible-recognition-data). Pin the public bytes by HTTPS URL and SHA-256, record roles and exposure, and retain official splits. Leave unresolved rights in the candidate register. For new documents, keep a local provenance inventory and group revisions and related originals under the same source group. Extract files with the isolated worker.
 2. **Freeze original text and labels.** An inventory has `format: "human_documents_v1"`, `categories` (IDs in [categories.py](../../src/privacyguard/categories.py)) and `documents`. Each document has `document_id`, `source_group`, `source_record`, `source_sha256`, `domain`, `language` and ordered original `segments`. IDs and domains are lowercase ASCII slugs. Use a language tag or `mixed`. Store the original bytes at `raw/<source_record>`. Mention records are `[segment_index, start, end, category, entity_id_or_null, exact_surface]` with zero-based Unicode code-point offsets and exclusive end. `locate` prints offsets for one exact surface. Link known PERSON aliases with a document-local positive number for document scoring.
 3. **Choose the annotation method for the role.** The human workflow below validates two complete reviews and any adjudication. Other reliable human-verified releases can enter development or test through a supported parser. For training-only documents, `assemble-learning` accepts an object with `inventory_sha256` and `documents`, mapping every document ID to a mention array. Entity links are optional in this route. An unlabeled document has an empty array. Record the actual method and coverage for the release.
 4. **Pin the release.** Both assembly commands validate offsets, exact surfaces and raw-source SHA-256. The rights record binds `inventory_sha256` to `status: "approved_public_redistribution"` plus HTTPS `content_terms`, `annotation_terms` and `review_record`. Authorized publication is separate. Register the immutable digest and URL, format (`human_documents_v1` or training-only `research_documents_v1`), identity `labels`, language, domain, terms URLs and `public_redistribution: true`. The register requires `annotation.method`, `coverage` (`complete`, `partial` or `unlabeled`) and `human_verified`. Set `deployable_training` from the intended use and record applicable obligations before any promotion. Keep raw, review and release text outside Git and MCP. Kaggle fetches the approved public release by digest.
-5. **Audit and prepare in an authorized cloud runtime.** The default uses all eligible rows after cleaning. `--training-dataset` selects training sources while the leakage checks retain access to all reserves. `--training-budget` limits supervised rows in the named languages only. `--purpose research` permits research-only weights. Complete annotations feed both trainers. Partial and unlabeled rows enter `auxiliary.jsonl` in the runtime. Transformer `screen`, `tune` and `train` accept `--include-partial` for positive spans with unannotated tokens masked. Use unlabeled rows with a suitable auxiliary objective. Review the preparation receipt and post-preprocessing audit before experiments. For authoritative evaluation keep an untouched, representative human-verified cohort.
+5. **Audit and prepare locally or in an authorized SR-16 runtime.** The default uses all eligible rows after cleaning. `--training-dataset` selects training sources while the leakage checks retain access to all reserves. `--training-budget` limits supervised rows in the named languages only. `--purpose research` permits research-only weights. Complete annotations feed both trainers. Partial and unlabeled rows enter `auxiliary.jsonl` in the runtime. Transformer `screen`, `tune` and `train` accept `--include-partial` for positive spans with unannotated tokens masked. Use unlabeled rows with a suitable auxiliary objective. Review the preparation receipt and post-preprocessing audit before experiments. For authoritative evaluation keep an untouched, representative human-verified cohort.
 
 ```powershell
 python evaluation/annotation.py <inventory> review-template reviewer-a <review-a>
@@ -265,7 +267,15 @@ Register the pinned release in `evaluation/datasets.json` with `format: "agent_d
 .\.venv\Scripts\python.exe evaluation/kaggle_run.py <job> --private-release ru-admin-reselect-20261202 -- python evaluation/real_data.py --split test --only tab-echr-test --mention-level --pipeline document --ner packaged --language-mode mixed --cache /kaggle/temp/cache --output @OUT/mention.json
 ```
 
+### Evaluation safeguards and training weights
+
+The frozen allocation of a consumed test release can remain `held_out` for hash stability. Set `reported_in` to the published aggregate receipt in the dataset entry. The scorer discloses both allocation and prior use. Only `lineage.independent_datasets` can support an independent result. A previously measured part, known shared teacher, shared source family, absent gold or stale verification disqualifies it. Correlated measurements still support diagnostics. Include the source family and teacher revisions in any interpretation.
+
+Use `train_transformer.py train --params FILE` with `hard_negative_weight` above 1 to increase the loss only for complete human-labeled outside tokens currently predicted as PERSON or ORGANIZATION. The default is 1. Masked tokens, partial rows and machine-labeled negatives never receive this multiplier. Counts are training token events across overlapping windows. All multilingual legal release stages require matching roles, model revisions, input view, retries, majority fallback, protocol and annotation guidelines from calibration.
+
 ## 6. Tests and verification
+
+Choose the required levels by [change risk](../../AGENTS.md#4-engineering-autonomy-and-workflow).
 
 Use the project interpreter `.\.venv\Scripts\python.exe`. Skipped tests are not passed tests.
 
@@ -308,7 +318,7 @@ python -m privacyguard.storage status
 
 ### Source backup
 
-At the end of each work cycle, create and verify a Git archive of `HEAD` in persistent storage (tree-hash check against `HEAD^{tree}` runs automatically):
+For release qualification ([QR-12](../QUALITY.md#qr-12-release-criteria)), create and verify a Git archive of `HEAD` in persistent storage (tree-hash check against `HEAD^{tree}` runs automatically):
 
 ```powershell
 python -m privacyguard.storage backup-source cycle-YYYYMMDD
@@ -347,10 +357,3 @@ docker stop pg-structurizr-mcp
 ```
 
 `structurizr/cli:latest` accepts invalid files and is not evidence.
-
-
-### Evaluation safeguards and training weights
-
-The frozen allocation of a consumed test release can remain `held_out` for hash stability. Set `reported_in` to the published aggregate receipt in the dataset entry. The scorer discloses both allocation and prior use. Only `lineage.independent_datasets` can support an independent result. A previously measured part, known shared teacher, shared source family, absent gold or stale verification disqualifies it. Correlated measurements still support diagnostics. Include the source family and teacher revisions in any interpretation.
-
-Use `train_transformer.py train --params FILE` with `hard_negative_weight` above 1 to increase the loss only for complete human-labeled outside tokens currently predicted as PERSON or ORGANIZATION. The default is 1. Masked tokens, partial rows and machine-labeled negatives never receive this multiplier. Counts are training token events across overlapping windows. All multilingual legal release stages require matching roles, model revisions, input view, retries, majority fallback, protocol and annotation guidelines from calibration.

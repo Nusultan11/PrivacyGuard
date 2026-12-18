@@ -1,6 +1,6 @@
 ---
 name: presidio-engineering
-description: Use Microsoft Presidio correctly in PrivacyGuard detection and rendering. Use when adding or changing a recognizer, rule, validator, regex, context logic, category, protection policy, overlap handling, label rendering, or how findings flow from DetectionText to protected output. Model training and quality measurement belong to the ML skills.
+description: Presidio Engineering. Use for recognizers, validators, policy decisions, overlap or rendering.
 ---
 
 # Presidio Engineering
@@ -19,12 +19,11 @@ Detection and rendering stay on Presidio's registry and anonymizer, deterministi
 5. Register every recognizer for every language mode; the execution plan must list it (`PR-07`).
 6. Match on `DetectionText`; map spans to the source; assert `text[start:end]`.
 7. Keep all evidence until resolution; overlaps merge by union (`PR-05`).
-8. Render only through `AnonymizerEngine` with the existing cross-check.
 
 ## Requirements
 - `regex` module, 2 s timeout per pass (`SR-12`); bounded quantifiers; letter-aware boundaries for Cyrillic; prefilters skip only provably empty scans.
 - Unconfirmed matches receive at least `MASK` (`PR-03`); unknown categories block (`PR-04`).
-- Decision change: `POLICY_VERSION` bump (`PR-10`) and regression with `real_data.py` in an authorized cloud runtime (`ml-data-evaluation`).
+- Decision change: `POLICY_VERSION` bump (`PR-10`) and regression with `real_data.py` under SR-16 (`ml-data-evaluation`).
 
 ## Prohibited
 - Routing detection through `AnalyzerEngine.analyze` (D-09).
@@ -33,5 +32,5 @@ Detection and rendering stay on Presidio's registry and anonymizer, deterministi
 - Changing a threshold on evaluation data.
 
 ## Verification
-- E2 tests for normal and adverse input (malformed, long, mixed script).
-- Refactor: byte-identical findings with `evaluation/detection_snapshot.py` against the previous commit.
+- Keep the AnonymizerEngine cross-check. E2 tests for normal and adverse input (malformed, long, mixed script).
+- For refactors follow AGENTS §4.

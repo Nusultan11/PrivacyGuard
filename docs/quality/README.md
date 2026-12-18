@@ -4,9 +4,19 @@ Type: research record. Decisions and decisive numbers of every measurement cycle
 
 ## 1. Summary
 
+Use [STATE](../STATE.md) for the current build. Sections below are dated evidence. Earlier thresholds, routes, evidence labels and roadmap numbers describe their own cycles. Apply today's [quality rules](../QUALITY.md) to any reuse.
+
+| Question | Start here |
+| --- | --- |
+| Which results survived leakage review? | [Remediation](#22-data-leakage-audit-and-remediation-2026-12-02) · [entity context](#27-leakage-policy-v3-entity-context-strict-learning-side-parse-completeness-2026-12-03) · [fresh cohort audit](ml/kk-org-v7-20261217/) |
+| Which alternatives failed? | [Russian/English organizations](ml/h7-final-20261214/) · [supervision](ml/supervision-20261213/) · [consolidation](ml/consolidation-20261213/) |
+| Which application paths were measured? | [Kazakh PERSON](ml/kk-person-v6-20261212/) · [US courts](ml/cap-us-court-20261214/) · [Kazakh organizations](ml/kk-org-v6-20261217/) · [installed files](e2e-doc-quality-1.30.0.json) |
+
+### Selected historical baselines
+
 | Area | Status |
 | --- | --- |
-| `PERSON`, Kazakh (KazNERD) | 1.2.0 name model: F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (within [`QR-07`](../QUALITY.md#qr-07-statistical-model-qualification)); in-domain television news ([§4](#4-results-test-sets)) |
+| `PERSON`, Kazakh (KazNERD) | 1.2.0 name model: F1 33.8 → 94.6 %, fully hidden 20.0 → 92.8 %, precision 100 → 95.7 % (within [`QR-07`](../QUALITY.md#qr-07-local-product-statistical-model-qualification)); in-domain television news ([§4](#4-results-test-sets)) |
 | `ORGANIZATION`, Kazakh | 1.3.0 organization model: F1 12.3 → 79.3 % on a fresh KazNERD part, 12.8 → 75.5 % on KazNERD test ([§5.6](#56-roadmap-6-agreed-data-scale-and-kazakh-organizations)); 1.12.0 state-body rules (`detection.v13`): KazNERD test 78.1 → 79.0 %, R2 Kazakh local acts 46.8 → 84.2 % (diagnostic, [§29](#29-kazakh-administrative-names-and-organizations-detectionv13-2026-12-04)) 1.29.0 `ner-kk` V6f (`detection.v32`): E1 KazNERD test fully hidden 86.7 → 86.8 % (precision 86.1 → 85.0 %), R2 Kazakh acts residual organizations 46 → 43 of 183 (precision 97.5 → 92.4 %, diagnostic) ([§48](#48-kazakh-organization-encoder-v6f-ner-kk-in-1290-detectionv32-2026-12-17)) |
 | `PERSON`, Kazakh / Russian / English / mixed | 1.16.0 `e5-small-person-v5c-20261211` (`ner-person`, one model for all text): `QR-07` `PASS`; `mapa-en-test` F1 46.3 → 74.4 %, Kazakh legal acts (R2) recall 46.2 → 73.1 % at 100 % precision, `uner-ru-pud-test` precision −5.6 points ([§39](#39-trilingual-person-encoder-ner-person-in-1160-detectionv18-d-41-2026-12-11)). Earlier: 1.5.0 `e5-small-l6-v4-20261128` ([§16](#16-multilingual-e5-small6-qualification-and-150-release-qr-07-pass)) |
 | `ORGANIZATION`, Russian / English | `ner-org` and deterministic rules since 1.14.0 ([§37](#37-russian-and-english-organization-encoder-ner-org-integration-in-1140-detectionv16-d-35-2026-12-08)). Independent Russian business and administrative qualification remains `NOT_EVALUATED`. |
@@ -214,7 +224,7 @@ On TAB development documents D-25 reduced inconsistently protected repeated enti
 
 ## 25. Direct single-agent R2 annotation and diagnostic evaluation of `ru-admin-reselect-20261202` (2026-12-03)
 
-**Evidence class: R2 (single-agent self-verified diagnostic reference only, [QR-15](../QUALITY.md#direct-single-agent-self-verified-annotation-r2)).** Self-verification by one agent is not independent verification, not equivalent to multi-model R1, and never E1, qualification, or a user-facing quality claim. E1 human recognition quality on Russian administrative documents remains `NOT_EVALUATED`.
+**Evidence class: R2 (single-agent self-verified diagnostic reference only, [QR-15](../QUALITY.md#qr-15-ai-assisted-annotation)).** Self-verification by one agent is not independent verification, not equivalent to multi-model R1, and never E1, qualification, or a user-facing quality claim. E1 human recognition quality on Russian administrative documents remains `NOT_EVALUATED`.
 
 **Annotator capability on blind human benchmarks** ([validation receipt](ml/ru-admin-reselect-20261202/agent-validation.json)):
 - `factrueval-2016/development` (18 docs, 100 PERSON, 99 ORG, two-pass blind): `PERSON` overlap P/R/F1 **100.00 / 95.00 / 97.44 %** (Wilson P 96.07–100.00, R 88.82–97.85; exact F1 **95.88 %**); `ORGANIZATION` overlap P/R/F1 **97.50 / 86.87 / 91.88 %** (Wilson P 91.34–99.31, R 78.82–92.16; exact F1 **78.21 %**, 12 wider / 4 narrower boundary differences).

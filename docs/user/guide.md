@@ -6,6 +6,8 @@ The window speaks Kazakh, Russian or English: choose «Язык» (Language) in 
 
 ## Install
 
+This build is a development candidate. Check [distribution status](../STATE.md) before installing.
+
 You need 64-bit Windows 10 or 11, 800 MB of free disk space, and an internet connection during installation. Administrator rights are not needed: the program is installed only for your Windows account.
 
 1. When a qualified release is available, download `PrivacyGuard-Setup.exe` from [GitHub Releases](https://github.com/Nusultan11/PrivacyGuard/releases). See [STATE](../STATE.md) for current availability.
@@ -22,7 +24,7 @@ The top of the window has three sections: «Защитить» (Protect), «Во
 
 ### 1. Choose a document or paste text
 
-In «Защитить» (Protect), drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. The document also has a limit of 150,000 elements including structure, and each text value is limited to 250,000 characters. Split long files before checking. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, click «Вставить текст» (Paste text) or simply press Ctrl+V in the window, then click «Проверить» (Check) or press Ctrl+Enter. A file copied in File Explorer can also be pasted with Ctrl+V.
+In «Защитить» (Protect), drag a file into the window or click «Выбрать файл» (Choose file). Supported: DOCX, XLSX, PPTX, PDF with a text layer, CSV, and TXT, up to 16 MB. The window still mentions 150,000 lines. Processing allows up to 500,000 inventory entries including structure and 500,000 characters per value. Format limits can apply earlier. Split long files before checking. In Excel, text in formulas is checked too; in PowerPoint, slides, tables, speaker notes, comments, hidden slides, and slide masters. To check text, click «Вставить текст» (Paste text) or simply press Ctrl+V in the window, then click «Проверить» (Check) or press Ctrl+Enter. A file copied in File Explorer can also be pasted with Ctrl+V.
 
 Pictures and scans (PNG, JPG, TIFF and similar) are not accepted: the program does not read text in images, so it cannot promise that nothing personal is left on them.
 
@@ -115,7 +117,7 @@ Open «Настройки» (Settings, the icon at the top right):
 | «Картинки и сканы не проверяются» (Pictures and scans are not checked) | The file is an image (PNG, JPG, TIFF…) | Use the original Word or Excel file, a PDF with selectable text, or paste the text |
 | «Файл пустой или повреждён» (The file is empty or damaged) | The content could not be read | Check that the file opens in its usual program, then choose it again |
 | «Файл не соответствует своему типу» (The file does not match its type) | The extension does not match the content, or the file is damaged | Open the file in its usual program and save it again |
-| «Документ слишком большой» (The document is too large) | More than 16 MB, or more than 150,000 cells and paragraphs | Split the document into parts |
+| «Документ слишком большой» (The document is too large) | The window file limit or a processing limit was exceeded | Split the document into parts |
 | «Не удалось определить кодировку текста» (Text encoding not recognized) | The text is neither UTF-8 nor Windows-1251 | Save the file in UTF-8 |
 | «Не удалось определить разделитель столбцов» (Column separator not recognized) | It is unclear what separates CSV columns | Save from Excel as «CSV UTF-8» |
 | «Таблица CSV повреждена» (The CSV table is damaged) | Rows have different numbers of columns, or quotes are not closed | Check the table in Excel and save it again |

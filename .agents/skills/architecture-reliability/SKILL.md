@@ -1,6 +1,6 @@
 ---
 name: architecture-reliability
-description: Design, build, and debug PrivacyGuard backend structure simply and reliably. Use when adding a feature, module, or dependency, refactoring across modules, recording a decision, changing Workspace or worker contracts, SQLite or Vault transactions, schema or migrations, error handling, timeouts, limits, concurrency, start-up, shutdown, recovery, or when investigating a failure.
+description: Architecture, Backend, Reliability. Use for backend contracts, transactions, bounded resource use or failure recovery.
 ---
 
 # Architecture, Backend, Reliability
@@ -9,7 +9,7 @@ description: Design, build, and debug PrivacyGuard backend structure simply and 
 Keep the system small, bounded, and correct under failure; find root causes.
 
 ## Activate when
-- A change spans modules, alters a contract, persistence, lifecycle, or failure behaviour, or a defect needs a root cause.
+Trace a failing path or a change across modules, lifecycle or schema.
 
 ## Decision rules
 1. Read the owning section of [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md); trace the code path end to end; name the requirement served.
@@ -34,4 +34,4 @@ Keep the system small, bounded, and correct under failure; find root causes.
 
 ## Verification
 - Tests for the normal path and every new failure mode, including crash or interruption points.
-- Architecture change: `workspace.dsl` and ARCHITECTURE.md updated together and validated (AGENTS.md §4.3).
+- Architecture change: `workspace.dsl` and ARCHITECTURE.md updated together and validated (AGENTS.md §4).

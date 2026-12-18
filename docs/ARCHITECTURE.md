@@ -62,7 +62,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 
 ## 4. Data and control flows
 
-1. **Analysis.** `detect_format` checks extension (`.pdf .docx .xlsx .pptx .csv .txt`), size (16 MiB), and signature; image files are refused (`IMAGE_UNSUPPORTED`). A new worker extracts DocumentIR (CSV and TXT try UTF-8, then CP1251; an ambiguous CSV delimiter takes the most frequent first-line delimiter and adds a note). `analyze_document` runs detection and policy (`financial_analysis` profile, `local` channel). `Workspace` groups findings into items and adds column suggestions (`PR-11`). Sessions expire after 30 minutes without window activity.
+1. **Analysis.** `detect_format` checks extension (`.pdf .docx .xlsx .pptx .csv .txt`), size (16 MiB window, 64 MiB backend), and signature; image files are refused (`IMAGE_UNSUPPORTED`). A new worker extracts DocumentIR (CSV and TXT try UTF-8, then CP1251; an ambiguous CSV delimiter takes the most frequent first-line delimiter and adds a note). `analyze_document` runs detection and policy (`financial_analysis` profile, `local` channel). `Workspace` groups findings into items and adds column suggestions (`PR-11`). Sessions expire after 30 minutes without window activity.
 2. **Review and protection.** The window reads the document in pages. `apply_review` applies kept items and manual or column marks (`PR-08`). Reversible protection (complete coverage, not PDF) enrolls a 365-day Vault scope (`TOKENIZE | RESTORE`). Labels number entities per tag (`[TAG-N]`, a further spelling of the same entity `[TAG-N.k]`, D-48) and carry a fresh record marker (`#` and 16 hex digits); a copy without a record (irreversible, or nothing restorable) lists its marker as masked (D-50). `AnonymizerEngine` renders the protected text, cross-checked against direct span replacement (`OUTPUT_UNVERIFIED` on mismatch). Author fields, comment authors, the Excel saved-from folder, and PDF metadata are cleared; stored formula results are removed (Excel recalculates them, D-15); OOXML preview pictures and the PDF structure tree are never released (D-16, D-17). Incomplete coverage or `text_only` yields verified TXT; otherwise a worker writes the copy and a new worker re-extracts and verifies it (`SR-04`). On failure the file is withheld and the new scope deleted.
 3. **Restoration.** The history record is found by file SHA-256, a unique active label marker or explicit selection (D-47). A file is extracted in a worker (complete coverage required); pasted text is read directly. Labels whose markers are all masked are refused (`RESTORE_IRREVERSIBLE`) before any record is used. All known labels resolve in one `Vault.restore_fragments` transaction (D-06); unknown labels stay unchanged. A restored file is written and re-verified (`SR-04`); stored formula results in it are removed as well. PDF is never restored (`RESTORE_PDF`).
 4. **Deletion, revocation and expiry.** `forget` tombstones the scope, then removes the history record. `revoke` tombstones the scope and keeps the record marked `revoked`. Records past their term or past the policy's longest retention are tombstoned and marked `expired` at start, on policy change and on history access (`SR-19`). A failed tombstone keeps the record. Retrying after history removal failed accepts the same committed tombstone. Start-up verifies the Vault and purges expired and tombstoned values; an authentic projection of a later detection policy (written before a rollback) is left for that version and refused on restoration (`VAULT_RECORD_NEWER`, D-52). A protection with nothing restorable keeps no active scope and no record.
@@ -102,7 +102,7 @@ Every element keeps a locator and its exact text; spans address that text. Unkno
 
 ## 7. Statistical recognition (hybrid architecture)
 
-Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research computation uses Kaggle or Colab (D-20); research corpora may be labelled by registered annotation models in a research runtime (D-23, `QR-15`). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
+Machine learning is one evidence source inside the Presidio detector, used only where a measured gap cannot be closed deterministically (D-14). Research corpora may be labelled by registered annotation models in a research runtime (D-23, `QR-15`). The product runs only packaged, hash-pinned artifacts offline (`SR-16`, `QR-13`).
 
 ### 7.1 Capability map
 
@@ -114,7 +114,7 @@ Machine learning is one evidence source inside the Presidio detector, used only 
 | Court case, complaint and application numbers (`CASE_NUMBER`, D-45) | Deterministic | A label («дело №», «іс №», "application no.") and a numbered shape; lists after one label are read item by item; a registry number in parentheses or a joined range (D-46) |
 | English court and government record names (D-46) | Deterministic prose rules and document propagation | Partner firms, government bodies and units, judge panels, citation parties; parenthetical short forms of a found name |
 | Postal addresses, commercial amounts | Deterministic | Lexical cues and formal values; hypotheses H1 in [ROADMAP](ROADMAP.md#hypotheses-not-scheduled) |
-| Contractual terms, semantic categories, OCR, language identification, column-type inference | Not justified | No admissible data, no defined category, or an output that cannot be verified (H2–H6) |
+| Statistical clause classification beyond deterministic commercial rules, semantic categories, OCR, language identification, column-type inference | Not justified | No admissible data, no defined category, or an output that cannot be verified (H2–H6) |
 | Extraction, protection, pseudonymization, restoration, verification, policy decisions | Deterministic | Security guarantees; a statistical step would make them probabilistic (`SR-17`) |
 
 ### 7.2 Task and composition
@@ -126,10 +126,11 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 ### 7.3 Routing
 
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
-- `scope="all"` (`PERSON`, `detection.v18`, D-41; updated in `detection.v28`, D-54): packaged quantized ONNX encoder `ner-person` (`e5-small-person-v5c-20261211`, confidence threshold `0.70`) reads every segment with a letter in Kazakh, Russian, English or mixed text except bare e-mail, URL or quantity cells (`_structured_non_name`). It reads the `unglue-v1` view declared in its `labels.json`: a blank is inserted where text extraction glued two words together (an upper-case letter or digit after three lower-case letters, an upper-case word after a digit), and every finding maps back to source offsets (`detection_ner.glue_view`).
-- `scope="kazakh"` (`PERSON`, D-43) adds `ner-kk-person` at 0.70 with the same offset-preserving view alongside the all-text name encoder. Both contribute to the same Presidio route.
-- `scope="kazakh"` (`ORGANIZATION`; at least one Kazakh-specific letter `ә ғ қ ң ө ұ ү һ і`): packaged quantized ONNX encoder `ner-kk` (`e5-small-kk-org-v6f-unglue-20261217`, threshold `0.70`, `unglue-v1` input view; the V6f weights continued from `e5-small-kk-screen-c-ai-20261207` on KazNERD and calibrated AI-verified Adilet legal corpora with ORGANIZATION loss weight 1.8, D-56; re-exported for the view in `detection.v33`, D-57). Its Kazakh model organizations pass a Kazakh-only span hygiene step in `detection.py` (dates, act formulas, officials' titles, positions, generic and document words). Its `PERSON` output is not used since `detection.v18`.
-- `scope="non_kazakh"` (`ORGANIZATION`; at least one letter, no Kazakh-specific letter, and not a bare e-mail, URL or quantity; separators `,;:` are trimmed from mention edges, `detection.v10`): packaged quantized ONNX encoder `ner-org` (`e5-small-l6-org-v2-fresh-20261207`, threshold `0.90`, D-35), composed with `ner-kk` via `RoutedNerModel`. On mixed Kazakh segments with Latin letters, both organization routes may run. In structured elements `is_structured_stopword` filters lowercase-only spans and listed table words on single-word lines. Capitalized names remain eligible.
+- `all` adds PERSON via `ner-person` (0.70) on letter-bearing segments except structured non-names such as bare URLs, emails and quantities.
+- `kazakh` adds PERSON via `ner-kk-person` and ORGANIZATION via `ner-kk` (both 0.70). Kazakh-specific letters or the common-Cyrillic cues in `_KAZAKH_CYRILLIC_CUE` suffice. Ignore the latter encoder's PERSON head. Kazakh organization boundaries are refined in `detection.py` (D-57).
+- `non_kazakh` adds ORGANIZATION via `ner-org` (0.85) on letter-bearing, non-structured text without Kazakh-specific letters or with embedded ASCII letters or Russian organization cues. Both organization routes can run together (D-55). In structured elements, single-word lines use `is_structured_stopword` to suppress lowercase-only spans and listed table words.
+
+[Model identities](../evaluation/models.json) and [route predicates](../src/privacyguard/detection_ner.py) define the packaged configuration. The `unglue-v1` view inserts spaces at likely word joins and maps predictions back to the original string.
 
 The four pinned sessions share one executor (up to eight workers across both jobs) and one tokenizer per distinct verified configuration. Each document part schedules the first 32 texts of each route before the second batch of any route. The two PERSON sessions share one unglue transformation per exact source line in the current part. Its compact character map stays separate for distinct originals. Tokenizer results are keyed by the exact line after applying the model's view. A prediction call runs identical token windows once per encoder, then decodes each occurrence with its own source offsets. Distinct weights always run separately.
 
@@ -232,25 +233,27 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 | Area | Limit |
 | --- | --- |
-| Input file / worker response | 64 MiB / 128 MiB |
+| Window file / backend input / worker response | 16 MiB / 64 MiB / 128 MiB |
 | Inventory entries / single value | 500,000 / 500,000 code points |
 | ZIP / XML | 4,096 parts, 256 MiB uncompressed, 64 MiB per part, ratio ≤ 500:1 / depth 64, 2,000,000 nodes, 128 attributes |
 | PDF / XLSX / formula | 2,048 pages, 120,000 xref slots / 1,024 sheets / 8,192 characters |
 | Document worker | 768 MiB RAM (no swap), 1 process, 45 s CPU, 90 s wall time |
 | Statistical recognizer | Process lifetime for verified model resources. Input caches are scoped to a document part (§7.4). Resource budget in `QR-07` criterion 4 |
-| Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 150,000 manual occurrences per session; the window keeps the last 200 changes for undo |
+| Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 500,000 manual occurrences per session; the window keeps the last 200 changes for undo |
 | Window connections / jobs | 16 connections, 30 s per read or write and 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
 | Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
 | Window rendering | Review clears on close, expiry, or successful protection; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
 | Window settings | One JSON file of at most 4 KiB (theme, language, profile); an unreadable or unknown value falls back to its default |
 | Review preview / result comparison | 2,000 elements per page / first 400 changed elements, 4,000 characters each |
 | Window server idle shutdown | 90 s after the last ping (600 s if never connected) |
-| Restore records / Vault restore | Profile term, at most 365 days / 32 MiB restored text, 150,000 fragments, 5 s SQLite lock timeout |
+| Restore records / Vault restore | Profile term, at most 365 days / 128 MiB restored text, 500,000 fragments, 5 s SQLite lock timeout |
 | Organization policy | 32 MiB file, 32 profiles, 50,000 dictionary terms (8 words, 200 characters each), 64 patterns (500 characters, probe-tested), administrator draft 16 MiB |
 | Batch / intake | 300 files and 256 MiB input per batch, 2 batches, one document at a time, results 15 min after last activity / 16 pending hand-overs, 64 paths, 50,000 folder entries listed, 15 min |
 | Audit | 100 entries per page, 100,000 per CSV export |
 
 ## 13. Decisions
+
+These entries describe decisions at adoption. Use §7.3 for current routing and §12 for active limits.
 
 | ID | Decision | Rationale |
 | --- | --- | --- |
