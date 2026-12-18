@@ -1,0 +1,40 @@
+{
+ "protocol": "kk-org-consensus-v1",
+ "stage": "annotate",
+ "rule": "pipeline",
+ "training_source": {
+  "id": "kk-fresh-train-ai-20261217",
+  "sha256": "44eb40c5aeccafd5b0e96d84ba16ff7366100eeee75fce4e66863855a46c6834"
+ },
+ "calibration_sha256": "9e9809cc6a99b6f566a095b6f133222714b9184df1dee93a35e3c392ec018262",
+ "passes_sha256": "71fde61a52d294e326a5ab9060f3532bd6d6b32e91888457ac579652a46f170e",
+ "release": {
+  "sha256": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8",
+  "documents": 997,
+  "segments": 164263,
+  "mentions": {
+   "ORGANIZATION": 36734,
+   "PERSON": 3278
+  },
+  "uncertain_regions": 31580,
+  "domains": {
+   "kk-admin-akim": 22,
+   "kk-admin-akimat": 193,
+   "kk-admin-government": 37,
+   "kk-admin-maslikhat": 212,
+   "kk-admin-ministerial": 236,
+   "kk-admin-other": 24,
+   "kk-business-subject-acts": 210,
+   "kk-encyclopedia-organizations": 63
+  }
+ },
+ "versions": {
+  "policy": "detection.v34",
+  "ner_kk_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+  "ner_org_sha256": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+  "git": {
+   "commit": "c1b3040c1c0125516b53ac021f137bf0217363f2",
+   "src_modified": true
+  }
+ }
+}

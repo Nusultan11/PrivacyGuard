@@ -62,6 +62,20 @@ _KK_GENERIC_ORG = regex.compile(
     regex.IGNORECASE)
 _KK_UNIT_ADJECTIVE = regex.compile(r"(?:аудандық|облыстық|қалалық|ауылдық|кенттік|республикалық)", regex.IGNORECASE)
 _ROMAN_NUMERAL = regex.compile(r"[IVXLCDMХІ]{2,}(?:[-‐]\p{Ll}{1,6})?")  # «XХХХII», «VІІІ-сессиясының», never «Хабар»
+# A state named alone is a country, not an organization («Қазақстан Республикасының заңнамасы», «Ресей
+# Федерациясы», «Қазақстанға»); the organizations it heads keep their own words (detection.v34).
+# A model span that is the first words of a minister's title («Қазақстан Республикасы Экология», геология және ...
+# министрінің) names a person's position; a name followed by its kind of system («"Әділет" ақпараттық-құқықтық
+# жүйесі») or the reference control bank of legal acts is a database, not an organization (detection.v34).
+_KK_TITLE_AFTER = regex.compile(
+    r"\A(?:[ \t\u00a0,]+(?:\p{L}[\p{L}\-]*))*?[ \t\u00a0]+(?:вице-)?министр(?:і|інің|іне|ін|імен|і\.)?(?![\p{L}])",
+    regex.IGNORECASE)
+_KK_SYSTEM_AFTER = regex.compile(r"\A[»\"”]?[ \t\u00a0]+(?:ақпараттық[ \t\u00a0-]*құқықтық[ \t\u00a0]+)?жүйе", regex.IGNORECASE)
+_KK_REFERENCE_BANK = regex.compile(r"(?:эталондық[ \t\u00a0]+бақылау[ \t\u00a0]+банк|бақылау[ \t\u00a0]+банк)\p{Ll}*\Z",
+                                   regex.IGNORECASE)
+_KK_STATE_ONLY = regex.compile(
+    r"(?:(?:\p{Lu}\p{Ll}+[ \t\u00a0]+){0,2}(?:Республика|Федерация|Корольдіг|Әмірліг|Штаттар)\p{Ll}*"
+    r"|Қазақстан\p{Ll}*|ҚР|РФ|Мемлекет\p{Ll}*)")
 # A Kazakh position after an organization: the title of an official is not part of the name
 # («Ақтау қалалық мәслихатының төрағасы»), and an akim, minister or president is a person, not the
 # akimat, ministry or presidency («Семей қаласы әкімінің», «... Ауыл шаруашылығы министрінің»).
@@ -751,6 +765,15 @@ class Detector:
                         if (_KK_PERSON_POSITION.search(value) and not _AKIM_APPARATUS.match(segment.text, item.end)
                                 or (len(words) == 1 and _KK_GENERIC_ORG.fullmatch(value.strip(" «»\"“”")))
                                 or _ROMAN_NUMERAL.fullmatch(value.strip(" «»\"“”"))
+                                or _KK_REFERENCE_BANK.search(value)
+                                or _KK_SYSTEM_AFTER.match(segment.text[item.end:item.end + 80])
+                                or (not _KK_ENDS_WITH_TYPE.search(value)
+                                    and _KK_TITLE_AFTER.match(segment.text[item.end:item.end + 120]) is not None
+                                    and not any(ch in segment.text[item.end:item.end + _KK_TITLE_AFTER.match(
+                                        segment.text[item.end:item.end + 120]).end()] for ch in ".;:«»\"\n"))
+                                # a heading line holding only the state opens a multi-line institution name
+                                or (_KK_STATE_ONLY.fullmatch(value.strip(" «»\"“”,"))
+                                    and segment.text.strip(" \t\u00a0:,.") != value.strip())
                                 # lower-case words only, no number or quote: a common noun phrase
                                 # («актілерінің», «аудандық мәслихат»), never a name (KazNERD keeps
                                 # numbered units such as «41-інші мектепте»)

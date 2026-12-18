@@ -2605,6 +2605,65 @@
       "exposure_note": "The ORGANIZATION teacher is PrivacyGuard's own application path: candidates trained on this release inherit the exposure of ner-kk (V6f lineage) and ner-org, and the teacher was calibrated on kk-fresh-dev-r2-20261217 (development use). PERSON shares the KazNERD teachers of every Kazakh AI release."
     },
     {
+      "id": "kk-fresh-train-consensus-v2-20261218",
+      "name": "Fresh Kazakh training release re-annotated by the calibrated consensus teacher after the state-name hygiene (kk-org-consensus-v1, detection.v34 final, E1-AI): the same 997 documents as kk-fresh-train-ai-20261217",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-multidomain-2026",
+      "domains": [
+        "kk-admin-akim",
+        "kk-admin-akimat",
+        "kk-admin-government",
+        "kk-admin-maslikhat",
+        "kk-admin-ministerial",
+        "kk-admin-other",
+        "kk-business-subject-acts",
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "The 997 documents of kk-fresh-train-ai-20261217 (identical segments, verified against its raw ensemble release 7edd1ebf…), re-annotated by evaluation/kk_org_teacher.py (protocol kk-org-consensus-v1): ORGANIZATION spans of the shipped application path (detection.v34: ner-kk V6f weights on unglue-v1, Kazakh organization rules, span hygiene and boundaries, document repeats and acronyms; ner-org on segments without Kazakh letters), PERSON from the 2-of-3 KazNERD encoder ensemble, and every ORGANIZATION span the ensemble proposes alone or disputes masked as an uncertain region. The rule was fixed by a pre-declared gate on the development R2 reference before annotation (teacher-calibration-v2.json: organization exact F1 0.681 vs 0.357 for the ensemble, overlap P 0.908 R 0.863, 5.0 % of reference organizations left as negative supervision vs 13.3 %), after the development error analysis of candidates trained on the first consensus release showed state names learned as organizations: 36,734 ORGANIZATION, 3,278 PERSON.",
+      "licence": "Adilet acts: official documents excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: CC BY 4.0 (xlm-roberta-large-kaznerd), Apache-2.0 (kk-bert-small-*-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-fresh-20261217",
+      "release_family": "kk-fresh-train-v1",
+      "rights_review": "2026-12-18: same texts and rights as kk-fresh-train-ai-20261217; the added teachers are the registered deployable production encoders of PrivacyGuard (CC BY-SA 4.0). Private persistent storage only; receipts carry counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-consensus-v1: shipped application path (detection.v34 with the state-name hygiene) for ORGANIZATION, 2-of-3 KazNERD encoder ensemble for PERSON, ensemble-only and disputed organization spans masked (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v8-20261218/teacher-calibration-v2.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v8-20261218/kk-fresh-train-consensus-v2-20261218.jsonl"
+      },
+      "sha256": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8",
+      "parsed_samples": 997,
+      "exposure_note": "The ORGANIZATION teacher is PrivacyGuard's own application path: candidates trained on this release inherit the exposure of ner-kk (V6f lineage) and ner-org, and the teacher was calibrated on kk-fresh-dev-r2-20261217 (development use). PERSON shares the KazNERD teachers of every Kazakh AI release."
+    },
+    {
       "id": "kk-fresh-dev-ai-20261217",
       "name": "Fresh Kazakh development release: 2026 Adilet acts, official press releases and Wikipedia organization articles, calibrated ensemble without curation (E1-AI)",
       "language": "kk",

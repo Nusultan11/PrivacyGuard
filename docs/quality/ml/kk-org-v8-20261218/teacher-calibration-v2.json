@@ -1,0 +1,322 @@
+{
+ "protocol": "kk-org-consensus-v1",
+ "stage": "calibrate",
+ "gate": {
+  "overlap_precision": 0.9,
+  "false_negative_supervision": 0.1
+ },
+ "selection": "highest exact ORGANIZATION F1 among rules passing the gate",
+ "reference": {
+  "id": "kk-fresh-dev-r2-20261217",
+  "sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+  "documents": 24,
+  "evidence": "R2 development reference (single-agent self-verified)"
+ },
+ "passes_sha256": "5e6a11f0b2b20b0a7475f90e972c1080a30e462dcf6a337b9c7dfd097d174e2b",
+ "teachers": {
+  "ensemble": [
+   "xlm-roberta-large-kaznerd",
+   "kk-bert-small-morph-bpe-kaznerd",
+   "kk-bert-small-unigram-kaznerd"
+  ],
+  "pipeline": "privacyguard-kk-pipeline-v34"
+ },
+ "versions": {
+  "policy": "detection.v34",
+  "ner_kk_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+  "ner_org_sha256": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+  "git": {
+   "commit": "c1b3040c1c0125516b53ac021f137bf0217363f2",
+   "src_modified": true
+  }
+ },
+ "rules": {
+  "ensemble": {
+   "PERSON": {
+    "gold": 28,
+    "predicted": 32,
+    "exact": {
+     "precision": 0.4062,
+     "recall": 0.4643,
+     "f1": 0.4333
+    },
+    "overlap": {
+     "precision": 0.8125,
+     "recall": 0.8571,
+     "f1": 0.8342
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.2552,
+      0.5774
+     ],
+     "exact_recall": [
+      0.2953,
+      0.6419
+     ],
+     "overlap_precision": [
+      0.6469,
+      0.9111
+     ],
+     "overlap_recall": [
+      0.6851,
+      0.943
+     ]
+    }
+   },
+   "ORGANIZATION": {
+    "gold": 241,
+    "predicted": 207,
+    "exact": {
+     "precision": 0.3865,
+     "recall": 0.332,
+     "f1": 0.3571
+    },
+    "overlap": {
+     "precision": 0.8309,
+     "recall": 0.668,
+     "f1": 0.7406
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.3228,
+      0.4543
+     ],
+     "exact_recall": [
+      0.2755,
+      0.3936
+     ],
+     "overlap_precision": [
+      0.7739,
+      0.8758
+     ],
+     "overlap_recall": [
+      0.6064,
+      0.7245
+     ]
+    },
+    "missed_masked": 48,
+    "uncertain_with_gold_overlap": 87,
+    "false_negative_supervision": 32,
+    "false_negative_supervision_rate": 0.1328
+   },
+   "uncertain_regions": 258
+  },
+  "pipeline": {
+   "PERSON": {
+    "gold": 28,
+    "predicted": 30,
+    "exact": {
+     "precision": 0.4333,
+     "recall": 0.4643,
+     "f1": 0.4483
+    },
+    "overlap": {
+     "precision": 0.8667,
+     "recall": 0.8571,
+     "f1": 0.8619
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.2738,
+      0.608
+     ],
+     "exact_recall": [
+      0.2953,
+      0.6419
+     ],
+     "overlap_precision": [
+      0.7032,
+      0.9469
+     ],
+     "overlap_recall": [
+      0.6851,
+      0.943
+     ]
+    }
+   },
+   "ORGANIZATION": {
+    "gold": 241,
+    "predicted": 238,
+    "exact": {
+     "precision": 0.6849,
+     "recall": 0.6763,
+     "f1": 0.6806
+    },
+    "overlap": {
+     "precision": 0.9076,
+     "recall": 0.8631,
+     "f1": 0.8848
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.6233,
+      0.7406
+     ],
+     "exact_recall": [
+      0.6149,
+      0.7323
+     ],
+     "overlap_precision": [
+      0.864,
+      0.9382
+     ],
+     "overlap_recall": [
+      0.8139,
+      0.9008
+     ]
+    },
+    "missed_masked": 21,
+    "uncertain_with_gold_overlap": 25,
+    "false_negative_supervision": 12,
+    "false_negative_supervision_rate": 0.0498
+   },
+   "uncertain_regions": 216
+  },
+  "agree": {
+   "PERSON": {
+    "gold": 28,
+    "predicted": 31,
+    "exact": {
+     "precision": 0.4194,
+     "recall": 0.4643,
+     "f1": 0.4407
+    },
+    "overlap": {
+     "precision": 0.8387,
+     "recall": 0.8571,
+     "f1": 0.8478
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.2642,
+      0.5923
+     ],
+     "exact_recall": [
+      0.2953,
+      0.6419
+     ],
+     "overlap_precision": [
+      0.6737,
+      0.9291
+     ],
+     "overlap_recall": [
+      0.6851,
+      0.943
+     ]
+    }
+   },
+   "ORGANIZATION": {
+    "gold": 241,
+    "predicted": 205,
+    "exact": {
+     "precision": 0.7073,
+     "recall": 0.6017,
+     "f1": 0.6502
+    },
+    "overlap": {
+     "precision": 0.9415,
+     "recall": 0.7801,
+     "f1": 0.8532
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.6417,
+      0.7653
+     ],
+     "exact_recall": [
+      0.5387,
+      0.6614
+     ],
+     "overlap_precision": [
+      0.9005,
+      0.9662
+     ],
+     "overlap_recall": [
+      0.7236,
+      0.8278
+     ]
+    },
+    "missed_masked": 40,
+    "uncertain_with_gold_overlap": 47,
+    "false_negative_supervision": 13,
+    "false_negative_supervision_rate": 0.0539
+   },
+   "uncertain_regions": 248
+  },
+  "union": {
+   "PERSON": {
+    "gold": 28,
+    "predicted": 30,
+    "exact": {
+     "precision": 0.4333,
+     "recall": 0.4643,
+     "f1": 0.4483
+    },
+    "overlap": {
+     "precision": 0.8667,
+     "recall": 0.8571,
+     "f1": 0.8619
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.2738,
+      0.608
+     ],
+     "exact_recall": [
+      0.2953,
+      0.6419
+     ],
+     "overlap_precision": [
+      0.7032,
+      0.9469
+     ],
+     "overlap_recall": [
+      0.6851,
+      0.943
+     ]
+    }
+   },
+   "ORGANIZATION": {
+    "gold": 241,
+    "predicted": 272,
+    "exact": {
+     "precision": 0.6103,
+     "recall": 0.6888,
+     "f1": 0.6472
+    },
+    "overlap": {
+     "precision": 0.8309,
+     "recall": 0.9046,
+     "f1": 0.8662
+    },
+    "wilson_95ci": {
+     "exact_precision": [
+      0.5512,
+      0.6663
+     ],
+     "exact_recall": [
+      0.6278,
+      0.7439
+     ],
+     "overlap_precision": [
+      0.7818,
+      0.8708
+     ],
+     "overlap_recall": [
+      0.8609,
+      0.9356
+     ]
+    },
+    "missed_masked": 11,
+    "uncertain_with_gold_overlap": 15,
+    "false_negative_supervision": 12,
+    "false_negative_supervision_rate": 0.0498
+   },
+   "uncertain_regions": 182
+  }
+ },
+ "chosen_rule": "pipeline",
+ "training_gate_passed": true,
+ "python": "3.12.3"
+}

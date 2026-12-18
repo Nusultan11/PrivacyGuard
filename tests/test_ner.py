@@ -767,6 +767,21 @@ def test_kazakh_organization_findings_reach_the_whole_compound_name(monkeypatch)
         ("Бұл туралы Хабар арнасы хабарлады.", "Хабар", "Хабар"),
         ("«Самұрық» бүгін жиналды және банк туралы айтты.", "«Самұрық»", "«Самұрық»"),
         ("The «ALFA» party met.", "«ALFA»", "«ALFA»"),  # Kazakh boundaries never touch other text
+        # a state named alone is a country, not an organization; a heading line holding only the
+        # state opens a multi-line institution name and stays
+        ("Бұл Қазақстан Республикасының заңнамасына сәйкес жүзеге асырылады.", "Қазақстан Республикасының", None),
+        ("Тауарлар Қазақстанға жеткізілді және тіркелді.", "Қазақстанға", None),
+        ("Қазақстан Республикасының", "Қазақстан Республикасының", "Қазақстан Республикасының"),
+        ("Қазақстан Республикасының Ұлттық Банкі хабарлады.", "Қазақстан Республикасының Ұлттық Банкі",
+         "Қазақстан Республикасының Ұлттық Банкі"),
+        # the first words of a minister's title, an information system and a database are not organizations
+        ("Бұйрық Қазақстан Республикасы Экология, геология және табиғи ресурстар министрінің бұйрығы.",
+         "Қазақстан Республикасы Экология", None),
+        ("Бақылау Ақпарат және қоғамдық даму вице-министріне жүктелсін.", "Ақпарат және қоғамдық даму", None),
+        ('Шешім "Әділет" ақпараттық-құқықтық жүйесінде жарияланды.', '"Әділет"', None),
+        ("Актілердің Эталондық бақылау банкінде жарияланды.", "Эталондық бақылау банкінде", None),
+        ("кеңесте Қаржы министрлігі мен Ұлттық Банк министрінің өкілі болды.", "Қаржы министрлігі", "Қаржы министрлігі"),
+        ('«Әділет» газетінде жарияланды.', "«Әділет»", "«Әділет» газетінде"),
     ]
     for text, predicted, expected in cases:
         start = text.index(predicted)
@@ -778,7 +793,7 @@ def test_kazakh_organization_findings_reach_the_whole_compound_name(monkeypatch)
         detector = Detector(ner_model=(person, organization))
         found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
                  if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
-        assert found == [expected], (text, found)
+        assert found == ([expected] if expected else []), (text, found)
 
 
 def test_kazakh_boundary_survives_adverse_text():

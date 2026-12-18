@@ -307,8 +307,8 @@ def _wiki(fetcher: Fetcher, record: str | None = None, **params) -> dict:
     return json.loads(fetcher.get(WIKI_API + "?" + urllib.parse.urlencode(params), record))
 
 
-def collect_wiki(store: Path, depth: int = 2, limit: int = 200) -> dict:
-    fetcher = Fetcher(store, delay=1.0)
+def collect_wiki(store: Path, depth: int = 2, limit: int = 200, delay: float = 1.0) -> dict:
+    fetcher = Fetcher(store, delay=delay)
     stats = Counter()
     seen_cats, titles = set(), {}
     frontier = [(root, 0) for root in WIKI_ROOTS]
@@ -779,24 +779,38 @@ class RegisteredContext:
 
     def __init__(self):
         self.df: Counter[str] = Counter()
+        self.protected_df: Counter[str] = Counter()
         self.publishers: dict[str, set[str]] = defaultdict(set)
         self.documents = 0
         self.sources: list[dict] = []
 
     def add(self, item_id: str, role: str, segments: list[str]) -> None:
         self.documents += 1
+        protected = role != "training"
         for key in _context_keys("\n".join(segments)):
             self.df[key] += 1
+            if protected:
+                self.protected_df[key] += 1
         publisher = publisher_of({"segments": segments})
         if publisher:
-            self.publishers[publisher].add("training" if role == "training" else "protected")
+            self.publishers[publisher].add("protected" if protected else "training")
 
     def shared_rare(self, segments: list[str]) -> int:
         """Rare (df ≤ entity_context_max_df) non-boilerplate keys shared with registered documents."""
+        return sum(self.shared_rare_by_role(segments).values())
+
+    def shared_rare_by_role(self, segments: list[str]) -> dict[str, int]:
+        """Rare shared keys by the role of the registered documents holding them: context shared only
+        with learning documents keeps a new document in training (it would leak into evaluation, not
+        out of it); context shared with a protected or development document excludes it entirely."""
         import provenance
 
         limit = provenance.LEAKAGE_POLICY["entity_context_max_df"]
-        return sum(1 for key in _context_keys("\n".join(segments)) if 0 < self.df.get(key, 0) <= limit)
+        counts = Counter()
+        for key in _context_keys("\n".join(segments)):
+            if 0 < self.df.get(key, 0) <= limit:
+                counts["protected" if self.protected_df.get(key, 0) else "training"] += 1
+        return dict(counts)
 
     @classmethod
     def load(cls, storage) -> "RegisteredContext":
@@ -804,12 +818,17 @@ class RegisteredContext:
         import real_data
 
         context = cls()
+        seen = set()  # one document re-annotated in several releases of a family counts once
         for item in registered_kazakh(real_data.load_registry()):
             if item["format"] not in annotation.DOCUMENT_FORMATS:
                 continue
             data = real_data.fetch(item, None, storage=storage)
             samples = real_data.registered_samples(item, data)
             for doc, role in zip(samples, real_data.partition(item, samples)):
+                identity = (item.get("release_family") or item["id"], doc.document_id)
+                if identity in seen:
+                    continue
+                seen.add(identity)
                 context.add(item["id"], role, [segment.text for segment in doc.segments])
             context.sources.append({"id": item["id"], "sha256": item["sha256"], "documents": len(samples)})
         return context
@@ -865,10 +884,14 @@ def independence_groups(docs: list[dict], base: dict[str, str]) -> dict[str, str
     return {i: first[find(i)] for i in ids}
 
 
-def constrained_role(group: str, source: str, publishers: set[str], context: RegisteredContext) -> str | None:
-    """`role_of`, except that a group whose publisher was learned from stays in training, a group whose
-    publisher was evaluated stays out of training, and a publisher in both is dropped (None)."""
+def constrained_role(group: str, source: str, publishers: set[str], context: RegisteredContext,
+                     learned: bool = False) -> str | None:
+    """`role_of`, except that a group whose publisher (or rare context, `learned`) was learned from
+    stays in training, a group whose publisher was evaluated stays out of training, and a group in
+    both is dropped (None)."""
     seen = set().union(*(context.publishers.get(p, set()) for p in publishers)) if publishers else set()
+    if learned:
+        seen = seen | {"training"}
     role = role_of(group, source)
     if seen == {"training", "protected"}:
         return None
@@ -890,7 +913,8 @@ def assign_roles(clean: list[dict], context: RegisteredContext, stats) -> list[d
         name = "kkf-g-" + hashlib.sha256(group.encode()).hexdigest()[:16]
         publishers = {p for p in map(publisher_of, docs_of_group) if p}
         sources_of_group = {d["source"] for d in docs_of_group}
-        role = constrained_role(name, "govkz" if "govkz" in sources_of_group else "adilet", publishers, context)
+        role = constrained_role(name, "govkz" if "govkz" in sources_of_group else "adilet", publishers, context,
+                                learned=any(d.get("learned_context") for d in docs_of_group))
         if role is None:
             for doc in docs_of_group:
                 stats[doc["source"]]["publisher_learned_and_evaluated"] += 1
@@ -1019,11 +1043,16 @@ def build(store: Path, receipt_path: Path | None) -> dict:
         stats[doc["source"]][f"scan:{kind}"] += 1
         if kind not in ("clean", "line_normalized_boilerplate", "shingle_8_boilerplate", "short_learning_text_contained"):
             continue
-        if context.shared_rare(doc["segments"]):
-            # A rare line or shingle shared with a registered document would make one of the two
-            # ineligible under the register's entity-context rule (v2: before annotation, every one).
+        shared = context.shared_rare_by_role(doc["segments"])
+        if shared.get("protected") or (shared and doc["source"] == "govkz"):
+            # A rare line or shingle shared with a registered evaluation or development document would
+            # make one of the two ineligible under the register's entity-context rule (v2: before
+            # annotation, every shared rare line counts as entity context).
             stats[doc["source"]]["registered_rare_context"] += 1
             continue
+        if shared:
+            doc["learned_context"] = True  # shares context with learning text only: training role
+            stats[doc["source"]]["registered_rare_context_learning_only"] += 1
         clean.append(doc)
     rows = assign_roles(clean, context, stats)
     _write_jsonl(store / "pool.jsonl", rows)
@@ -1188,6 +1217,8 @@ def main(argv: list[str] | None = None) -> int:
         if name == "collect-adilet":
             command.add_argument("--pages", type=int, default=12)
             command.add_argument("--after", help="ISO date: keep acts dated after it (default: the v1 cutoff)")
+        if name == "collect-wiki":
+            command.add_argument("--delay", type=float, default=1.0, help="seconds between API requests")
         if name == "verify-releases":
             command.add_argument("--candidate", nargs=3, action="append", required=True,
                                  metavar=("PATH", "FORMAT", "ROLE"))
@@ -1215,7 +1246,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "collect-govkz":
         result = collect_govkz(store)
     elif args.command == "collect-wiki":
-        result = collect_wiki(store)
+        result = collect_wiki(store, delay=args.delay)
     elif args.command == "wiki-from-raw":
         result = wiki_from_raw(store)
     elif args.command == "regroup":

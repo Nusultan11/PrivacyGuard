@@ -1,0 +1,284 @@
+{
+ "intake": "kk-fresh-intake.v2",
+ "cutoff_adilet": "2026-04-01",
+ "sources": {
+  "adilet": {
+   "collected": 2447,
+   "truncated_to_limit": 597,
+   "not_kazakh_text": 97,
+   "private_subject": 18,
+   "exact_duplicate": 1,
+   "scan:short_learning_text_contained": 507,
+   "registered_rare_context": 474,
+   "scan:exact": 1133,
+   "scan:shingle_8_substantive": 398,
+   "scan:line_normalized": 260,
+   "scan:line_normalized_boilerplate": 31,
+   "registered_rare_context_learning_only": 65,
+   "scan:near_duplicate_containment_long": 1,
+   "scan:shingle_8_boilerplate": 1,
+   "publisher_learned_and_evaluated": 61
+  },
+  "govkz": {
+   "collected": 1550,
+   "truncated_to_limit": 0,
+   "authoring_language_unverified": 1309,
+   "not_kazakh_text": 17,
+   "scan:exact": 106,
+   "scan:shingle_8_substantive": 2,
+   "scan:shingle_8_boilerplate": 33,
+   "registered_rare_context": 35,
+   "scan:clean": 66,
+   "scan:line_normalized": 8,
+   "scan:short_learning_text_contained": 6,
+   "scan:line_normalized_boilerplate": 3
+  }
+ },
+ "leakage_scan": {
+  "scan_version": "contamination-scan.v3",
+  "against": [
+   {
+    "id": "kaznerd-test",
+    "sha256": "359a1f61f6a21280c6c47b4fde9a5adcd07411d62015aa6e32d940c51f163b7a",
+    "parts": [
+     "reported_before"
+    ]
+   },
+   {
+    "id": "kaznerd-train",
+    "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+    "parts": [
+     "training",
+     "reported_before"
+    ]
+   },
+   {
+    "id": "kaznerd-valid",
+    "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+    "parts": [
+     "development"
+    ]
+   },
+   {
+    "id": "wikiann-kk-train",
+    "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "wikiann-kk-validation",
+    "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "wikiann-kk-test",
+    "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kz-legal-corpus-kk",
+    "sha256": "63c6b8c648ed7b29e86282d0782560430f6e26876c4736e8a46e478e20a0c727",
+    "quarantined_corrupt_source": true,
+    "texts_read": 47627
+   },
+   {
+    "id": "kk-adilet-r2-20261204",
+    "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "parts": [
+     "reference"
+    ]
+   },
+   {
+    "id": "kk-legalrag-distant-v2",
+    "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-legal-ai-v1",
+    "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-legal-person-ai-v2",
+    "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-adilet-reserve-ai-20261212",
+    "sha256": "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+    "parts": [
+     "held_out"
+    ]
+   },
+   {
+    "id": "kk-legal-person-ai-v3",
+    "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-legal-complete-ai-v2",
+    "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-legal-complete-ai-v3",
+    "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-fresh-train-ai-20261217",
+    "sha256": "44eb40c5aeccafd5b0e96d84ba16ff7366100eeee75fce4e66863855a46c6834",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-fresh-train-consensus-20261218",
+    "sha256": "bf72e713687f09159c424731230cea10521aa89c040b797dafc4f51102310983",
+    "parts": [
+     "training"
+    ]
+   },
+   {
+    "id": "kk-fresh-dev-ai-20261217",
+    "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0",
+    "parts": [
+     "development"
+    ]
+   },
+   {
+    "id": "kk-fresh-dev-r2-20261217",
+    "sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+    "parts": [
+     "reference"
+    ]
+   },
+   {
+    "id": "kk-fresh-confirm-r2-20261217",
+    "sha256": "945357b009d633c2dea848f1720f721ab5ea3f68618512db3f373fe28782d128",
+    "parts": [
+     "reference"
+    ]
+   },
+   {
+    "id": "withdrawn:kk-diverse-ai-v1-training.jsonl",
+    "sha256": "014071e6db50b8d8b00208866b2101028380993ce1680ce062d4864d6ec430c2",
+    "texts": 566
+   },
+   {
+    "id": "withdrawn:kk-diverse-ai-v1-development.jsonl",
+    "sha256": "6821789333f35e20e8b22227258f248145fa19cf65b0a8ea08e7d9a9bc02ac47",
+    "texts": 121
+   },
+   {
+    "id": "withdrawn:kk-diverse-ai-v1-held_out.jsonl",
+    "sha256": "486644fa4ee319365f389ae6e5157e97e90967ea852e59febefa8c2b040497c2",
+    "texts": 113
+   },
+   {
+    "id": "withdrawn:kk-legal-person-ai-v1-release.jsonl",
+    "sha256": "463f03192c9978a849ee85b2dc6e22f10d1ba9c9809e21bd45b7aca93dcc4e4c",
+    "texts": 14
+   }
+  ]
+ },
+ "independence": {
+  "rule": "rare (df <= entity_context_max_df) shared lines and 8-word shingles with registered Kazakh document releases exclude a document; publishers, near duplicates and rare shared context join documents into one group; learned publishers stay in training, evaluated publishers out of it",
+  "registered_documents": 2298,
+  "registered_sources": [
+   {
+    "id": "kk-adilet-r2-20261204",
+    "sha256": "d4ce3c57c1111e17d597b2d54d2177da052f2b63d794bf8df3e3caa37f7985c7",
+    "documents": 24
+   },
+   {
+    "id": "kk-legal-ai-v1",
+    "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+    "documents": 31
+   },
+   {
+    "id": "kk-legal-person-ai-v2",
+    "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+    "documents": 69
+   },
+   {
+    "id": "kk-adilet-reserve-ai-20261212",
+    "sha256": "3fed269030e2c47ab2a701d8962ea9423664813d5014dc2668ed664b329b3d4a",
+    "documents": 15
+   },
+   {
+    "id": "kk-legal-person-ai-v3",
+    "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+    "documents": 605
+   },
+   {
+    "id": "kk-legal-complete-ai-v2",
+    "sha256": "152c007ed194c064b322c078192d6a7c6e656594e0af8a68c566ecae1018cc23",
+    "documents": 200
+   },
+   {
+    "id": "kk-legal-complete-ai-v3",
+    "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c",
+    "documents": 200
+   },
+   {
+    "id": "kk-fresh-train-ai-20261217",
+    "sha256": "44eb40c5aeccafd5b0e96d84ba16ff7366100eeee75fce4e66863855a46c6834",
+    "documents": 997
+   },
+   {
+    "id": "kk-fresh-train-consensus-20261218",
+    "sha256": "bf72e713687f09159c424731230cea10521aa89c040b797dafc4f51102310983",
+    "documents": 997
+   },
+   {
+    "id": "kk-fresh-dev-ai-20261217",
+    "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0",
+    "documents": 293
+   },
+   {
+    "id": "kk-fresh-dev-r2-20261217",
+    "sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+    "documents": 24
+   },
+   {
+    "id": "kk-fresh-confirm-r2-20261217",
+    "sha256": "945357b009d633c2dea848f1720f721ab5ea3f68618512db3f373fe28782d128",
+    "documents": 40
+   }
+  ],
+  "registered_publishers": 675,
+  "pool_publishers": 15
+ },
+ "groups": 14,
+ "documents": 77,
+ "by_domain_role": {
+  "kk-admin-akim/training": 3,
+  "kk-admin-maslikhat/training": 1,
+  "kk-official-news/confirmation": 23,
+  "kk-official-news/development": 50
+ },
+ "pool_sha256": "3cb71f3c638f528f13e2ae78e57684ac6012558f2a6e681c1726297183f5fbe0",
+ "words_by_role": {
+  "training": 702,
+  "development": 13478,
+  "confirmation": 7034
+ }
+}

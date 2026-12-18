@@ -124,3 +124,16 @@ def test_rare_context_shared_with_a_registered_document_is_counted():
     for i in range(provenance.LEAKAGE_POLICY["entity_context_max_df"] + 1):
         context.add(f"other{i}", "training", ["Тақырып", line])
     assert context.shared_rare(["Жаңа акт", line]) == 0  # frequent formula, not rare entity context
+
+
+def test_context_shared_only_with_learning_text_keeps_a_document_for_training():
+    context = intake.RegisteredContext()
+    learned = "Бұл ерекше сөйлем тек оқыту құжатында ғана кездесетін бірегей мәтін болып табылады"
+    evaluated = "Мына сөйлем тек бағалау құжатында ғана кездесетін басқа бірегей мәтін болып саналады"
+    context.add("old-train", "training", ["Тақырып", learned])
+    context.add("old-r2", "reference", ["Тақырып", evaluated])
+    assert set(context.shared_rare_by_role(["Жаңа", learned])) == {"training"}
+    assert set(context.shared_rare_by_role(["Жаңа", evaluated])) == {"protected"}
+    for i in range(60):
+        assert intake.constrained_role(f"g{i}", "adilet", set(), context, learned=True) == "training"
+        assert intake.constrained_role(f"g{i}", "govkz", set(), context, learned=True) is None
