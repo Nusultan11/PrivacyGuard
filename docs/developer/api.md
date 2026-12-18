@@ -227,6 +227,18 @@ The benchmark and release are described in [quality §31](../quality/README.md#3
 
 `annotate` accepts only a passing calibration with the same teachers, digests and rule. Releases carry `uncertain` regions (`[segment, start, end]`): candidates proposed by a minority of teachers and contradicted by no majority. `train_ner.py prepare` keeps them as `unknown` character ranges of `training` rows and `train_transformer.py` masks their tokens (`-100`). Cross-line fragments and discarded overlap tails are also masked in new corpora. The former negative-label ablation has been removed (QR-02). Uncertain regions are never evaluation gold. `--match-release` and `--subset-sentences` write controlled same-text and equal-budget domain subsets.
 
+Kazakh organizations use the calibrated consensus teacher `evaluation/kk_org_teacher.py` (protocol `kk-org-consensus-v1`): the KazNERD encoder ensemble and the shipped application path annotate the same documents, a rule fixed before annotation keeps spans, and spans one annotator proposes alone become uncertain regions. The rule is chosen on a development R2 reference by a pre-declared gate; `annotate` refuses a failed calibration or a changed `POLICY_VERSION`. Passes and releases stay in private storage:
+
+```powershell
+# ensemble passes need torch (research environment); the pipeline pass runs in .venv
+.\.venv\Scripts\python.exe evaluation/kk_org_teacher.py passes --documents kk-fresh-dev-r2-20261217 --out <private>\dev.passes.jsonl
+.\.venv\Scripts\python.exe evaluation/kk_org_teacher.py calibrate --passes <private>\dev.passes.jsonl --reference kk-fresh-dev-r2-20261217 --receipt docs/quality/ml/<study>/teacher-calibration.json
+.\.venv\Scripts\python.exe evaluation/kk_org_teacher.py passes --documents <raw ensemble release> --expect-sha256 <digest> --out <private>\train.passes.jsonl
+.\.venv\Scripts\python.exe evaluation/kk_org_teacher.py annotate --passes <private>\train.passes.jsonl --calibration docs/quality/ml/<study>/teacher-calibration.json --out <private>\release.jsonl --receipt docs/quality/ml/<study>/teacher-annotation.json
+```
+
+Fresh Kazakh intake (`evaluation/kk_fresh_intake.py`, `kk-fresh-intake.v2`) keeps documents independent before any annotation: a rare line or shingle shared with a registered Kazakh document release excludes a document, publishers, near duplicates and rare shared context join documents into one group, learned publishers stay in training and evaluated ones out of it. After annotation, `kk_fresh_intake.py verify-releases --candidate <release> <format> <role> ...` runs the register's own `real_data.document_leakage` over every registered entry plus the candidates; register a release only when its receipt says `admissible`.
+
 #### Direct single-agent self-verified annotation (R2, `QR-15`)
 
 When producing an R2 diagnostic reference directly on approved public research documents without external annotation models or human reviewers:

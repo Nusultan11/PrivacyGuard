@@ -435,6 +435,10 @@ _DEFINED_ACRONYM = re.compile(r"(?P<name>(?:[^\W\d_][\w’'-]*[ \t]+){1,9}?[^\W\
                               r"(?P<acronym>[^\W\d_a-zа-яәғқңөұүһі]{2,8})[ \t]*\)")
 _KAZAKH_HYPHEN_CASE = re.compile(r"[-‐‑–](?:ның|нің|дың|дің|тың|тің|ға|ге|қа|ке|на|не|да|де|та|те|"
                                  r"дан|ден|тан|тен|нан|нен|мен|бен|пен|ны|ні|ды|ді|ты|ті|дағы|дегі|тағы|тегі)(?![^\W\d_])")
+# A one-word organization core followed by a territorial noun names the place, not the organization:
+# the newspaper «"Қарқаралы" газеті» repeats as «Қарқаралы ауданының» (detection.v34).
+_KAZAKH_TERRITORY_AFTER = re.compile(r"[ \t\u00a0]+(?:аудан|қала|облыс|ауыл|кент|өңір|шағынаудан|ауылдық|қалалық|"
+                                     r"аудандық|облыстық|селолық|ауданы|қаласы|облысы|ауылы|кенті)\w*", re.IGNORECASE)
 
 
 def _defined_acronyms(text: str):
@@ -828,6 +832,9 @@ def _propagate_document_repeats(
                         suffix = _KAZAKH_HYPHEN_CASE.match(text, end)
                         if suffix is not None:  # «ЕҚЫҰ-ның»: the case ending belongs to the name
                             end = suffix.end()
+                    if (left_ok and right_ok and ent == "ORGANIZATION" and " " not in surf
+                            and _KAZAKH_TERRITORY_AFTER.match(text, end)):
+                        right_ok = False
                     if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
                         ev = Evidence(ent, pos, end, rule_of.get(surf, "doc.repeat.v1"), 0.65, Validation.CONTEXTUAL, 1)
                         finding = Finding(element.segment.segment_id, pos, end, (ev,), False)

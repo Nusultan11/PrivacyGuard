@@ -71,6 +71,63 @@ _KK_PERSON_POSITION = regex.compile(
     r"(?:\A|[ \t\u00a0-])(?:әкім(?:і|інің|іне|ін|імен|нің|ге)?|министр(?:і|інің|іне|ін|імен)?|"
     r"президент(?:і|інің|іне|ін|імен)?)\Z", regex.IGNORECASE)
 _AKIM_APPARATUS = regex.compile(r"[ \t\u00a0]+аппарат", regex.IGNORECASE)
+# Kazakh organization boundaries (detection.v34). A model often stops at a quoted name or at the
+# first organization word of a compound name; the guide's mention runs to the organization's type
+# word: «ӘДІЛЕТ» [партиясының], "Жер қатынастары бөлімі" [мемлекеттік мекемесі], [Қазақстан
+# Республикасының] Бәсекелестікті қорғау және дамыту агенттігі, ... әкімдігі [жанындағы ...
+# комиссиясы], ... министрлігінің [Заң қызметі департаменті]. Extension crosses only lower-case
+# descriptor words (or one quoted name), never a sentence end, and must reach a type word.
+_KK_ORG_TYPE = (r"(?:партия|қор(?=\p{Ll}|[ \t\u00a0,.;:)]|\Z)|қоғам(?!дық)|мекеме|кәсіпор|корпорация|бірлест|компания|"
+                r"серіктест|филиал|орталығ|орталық|ұйым|газет|журнал|телеарна|агентт|холдинг|банк|"
+                r"университет|институт|колледж|мектеб|мектеп|лицей|гимназия|аурухана|емхана|театр|клуб|"
+                r"одағ|одақ|қауымдаст|комиссия|комитет|департамент|басқарма|бөлім|кеңсе|инспекция|палата|"
+                r"академия|кооператив|зауыт|фабрика|комбинат|кеңес(?!ші)|ассоциация|соты|сотын|сотқа|министрлі|"
+                r"әкімді|мәслихат|үкімет|парламент|сенат|мәжіліс|прокуратура)\p{Ll}*")
+_KK_DESCRIPTOR = r"(?:\p{Ll}[\p{Ll}\-]*)"
+# Words between a name and its type word are adjectives (мемлекеттік, коммуналдық, қайырымдылық,
+# шаруашылық жүргізу құқығындағы, коммерциялық емес), never verbs or nouns of the sentence.
+_KK_ADJECTIVE = (r"(?:\p{Ll}[\p{Ll}\-]*(?:лық|лік|дық|дік|тық|тік|ғы|гі|қы|кі|дағы|дегі|тағы|тегі)"
+                 r"|емес|шектеулі|жауапкершілігі|жүргізу|құқығындағы|ашық|жабық|қазақ)")
+_KK_TYPE_AFTER = regex.compile(
+    rf"\A[»\"”]?(?:[ \t\u00a0]+{_KK_ADJECTIVE}){{0,5}}?[ \t\u00a0]+{_KK_ORG_TYPE}")
+_KK_UNDER = regex.compile(
+    rf"\A[ \t\u00a0]+жанындағы(?:[ \t\u00a0]+{_KK_DESCRIPTOR}){{0,8}}?[ \t\u00a0]+{_KK_ORG_TYPE}", regex.IGNORECASE)
+_KK_SUBUNIT = regex.compile(
+    rf"\A[ \t\u00a0]+(?:[«\"“][^«»\"“”\n]{{2,120}}[»\"”]|\p{{Lu}}\p{{Ll}}+(?:[ \t\u00a0]+(?:{_KK_DESCRIPTOR}|және|,))"
+    rf"{{0,4}}?)(?:[ \t\u00a0]+{_KK_ADJECTIVE}){{0,5}}?[ \t\u00a0]+{_KK_ORG_TYPE}")
+_KK_GENITIVE_TYPE = regex.compile(rf"{_KK_ORG_TYPE}(?:ның|нің|дың|дің|тың|тің)\Z", regex.IGNORECASE)
+_KK_ENDS_WITH_TYPE = regex.compile(rf"{_KK_ORG_TYPE}\Z", regex.IGNORECASE)
+_KK_COUNTRY_BEFORE = regex.compile(r"(?:Қазақстан[ \t\u00a0]+Республикасы(?:ның)?|ҚР)[ \t\u00a0]+\Z")
+_KK_REPUBLIC_START = regex.compile(r"Республикасы(?:ның)?[ \t\u00a0]")
+_OPEN_QUOTE = {"«": "»", "“": "”", "\"": "\""}
+_KK_ORG_BOUNDARY = True  # module switch for development comparisons only
+
+
+def _kk_org_boundary(text: str, start: int, end: int) -> tuple[int, int]:
+    """Extend a Kazakh organization mention to the whole compound name (detection.v34)."""
+    value = text[start:end]
+    before = text[max(0, start - 40):start]
+    country = _KK_COUNTRY_BEFORE.search(before)
+    if country is not None and value[:1].isupper():
+        start -= len(before) - country.start()
+    elif _KK_REPUBLIC_START.match(value) and text[max(0, start - 10):start] == "Қазақстан ":
+        start -= 10
+    if start > 0 and text[start - 1] in _OPEN_QUOTE and _OPEN_QUOTE[text[start - 1]] in text[end:end + 2]:
+        start -= 1  # «ӘДІЛЕТ» found as ӘДІЛЕТ: the quotes belong to the name
+    for _ in range(3):  # a chain: quoted name, its type, the unit it belongs to
+        tail = text[end:end + 400]
+        value = text[start:end]
+        match = None
+        if value.rstrip()[-1:] in "»\"”" or tail[:1] in "»\"”":
+            match = _KK_TYPE_AFTER.match(tail)
+        if match is None and _KK_ENDS_WITH_TYPE.search(value):
+            match = _KK_UNDER.match(tail)
+        if match is None and _KK_GENITIVE_TYPE.search(value):
+            match = _KK_SUBUNIT.match(tail)
+        if match is None:
+            break
+        end += match.end()
+    return start, end
 _NOT_A_NAME = frozenset(word.casefold() for word in (
     "ИИН", "БИН", "ЖСН", "БСН", "ИНН", "КПП", "ОГРН", "ОГРНИП", "СНИЛС", "БИК", "ИИК", "ЖСК", "IBAN", "SWIFT",
     "BIC", "IIN", "BIN", "INN", "KZT", "RUB", "USD", "EUR", "GBP", "CHF", "CNY", "тенге", "теңге",
@@ -685,6 +742,10 @@ class Detector:
                         title = _KK_POSITION_TITLE.search(segment.text, item.start, item.end)
                         if title is not None and title.start() > item.start:
                             item = replace(item, end=title.start())
+                        if _KK_ORG_BOUNDARY:
+                            wider = _kk_org_boundary(segment.text, item.start, item.end)
+                            if wider != (item.start, item.end):
+                                item = replace(item, start=wider[0], end=wider[1])
                         value = segment.text[item.start:item.end]
                         words = value.split()
                         if (_KK_PERSON_POSITION.search(value) and not _AKIM_APPARATUS.match(segment.text, item.end)

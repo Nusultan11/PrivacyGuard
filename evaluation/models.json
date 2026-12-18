@@ -13195,7 +13195,8 @@
           "kind": "PyTorch seed-0 checkpoint",
           "location": "persistent storage",
           "path": "models/checkpoints/e5-small-kk-org-v6f-pytorch-52621140",
-          "sha256": "5262114072fbb17695b0005d955db3a4d65c4975d8194c8359a4fac368762a89"
+          "sha256": "5262114072fbb17695b0005d955db3a4d65c4975d8194c8359a4fac368762a89",
+          "digest": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692"
         }
       ],
       "evidence": [
@@ -13670,15 +13671,15 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-17",
-        "receipt": "docs/quality/ml/h7-final-20261214/scan-audit.json",
-        "receipt_sha256": "e5af7e0a10d5698db09095500d84465fd91a777e4747537e79da1cfbfa9b45b6",
-        "protected_fingerprint": "ed08bba1afcdb8c91938bb6d726cf1427e827ad7d8a3de668461f0d510857ca4",
+        "audit_date": "2026-12-18",
+        "receipt": "docs/quality/ml/kk-org-v7-20261217/scan-audit.json",
+        "receipt_sha256": "256b1dd643879507a93d7105d2548573d547d0757554bcc5ae8628d5665d615a",
+        "protected_fingerprint": "981156d857df8550873f0b32fc820f482af69e2f3c1fe16cc9fffb177da3216e",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/kk-org-v6-20261217/corpus-prepare.json",
         "corpus_receipt_sha256": "9c3f67a98a798b5f221f68fc6b8a0223ff46d73d2b0a9fd62ea2a994f202f6c3",
         "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "V6 corpus rebuilt after withdrawing kk-diverse-ai-v1 (source-audit.json); training and development parts carry zero protected parts under the current protected fingerprint."
+        "note": "Same register-wide audit as its unglue re-export (identical weights and corpus receipt); it supersedes the 2026-12-17 audit of fingerprint ed08bba1 after the kk-fresh-20261217 protected releases were admitted, so this checkpoint can parent further Kazakh candidates (kk-org-v8)."
       }
     },
     {

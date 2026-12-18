@@ -776,3 +776,19 @@ def test_worker_envelope_mutations_fail_without_content(monkeypatch):
             with pytest.raises(IngestionError, match="RESPONSE_INVALID") as failure:
                 ingest_document(b"a,b\n", "csv", sandbox=sandbox)
             assert failure.value.__context__ is None and "private" not in str(failure.value)
+
+
+def test_quoted_core_naming_a_place_is_not_propagated_onto_the_place():
+    # detection.v34: «"Қарқаралы" ЖШС» repeats as «Қарқаралы» the company, but «Қарқаралы ауданының»
+    # names the district.
+    from privacyguard.detection import Detector
+    from privacyguard.policies import PolicyEngine
+
+    text = ("Жеткізуші \"Қарқаралы\" ЖШС тауар жеткізеді.\nТөлемді Қарқаралы уақтылы алады.\n"
+            "Қарқаралы ауданының аумағында орналасқан.")
+    ir = local(text.encode("utf-8"), "txt")
+    result = analyze_document(ir, access_granted=True, engine=PolicyEngine(Detector(ner_model=None)))
+    found = {(element.segment.text, element.segment.text[span.finding.start:span.finding.end], span.finding.rule_id)
+             for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans}
+    assert ("Төлемді Қарқаралы уақтылы алады.", "Қарқаралы", "doc.repeat.v1") in found
+    assert not any(line.startswith("Қарқаралы ауданының") for line, _, _ in found)

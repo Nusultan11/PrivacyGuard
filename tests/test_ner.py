@@ -735,3 +735,56 @@ def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_
         found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
                  if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
         assert found == ([expected] if expected else []), (text, found)
+
+
+def test_kazakh_organization_findings_reach_the_whole_compound_name(monkeypatch):
+    """detection.v34: a model ORGANIZATION stopped at a quoted name, at the first organization of a
+    chain or after the country runs to the organization's type word; a lone place, a sentence end, a
+    person's position or a non-organization word stops the extension."""
+    from presidio_analyzer.nlp_engine import NlpArtifacts
+    from privacyguard.detection_ner import _Entity, packaged_model
+
+    person, organization = packaged_model()
+    kazakh, multi = organization._models
+    cases = [
+        ("Жиынды «ӘДІЛЕТ» партиясының өкілдері өткізді.", "«ӘДІЛЕТ»", "«ӘДІЛЕТ» партиясының"),
+        ("Жиынды «ӘДІЛЕТ» партиясының өкілдері өткізді.", "ӘДІЛЕТ", "«ӘДІЛЕТ» партиясының"),
+        ('Ауданның "Жер қатынастары бөлімі" мемлекеттік мекемесі өзгеріс енгізсін.', '"Жер қатынастары бөлімі"',
+         '"Жер қатынастары бөлімі" мемлекеттік мекемесі'),
+        ("Холдингке «BI-Жұлдызай» қайырымдылық қоры кіреді.", "«BI-Жұлдызай»", "«BI-Жұлдызай» қайырымдылық қоры"),
+        ("Бұйрықты Қазақстан Республикасының Бәсекелестікті қорғау және дамыту агенттігі бекітті.",
+         "Бәсекелестікті қорғау және дамыту агенттігі",
+         "Қазақстан Республикасының Бәсекелестікті қорғау және дамыту агенттігі"),
+        ("мәліметті Қаржы министрлігінің Заң департаментіне ұсынсын.", "Қаржы министрлігінің",
+         "Қаржы министрлігінің Заң департаментіне"),
+        ("Біржан сал ауданы әкімдігі жанындағы жер учаскелерін беру жөніндегі комиссияның шешімі.",
+         "Біржан сал ауданы әкімдігі",
+         "Біржан сал ауданы әкімдігі жанындағы жер учаскелерін беру жөніндегі комиссияның"),
+        # stops: a project, a lower-case sentence, a person's position, a sentence end, no type word
+        ("«Қарызсыз қоғам» жобасын іске асырды.", "«Қарызсыз қоғам»", "«Қарызсыз қоғам»"),
+        ("«Береке» ЖШС. Мекемесі жабылды.", "«Береке» ЖШС", "«Береке» ЖШС"),
+        ("Ақтау қалалық мәслихатының төрағасы қол қойды.", "Ақтау қалалық мәслихатының", "Ақтау қалалық мәслихатының"),
+        ("Бұл туралы Хабар арнасы хабарлады.", "Хабар", "Хабар"),
+        ("«Самұрық» бүгін жиналды және банк туралы айтты.", "«Самұрық»", "«Самұрық»"),
+        ("The «ALFA» party met.", "«ALFA»", "«ALFA»"),  # Kazakh boundaries never touch other text
+    ]
+    for text, predicted, expected in cases:
+        start = text.index(predicted)
+        monkeypatch.setattr(kazakh, "artifacts", lambda value, s=start, e=start + len(predicted): NlpArtifacts(
+            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None,
+            language="xx"))
+        monkeypatch.setattr(multi, "applies_to", lambda value: False)
+        monkeypatch.setattr(kazakh, "applies_to", lambda value: True)
+        detector = Detector(ner_model=(person, organization))
+        found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
+                 if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
+        assert found == [expected], (text, found)
+
+
+def test_kazakh_boundary_survives_adverse_text():
+    from privacyguard.detection import _kk_org_boundary
+
+    for text in ("«" * 500, "»" + " партия" * 300, "Қазақстан " * 50, "", "қор", "«А» " + "мемлекеттік " * 200 + "қоры"):
+        for start, end in ((0, min(1, len(text))), (0, len(text))):
+            s, e = _kk_org_boundary(text, start, end)
+            assert 0 <= s <= start <= end <= e <= len(text)

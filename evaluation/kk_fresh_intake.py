@@ -50,7 +50,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
-INTAKE = "kk-fresh-intake.v1"
+INTAKE = "kk-fresh-intake.v2"
 USER_AGENT = "PrivacyGuard-research/1.0 (offline recognition evaluation)"
 CUTOFF = date(2026, 4, 1)
 POOL_LIMIT = 30_000  # characters of whole leading paragraphs kept per document (long annex tables)
@@ -77,6 +77,11 @@ WIKI_ROOTS = (
     "Санат:Қазақстан жоғары оқу орындары", "Санат:Қазақстанның мемлекеттік органдары",
     "Санат:Қазақстан министрліктері", "Санат:Қазақстан қоғамдық ұйымдары",
     "Санат:Қазақстан саяси партиялары", "Санат:Қазақстан БАҚ-тары",
+    # v2: organization kinds the 1.30.0 encyclopedia residuals named (international bodies, enterprises,
+    # media, cultural institutions); a category that does not exist simply returns no article.
+    "Санат:Халықаралық ұйымдар", "Санат:Қазақстан кәсіпорындары", "Санат:Қазақстан газеттері",
+    "Санат:Қазақстан театрлары", "Санат:Қазақстан мұражайлары", "Санат:Қазақстан ғылыми-зерттеу институттары",
+    "Санат:Қазақстан спорт клубтары", "Санат:Қазақстан мемлекеттік кәсіпорындары",
 )
 KK_MONTHS = (("қаңтар", 1), ("ақпан", 2), ("наурыз", 3), ("сәуір", 4), ("мамыр", 5), ("маусым", 6),
              ("шілде", 7), ("тамыз", 8), ("қыркүйек", 9), ("қазан", 10), ("қараша", 11), ("желтоқсан", 12))
@@ -194,7 +199,10 @@ def adilet_type(subtitle: str) -> str:
     return "other"
 
 
-def collect_adilet(store: Path, pages: int) -> dict:
+def collect_adilet(store: Path, pages: int, after: date | None = None) -> dict:
+    """Acts dated on or after CUTOFF (v1), or after `after` (a later intake: only acts newer than the
+    newest act of every earlier intake can be fresh)."""
+    cutoff = CUTOFF if after is None else after
     fetcher = Fetcher(store)
     found: dict[str, dict] = {}
     stats = Counter()
@@ -212,7 +220,7 @@ def collect_adilet(store: Path, pages: int) -> dict:
                 subtitle = _clean(re.sub(r"<[^>]+>", " ", subtitle))
                 when = _kk_date(subtitle)
                 stats["listed"] += 1
-                if when is None or when < CUTOFF:
+                if when is None or when < cutoff or (after is not None and when <= after):
                     older += 1
                     continue
                 found.setdefault(act, {"act": act, "title": _clean(re.sub(r"<[^>]+>", " ", title)),
@@ -508,8 +516,24 @@ def near_duplicate_groups(docs: list[dict], share: float = 0.20, jaccard: float 
                 shared[members[x], members[y]] += 1
     for (i, j), count in shared.items():
         smaller = max(1, min(len(shingles[i]), len(shingles[j])))
-        if count / smaller >= share or len(tokens[i] & tokens[j]) / max(1, len(tokens[i] | tokens[j])) >= jaccard:
+        if count / smaller >= share:
             union(i, j)
+    # Reordered or short documents need not share an 8-gram. A Jaccard match must share
+    # a token in both prefixes under a single global order (rare tokens first).
+    import math
+
+    frequencies = Counter(word for words in tokens for word in words)
+    prefixes = defaultdict(list)
+    for i, words in enumerate(tokens):
+        length = len(words) - math.ceil(jaccard * len(words)) + 1
+        prefix = sorted(words, key=lambda word: (frequencies[word], word))[:length]
+        for j in {j for word in prefix for j in prefixes[word]}:
+            if min(len(words), len(tokens[j])) < jaccard * max(len(words), len(tokens[j])):
+                continue
+            if find(i) != find(j) and len(words & tokens[j]) >= jaccard * len(words | tokens[j]):
+                union(i, j)
+        for word in prefix:
+            prefixes[word].append(i)
     families = defaultdict(list)
     for i, d in enumerate(docs):
         for title in _QUOTED_TITLE.findall(d["segments"][0] if d["segments"] else ""):
@@ -529,11 +553,11 @@ def near_duplicate_groups(docs: list[dict], share: float = 0.20, jaccard: float 
 def regroup(store: Path, receipt_path: Path) -> dict:
     """Recompute groups and roles of the scanned pool (the scan precedes grouping, so its decisions
     stand) and refresh the grouping fields of the intake receipt."""
+    from privacyguard.storage import CloudStorage, resolve_storage_root
+
     rows = [json.loads(line) for line in (store / "pool.jsonl").read_text(encoding="utf-8").splitlines()]
-    groups = near_duplicate_groups(rows)
-    for doc in rows:
-        doc["source_group"] = "kkf-g-" + hashlib.sha256(groups[doc["document_id"]].encode()).hexdigest()[:16]
-        doc["role"] = role_of(doc["source_group"], doc["source"])
+    context = RegisteredContext.load(CloudStorage(resolve_storage_root(None, repo_root=ROOT)))
+    rows = assign_roles(rows, context, defaultdict(Counter))
     _write_jsonl(store / "pool.jsonl", rows)
     summary = json.loads(receipt_path.read_text(encoding="utf-8"))
     sizes = Counter(d["source_group"] for d in rows)
@@ -542,7 +566,7 @@ def regroup(store: Path, receipt_path: Path) -> dict:
         words[d["role"]] += d["language_profile"]["words"]
     summary.update({
         "grouping": "shared non-boilerplate 8-word shingles >= 20% of the smaller document, token Jaccard >= 0.75, "
-                    "or the same quoted base-act title (6+ words)",
+                    "the same quoted base-act title (6+ words), the same publisher, or a rare shared line or shingle",
         "groups": len(sizes), "largest_group": max(sizes.values()), "documents": len(rows),
         "by_domain_role": {f"{d}/{r}": n for (d, r), n in sorted(Counter((x["domain"], x["role"]) for x in rows).items())},
         "pool_sha256": _sha((store / "pool.jsonl").read_bytes()),
@@ -693,6 +717,246 @@ def role_of(group: str, source: str) -> str:
     return "training" if bucket < 70 else ("development" if bucket < 85 else "confirmation")
 
 
+# --- document independence (kk-fresh-intake.v2) ---------------------------------------------
+#
+# The 1.30.0 intake passed the sample-level scan, yet the register-wide document audit kept only
+# 19 of 40 confirmation documents eligible: distinct acts of one publisher repeat its headings,
+# signature blocks and organization names, so a confirmation act shared entity-bearing lines with
+# training acts of the same intake and with older Adilet releases. Before annotation there are no
+# mentions to tell entity context from formula, so v2 treats every rare shared line or shingle as
+# entity context (the register's `entity_context_max_df` rule applied conservatively), keeps a
+# publisher's documents in one role, keeps publishers already learned from out of evaluation and
+# publishers already evaluated out of training, and verifies the annotated releases with the
+# register's own `real_data.document_leakage` before they are registered (`verify-releases`).
+
+_PUBLISHER = re.compile(
+    r"([^\d\n«»\"]{4,160}?)\s+(?:\d{4}\s+жылғы|\d{1,2}\s+\S+\s+\d{4}|№)", re.IGNORECASE)
+_GENITIVE = re.compile(r"(?:ның|нің|дың|дің|тың|тің)$")
+
+
+def publisher_key(text: str) -> str | None:
+    """The issuing body named before the date or number of an act («Қостанай облысы әкімдігінің
+    2026 жылғы ... қаулысы» → «қостанай облысы әкімдігі»), or None."""
+    match = _PUBLISHER.search(text)
+    if match is None:
+        return None
+    words = [w.casefold() for w in WORD.findall(match.group(1))][-8:]
+    if len(words) < 2:
+        return None
+    words[-1] = _GENITIVE.sub("", words[-1])
+    return " ".join(words)
+
+
+def publisher_of(doc: dict) -> str | None:
+    if doc.get("source") == "govkz":
+        return f"govkz:{doc.get('entity')}"
+    if doc.get("source") == "wiki":
+        return None
+    for segment in doc["segments"][:4]:
+        key = publisher_key(segment)
+        if key:
+            return key
+    return None
+
+
+def _context_keys(text: str) -> set[str]:
+    """Substantive normalized lines and 8-word shingles of a document (the register's units)."""
+    import real_data
+
+    keys = set()
+    whole = real_data.normalized(text)
+    words = whole.split()
+    for line in {real_data.normalized(ln) for ln in text.splitlines()}:
+        if len(line.split()) >= real_data.MIN_LINE_MATCH_WORDS:
+            keys.add("L:" + line)
+    keys.update("S:" + " ".join(words[i:i + 8]) for i in range(len(words) - 7))
+    return keys
+
+
+class RegisteredContext:
+    """Document frequencies of the context keys of every registered Kazakh document release, and the
+    publishers of its learning (training) and protected (every other) documents."""
+
+    def __init__(self):
+        self.df: Counter[str] = Counter()
+        self.publishers: dict[str, set[str]] = defaultdict(set)
+        self.documents = 0
+        self.sources: list[dict] = []
+
+    def add(self, item_id: str, role: str, segments: list[str]) -> None:
+        self.documents += 1
+        for key in _context_keys("\n".join(segments)):
+            self.df[key] += 1
+        publisher = publisher_of({"segments": segments})
+        if publisher:
+            self.publishers[publisher].add("training" if role == "training" else "protected")
+
+    def shared_rare(self, segments: list[str]) -> int:
+        """Rare (df ≤ entity_context_max_df) non-boilerplate keys shared with registered documents."""
+        import provenance
+
+        limit = provenance.LEAKAGE_POLICY["entity_context_max_df"]
+        return sum(1 for key in _context_keys("\n".join(segments)) if 0 < self.df.get(key, 0) <= limit)
+
+    @classmethod
+    def load(cls, storage) -> "RegisteredContext":
+        import annotation
+        import real_data
+
+        context = cls()
+        for item in registered_kazakh(real_data.load_registry()):
+            if item["format"] not in annotation.DOCUMENT_FORMATS:
+                continue
+            data = real_data.fetch(item, None, storage=storage)
+            samples = real_data.registered_samples(item, data)
+            for doc, role in zip(samples, real_data.partition(item, samples)):
+                context.add(item["id"], role, [segment.text for segment in doc.segments])
+            context.sources.append({"id": item["id"], "sha256": item["sha256"], "documents": len(samples)})
+        return context
+
+
+def independence_groups(docs: list[dict], base: dict[str, str]) -> dict[str, str]:
+    """Near-duplicate groups (`base`) joined by publisher and by rare shared context inside the pool:
+    two documents that share a line or shingle no third pooled document has end in one role."""
+    import provenance
+
+    limit = provenance.LEAKAGE_POLICY["entity_context_max_df"]
+    ids = [d["document_id"] for d in docs]
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate document id in intake")
+    parent = {i: i for i in ids}
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+
+    by_base = defaultdict(list)
+    for doc in docs:
+        by_base[base[doc["document_id"]]].append(doc["document_id"])
+        for field in ("source_group", "source_record", "source_sha256"):
+            if doc.get(field):
+                by_base[(field, doc[field])].append(doc["document_id"])
+    by_publisher = defaultdict(list)
+    owners = defaultdict(list)
+    for doc in docs:
+        publisher = publisher_of(doc)
+        if publisher:
+            by_publisher[publisher].append(doc["document_id"])
+        for key in _context_keys("\n".join(doc["segments"])):
+            owners[key].append(doc["document_id"])
+    for members in list(by_base.values()) + list(by_publisher.values()):
+        for other in members[1:]:
+            union(members[0], other)
+    for members in owners.values():
+        if 2 <= len(members) <= limit + 1:
+            for other in members[1:]:
+                union(members[0], other)
+    names = defaultdict(list)
+    for i in ids:
+        names[find(i)].append(i)
+    first = {root: min(members) for root, members in names.items()}
+    return {i: first[find(i)] for i in ids}
+
+
+def constrained_role(group: str, source: str, publishers: set[str], context: RegisteredContext) -> str | None:
+    """`role_of`, except that a group whose publisher was learned from stays in training, a group whose
+    publisher was evaluated stays out of training, and a publisher in both is dropped (None)."""
+    seen = set().union(*(context.publishers.get(p, set()) for p in publishers)) if publishers else set()
+    role = role_of(group, source)
+    if seen == {"training", "protected"}:
+        return None
+    if "training" in seen:
+        return "training" if source != "govkz" else None
+    if "protected" in seen and role == "training":
+        return "development" if _bucket(group) % 2 == 0 else "confirmation"
+    return role
+
+
+def assign_roles(clean: list[dict], context: RegisteredContext, stats) -> list[dict]:
+    """Source groups (near duplicates, publishers, rare shared context) and their constrained roles."""
+    groups = independence_groups(clean, near_duplicate_groups(clean))
+    members = defaultdict(list)
+    for doc in clean:
+        members[groups[doc["document_id"]]].append(doc)
+    rows = []
+    for group, docs_of_group in members.items():
+        name = "kkf-g-" + hashlib.sha256(group.encode()).hexdigest()[:16]
+        publishers = {p for p in map(publisher_of, docs_of_group) if p}
+        sources_of_group = {d["source"] for d in docs_of_group}
+        role = constrained_role(name, "govkz" if "govkz" in sources_of_group else "adilet", publishers, context)
+        if role is None:
+            for doc in docs_of_group:
+                stats[doc["source"]]["publisher_learned_and_evaluated"] += 1
+            continue
+        for doc in docs_of_group:
+            doc["source_group"], doc["role"], doc["publisher"] = name, role, publisher_of(doc)
+            rows.append(doc)
+    rows.sort(key=lambda d: d["document_id"])
+    return rows
+
+
+def verify_releases(candidates: list[tuple[Path, str, str]], *, legacy: bool = True) -> dict:
+    """The register's document policy (`real_data.document_leakage`, entity context included) over
+    every registered entry plus annotated candidate releases (path, format, role) not yet registered:
+    candidate documents it blocks, and registered protected documents the candidates would make
+    ineligible. A candidate is admitted only with both counts at zero for its evaluation roles."""
+    import annotation
+    import real_data
+    from privacyguard.storage import CloudStorage, resolve_storage_root
+
+    storage = CloudStorage(resolve_storage_root(None, repo_root=ROOT))
+    registry = real_data.load_registry()
+    loaded = [(item, samples, roles) for item, samples, roles in real_data.streamed_parts(registry, None, storage)
+              if item["format"] in annotation.DOCUMENT_FORMATS]
+    base = real_data.document_leakage(iter(loaded))
+    extra, names = [], {}
+    if not candidates or len({path.stem for path, _, _ in candidates}) != len(candidates):
+        raise ValueError("candidate names must be unique and nonempty")
+    for path, fmt, role in candidates:
+        if role not in {"training", "development", "reference", "held_out"} or fmt not in annotation.DOCUMENT_FORMATS:
+            raise ValueError("unsupported candidate role or format")
+        data = path.read_bytes()
+        samples = list(annotation.release_rows(data, fmt))
+        if not samples or len({doc.document_id for doc in samples}) != len(samples):
+            raise ValueError("empty candidate or duplicate document id")
+        item = {"id": f"candidate-{path.stem}", "format": fmt, "role": role, "sha256": annotation.digest(data),
+                "language": "kk", "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"}}
+        extra.append((item, samples, [role] * len(samples)))
+        names[item["id"]] = {"path": path.name, "sha256": item["sha256"], "role": role, "documents": len(samples)}
+    with_candidates = real_data.document_leakage(iter(loaded + extra))
+
+    def entries():
+        yield from loaded
+        yield from extra
+        for item, samples, roles in real_data.streamed_parts(registry, None, storage):
+            if item["format"] not in annotation.DOCUMENT_FORMATS:
+                yield item, samples, roles
+    # Legacy (sentence) sources add whole-text and line matches against the candidate documents.
+    blocked = real_data.document_leakage(entries()) if legacy else with_candidates
+    report = {"tool": "kk_fresh_intake.py verify-releases", "intake": INTAKE,
+              "scan_version": __import__("provenance").LEAKAGE_POLICY["scan_version"],
+              "legacy_sources": legacy, "candidates": {}, "registered_newly_blocked": {}}
+    for owner in with_candidates - base:
+        item_id, role, _ = owner
+        if item_id in names:
+            continue
+        key = f"{item_id}/{role}"
+        report["registered_newly_blocked"][key] = report["registered_newly_blocked"].get(key, 0) + 1
+    for item_id, meta in names.items():
+        hit = Counter(role for owner_id, role, _ in blocked if owner_id == item_id)
+        report["candidates"][meta["path"]] = {**meta, "blocked": sum(hit.values())}
+    report["admissible"] = (legacy and all(v["blocked"] == 0 for v in report["candidates"].values())
+                            and not report["registered_newly_blocked"])
+    return report
+
+
 _KZ_TAG = re.compile(r'lang=(?:&quot;|")(?:KZ|KK|kk-KZ)\b|mso-ansi-language:\s*(?:KZ|KK)', re.IGNORECASE)
 _OTHER_TAG = re.compile(r'lang=(?:&quot;|")(?:RU|EN-US|EN)\b|mso-ansi-language:\s*(?:RU|EN)', re.IGNORECASE)
 
@@ -748,18 +1012,20 @@ def build(store: Path, receipt_path: Path | None) -> dict:
         stats[src]["truncated_to_limit"] += doc["truncated"]
         kept.append(doc)
     decisions, sources = leakage_scan(kept, storage, store)
+    context = RegisteredContext.load(storage)
     clean = []
     for doc in kept:
         kind = decisions[doc["document_id"]]
         stats[doc["source"]][f"scan:{kind}"] += 1
-        if kind in ("clean", "line_normalized_boilerplate", "shingle_8_boilerplate", "short_learning_text_contained"):
-            clean.append(doc)
-    groups = near_duplicate_groups(clean)
-    rows = []
-    for doc in clean:
-        doc["source_group"] = "kkf-g-" + hashlib.sha256(groups[doc["document_id"]].encode()).hexdigest()[:16]
-        doc["role"] = role_of(doc["source_group"], doc["source"])
-        rows.append(doc)
+        if kind not in ("clean", "line_normalized_boilerplate", "shingle_8_boilerplate", "short_learning_text_contained"):
+            continue
+        if context.shared_rare(doc["segments"]):
+            # A rare line or shingle shared with a registered document would make one of the two
+            # ineligible under the register's entity-context rule (v2: before annotation, every one).
+            stats[doc["source"]]["registered_rare_context"] += 1
+            continue
+        clean.append(doc)
+    rows = assign_roles(clean, context, stats)
     _write_jsonl(store / "pool.jsonl", rows)
     by_role = Counter((d["domain"], d["role"]) for d in rows)
     summary = {
@@ -768,7 +1034,15 @@ def build(store: Path, receipt_path: Path | None) -> dict:
         "sources": {k: dict(v) for k, v in stats.items()},
         "leakage_scan": {"scan_version": __import__("provenance").LEAKAGE_POLICY["scan_version"],
                          "against": sources},
-        "groups": len(set(groups.values())),
+        "independence": {
+            "rule": "rare (df <= entity_context_max_df) shared lines and 8-word shingles with registered Kazakh "
+                    "document releases exclude a document; publishers, near duplicates and rare shared context "
+                    "join documents into one group; learned publishers stay in training, evaluated publishers out of it",
+            "registered_documents": context.documents, "registered_sources": context.sources,
+            "registered_publishers": len(context.publishers),
+            "pool_publishers": len({d.get("publisher") for d in rows if d.get("publisher")}),
+        },
+        "groups": len({d["source_group"] for d in rows}),
         "documents": len(rows),
         "by_domain_role": {f"{d}/{r}": n for (d, r), n in sorted(by_role.items())},
         "pool_sha256": _sha((store / "pool.jsonl").read_bytes()),
@@ -908,11 +1182,17 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("collect-adilet", "collect-govkz", "collect-wiki", "wiki-from-raw", "build", "select",
-                 "inventory", "act-id-audit", "regroup"):
+                 "inventory", "act-id-audit", "regroup", "verify-releases"):
         command = sub.add_parser(name)
         command.add_argument("--store", type=Path, required=True, help="private storage folder (outside Git)")
         if name == "collect-adilet":
             command.add_argument("--pages", type=int, default=12)
+            command.add_argument("--after", help="ISO date: keep acts dated after it (default: the v1 cutoff)")
+        if name == "verify-releases":
+            command.add_argument("--candidate", nargs=3, action="append", required=True,
+                                 metavar=("PATH", "FORMAT", "ROLE"))
+            command.add_argument("--receipt", type=Path)
+            command.add_argument("--no-legacy", action="store_true")
         if name in ("build", "select", "regroup"):
             command.add_argument("--receipt", type=Path)
         if name == "inventory":
@@ -931,7 +1211,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("store must be outside the repository (QR-04)")
     store.mkdir(parents=True, exist_ok=True)
     if args.command == "collect-adilet":
-        result = collect_adilet(store, args.pages)
+        result = collect_adilet(store, args.pages, date.fromisoformat(args.after) if args.after else None)
     elif args.command == "collect-govkz":
         result = collect_govkz(store)
     elif args.command == "collect-wiki":
@@ -940,6 +1220,11 @@ def main(argv: list[str] | None = None) -> int:
         result = wiki_from_raw(store)
     elif args.command == "regroup":
         result = regroup(store, args.receipt)
+    elif args.command == "verify-releases":
+        result = verify_releases([(Path(p), f, r) for p, f, r in args.candidate], legacy=not args.no_legacy)
+        if args.receipt:
+            args.receipt.parent.mkdir(parents=True, exist_ok=True)
+            args.receipt.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     elif args.command == "act-id-audit":
         result = act_id_audit(store)
     elif args.command == "inventory":

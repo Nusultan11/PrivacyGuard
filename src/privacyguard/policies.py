@@ -12,7 +12,7 @@ from .segments import Segment
 from .validation import Validation
 
 
-POLICY_VERSION = "detection.v33"
+POLICY_VERSION = "detection.v34"
 REVIEW_PREFIX = "review."
 
 

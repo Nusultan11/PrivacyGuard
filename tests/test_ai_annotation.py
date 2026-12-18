@@ -787,3 +787,75 @@ def test_organization_identity_marks_are_optional_and_numbered_per_category():
     with pytest.raises(annotation.AnnotationError, match="INVALID_ENTITY_LINK"):
         annotation.mentions(doc, [[0, 0, len("«Береке Агро» ЖШС"), "ORGANIZATION", 0, "«Береке Агро» ЖШС"]], with_surface=True)
     assert annotation.marked(doc.segments[1], [(0, 11, "ORGANIZATION", 3)]) == "[[ОРГ-3:Береке Агро]] хат жолдады."
+
+
+def test_kazakh_consensus_rules_mask_disagreements_and_never_teach_them_as_negatives():
+    import kk_org_teacher as teacher
+
+    ensemble = {"mentions": [[0, 0, 5, "ORGANIZATION"], [0, 20, 25, "ORGANIZATION"], [1, 0, 4, "PERSON"]],
+                "uncertain": [[0, 40, 45]]}
+    pipeline = [(0, 0, 12, "ORGANIZATION"), (0, 30, 35, "ORGANIZATION"), (1, 0, 4, "PERSON")]
+    accepted, uncertain = teacher.combine("pipeline", ensemble, pipeline)
+    assert {m for m in accepted if m[3] == "ORGANIZATION"} == {(0, 0, 12, "ORGANIZATION"), (0, 30, 35, "ORGANIZATION")}
+    assert (1, 0, 4, "PERSON") in accepted  # PERSON follows the calibrated ensemble
+    assert uncertain == {(0, 20, 25), (0, 40, 45)}  # the ensemble-only span and region are masked
+    accepted, uncertain = teacher.combine("agree", ensemble, pipeline)
+    assert {m for m in accepted if m[3] == "ORGANIZATION"} == {(0, 0, 12, "ORGANIZATION")}
+    assert uncertain == {(0, 20, 25), (0, 30, 35), (0, 40, 45)}
+    accepted, uncertain = teacher.combine("union", ensemble, pipeline)
+    assert (0, 20, 25, "ORGANIZATION") in accepted and uncertain == {(0, 40, 45)}
+    accepted, _ = teacher.combine("ensemble", ensemble, pipeline)
+    assert (0, 0, 5, "ORGANIZATION") in accepted
+    with pytest.raises(ValueError):
+        teacher.combine("llm", ensemble, pipeline)
+    gold = {"d": {(0, 0, 12, "ORGANIZATION"), (0, 20, 25, "ORGANIZATION"), (0, 50, 55, "ORGANIZATION")}}
+    accepted, uncertain = teacher.combine("pipeline", ensemble, pipeline)
+    quality = teacher.supervision_quality(gold, {"d": accepted}, {"d": uncertain})["ORGANIZATION"]
+    assert (quality["missed_masked"], quality["false_negative_supervision"]) == (1, 1)
+    assert quality["exact"]["recall"] == round(1 / 3, 4)
+
+
+def test_consensus_wrong_type_is_a_miss_and_zero_misses_pass():
+    import kk_org_teacher as teacher
+
+    gold = {"d": {(0, 0, 4, "ORGANIZATION"), (0, 8, 12, "ORGANIZATION")}}
+    results = teacher.supervision_quality(gold, {"d": {(0, 0, 4, "PERSON")}}, {"d": {(0, 8, 10)}})
+    org = results["ORGANIZATION"]
+    assert org["false_negative_supervision"] == org["uncertain_with_gold_overlap"] == 1
+    rules = {r: results for r in teacher.RULES}
+    assert teacher.select_rule(rules) is None
+    rules["agree"] = teacher.supervision_quality(gold, gold, {"d": set()})
+    assert teacher.select_rule(rules) == "agree"
+
+
+def test_consensus_preserves_training_partition(monkeypatch):
+    import kk_org_teacher as teacher
+
+    item = {"role": "training", "format": annotation.AI_FORMAT, "language": "kk",
+            "sha256": annotation.digest(b"data")}
+    doc = {"document_id": "d", "source_group": "g", "segments": ["text"]}
+    monkeypatch.setattr(teacher, "_rows", lambda *_: [dict(doc, mentions=[], uncertain=[])])
+    teacher.verify_training_source([{"document": doc}], item, b"data")
+    with pytest.raises(SystemExit, match="partition mismatch"):
+        teacher.verify_training_source([{"document": dict(doc, source_group="other")}], item, b"data")
+    with pytest.raises(SystemExit, match="size mismatch"):
+        teacher.verify_training_source([], item, b"data")
+    with pytest.raises(SystemExit, match="pinned"):
+        teacher.verify_training_source([{"document": doc}], dict(item, role="reference"), b"data")
+
+
+def test_kazakh_consensus_annotation_requires_its_passed_calibration(tmp_path):
+    import kk_org_teacher as teacher
+
+    passes = tmp_path / "passes.jsonl"
+    passes.write_text("", encoding="utf-8")
+    calibration = tmp_path / "calibration.json"
+    for record in ({"protocol": "other"}, {"protocol": teacher.PROTOCOL, "stage": "calibrate",
+                                          "training_gate_passed": False, "gate": teacher.GATE}):
+        calibration.write_text(json.dumps(record), encoding="utf-8")
+        with pytest.raises(SystemExit, match="calibration gate"):
+            teacher.main(["annotate", "--passes", str(passes), "--calibration", str(calibration),
+                          "--out", str(tmp_path / "r.jsonl"), "--receipt", str(tmp_path / "a.json")])
+    with pytest.raises(SystemExit, match="outside the repository"):
+        teacher.main(["annotate", "--passes", str(passes), "--calibration", str(calibration),
+                      "--out", str(teacher.ROOT / "r.jsonl"), "--receipt", str(tmp_path / "a.json")])

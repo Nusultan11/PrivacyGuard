@@ -4,6 +4,8 @@ sentences (E2): they test language, authoring, grouping and partition rules, nev
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 sys.path.insert(0, str(ROOT / "src"))
@@ -55,3 +57,70 @@ def test_private_subject_acts_are_recognized_by_title():
     assert intake.PRIVATE_SUBJECT.search("Мемлекеттік наградалармен наградтау туралы")
     assert intake.PRIVATE_SUBJECT.search("Азаматтығын тоқтату туралы")
     assert not intake.PRIVATE_SUBJECT.search("Жер учаскесін «Береке» ЖШС-не беру туралы")
+
+
+def test_publisher_is_read_from_the_issuing_line():
+    assert intake.publisher_key("Қостанай облысы әкімдігінің 2026 жылғы 5 мамырдағы № 123 қаулысы") \
+        == "қостанай облысы әкімдігі"
+    assert intake.publisher_key("Ақтау қалалық мәслихатының 2026 жылғы 12 маусымдағы № 7/41 шешімі") \
+        == "ақтау қалалық мәслихаты"
+    assert intake.publisher_key("Жер учаскесін беру туралы") is None
+    assert intake.publisher_of({"source": "govkz", "entity": "edu", "segments": ["x"]}) == "govkz:edu"
+    assert intake.publisher_of({"source": "wiki", "segments": ["Қостанай облысы әкімдігінің 2026 жылғы"]}) is None
+
+
+def test_one_publisher_and_rare_shared_context_stay_in_one_group():
+    acts = [{"document_id": f"a{i}", "source": "adilet",
+             "segments": [f"Тақырып {i}", "Жамбыл облысы әкімдігінің 2026 жылғы 1 мамырдағы № 5 қаулысы",
+                          f"Мүлдем бөлек мазмұн нөмірі {i} " * 30]} for i in range(3)]
+    shared = "Бұл ерекше сөйлем тек екі құжатта ғана кездесетін бірегей мәтін болып табылады"
+    pair = [{"document_id": f"b{i}", "source": "wiki", "segments": [f"Мақала {i}", shared, f"Басқа {i} " * 40]}
+            for i in range(2)]
+    lone = [{"document_id": "c0", "source": "wiki", "segments": ["Жеке мақала", "Ешкіммен ортақ емес мәтін " * 20]}]
+    docs = acts + pair + lone
+    groups = intake.independence_groups(docs, {d["document_id"]: d["document_id"] for d in docs})
+    assert groups["a0"] == groups["a1"] == groups["a2"]
+    assert groups["b0"] == groups["b1"] != groups["a0"]
+    assert groups["c0"] == "c0"
+
+
+def test_learned_publishers_stay_in_training_and_evaluated_ones_out_of_it():
+    context = intake.RegisteredContext()
+    context.add("old-train", "training", ["Ақтау қалалық мәслихатының 2026 жылғы 1 мамырдағы № 1 шешімі"])
+    context.add("old-r2", "reference", ["Жамбыл облысы әкімдігінің 2026 жылғы 1 мамырдағы № 5 қаулысы"])
+    context.add("both", "training", ["Атырау облысы әкімдігінің 2026 жылғы 1 мамырдағы № 9 қаулысы"])
+    context.add("both", "reference", ["Атырау облысы әкімдігінің 2026 жылғы 2 мамырдағы № 10 қаулысы"])
+    for i in range(60):
+        group = f"g{i}"
+        assert intake.constrained_role(group, "adilet", {"ақтау қалалық мәслихаты"}, context) == "training"
+        assert intake.constrained_role(group, "adilet", {"жамбыл облысы әкімдігі"}, context) in {"development", "confirmation"}
+        assert intake.constrained_role(group, "adilet", {"атырау облысы әкімдігі"}, context) is None
+        assert intake.constrained_role(group, "adilet", set(), context) == intake.role_of(group, "adilet")
+
+
+def test_short_reordered_text_source_revisions_and_mixed_groups():
+    from collections import Counter, defaultdict
+
+    docs = [{"document_id": "a", "source": "wiki", "segments": ["Жаңа ерекше қысқа мәтін"]},
+            {"document_id": "b", "source": "wiki", "segments": ["мәтін ерекше қысқа Жаңа"], "source_group": "rev"},
+            {"document_id": "c", "source": "govkz", "segments": ["Бөлек хабар"], "source_group": "rev"}]
+    groups = intake.near_duplicate_groups(docs)
+    assert groups["a"] == groups["b"] != groups["c"]
+    rows = intake.assign_roles(docs, intake.RegisteredContext(), defaultdict(Counter))
+    assert len({r["source_group"] for r in rows}) == 1
+    assert all(r["role"] != "training" for r in rows)
+    with pytest.raises(ValueError, match="duplicate document"):
+        intake.independence_groups(docs + docs, groups)
+
+
+def test_rare_context_shared_with_a_registered_document_is_counted():
+    context = intake.RegisteredContext()
+    line = "Осы бұйрықтың орындалуын бақылау Бәсекелестікті қорғау агенттігінің аппарат басшысына жүктелсін"
+    context.add("old", "reference", ["Тақырып", line])
+    assert context.shared_rare(["Жаңа акт", line]) > 0
+    assert context.shared_rare(["Жаңа акт", "Мүлдем басқа мазмұндағы жаңа сөйлем мұнда жазылған және ол ерекше"]) == 0
+    import provenance
+
+    for i in range(provenance.LEAKAGE_POLICY["entity_context_max_df"] + 1):
+        context.add(f"other{i}", "training", ["Тақырып", line])
+    assert context.shared_rare(["Жаңа акт", line]) == 0  # frequent formula, not rare entity context
