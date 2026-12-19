@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -150,7 +151,8 @@ def test_vault_snapshots_are_not_a_storage_category():
     assert not hasattr(CloudStorage, "backup_vault") and not hasattr(CloudStorage, "restore_vault")
 
 
-def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path):
+@pytest.mark.parametrize("drop_mode", [False, True])
+def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path, monkeypatch, drop_mode):
     repo = tmp_path / "repo"
     repo.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
@@ -158,15 +160,34 @@ def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path):
     subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
     (repo / "hello.txt").write_text("privacyguard\n", encoding="utf-8")
     subprocess.run(["git", "add", "hello.txt"], cwd=repo, check=True)
+    (repo / "test hook").write_bytes(b"hook\n")
+    subprocess.run(["git", "add", "--chmod=+x", "test hook"], cwd=repo, check=True)
     subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
 
     storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
+    if drop_mode:
+        original = zipfile.ZipFile.infolist
+
+        def without_mode(archive):
+            members = original(archive)
+            for member in members:
+                if member.filename == "test hook":
+                    member.external_attr &= ~(0o111 << 16)
+            return members
+
+        monkeypatch.setattr(zipfile.ZipFile, "infolist", without_mode)
+        with pytest.raises(StorageError) as exc:
+            storage.backup_source(repo, "missing-mode")
+        assert exc.value.code == "STORAGE_INTEGRITY"
+        assert not (storage.layout.backups_source / "missing-mode.zip").exists()
+        return
     meta = storage.backup_source(repo, "test-backup-1")
     assert meta["tree"] == meta["verified_tree"]
 
     restored = tmp_path / "restored"
     info = storage.restore_source("test-backup-1", restored)
     assert (restored / "hello.txt").read_text(encoding="utf-8") == "privacyguard\n"
+    assert (restored / "test hook").read_text(encoding="utf-8") == "hook\n"
     assert info["sha256"] == meta["sha256"]
 
     # Corrupt archive -> rejected

@@ -549,8 +549,18 @@ class CloudStorage:
             verify_dir.mkdir()
             with zipfile.ZipFile(archive, "r") as zf:
                 zf.extractall(verify_dir)
+                # extractall loses Git's executable bit. Trust only the archive
+                # for this metadata so a missing bit still fails tree comparison.
+                executables = []
+                for item in zf.infolist():
+                    mode = item.external_attr >> 16
+                    if item.create_system == 3 and stat.S_ISREG(mode) and mode & stat.S_IXUSR:
+                        executables.append(item.filename)
             subprocess.run(["git", "init", "-q"], cwd=verify_dir, check=True)
             subprocess.run(["git", "add", "-A"], cwd=verify_dir, check=True)
+            for filename in executables:
+                subprocess.run(["git", "update-index", "--chmod=+x", "--", filename],
+                               cwd=verify_dir, check=True)
             restored_tree = subprocess.run(["git", "write-tree"], cwd=verify_dir,
                                            capture_output=True, text=True, check=True).stdout.strip()
             if restored_tree != expected_tree:
