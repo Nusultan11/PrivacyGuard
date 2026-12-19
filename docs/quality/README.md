@@ -963,4 +963,6 @@ This cycle trained a replacement for the shipped `ner-org` (`e5-small-l6-org-v2-
 
 The [V8 study](ml/kk-org-v8-20261218/) compares schema masking, teacher consensus, multilingual transfer and continued training. All [16 candidates](ml/kk-org-v8-20261218/runs.json) were rejected. Keep V6f with the v34 boundary and repeat rules. On official news C4 reduced residual organizations from 32 to 25 of 77 but lost 5.69 points of precision and added 2.06 false positives per 1,000 words. The [sample audit](ml/kk-org-v8-20261218/scan-audit.json) excluded two documents missed by the document check. The full cohort is diagnostic and consumed.
 
+The [V9 study](ml/kk-org-v9-20261219/) measures disagreement, boundary ranking and additional proposals on separate E1 and E1-AI development lines. No replacement qualified. The preparation fix preserves uncertain AI development lines in leakage checks while excluding them from scoring.
+
 The installed 1.31.0 test exposed a restoration failure for a 216-character organization. Version 1.31.1 splits the replacement across adjacent edits within the same label and retains the worker limit of 200 characters per edit (D-59).

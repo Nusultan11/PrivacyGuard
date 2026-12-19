@@ -188,8 +188,8 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                 if not mapped_labels:
                     counts[f"{part}_excluded_no_ner_labels"] += 1
                     continue
-                if item["format"] == real_data.annotation.AI_FORMAT and part == "training":
-                    # Uncertain regions stay masked tokens through to the learner (QR-02).
+                if item["format"] == real_data.annotation.AI_FORMAT:
+                    # Mask training tokens and exclude incomplete lines from development scoring.
                     mapped_labels[real_data.annotation.UNKNOWN] = real_data.annotation.UNKNOWN
             if spans is None:
                 counts[f"{part}_skipped_misaligned"] += 1
@@ -212,9 +212,6 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
             chunks = list(_chunks(text, gold))
             counts["mentions_crossing_lines_masked"] += sum("\n" in text[s:e] for s, e, _ in gold)
             for chunk, inner in chunks:
-                if part == "development" and any(label == real_data.annotation.UNKNOWN for _, _, label in inner):
-                    counts["development_excluded_incomplete_lines"] += 1
-                    continue
                 if positive_auxiliary_only and part == "auxiliary" and not any(label in LABELS for *_, label in inner):
                     counts["auxiliary_excluded_without_target_mentions"] += 1
                 elif real_data.leaked(chunk, repo_shingles):
@@ -248,6 +245,10 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
         clean: dict[str, list] = defaultdict(list)
         for item, chunk, inner in rows:
             counts = counters[item["id"]]
+            # Keep uncertain development text in the leakage indexes built above.
+            if part == "development" and any(label == real_data.annotation.UNKNOWN for _, _, label in inner):
+                counts["development_excluded_incomplete_lines"] += 1
+                continue
             key = real_data.normalized(chunk)
             if part != "development" and (
                     key in dev_keys or real_data.leaked(chunk, dev_shingles)

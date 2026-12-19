@@ -15675,6 +15675,215 @@
       ],
       "result": "Round 2 seed 1 left 73 organizations exposed on the two R2 development cohorts versus 51 for seed 0.",
       "reuse": "None. Research only."
+    },
+    {
+      "id": "kk-org-v9-pilot-joint-20261219",
+      "family": "Span fusion with frozen V6f and C4 ONNX encoders",
+      "scope": "Kazakh ORGANIZATION, prepared development lines only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-kk-org-v8c4-20261218",
+        "e5-small-kk-org-v8c4r1-20261218"
+      ],
+      "training": "Frozen proposals. Complete human lines only. See study for feature definition.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "derived research parameters",
+          "location": "reproducible from study",
+          "sha256": "ebdbc67b0edd7096f59836100c7e717888bef26299bd7dbdacd718204943a018"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v9-20261219/development.json"
+      ],
+      "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
+      "reuse": "Research only. Inherits V8 exposure including consumed official news."
+    },
+    {
+      "id": "kk-org-v9-joint-20261219",
+      "family": "Span fusion with frozen V6f and C4 ONNX encoders",
+      "scope": "Kazakh ORGANIZATION, prepared development lines only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-kk-org-v8c4-20261218",
+        "e5-small-kk-org-v8c4r1-20261218"
+      ],
+      "training": "Frozen proposals. Complete human lines only. See study for feature definition.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "derived research parameters",
+          "location": "reproducible from study",
+          "sha256": "400daaada71e3e214d85f1452d4e663c36218ed9aac580ba715b244f1c8d9d1f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v9-20261219/development.json"
+      ],
+      "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
+      "reuse": "Research only. Inherits V8 exposure including consumed official news."
+    },
+    {
+      "id": "kk-org-v9-additive-20261219",
+      "family": "Span fusion with frozen V6f and C4 ONNX encoders",
+      "scope": "Kazakh ORGANIZATION, prepared development lines only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-kk-org-v8c4-20261218",
+        "e5-small-kk-org-v8c4r1-20261218"
+      ],
+      "training": "Frozen proposals. Complete human lines only. See study for feature definition.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "derived research parameters",
+          "location": "reproducible from study",
+          "sha256": "a7fcf2db25b64f251f04167161b774068ff1df8d9d920dc9d4522864482fe538"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v9-20261219/development.json"
+      ],
+      "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
+      "reuse": "Research only. Inherits V8 exposure including consumed official news."
+    },
+    {
+      "id": "kk-org-v9-boundary-20261219",
+      "family": "Span fusion with frozen V6f and C4 ONNX encoders",
+      "scope": "Kazakh ORGANIZATION, prepared development lines only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-kk-org-v8c4-20261218",
+        "e5-small-kk-org-v8c4r1-20261218"
+      ],
+      "training": "Frozen proposals. Complete human lines only. See study for feature definition.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "derived research parameters",
+          "location": "reproducible from study",
+          "sha256": "7e355cdceaa000b63b306ec6326167f53d35605b7ecec6ab844808f7f38273c2"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v9-20261219/development.json"
+      ],
+      "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
+      "reuse": "Research only. Inherits V8 exposure including consumed official news."
+    },
+    {
+      "id": "kk-org-v9-endings-20261219",
+      "family": "Span fusion with frozen V6f and C4 ONNX encoders",
+      "scope": "Kazakh ORGANIZATION, prepared development lines only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-kk-org-v8c4-20261218"
+      ],
+      "training": "Frozen proposals. Complete human lines only. See study for feature definition.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "derived research parameters",
+          "location": "reproducible from study",
+          "sha256": "91efa9dc5fec3e0061bd5fd467729f36fca4cd383bcf55970b0c968f8fac9407"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v9-20261219/development.json"
+      ],
+      "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
+      "reuse": "Research only. Inherits V8 exposure including consumed official news."
     }
   ],
   "base_models": [

@@ -1591,6 +1591,27 @@ def test_uncertain_ai_regions_reach_the_learner_as_masked_tokens(monkeypatch, tm
     assert train_transformer.encode(tokenizer, unlabeled) == []
 
 
+def test_uncertain_development_still_blocks_training_overlap(monkeypatch, tmp_path):
+    # Isolate the line index from the earlier whole-document duplicate check.
+    monkeypatch.setattr(real_data, "document_leakage", lambda loaded: set())
+    dev = _document_item(id="dev-ai", role="development", format=annotation.AI_FORMAT,
+                         labels={"PERSON": "PERSON"}, language="ru")
+    train = _document_item(id="train", role="training", format="conll", language="ru")
+    text = "Вектор подписал договор"
+    release = annotation.encode({"format": annotation.AI_FORMAT, "categories": ["PERSON"],
+                                 "document": _document(language="ru", segments=[text, "Другая строка"]),
+                                 "mentions": [], "uncertain": [[0, 0, 6]]})
+    monkeypatch.setattr(train_ner, "load", lambda cache: [
+        (dev, real_data.registered_samples(dev, release), ["development"]),
+        (train, [(text, [])], ["training"]),
+        (_document_item(id="held-out", format="conll"), [("Separate reference", [])], ["held_out"])])
+    result = train_ner.prepare(tmp_path / "corpus", purpose="research")
+    assert result["datasets"]["dev-ai"]["development_excluded_incomplete_lines"] == 1
+    assert result["datasets"]["train"]["training_excluded_overlap_with_development"] == 1
+    lines = (tmp_path / "corpus/development.jsonl").read_text(encoding="utf8").splitlines()
+    assert [json.loads(line)["text"] for line in lines] == ["Другая строка"]
+
+
 def test_release_family_is_training_only():
     item = next(entry for entry in real_data.load_registry()["datasets"] if entry["id"] == "ru-ai-complete-v3")
     real_data.check_admission(item)
@@ -1763,3 +1784,45 @@ def test_training_arms_select_datasets_and_caps_from_one_corpus(tmp_path):
     for bad in ('{"a": 0}', '[1]', '{"a": "2"}'):
         with pytest.raises(SystemExit):
             train_transformer._caps(bad)
+
+def test_kk_fusion_refuses_incomplete_or_development_supervision():
+    import kk_org_fusion as fusion
+
+    row = dict(dataset="kaznerd-train", text="ABC DEF", spans=[[0, 3, "ORGANIZATION"]],
+               annotation={"coverage": "complete", "human_verified": True})
+    proposals = ([], [(0, 3, .95), (4, 7, .85)], [(0, 2, .96)])
+    _, support = fusion.fit([row], [proposals], True)
+    assert support == {"positive": 1, "negative": 1}
+    _, exact = fusion.fit([row], [proposals], False, boundary=True)
+    assert exact == {"positive": 1, "negative": 1}
+    for patch in ({"dataset": "kaznerd-valid"}, {"unknown": [[4, 7]]},
+                  {"annotation": {"coverage": "complete", "human_verified": False}},
+                  {"annotation": {"coverage": "partial", "human_verified": True}}):
+        with pytest.raises(ValueError, match="inadmissible"):
+            fusion.fit([row | patch], [proposals], True)
+
+
+def test_kk_fusion_boundary_never_bridges_or_adds_independent_mentions():
+    import kk_org_fusion as fusion
+
+    base = [(0, 3, .8), (8, 11, .8)]
+    proposals = (base, [(0, 7, .9), (12, 15, .9)], [(0, 11, .99)])
+    text = "ABC DEF GHI JKL"
+    weights = numpy.zeros_like(next(fusion.features(text, proposals))[2])
+    weights[2:4] = 1
+    assert fusion.fuse(text, proposals, weights, False, True) == [(0, 7, .9), base[1]]
+    assert fusion.fuse(text, proposals, weights, True) == [*base, (12, 15, .9)]
+
+
+def test_kk_fusion_endings_require_support_and_never_override_baseline():
+    import kk_org_fusion as fusion
+
+    row = dict(dataset="kaznerd-train", text="ABCD EFGH", spans=[[0, 4, "ORGANIZATION"]],
+               annotation={"coverage": "complete", "human_verified": True})
+    assert not fusion.learn_endings([row] * 4)
+    keys = fusion.learn_endings([row] * 5)
+    assert keys == {("word", "abcd")}
+    base = [(0, 2, .9)]
+    assert fusion.extend(row["text"], [base, [(0, 4, .95), (5, 9, .99)]], keys) == base
+    with pytest.raises(ValueError, match="inadmissible"):
+        fusion.learn_endings([row | {"unknown": [[0, 4]]}])
