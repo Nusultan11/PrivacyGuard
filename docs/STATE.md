@@ -29,7 +29,7 @@ Status applies to the build and path exercised. For per-feature versions, negati
 
 ## 3. Test runs
 
-- Windows `ae2b2fc` passed 1,139 tests in 335.31 seconds with `--require-no-skips`, the fresh 1.31.1 installation, AppContainer and Docker image `sha256:d3ad6ed539d17dcb014c0077c2aceff4ababb1285ce6a745f205fd15da98db0e`.
+- Windows passed 1,140 tests in 288.38 seconds on the source and tests committed as `782ba9f` with `--require-no-skips`, the fresh 1.31.1 installation, AppContainer and Docker image `sha256:d3ad6ed539d17dcb014c0077c2aceff4ababb1285ce6a745f205fd15da98db0e`.
 - [V8 regression](quality/ml/kk-org-v8-20261218/regression.json) matched 1.30.0 on 578 Russian and English documents. The 1.31.0 installed TXT run restored 30/31 applicable copies exactly. One long organization exceeded the worker replacement limit. D-59 corrects the mapping in 1.31.1. In a fresh install, headless Edge masked the ministry name, email and a manual 216-character value. After cancellation and confirmation, the restored TXT matched the input bytes. No console, CSP or page errors were observed.
 - Local Windows `ee2a3a1` passed 1,110 tests with `--require-no-skips` in a clean clone using a fresh 1.30.0 AppContainer installation and Docker worker `sha256:539d98c37b6ee36f97733d5d933b43cf9871006d1af5e1a8db5f66b93b25839a`.
 - [Agent tooling](developer/api.md#8-development-mcp-servers) follow-up passed 18 standalone checks. Codex CLI 0.144.0 exposed seven Serena tools and Claude Code 2.1.337 connected on demand. Antigravity CLI 1.6.0 ACP returned seven tools in an isolated profile. Workspace-only loading remains `NOT_VERIFIED` because ACP started no server from the workspace file alone.
@@ -70,13 +70,15 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `kk-org-fresh-1.30.0` |
-| Commit | `6d2cc2d76bd35a87373e92c0e6beae6fec4cf4ec` |
+| Identifier | `kk-org-v8-1.31.1` |
+| Commit | `782ba9f0500912062f7f56d7beb395756c4aabad` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 391,138,893 bytes (SHA-256 `e64df70865f328f611505cca53cab6cdc690eb679f81d6e588f49c585305dbfb`) and reproduced Git tree `383dfa3909f8a16161c8529142c51319768b941a`. |
+| Restoration check | `backup-source` archived 391,199,746 bytes (SHA-256 `94bf4ae8e765ac9957d310cf52ff2402edad5429b3c33b8211720e3f3f33ce06`) and reproduced Git tree `debc397652e46f85082928efb0fc9bdffb69f603` including the executable mode of `tools/pre-commit` from the ZIP metadata. |
+
+The earlier backup `kk-org-fresh-1.30.0` remains protected. See `git show 216d3fe:docs/STATE.md` for its verification details.
 
 [Retention and removal ledger at 1.30.0](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#6-backup) (also available offline via the Git command above). Retention protection covers all entries there, including older studies, experimental trees and backups.
 
-Private data of this cycle: Kazakh intake (raw pages, collected and pooled texts, annotation sheets and marks) `datasets/raw/kk-fresh-20261217/kk-fresh-20261217-intake.tar` (SHA-256 `6a98931c006f707951057a797147b574e91d6c56639884bf30e2286a5e18a6e6`), releases and inventories `datasets/processed/kk-fresh-20261217/`, checkpoints `models/checkpoints/e5-small-kk-org-v6f-unglue-onnx-ce7555d1` (production) and rejected `e5-small-kk-org-v7-onnx-474feee5`, `e5-small-kk-org-v7b-onnx-3540b08f`. Earlier: CAP volumes `datasets/raw/cap-us-court-20261214/` (12 archives, `SHA256SUMS`), R2 releases, inventories, raw cases and annotation lists `datasets/processed/cap-us-court-r2-20261214/`, recovered EUR-Lex proposals `datasets/processed/research/eurlex-en-court-recovery-20261214/`, per-sample evaluation backups `receipts/cap-us-court-20261214/`.
+Private data of the 1.30.0 cycle: Kazakh intake (raw pages, collected and pooled texts, annotation sheets and marks) `datasets/raw/kk-fresh-20261217/kk-fresh-20261217-intake.tar` (SHA-256 `6a98931c006f707951057a797147b574e91d6c56639884bf30e2286a5e18a6e6`), releases and inventories `datasets/processed/kk-fresh-20261217/`, checkpoints `models/checkpoints/e5-small-kk-org-v6f-unglue-onnx-ce7555d1` (production) and rejected `e5-small-kk-org-v7-onnx-474feee5`, `e5-small-kk-org-v7b-onnx-3540b08f`. Earlier: CAP volumes `datasets/raw/cap-us-court-20261214/` (12 archives, `SHA256SUMS`), R2 releases, inventories, raw cases and annotation lists `datasets/processed/cap-us-court-r2-20261214/`, recovered EUR-Lex proposals `datasets/processed/research/eurlex-en-court-recovery-20261214/`, per-sample evaluation backups `receipts/cap-us-court-20261214/`.
 
 The v5 experimental working tree is in `experiments/v5-20261129/privacyguard-v5-development-worktree.zip` (SHA-256 `014f03679bc2fb0e4be1d76a567064332e0eab5f6ea7c3217af5e5cb785fac0a`). The private R2 release, inventory, raw acts, sheets and annotation rows of `kk-adilet-r2-20261204` are in persistent storage `datasets/processed/kk-adilet-r2-20261204/`.
