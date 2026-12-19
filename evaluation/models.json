@@ -15884,6 +15884,395 @@
       ],
       "result": "Development only. No independent confirmation, runtime parity or resource qualification.",
       "reuse": "Research only. Inherits V8 exposure including consumed official news."
+    },
+    {
+      "id": "kk-org-v10-a-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "Disjoint cross-fitting from pretrained base",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/a",
+          "sha256": "a8d46f683f16eaf7a81707a2279df4894be3797290051a6a17af107b28ce6ee8"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json"
+      ],
+      "result": "Mining only. No product evaluation.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-b-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "Disjoint cross-fitting from pretrained base",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/b",
+          "sha256": "21ee3158298c89224ea8ca30da1d2caa6a680ecb8dc8ee40462bf4f7a4d7898e"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json"
+      ],
+      "result": "Mining only. No product evaluation.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-enriched-a-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "Disjoint cross-fitting from pretrained base",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/enriched/a",
+          "sha256": "d563f752c64389fc9b0bb0695f5b9bc41f7ec419cd6a5312b3938d3627f61213"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json"
+      ],
+      "result": "Mining only. No product evaluation.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-enriched-b-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "Disjoint cross-fitting from pretrained base",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/enriched/b",
+          "sha256": "4ccaf7cd589dccc73d78782793ffa878e3a1b7bdd890c20d8a0ed5f3d0a8f230"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json"
+      ],
+      "result": "Mining only. No product evaluation.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-repair-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v8c4-20261218",
+      "training": "OOF error replay. See training receipt.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/repair",
+          "sha256": "3450dacc2d046024fda1cebf190d16df0b1d5363d8871f92667920797c1eaca6"
+        },
+        {
+          "kind": "onnx",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/export/int8-embeddings-per-row-latin-cyrillic",
+          "sha256": "ea68fb6a55740f5a75da4ff432aa77d8a23e47a85645ad897220f6311689f61a"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-transfer-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "OOF error replay. See training receipt.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/transfer",
+          "sha256": "525dee745699be9fe6f9cd995b8ca916253202d7974024a4021dd3876dffc42b"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-focus-20261219",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "OOF error replay. See training receipt.",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v10-20261219/focus",
+          "sha256": "145383e92859f1718a96d62ec052ffda8d6363148c8499e75e232a44b6fc2892"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks."
+    },
+    {
+      "id": "kk-org-v10-cascade-20261219",
+      "family": "Gated combination of V6f and V10 repair",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "No additional training",
+      "training_datasets": [],
+      "exposure": {
+        "training": [],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219"
+      ]
+    },
+    {
+      "id": "kk-org-v10-guarded-20261219",
+      "family": "Gated combination of V6f and V10 repair",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "No additional training",
+      "training_datasets": [],
+      "exposure": {
+        "training": [],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219"
+      ]
+    },
+    {
+      "id": "kk-org-v10-offline-20261219",
+      "family": "Gated combination of V6f and V10 repair",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-19",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "No additional training",
+      "training_datasets": [],
+      "exposure": {
+        "training": [],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [],
+      "evidence": [
+        "docs/quality/ml/kk-org-v10-20261219/training.json",
+        "docs/quality/ml/kk-org-v10-20261219/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219"
+      ]
     }
   ],
   "base_models": [

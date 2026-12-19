@@ -965,4 +965,6 @@ The [V8 study](ml/kk-org-v8-20261218/) compares schema masking, teacher consensu
 
 The [V9 study](ml/kk-org-v9-20261219/) measures disagreement, boundary ranking and additional proposals on separate E1 and E1-AI development lines. No replacement qualified. The preparation fix preserves uncertain AI development lines in leakage checks while excluding them from scoring.
 
+The [V10 study](ml/kk-org-v10-20261219/) mines out-of-fold KazNERD errors with fold models trained from the pretrained base. It replays those errors into C4 and V6f, and gates the combined proposals. No arm improved both residuals and precision across cohorts. The [error taxonomy](ml/kk-org-v10-20261219/errors.json) finds two dominant failures. False positives are generic organization heads, place names and maslikhat mentions. Misses are single-word and abbreviated names.
+
 The installed 1.31.0 test exposed a restoration failure for a 216-character organization. Version 1.31.1 splits the replacement across adjacent edits within the same label and retains the worker limit of 200 characters per edit (D-59).

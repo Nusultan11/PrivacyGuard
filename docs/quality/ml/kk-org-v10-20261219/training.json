@@ -1,0 +1,383 @@
+{
+  "privacyguard": "1.31.1",
+  "policy": "detection.v34",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "git": {
+    "commit": "346fcee47ae1bebb855f4864940875767ced8391",
+    "src_modified": false
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "corpus": "b55de671259128432dd7ac2c05c8720805447c13016cdb5ea23edec735d2cdf7",
+  "script_lf_sha256": "31d3376ee8f06b39d2e4073f4d917a81ec9d41fe1f4a3446709d55c1683ff9b7",
+  "datasets": {
+    "kaznerd-train": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+    "kaznerd-valid": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+    "kk-fresh-train-consensus-v2-20261218": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8",
+    "kk-fresh-dev-ai-20261217": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+  },
+  "method": "Grouped cross-fit on complete human training rows, purged at the view level. Exact labels replayed for continuation.",
+  "runs": {
+    "a": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "params": {
+          "learning_rate": 5e-05,
+          "batch_size": 16,
+          "epochs": 1,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 2.0,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7
+        },
+        "seed": 17,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "aec4a5069ba1a1cfa83aecbfc507751c31c16aff9a6f479c2062a8db399a2d80"
+      },
+      "sha256": "a8d46f683f16eaf7a81707a2279df4894be3797290051a6a17af107b28ce6ee8",
+      "rows": 7185,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.3024,
+          "objective": 0.0,
+          "seconds": 16
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "train": "47efaf83ee143ca9c16b989c0f148dab661e36750a2ba370a0a3df10b2ea2377",
+      "held": "06375d7452dd2dae87cbf377adca0e1f1ed67281cf3bbf96123fd6bdc1b1d1cf",
+      "held_count": 8096,
+      "provenance_sha256": "0fe90c920514d1a5d02321b26f02641580fcba7f870bfae0b7fb67036705aada",
+      "output_sha256": "dda263a2e41416fe988a42dcf8e298150cc10a7afbe345a4b4d729e40e835ec4",
+      "predicted": 0
+    },
+    "b": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "params": {
+          "learning_rate": 5e-05,
+          "batch_size": 16,
+          "epochs": 1,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 2.0,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7
+        },
+        "seed": 17,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "cab2292b1d3d74354d121e9247f83c41965ec0ef7f253e7a91731b5997620ba6"
+      },
+      "sha256": "21ee3158298c89224ea8ca30da1d2caa6a680ecb8dc8ee40462bf4f7a4d7898e",
+      "rows": 7369,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.2926,
+          "objective": 0.0,
+          "seconds": 16
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "train": "d6157fa8f77cfae535f45d31b9a3f1bc57a98e058b33af008b9d10c346236d1d",
+      "held": "5ad1bcb91d6dccf6064c9417bdc441fa215e3148641260dfd0f02f594fbef3d6",
+      "held_count": 7904,
+      "provenance_sha256": "65b690fc0499ed5ff08c596ab826361945ff385f2f6705c0f4221252a0a8a0fc",
+      "output_sha256": "50e1fcdd63db6d3ef7a30f1aad3f5d1808fb312d57c354255bb9440a611d7a53",
+      "predicted": 0
+    },
+    "enriched/a": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "params": {
+          "learning_rate": 8e-05,
+          "batch_size": 16,
+          "epochs": 4,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 2.0,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7
+        },
+        "seed": 17,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "3a0d2b59b7b354d3d309cc8bda6b7266f5fd510709094b57f3059e60eedf073c"
+      },
+      "sha256": "d563f752c64389fc9b0bb0695f5b9bc41f7ec419cd6a5312b3938d3627f61213",
+      "rows": 8532,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.3343,
+          "objective": 0.6557,
+          "seconds": 33
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0291,
+          "objective": 0.6494,
+          "seconds": 93
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0115,
+          "objective": 0.6667,
+          "seconds": 150
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.0064,
+          "objective": 0.6761,
+          "seconds": 207
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "train": "47efaf83ee143ca9c16b989c0f148dab661e36750a2ba370a0a3df10b2ea2377",
+      "held": "06375d7452dd2dae87cbf377adca0e1f1ed67281cf3bbf96123fd6bdc1b1d1cf",
+      "held_count": 8096,
+      "provenance_sha256": "a4e337a64e4495cb080bfa2b37cbabd0074de3ef160f4bc38e6d57164ecb22b7",
+      "output_sha256": "b4f53258ffc0fb079674bf67a0e8ae485913f4051d2eb7b9f4203492b0824f37",
+      "predicted": 620
+    },
+    "enriched/b": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "params": {
+          "learning_rate": 8e-05,
+          "batch_size": 16,
+          "epochs": 4,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 2.0,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7
+        },
+        "seed": 17,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "470ed6ef78901888375088c09b76bafce9124f4bf864dfcf0a04a843da2039f4"
+      },
+      "sha256": "4ccaf7cd589dccc73d78782793ffa878e3a1b7bdd890c20d8a0ed5f3d0a8f230",
+      "rows": 8560,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.3303,
+          "objective": 0.7042,
+          "seconds": 56
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.0332,
+          "objective": 0.7778,
+          "seconds": 115
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.0136,
+          "objective": 0.7458,
+          "seconds": 173
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.008,
+          "objective": 0.7931,
+          "seconds": 223
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "train": "d6157fa8f77cfae535f45d31b9a3f1bc57a98e058b33af008b9d10c346236d1d",
+      "held": "5ad1bcb91d6dccf6064c9417bdc441fa215e3148641260dfd0f02f594fbef3d6",
+      "held_count": 7904,
+      "provenance_sha256": "388b151875db2e7e2b2708b25d32e9cdded35d38dd14ae4e69a665f26394299a",
+      "output_sha256": "66e8d308a8ba18d634e3857f1f974ecd6e5d7a4091252e2bc309b949878a2662",
+      "predicted": 576
+    },
+    "repair": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": null,
+        "params": {
+          "learning_rate": 5e-06,
+          "batch_size": 16,
+          "epochs": 1,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 1.3,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7,
+          "hard_negative_weight": 2.0
+        },
+        "seed": 23,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "4223378afe5fd296ba60a2d84346f3e3a66e3f5b27f88793bc807db5ba883930"
+      },
+      "sha256": "3450dacc2d046024fda1cebf190d16df0b1d5363d8871f92667920797c1eaca6",
+      "rows": 5894,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.0116,
+          "objective": 0.8621,
+          "seconds": 36,
+          "human_hard_negative_tokens": 117
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "parent": "1bab5d9ede0fd67596d8bfa0afdce14a8d8e5549483c80387439261917d26868",
+      "events": {
+        "negative": 261,
+        "boundary": 110,
+        "missed": 134,
+        "exact": 825,
+        "negative_lines": 244,
+        "positive_lines": 215
+      },
+      "predictions": {
+        "a": "b4f53258ffc0fb079674bf67a0e8ae485913f4051d2eb7b9f4203492b0824f37",
+        "b": "66e8d308a8ba18d634e3857f1f974ecd6e5d7a4091252e2bc309b949878a2662"
+      },
+      "provenance_sha256": "0b0ac048a6e878ac847b475e380cea5d387d127ae8d21a3cbba5755fddbe0e3e",
+      "output_sha256": "4d4cd68af8237b00cc9380baa3325ae3f36b4a2e1573eab2f59385335d31809f"
+    },
+    "transfer": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": null,
+        "params": {
+          "learning_rate": 5e-06,
+          "batch_size": 16,
+          "epochs": 1,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 1.3,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7,
+          "hard_negative_weight": 2.0,
+          "partial_weight": 0.25
+        },
+        "seed": 23,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "c5da675203d0ca63ad9d520af0ab442da4973f0ecfd5952d4bea3a4d50e203bf"
+      },
+      "sha256": "525dee745699be9fe6f9cd995b8ca916253202d7974024a4021dd3876dffc42b",
+      "rows": 7094,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.0498,
+          "objective": 0.8772,
+          "seconds": 44,
+          "human_hard_negative_tokens": 394
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "parent": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692",
+      "events": {
+        "negative": 261,
+        "boundary": 110,
+        "missed": 134,
+        "exact": 825,
+        "negative_lines": 244,
+        "positive_lines": 215
+      },
+      "predictions": {
+        "a": "b4f53258ffc0fb079674bf67a0e8ae485913f4051d2eb7b9f4203492b0824f37",
+        "b": "66e8d308a8ba18d634e3857f1f974ecd6e5d7a4091252e2bc309b949878a2662"
+      },
+      "provenance_sha256": "fc5b683deb443c8c9b8bfcfa597f05b19e19eb94b6a05b9f342e18ad99219e35",
+      "output_sha256": "726193d25d5e72bf721996c51257f22a14aa6ba57db2a47b4fd827d11d012ace"
+    },
+    "focus": {
+      "settings": {
+        "model": "intfloat/multilingual-e5-small@6",
+        "revision": null,
+        "params": {
+          "learning_rate": 3e-06,
+          "batch_size": 16,
+          "epochs": 1,
+          "warmup": 0.1,
+          "weight_decay": 0.01,
+          "dropout": 0.1,
+          "o_weight": 1.0,
+          "label_smoothing": 0.0,
+          "freeze_embeddings": true,
+          "org_weight": 1.0,
+          "objective_category": "ORGANIZATION",
+          "objective_threshold": 0.7,
+          "hard_negative_weight": 1.0
+        },
+        "seed": 23,
+        "view": "unglue-v1",
+        "supervision": "masked-v2",
+        "row_sha256": "f4fac5b6e676e1e493900db7f7041cb0812739bf2e53a79638f40c44ade1e58b"
+      },
+      "sha256": "145383e92859f1718a96d62ec052ffda8d6363148c8499e75e232a44b6fc2892",
+      "rows": 5808,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.0332,
+          "objective": 0.8772,
+          "seconds": 35
+        }
+      ],
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "parent": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692",
+      "events": {
+        "negative": 261,
+        "boundary": 110,
+        "missed": 134,
+        "exact": 825,
+        "negative_lines": 244,
+        "positive_lines": 215
+      },
+      "predictions": {
+        "a": "b4f53258ffc0fb079674bf67a0e8ae485913f4051d2eb7b9f4203492b0824f37",
+        "b": "66e8d308a8ba18d634e3857f1f974ecd6e5d7a4091252e2bc309b949878a2662"
+      },
+      "provenance_sha256": "805ddc48ae31723e0de4898ab5ebe3ce7a143062f898f58f0fa00bb283f821bc",
+      "output_sha256": "43e638efc4306e209dfaf9c63476d05bde65efcba40d928a3480dd6bd71a2d66"
+    }
+  },
+  "commands": [
+    "python evaluation/kk_org_oof.py <v8> <v10>",
+    "python evaluation/kk_org_oof.py <v8> <v10>/enriched --enriched",
+    "python evaluation/kk_org_oof.py <v8> <v10> --continue b4f53258ffc0fb079674bf67a0e8ae485913f4051d2eb7b9f4203492b0824f37 66e8d308a8ba18d634e3857f1f974ecd6e5d7a4091252e2bc309b949878a2662 repair transfer focus"
+  ]
+}

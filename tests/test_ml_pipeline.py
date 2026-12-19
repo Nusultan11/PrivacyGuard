@@ -1826,3 +1826,54 @@ def test_kk_fusion_endings_require_support_and_never_override_baseline():
     assert fusion.extend(row["text"], [base, [(0, 4, .95), (5, 9, .99)]], keys) == base
     with pytest.raises(ValueError, match="inadmissible"):
         fusion.learn_endings([row | {"unknown": [[0, 4]]}])
+
+
+def test_kk_oof_groups_duplicates_and_holds_each_index_once():
+    import kk_org_oof as oof
+
+    rows = [{"text": f"Example {i} {hashlib.sha256(str(i).encode()).hexdigest()}"} for i in range(20)]
+    rows += [rows[0], {"text": rows[1]["text"].upper()}]
+    held_once = []
+    for _, train, held in oof.folds(rows):
+        assert not set(train).intersection(held)
+        assert (0 in held) == (20 in held)
+        assert (1 in held) == (21 in held)
+        held_once.extend(held)
+    assert sorted(held_once) == list(range(len(rows)))
+
+
+def test_kk_oof_does_not_use_boundaries_or_unknown_as_negatives():
+    import kk_org_oof as oof
+
+    row = dict(dataset="kaznerd-train", text="ABC DEF GHI JKL",
+               spans=[[0, 7, "ORGANIZATION"], [12, 15, "ORGANIZATION"]],
+               annotation={"coverage": "complete", "human_verified": True})
+    assert oof.hardness(row, [(0, 3, .8), (8, 11, .9)]) == {
+        "negative": 1, "boundary": 1, "exact": 0, "missed": 1}
+    for patch in ({"dataset": "kaznerd-valid"}, {"unknown": [[8, 11]]},
+                  {"annotation": {"coverage": "complete", "human_verified": False}},
+                  {"annotation": {"coverage": "partial", "human_verified": True}}):
+        with pytest.raises(ValueError, match="unauthorized"):
+            oof.hardness(row | patch, [])
+
+
+def test_kk_oof_focus_masks_context_without_converting_a_person_into_outside():
+    import kk_org_oof as oof
+
+    row = dict(dataset="kaznerd-train", text="ABC DEF GHI JKL",
+               spans=[[0, 7, "ORGANIZATION"], [12, 15, "PERSON"]],
+               annotation={"coverage": "complete", "human_verified": True})
+    sample = oof.focused(row, [(0, 3, .8), (12, 15, .9)])
+    assert sample["unknown"] == [[7, 12]]
+    assert sample["spans"] == row["spans"]
+    assert oof.focused(row, [(0, 7, .8)]) is None
+    with pytest.raises(ValueError, match="offsets"):
+        oof.focused(row, [(17, 20, .8)])
+
+
+def test_kk_oof_screen_excludes_existing_protection_and_singletons():
+    import kk_org_oof as oof
+
+    base = [(0, 3, .8)]
+    extra = [(0, 7, .97), (4, 7, .99), (8, 15, .98), (16, 23, .9)]
+    assert oof.high_confidence(base, extra, "ABC DEF GHI JKL MNO PQR", [(10, 12)]) == [*base, extra[-1]]

@@ -1,0 +1,135 @@
+{
+  "privacyguard": "1.31.1",
+  "policy": "detection.v34",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "corpus": "b55de671259128432dd7ac2c05c8720805447c13016cdb5ea23edec735d2cdf7",
+  "datasets": {
+    "kaznerd-train": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+    "kaznerd-valid": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+    "kk-fresh-train-consensus-v2-20261218": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8",
+    "kk-fresh-dev-ai-20261217": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+  },
+  "git": {
+    "commit": "346fcee47ae1bebb855f4864940875767ced8391",
+    "src_modified": false
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "script_lf_sha256": "312a707d9d62217f6d4a75ace4886e6e0daa8f7787c8b3642918c594fe242a2c",
+  "inputs": {
+    "base": "a1bae63108be6b9c013aea7fa58e0947887062a165d7f21da3219f645b46ea2f",
+    "raw": "6275bafc68ee07ec89ef0c0377edf2b1d5f8f7f40ae637f856f9863d6e493445",
+    "domains": "84123bb3fc5a4c023b07b8b8eb188c88a9cee3da122d3c8f9c6990bba058c629",
+    "repair": "4d4cd68af8237b00cc9380baa3325ae3f36b4a2e1573eab2f59385335d31809f"
+  },
+  "method": "V6f 1.31.1 application findings on the V10 development lines. Same-category overlap. A false positive overlaps no gold ORGANIZATION. A complete miss overlaps no prediction; under-coverage overlaps without containment. Kinds are overlapping indicators. guard_add counts V10 guarded raw proposals absent from V6f raw output.",
+  "command": "python evaluation/kk_org_errors.py <v8> <v10> <cache> <receipt>",
+  "results": {
+    "kaznerd-valid": {
+      "lines": 10980,
+      "false_positive_kinds": {
+        "TOTAL": 121,
+        "digit": 1,
+        "latin_only": 12,
+        "lowercase_start": 7,
+        "other": 77,
+        "overlaps_person_gold": 3,
+        "single_token": 31
+      },
+      "complete_misses": {
+        "TOTAL": 91,
+        "abbrev_start": 4,
+        "gold_tokens_1": 35,
+        "gold_tokens_2": 21,
+        "gold_tokens_3": 20,
+        "gold_tokens_4": 3,
+        "gold_tokens_5": 12
+      },
+      "under_coverage": {
+        "gold_tokens_1": 1,
+        "gold_tokens_2": 3,
+        "gold_tokens_4": 3,
+        "gold_tokens_5": 6,
+        "under_coverage": 13
+      },
+      "by_domain": {
+        "kaznerd-valid": {
+          "fp": 121,
+          "guard_add_correct": 5,
+          "guard_add_fp": 5,
+          "residual": 104
+        }
+      }
+    },
+    "AI": {
+      "lines": 2779,
+      "false_positive_kinds": {
+        "TOTAL": 90,
+        "digit": 1,
+        "latin_only": 5,
+        "lowercase_start": 9,
+        "other": 56,
+        "overlaps_person_gold": 1,
+        "single_token": 21
+      },
+      "complete_misses": {
+        "TOTAL": 94,
+        "abbrev_start": 27,
+        "gold_tokens_1": 52,
+        "gold_tokens_2": 24,
+        "gold_tokens_3": 10,
+        "gold_tokens_4": 6,
+        "gold_tokens_5": 2,
+        "quoted": 12
+      },
+      "under_coverage": {
+        "gold_tokens_1": 1,
+        "gold_tokens_2": 3,
+        "gold_tokens_3": 4,
+        "gold_tokens_4": 10,
+        "gold_tokens_5": 12,
+        "under_coverage": 30
+      },
+      "by_domain": {
+        "kk-admin-akimat": {
+          "fp": 4,
+          "residual": 1
+        },
+        "kk-admin-government": {
+          "fp": 2,
+          "guard_add_fp": 1,
+          "residual": 1
+        },
+        "kk-admin-maslikhat": {
+          "fp": 19,
+          "guard_add_fp": 1,
+          "residual": 2
+        },
+        "kk-admin-ministerial": {
+          "fp": 9,
+          "residual": 6
+        },
+        "kk-admin-other": {
+          "fp": 1,
+          "guard_add_fp": 1,
+          "residual": 14
+        },
+        "kk-business-subject-acts": {
+          "fp": 27,
+          "guard_add_correct": 1,
+          "guard_add_fp": 9,
+          "residual": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "fp": 12,
+          "residual": 17
+        },
+        "kk-official-news": {
+          "fp": 16,
+          "guard_add_correct": 4,
+          "residual": 44
+        }
+      }
+    }
+  }
+}
