@@ -16273,6 +16273,224 @@
         "e5-small-kk-org-v6f-unglue-20261217",
         "kk-org-v10-repair-20261219"
       ]
+    },
+    {
+      "id": "kk-org-v11-cpu-20261221",
+      "family": "Cross-fit proposal verifier (cpu) with standalone, guarded and consensus replay",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "JAX logistic loss on 1196 complete cross-fit proposals, 2000 updates",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "jax",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/kaggle-cpu/v11-cpu.json",
+          "sha256": "c66883b306d1714fd76160f79ca511effd037855246cca4de0afbec07fbe498b"
+        },
+        {
+          "kind": "jax",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/colab-cpu.json",
+          "sha256": "c66883b306d1714fd76160f79ca511effd037855246cca4de0afbec07fbe498b"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v11-20261221/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219"
+      ]
+    },
+    {
+      "id": "kk-org-v11-gpu-20261221",
+      "family": "Cross-fit proposal verifier (gpu) with standalone, guarded and consensus replay",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "JAX logistic loss on 1196 complete cross-fit proposals, 2000 updates",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "jax",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/kaggle-gpu/v11-gpu.json",
+          "sha256": "0720a832a00e1e04c0046f0fa42c269ef206363728d7c34958773efdb7349953"
+        },
+        {
+          "kind": "jax",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/colab-gpu.json",
+          "sha256": "0720a832a00e1e04c0046f0fa42c269ef206363728d7c34958773efdb7349953"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v11-20261221/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219"
+      ]
+    },
+    {
+      "id": "kk-org-v11-tpu-20261221",
+      "family": "Cross-fit proposal verifier (tpu) with standalone, guarded and consensus replay",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "JAX logistic loss on 1196 complete cross-fit proposals, 2000 updates",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "jax",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/colab-tpu.json",
+          "sha256": "6e8a20d10b75492f737d0c0d4ef11779143d176c842abd294fb4a204d45294c1"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v11-20261221/development.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219"
+      ]
+    },
+    {
+      "id": "kk-org-v11-context-20261221",
+      "family": "Cross-fit proposal verifier (context) with standalone, guarded and consensus replay",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research only",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v10-repair-20261219",
+      "training": "Local sparse affix logistic loss on 1196 complete cross-fit proposals, 800 updates",
+      "training_datasets": [
+        "kaznerd-train"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "numpy",
+          "location": "local research",
+          "path": "kk-org-v11-20261221/context.f32",
+          "sha256": "2fc07ff1e3c007d9442366c38b962d69b347b513736f02d8988f26ff2b78bd71"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v11-20261221/context.json"
+      ],
+      "result": "No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exposure and integrity checks.",
+      "components": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "kk-org-v10-repair-20261219",
+        "kk-org-v10-focus-20261219",
+        "kk-org-v10-enriched-a-20261219",
+        "kk-org-v10-enriched-b-20261219"
+      ]
     }
   ],
   "base_models": [

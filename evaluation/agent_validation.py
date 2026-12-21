@@ -24,11 +24,15 @@ sys.path.insert(0, str(ROOT / "evaluation"))
 import real_data  # noqa: E402
 
 
-def sampled(dataset: str, part: str | None, size: int, seed: str, cache: Path | None):
+def sampled(dataset: str, part: str | None, size: int, seed: str, cache: Path | None, *, kk_heads=False):
     registry = real_data.load_registry()
     item = next(entry for entry in registry["datasets"] if entry["id"] == dataset)
     data = real_data.fetch(item, cache)
     samples = [s for s in real_data.dataset_samples(item, data, part) if s[1] is not None]
+    if kk_heads:
+        if dataset != "kaznerd-valid":
+            raise ValueError("head-enriched calibration is development-only")
+        samples = [s for s in samples if real_data.embedded_organization(s[0])]
     ranked = sorted(samples, key=lambda s: hashlib.sha256(f"{seed}:{real_data.normalized(s[0])}".encode()).hexdigest())
     return item, ranked[:size]
 
@@ -79,6 +83,7 @@ def main() -> int:
     parser.add_argument("--part")
     parser.add_argument("--sample", type=int, required=True)
     parser.add_argument("--seed", required=True)
+    parser.add_argument("--kk-heads", action="store_true", help="KazNERD validation with organization cues")
     parser.add_argument("--cache", type=Path,
                         default=Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PrivacyGuard" / "cache" / "datasets")
     parser.add_argument("--out", type=Path)
@@ -87,7 +92,7 @@ def main() -> int:
     parser.add_argument("--annotator")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    item, rows = sampled(args.dataset, args.part, args.sample, args.seed, args.cache)
+    item, rows = sampled(args.dataset, args.part, args.sample, args.seed, args.cache, kk_heads=args.kk_heads)
     texts = [text for text, _ in rows]
     if args.action == "sheet":
         args.out.mkdir(parents=True, exist_ok=True)
@@ -111,6 +116,11 @@ def main() -> int:
         "note": "Gold labels were not read before scoring; the sample is ranked by text hash only. Annotator "
                 "pretraining may include this public benchmark, so the estimate may be optimistic.",
     }
+    if args.kk_heads:
+        receipt["selection"] = "kk-heads"
+        receipt["head_pattern_sha256"] = hashlib.sha256(real_data.KK_ORGANIZATION_HEAD.pattern.encode()).hexdigest()
+        receipt["note"] = ("Blind text-only head filter before seeded ranking. Enriched development sample, "
+                           "not a population estimate. Prior public benchmark exposure is possible.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(receipt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({c: {"gold": v["gold"], "pred": v["predicted"], "overlap": v["overlap"]["f1"], "exact": v["exact"]["f1"]}

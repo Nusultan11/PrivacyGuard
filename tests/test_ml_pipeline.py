@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import kaggle_run  # noqa: E402
+import kk_org_gate  # noqa: E402
 import annotation  # noqa: E402
 import colab_run  # noqa: E402
 import onnx_ner  # noqa: E402
@@ -1877,3 +1878,44 @@ def test_kk_oof_screen_excludes_existing_protection_and_singletons():
     base = [(0, 3, .8)]
     extra = [(0, 7, .97), (4, 7, .99), (8, 15, .98), (16, 23, .9)]
     assert oof.high_confidence(base, extra, "ABC DEF GHI JKL MNO PQR", [(10, 12)]) == [*base, extra[-1]]
+
+
+def test_crossfit_gate_rejects_tampered_receipts(tmp_path):
+    path = tmp_path / "gate.json"
+    weights = numpy.zeros(21, dtype="<f4")
+    row = dict(weights=weights.tolist(), loss=.4, sha256=kk_org_gate.sha(weights.tobytes()),
+               input_sha256="matrix", backend="cpu")
+    path.write_text(json.dumps(row))
+    assert kk_org_gate.result(path, "matrix", "cpu") == row
+    for change in (dict(weights=[0]), dict(input_sha256="other"), dict(backend="gpu"),
+                   dict(sha256="invalid"), dict(loss=float("nan"))):
+        path.write_text(json.dumps(row | change))
+        with pytest.raises(ValueError, match="invalid gate"):
+            kk_org_gate.result(path, "matrix", "cpu")
+
+
+def test_crossfit_gate_preserves_occupied_spans_and_abstains():
+    weights = numpy.zeros(21)
+    weights[0] = 3
+    text = "A B C D E F"
+    base = [[0, 1, .7]]
+    proposals = [[0, 3, .95], [2, 5, .95], [6, 7, .95], [8, 11, .9]]
+    assert kk_org_gate.select(text, base, [[4, 5, "PERSON"]], proposals, "cpu", weights,
+                              guarded=True) == base + [proposals[-1]]
+    weights[0] = 0
+    assert kk_org_gate.select(text, base, [], proposals, "cpu", weights) == base
+    assert [kk_org_gate.design(numpy.zeros((1, 21)), mode).shape[1]
+            for mode in ("cpu", "gpu", "tpu")] == [21, 211, 149]
+    with pytest.raises(ValueError, match="invalid proposal"):
+        kk_org_gate.vector(text, -1, 1, .8)
+
+
+def test_context_features_and_training_shape(tmp_path):
+    path = tmp_path / "local.f32"
+    ids = kk_org_gate.context_ids("Ab", 0, 2)
+    assert len(ids) == 16 and all(0 <= i < 65536 for i in ids)
+    assert kk_org_gate.context_ids("ab", 0, 2) == ids
+    assert kk_org_gate.context_ids("ab cd", 0, 2) != ids
+    with pytest.raises(ValueError, match="alignment"):
+        kk_org_gate.fit_context(numpy.zeros((2, 22)), [ids], path)
+    assert not path.exists()

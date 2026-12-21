@@ -1,0 +1,119 @@
+{
+ "evidence_class": "R2 annotator capability check (blind, single agent, raw unadjusted)",
+ "annotator": "codex-20261221",
+ "dataset": "kaznerd-valid",
+ "part": "development",
+ "dataset_sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+ "sample": 80,
+ "seed": "v11-20261221",
+ "sample_characters": 7096,
+ "annotations_sha256": "4ae80301a93c41fd3edda9486011181441345d41368d3561b11a82bc61b53cde",
+ "label_mapping": {
+  "PERSON": "PERSON",
+  "ORGANISATION": "ORGANIZATION"
+ },
+ "script_sha256": "320c2732d0673d01069c3bf6b550f515feb1103708f5409bb09553147f1c3d9f",
+ "by_category": {
+  "ORGANIZATION": {
+   "gold": 30,
+   "predicted": 34,
+   "exact": {
+    "precision": 0.5882,
+    "recall": 0.6667,
+    "f1": 0.625,
+    "wilson_95ci": {
+     "precision": [
+      0.4222,
+      0.7363
+     ],
+     "recall": [
+      0.4878,
+      0.8077
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 0.8235,
+    "recall": 0.9333,
+    "f1": 0.875,
+    "wilson_95ci": {
+     "precision": [
+      0.6649,
+      0.9165
+     ],
+     "recall": [
+      0.7868,
+      0.9815
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 8,
+    "prediction_narrower": 0
+   }
+  },
+  "PERSON": {
+   "gold": 6,
+   "predicted": 6,
+   "exact": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "wilson_95ci": {
+     "precision": [
+      0.6097,
+      1
+     ],
+     "recall": [
+      0.6097,
+      1
+     ]
+    }
+   },
+   "overlap": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "wilson_95ci": {
+     "precision": [
+      0.6097,
+      1
+     ],
+     "recall": [
+      0.6097,
+      1
+     ]
+    }
+   },
+   "boundary": {
+    "prediction_wider": 0,
+    "prediction_narrower": 0
+   }
+  }
+ },
+ "gold_label_inventory": {
+  "CARDINAL": 26,
+  "ORGANISATION": 30,
+  "PROJECT": 4,
+  "FACILITY": 3,
+  "DATE": 18,
+  "EVENT": 2,
+  "GPE": 6,
+  "PERSON": 6,
+  "LOCATION": 4,
+  "PERCENTAGE": 1,
+  "NORP": 3,
+  "TIME": 3,
+  "ORDINAL": 2,
+  "POSITION": 4,
+  "DISEASE": 3,
+  "CONTACT": 1,
+  "ART": 1,
+  "PRODUCT": 1,
+  "QUANTITY": 1,
+  "MONEY": 1
+ },
+ "note": "Blind text-only head filter before seeded ranking. Enriched development sample, not a population estimate. Prior public benchmark exposure is possible.",
+ "selection": "kk-heads",
+ "head_pattern_sha256": "0973968cea99c0e6f4d2fbcce29b01f27d25af1c278025c37366a6bc765effe0"
+}
