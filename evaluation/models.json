@@ -16491,6 +16491,316 @@
         "kk-org-v10-enriched-a-20261219",
         "kk-org-v10-enriched-b-20261219"
       ]
+    },
+    {
+      "id": "kk-org-v13-initial-source-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V13 initial-source. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "cuad-contracts-ai-v1",
+        "enron-business-ai-v1",
+        "factrueval-2016",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train"
+      ],
+      "exposure": {
+        "training": [
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/initial-attempt/source",
+          "sha256": "5cb9e0614842a3a51bd6bd87043b22319c651293ef0bdb054c5e84b3bbe54233"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md"
+      ],
+      "result": "Source-stage checkpoint. No standalone product qualification.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "kk-org-v13-multilingual-source-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V13 multilingual-source. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "cuad-contracts-ai-v1",
+        "enron-business-ai-v1",
+        "factrueval-2016",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train"
+      ],
+      "exposure": {
+        "training": [
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train/training",
+          "uner-en-ewt-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/multilingual-0/source",
+          "sha256": "a1e97e6ea2c3945c3cd9eff608a26087bab0f1b241e0b8a5e87aae7f3ce67d25"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md"
+      ],
+      "result": "Source-stage checkpoint. No standalone product qualification.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "kk-org-v13-control-source-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-kk-org-v6f-20261217",
+      "training": "V13 control-source. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/control-0/source",
+          "sha256": "d69daadd070f24962257c1b82ba2c6e9166f648eeeaaf249a94b5fb59c0a6f2f"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md"
+      ],
+      "result": "Source-stage checkpoint. No standalone product qualification.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "kk-org-v13-multilingual-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v13-multilingual-source-20261221",
+      "training": "V13 multilingual. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/multilingual-0/target",
+          "sha256": "58e6f068f5d4bfd1c6ca3b4081992db987da71bef2d569bca0a4ca99ee600113"
+        },
+        {
+          "kind": "int8 ONNX",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/multilingual-0/export/int8-embeddings-per-row-latin-cyrillic",
+          "sha256": "b22be0599df2b7417ed2eeba0cfdc0fa027ad1c44c8f4eda11f022ef05dec352"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md",
+        "docs/quality/ml/kk-org-v13-20261221/export.json",
+        "docs/quality/ml/kk-org-v13-20261221/development.json"
+      ],
+      "result": "Rejected in development for precision and false-positive regressions against V6f. No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "kk-org-v13-control-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "kk-org-v13-control-source-20261221",
+      "training": "V13 control. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/control-0/target",
+          "sha256": "b556785e935d2a4d20b320d09fb699119339a917961b81808d11e170a2479f90"
+        },
+        {
+          "kind": "int8 ONNX",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/control-0/export/int8-embeddings-per-row-latin-cyrillic",
+          "sha256": "b97aa03467050e63302e4eea9ac1407c05a23fb31a6c5a95143fd19c73ce2e60"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md",
+        "docs/quality/ml/kk-org-v13-20261221/export.json",
+        "docs/quality/ml/kk-org-v13-20261221/development.json"
+      ],
+      "result": "Rejected in development for precision and false-positive regressions against V6f. No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "kk-org-v13-historical-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": "e5-small-l6-v4-20261128",
+      "training": "V13 historical. See exact dataset counts and checkpoint digest in the training receipt.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "factrueval-2016/development",
+          "uner-en-ewt-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/historical-0/target",
+          "sha256": "6efc79bd0fb1a73ef686db2829a87497d326d96bd38d2c71c553e9a97cf2fdbc"
+        },
+        {
+          "kind": "int8 ONNX",
+          "location": "local research",
+          "path": "kk-org-v13-20261221/historical-0/export/int8-embeddings-per-row-latin-cyrillic",
+          "sha256": "07e1b792c5ce895c555cb55948d8b390eb418c42ff8f1bc5d66a333acb284653"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v13-20261221/training.json",
+        "docs/quality/ml/kk-org-v13-20261221/README.md",
+        "docs/quality/ml/kk-org-v13-20261221/export.json",
+        "docs/quality/ml/kk-org-v13-20261221/development.json"
+      ],
+      "result": "Rejected in development for precision and false-positive regressions against V6f. No independent confirmation. QR-07 not passed.",
+      "reuse": "Research only. Preserve exact experiment and inherited exposure."
     }
   ],
   "base_models": [

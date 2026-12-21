@@ -990,7 +990,7 @@ def export(args) -> None:
                       input_names=["input_ids", "attention_mask"], output_names=["logits"], opset_version=17,
                       dynamic_axes={"input_ids": {0: "batch", 1: "tokens"}, "attention_mask": {0: "batch", 1: "tokens"},
                                     "logits": {0: "batch", 1: "tokens"}}, do_constant_folding=True, **kwargs)
-    _, dev_rows = _data(args.data)
+    dev_rows = view_rows(read(args.data / "development.jsonl"))
     texts = [row["text"] for row in dev_rows]
     # Parity on every development line (QR-07 criterion 5); speed on an evenly spaced sample.
     ref_device = "cuda" if torch.cuda.is_available() else "cpu"

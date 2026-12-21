@@ -261,14 +261,17 @@ def main() -> int:
     parser.add_argument("--replace-organization", action="store_true",
                         help="a non-Kazakh ORGANIZATION-only candidate in place of the shipped multilingual organization "
                              "model (real_data.py --ner-replace-organization)")
+    parser.add_argument("--replace-kazakh-organization", action="store_true",
+                        help="replace only the packaged Kazakh ORGANIZATION ONNX model")
     parser.add_argument("--add-kazakh-person", metavar="SHA256",
                         help="add a digest-pinned Kazakh PERSON encoder beside the packaged trilingual one")
     args = parser.parse_args()
     if args.add_kazakh_person and (not args.beside_packaged or args.candidate is None or
                                    not (args.candidate / "model.onnx").is_file()):
         parser.error("--add-kazakh-person needs --beside-packaged and an ONNX candidate")
-    if args.beside_packaged + args.replace_kazakh + args.replace_organization > 1:
-        parser.error("--beside-packaged, --replace-kazakh and --replace-organization are mutually exclusive")
+    if sum((args.beside_packaged, args.replace_kazakh, args.replace_organization,
+            args.replace_kazakh_organization)) > 1:
+        parser.error("model composition options are mutually exclusive")
 
     from privacyguard import detection, detection_ner
     from privacyguard.app.launch import find_sandbox
@@ -276,6 +279,12 @@ def main() -> int:
 
     import onnx_ner  # evaluation/, beside this script
     from onnx_ner import OnnxNerModel
+
+    if args.replace_kazakh_organization and (
+            args.candidate is None or not (args.candidate / "model.onnx").is_file()
+            or args.scope != detection_ner.MODEL_SCOPE
+            or json.loads(args.labels) != detection_ner.MODEL_LABELS or args.threshold != .70):
+        parser.error("--replace-kazakh-organization requires a Kazakh ORGANIZATION ONNX model at threshold .70")
 
     started = time.perf_counter()
     if args.candidate is not None and not (args.candidate / "model.onnx").is_file():
@@ -301,6 +310,9 @@ def main() -> int:
             from real_data import replace_organization
 
             model = replace_organization(model)
+        elif args.replace_kazakh_organization:
+            person, organization = detection_ner.packaged_model()
+            model = person, detection_ner.RoutedNerModel("ORGANIZATION", (model, organization._models[1]))
         detection.packaged_model = lambda: model
     else:
         model = detection_ner.packaged_model()  # the shipped models (names, organizations)
@@ -318,6 +330,7 @@ def main() -> int:
     ner = {"sha256": "+".join(item.sha256 for item in models), "scope": models[0].scope,
            "candidate": args.candidate is not None, "replace_kazakh": args.replace_kazakh,
            "beside_packaged": args.beside_packaged, "replace_organization": args.replace_organization,
+           "replace_kazakh_organization": args.replace_kazakh_organization,
            "threshold": args.threshold, "model_load_seconds": load_seconds}
     if isinstance(model, OnnxNerModel):
         ner.update(sync=args.sync, threads=args.threads or onnx_ner.THREADS)

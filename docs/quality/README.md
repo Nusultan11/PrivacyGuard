@@ -971,4 +971,6 @@ The [V11 study](ml/kk-org-v11-20261221/) trains three cloud verifiers and one lo
 
 The [V12 supervision audit](ml/kk-org-v12-20261221/) reproduces the V11 application metrics, separates missing proposals and boundaries by domain, checks new source intake, and refreshes corpus D under the current protected fingerprint.
 
+The [V13 sequential transfer study](ml/kk-org-v13-20261221/) compares controlled Russian and English supervision, Kazakh-only continuation, and historical trilingual checkpoint reuse. The decoded-token audit resolves part of V12's missing-proposal category into low-confidence spans and competing token classes. V6f remains shipped.
+
 The installed 1.31.0 test exposed a restoration failure for a 216-character organization. Version 1.31.1 splits the replacement across adjacent edits within the same label and retains the worker limit of 200 characters per edit (D-59).

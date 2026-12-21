@@ -1,0 +1,1199 @@
+{
+  "starting_revision": "86d4041",
+  "corpus_sha256": "0d6d960a1128d8e42fd2746c2318482601dc90c6c3d08922d8afdfef056c09e4",
+  "driver_sha256": "1f1c486deb24e089b17977e9c7e5d4d3bcb74491b74b4e37e5fff731f2a96861",
+  "environment": {
+    "local": true,
+    "torch": "2.6.0+cu124",
+    "cloud_payloads": 0
+  },
+  "stages": {
+    "initial-source": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "factrueval-2016": 300,
+        "ru-ai-complete-v3": 1200,
+        "uner-en-ewt-train": 500,
+        "tab-echr-train": 500,
+        "cuad-contracts-ai-v1": 250,
+        "enron-business-ai-v1": 250
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "677693060b57c530e5af34a12b60e8819d0885afdb408298023700d83b01dec2",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692",
+      "weights_sha256": "5cb9e0614842a3a51bd6bd87043b22319c651293ef0bdb054c5e84b3bbe54233",
+      "result": {
+        "objective": 0.8584,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 131,
+              "precision": 0.9542,
+              "recall": 0.9191,
+              "f1": 0.9363,
+              "exact_precision": 0.9237,
+              "protected_fully": 0.8897,
+              "exact_recall": 0.8897
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 36,
+              "precision": 0.9722,
+              "recall": 0.9722,
+              "f1": 0.9722,
+              "exact_precision": 0.9722,
+              "protected_fully": 0.9722,
+              "exact_recall": 0.9722
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 111,
+              "precision": 0.982,
+              "recall": 0.6477,
+              "f1": 0.7806,
+              "exact_precision": 0.5766,
+              "protected_fully": 0.5455,
+              "exact_recall": 0.3636
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 1.0,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 242,
+              "ece": 0.0717
+            },
+            "PERSON": {
+              "n": 42,
+              "ece": 0.0295
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.2057,
+            "objective": 0.8584,
+            "seconds": 6,
+            "human_hard_negative_tokens": 891
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 3035,
+        "seconds": 6,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 1038307328
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "provenance_reasons": [
+        "parent: parent: stale leakage verification: protected datasets changed after corpus preparation",
+        "parent: stale leakage verification: protected datasets changed after corpus preparation"
+      ],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "kaznerd-test/reported_before",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      }
+    },
+    "multilingual-source": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "factrueval-2016": 300,
+        "ru-ai-complete-v3": 1200,
+        "uner-en-ewt-train": 500,
+        "tab-echr-train": 500,
+        "cuad-contracts-ai-v1": 250,
+        "enron-business-ai-v1": 250
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "677693060b57c530e5af34a12b60e8819d0885afdb408298023700d83b01dec2",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692",
+      "weights_sha256": "a1e97e6ea2c3945c3cd9eff608a26087bab0f1b241e0b8a5e87aae7f3ce67d25",
+      "result": {
+        "objective": 0.8584,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 131,
+              "precision": 0.9542,
+              "recall": 0.9191,
+              "f1": 0.9363,
+              "exact_precision": 0.9237,
+              "protected_fully": 0.8897,
+              "exact_recall": 0.8897
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 36,
+              "precision": 0.9722,
+              "recall": 0.9722,
+              "f1": 0.9722,
+              "exact_precision": 0.9722,
+              "protected_fully": 0.9722,
+              "exact_recall": 0.9722
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 111,
+              "precision": 0.982,
+              "recall": 0.6477,
+              "f1": 0.7806,
+              "exact_precision": 0.5766,
+              "protected_fully": 0.5455,
+              "exact_recall": 0.3636
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 1.0,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 242,
+              "ece": 0.0717
+            },
+            "PERSON": {
+              "n": 42,
+              "ece": 0.0295
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.2057,
+            "objective": 0.8584,
+            "seconds": 5,
+            "human_hard_negative_tokens": 891
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 3035,
+        "seconds": 6,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 1038307328
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "provenance_reasons": [
+        "parent: parent: stale leakage verification: protected datasets changed after corpus preparation",
+        "parent: stale leakage verification: protected datasets changed after corpus preparation"
+      ],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "kaznerd-test/reported_before",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      }
+    },
+    "control-source": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "kaznerd-train": 2000,
+        "kk-fresh-train-consensus-v2-20261218": 1000
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "d6f7ce5b279de580831e3f51955c7a7635a9712f486a855ac82f9416e2abfdca",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "414183879c5a26dcb996916a8740866c85db7952cf77dcc817256ffb78a1f692",
+      "weights_sha256": "d69daadd070f24962257c1b82ba2c6e9166f648eeeaaf249a94b5fb59c0a6f2f",
+      "result": {
+        "objective": 0.9027,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 138,
+              "precision": 0.9638,
+              "recall": 0.9706,
+              "f1": 0.9672,
+              "exact_precision": 0.913,
+              "protected_fully": 0.9412,
+              "exact_recall": 0.9265
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 37,
+              "precision": 0.973,
+              "recall": 1.0,
+              "f1": 0.9863,
+              "exact_precision": 0.973,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 143,
+              "precision": 0.9161,
+              "recall": 0.7727,
+              "f1": 0.8383,
+              "exact_precision": 0.4965,
+              "protected_fully": 0.6534,
+              "exact_recall": 0.4034
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 1.0,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 281,
+              "ece": 0.0243
+            },
+            "PERSON": {
+              "n": 43,
+              "ece": 0.0342
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.0733,
+            "objective": 0.9027,
+            "seconds": 6,
+            "human_hard_negative_tokens": 78
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 2988,
+        "seconds": 6,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 985316864
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "provenance_reasons": [
+        "parent: parent: stale leakage verification: protected datasets changed after corpus preparation",
+        "parent: stale leakage verification: protected datasets changed after corpus preparation"
+      ],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "kaznerd-test/reported_before",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      }
+    },
+    "multilingual": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "kaznerd-train": 6000,
+        "kk-fresh-train-consensus-v2-20261218": 3000
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "4f2b6f06f7639c42c5075db72696c72db8833b9dc0265c2ee3220876db2c6478",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "a1e97e6ea2c3945c3cd9eff608a26087bab0f1b241e0b8a5e87aae7f3ce67d25",
+      "weights_sha256": "58e6f068f5d4bfd1c6ca3b4081992db987da71bef2d569bca0a4ca99ee600113",
+      "result": {
+        "objective": 0.892,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 140,
+              "precision": 0.9571,
+              "recall": 0.9779,
+              "f1": 0.9674,
+              "exact_precision": 0.9143,
+              "protected_fully": 0.9485,
+              "exact_recall": 0.9412
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 37,
+              "precision": 0.973,
+              "recall": 1.0,
+              "f1": 0.9863,
+              "exact_precision": 0.973,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 138,
+              "precision": 0.913,
+              "recall": 0.7386,
+              "f1": 0.8166,
+              "exact_precision": 0.5072,
+              "protected_fully": 0.6364,
+              "exact_recall": 0.3977
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 1.0,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 278,
+              "ece": 0.0246
+            },
+            "PERSON": {
+              "n": 43,
+              "ece": 0.0367
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.0643,
+            "objective": 0.892,
+            "seconds": 14,
+            "human_hard_negative_tokens": 223
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 8980,
+        "seconds": 14,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 1552959488
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "provenance_reasons": [
+        "parent: parent: parent: stale leakage verification: protected datasets changed after corpus preparation",
+        "parent: parent: stale leakage verification: protected datasets changed after corpus preparation"
+      ],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "kaznerd-test/reported_before",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      }
+    },
+    "control": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "kaznerd-train": 6000,
+        "kk-fresh-train-consensus-v2-20261218": 3000
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "4f2b6f06f7639c42c5075db72696c72db8833b9dc0265c2ee3220876db2c6478",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "d69daadd070f24962257c1b82ba2c6e9166f648eeeaaf249a94b5fb59c0a6f2f",
+      "weights_sha256": "b556785e935d2a4d20b320d09fb699119339a917961b81808d11e170a2479f90",
+      "result": {
+        "objective": 0.887,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 139,
+              "precision": 0.9568,
+              "recall": 0.9706,
+              "f1": 0.9637,
+              "exact_precision": 0.9137,
+              "protected_fully": 0.9412,
+              "exact_recall": 0.9338
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 37,
+              "precision": 0.973,
+              "recall": 1.0,
+              "f1": 0.9863,
+              "exact_precision": 0.973,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 144,
+              "precision": 0.8889,
+              "recall": 0.7443,
+              "f1": 0.8102,
+              "exact_precision": 0.4792,
+              "protected_fully": 0.625,
+              "exact_recall": 0.392
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 1.0,
+              "protected_fully": 1.0,
+              "exact_recall": 1.0
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 283,
+              "ece": 0.0328
+            },
+            "PERSON": {
+              "n": 43,
+              "ece": 0.0338
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.0597,
+            "objective": 0.887,
+            "seconds": 18,
+            "human_hard_negative_tokens": 183
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 8980,
+        "seconds": 18,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 1549975040
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": false,
+      "provenance_reasons": [
+        "parent: parent: parent: stale leakage verification: protected datasets changed after corpus preparation",
+        "parent: parent: stale leakage verification: protected datasets changed after corpus preparation"
+      ],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "kaznerd-test/reported_before",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test/reported_before",
+          "wnut17-test/reported_before"
+        ]
+      }
+    },
+    "historical": {
+      "model": "intfloat/multilingual-e5-small@6",
+      "view": "unglue-v1",
+      "seed": 0,
+      "params": {
+        "learning_rate": 2e-05,
+        "batch_size": 16,
+        "epochs": 1,
+        "warmup": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "o_weight": 1.0,
+        "label_smoothing": 0.0,
+        "gradient_accumulation": 2,
+        "freeze_embeddings": true,
+        "hard_negative_weight": 1.5,
+        "objective_threshold": 0.7,
+        "objective_category": "ORGANIZATION"
+      },
+      "training_rows": {
+        "kaznerd-train": 6000,
+        "kk-fresh-train-consensus-v2-20261218": 3000
+      },
+      "development_rows": {
+        "kaznerd-valid": 256,
+        "kk-fresh-dev-ai-20261217": 256
+      },
+      "training_order_sha256": "4f2b6f06f7639c42c5075db72696c72db8833b9dc0265c2ee3220876db2c6478",
+      "development_order_sha256": "1b7165fdc437993cfaac2c30e540ce7905eccb705173d15088dbe4d0bc72353f",
+      "parent_sha256": "7db8a1ee66e1b31d6591e5dbdfe11a9ab721102a7707874a036590f4a1840a69",
+      "weights_sha256": "6efc79bd0fb1a73ef686db2829a87497d326d96bd38d2c71c553e9a97cf2fdbc",
+      "result": {
+        "objective": 0.8968,
+        "metrics": {
+          "kaznerd-valid": {
+            "ORGANIZATION": {
+              "gold": 136,
+              "predicted": 137,
+              "precision": 0.9562,
+              "recall": 0.9632,
+              "f1": 0.9597,
+              "exact_precision": 0.9197,
+              "protected_fully": 0.9485,
+              "exact_recall": 0.9265
+            },
+            "PERSON": {
+              "gold": 36,
+              "predicted": 35,
+              "precision": 1.0,
+              "recall": 0.9722,
+              "f1": 0.9859,
+              "exact_precision": 1.0,
+              "protected_fully": 0.9722,
+              "exact_recall": 0.9722
+            }
+          },
+          "kk-fresh-dev-ai-20261217": {
+            "ORGANIZATION": {
+              "gold": 176,
+              "predicted": 146,
+              "precision": 0.8904,
+              "recall": 0.7841,
+              "f1": 0.8339,
+              "exact_precision": 0.5137,
+              "protected_fully": 0.6932,
+              "exact_recall": 0.4261
+            },
+            "PERSON": {
+              "gold": 6,
+              "predicted": 6,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "exact_precision": 0.8333,
+              "protected_fully": 0.8333,
+              "exact_recall": 0.8333
+            }
+          },
+          "_calibration": {
+            "ORGANIZATION": {
+              "n": 283,
+              "ece": 0.0399
+            },
+            "PERSON": {
+              "n": 41,
+              "ece": 0.045
+            }
+          }
+        },
+        "history": [
+          {
+            "epoch": 1,
+            "train_loss": 0.1249,
+            "objective": 0.8968,
+            "seconds": 24,
+            "human_hard_negative_tokens": 507
+          }
+        ],
+        "parameters": 106861831,
+        "train_windows": 8980,
+        "seconds": 25,
+        "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+        "cuda_peak_allocated_bytes": 1035980800
+      },
+      "provenance_status": "unverifiable_external_pretraining",
+      "deployable": true,
+      "provenance_reasons": [],
+      "inherited_conservative_exposure": {
+        "training": [
+          "cuad-contracts-ai-v1",
+          "cuad-contracts-ai-v1/training",
+          "enron-business-ai-v1",
+          "enron-business-ai-v1/training",
+          "factrueval-2016/training",
+          "fewnerd-train",
+          "fewnerd-train/training",
+          "kaznerd-train",
+          "kaznerd-train/training",
+          "kk-fresh-train-consensus-v2-20261218/training",
+          "kk-legal-ai-v1",
+          "kk-legal-ai-v1/training",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-complete-ai-v3/training",
+          "kk-legal-person-ai-v2",
+          "kk-legal-person-ai-v2/training",
+          "masc-3.0.0-train",
+          "masc-3.0.0-train/training",
+          "opennyai-legal-train",
+          "opennyai-legal-train/training",
+          "ru-ai-complete-v3",
+          "ru-ai-complete-v3/training",
+          "ruslawod-10",
+          "ruslawod-10/training",
+          "ruslawod-11",
+          "ruslawod-11/training",
+          "tab-echr-train",
+          "tab-echr-train/training",
+          "uner-en-ewt-train",
+          "uner-en-ewt-train/training",
+          "wikiann-kk-test",
+          "wikiann-kk-test/training",
+          "wikiann-kk-train",
+          "wikiann-kk-train/training",
+          "wikiann-kk-validation",
+          "wikiann-kk-validation/training",
+          "wikiann-ru-train",
+          "wikiann-ru-train/training",
+          "wikiner-ru-wp3",
+          "wikiner-ru-wp3/training",
+          "wnut17-train",
+          "wnut17-train/training"
+        ],
+        "development": [
+          "btc-twitter",
+          "btc-twitter/development",
+          "factrueval-2016",
+          "factrueval-2016/development",
+          "fewnerd-dev",
+          "fewnerd-dev/development",
+          "kaznerd-valid",
+          "kaznerd-valid/development",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-ai-20261217/development",
+          "mapa-en-dev",
+          "mapa-en-dev/development",
+          "tab-echr-dev",
+          "tab-echr-dev/development",
+          "uner-en-ewt-dev",
+          "uner-en-ewt-dev/development",
+          "wnut17-dev",
+          "wnut17-dev/development"
+        ],
+        "test": [
+          "btc-twitter/held_out",
+          "btc-twitter/reported_before",
+          "cap-us-court-r2-confirm-20261214/reference",
+          "crossner-music-test",
+          "crossner-politics-test",
+          "crossner-politics-test/reported_before",
+          "crossner-science-test",
+          "crossner-science-test/reported_before",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "ener-sec-filings-test",
+          "ener-sec-filings-test/reported_before",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "factrueval-2016/reported_before",
+          "fewnerd-test",
+          "kaznerd-test",
+          "kaznerd-test/reported_before",
+          "kaznerd-train/held_out",
+          "kk-adilet-r2-20261204",
+          "kk-adilet-r2-20261204/reference",
+          "kk-adilet-reserve-ai-20261212",
+          "kk-fresh-confirm-r2-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "mapa-en-test",
+          "ru-admin-reselect-20261202/reference",
+          "ru-multidomain-e1ai-heldout-20261208",
+          "ru-multidomain-e1ai-heldout-20261209",
+          "tab-echr-test",
+          "tab-echr-test/reported_before",
+          "uner-en-ewt-test",
+          "uner-en-ewt-test/reported_before",
+          "uner-en-pud-test",
+          "uner-en-pud-test/reported_before",
+          "uner-ru-pud-test",
+          "uner-ru-pud-test/reported_before",
+          "wikigold-en-test",
+          "wikigold-en-test/reported_before",
+          "wnut17-test",
+          "wnut17-test/reported_before"
+        ]
+      }
+    }
+  }
+}

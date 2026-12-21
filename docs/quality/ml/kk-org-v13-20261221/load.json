@@ -1,0 +1,241 @@
+{
+  "contract": "Same AppContainer scratch runtime, host and 256-row Kazakh CSV. Both arms use the diagnostic replacement path; its initial load also constructs the shipped lineup. Runs overlap other local research and verification work. Screening only.",
+  "comparison": {
+    "V6f": {
+      "median_analysis_seconds": 2.39,
+      "median_peak_rss_mib": 1054,
+      "median_lineup_load_seconds": 2.57,
+      "restored_exact": 3
+    },
+    "multilingual-0": {
+      "median_analysis_seconds": 3.77,
+      "median_peak_rss_mib": 1055,
+      "median_lineup_load_seconds": 3.49,
+      "restored_exact": 3
+    }
+  },
+  "runs": [
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 6.655,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 2.57
+        },
+        "analyze_seconds": 2.54,
+        "items": 1050,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 0.82,
+        "restore_seconds": 0.88,
+        "restored_equal": true,
+        "rss_mb": 924,
+        "peak_rss_mib": 1052,
+        "process_cpu_seconds": 14.6,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 1,
+      "model": "V6f"
+    },
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 6.52,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+b22be0599df2b7417ed2eeba0cfdc0fa027ad1c44c8f4eda11f022ef05dec352+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 3.49
+        },
+        "analyze_seconds": 4.2,
+        "items": 1050,
+        "preview_page_seconds": 0.02,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 1.52,
+        "restore_seconds": 1.55,
+        "restored_equal": true,
+        "rss_mb": 927,
+        "peak_rss_mib": 1055,
+        "process_cpu_seconds": 16.6,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 1,
+      "model": "multilingual-0"
+    },
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 8.486,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 4.24
+        },
+        "analyze_seconds": 2.39,
+        "items": 1050,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 0.8,
+        "restore_seconds": 0.77,
+        "restored_equal": true,
+        "rss_mb": 927,
+        "peak_rss_mib": 1054,
+        "process_cpu_seconds": 15.4,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 2,
+      "model": "V6f"
+    },
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 5.531,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+b22be0599df2b7417ed2eeba0cfdc0fa027ad1c44c8f4eda11f022ef05dec352+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 2.56
+        },
+        "analyze_seconds": 2.37,
+        "items": 1050,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 0.89,
+        "restore_seconds": 0.91,
+        "restored_equal": true,
+        "rss_mb": 928,
+        "peak_rss_mib": 1055,
+        "process_cpu_seconds": 13.4,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 2,
+      "model": "multilingual-0"
+    },
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 5.175,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 2.35
+        },
+        "analyze_seconds": 2.24,
+        "items": 1050,
+        "preview_page_seconds": 0.01,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 0.83,
+        "restore_seconds": 0.95,
+        "restored_equal": true,
+        "rss_mb": 929,
+        "peak_rss_mib": 1057,
+        "process_cpu_seconds": 13.3,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 3,
+      "model": "V6f"
+    },
+    {
+      "metrics": {
+        "sandbox": "appcontainer",
+        "fixture": "csv",
+        "cells": 1028,
+        "bytes": 19792,
+        "fixture_sha256": "6aa276a5bdea724577b144aa5cfb5e24b786b6405e6d0f0f2a74f19ec25ee945",
+        "startup_seconds": 8.441,
+        "kazakh": true,
+        "jobs": 1,
+        "ner": {
+          "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+b22be0599df2b7417ed2eeba0cfdc0fa027ad1c44c8f4eda11f022ef05dec352+9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021",
+          "scope": "all+kazakh",
+          "candidate": true,
+          "replace_kazakh": false,
+          "beside_packaged": false,
+          "replace_organization": false,
+          "replace_kazakh_organization": true,
+          "threshold": 0.7,
+          "model_load_seconds": 3.76
+        },
+        "analyze_seconds": 3.77,
+        "items": 1050,
+        "preview_page_seconds": 0.02,
+        "preview_json_kb": 212,
+        "complete": true,
+        "protect_seconds": 2.2,
+        "restore_seconds": 2.28,
+        "restored_equal": true,
+        "rss_mb": 931,
+        "peak_rss_mib": 1059,
+        "process_cpu_seconds": 19.0,
+        "decisions_sha256": "77410b4b8ff55ab06f4e05c4273aabd098a1aaf291da54969e6ea4d707b9719f"
+      },
+      "round": 3,
+      "model": "multilingual-0"
+    }
+  ]
+}

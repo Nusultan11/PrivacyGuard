@@ -1,0 +1,95 @@
+{
+  "multilingual": {
+    "quantization": null,
+    "model_sha256": "b22be0599df2b7417ed2eeba0cfdc0fa027ad1c44c8f4eda11f022ef05dec352",
+    "directory_bytes": 106345725,
+    "files": {
+      "labels.json": {
+        "bytes": 250,
+        "sha256": "6778919d725ddc17d3ee3e6c03dc5bab76c74a6bf25f31ecaeffe7a969d0f9af"
+      },
+      "model.onnx": {
+        "bytes": 100661103,
+        "sha256": "a0707d14c6db537be1f5983aca46b5f4194ab8b004da880726966b2f301e6211"
+      },
+      "provenance.json": {
+        "bytes": 37927,
+        "sha256": "bb18cb6fb429c3a058e60d2470ccd5422a707bcebc096f76e864c472e8b1d6f9"
+      },
+      "tokenizer.json": {
+        "bytes": 5646445,
+        "sha256": "afb890158f13b57fcb53c5ab1fedd5b2b06cfc49063dae3a04ad95ea025df2f2"
+      }
+    },
+    "parity_rows": 37069,
+    "parity_identical_rows_vs_pytorch_fp32": 36781,
+    "parity_share": 0.9922,
+    "cpu_one_thread_characters_per_second": 10797,
+    "objective": 0.6524,
+    "onnxruntime": "1.32.0",
+    "numpy": "2.4.6",
+    "weights_sha256": "1442978a4dc0dd520e7eed8bd5eb1c33f40f832ad5c5e736e3ff10dea79a7fc7"
+  },
+  "control": {
+    "quantization": null,
+    "model_sha256": "b97aa03467050e63302e4eea9ac1407c05a23fb31a6c5a95143fd19c73ce2e60",
+    "directory_bytes": 106345596,
+    "files": {
+      "labels.json": {
+        "bytes": 250,
+        "sha256": "6778919d725ddc17d3ee3e6c03dc5bab76c74a6bf25f31ecaeffe7a969d0f9af"
+      },
+      "model.onnx": {
+        "bytes": 100661103,
+        "sha256": "5dc50a60f6114c59bb61caa0956de283423418fde65798189749063ad75790b3"
+      },
+      "provenance.json": {
+        "bytes": 37798,
+        "sha256": "2a9ef3e2240f76136fad774a0a9f7a188135fcad616c5b792eeb571e46792559"
+      },
+      "tokenizer.json": {
+        "bytes": 5646445,
+        "sha256": "afb890158f13b57fcb53c5ab1fedd5b2b06cfc49063dae3a04ad95ea025df2f2"
+      }
+    },
+    "parity_rows": 37069,
+    "parity_identical_rows_vs_pytorch_fp32": 36771,
+    "parity_share": 0.992,
+    "cpu_one_thread_characters_per_second": 6668,
+    "objective": 0.6373,
+    "onnxruntime": "1.32.0",
+    "numpy": "2.4.6",
+    "weights_sha256": "5007fb06923130ceea5a678542ebea3669fd2069472e06b40a3068695aaba751"
+  },
+  "historical": {
+    "quantization": null,
+    "model_sha256": "07e1b792c5ce895c555cb55948d8b390eb418c42ff8f1bc5d66a333acb284653",
+    "directory_bytes": 106325728,
+    "files": {
+      "labels.json": {
+        "bytes": 250,
+        "sha256": "6778919d725ddc17d3ee3e6c03dc5bab76c74a6bf25f31ecaeffe7a969d0f9af"
+      },
+      "model.onnx": {
+        "bytes": 100661103,
+        "sha256": "a900d92c44da80c63d1d8549fb26f5a4e8dffd9faabff081bf570f8bb6a1cc06"
+      },
+      "provenance.json": {
+        "bytes": 17930,
+        "sha256": "0d11f55db6fe331d1a67c2973d15599fd9acd4de5fafb2f667b4774e4b40b3c2"
+      },
+      "tokenizer.json": {
+        "bytes": 5646445,
+        "sha256": "afb890158f13b57fcb53c5ab1fedd5b2b06cfc49063dae3a04ad95ea025df2f2"
+      }
+    },
+    "parity_rows": 37069,
+    "parity_identical_rows_vs_pytorch_fp32": 36930,
+    "parity_share": 0.9963,
+    "cpu_one_thread_characters_per_second": 10787,
+    "objective": 0.7045,
+    "onnxruntime": "1.32.0",
+    "numpy": "2.4.6",
+    "weights_sha256": "2e360f2cff62d385abc2b681e5efe3dbdc91e5e47cd7774bd69a3973afa94ab2"
+  }
+}
