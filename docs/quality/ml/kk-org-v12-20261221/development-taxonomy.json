@@ -1,0 +1,298 @@
+{
+  "git": {
+    "commit": "6f7081b872dc6aaeb34cefeda036617260dd5342",
+    "src_modified": false
+  },
+  "policy": "detection.v34",
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "script_lf_sha256": "a64e580415bb0503d3863a73486fefb9ede543645ba1031221c27d1c644f946e",
+  "inputs": {
+    "corpus": "b55de671259128432dd7ac2c05c8720805447c13016cdb5ea23edec735d2cdf7",
+    "development": "925d278ccd3572ca5f9a288f86edd654d7d4c5629a6f19af847f482c02cb29d9",
+    "verifier": "c66883b306d1714fd76160f79ca511effd037855246cca4de0afbec07fbe498b",
+    "repair_proposals": "4d4cd68af8237b00cc9380baa3325ae3f36b4a2e1573eab2f59385335d31809f",
+    "raw_proposals": "6275bafc68ee07ec89ef0c0377edf2b1d5f8f7f40ae637f856f9863d6e493445",
+    "baseline": "a1bae63108be6b9c013aea7fa58e0947887062a165d7f21da3219f645b46ea2f",
+    "domains": "390c62a6d1dc6924869f7c6db63e44ef4259548f217eebc6fdd27a4b42c7f792"
+  },
+  "base_model_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+  "replayed_lines": 24,
+  "method": "Single-line mixed application replay. Scope association is diagnostic, not causal. Unmatched counts use any same-category overlap, unlike one-to-one precision.",
+  "document_identity": "NOT_EVALUATED",
+  "cohorts": {
+    "AI": {
+      "lines": 2779,
+      "runs": {
+        "V6f": {
+          "exact": 114,
+          "gold": 328,
+          "missing": 94,
+          "missing_outside_kk_scope": 12,
+          "missing_with_partial_raw_kk_proposal": 2,
+          "missing_without_raw_kk_proposal": 80,
+          "partial": 30,
+          "unmatched_one_word": 21,
+          "unmatched_overlapping_gold_person": 1,
+          "unmatched_predictions": 90,
+          "wide": 90
+        },
+        "Linear guarded": {
+          "exact": 116,
+          "gold": 328,
+          "missing": 90,
+          "missing_outside_kk_scope": 12,
+          "missing_with_covering_raw_kk_proposal": 1,
+          "missing_with_partial_raw_kk_proposal": 2,
+          "missing_without_raw_kk_proposal": 75,
+          "partial": 30,
+          "unmatched_one_word": 21,
+          "unmatched_overlapping_gold_person": 1,
+          "unmatched_predictions": 94,
+          "wide": 92
+        }
+      }
+    },
+    "kaznerd-valid": {
+      "lines": 10980,
+      "runs": {
+        "V6f": {
+          "exact": 563,
+          "gold": 737,
+          "missing": 91,
+          "missing_outside_kk_scope": 7,
+          "missing_without_raw_kk_proposal": 84,
+          "partial": 13,
+          "unmatched_one_word": 31,
+          "unmatched_overlapping_gold_person": 3,
+          "unmatched_predictions": 121,
+          "wide": 70
+        },
+        "Linear guarded": {
+          "exact": 567,
+          "gold": 737,
+          "missing": 86,
+          "missing_outside_kk_scope": 7,
+          "missing_without_raw_kk_proposal": 79,
+          "partial": 14,
+          "unmatched_one_word": 31,
+          "unmatched_overlapping_gold_person": 3,
+          "unmatched_predictions": 125,
+          "wide": 70
+        }
+      }
+    },
+    "kk-admin-akimat": {
+      "lines": 162,
+      "runs": {
+        "V6f": {
+          "exact": 3,
+          "gold": 5,
+          "partial": 1,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 4,
+          "wide": 1
+        },
+        "Linear guarded": {
+          "exact": 3,
+          "gold": 5,
+          "partial": 1,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 4,
+          "wide": 1
+        }
+      }
+    },
+    "kk-admin-government": {
+      "lines": 36,
+      "runs": {
+        "V6f": {
+          "exact": 4,
+          "gold": 6,
+          "missing": 1,
+          "missing_outside_kk_scope": 1,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 2,
+          "wide": 1
+        },
+        "Linear guarded": {
+          "exact": 4,
+          "gold": 6,
+          "missing": 1,
+          "missing_outside_kk_scope": 1,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 3,
+          "wide": 1
+        }
+      }
+    },
+    "kk-admin-maslikhat": {
+      "lines": 305,
+      "runs": {
+        "V6f": {
+          "exact": 3,
+          "gold": 8,
+          "partial": 2,
+          "unmatched_one_word": 8,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 19,
+          "wide": 3
+        },
+        "Linear guarded": {
+          "exact": 3,
+          "gold": 8,
+          "partial": 2,
+          "unmatched_one_word": 8,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 20,
+          "wide": 3
+        }
+      }
+    },
+    "kk-admin-ministerial": {
+      "lines": 377,
+      "runs": {
+        "V6f": {
+          "exact": 5,
+          "gold": 15,
+          "missing": 6,
+          "missing_outside_kk_scope": 1,
+          "missing_without_raw_kk_proposal": 5,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 9,
+          "wide": 4
+        },
+        "Linear guarded": {
+          "exact": 5,
+          "gold": 15,
+          "missing": 6,
+          "missing_outside_kk_scope": 1,
+          "missing_without_raw_kk_proposal": 5,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 9,
+          "wide": 4
+        }
+      }
+    },
+    "kk-admin-other": {
+      "lines": 305,
+      "runs": {
+        "V6f": {
+          "exact": 2,
+          "gold": 17,
+          "missing": 14,
+          "missing_without_raw_kk_proposal": 14,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 1,
+          "wide": 1
+        },
+        "Linear guarded": {
+          "exact": 2,
+          "gold": 17,
+          "missing": 14,
+          "missing_without_raw_kk_proposal": 14,
+          "unmatched_one_word": 0,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 1,
+          "wide": 1
+        }
+      }
+    },
+    "kk-business-subject-acts": {
+      "lines": 838,
+      "runs": {
+        "V6f": {
+          "exact": 15,
+          "gold": 73,
+          "missing": 34,
+          "missing_outside_kk_scope": 7,
+          "missing_with_partial_raw_kk_proposal": 2,
+          "missing_without_raw_kk_proposal": 25,
+          "partial": 5,
+          "unmatched_one_word": 4,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 27,
+          "wide": 19
+        },
+        "Linear guarded": {
+          "exact": 15,
+          "gold": 73,
+          "missing": 33,
+          "missing_outside_kk_scope": 7,
+          "missing_with_partial_raw_kk_proposal": 2,
+          "missing_without_raw_kk_proposal": 24,
+          "partial": 5,
+          "unmatched_one_word": 4,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 29,
+          "wide": 20
+        }
+      }
+    },
+    "kk-encyclopedia-organizations": {
+      "lines": 85,
+      "runs": {
+        "V6f": {
+          "exact": 18,
+          "gold": 54,
+          "missing": 10,
+          "missing_outside_kk_scope": 2,
+          "missing_without_raw_kk_proposal": 8,
+          "partial": 7,
+          "unmatched_one_word": 3,
+          "unmatched_overlapping_gold_person": 1,
+          "unmatched_predictions": 12,
+          "wide": 19
+        },
+        "Linear guarded": {
+          "exact": 18,
+          "gold": 54,
+          "missing": 10,
+          "missing_outside_kk_scope": 2,
+          "missing_without_raw_kk_proposal": 8,
+          "partial": 7,
+          "unmatched_one_word": 3,
+          "unmatched_overlapping_gold_person": 1,
+          "unmatched_predictions": 12,
+          "wide": 19
+        }
+      }
+    },
+    "kk-official-news": {
+      "lines": 671,
+      "runs": {
+        "V6f": {
+          "exact": 64,
+          "gold": 150,
+          "missing": 29,
+          "missing_outside_kk_scope": 1,
+          "missing_without_raw_kk_proposal": 28,
+          "partial": 15,
+          "unmatched_one_word": 6,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 16,
+          "wide": 42
+        },
+        "Linear guarded": {
+          "exact": 66,
+          "gold": 150,
+          "missing": 26,
+          "missing_outside_kk_scope": 1,
+          "missing_with_covering_raw_kk_proposal": 1,
+          "missing_without_raw_kk_proposal": 24,
+          "partial": 15,
+          "unmatched_one_word": 6,
+          "unmatched_overlapping_gold_person": 0,
+          "unmatched_predictions": 16,
+          "wide": 43
+        }
+      }
+    }
+  }
+}

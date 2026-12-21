@@ -275,10 +275,13 @@ def changed_application(rows, base, before, after):
 
 
 def domains(work, storage):
-    import annotation
     item = next(r for r in real_data.load_registry()["datasets"] if r["id"] == AI)
-    data = (storage / item["private_release"]["storage"]).read_bytes()
-    if hashlib.sha256(data).hexdigest() != item["sha256"]:
+    return eligible_domains(work, (storage / item["private_release"]["storage"]).read_bytes(), item["sha256"])
+
+
+def eligible_domains(work, data, expected_sha256):
+    import annotation
+    if hashlib.sha256(data).hexdigest() != expected_sha256:
         raise ValueError("AI release digest mismatch")
     index = {}
     uncertain = set()

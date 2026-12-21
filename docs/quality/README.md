@@ -969,4 +969,6 @@ The [V10 study](ml/kk-org-v10-20261219/) mines out-of-fold KazNERD errors with f
 
 The [V11 study](ml/kk-org-v11-20261221/) trains three cloud verifiers and one local context model on complete cross-fit proposals. It compares twelve development policies and records the separate blind R2 calibration and unscored official-news reserve. V6f remains shipped.
 
+The [V12 supervision audit](ml/kk-org-v12-20261221/) reproduces the V11 application metrics, separates missing proposals and boundaries by domain, checks new source intake, and refreshes corpus D under the current protected fingerprint.
+
 The installed 1.31.0 test exposed a restoration failure for a 216-character organization. Version 1.31.1 splits the replacement across adjacent edits within the same label and retains the worker limit of 200 characters per edit (D-59).

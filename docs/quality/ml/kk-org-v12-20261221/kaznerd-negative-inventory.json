@@ -1,0 +1,28 @@
+{
+  "git": {
+    "commit": "6f7081b872dc6aaeb34cefeda036617260dd5342",
+    "src_modified": false
+  },
+  "script_lf_sha256": "36145b83c47b31cfc56a5afa04562dacc9e5f52cf832c4971d5b843d442fbcfe",
+  "corpus_provenance_sha256": "0d6d960a1128d8e42fd2746c2318482601dc90c6c3d08922d8afdfef056c09e4",
+  "model_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+  "dataset": "kaznerd-train",
+  "model_exposure": "in-sample",
+  "minimum_confidence": 0.7,
+  "complete_training_rows": 70872,
+  "excluded_training_prefix": 16000,
+  "scanned_training_rows": 54872,
+  "rows_with_hard_negatives": 66,
+  "counts": {
+    "boundary_proposals": 112,
+    "exact_proposals": 3294,
+    "gold_organization": 3568,
+    "gold_organization_four_or_more_words": 512,
+    "hard_negatives": 67,
+    "hard_negatives_one_word": 46,
+    "hard_negatives_overlapping_gold_location": 13,
+    "hard_negatives_overlapping_gold_person": 1,
+    "proposals": 3473
+  },
+  "private_index_sha256": "3e9c1646a0cd35696f2c0e0059aab82cb32830a7da566ceb0e0ab8c095964850"
+}
