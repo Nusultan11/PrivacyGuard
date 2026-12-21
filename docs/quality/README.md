@@ -967,4 +967,6 @@ The [V9 study](ml/kk-org-v9-20261219/) measures disagreement, boundary ranking a
 
 The [V10 study](ml/kk-org-v10-20261219/) mines out-of-fold KazNERD errors with fold models trained from the pretrained base. It replays those errors into C4 and V6f, and gates the combined proposals. No arm improved both residuals and precision across cohorts. The [error taxonomy](ml/kk-org-v10-20261219/errors.json) finds two dominant failures. False positives are generic organization heads, place names and maslikhat mentions. Misses are single-word and abbreviated names.
 
+The [V11 study](ml/kk-org-v11-20261221/) trains three cloud verifiers and one local context model on complete cross-fit proposals. It compares twelve development policies and records the separate blind R2 calibration and unscored official-news reserve. V6f remains shipped.
+
 The installed 1.31.0 test exposed a restoration failure for a 216-character organization. Version 1.31.1 splits the replacement across adjacent edits within the same label and retains the worker limit of 200 characters per edit (D-59).

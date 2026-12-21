@@ -2818,6 +2818,46 @@
       "exposure_note": "Confirmation reference for the V7 study (kk-org-v7-20261217): scored once for the frozen candidate, the shipped 1.29.0 configuration and the 1.28.0 predecessor encoder under preregistered criteria. Any later decision informed by it makes it examined evidence."
     },
     {
+      "id": "kk-confirm-news-r2-20261221",
+      "name": "Kazakh state-body news reserve, December 2026 (two-pass R2)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-official-news",
+      "domains": [
+        "kk-official-news"
+      ],
+      "provenance": "17 complete gov.kz reports from the V10 confirmation partition with Kazakh authoring metadata. One of 20 excluded for containment before annotation. Two additional documents withheld during rights and contact review. Two-pass annotation with a blind development calibration and a cue audit. Source hashes and surfaces verified with assemble-agent --raw. See docs/quality/ml/kk-org-v11-20261221/reserve.json.",
+      "licence": "gov.kz informational press releases: reports of events and facts of an informational character, excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v11-20261221/kk-confirm-news-r2-20261221.agent.jsonl"
+      },
+      "sha256": "b077d7749cf715505f67639c8618642191fa83a6cdd0f11f57da07f0389855ea",
+      "parsed_samples": 17,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "obligations": [],
+      "rights_review": "2026-12-21. Restricted to factual state-body news reports under article 8, consistent with the earlier gov.kz intake. Excludes a narrative profile and an accreditation notice with phone contacts. Private storage only for this study.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification with document-local PERSON and ORGANIZATION identity numbers (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "codex-20261221",
+        "quality_report": "docs/quality/ml/kk-org-v11-20261221/calibration.json"
+      },
+      "source_family": "kk-fresh-v2-20261219",
+      "exposure_note": "Unscored R2 confirmation reserve. No learning, threshold selection or error mining. Supporting evidence only."
+    },
+    {
       "id": "kk-confirm-news-r2-20261218",
       "name": "Independent Kazakh confirmation cohort: 2026 official press releases of state bodies (direct single-agent R2 reference with organization identities)",
       "language": "kk",

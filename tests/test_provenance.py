@@ -878,6 +878,20 @@ def test_exposed_handles_reclassified_held_out_and_reported_before_aliases():
     assert not provenance.exposed("development", "btc-twitter", {"btc-twitter/held_out"})
 
 
+def test_production_scan_receipts_match_current_protected_parts():
+    # An inherited verification can pass assessment while the child's own link is stale.
+    fingerprint = provenance.protected_partitions_fingerprint()
+    for model in MODELS["models"]:
+        if model["status"] != "production" or "leakage_verification" not in model:
+            continue
+        verification = model["leakage_verification"]
+        raw = (ROOT / verification["receipt"]).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == verification["receipt_sha256"], model["id"]
+        report = json.loads(raw)
+        assert report["protected_fingerprint"] == verification["protected_fingerprint"] == fingerprint, model["id"]
+        assert report["scan"]["status"] == "complete" and not report["scan"]["incomplete_sources"]
+
+
 def test_check_production_fails_on_stale_or_missing_leakage_verification():
     models = copy.deepcopy(MODELS)
     # The superseded Kazakh encoder relies on its register receipt because its corpus audit is stale.

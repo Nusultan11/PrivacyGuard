@@ -1,0 +1,92 @@
+{
+  "evidence": "R2 review inventory before final scope exclusions",
+  "role": "confirmation",
+  "source": "gov.kz Kazakh RSS",
+  "intake": "kk-fresh-intake.v2",
+  "feeds": {
+    "water": 50,
+    "emer-alm": 50,
+    "emer-vko": 50,
+    "emer-kyzylorda": 50,
+    "emer-zko": 50,
+    "emer-sko": 50,
+    "emer-atyrau": 50,
+    "emer-turkistan": 50,
+    "emer-kostanay": 50,
+    "emer-aktobe": 50,
+    "emer-astana": 50,
+    "emer-almaty": 50,
+    "emer-shymkent": 50,
+    "emer-karaganda": 50,
+    "emer-pavlodar": 50,
+    "emer-zhambyl": 50,
+    "emer-mangystau": 50,
+    "emer-abay": 50,
+    "emer-ulytau": 50,
+    "mvd-zko": 50,
+    "mvd-sko": 50,
+    "mvd-atyrau": 50,
+    "mvd-vko": 50,
+    "mvd-astana": 50,
+    "mvd-almaty": 50,
+    "mvd-aktobe": 50,
+    "mvd-pavlodar": 50,
+    "mvd-karaganda": 50,
+    "mvd-kostanay": 50,
+    "emer": 50,
+    "tourism": 50
+  },
+  "filters": {
+    "collected": 1550,
+    "authoring_language_unverified": 1464,
+    "truncated_to_limit": 0,
+    "not_kazakh_text": 18,
+    "exact_duplicate": 4,
+    "scan:clean": 61,
+    "scan:shingle_8_boilerplate": 2,
+    "registered_rare_context": 1,
+    "scan:short_learning_text_contained": 1
+  },
+  "partitions": {
+    "kk-official-news/confirmation": 20,
+    "kk-official-news/development": 43
+  },
+  "intake_audit_sha256": "ee47194a81d3ba2f2bf4136993593a0d7334dcf92c4b7273934cad5503f08268",
+  "pool_sha256": "e22d4b6924d797329b8311f23314892493d16aad14882b87a96ececf9a90c749",
+  "inventory_before_preflight_sha256": "ecee4db291920ec9322fea02d30f7741faaf246957e6c287d962c5da7bc0f2db",
+  "preflight_exclusions": {
+    "near_duplicate_containment": 1
+  },
+  "preflight_sha256": "022ead9476747e2cbfa66dfde4d92b8a2a85991492cc905719e1bb61636a9a96",
+  "inventory_sha256": "7ee6d3d72de8188aa83b19dac6651f24b909b486c11f829236c237bf98338a19",
+  "review_sha256": "90ef67f4cd6c1925bcbbae4b07430ea15d454e4c50e7607db1bbb8e81c69e27b",
+  "release_sha256": "eba74495a2669565c52f50ec91185480515a09a827a02603374150a8e1101884",
+  "documents": 19,
+  "segments": 147,
+  "source_groups": 5,
+  "mentions": {
+    "ORGANIZATION": 51,
+    "PERSON": 14
+  },
+  "documents_with_org": 19,
+  "calibration": "calibration.json",
+  "scored": false,
+  "admitted": {
+    "dataset": "kk-confirm-news-r2-20261221",
+    "release_sha256": "b077d7749cf715505f67639c8618642191fa83a6cdd0f11f57da07f0389855ea",
+    "role": "reference",
+    "exclusions": {
+      "profile": 1,
+      "media_contacts": 1
+    },
+    "documents": 17,
+    "segments": 132,
+    "mentions": {
+      "ORGANIZATION": 47,
+      "PERSON": 11
+    },
+    "source_groups": 5,
+    "protected_index_rejections": 17,
+    "protected_fingerprint": "3fe560612ec286fb2ccd37577b847063c08bd11b647776498243e6954dc00501"
+  }
+}

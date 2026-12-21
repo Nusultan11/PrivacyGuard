@@ -1,0 +1,18 @@
+{
+ "tool": "kk_fresh_intake.py verify-releases",
+ "intake": "kk-fresh-intake.v2",
+ "scan_version": "contamination-scan.v3",
+ "legacy_sources": true,
+ "candidates": {
+  "checked.agent.jsonl": {
+   "path": "checked.agent.jsonl",
+   "sha256": "eba74495a2669565c52f50ec91185480515a09a827a02603374150a8e1101884",
+   "role": "reference",
+   "documents": 19,
+   "blocked": 0,
+   "sample_exclusions": {}
+  }
+ },
+ "registered_newly_blocked": {},
+ "admissible": true
+}
