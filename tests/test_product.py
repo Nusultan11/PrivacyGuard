@@ -951,6 +951,52 @@ def test_appcontainer_workers_started_at_once_all_succeed(runtime):
     assert failures == [] and sorted(documents) == sorted(f"Строка {i}.{r}" for i in range(threads) for r in range(rounds))
 
 
+def test_appcontainer_worker_ends_with_a_parent_killed_while_starting_it(runtime):
+    """A worker that existed before its Job stayed suspended for ever once its parent was killed between the two."""
+    import ctypes
+    import subprocess
+    import sys
+    from ctypes import wintypes
+
+    program = (
+        "import ctypes, os, sys\n"
+        "from pathlib import Path\n"
+        "from privacyguard import _win_sandbox as worker\n"
+        "api = worker._api()\n"
+        "class Kernel:\n"
+        "    def __getattr__(self, name):\n"
+        "        return getattr(api[0], name)\n"
+        "    def CreateProcessW(self, *args):\n"
+        "        created = api[0].CreateProcessW(*args)\n"
+        "        information = ctypes.cast(args[-1], ctypes.POINTER(worker._ProcessInformation)).contents\n"
+        "        print(information.dwProcessId if created else 0, flush=True)\n"
+        "        os._exit(9)\n"
+        "worker._CACHED_API = (Kernel(), *api[1:])\n"
+        "worker.run_contained(Path(sys.argv[1]), ['-c', 'pass'], b'', b'')\n"
+    )
+    parent = subprocess.run([sys.executable, "-c", program, str(runtime)], capture_output=True, text=True, timeout=60)
+    pid = int(parent.stdout)
+    assert parent.returncode == 9 and pid
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.OpenProcess.restype = wintypes.HANDLE
+    for name in ("WaitForSingleObject", "TerminateProcess", "CloseHandle", "QueryFullProcessImageNameW"):
+        getattr(api, name).argtypes = [wintypes.HANDLE] + {
+            "WaitForSingleObject": [wintypes.DWORD], "TerminateProcess": [wintypes.UINT], "CloseHandle": [],
+            "QueryFullProcessImageNameW": [wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]}[name]
+    left = api.OpenProcess(0x101001, False, pid)  # Wait, query and terminate.
+    if not left:
+        return
+    try:
+        image, size = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        assert api.QueryFullProcessImageNameW(left, 0, image, ctypes.byref(size)) or api.WaitForSingleObject(left, 0) == 0
+        ours = not image.value or Path(image.value) == Path(runtime) / "python.exe"  # Not a reused number.
+        if ours and api.WaitForSingleObject(left, 10_000) != 0:
+            api.TerminateProcess(left, 1)
+            pytest.fail("the worker outlived its parent")
+    finally:
+        api.CloseHandle(left)
+
+
 def test_appcontainer_closes_first_pipe_if_second_pipe_fails(runtime, monkeypatch):
     import ctypes
     from ctypes import wintypes

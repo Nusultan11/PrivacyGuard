@@ -26,6 +26,7 @@ _CREATE_NO_WINDOW = 0x08000000
 _CREATE_UNICODE_ENVIRONMENT = 0x00000400
 _ATTR_HANDLE_LIST = 0x00020002
 _ATTR_SECURITY_CAPABILITIES = 0x00020009
+_ATTR_JOB_LIST = 0x0002000D
 _HANDLE_FLAG_INHERIT = 1
 _TOKEN_QUERY = 0x0008
 _TOKEN_IS_APP_CONTAINER = 29
@@ -131,7 +132,6 @@ def _api():
     kernel32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
     kernel32.QueryInformationJobObject.argtypes = (
         wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p)
-    kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
     kernel32.ResumeThread.argtypes = (wintypes.HANDLE,)
     kernel32.ResumeThread.restype = wintypes.DWORD
     kernel32.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
@@ -387,17 +387,35 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             child_err = wintypes.HANDLE(child_err)
             handles.append(child_err)
 
+            job = kernel32.CreateJobObjectW(None, None)
+            if not job:
+                raise OSError
+            limits = _ExtendedLimits()
+            limits.BasicLimitInformation.LimitFlags = LIMIT_FLAGS
+            limits.BasicLimitInformation.ActiveProcessLimit = 1
+            limits.BasicLimitInformation.PerProcessUserTimeLimit = CPU_SECONDS * 10_000_000
+            limits.ProcessMemoryLimit = MEMORY_LIMIT
+            ui = wintypes.DWORD(_UI_ALL)
+            if (
+                not kernel32.SetInformationJobObject(job, _JOB_EXTENDED, ctypes.byref(limits), ctypes.sizeof(limits))
+                or not kernel32.SetInformationJobObject(job, _JOB_UI, ctypes.byref(ui), ctypes.sizeof(ui))
+            ):
+                raise OSError
+            # The process is created inside its Job. Assigned afterwards, it stayed suspended for ever
+            # when this process was killed between the two calls.
+            jobs = (wintypes.HANDLE * 1)(job)
             capabilities = _SecurityCapabilities(sid, None, 0, 0)
             inherit = (wintypes.HANDLE * 3)(child_in, child_out, child_err)
             size = ctypes.c_size_t()
-            kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(size))
+            kernel32.InitializeProcThreadAttributeList(None, 3, 0, ctypes.byref(size))
             buffer = ctypes.create_string_buffer(size.value)
-            if not kernel32.InitializeProcThreadAttributeList(buffer, 2, 0, ctypes.byref(size)):
+            if not kernel32.InitializeProcThreadAttributeList(buffer, 3, 0, ctypes.byref(size)):
                 raise OSError
             attribute_list = buffer
             for attribute, value, length in (
                 (_ATTR_SECURITY_CAPABILITIES, ctypes.byref(capabilities), ctypes.sizeof(capabilities)),
                 (_ATTR_HANDLE_LIST, inherit, ctypes.sizeof(inherit)),
+                (_ATTR_JOB_LIST, jobs, ctypes.sizeof(jobs)),
             ):
                 if not kernel32.UpdateProcThreadAttribute(attribute_list, 0, attribute, value, length, None, None):
                     raise OSError
@@ -422,19 +440,9 @@ def run_contained(runtime: Path, module_args: list[str], header: bytes, blob: by
             ):
                 raise OSError
             process, thread = information.hProcess, information.hThread
-            job = kernel32.CreateJobObjectW(None, None)
-            if not job:
-                raise OSError
-            limits = _ExtendedLimits()
-            limits.BasicLimitInformation.LimitFlags = LIMIT_FLAGS
-            limits.BasicLimitInformation.ActiveProcessLimit = 1
-            limits.BasicLimitInformation.PerProcessUserTimeLimit = CPU_SECONDS * 10_000_000
-            limits.ProcessMemoryLimit = MEMORY_LIMIT
-            ui = wintypes.DWORD(_UI_ALL)
+            member = wintypes.BOOL()
             if (
-                not kernel32.SetInformationJobObject(job, _JOB_EXTENDED, ctypes.byref(limits), ctypes.sizeof(limits))
-                or not kernel32.SetInformationJobObject(job, _JOB_UI, ctypes.byref(ui), ctypes.sizeof(ui))
-                or not kernel32.AssignProcessToJobObject(job, process)
+                not kernel32.IsProcessInJob(process, job, ctypes.byref(member)) or not member.value
                 or not limits_valid(_job_limits(kernel32, job))
             ):
                 raise OSError

@@ -74,6 +74,16 @@ class Sampler(threading.Thread):
             self.workers = max(self.workers, len(children))
 
 
+def orphans(parent):
+    """Workers that outlive a finished command, also one that it was creating when it was killed."""
+    for _ in range(20):
+        left = [p.pid for p in psutil.process_iter(["ppid"]) if p.info["ppid"] == parent]
+        if not left:
+            break
+        time.sleep(0.5)
+    return len(left)
+
+
 def run(runtime, lab, count, stop):
     """Run the installed command; kill it after `stop` reported files (0: let it finish)."""
     command = [runtime / "python.exe", "-I", "-m", "privacyguard.app.bulk", lab / "input",
@@ -85,7 +95,6 @@ def run(runtime, lab, count, stop):
     with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True, errors="replace") as child:
         sampler = Sampler(child.pid)
         sampler.start()
-        family = []
         try:
             for line in child.stdout:
                 parts = line.split()
@@ -100,7 +109,6 @@ def run(runtime, lab, count, stop):
                     progress.append([done, round(time.monotonic() - started, 1)])
                     print(done, dict(counts), progress[-1][1], sampler.parent, sampler.tree, flush=True)
                 if done == stop:
-                    family = sampler.process.children(recursive=True)
                     child.kill()
                     break
         finally:
@@ -108,11 +116,11 @@ def run(runtime, lab, count, stop):
                 child.kill()
             sampler.done.set()
     wall = time.monotonic() - started
-    psutil.wait_procs(family, timeout=5)
+    left = orphans(child.pid)
     output = lab / "output"
     return dict(stop=stop, counts=counts, messages=codes, exit=child.returncode, seconds=wall, first_file_seconds=first,
                 parent_peak_bytes=sampler.parent, tree_peak_bytes=sampler.tree, workers_peak=sampler.workers,
-                workers_left=sum(p.is_running() for p in family), saved_per_second=counts["Saved"] / wall,
+                workers_left=left, saved_per_second=counts["Saved"] / wall,
                 progress=progress, logical_bytes=size(lab),
                 outputs=sum(1 for p in output.iterdir() if p.suffix in (".txt", ".csv")),
                 partial=sum(1 for p in output.iterdir() if p.suffix == ".partial"))
