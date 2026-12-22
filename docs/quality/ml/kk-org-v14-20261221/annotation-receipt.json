@@ -1,0 +1,29 @@
+{
+  "protocol": "kk-org-v14-q25-ens-pipe-v1",
+  "stage": "assemble-v14",
+  "rule": "pipe_if_q25_or_ens_plus_q25_ens",
+  "calibration_sha256": "2988fb1ae8fa8887b725a580440d37a58d578b16924be9e72bf3a3789a24983c",
+  "guidelines_sha256": "d5e06cd83f27286c3a81d90637b4a6a41842442f909ed2dd22b89bdf936950a1",
+  "pool_sha256": "cb853c06ccff473d3f4a3219c9d1c39d2eb724f04ead35da474ad019e6412628",
+  "release_sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f",
+  "release_bytes": 530932,
+  "documents": 59,
+  "groups": 57,
+  "counts": {
+    "llm_discovered_beyond_v6f": 45,
+    "mentions:ORGANIZATION": 699,
+    "mentions:PERSON": 524,
+    "segments": 1625,
+    "segments_with_org": 396,
+    "segments_without_org_neg": 1229,
+    "uncertain_regions": 1136
+  },
+  "by_domain": {
+    "kk-admin-maslikhat": 2,
+    "kk-encyclopedia-organizations": 57
+  },
+  "org_mentions_by_domain": {
+    "kk-admin-maslikhat": 18,
+    "kk-encyclopedia-organizations": 681
+  }
+}

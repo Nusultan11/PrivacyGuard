@@ -1,0 +1,18 @@
+{
+ "tool": "kk_fresh_intake.py verify-releases",
+ "intake": "kk-fresh-intake.v2",
+ "scan_version": "contamination-scan.v3",
+ "legacy_sources": true,
+ "candidates": {
+  "kk-v14-train-ai-20261221.jsonl": {
+   "path": "kk-v14-train-ai-20261221.jsonl",
+   "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f",
+   "role": "training",
+   "documents": 59,
+   "blocked": 0,
+   "sample_exclusions": {}
+  }
+ },
+ "registered_newly_blocked": {},
+ "admissible": true
+}

@@ -3170,6 +3170,60 @@
       "domains": [
         "us-business-email"
       ]
+    },
+    {
+      "id": "kk-v14-train-ai-20261221",
+      "name": "V14 Kazakh organization domain-expansion training release annotated by 3-family calibrated LLM+encoder+pipeline consensus (kk-org-v14-q25-ens-pipe-v1, E1-AI): 59 new documents (57 human-written Kazakh Wikipedia organization articles, 2 fresh Adilet acts)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v14-org-expansion-2026",
+      "domains": [
+        "kk-admin-maslikhat",
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "59 genuinely new, original human-written Kazakh documents collected by evaluation/kk_v14_intake.py (57 Kazakh Wikipedia organization articles screened for human creation, >=2 human editors, and zero Content Translation tags; 2 fresh 2026 Adilet official acts) verified leakage-free against all 248,769 registered Kazakh texts and the V11 reserve (verify-release.json: 0 blocked, 0 newly blocked, admissible=true). Annotated by calibrated 3-family consensus (kk-org-v14-q25-ens-pipe-v1, rule pipe_if_q25_or_ens_plus_q25_ens): Qwen2.5-7B-Instruct-bnb-4bit (Apache-2.0, schema-aligned Kazakh guidelines), 3-encoder KazNERD ensemble, and PrivacyGuard detection.v34 pipeline, with all single-source and disputed spans masked as uncertain (-100, QR-02). Calibrated on kk-fresh-dev-r2-20261217 (teacher-calibration.json: overlap P 0.9079, R 0.8340, F1 0.8694, exact F1 0.6610, fn_sup 0.0498): 699 ORGANIZATION (45 discovered beyond V6f), 524 PERSON, 1,136 uncertain regions across 1,625 segments.",
+      "licence": "Adilet acts: official documents excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: Apache-2.0 (qwen2.5-7b-bnb, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "qwen2.5-7b-bnb",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-v14-20261221",
+      "release_family": "kk-v14-train-v1",
+      "rights_review": "2026-12-21: original Kazakh Wikipedia organization articles (CC BY-SA 4.0, human-created, no Content Translation) and RK official Adilet acts (Art. 8 copyright exclusion), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v14-q25-ens-pipe-v1: 3-family consensus (Qwen2.5-7B + KazNERD 3-encoder ensemble + detection.v34 pipeline), rule pipe_if_q25_or_ens_plus_q25_ens, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v14-20261221/teacher-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v14-20261221/kk-v14-train-ai-20261221.jsonl"
+      },
+      "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f",
+      "parsed_samples": 59,
+      "exposure_note": "Combines Qwen2.5-7B-Instruct-bnb-4bit (undisclosed external pretraining), the KazNERD encoder ensemble, and PrivacyGuard detection.v34 (ner-kk V6f and ner-org). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221."
     }
   ],
   "acquisition_candidates": [

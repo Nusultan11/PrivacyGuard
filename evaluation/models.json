@@ -16801,6 +16801,157 @@
       ],
       "result": "Rejected in development for precision and false-positive regressions against V6f. No independent confirmation. QR-07 not passed.",
       "reuse": "Research only. Preserve exact experiment and inherited exposure."
+    },
+    {
+      "id": "e5-small-kk-org-v14-bal-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "V14 fresh-bal-s0. See exact dataset counts and checkpoint digests in docs/quality/ml/kk-org-v14-20261221/training.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-v14-train-ai-20261221",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v14-train-ai-20261221/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "factrueval-2016",
+          "uner-en-ewt-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-bal-s0/checkpoint",
+          "digest": "93c7472d6669dd8165410f88c8525c92b8581137fb92ed9a7e6d1164f31d2334"
+        },
+        {
+          "kind": "onnx",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-bal-s0/export/int8-embeddings-per-row-latin-cyrillic",
+          "digest": "03772866cdaf3108077578c742a4ad4e3b7d5a4e8f9d61b72a147308a370d13f"
+        }
+      ],
+      "evidence": "docs/quality/ml/kk-org-v14-20261221/development.json",
+      "result": "Fresh e5-small@6 on 30k kaznerd-train + 4x kk-v14-train-ai-20261221 + 12k kk-fresh-train-consensus-v2-20261218 (o_weight=1.0, org_weight=1.6, hard_negative_weight=1.5). Cut R2 residuals 57->31..36 and E1 residuals 104->78..92, but lost E1 precision (0.842->0.718..0.746) and raised FP density (0.95->1.76..2.08/1k). Rejected at development.",
+      "reuse": "Research baseline only; V11 confirmation reserve kk-confirm-news-r2-20261221 was never scored."
+    },
+    {
+      "id": "e5-small-kk-org-v14-highprec-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "V14 fresh-highprec-full-s0. See exact dataset counts and checkpoint digests in docs/quality/ml/kk-org-v14-20261221/training.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-v14-train-ai-20261221",
+        "kk-fresh-train-consensus-v2-20261218"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v14-train-ai-20261221/training",
+          "kk-fresh-train-consensus-v2-20261218/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "factrueval-2016",
+          "uner-en-ewt-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-highprec-full-s0/checkpoint",
+          "digest": "4d612a35642518f30bcbae479596962ff3bf68215b52b19b8976f9cd3662681b"
+        },
+        {
+          "kind": "onnx",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-highprec-full-s0/export/int8-embeddings-per-row-latin-cyrillic",
+          "digest": "0913f9ee093edb287809e936ee185261fac968914ab81c7ec9b0870ea7356a2c"
+        }
+      ],
+      "evidence": "docs/quality/ml/kk-org-v14-20261221/development.json",
+      "result": "Fresh e5-small@6 on all 72,071 kaznerd-train + 4x kk-v14-train-ai-20261221 + 12k kk-fresh-train-consensus-v2-20261218 (o_weight=1.30, org_weight=1.0, hard_negative_weight=2.0). At t=0.85 matched R2 precision (0.906 vs 0.908) and FPk (3.47) while cutting R2 residuals 57->43, but E1 regressed to 129/0.796 and E1-AI precision fell to 0.646. Rejected at development.",
+      "reuse": "Research baseline only; V11 confirmation reserve kk-confirm-news-r2-20261221 was never scored."
+    },
+    {
+      "id": "e5-small-kk-org-v14-clean-20261221",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "scope": "Kazakh ORGANIZATION research",
+      "date": "2026-12-21",
+      "status": "rejected",
+      "artifact_licence": "CC BY-SA 4.0",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "parent": null,
+      "training": "V14 fresh-clean-full-s0. See exact dataset counts and checkpoint digests in docs/quality/ml/kk-org-v14-20261221/training.json.",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-v14-train-ai-20261221"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v14-train-ai-20261221/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "kk-fresh-dev-r2-20261217",
+          "factrueval-2016",
+          "uner-en-ewt-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-clean-full-s0/checkpoint",
+          "digest": "e8fc793435df4c0b044cef5bed0e10c21c537d00aed27252b71ab688655057ca"
+        },
+        {
+          "kind": "onnx",
+          "location": "local research",
+          "path": "kk-org-v14-20261221/runs/fresh-clean-full-s0/export/int8-embeddings-per-row-latin-cyrillic",
+          "digest": "d915d2aadf5025fee7290bc93328aadbd232c0b378e20f15b785744389eeec73"
+        }
+      ],
+      "evidence": "docs/quality/ml/kk-org-v14-20261221/development.json",
+      "result": "Fresh e5-small@6 on all 72,071 kaznerd-train + 5x kk-v14-train-ai-20261221 without consensus-v2 (o_weight=1.15, org_weight=1.15, hard_negative_weight=1.8). At t=0.80 beat V6f on E1-AI precision (0.709->0.725), E1-AI FP density (2.24->2.04), official-news residuals (44->40), encyclopedia (17/0.774->16/0.792), and R2 residuals (57->50) with zero RU/EN/PERSON regression, but E1 KazNERD remained 118/0.807 vs V6f 104/0.842. Rejected at development.",
+      "reuse": "Research baseline only; V11 confirmation reserve kk-confirm-news-r2-20261221 was never scored."
     }
   ],
   "base_models": [
