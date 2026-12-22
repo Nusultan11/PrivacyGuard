@@ -1,0 +1,88 @@
+{
+  "study": "kk-org-v16-20261222",
+  "generated": "2026-12-22T19:25:00Z",
+  "baseline": {
+    "id": "e5-small-l12-kk-org-v15-20261222",
+    "threshold": 0.8,
+    "kaznerd_valid_e1": {"org_f1": 0.856, "org_exact_f1": 0.7565, "org_precision": 0.8056, "org_recall": 0.913, "org_protected_fully": 0.9012, "org_residual": 75, "person_f1": 0.9767},
+    "kk_fresh_dev_ai": {"org_f1": 0.6985, "org_exact_f1": 0.304, "org_precision": 0.6446, "org_recall": 0.7622, "org_protected_fully": 0.6892, "org_residual": 294, "person_f1": 0.8727},
+    "kk_fresh_dev_r2": {"org_f1": 0.8748, "org_exact_f1": 0.7188, "org_precision": 0.9052, "org_recall": 0.8465, "org_protected_fully": 0.7801, "org_doc_leakage": 0.6957, "org_residual": 53, "org_fp_per_1k": 3.47, "person_f1": 0.9333}
+  },
+  "candidates": [
+    {
+      "name": "v16-l12-biz-balanced",
+      "arm": "arm1",
+      "recipe": "Two-stage e5-small@12: Stage-1 2ep pure kaznerd-train (72,072), Stage-2 2ep frozen-embeddings on kaznerd-train:1 + kk-v15-train-ai:2 + kk-v14-train-ai:1 + kk-v14-remainder-ai:1 + kk-legal-complete-ai-v3:1 + kk-v16-biz-train-ai:3, lr=2.5e-5, o_weight=1.0, org_weight=1.15, hard_neg=1.8, seed=0",
+      "model_sha256": "d8e82a31e01587640864212ff93889bb93bea4ed9bed3ec8707c6f105a3b9af0",
+      "onnx_parity_share": 0.9948,
+      "onnx_parity_rows": 37228,
+      "directory_bytes": 149070035,
+      "selected": true,
+      "selected_threshold": 0.8,
+      "dev_results": {
+        "t0.80": {
+          "kaznerd_valid_e1": {"org_f1": 0.8454, "org_exact_f1": 0.75, "org_precision": 0.7881, "org_recall": 0.9117, "org_protected_fully": 0.9078, "org_residual": 70, "person_f1": 0.9767},
+          "kk_fresh_dev_ai": {"org_f1": 0.6809, "org_exact_f1": 0.3097, "org_precision": 0.6086, "org_recall": 0.7727, "org_protected_fully": 0.703, "org_residual": 281, "person_f1": 0.8689},
+          "kk_fresh_dev_r2": {"org_f1": 0.881, "org_exact_f1": 0.6894, "org_precision": 0.8952, "org_recall": 0.8672, "org_protected_fully": 0.8216, "org_doc_leakage": 0.6087, "org_residual": 43, "org_fp_per_1k": 3.78, "person_f1": 0.9492}
+        },
+        "t0.85": {
+          "kaznerd_valid_e1": {"org_f1": 0.8427, "org_exact_f1": 0.7488, "org_precision": 0.7923, "org_recall": 0.8999, "org_protected_fully": 0.8946, "org_residual": 80, "person_f1": 0.9767},
+          "kk_fresh_dev_ai": {"org_f1": 0.6876, "org_exact_f1": 0.3149, "org_precision": 0.6277, "org_recall": 0.76, "org_protected_fully": 0.6945, "org_residual": 289, "person_f1": 0.8708},
+          "kk_fresh_dev_r2": {"org_f1": 0.8897, "org_exact_f1": 0.7072, "org_precision": 0.9227, "org_recall": 0.8589, "org_protected_fully": 0.8133, "org_doc_leakage": 0.6522, "org_residual": 45, "org_fp_per_1k": 2.68, "person_f1": 0.9492}
+        }
+      }
+    },
+    {
+      "name": "v16-l12-biz-highprec",
+      "arm": "arm2",
+      "recipe": "Two-stage e5-small@12: Stage-2 2ep frozen-embeddings with kk-v16-biz-train-ai:5, lr=2.5e-5, o_weight=1.15, org_weight=1.2, hard_neg=2.0, seed=0",
+      "model_sha256": "20dcf3df7a36f9f024d2eca362e0192cf7547bbd0a15b6144d9d4049ca069ee3",
+      "onnx_parity_share": 0.9946,
+      "onnx_parity_rows": 37228,
+      "directory_bytes": 149070035,
+      "selected": false,
+      "rejection_reason": "Lower kaznerd-valid E1 recall/full-protection (0.8893, resid 84 vs Arm 1@0.80 0.9078, resid 70) and fewer R2 protection gains (0.8008 vs 0.8216).",
+      "dev_results": {
+        "t0.85": {
+          "kaznerd_valid_e1": {"org_f1": 0.8431, "org_exact_f1": 0.7488, "org_precision": 0.7962, "org_recall": 0.8959, "org_protected_fully": 0.8893, "org_residual": 84, "person_f1": 0.9771},
+          "kk_fresh_dev_ai": {"org_f1": 0.6943, "org_exact_f1": 0.3158, "org_precision": 0.6311, "org_recall": 0.7717, "org_protected_fully": 0.7008, "org_residual": 283, "person_f1": 0.8859},
+          "kk_fresh_dev_r2": {"org_f1": 0.8873, "org_exact_f1": 0.713, "org_precision": 0.9224, "org_recall": 0.8548, "org_protected_fully": 0.8008, "org_doc_leakage": 0.6957, "org_residual": 48, "org_fp_per_1k": 2.68, "person_f1": 0.9032}
+        }
+      }
+    },
+    {
+      "name": "v16-l12-joint-biz4x",
+      "arm": "arm3",
+      "recipe": "Single-stage joint e5-small@12: 3ep on kaznerd-train:1 + kk-v15-train-ai:2 + kk-v14-train-ai:1 + kk-v14-remainder-ai:1 + kk-legal-complete-ai-v3:1 + kk-v16-biz-train-ai:4, lr=3e-5, o_weight=1.0, org_weight=1.15, hard_neg=1.5, seed=0",
+      "model_sha256": "45c12d732f9efb255708f9d30739b209afa211dbbab6e679c0b67fa415a72049",
+      "onnx_parity_share": 0.9939,
+      "onnx_parity_rows": 37228,
+      "directory_bytes": 149070035,
+      "selected": false,
+      "rejection_reason": "Higher R2 FP density (4.73/1k vs Arm 1 3.78/1k) and smaller R2 protection gain (0.7967 vs 0.8216).",
+      "dev_results": {
+        "t0.80": {
+          "kaznerd_valid_e1": {"org_f1": 0.853, "org_exact_f1": 0.7559, "org_precision": 0.8035, "org_recall": 0.9091, "org_protected_fully": 0.9012, "org_residual": 75, "person_f1": 0.9771},
+          "kk_fresh_dev_ai": {"org_f1": 0.6867, "org_exact_f1": 0.3037, "org_precision": 0.618, "org_recall": 0.7727, "org_protected_fully": 0.6966, "org_residual": 287, "person_f1": 0.8723},
+          "kk_fresh_dev_r2": {"org_f1": 0.8643, "org_exact_f1": 0.7182, "org_precision": 0.8739, "org_recall": 0.8548, "org_protected_fully": 0.7967, "org_doc_leakage": 0.6522, "org_residual": 49, "org_fp_per_1k": 4.73, "person_f1": 0.9333}
+        }
+      }
+    },
+    {
+      "name": "v16-l12-biz-3x-o105",
+      "arm": "arm4",
+      "recipe": "Two-stage e5-small@12: Stage-2 3ep frozen-embeddings with kk-v16-biz-train-ai:3, lr=2.0e-5, o_weight=1.05, org_weight=1.15, hard_neg=1.9, seed=1",
+      "model_sha256": "de51ed3b43c47684ed444544657aaa630b3351c9b92ef1bb44a19458f0c91664",
+      "onnx_parity_share": 0.9949,
+      "onnx_parity_rows": 37228,
+      "directory_bytes": 149070033,
+      "selected": false,
+      "rejection_reason": "Strictly dominated by Arm 1 on R2 dev at every threshold (t0.80 full 0.8091 vs 0.8216, fp/1k 4.41 vs 3.78; t0.85 full 0.7925 vs 0.8133, fp/1k 4.10 vs 2.68).",
+      "dev_results": {
+        "t0.80": {"kk_fresh_dev_r2": {"org_f1": 0.8735, "org_exact_f1": 0.6835, "org_precision": 0.8798, "org_recall": 0.8672, "org_protected_fully": 0.8091, "org_doc_leakage": 0.6957, "org_residual": 46, "org_fp_per_1k": 4.41}},
+        "t0.85": {"kk_fresh_dev_r2": {"org_f1": 0.8701, "org_exact_f1": 0.6738, "org_precision": 0.886, "org_recall": 0.8548, "org_protected_fully": 0.7925, "org_doc_leakage": 0.7391, "org_residual": 50, "org_fp_per_1k": 4.1}}
+      }
+    }
+  ],
+  "selection_rationale": "Arm 1 (v16-l12-biz-balanced) at threshold 0.80 is the only candidate that improves full ORGANIZATION protection and reduces residual mentions simultaneously on E1 kaznerd-valid (90.12% -> 90.78%, resid 75 -> 70), E1-AI kk-fresh-dev-ai-20261217 (68.92% -> 70.30%, resid 294 -> 281), and R2 kk-fresh-dev-r2-20261217 (78.01% -> 82.16%, resid 53 -> 43, docLeak 69.57% -> 60.87%) while improving R2 PERSON F1 (0.9333 -> 0.9492) and keeping ONNX parity at 99.48%."
+}

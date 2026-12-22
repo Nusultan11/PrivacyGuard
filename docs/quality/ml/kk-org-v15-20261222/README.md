@@ -38,15 +38,16 @@
 
 ## 5. Frozen Single-Shot Confirmation (`QR-07`)
 
-Evaluated once after freezing `e5-small-l12-kk-org-v15-20261222` at threshold `0.80`:
+Evaluated once after freezing `e5-small-l12-kk-org-v15-20261222` at threshold `0.80` (all R2 cohorts below ran in `text_ir_diagnostic` mode without original-file extraction, protected-file write, or restoration; see V16 for original-file AppContainer E2E verification):
 
 | Cohort (Evidence) | Metric | Shipped `V6f` | **V15 `e5-small-l12@0.80`** | Delta |
 | --- | --- | --- | --- | --- |
-| **`kaznerd-test`** (E1 human held-out, 11,307 rows) | Overlap F1 / Exact F1 | `0.8669` / `0.7438` | **`0.8732`** / **`0.7545`** | **`+0.63` / `+1.07 pp`** |
+| **`kaznerd-test`** (E1 human `reported_before`, 10,769 evaluated of 11,307 rows after 538 leakage/dup exclusions) | Overlap F1 / Exact F1 | `0.8669` / `0.7438` | **`0.8732`** / **`0.7545`** | **`+0.63` / `+1.07 pp`** |
 | | Fully protected / Residual mentions | `86.49%` / `92` | **`92.66%`** / **`50`** | **`+6.17 pp` / `-45.7%`** |
+| | Unseen ORG (`n=141`) / Seen ORG (`n=540`) fully protected | — | `75.18%` / `97.22%` | — |
 | | Document leakage rate | `14.99%` | **`8.24%`** | **`-6.75 pp`** |
 | | PERSON Overlap F1 / Residuals | `0.9767` / `33` | **`0.9771`** / **`33`** | **`+0.04 pp` / `0`** |
-| **`kk-confirm-news-r2-20261221`** (V11 frozen reserve, R2, 17 unseen docs) | Overlap F1 / Exact F1 | `0.8011` / `0.4884` | **`0.8150`** / **`0.5287`** | **`+1.39` / `+4.03 pp`** |
+| **`kk-confirm-news-r2-20261221`** (V11 frozen reserve, R2, `text_ir_diagnostic`, 17 unseen docs) | Overlap F1 / Exact F1 | `0.8011` / `0.4884` | **`0.8150`** / **`0.5287`** | **`+1.39` / `+4.03 pp`** |
 | | Precision / Recall | `0.8974` / `0.7234` | **`0.9000`** / **`0.7447`** | **`+0.26` / `+2.13 pp`** |
 | | Fully protected / Residual mentions | `55.32%` / `21` | **`61.70%`** / **`18`** | **`+6.38 pp` / `-14.3%`** |
 | | Document leakage / Repeat consistency | `58.82%` / `50.0%` | **`52.94%`** / **`100.0%`** | **`-5.88 pp` / `+50 pp`** |

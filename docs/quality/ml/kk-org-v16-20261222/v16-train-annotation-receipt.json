@@ -1,0 +1,47 @@
+{
+  "protocol": "kk-org-v16-biz-gliner-3fam-v1",
+  "stage": "assemble",
+  "rule": "v16_biz_refined",
+  "calibration_sha256": "d6d47417539a14c60d057d999d6421cfef3f4f41af108038863ca0f7482fc667",
+  "pool_sha256": "4ecdee65197021502fa01f8a9b1e733920f68ca5ae7f557b0cf918ff9fc767c5",
+  "documents": 152,
+  "groups": 53,
+  "release_sha256": "37372bbab18fbc5e6c6c9c6c923b8be4c96c55ddcfed4eaaadc4525d1f2a1653",
+  "release_bytes": 1231014,
+  "counts": {
+    "mentions:ORGANIZATION": 2155,
+    "mentions:PERSON": 278,
+    "segments": 1503,
+    "segments_with_org": 745,
+    "segments_without_org_neg": 758,
+    "uncertain_regions": 4203
+  },
+  "teacher_agreement_breakdown": {
+    "boundary_refined": 9,
+    "demoted_generic_head": 214,
+    "org_cross_family_gliner_plus_enc": 1769,
+    "org_discovered_beyond_v15": 278,
+    "org_encoder_only_correlated": 392
+  },
+  "by_source": {
+    "goszakup": 16,
+    "kdb": 68,
+    "kmg": 68
+  },
+  "by_domain": {
+    "kk-biz-banking-finance": 68,
+    "kk-biz-energy-corporate": 68,
+    "kk-biz-procurement": 16
+  },
+  "org_mentions_by_domain": {
+    "kk-biz-banking-finance": 785,
+    "kk-biz-energy-corporate": 1350,
+    "kk-biz-procurement": 20
+  },
+  "neg_segments_by_domain": {
+    "kk-biz-banking-finance": 349,
+    "kk-biz-energy-corporate": 159,
+    "kk-biz-procurement": 250
+  },
+  "python": "3.12.3"
+}

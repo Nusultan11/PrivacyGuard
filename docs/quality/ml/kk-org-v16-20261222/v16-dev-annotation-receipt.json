@@ -1,0 +1,39 @@
+{
+  "protocol": "kk-org-v16-biz-gliner-3fam-v1",
+  "stage": "assemble",
+  "rule": "v16_biz_refined",
+  "calibration_sha256": "d6d47417539a14c60d057d999d6421cfef3f4f41af108038863ca0f7482fc667",
+  "pool_sha256": "491b84957be649d5e03d293bb720572ea40dec638415769cc831b9d70fe58c5d",
+  "documents": 40,
+  "groups": 28,
+  "release_sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d",
+  "release_bytes": 197516,
+  "counts": {
+    "mentions:ORGANIZATION": 403,
+    "mentions:PERSON": 49,
+    "segments": 409,
+    "segments_with_org": 233,
+    "segments_without_org_neg": 176,
+    "uncertain_regions": 406
+  },
+  "teacher_agreement_breakdown": {
+    "boundary_refined": 1,
+    "demoted_generic_head": 3,
+    "org_cross_family_gliner_plus_enc": 334,
+    "org_discovered_beyond_v15": 5,
+    "org_encoder_only_correlated": 69
+  },
+  "by_source": {
+    "kegoc": 40
+  },
+  "by_domain": {
+    "kk-biz-grid-corporate": 40
+  },
+  "org_mentions_by_domain": {
+    "kk-biz-grid-corporate": 403
+  },
+  "neg_segments_by_domain": {
+    "kk-biz-grid-corporate": 176
+  },
+  "python": "3.12.3"
+}

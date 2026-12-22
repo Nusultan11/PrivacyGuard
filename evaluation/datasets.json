@@ -3333,6 +3333,156 @@
       "sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7",
       "parsed_samples": 241,
       "exposure_note": "Combines GLiNER-multi-v2.1 (zero-shot DeBERTa-v3, zero KazNERD ancestry), the KazNERD encoder ensemble, and PrivacyGuard detection.v34 (ner-kk V6f and ner-org). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221."
+    },
+    {
+      "id": "kk-v16-biz-train-ai-20261222",
+      "name": "V16 Kazakh business, corporate finance, energy JV, and public procurement training release annotated by calibrated 3-family GLiNER+encoder+pipeline consensus (kk-org-v16-biz-gliner-3fam-v1, E1-AI): 152 new publisher-disjoint business documents",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v16-business-2026",
+      "domains": [
+        "kk-biz-banking-finance",
+        "kk-biz-energy-corporate",
+        "kk-biz-procurement"
+      ],
+      "provenance": "152 leakage-free Kazakh business documents collected by evaluation/kk_v16_intake.py from three independent public-interest business/procurement publishers strictly disjoint from all dev, confirmation, and prior V1-V15 datasets: Development Bank of Kazakhstan (kdb.kz, 68 corporate/industrial financing docs), KazMunayGas (kmg.kz, 68 corporate/JV/contract disclosures), and Kazakhstan State Procurement Portal (old.goszakup.gov.kz, 16 public procurement announcements). Scanned against all 249,124 registered Kazakh texts via contamination-scan.v3 + RegisteredContext (intake.json). Annotated by calibrated 3-family consensus (kk-org-v16-biz-gliner-3fam-v1, rule v16_biz_refined): GLiNER-multi-v2.1 (Apache-2.0, zero KazNERD ancestry), 3-encoder KazNERD ensemble, and PrivacyGuard detection.v35 pipeline with business legal-form/quote/generic-head refinement. Calibrated on kk-fresh-dev-r2-20261217 (teacher-calibration.json: overlap P 0.9178, R 0.8216, F1 0.8670, exact F1 0.7217, fn_sup 0.0456). Release counts: 2,155 ORGANIZATION (1,769 cross-family GLiNER+encoder, 392 encoder-only, 278 discovered beyond V15, 214 generic heads demoted), 278 PERSON, 758 contextual negative segments, 4,203 masked uncertain regions (-100, QR-02) across 1,503 segments and 53 source groups.",
+      "licence": "Public procurement announcements and official/public-interest informational corporate disclosures excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk V15 and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakhstan State Procurement Portal (goszakup.gov.kz), Development Bank of Kazakhstan (kdb.kz), KazMunayGas (kmg.kz)",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-v16-business-train-20261222",
+      "release_family": "kk-v16-biz-train-v1",
+      "rights_review": "2026-12-22: original Kazakh procurement announcements and public-interest corporate informational disclosures (Art. 8(1)/(3) Law of RK on Copyright and Related Rights), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry aggregate counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v16-biz-gliner-3fam-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v35 pipeline), rule v16_biz_refined with business legal-form/quote/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v16-20261222/teacher-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v16-20261222/kk-v16-biz-train-ai-20261222.jsonl"
+      },
+      "sha256": "37372bbab18fbc5e6c6c9c6c923b8be4c96c55ddcfed4eaaadc4525d1f2a1653",
+      "parsed_samples": 152,
+      "exposure_note": "Combines GLiNER-multi-v2.1 (zero KazNERD ancestry), KazNERD 3-encoder ensemble, and PrivacyGuard detection.v35 (ner-kk V15 and ner-org). Calibrated on kk-fresh-dev-r2-20261217. Strictly publisher-disjoint from kk-v16-biz-dev-ai-20261222 and kk-v16-biz-confirm-r2-20261222."
+    },
+    {
+      "id": "kk-v16-biz-dev-ai-20261222",
+      "name": "V16 Kazakh corporate business development release (KEGOC energy grid corporate disclosures, publisher-disjoint, E1-AI): 40 documents",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-biz-grid-corporate",
+      "domains": [
+        "kk-biz-grid-corporate"
+      ],
+      "provenance": "40 leakage-free Kazakh corporate disclosures from KEGOC JSC (kegoc.kz), strictly publisher-disjoint from all training (kdb/kmg/goszakup) and confirmation reserve (baiterek/beeline) publishers and all prior V1-V15 datasets. Annotated by calibrated 3-family consensus (kk-org-v16-biz-gliner-3fam-v1, rule v16_biz_refined): 403 ORGANIZATION (334 cross-family GLiNER+encoder, 69 encoder-only), 49 PERSON, 176 contextual negatives, 406 masked uncertain regions across 409 segments and 28 source groups.",
+      "licence": "Public-interest informational corporate disclosures (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(3)); teacher outputs: Apache-2.0, CC BY 4.0, CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "development",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:KEGOC JSC public corporate disclosures",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-v16-business-dev-20261222",
+      "rights_review": "2026-12-22: development selection and error analysis only; never training. Private persistent storage only (QR-04).",
+      "annotation": {
+        "method": "kk-org-v16-biz-gliner-3fam-v1: calibrated 3-family consensus (QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v16-20261222/teacher-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v16-20261222/kk-v16-biz-dev-ai-20261222.jsonl"
+      },
+      "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d",
+      "parsed_samples": 40,
+      "exposure_note": "Development split only. Disclosed shared teacher ancestry with detection.v35 (V15) and KazNERD ensemble; GLiNER is independent."
+    },
+    {
+      "id": "kk-v16-biz-confirm-r2-20261222",
+      "name": "V16 fresh publisher-separated Kazakh business & private-contract confirmation reserve, December 2026 (two-pass R2)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v16-business-confirm-2026",
+      "domains": [
+        "kk-biz-correspondence-notice",
+        "kk-biz-investment-sme",
+        "kk-biz-private-contract"
+      ],
+      "provenance": "15 leakage-free Kazakh business documents from two publishers strictly disjoint from all training, development, and prior V1-V15 datasets: Baiterek National Managing Holding investment/SME/international corporate agreements (13 docs) and private-sector Beeline (Kar-Tel LLP) Business Partner Code of Conduct and Business Partner Data Protection Notice PDFs extracted via PrivacyGuard AppContainer worker (2 docs). Two-pass agent self-verified R2 annotation without detector exposure (191 ORGANIZATION, 56 PERSON, 247 total mentions across 506 segments). Raw source hashes and surfaces verified via annotation.py assemble-agent --raw. Frozen before candidate training and selection.",
+      "licence": "Baiterek informational corporate disclosures (Art. 8(3) Law of RK on Copyright) and private-sector public partner contract/notice documents (evaluation reference only; deployable_training=false, private storage only, no redistribution)",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v16-20261222/kk-v16-biz-confirm-r2-20261222.agent.jsonl"
+      },
+      "sha256": "abd0ef37ca0117ad91527fbafb005da349b0d458cd643aaa6bfd3f445a7e0ac4",
+      "parsed_samples": 15,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [],
+      "rights_review": "2026-12-22: evaluation/reference only in private persistent storage; never training, never redistributed. Raw PDFs extracted via AppContainer worker (SR-02).",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification without detector exposure (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "antigravity-v16-20261222",
+        "quality_report": "docs/quality/ml/kk-org-v11-20261221/calibration.json"
+      },
+      "source_family": "kk-v16-business-confirm-20261222",
+      "exposure_note": "Fresh publisher-separated R2 business confirmation reserve frozen before V16 candidate training and selection. Supporting evidence only; separate from E1 and E1-AI."
     }
   ],
   "acquisition_candidates": [
