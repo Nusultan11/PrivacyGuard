@@ -83,10 +83,10 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `kk-org-v15-1.35.0` |
-| Commit | `ff44da9f3e3e94370e99d20072b776c1e7ed8108` |
+| Identifier | `kk-org-v15-1.35.0-ext` |
+| Commit | `a224bd2ad797e9dd7d22cc118529ae3bc69fe598` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 431,277,631 bytes (SHA-256 `e54445669efd707bf5784311a58cde26a1d2651db219ddaa5b53df458f2c1e3b`) and reproduced Git tree `60a1810af40c2c311ac5e26b305876c3c9824c8a` verbatim. |
+| Restoration check | `backup-source` archived 431,277,713 bytes (SHA-256 `57840c051574bcdec2bc9356badc8147d7c466a0424bf545b66acfd3e257da23`) and reproduced Git tree `5b712bba161df66a0eae0a108222723dac6b25dc` verbatim. |
 
 The earlier backups `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
