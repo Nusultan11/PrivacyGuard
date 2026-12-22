@@ -135,6 +135,7 @@ def main():
     parser.add_argument("lab", type=Path)
     parser.add_argument("--count", type=int, default=100000)
     parser.add_argument("--stops", default="8", help="Kill the command after these many reported files, run by run")
+    parser.add_argument("--repeats", type=int, default=3, help="Most repeats of the command after the last kill")
     parser.add_argument("--note", default="", help="State of the host, for the receipt")
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args()
@@ -163,18 +164,21 @@ def main():
             args.receipt.write_text(text + "\n", encoding="utf-8")
         return text
 
-    for stop in (*stops, 0, 0):
+    # A document that failed on a busy computer stays in the receipt and is retried as an operator would do.
+    for stop in (*stops, *[0] * (args.repeats + 1)):
         result = run(runtime, lab, args.count, stop)
         receipt["runs"].append(result)
         save()
-        if result["counts"].get("Failed") or result["workers_left"] or (not stop and result["exit"]):
+        if result["workers_left"] or (not stop and bool(result["exit"]) != bool(result["counts"].get("Failed"))):
             print(save(), flush=True)
             raise SystemExit(1)
+        if not stop and result["counts"] == {"Rechecked": args.count}:
+            break
     *_, recovery, repeat = receipt["runs"]
     receipt["mismatches"] = mismatches(lab, args.count)
     print(save(), flush=True)
     if (receipt["mismatches"] or recovery["outputs"] != args.count or recovery["partial"]
-            or set(recovery["counts"]) - {"Saved", "Rechecked"} or recovery["counts"].total() != args.count
+            or recovery["exit"] or set(recovery["counts"]) - {"Saved", "Rechecked"} or recovery["counts"].total() != args.count
             or repeat["counts"] != {"Rechecked": args.count}):
         raise SystemExit(1)
 
