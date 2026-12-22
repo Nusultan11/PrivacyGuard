@@ -10,7 +10,8 @@
   User part (ROADMAP 5): clean offline install of the previous release with representative fictional
   data, interrupted upgrade, concurrent setup, upgrade, failed update, repair, verified archive updates
   and their refusals, rollback and forward update, shortcuts, Explorer verbs, Send To and single-instance
-  hand-over, offline operation, removal keeping and removing data.
+  hand-over, offline operation, the folder command on a disk that fills up (ROADMAP 10), removal keeping
+  and removing data.
   Machine part (ROADMAP 9): machine-scope install with a managed policy, upgrade, detection rule, ACLs,
   a standard employee account, policy replacement (command and UAC helper), untrusted policy locations,
   content-free diagnostics, rollback, Setup argument refusals and the quiet uninstall string.
@@ -360,6 +361,23 @@ function Invoke-UserPart {
             foreach ($item in $profiles) { Set-NetFirewallProfile -Name $item.Name -Enabled $item.Enabled }
         }
         "self-check and TXT, CSV, DOCX round trips with outbound blocked"
+    }
+    Invoke-Step 'folder command on a disk that fills up: finished copies stay, the repeated command completes' {
+        $disk = Join-Path $Work 'folder.vhdx'
+        $script = Join-Path $Work 'diskpart.txt'
+        $letter = [char[]]'RSTUVWXY' | Where-Object { -not (Test-Path -LiteralPath "${_}:\") } | Select-Object -First 1
+        [IO.File]::WriteAllLines($script, @("create vdisk file=`"$disk`" maximum=900 type=expandable", "select vdisk file=`"$disk`"",
+            'attach vdisk', 'create partition primary', 'format fs=ntfs quick label=PGQA', "assign letter=$letter"))
+        $code = Invoke-Native { & diskpart.exe /s $script *> (Join-Path $Logs 'diskpart.log') }
+        Assert-That ($code -eq 0) "volume_$code"
+        try {
+            $result = Invoke-Scenario $UserDir @('folder-storage', '--dir', "${letter}:\lab")
+            Assert-That ($result.code -eq 0) 'folder_storage'
+            $result.receipt | ConvertTo-Json -Depth 5 -Compress
+        } finally {
+            [IO.File]::WriteAllLines($script, @("select vdisk file=`"$disk`"", 'detach vdisk'))
+            $null = Invoke-Native { & diskpart.exe /s $script *> (Join-Path $Logs 'diskpart-detach.log') }
+        }
     }
     Invoke-Step 'quiet uninstall keeps data; reinstall restores it; uninstall -RemoveData deletes it' {
         $marker = Get-Content -LiteralPath (Join-Path $UserDir 'runtime\privacyguard-runtime.json') -Raw | ConvertFrom-Json

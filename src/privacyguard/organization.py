@@ -24,6 +24,7 @@ import re
 import secrets
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 from .categories import CATEGORIES, REVIEW_ONLY
@@ -556,6 +557,12 @@ def local_policy_path(home: Path) -> Path:
     return Path(home) / "organization" / "policy.json"
 
 
+@lru_cache(maxsize=2)
+def _parsed(raw: bytes, source: str) -> OrgPolicy:
+    """A folder export reloads the policy for every file; a full dictionary takes over a second to parse."""
+    return parse_policy(raw, source)
+
+
 def load_active_policy(home: Path, *, registry=None, managed: Path | None | object = ...) -> ActivePolicy:
     """Find the policy in force. `registry` and `managed` replace the machine lookups in tests."""
     explicit, local_allowed = (registry or _registry)()
@@ -566,7 +573,7 @@ def load_active_policy(home: Path, *, registry=None, managed: Path | None | obje
         if not trusted_location(path):
             return ActivePolicy(None, "ORG_POLICY_UNTRUSTED", str(path), False)
         try:
-            return ActivePolicy(parse_policy(path.read_bytes(), "managed"), None, str(path), False)
+            return ActivePolicy(_parsed(path.read_bytes(), "managed"), None, str(path), False)
         except OSError:
             return ActivePolicy(None, "ORG_POLICY_UNAVAILABLE", str(path), False)
         except PolicyError as error:
@@ -574,7 +581,7 @@ def load_active_policy(home: Path, *, registry=None, managed: Path | None | obje
     local = local_policy_path(home)
     if local_allowed and local.is_file():
         try:
-            return ActivePolicy(parse_policy(local.read_bytes(), "local"), None, None, True)
+            return ActivePolicy(_parsed(local.read_bytes(), "local"), None, None, True)
         except (OSError, PolicyError):
             # A damaged personal policy must not silently fall back to weaker defaults.
             return ActivePolicy(None, "ORG_POLICY_INVALID", None, True)

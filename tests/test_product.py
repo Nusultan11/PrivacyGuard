@@ -1229,3 +1229,53 @@ def test_installed_concurrent_launch_and_stale_recovery(runtime, tmp_path):
             if child.poll() is None:
                 child.kill()
             child.wait(30)
+
+
+def test_installed_folder_command_resumes_after_a_kill(runtime, tmp_path, word_bytes):
+    """Every format through real workers; the process is killed once and the command is repeated (D-62)."""
+    import subprocess
+
+    lab = tmp_path / "lab"
+    lab.mkdir()
+    for options in (["/reset"], ["/grant:r", os.environ["USERNAME"] + ":(OI)(CI)F"], ["/inheritance:r"]):
+        subprocess.run(["icacls", str(lab), *options], check=True, capture_output=True)
+    source, output = lab / "in", lab / "out"
+    (source / "вложенная" / "папка").mkdir(parents=True)
+    output.mkdir()
+    (source / "a.txt").write_text(TEXT, encoding="utf-8")
+    (source / "b.csv").write_text("Имя,Почта\nАйгерим Сапарова,aigerim.saparova@example.kz\n", encoding="utf-8")
+    (source / "c.docx").write_bytes(word_bytes(text="<w:p><w:r><w:t>aigerim.saparova@example.kz</w:t></w:r></w:p>"))
+    (source / "d.xlsx").write_bytes(xlsx_bytes())
+    (source / "e.png").write_bytes(b"\x89PNG")
+    (source / "вложенная" / "f.pptx").write_bytes(make_pptx())
+    (source / "вложенная" / "папка" / "g.pdf").write_bytes(pdf_bytes("aigerim.saparova@example.kz"))
+    (source / "вложенная" / "папка" / "h.txt").write_text(TEXT, encoding="utf-8")
+    command = [str(runtime / "python.exe"), "-I", "-m", "privacyguard.app.bulk", str(source), "--save-to", str(output),
+               "--language", "en", "--workers", "2"]
+    environment = dict(os.environ, LOCALAPPDATA=str(lab / "profile"), PRIVACYGUARD_RUNTIME=str(runtime))
+    (lab / "profile").mkdir()
+
+    def lines(process):
+        return [line.split()[1] for line in process if re.match(rb"\d+/7 ", line)]
+
+    with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE) as child:
+        for line in child.stdout:
+            if line.startswith(b"2/7 "):
+                child.kill()
+                break
+    first = {path.name: path.read_bytes() for path in output.iterdir() if path.suffix != ".partial"}
+    assert len(first) >= 2
+    done = subprocess.run(command, env=environment, capture_output=True, timeout=600)
+    states = lines(done.stdout.splitlines())
+    assert done.returncode == 0, done.stdout.decode(errors="replace")
+    assert states[:2] == [b"Rechecked"] * 2 and states[-1] == b"Duplicate" and len(states) == 7
+    assert b"unsupported format: 1" in done.stdout and b"Pending 0" in done.stdout
+    saved = {path.name: path.read_bytes() for path in output.iterdir()}
+    assert first.items() <= saved.items()
+    assert [name.split(".")[0] for name in sorted(saved)] == [f"{i:06}" for i in range(1, 7)]
+    for body in saved.values():
+        assert b"aigerim.saparova" not in body and "Айгерим".encode() not in body
+    (source / "a.txt").unlink()
+    again = subprocess.run(command, env=environment, capture_output=True, timeout=600)
+    assert again.returncode == 0 and set(lines(again.stdout.splitlines())) == {b"Rechecked", b"Duplicate"}
+    assert {path.name: path.read_bytes() for path in output.iterdir()} == saved

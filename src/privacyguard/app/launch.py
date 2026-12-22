@@ -86,6 +86,20 @@ def focus_window() -> bool:
     return bool(found)
 
 
+def folder_job_running(home: Path) -> bool:
+    """Whether the folder command (`bulk`) holds this data folder, possibly for hours."""
+    with ExitStack() as stack:
+        return not _claim(stack, home, "bulk.lock")
+
+
+def tell(text: str) -> None:
+    """Show a message when there is no window to show it in."""
+    if os.name == "nt":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, text, "PrivacyGuard", 0x10040)  # MB_ICONINFORMATION | MB_SETFOREGROUND
+
+
 def _claim(stack: ExitStack, home: Path, name: str, timeout: float = 0) -> bool:
     """A kernel lock scoped to this data folder. Process death releases it even before publication."""
     import errno

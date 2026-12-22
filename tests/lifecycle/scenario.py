@@ -7,6 +7,7 @@
     python scenario.py policies --dir DIR                   (source checkout on the import path)
     runtime\\python.exe -I scenario.py install-elevated --dir DIR --expect POLICY.json
     runtime\\python.exe -I scenario.py trust --dir DIR --expect PATH   (why a policy location is trusted or not)
+    runtime\\python.exe -I scenario.py folder-storage --dir DIR   (DIR on a small volume of its own: it is filled up)
 
 `create` writes representative records with one version; `verify` checks them with another (upgrade,
 repair, rollback, reinstall after uninstall). `employee` runs as a standard Windows account against a
@@ -363,10 +364,73 @@ def install_elevated(args) -> dict:
     return {"exit": code}
 
 
+def fill_volume(path: Path) -> None:
+    """Take every free byte of the volume, as another program could at any moment."""
+    with open(path, "wb", buffering=0) as handle:
+        size = 64 * 1024 * 1024
+        while size >= 512:
+            try:
+                handle.write(bytes(size))
+            except OSError:
+                size //= 2
+
+
+def folder_storage(args) -> dict:
+    """The folder command (ROADMAP 10) while its disk fills up for real: the source, the copies, the Vault, the
+    history and the job journal share the volume. Copies saved before stay, none is partial, and the same command
+    completes the job once there is space again. The second job runs without the 256 MB reserve, so that writes
+    themselves fail."""
+    import shutil
+    from collections import Counter
+
+    out, count = Path(args.dir), 24
+    subprocess.run(["icacls", str(out), "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F",
+                    os.environ["USERNAME"] + ":(OI)(CI)F"], check=True, capture_output=True)
+    (out / "profile").mkdir()
+    environment = dict(os.environ, LOCALAPPDATA=str(out / "profile"))
+    receipt = {}
+    for name, reserve in (("reserve", ""), ("exhausted", "bulk.MIN_FREE = 0; ")):
+        source, copies, filler = out / f"{name}-in", out / f"{name}-out", out / "filler.bin"
+        for index in range(count):
+            folder = source / f"{index % 4}"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{index:02}.txt").write_text(TEXT + f"Ref {name} {index}\n" * 1500, encoding="utf-8",
+                                                      newline="\n")
+        copies.mkdir()
+        code = f"from privacyguard.app import bulk; {reserve}raise SystemExit(bulk.main())"
+        command = [sys.executable, "-I", "-c", code, str(source), "--save-to", str(copies), "--language", "en",
+                   "--workers", "2"]
+        with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, text=True) as child:
+            lines = []
+            for line in child.stdout:
+                lines.append(line.strip())
+                if line.startswith(f"3/{count} "):
+                    fill_volume(filler)
+        free = shutil.disk_usage(out).free
+        states = Counter(line.split()[1] for line in lines if re.match(rf"\d+/{count} ", line))
+        check(child.returncode == 1 and states["Saved"] < count, f"folder_{name}_stopped")
+        before = {path.name: path.read_bytes() for path in copies.iterdir() if path.suffix == ".txt"}
+        check(len(before) >= states["Saved"] >= 3, f"folder_{name}_kept")
+        filler.unlink(missing_ok=True)
+        done = subprocess.run(command, env=environment, capture_output=True, text=True)
+        resumed = Counter(line.split()[1] for line in done.stdout.splitlines() if re.match(rf"\d+/{count} ", line))
+        after = {path.name: path.read_bytes() for path in copies.iterdir()}
+        check(done.returncode == 0 and resumed["Rechecked"] >= len(before), f"folder_{name}_resumed")
+        check(before.items() <= after.items() and set(after) == {f"{i:06}.txt" for i in range(1, count + 1)},
+              f"folder_{name}_copies")
+        order = sorted(range(count), key=lambda index: (index % 4, index))
+        for number, index in enumerate(order, 1):
+            text = after[f"{number:06}.txt"].decode("utf-8")
+            check(text.endswith(f"Ref {name} {index}\n") and not any(value in text for value in VALUES),
+                  f"folder_{name}_mapping")
+        receipt[name] = {"free_bytes": free, "stopped": dict(states), "resumed": dict(resumed), "reason": lines[-3:]}
+    return receipt
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("create", "verify", "smoke", "employee", "policies", "install-elevated",
-                                            "trust"))
+                                            "trust", "folder-storage"))
     parser.add_argument("--dir", required=True)
     parser.add_argument("--home")
     parser.add_argument("--policy", action="store_true")
@@ -378,7 +442,8 @@ def main() -> int:
     Path(args.dir).mkdir(parents=True, exist_ok=True)
     try:
         receipt = {"create": create, "verify": verify, "smoke": smoke, "employee": employee,
-                   "policies": write_policies, "install-elevated": install_elevated, "trust": trust}[args.command](args)
+                   "policies": write_policies, "install-elevated": install_elevated, "trust": trust,
+                   "folder-storage": folder_storage}[args.command](args)
         receipt["ok"] = True
     except Failure as failure:
         receipt = {"ok": False, "failed": str(failure)}

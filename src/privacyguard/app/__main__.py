@@ -14,7 +14,7 @@ from contextlib import ExitStack
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from .launch import _claim, find_sandbox, focus_window, open_window
+from .launch import _claim, find_sandbox, focus_window, folder_job_running, open_window, tell
 
 
 INSTANCE = "instance.json"
@@ -89,6 +89,17 @@ def _run(args, owner: ExitStack, starting: ExitStack) -> int:
                 return 1
             if not _claim(owner, home, "server.lock"):
                 given = _handoff(home, args.intake, paths)
+                if given is None and folder_job_running(home):
+                    from ..messages import BULK_RUNNING
+                    from .server import _default_language
+
+                    text = BULK_RUNNING[_default_language()]
+                    if args.no_window:
+                        print(text, flush=True)
+                    else:
+                        starting.close()  # The message may stay open: never block another start with it.
+                        tell(text)
+                    return 1
                 # A window that is closing answers nobody and frees the folder within seconds.
                 if given is not None or not _claim(owner, home, "server.lock", _CLOSING_SECONDS):
                     return 0 if given else 1

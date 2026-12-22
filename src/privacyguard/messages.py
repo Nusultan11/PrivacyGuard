@@ -658,36 +658,129 @@ def describe_issue(code: str, language: str = "ru") -> str:
 
 
 BULK = {
-    "ru": ("Маскирование без восстановления. Возможны пропуски. Проверьте копии. Ctrl+C — пауза.",
-           "Сохранено", "Проверено повторно", "Повтор", "Ошибка", "Неполное покрытие, только TXT",
-           "Для продолжения повторите команду.", "Проверьте права, свободное место и доступ к папкам."),
-    "kk": ("Қалпына келтіру мүмкін емес. Деректер қалып қоюы мүмкін. Көшірмелерді тексеріңіз. Ctrl+C — кідіріс.",
-           "Сақталды", "Қайта тексерілді", "Қайталанады", "Қате", "Толық қамтылмады, тек TXT",
-           "Жалғастыру үшін пәрменді қайталаңыз.", "Рұқсаттарды, бос орынды және қалталарға кіруді тексеріңіз."),
-    "en": ("Irreversible masking. Detection can miss data. Review copies. Ctrl+C pauses.",
-           "Saved", "Rechecked", "Duplicate", "Failed", "Partial coverage, TXT only",
-           "Repeat the command to resume.", "Check permissions, free space and folder access."),
+    "ru": {
+        "intro": "Маскирование без восстановления. Возможны пропуски. Проверьте копии. Ctrl+C — пауза.",
+        "names": "Показывать пути файлов с ошибками", "saved": "Сохранено", "resumed": "Проверено повторно",
+        "duplicate": "Повтор", "failed": "Ошибка", "partial": "Неполное покрытие, только TXT", "pending": "Осталось",
+        "snapshot": "Прочитано исходных файлов: {}", "unsupported": "Не обрабатываются, формат не поддерживается: {}",
+        "temporary": "Не обрабатываются, временные файлы Office: {}", "link": "Не обрабатываются, ссылки: {}",
+        "folder": "Недоступные папки: {}. Их документы не защищены.",
+        "added": "Добавлены после начала и не защищены: {}. Обработайте их в новую пустую папку.",
+        "complete": "Готово: у каждого документа из списка есть проверенная копия.",
+        "incomplete": "Не завершено: проверенная копия есть не у всех документов. Для продолжения повторите команду.",
+        "paused": "Пауза. Готовые копии сохранены. Для продолжения повторите команду.",
+    },
+    "kk": {
+        "intro": "Қалпына келтіру мүмкін емес. Деректер қалып қоюы мүмкін. Көшірмелерді тексеріңіз. Ctrl+C — кідіріс.",
+        "names": "Қатесі бар файлдардың жолын көрсету", "saved": "Сақталды", "resumed": "Қайта тексерілді",
+        "duplicate": "Қайталанады", "failed": "Қате", "partial": "Толық қамтылмады, тек TXT", "pending": "Қалды",
+        "snapshot": "Оқылған бастапқы файлдар: {}", "unsupported": "Өңделмейді, пішімге қолдау жоқ: {}",
+        "temporary": "Өңделмейді, Office уақытша файлдары: {}", "link": "Өңделмейді, сілтемелер: {}",
+        "folder": "Қолжетімсіз қалталар: {}. Олардағы құжаттар қорғалмаған.",
+        "added": "Басталғаннан кейін қосылған, қорғалмаған: {}. Оларды жаңа бос қалтаға өңдеңіз.",
+        "complete": "Дайын: тізімдегі әр құжаттың тексерілген көшірмесі бар.",
+        "incomplete": "Аяқталмады: тексерілген көшірме барлық құжатта жоқ. Жалғастыру үшін пәрменді қайталаңыз.",
+        "paused": "Кідіріс. Дайын көшірмелер сақталды. Жалғастыру үшін пәрменді қайталаңыз.",
+    },
+    "en": {
+        "intro": "Irreversible masking. Detection can miss data. Review copies. Ctrl+C pauses.",
+        "names": "Show the paths of files that failed", "saved": "Saved", "resumed": "Rechecked",
+        "duplicate": "Duplicate", "failed": "Failed", "partial": "Partial coverage, TXT only", "pending": "Pending",
+        "snapshot": "Source files read: {}", "unsupported": "Not processed, unsupported format: {}",
+        "temporary": "Not processed, Office temporary files: {}", "link": "Not processed, links: {}",
+        "folder": "Folders without access: {}. Their documents are not protected.",
+        "added": "Added after the start and not protected: {}. Process them into a new empty folder.",
+        "complete": "Complete: every listed document has a verified copy.",
+        "incomplete": "Not complete: some documents have no verified copy. Repeat the command to resume.",
+        "paused": "Paused. Finished copies are saved. Repeat the command to resume.",
+    },
+}
+"""Texts of the folder command. Its first words of a status are read by `evaluation/load_bulk.py`."""
+
+BULK_RUNNING = {
+    "ru": "Идёт обработка папки. Окно PrivacyGuard откроется, когда она закончится или будет остановлена (Ctrl+C).",
+    "kk": "Қалта өңделіп жатыр. PrivacyGuard терезесі ол аяқталғанда немесе тоқтатылғанда (Ctrl+C) ашылады.",
+    "en": "A folder is being processed. The PrivacyGuard window opens after it finishes or is paused (Ctrl+C).",
+}
+
+_BULK_ERRORS = {
+    "INPUT_INVALID": (
+        "Нужны две отдельные существующие папки на локальном диске NTFS, без ссылок. Папка результатов должна быть доступна только вам.",
+        "Жергілікті NTFS дискісінде сілтемесіз екі бөлек қалта қажет. Нәтижелер қалтасына тек сіздің қолжетіміңіз болуы керек.",
+        "Two separate existing folders on a local NTFS disk without links are needed. Only you may have access to the destination."),
+    "BULK_NOT_EMPTY": (
+        "Папка результатов не пуста, и в ней нет начатого задания. Выберите новую пустую папку.",
+        "Нәтижелер қалтасы бос емес және онда басталған тапсырма жоқ. Жаңа бос қалтаны таңдаңыз.",
+        "The destination is not empty and holds no job to resume. Choose a new empty folder."),
+    "BULK_NO_FILES": (
+        "В папке нет документов поддерживаемых форматов.",
+        "Қалтада қолдау көрсетілетін пішімдегі құжаттар жоқ.",
+        "The folder has no documents in a supported format."),
+    "BULK_SOURCE": (
+        "Часть вложенных папок недоступна, поэтому список документов был бы неполным. Дайте доступ или выберите другую папку.",
+        "Ішкі қалталардың бір бөлігі қолжетімсіз, сондықтан құжаттар тізімі толық болмас еді. Қолжетім беріңіз немесе басқа қалтаны таңдаңыз.",
+        "Some subfolders cannot be opened, so the list of documents would be incomplete. Grant access or choose another folder."),
+    "BULK_OTHER_FOLDERS": (
+        "Папка результатов принадлежит заданию с другой исходной папкой. Укажите прежнюю или новую пустую папку результатов.",
+        "Нәтижелер қалтасы басқа бастапқы қалтасы бар тапсырмаға тиесілі. Бұрынғысын немесе жаңа бос нәтижелер қалтасын көрсетіңіз.",
+        "The destination belongs to a job with another source folder. Use that source or a new empty destination."),
+    "BULK_OTHER_RULES": (
+        "Правила защиты изменились после начала. Верните прежнюю политику и версию или начните в новой пустой папке.",
+        "Қорғау ережелері басталғаннан кейін өзгерді. Бұрынғы саясат пен нұсқаны қайтарыңыз немесе жаңа бос қалтада бастаңыз.",
+        "The protection rules changed after the start. Restore the earlier policy and version or start in a new empty folder."),
+    "BULK_OTHER_LANGUAGE": (
+        "Задание начато на другом языке меток. Укажите прежний язык в --language.",
+        "Тапсырма белгілердің басқа тілінде басталған. --language ішінде бұрынғы тілді көрсетіңіз.",
+        "The job was started with another label language. Pass that language in --language."),
+    "BULK_SPACE": (
+        "На диске меньше 256 МБ. Обработка остановлена, готовые копии сохранены. Освободите место и повторите команду.",
+        "Дискіде 256 МБ-тан аз орын қалды. Өңдеу тоқтатылды, дайын көшірмелер сақталды. Орын босатып, пәрменді қайталаңыз.",
+        "Less than 256 MB is free. Processing stopped and finished copies are saved. Free up space and repeat the command."),
+    "BULK_IO": (
+        "Проверьте права, свободное место и доступ к папкам.",
+        "Рұқсаттарды, бос орынды және қалталарға кіруді тексеріңіз.",
+        "Check permissions, free space and folder access."),
+    "BULK_COPY_KEPT": (
+        "Исходного файла уже нет. Его проверенная копия сохранена.",
+        "Бастапқы файл енді жоқ. Оның тексерілген көшірмесі сақталған.",
+        "The source file is gone. Its verified copy is kept."),
+    "SOURCE_MISSING": (
+        "Исходного файла нет, и копия не создана. Верните файл на прежнее место и повторите команду.",
+        "Бастапқы файл жоқ, көшірме жасалмады. Файлды бұрынғы орнына қайтарып, пәрменді қайталаңыз.",
+        "The source file is gone and has no copy. Put it back in its place and repeat the command."),
+    "SOURCE_CHANGED": (
+        "Файл изменился после начала, новая версия не защищена. Верните прежнюю версию или обработайте новую в другую папку.",
+        "Файл басталғаннан кейін өзгерді, жаңа нұсқасы қорғалмаған. Бұрынғы нұсқаны қайтарыңыз немесе жаңасын басқа қалтаға өңдеңіз.",
+        "The file changed after the start and its new version is not protected. Restore it or process the new version into another folder."),
+    "SOURCE_LINK": (
+        "Вместо файла или папки стоит ссылка. По ссылкам PrivacyGuard не читает.",
+        "Файлдың немесе қалтаның орнында сілтеме тұр. PrivacyGuard сілтемелер арқылы оқымайды.",
+        "A link stands in place of the file or its folder. PrivacyGuard does not read through links."),
+    "OUTPUT_UNVERIFIED": (
+        "Копия не прошла проверку. Переместите её из папки результатов и повторите команду.",
+        "Көшірме тексеруден өтпеді. Оны нәтижелер қалтасынан жылжытып, пәрменді қайталаңыз.",
+        "Copy failed verification. Move it out of the destination and retry."),
+    "BATCH_LIMIT": (
+        "Слишком много файлов или папок. Разделите их на группы до 100 000 документов.",
+        "Файлдар немесе қалталар тым көп. Әр топқа 100 000 құжаттан асырмай бөліңіз.",
+        "Too many files or folders. Split into groups of up to 100,000 documents."),
+    "RESOURCE_LIMIT": (
+        "Документ больше 64 МБ или в нём слишком много элементов. Разделите его на части.",
+        "Құжат 64 МБ-тан үлкен немесе онда элементтер тым көп. Оны бөліктерге бөліңіз.",
+        "The document is larger than 64 MB or has too many elements. Split it into parts."),
+    "APP_BUSY": (
+        "PrivacyGuard уже работает. Закройте окно, подождите две минуты и повторите команду.",
+        "PrivacyGuard жұмыс істеп тұр. Терезені жауып, екі минут күтіп, пәрменді қайталаңыз.",
+        "PrivacyGuard is already running. Close its window, wait two minutes and repeat the command."),
+    "VAULT_INTEGRITY": (
+        "Журнал задания повреждён. Готовые копии не изменены. Начните в новой пустой папке.",
+        "Тапсырма журналы бүлінген. Дайын көшірмелер өзгерген жоқ. Жаңа бос қалтада бастаңыз.",
+        "The job's journal is damaged. Finished copies are unchanged. Start in a new empty folder."),
 }
 
 
 def bulk_error(code: str, language: str) -> str:
-    messages = {
-        "INPUT_INVALID": (
-            "Проверьте папки и права доступа. Для продолжения нужны исходные файлы, прежние правила, язык и версия.",
-            "Қалталар мен рұқсаттарды тексеріңіз. Жалғастыру үшін бастапқы файлдар, бұрынғы ережелер, тіл және нұсқа қажет.",
-            "Check folders and permissions. Resume with the original inputs, policy, language and version."),
-        "OUTPUT_UNVERIFIED": (
-            "Копия не прошла проверку. Переместите её из папки результатов и повторите команду.",
-            "Көшірме тексеруден өтпеді. Оны нәтижелер қалтасынан жылжытып, пәрменді қайталаңыз.",
-            "Copy failed verification. Move it out of the destination and retry."),
-        "BATCH_LIMIT": (
-            "Слишком много файлов или папок. Разделите их на группы до 100 000 документов.",
-            "Файлдар немесе қалталар тым көп. Әр топқа 100 000 құжаттан асырмай бөліңіз.",
-            "Too many files or folders. Split into groups of up to 100,000 documents."),
-    }
-    if code in messages:
-        return messages[code][LANGUAGES.index(language)]
-    if code == "BULK_IO":
-        return BULK[language][7]
+    if code in _BULK_ERRORS:
+        return _BULK_ERRORS[code][LANGUAGES.index(language)]
     message = explain(code, language)
-    return f"{message.title} {message.action}"
+    return f"{message.title}. {message.detail} {message.action}"

@@ -8,13 +8,19 @@ were. Core verifies the result by extracting it again in a fresh worker.
 
 import io
 import re
-import zipfile
 from xml.parsers import expat
-from xml.sax.saxutils import escape
 
 from ._document_extract import Inventory
 from ._extract_csv import _BOMS, _decode
 from .document_ir import MAX_ITEMS, MAX_REPLACEMENT, DocumentFormat, IngestionError, Issue
+
+
+def escape(text: str, entities: dict[str, str] | None = None) -> str:
+    """`xml.sax.saxutils.escape`, without the network modules that package imports into every worker."""
+    text = text.replace("&", "&amp;").replace(">", "&gt;").replace("<", "&lt;")
+    for character, entity in (entities or {}).items():
+        text = text.replace(character, entity)
+    return text
 
 
 _XLSX_ESCAPE = re.compile(r"_(x[0-9A-Fa-f]{4}_)")
@@ -470,6 +476,8 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
         if override is not None:
             patcher.remove_element(override)
     changed = patcher.apply()
+    import zipfile  # Loaded for Office files only: a text or table worker starts without it.
+
     source = zipfile.ZipFile(io.BytesIO(blob))
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w") as target:

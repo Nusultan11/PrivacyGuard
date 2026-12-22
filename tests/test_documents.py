@@ -792,3 +792,19 @@ def test_quoted_core_naming_a_place_is_not_propagated_onto_the_place():
              for element, (_, decision) in zip(ir.elements, result.decisions) for span in decision.spans}
     assert ("Төлемді Қарқаралы уақтылы алады.", "Қарқаралы", "doc.repeat.v1") in found
     assert not any(line.startswith("Қарқаралы ауданының") for line, _, _ in found)
+
+
+def test_worker_escapes_xml_like_the_standard_library_without_network_modules():
+    import subprocess
+    import sys
+    from xml.sax.saxutils import escape as standard
+
+    from privacyguard._write_document import escape
+
+    entities = {'"': "&quot;", "'": "&apos;", "\t": "&#9;", "\n": "&#10;", "\r": "&#13;"}
+    for text in ("", "a & b < c > d", "&amp;\"'\t\r\n", "Әлия «🙂» &#10;", "]]>"):
+        assert escape(text) == standard(text) and escape(text, entities) == standard(text, entities)
+    loaded = subprocess.run([sys.executable, "-c", "import sys, privacyguard._parser_worker, privacyguard._write_document;"
+                             "print(*sorted({'socket', 'ssl', 'http.client', 'zipfile'} & sys.modules.keys()))"],
+                            capture_output=True, text=True, check=True)
+    assert loaded.stdout.split() == []

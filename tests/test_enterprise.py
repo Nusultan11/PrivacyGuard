@@ -4,6 +4,7 @@ audit log, batch processing, Explorer intake and administration API (D-36…D-38
 Document text is synthetic and used for functional checks only.
 """
 
+import contextlib
 import io
 import json
 import os
@@ -812,19 +813,27 @@ def test_folder_export_resume_duplicate_and_conflict(workspace, private_folder, 
     assert bulk.export(*args, report) == 1
     assert first.read_bytes() == b"conflict"
     (source / "a.txt").unlink()
-    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
-        bulk.export(*args, report)
+    codes = []
+    assert bulk.export(*args, report, detail=lambda *row: codes.append(row[3])) == 1
+    assert states[-3:] == ["failed", "failed", "resumed"] and codes == ["OUTPUT_UNVERIFIED", "OUTPUT_UNVERIFIED", None]
 
 
 def test_folder_manifest_limit_without_reading_contents(monkeypatch):
     from privacyguard.app import bulk
 
-    def entries(count):
-        return (Path(f"{i:06}.txt") for i in range(count))
+    class Entry:
+        is_symlink = is_junction = staticmethod(lambda: False)
+        is_dir = staticmethod(lambda follow_symlinks: False)
 
-    monkeypatch.setattr(Path, "iterdir", lambda self: entries(100_000))
+        def __init__(self, name):
+            self.name = name
+
+    def entries(count):
+        return lambda _folder: contextlib.nullcontext(Entry(f"{i:06}.txt") for i in range(count))
+
+    monkeypatch.setattr(bulk.os, "scandir", entries(100_000))
     assert len(bulk._files(Path("input"))) == 100_000
-    monkeypatch.setattr(Path, "iterdir", lambda self: entries(100_001))
+    monkeypatch.setattr(bulk.os, "scandir", entries(100_001))
     with pytest.raises(ProtectionError, match="BATCH_LIMIT"):
         bulk._files(Path("input"))
 
@@ -860,7 +869,7 @@ def test_folder_snapshot_and_recovery(workspace, private_folder, monkeypatch):
     assert states[-2:] == ["resumed", "duplicate"]
     with sqlite3.connect(next(private_folder.glob("*.db"))) as db:
         db.execute("UPDATE saved SET receipt=zeroblob(32) WHERE id=0")
-    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
+    with pytest.raises(ProtectionError, match="BULK_OTHER_RULES"):
         bulk.export(*args, report)
 
 
@@ -876,10 +885,9 @@ def test_folder_missing_pending_and_policy(workspace, private_folder, monkeypatc
     with pytest.raises(KeyboardInterrupt):
         bulk.export(*args, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     (root / "1.txt").unlink()
-    states = []
-    with pytest.raises(ProtectionError, match="INPUT_INVALID"):
-        bulk.export(*args, lambda *row: states.append(row[-1]))
-    assert states == ["resumed", "failed", "saved"]
+    states, codes = [], []
+    assert bulk.export(*args, lambda *row: states.append(row[-1]), detail=lambda *row: codes.append(row[3])) == 1
+    assert states == ["resumed", "failed", "saved"] and codes == [None, "SOURCE_MISSING", None]
     monkeypatch.setattr(bulk, "load_active_policy", lambda _: active(None))
     with pytest.raises(ProtectionError, match="ORG_POLICY_INVALID"):
         bulk.export(*args, lambda *_: None, live=True)
