@@ -14,11 +14,24 @@ Close the window and wait for the server to stop. From the installation folder r
 .\runtime\python.exe -I -m privacyguard.app.bulk C:\Input --save-to C:\Protected
 ```
 
-This command authorizes **irreversible masking** with the default organization profile. Use private directories restricted to the operator, SYSTEM and administrators. The destination and source must be disjoint. Keep the data directory outside both. The command refuses shared destination or journal permissions, links and reparse points. Use a stable local source tree. Keep the destination exclusively for this job. Use `--language ru`, `kk` or `en` to override Windows. Use `--workers 1` for serial processing (range 1–16). The backend accepts up to 64 MiB per input, compared with 16 MiB in the window. Review copies for missed data. Partial coverage yields verified TXT only.
+This command authorizes **irreversible masking** with the default organization profile. Use private directories restricted to the operator, SYSTEM and administrators. The destination and source must be disjoint. Keep the data directory outside both. The command refuses shared destination or journal permissions, links and reparse points. Use a stable local source tree. Keep the destination exclusively for this job. Use `--language ru`, `kk` or `en` to override Windows. Use `--workers 1` for serial processing (range 1–16). `--names` also prints the path of each file that failed. The backend accepts up to 64 MiB per input, compared with 16 MiB in the window. Review copies for missed data. Partial coverage yields verified TXT only.
 
-The initial snapshot reads up to 100,000 supported files recursively (400,000 entries, 128 path components). Office temporary names and unsupported extensions are excluded. Numbers start at one in case-sensitive relative path order with / separators. For example, 12 maps to 000012 plus the output extension. Equal bytes with the same extension share a result. The arrow gives its number. Keep the original tree for correspondence. No names are printed.
+The initial snapshot reads up to 100,000 supported files recursively (400,000 entries, 128 path components). Office temporary names and unsupported extensions are excluded. Numbers start at one in case-sensitive relative path order with / separators. For example, 12 maps to 000012 plus the output extension. Equal bytes with the same extension share a result. The arrow gives its number. Keep the original tree for correspondence. Without `--names` no path is printed. Files left out are counted by reason: unsupported format, Office temporary file, link. A folder without access stops a new job, because its documents would be missing from the list.
 
-Ctrl+C pauses (130). Repeat the same command with the same account, version, language and policy. Missing or changed inputs fail individually. Restore them at their original paths. An initially unreadable file binds when first readable. Additions require a new empty destination. Restore free space and permissions before retrying. Conflicting outputs are never overwritten. Quarantine damaged copies before retry. Never distribute .partial files. A matching interrupted save is reconciled on retry. Exit 1 indicates incomplete work. Never treat a directory listing as proof of completion. Old experimental jobs need their original version or a fresh destination. Full-scale and reboot qualification remain open.
+Ctrl+C pauses (exit 130). To resume after a pause, a crash or a restart, repeat the same command with the same account, folders, language and policy. An update of PrivacyGuard continues the job while the detection rules stay the same, including jobs started by 1.31.0–1.33.0. Finished copies are rechecked by SHA-256 and not processed again.
+
+| Message or situation | What to do |
+| --- | --- |
+| Source missing | The document has no copy. Restore it at its path and repeat. If its copy was finished before, the copy is valid and the file does not count as failed |
+| Source changed | The new content is not processed. Restore the original, or process the new version into a new folder |
+| File in use or without access | Close it or grant access and repeat. It is bound when it is first read |
+| Files added after the start | They are counted and not protected. Process them into a new empty folder. Exit stays 1 |
+| Low disk space | The job pauses below 256 MiB free on the disk of the copies or of the data folder. Free space and repeat |
+| Repeated failures of the computer | The job pauses after 16 in a row. Correct the cause and repeat |
+| Damaged copy | It is never overwritten. Move it away and repeat |
+| Another language, folder or policy | The message names the difference. Repeat with the original values or use a new empty folder |
+
+Exit 0 means that every listed document has a verified copy. Exit 1 means incomplete work: the last lines give the number of saved, rechecked, repeated, failed and pending files. Never treat a directory listing as proof of completion and never distribute `.partial` files. While a job runs, the window does not open and says why. The computer does not go to sleep on its own, but closing the lid or shutting down ends the run. Measured scale and open checks: [quality record](../quality/bulk-1.34.md).
 
 ## Installer behavior
 

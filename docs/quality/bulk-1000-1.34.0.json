@@ -1,0 +1,616 @@
+{
+  "order": [
+    "ab-new-1",
+    "ab-base-1",
+    "ab-new-2",
+    "ab-base-2"
+  ],
+  "runs": {
+    "ab-new-1": {
+      "dataset": "bulk-mixed-v1",
+      "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "documents": 1000,
+      "cells": 5991,
+      "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "logical_processors": 16,
+      "memory_bytes": 16541597696,
+      "note": "below-normal priority; one ONNX/PyTorch training job was running on the same workstation",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "isolation": "AppContainer",
+      "python": "Python 3.12.10",
+      "version": "1.34.0",
+      "policy": "detection.v34",
+      "git": {
+        "commit": "f9ab5ddf6776573402274cdaec01c3a5cd424027",
+        "src_modified": false
+      },
+      "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+      "input_bytes": 421942,
+      "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 1000 --stops 8",
+      "method": "E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+      "runs": [
+        {
+          "stop": 8,
+          "counts": {
+            "Saved": 8
+          },
+          "messages": {},
+          "exit": 1,
+          "seconds": 12.875,
+          "first_file_seconds": 11.51600000000144,
+          "parent_peak_bytes": 1494532096,
+          "tree_peak_bytes": 1245749248,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 0.6213592233009708,
+          "progress": [],
+          "logical_bytes": 614156,
+          "outputs": 8,
+          "partial": 1
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 9,
+            "Saved": 991
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 264.2659999999996,
+          "first_file_seconds": 3.6409999999996217,
+          "parent_peak_bytes": 1642405888,
+          "tree_peak_bytes": 1635368960,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 3.750009460165142,
+          "progress": [
+            [
+              100,
+              33.9
+            ],
+            [
+              200,
+              61.0
+            ],
+            [
+              300,
+              87.2
+            ],
+            [
+              400,
+              112.3
+            ],
+            [
+              500,
+              137.1
+            ],
+            [
+              600,
+              162.3
+            ],
+            [
+              700,
+              187.8
+            ],
+            [
+              800,
+              213.3
+            ],
+            [
+              900,
+              239.2
+            ],
+            [
+              1000,
+              264.0
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 1000
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 5.110000000000582,
+          "first_file_seconds": 2.5159999999996217,
+          "parent_peak_bytes": 106606592,
+          "tree_peak_bytes": 106606592,
+          "workers_peak": 0,
+          "workers_left": 0,
+          "saved_per_second": 0.0,
+          "progress": [
+            [
+              100,
+              2.7
+            ],
+            [
+              200,
+              3.0
+            ],
+            [
+              300,
+              3.2
+            ],
+            [
+              400,
+              3.5
+            ],
+            [
+              500,
+              3.7
+            ],
+            [
+              600,
+              4.0
+            ],
+            [
+              700,
+              4.2
+            ],
+            [
+              800,
+              4.5
+            ],
+            [
+              900,
+              4.7
+            ],
+            [
+              1000,
+              5.0
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        }
+      ],
+      "mismatches": 0
+    },
+    "ab-base-1": {
+      "dataset": "bulk-mixed-v1",
+      "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "documents": 1000,
+      "cells": 5991,
+      "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "logical_processors": 16,
+      "memory_bytes": 16541597696,
+      "note": "below-normal priority; one ONNX/PyTorch training job was running on the same workstation",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "isolation": "AppContainer",
+      "python": "Python 3.12.10",
+      "version": "1.33.0",
+      "policy": "detection.v34",
+      "git": {
+        "commit": "5c4f0c15b182b190f69e0c88dce23e0c10c1f17e",
+        "src_modified": false
+      },
+      "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+      "input_bytes": 421942,
+      "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 1000 --stops 8",
+      "method": "E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+      "runs": [
+        {
+          "stop": 8,
+          "counts": {
+            "Saved": 8
+          },
+          "messages": {},
+          "exit": 1,
+          "seconds": 12.234000000000378,
+          "first_file_seconds": 11.71900000000096,
+          "parent_peak_bytes": 2174111744,
+          "tree_peak_bytes": 2528956416,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 0.6539153179663031,
+          "progress": [],
+          "logical_bytes": 610060,
+          "outputs": 8,
+          "partial": 1
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 9,
+            "Saved": 991
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 301.2029999999995,
+          "first_file_seconds": 3.438000000000102,
+          "parent_peak_bytes": 2229682176,
+          "tree_peak_bytes": 2529435648,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 3.290139872444835,
+          "progress": [
+            [
+              100,
+              34.2
+            ],
+            [
+              200,
+              65.0
+            ],
+            [
+              300,
+              95.7
+            ],
+            [
+              400,
+              126.1
+            ],
+            [
+              500,
+              154.9
+            ],
+            [
+              600,
+              184.9
+            ],
+            [
+              700,
+              213.9
+            ],
+            [
+              800,
+              243.4
+            ],
+            [
+              900,
+              273.1
+            ],
+            [
+              1000,
+              300.7
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 1000
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 6.29700000000048,
+          "first_file_seconds": 3.6560000000008586,
+          "parent_peak_bytes": 106635264,
+          "tree_peak_bytes": 106635264,
+          "workers_peak": 0,
+          "workers_left": 0,
+          "saved_per_second": 0.0,
+          "progress": [
+            [
+              100,
+              3.9
+            ],
+            [
+              200,
+              4.2
+            ],
+            [
+              300,
+              4.4
+            ],
+            [
+              400,
+              4.7
+            ],
+            [
+              500,
+              4.9
+            ],
+            [
+              600,
+              5.2
+            ],
+            [
+              700,
+              5.5
+            ],
+            [
+              800,
+              5.7
+            ],
+            [
+              900,
+              5.9
+            ],
+            [
+              1000,
+              6.2
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        }
+      ],
+      "mismatches": 0
+    },
+    "ab-new-2": {
+      "dataset": "bulk-mixed-v1",
+      "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "documents": 1000,
+      "cells": 5991,
+      "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "logical_processors": 16,
+      "memory_bytes": 16541597696,
+      "note": "below-normal priority; one ONNX/PyTorch training job was running on the same workstation",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "isolation": "AppContainer",
+      "python": "Python 3.12.10",
+      "version": "1.34.0",
+      "policy": "detection.v34",
+      "git": {
+        "commit": "f9ab5ddf6776573402274cdaec01c3a5cd424027",
+        "src_modified": false
+      },
+      "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+      "input_bytes": 421942,
+      "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 1000 --stops 8",
+      "method": "E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+      "runs": [
+        {
+          "stop": 8,
+          "counts": {
+            "Saved": 8
+          },
+          "messages": {},
+          "exit": 1,
+          "seconds": 10.75,
+          "first_file_seconds": 9.609000000000378,
+          "parent_peak_bytes": 1473671168,
+          "tree_peak_bytes": 1252163584,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 0.7441860465116279,
+          "progress": [],
+          "logical_bytes": 613587,
+          "outputs": 8,
+          "partial": 1
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 8,
+            "Saved": 992
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 285.5470000000005,
+          "first_file_seconds": 3.0780000000013388,
+          "parent_peak_bytes": 1642119168,
+          "tree_peak_bytes": 1573928960,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 3.474034046934474,
+          "progress": [
+            [
+              100,
+              31.0
+            ],
+            [
+              200,
+              57.8
+            ],
+            [
+              300,
+              83.7
+            ],
+            [
+              400,
+              111.0
+            ],
+            [
+              500,
+              137.2
+            ],
+            [
+              600,
+              162.8
+            ],
+            [
+              700,
+              194.8
+            ],
+            [
+              800,
+              225.9
+            ],
+            [
+              900,
+              257.1
+            ],
+            [
+              1000,
+              285.0
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 1000
+          },
+          "messages": {},
+          "exit": 0,
+          "seconds": 8.046000000000276,
+          "first_file_seconds": 4.1710000000002765,
+          "parent_peak_bytes": 106876928,
+          "tree_peak_bytes": 106876928,
+          "workers_peak": 0,
+          "workers_left": 0,
+          "saved_per_second": 0.0,
+          "progress": [
+            [
+              100,
+              4.5
+            ],
+            [
+              200,
+              4.9
+            ],
+            [
+              300,
+              5.3
+            ],
+            [
+              400,
+              5.7
+            ],
+            [
+              500,
+              6.0
+            ],
+            [
+              600,
+              6.4
+            ],
+            [
+              700,
+              6.8
+            ],
+            [
+              800,
+              7.1
+            ],
+            [
+              900,
+              7.5
+            ],
+            [
+              1000,
+              7.8
+            ]
+          ],
+          "logical_bytes": 2252280,
+          "outputs": 1000,
+          "partial": 0
+        }
+      ],
+      "mismatches": 0
+    },
+    "ab-base-2": {
+      "dataset": "bulk-mixed-v1",
+      "sha256": "44b8008be3cef889001ea0e3cc9c3efa01ec6da57475f0b45080c4a1629b4810",
+      "documents": 1000,
+      "cells": 5991,
+      "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+      "logical_processors": 16,
+      "memory_bytes": 16541597696,
+      "note": "below-normal priority; one ONNX/PyTorch training job was running on the same workstation",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "isolation": "AppContainer",
+      "python": "Python 3.12.10",
+      "version": "1.33.0",
+      "policy": "detection.v34",
+      "git": {
+        "commit": "5c4f0c15b182b190f69e0c88dce23e0c10c1f17e",
+        "src_modified": false
+      },
+      "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+      "input_bytes": 421942,
+      "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 1000 --stops 8",
+      "method": "E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+      "runs": [
+        {
+          "stop": 8,
+          "counts": {
+            "Saved": 8
+          },
+          "messages": {},
+          "exit": 1,
+          "seconds": 19.75,
+          "first_file_seconds": 17.67199999999866,
+          "parent_peak_bytes": 2310684672,
+          "tree_peak_bytes": 2547335168,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 0.4050632911392405,
+          "progress": [],
+          "logical_bytes": 610060,
+          "outputs": 8,
+          "partial": 1
+        },
+        {
+          "stop": 0,
+          "counts": {
+            "Rechecked": 9,
+            "Saved": 990,
+            "Failed": 1
+          },
+          "messages": {
+            "Processing took too long Split the document into smaller parts.": 1
+          },
+          "exit": 1,
+          "seconds": 531.719000000001,
+          "first_file_seconds": 6.71900000000096,
+          "parent_peak_bytes": 2281721856,
+          "tree_peak_bytes": 2395250688,
+          "workers_peak": 24,
+          "workers_left": 0,
+          "saved_per_second": 1.8618856952638485,
+          "progress": [
+            [
+              100,
+              55.7
+            ],
+            [
+              200,
+              102.6
+            ],
+            [
+              300,
+              156.2
+            ],
+            [
+              400,
+              197.6
+            ],
+            [
+              500,
+              238.8
+            ],
+            [
+              600,
+              287.1
+            ],
+            [
+              700,
+              412.7
+            ],
+            [
+              800,
+              451.5
+            ],
+            [
+              900,
+              490.8
+            ],
+            [
+              1000,
+              531.1
+            ]
+          ],
+          "logical_bytes": 2246584,
+          "outputs": 999,
+          "partial": 0
+        }
+      ]
+    }
+  }
+}

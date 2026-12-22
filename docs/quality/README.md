@@ -95,6 +95,7 @@ Synthetic fixtures generated in memory (class E4, never quality evidence), compa
 | Receipt | Result |
 | --- | --- |
 | [load-appcontainer-csv-100k.json](load-appcontainer-csv-100k.json) | 100,000 CSV records in the AppContainer worker: 88.6 s, peak RSS 237 MB (the measured `LocalBatch` API was later removed) |
+| [bulk-1000-1.34.0.json](bulk-1000-1.34.0.json) | Folder command on 1,000 files with a kill and a resume, 1.34.0 and 1.33.0 in turn. [Record](bulk-1.34.md) |
 | [app-1.2.1.json](app-1.2.1.json) | AppContainer start lock: four simultaneous worker starts failed 26/40 before, 0/40 after; CSV timings unchanged |
 | [format-1.4.0.json](format-1.4.0.json), [load-1.5.0.json](load-1.5.0.json), [load-1.6.1.json](load-1.6.1.json) | See §8, §16 and [STATE §2](../STATE.md#2-measurements) |
 
