@@ -13685,7 +13685,7 @@
     {
       "id": "e5-small-kk-org-v6f-unglue-20261217",
       "date": "2026-12-17",
-      "status": "production",
+      "status": "superseded",
       "family": "intfloat/multilingual-e5-small@6 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
       "base": "intfloat/multilingual-e5-small@6",
       "base_licence": "MIT",
@@ -13730,7 +13730,7 @@
       "artifacts": [
         {
           "kind": "packaged quantized ONNX encoder (production, detection.v33)",
-          "location": "repository",
+          "location": "git_history",
           "path": "src/privacyguard/models/ner-kk",
           "digest": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875"
         },
@@ -13756,7 +13756,7 @@
         "docs/quality/ml/kk-org-v7-20261217/scan-audit.json"
       ],
       "result": "PASS (QR-07, QR-14, QR-15). Confirmation once on the fresh R2 cohort kk-fresh-confirm-r2-20261217 (40 documents, 302 organizations, application pipeline detection.v33) against 1.29.0: organization residual 75 -> 74, overlap precision 79.0 -> 80.2 %, false positives 7.80 -> 7.21 per 1,000 words, identity consistency of repeated organizations 35.1 -> 51.4 % (Wilson CI in confirmation.json), 0 linking merges, PERSON 100 % fully hidden; paired document bootstrap residual difference [-3, 0], precision +0.2 to +3.0 pt, identity +5.4 to +29.4 pt; every domain equal or better. Leakage-clean reading (post hoc, scan-audit.json): on the 22 confirmation documents without register-wide document leakage residual 52 -> 51, precision 87.8 -> 87.9 %, identity 36.4 -> 54.5 %; 6 documents share organization context with the V6f training release kk-legal-complete-ai-v3, so whole-cohort absolute figures are application-path diagnostics. kaznerd-test (E1, reported_before, application pipeline): ORGANIZATION fully hidden 86.80 -> 86.64 %, overlap P/R/F1 85.0/88.4/86.7 -> 85.5/88.0/86.7 %, PERSON unchanged 96.8 %. kaznerd-valid ORGANIZATION fully hidden 86.43 -> 86.17 % (2 camel-case names split by the view). English and Russian document cohorts identical to 1.29.0; Adilet R2 residual 43 -> 42 and precision 92.4 -> 97.6 %. ONNX parity 99.15 %. Evidence: R2 (single agent, independent of the KazNERD teachers) and E1; Kazakh business correspondence and contracts NOT_EVALUATED.",
-      "reuse": "Production Kazakh ORGANIZATION recognizer (src/privacyguard/models/ner-kk, threshold 0.70, scope=kazakh, unglue-v1).",
+      "reuse": "Superseded in detection.v35 (1.35.0) by e5-small-l12-kk-org-v15-20261222; rollback available in Git history and persistent storage.",
       "provenance": {
         "artifact": {
           "sha256": "5d8eb2eda8b05643a786a8208708c1e67dcda13e1c803512312db7bd1f8dae4e"
@@ -16952,6 +16952,837 @@
       "evidence": "docs/quality/ml/kk-org-v14-20261221/development.json",
       "result": "Fresh e5-small@6 on all 72,071 kaznerd-train + 5x kk-v14-train-ai-20261221 without consensus-v2 (o_weight=1.15, org_weight=1.15, hard_negative_weight=1.8). At t=0.80 beat V6f on E1-AI precision (0.709->0.725), E1-AI FP density (2.24->2.04), official-news residuals (44->40), encyclopedia (17/0.774->16/0.792), and R2 residuals (57->50) with zero RU/EN/PERSON regression, but E1 KazNERD remained 118/0.807 vs V6f 104/0.842. Rejected at development.",
       "reuse": "Research baseline only; V11 confirmation reserve kk-confirm-news-r2-20261221 was never scored."
+    },
+    {
+      "id": "e5-small-l12-kk-org-v15-20261222",
+      "date": "2026-12-22",
+      "status": "production",
+      "family": "intfloat/multilingual-e5-small@12 (MIT), PERSON/ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
+      "base": "intfloat/multilingual-e5-small@12",
+      "base_licence": "MIT",
+      "artifact_licence": "CC BY-SA 4.0",
+      "parent": null,
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "scope": "ORGANIZATION (threshold 0.80) on segments with a Kazakh-specific letter (scope=kazakh), composed with ner-org; replaces e5-small-kk-org-v6f-unglue-20261217 in detection.v35. PERSON output unused (D-41).",
+      "training": "Two-stage training on leakage-checked V15 corpus (contamination-scan.v3, unglue-v1): Stage-1 2 epochs on pure kaznerd-train (72,072 rows, lr 5e-5, o_weight 1.0, org_weight 1.0, hard_neg 1.5); Stage-2 2 epochs with frozen embeddings on all 72,072 kaznerd-train + 2x kk-legal-ai-v1 + 2x kk-legal-complete-ai-v3 + 1x kk-legal-person-ai-v2 + 2x kk-v14-train-ai-20261221 + 2x kk-v14-remainder-ai-20261222 + 3x kk-v15-train-ai-20261222 (lr 1.5e-5, o_weight 1.20, org_weight 1.15, hard_neg 2.0, seed 0, local RTX 3050).",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2",
+        "kk-v14-train-ai-20261221",
+        "kk-v14-remainder-ai-20261222",
+        "kk-v15-train-ai-20261222"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2",
+          "kk-v14-train-ai-20261221",
+          "kk-v14-remainder-ai-20261222",
+          "kk-v15-train-ai-20261222"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kaznerd-test/reported_before",
+          "kk-confirm-news-r2-20261221",
+          "kk-adilet-r2-20261204",
+          "ru-admin-reselect-20261202",
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "Packaged ONNX model directory (int8 per-row Latin+Cyrillic embeddings, lossless external-data split <87 MB/file)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-kk",
+          "digest": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30"
+        },
+        {
+          "kind": "ONNX export rollback copy",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l12-kk-org-v15-onnx-04d22172",
+          "sha256": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30"
+        },
+        {
+          "kind": "PyTorch seed-0 checkpoint",
+          "location": "persistent storage",
+          "path": "models/checkpoints/e5-small-l12-kk-org-v15-pytorch-c2fc0c07",
+          "sha256": "c2fc0c07ae647012dc70b03e163df6e9b992ad1e8749738f766216f21453cce9"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v15-20261222/intake.json",
+        "docs/quality/ml/kk-org-v15-20261222/gliner-calibration.json",
+        "docs/quality/ml/kk-org-v15-20261222/verify-release.json",
+        "docs/quality/ml/kk-org-v15-20261222/corpus-prepare.json",
+        "docs/quality/ml/kk-org-v15-20261222/training.json",
+        "docs/quality/ml/kk-org-v15-20261222/development.json",
+        "docs/quality/ml/kk-org-v15-20261222/resource-budget.json",
+        "docs/quality/ml/kk-org-v15-20261222/confirmation-r2-c2.json",
+        "docs/quality/ml/kk-org-v15-20261222/confirmation-kaznerd-test-c2.json",
+        "docs/quality/ml/kk-org-v15-20261222/README.md"
+      ],
+      "result": "QR-07 PASS (1.35.0, detection.v35): replaces e5-small-kk-org-v6f-unglue-20261217 on Kazakh scope (ORGANIZATION 0.80). ONNX parity 99.58% (36,912/37,069 dev rows), size +40.7 MiB (149.0 MB), load 0.64s, median prose analysis 1.23x shipped. Frozen E1 kaznerd-test (11,307 rows, document pipeline, mixed): ORG overlap F1 0.8669 -> 0.8732 (+0.63 pp), exact F1 0.7438 -> 0.7545 (+1.07 pp), fully protected 86.49% -> 92.66% (+6.17 pp), residual mentions 92 -> 50 (-45.7%), doc leakage 14.99% -> 8.24%; PERSON 0.9767 -> 0.9771. Frozen V11 reserve kk-confirm-news-r2-20261221 (17 unseen R2 docs): ORG overlap F1 0.8011 -> 0.8150 (+1.39 pp), exact F1 0.4884 -> 0.5287 (+4.03 pp), fully protected 55.32% -> 61.70% (+6.38 pp), residual 21 -> 18, doc leakage 58.82% -> 52.94%, repeat protection 50% -> 100%, FP/1k 1.29 unchanged. Development E1-AI kk-fresh-dev-ai-20261217: F1 0.7106 -> 0.7589 (+4.83 pp), P 0.7087 -> 0.7964 (+8.77 pp), FP/1k 2.24 -> 1.39 (-38%), gains across all business/admin/news/encyclopedia subdomains. Zero regression on RU (factrueval-2016 0.7059, ru-admin-reselect 0.8229) and EN (uner-en-ewt-dev 0.6472); deterministic rules byte-identical.",
+      "reuse": "Current shipped Kazakh ORGANIZATION model (detection.v35, 1.35.0).",
+      "provenance": {
+        "artifact": {
+          "sha256": "059db2baae2b17342039710507958e4812eff0aa21d334666940afd332b1fd0c"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "external_data_threshold_bytes": 10000000,
+          "variant": "int8-embeddings-per-row-latin-cyrillic"
+        },
+        "source": {
+          "artifact": {
+            "sha256": "c2fc0c07ae647012dc70b03e163df6e9b992ad1e8749738f766216f21453cce9"
+          },
+          "base_model": "intfloat/multilingual-e5-small",
+          "corpus": {
+            "datasets": [
+              {
+                "deployable_training": true,
+                "id": "btc-twitter",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1370,
+                  "training": 0
+                },
+                "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+              },
+              {
+                "deployable_training": true,
+                "id": "factrueval-2016",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 105,
+                  "training": 0
+                },
+                "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+              },
+              {
+                "deployable_training": null,
+                "id": "fewnerd-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 17811,
+                  "training": 0
+                },
+                "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+              },
+              {
+                "deployable_training": true,
+                "id": "kaznerd-train",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 72072
+                },
+                "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+              },
+              {
+                "deployable_training": null,
+                "id": "kaznerd-valid",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 10980,
+                  "training": 0
+                },
+                "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+              },
+              {
+                "deployable_training": false,
+                "id": "kk-fresh-dev-ai-20261217",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 2856,
+                  "training": 0
+                },
+                "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-ai-v1",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 783
+                },
+                "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-complete-ai-v3",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1203
+                },
+                "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-legal-person-ai-v2",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1813
+                },
+                "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-v14-remainder-ai-20261222",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1300
+                },
+                "sha256": "2f9f312e50dab0e4ccbeba79d3f14d843c94c0e261d12feec4ff23ac533a452a"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-v14-train-ai-20261221",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 1384
+                },
+                "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f"
+              },
+              {
+                "deployable_training": true,
+                "id": "kk-v15-train-ai-20261222",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 0,
+                  "training": 2748
+                },
+                "sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7"
+              },
+              {
+                "deployable_training": null,
+                "id": "mapa-en-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 96,
+                  "training": 0
+                },
+                "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+              },
+              {
+                "deployable_training": null,
+                "id": "tab-echr-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1011,
+                  "training": 0
+                },
+                "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+              },
+              {
+                "deployable_training": null,
+                "id": "uner-en-ewt-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1838,
+                  "training": 0
+                },
+                "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+              },
+              {
+                "deployable_training": null,
+                "id": "wnut17-dev",
+                "parts": {
+                  "auxiliary": 0,
+                  "development": 1002,
+                  "training": 0
+                },
+                "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+              }
+            ],
+            "files": {
+              "auxiliary.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "development.jsonl": "7631ab0e7723e484c6cc70c155545df2fe5991b219ead5238fac98195871c2f5",
+              "training.jsonl": "b5f9be71f139f2e3301adf4bb14f6c56a7cf91268dbb0c88fc5a6f26531dedd7"
+            },
+            "leakage_audit": {
+              "checks": [
+                "exact",
+                "normalized",
+                "line_normalized",
+                "shingle_8_substantive",
+                "near_duplicate_jaccard",
+                "near_duplicate_containment",
+                "near_duplicate_short",
+                "repository_shingles",
+                "dev_vs_train_near_duplicate"
+              ],
+              "datasets_register_sha256": "26f02711ea7ae588c9ba105fc8bcee7918d8f86ce9f2a3be265a13fe7447400a",
+              "protected_datasets": [
+                "btc-twitter",
+                "cap-us-court-r2-confirm-20261214",
+                "cap-us-court-r2-dev-20261214",
+                "crossner-ai-test",
+                "crossner-literature-test",
+                "crossner-music-test",
+                "crossner-politics-test",
+                "crossner-science-test",
+                "cuad-contracts-r2-confirm-20261214",
+                "ener-sec-filings-test",
+                "enron-correspondence-r2-confirm-20261214",
+                "factrueval-2016",
+                "fewnerd-test",
+                "kaznerd-test",
+                "kaznerd-train",
+                "kk-adilet-r2-20261204",
+                "kk-adilet-reserve-ai-20261212",
+                "kk-confirm-news-r2-20261218",
+                "kk-confirm-news-r2-20261221",
+                "kk-fresh-confirm-r2-20261217",
+                "kk-fresh-dev-r2-20261217",
+                "mapa-en-test",
+                "ru-admin-reselect-20261202",
+                "ru-multidomain-e1ai-heldout-20261208",
+                "ru-multidomain-e1ai-heldout-20261209",
+                "tab-echr-test",
+                "uner-en-ewt-test",
+                "uner-en-pud-test",
+                "uner-ru-pud-test",
+                "wikigold-en-test",
+                "wnut17-test"
+              ],
+              "protected_fingerprint": "3fe560612ec286fb2ccd37577b847063c08bd11b647776498243e6954dc00501",
+              "scan_version": "contamination-scan.v3"
+            },
+            "purpose": "deployment",
+            "schema": "privacyguard.provenance.v1",
+            "stage": "corpus"
+          },
+          "include_partial": false,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "caps": {
+              "kaznerd-train": null,
+              "kk-legal-ai-v1": null,
+              "kk-legal-complete-ai-v3": null,
+              "kk-legal-person-ai-v2": null,
+              "kk-v14-remainder-ai-20261222": null,
+              "kk-v14-train-ai-20261221": null,
+              "kk-v15-train-ai-20261222": null
+            },
+            "corpus_sha256": "b0738a6d49592e40eabf7305ee0b96fb53fe7b2f1bdbbf8aec9980e62f7fec21",
+            "development_rows": {
+              "kaznerd-valid": 512,
+              "kk-fresh-dev-ai-20261217": 512
+            },
+            "init": "C:\\Users\\nurs\\AppData\\Local\\PrivacyGuard\\research\\kk-org-v15-20261222\\runs\\stage1-e5-l12-e2-s0\\checkpoint",
+            "model": "intfloat/multilingual-e5-small@12",
+            "name": "v15-l12-s2-diverse",
+            "params": {
+              "batch_size": 16,
+              "dropout": 0.1,
+              "epochs": 2,
+              "freeze_embeddings": true,
+              "gradient_accumulation": 2,
+              "hard_negative_weight": 2.0,
+              "label_smoothing": 0.0,
+              "learning_rate": 1.5e-05,
+              "o_weight": 1.2,
+              "objective_category": "ORGANIZATION",
+              "objective_threshold": 0.7,
+              "org_weight": 1.15,
+              "scheduler": "linear",
+              "warmup": 0.1,
+              "weight_decay": 0.01
+            },
+            "repeats": {
+              "kaznerd-train": 1,
+              "kk-legal-ai-v1": 2,
+              "kk-legal-complete-ai-v3": 2,
+              "kk-legal-person-ai-v2": 1,
+              "kk-v14-remainder-ai-20261222": 2,
+              "kk-v14-train-ai-20261221": 2,
+              "kk-v15-train-ai-20261222": 3
+            },
+            "seed": 0,
+            "training_order_sha256": "0bfd2213a89742181ad0f7a31075d6acc585fea5f6191adc9acc012fa2fe0cfc",
+            "training_rows": {
+              "kaznerd-train": 72072,
+              "kk-legal-ai-v1": 1566,
+              "kk-legal-complete-ai-v3": 2406,
+              "kk-legal-person-ai-v2": 1813,
+              "kk-v14-remainder-ai-20261222": 2600,
+              "kk-v14-train-ai-20261221": 2768,
+              "kk-v15-train-ai-20261222": 8244
+            },
+            "view": "unglue-v1"
+          },
+          "source": {
+            "artifact": {
+              "sha256": "af1e060d21ffe4d65a7066f32115f799f4bea2dbbd2ef8f4336fdf8df88009e3"
+            },
+            "base_model": "intfloat/multilingual-e5-small",
+            "corpus": {
+              "datasets": [
+                {
+                  "deployable_training": true,
+                  "id": "btc-twitter",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1370,
+                    "training": 0
+                  },
+                  "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "factrueval-2016",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 105,
+                    "training": 0
+                  },
+                  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "fewnerd-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 17811,
+                    "training": 0
+                  },
+                  "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kaznerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 72071
+                  },
+                  "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "kaznerd-valid",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 10980,
+                    "training": 0
+                  },
+                  "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-fresh-dev-ai-20261217",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 2856,
+                    "training": 0
+                  },
+                  "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-fresh-train-consensus-v2-20261218",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 68962
+                  },
+                  "sha256": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v14-train-ai-20261221",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1181
+                  },
+                  "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "mapa-en-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 96,
+                    "training": 0
+                  },
+                  "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "tab-echr-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1011,
+                    "training": 0
+                  },
+                  "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "uner-en-ewt-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1838,
+                    "training": 0
+                  },
+                  "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "wnut17-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1002,
+                    "training": 0
+                  },
+                  "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                }
+              ],
+              "files": {
+                "auxiliary.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                "development.jsonl": "7631ab0e7723e484c6cc70c155545df2fe5991b219ead5238fac98195871c2f5",
+                "training.jsonl": "7cf7ac8fc4f6d82e2845d1d72519f443c50b421d1a015fa122d0dbc30aabee85"
+              },
+              "leakage_audit": {
+                "checks": [
+                  "exact",
+                  "normalized",
+                  "line_normalized",
+                  "shingle_8_substantive",
+                  "near_duplicate_jaccard",
+                  "near_duplicate_containment",
+                  "near_duplicate_short",
+                  "repository_shingles",
+                  "dev_vs_train_near_duplicate"
+                ],
+                "datasets_register_sha256": "0f42979f9a2932c82a6fd54316cb39053ea2088a658a37ce48162e75ca6b97b9",
+                "protected_datasets": [
+                  "btc-twitter",
+                  "cap-us-court-r2-confirm-20261214",
+                  "cap-us-court-r2-dev-20261214",
+                  "crossner-ai-test",
+                  "crossner-literature-test",
+                  "crossner-music-test",
+                  "crossner-politics-test",
+                  "crossner-science-test",
+                  "cuad-contracts-r2-confirm-20261214",
+                  "ener-sec-filings-test",
+                  "enron-correspondence-r2-confirm-20261214",
+                  "factrueval-2016",
+                  "fewnerd-test",
+                  "kaznerd-test",
+                  "kaznerd-train",
+                  "kk-adilet-r2-20261204",
+                  "kk-adilet-reserve-ai-20261212",
+                  "kk-confirm-news-r2-20261218",
+                  "kk-confirm-news-r2-20261221",
+                  "kk-fresh-confirm-r2-20261217",
+                  "kk-fresh-dev-r2-20261217",
+                  "mapa-en-test",
+                  "ru-admin-reselect-20261202",
+                  "ru-multidomain-e1ai-heldout-20261208",
+                  "ru-multidomain-e1ai-heldout-20261209",
+                  "tab-echr-test",
+                  "uner-en-ewt-test",
+                  "uner-en-pud-test",
+                  "uner-ru-pud-test",
+                  "wikigold-en-test",
+                  "wnut17-test"
+                ],
+                "protected_fingerprint": "3fe560612ec286fb2ccd37577b847063c08bd11b647776498243e6954dc00501",
+                "scan_version": "contamination-scan.v3"
+              },
+              "purpose": "deployment",
+              "schema": "privacyguard.provenance.v1",
+              "stage": "corpus"
+            },
+            "include_partial": false,
+            "schema": "privacyguard.provenance.v1",
+            "settings": {
+              "caps": {
+                "kaznerd-train": null
+              },
+              "corpus_sha256": "4ceeee88cd78e9478eead498425fedc91e607e58fc1ee5cb2745ab0d7b7dc2b8",
+              "development_rows": {
+                "kaznerd-valid": 512,
+                "kk-fresh-dev-ai-20261217": 512
+              },
+              "init": null,
+              "model": "intfloat/multilingual-e5-small@12",
+              "name": "stage1-e5-l12-e2",
+              "params": {
+                "batch_size": 16,
+                "dropout": 0.1,
+                "epochs": 2,
+                "freeze_embeddings": false,
+                "gradient_accumulation": 2,
+                "hard_negative_weight": 1.8,
+                "label_smoothing": 0.0,
+                "learning_rate": 5e-05,
+                "o_weight": 1.15,
+                "objective_category": "ORGANIZATION",
+                "objective_dataset": "kaznerd-valid",
+                "objective_threshold": 0.7,
+                "org_weight": 1.0,
+                "scheduler": "linear",
+                "warmup": 0.1,
+                "weight_decay": 0.01
+              },
+              "repeats": {
+                "kaznerd-train": 1
+              },
+              "seed": 0,
+              "training_order_sha256": "681b602049979cdf3f14b8b3ab13a7edbfa2c03108dd7c02f38d399c7146b781",
+              "training_rows": {
+                "kaznerd-train": 72071
+              },
+              "view": "unglue-v1"
+            },
+            "source": null,
+            "stage": "train",
+            "unverified": []
+          },
+          "stage": "continue",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "notices": [
+        "attribution:Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:American National Corpus (MASC 3.0.0), CC BY 3.0 US, https://anc.org/data/masc/",
+        "attribution:CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0",
+        "attribution:Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)",
+        "attribution:Few-NERD, Ding et al. (2021), CC BY-SA 4.0, https://github.com/thunlp/Few-NERD",
+        "attribution:KazNERD (Yeshpanov et al., 2022), CC BY 4.0",
+        "attribution:Kazakh Legal Text Chunks (saken-tukenov, Adilet official acts), CC BY 4.0",
+        "attribution:Kazakh Legal Text Chunks, A. Tleubayeva, Arailym-tleubayeva/LegalRAG, CC BY 4.0; Adilet legal information system of the Republic of Kazakhstan",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 3.0, https://kk.wikipedia.org",
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Official state bodies of the Republic of Kazakhstan (gov.kz disjoint agencies, primeminister.kz, nationalbank.kz)",
+        "attribution:OpenNyAI Legal NER, Kalamkar et al. (2022), Apache-2.0, https://github.com/Legal-NLP-EkStep/legal_NER",
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.co/datasets/unimelb-nlp/wikiann",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence",
+        "licence:CC BY 3.0 US",
+        "licence:CC BY 4.0",
+        "licence:CC BY-SA 4.0"
+      ]
+    },
+    {
+      "id": "e5-small-l6-kk-org-v15-diverse-20261222",
+      "date": "2026-12-22",
+      "status": "rejected",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "artifact_licence": "CC BY-SA 4.0",
+      "parent": null,
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "scope": "Kazakh ORGANIZATION research (6-layer Stage-2 diverse)",
+      "training": "V15 Stage-2 6-layer continuation from ablation-kaznerd-e3-s0 on corpus-v15 (o_weight 1.25, org_weight 1.15, hard_neg 2.2, 2 ep).",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2",
+        "kk-v14-train-ai-20261221",
+        "kk-v14-remainder-ai-20261222",
+        "kk-v15-train-ai-20261222"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2",
+          "kk-v14-train-ai-20261221",
+          "kk-v14-remainder-ai-20261222",
+          "kk-v15-train-ai-20261222"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export (local research)",
+          "location": "local research",
+          "digest": "0efeefe2cedcf8f3dbf8a6b8ad786da60405cb65452e334eaf43b519b623047b"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v15-20261222/training.json",
+        "docs/quality/ml/kk-org-v15-20261222/development.json"
+      ],
+      "result": "Rejected in favor of 12-layer e5-small-l12-kk-org-v15-20261222: strong E1-AI gains (F1 0.7552 at t0.80, business F1 0.611) but lower E1 kaznerd-valid exact F1 (0.7389 vs 0.7537) and R2 exact F1 (0.6839 vs 0.7188).",
+      "reuse": "Research baseline only."
+    },
+    {
+      "id": "e5-small-l6-kk-org-v15-highprec-20261222",
+      "date": "2026-12-22",
+      "status": "rejected",
+      "family": "intfloat/multilingual-e5-small@6",
+      "base": "intfloat/multilingual-e5-small@6",
+      "base_licence": "MIT",
+      "artifact_licence": "CC BY-SA 4.0",
+      "parent": null,
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "scope": "Kazakh ORGANIZATION research (6-layer Stage-2 high-precision)",
+      "training": "V15 Stage-2 6-layer continuation from ablation-kaznerd-e3-s0 on corpus-v15 (o_weight 1.45, org_weight 1.0, hard_neg 2.5, 2 ep).",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2",
+        "kk-v14-train-ai-20261221",
+        "kk-v14-remainder-ai-20261222",
+        "kk-v15-train-ai-20261222"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2",
+          "kk-v14-train-ai-20261221",
+          "kk-v14-remainder-ai-20261222",
+          "kk-v15-train-ai-20261222"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export (local research)",
+          "location": "local research",
+          "digest": "bf76a983a435a52fb1e09322b61af8326d68c6943833b3caa4708745399f811e"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v15-20261222/training.json",
+        "docs/quality/ml/kk-org-v15-20261222/development.json"
+      ],
+      "result": "Rejected: higher E1-AI precision (0.8015 at t0.80) but lower E1 exact F1 (0.7330) and more R2 residuals (59 vs 53) than 12-layer diverse.",
+      "reuse": "Research ablation only."
+    },
+    {
+      "id": "e5-small-l12-kk-org-v15-highprec-20261222",
+      "date": "2026-12-22",
+      "status": "rejected",
+      "family": "intfloat/multilingual-e5-small@12",
+      "base": "intfloat/multilingual-e5-small@12",
+      "base_licence": "MIT",
+      "artifact_licence": "CC BY-SA 4.0",
+      "parent": null,
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "scope": "Kazakh ORGANIZATION research (12-layer Stage-2 high-precision)",
+      "training": "V15 Stage-2 12-layer continuation from stage1-e5-l12-e2-s0 on corpus-v15 (o_weight 1.45, org_weight 1.0, hard_neg 2.5, 2 ep).",
+      "training_datasets": [
+        "kaznerd-train",
+        "kk-legal-ai-v1",
+        "kk-legal-complete-ai-v3",
+        "kk-legal-person-ai-v2",
+        "kk-v14-train-ai-20261221",
+        "kk-v14-remainder-ai-20261222",
+        "kk-v15-train-ai-20261222"
+      ],
+      "exposure": {
+        "training": [
+          "kaznerd-train",
+          "kk-legal-ai-v1",
+          "kk-legal-complete-ai-v3",
+          "kk-legal-person-ai-v2",
+          "kk-v14-train-ai-20261221",
+          "kk-v14-remainder-ai-20261222",
+          "kk-v15-train-ai-20261222"
+        ],
+        "development": [
+          "btc-twitter",
+          "factrueval-2016",
+          "fewnerd-dev",
+          "kaznerd-valid",
+          "kk-fresh-dev-ai-20261217",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "wnut17-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217"
+        ]
+      },
+      "artifacts": [
+        {
+          "kind": "ONNX export (local research)",
+          "location": "local research",
+          "digest": "33ef6fa91195f6119c7735affa6ba60f37905098cadd3a13588f4b11148e2c6e"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/kk-org-v15-20261222/training.json",
+        "docs/quality/ml/kk-org-v15-20261222/development.json"
+      ],
+      "result": "Rejected in favor of e5-small-l12-kk-org-v15-20261222: higher R2 precision (0.9248 at t0.80) but slightly lower E1 exact F1 (0.7489 vs 0.7537), more E1 residuals (84 vs 75), and more R2 residuals (57 vs 53).",
+      "reuse": "Research ablation only."
     }
   ],
   "base_models": [

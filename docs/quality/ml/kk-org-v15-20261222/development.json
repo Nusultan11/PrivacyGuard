@@ -1,0 +1,2031 @@
+{
+  "campaign": "kk-org-v15-20261222",
+  "date": "2026-12-22",
+  "qualification": "development_only",
+  "selected": "v15-l12-s2-diverse-s0@t0.80",
+  "runs": {
+    "V6f": {
+      "threshold": 0.7,
+      "model_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 764,
+        "precision": 0.8416,
+        "recall": 0.8765,
+        "f1": 0.8587,
+        "exact_f1": 0.7502,
+        "protected_fully": 0.8589,
+        "residual_mentions": 104,
+        "fp_per_1k_words": 0.95
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 309,
+        "precision": 0.7087,
+        "recall": 0.7125,
+        "f1": 0.7106,
+        "exact_f1": 0.3553,
+        "protected_fully": 0.6208,
+        "residual_mentions": 124,
+        "fp_per_1k_words": 2.24
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.876,
+          "recall": 0.8067,
+          "f1": 0.8399,
+          "exact_f1": 0.4588,
+          "protected_fully": 0.7067,
+          "residual_mentions": 44
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.5846,
+          "recall": 0.5278,
+          "f1": 0.5547,
+          "exact_f1": 0.2044,
+          "protected_fully": 0.4583,
+          "residual_mentions": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.7736,
+          "recall": 0.8148,
+          "f1": 0.7937,
+          "exact_f1": 0.3364,
+          "protected_fully": 0.6852,
+          "residual_mentions": 17
+        },
+        "kk-admin-akimat": {
+          "precision": 0.5556,
+          "recall": 1.0,
+          "f1": 0.7143,
+          "exact_f1": 0.4286,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "exact_f1": 0.6154,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.4375,
+          "recall": 0.6,
+          "f1": 0.506,
+          "exact_f1": 0.3226,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.2692,
+          "recall": 1.0,
+          "f1": 0.4242,
+          "exact_f1": 0.1765,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.763,
+          "recall": 0.8616,
+          "f1": 0.8093,
+          "exact_f1": 0.4217,
+          "protected_fully": 0.7799,
+          "residual_mentions": 35
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 238,
+        "precision": 0.9076,
+        "recall": 0.8631,
+        "f1": 0.8848,
+        "exact_f1": 0.6639,
+        "protected_fully": 0.7635,
+        "residual_mentions": 57,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.8485
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9744,
+        "changed_non_organization": 0
+      }
+    },
+    "v15-l6-s2-diverse-s0@t0.70": {
+      "threshold": 0.7,
+      "model_sha256": "0efeefe2cedcf8f3dbf8a6b8ad786da60405cb65452e334eaf43b519b623047b",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 860,
+        "precision": 0.7849,
+        "recall": 0.9172,
+        "f1": 0.8459,
+        "exact_f1": 0.7326,
+        "protected_fully": 0.8928,
+        "residual_mentions": 79,
+        "fp_per_1k_words": 1.46
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 312,
+        "precision": 0.75,
+        "recall": 0.7706,
+        "f1": 0.7602,
+        "exact_f1": 0.3818,
+        "protected_fully": 0.682,
+        "residual_mentions": 104,
+        "fp_per_1k_words": 1.94
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.7987,
+          "recall": 0.8733,
+          "f1": 0.8343,
+          "exact_f1": 0.4482,
+          "protected_fully": 0.7733,
+          "residual_mentions": 34
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.6552,
+          "recall": 0.5417,
+          "f1": 0.593,
+          "exact_f1": 0.2154,
+          "protected_fully": 0.4722,
+          "residual_mentions": 38
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8364,
+          "recall": 0.8889,
+          "f1": 0.8618,
+          "exact_f1": 0.367,
+          "protected_fully": 0.7778,
+          "residual_mentions": 12
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.625,
+          "recall": 0.8333,
+          "f1": 0.7143,
+          "exact_f1": 0.5714,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7,
+          "recall": 0.6,
+          "f1": 0.6462,
+          "exact_f1": 0.4,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.4375,
+          "recall": 1.0,
+          "f1": 0.6087,
+          "exact_f1": 0.25,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.875,
+          "recall": 0.4118,
+          "f1": 0.56,
+          "exact_f1": 0.48,
+          "protected_fully": 0.4118,
+          "residual_mentions": 10
+        },
+        "kk-with-latin": {
+          "precision": 0.7569,
+          "recall": 0.9119,
+          "f1": 0.8272,
+          "exact_f1": 0.4294,
+          "protected_fully": 0.8365,
+          "residual_mentions": 26
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 242,
+        "precision": 0.8678,
+        "recall": 0.8589,
+        "f1": 0.8633,
+        "exact_f1": 0.6625,
+        "protected_fully": 0.7842,
+        "residual_mentions": 52,
+        "fp_per_1k_words": 5.04,
+        "document_leakage_rate": 0.6957,
+        "repeat_protection_consistency": 0.8182
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-diverse-s0@t0.75": {
+      "threshold": 0.75,
+      "model_sha256": "0efeefe2cedcf8f3dbf8a6b8ad786da60405cb65452e334eaf43b519b623047b",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 846,
+        "precision": 0.7931,
+        "recall": 0.9118,
+        "f1": 0.8483,
+        "exact_f1": 0.7353,
+        "protected_fully": 0.8887,
+        "residual_mentions": 82,
+        "fp_per_1k_words": 1.38
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 297,
+        "precision": 0.7643,
+        "recall": 0.7492,
+        "f1": 0.7567,
+        "exact_f1": 0.3846,
+        "protected_fully": 0.6636,
+        "residual_mentions": 110,
+        "fp_per_1k_words": 1.74
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8099,
+          "recall": 0.84,
+          "f1": 0.8247,
+          "exact_f1": 0.4521,
+          "protected_fully": 0.7467,
+          "residual_mentions": 38
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.6981,
+          "recall": 0.5278,
+          "f1": 0.6011,
+          "exact_f1": 0.224,
+          "protected_fully": 0.4583,
+          "residual_mentions": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8333,
+          "recall": 0.8889,
+          "f1": 0.8602,
+          "exact_f1": 0.3704,
+          "protected_fully": 0.7778,
+          "residual_mentions": 12
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.625,
+          "recall": 0.8333,
+          "f1": 0.7143,
+          "exact_f1": 0.5714,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7,
+          "recall": 0.6,
+          "f1": 0.6462,
+          "exact_f1": 0.4,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.4667,
+          "recall": 1.0,
+          "f1": 0.6364,
+          "exact_f1": 0.2609,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8571,
+          "recall": 0.3529,
+          "f1": 0.5,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.3529,
+          "residual_mentions": 11
+        },
+        "kk-with-latin": {
+          "precision": 0.7584,
+          "recall": 0.8931,
+          "f1": 0.8203,
+          "exact_f1": 0.4332,
+          "protected_fully": 0.8239,
+          "residual_mentions": 28
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 228,
+        "precision": 0.8991,
+        "recall": 0.8465,
+        "f1": 0.872,
+        "exact_f1": 0.6908,
+        "protected_fully": 0.7925,
+        "residual_mentions": 50,
+        "fp_per_1k_words": 3.62,
+        "document_leakage_rate": 0.6957,
+        "repeat_protection_consistency": 0.8182
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-diverse-s0@t0.80": {
+      "threshold": 0.8,
+      "model_sha256": "0efeefe2cedcf8f3dbf8a6b8ad786da60405cb65452e334eaf43b519b623047b",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 833,
+        "precision": 0.8007,
+        "recall": 0.9077,
+        "f1": 0.8509,
+        "exact_f1": 0.7389,
+        "protected_fully": 0.886,
+        "residual_mentions": 84,
+        "fp_per_1k_words": 1.31
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 288,
+        "precision": 0.7743,
+        "recall": 0.737,
+        "f1": 0.7552,
+        "exact_f1": 0.3805,
+        "protected_fully": 0.6544,
+        "residual_mentions": 113,
+        "fp_per_1k_words": 1.62
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8175,
+          "recall": 0.82,
+          "f1": 0.8188,
+          "exact_f1": 0.446,
+          "protected_fully": 0.7333,
+          "residual_mentions": 40
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.7255,
+          "recall": 0.5278,
+          "f1": 0.611,
+          "exact_f1": 0.2276,
+          "protected_fully": 0.4583,
+          "residual_mentions": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8333,
+          "recall": 0.8889,
+          "f1": 0.8602,
+          "exact_f1": 0.3704,
+          "protected_fully": 0.7778,
+          "residual_mentions": 12
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.625,
+          "recall": 0.8333,
+          "f1": 0.7143,
+          "exact_f1": 0.5714,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7,
+          "recall": 0.6,
+          "f1": 0.6462,
+          "exact_f1": 0.4,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8333,
+          "recall": 0.2941,
+          "f1": 0.4348,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.2941,
+          "residual_mentions": 12
+        },
+        "kk-with-latin": {
+          "precision": 0.7657,
+          "recall": 0.8868,
+          "f1": 0.8218,
+          "exact_f1": 0.4311,
+          "protected_fully": 0.8176,
+          "residual_mentions": 29
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 224,
+        "precision": 0.9018,
+        "recall": 0.834,
+        "f1": 0.8666,
+        "exact_f1": 0.6839,
+        "protected_fully": 0.7801,
+        "residual_mentions": 53,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-diverse-s0@t0.85": {
+      "threshold": 0.85,
+      "model_sha256": "0efeefe2cedcf8f3dbf8a6b8ad786da60405cb65452e334eaf43b519b623047b",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 821,
+        "precision": 0.8015,
+        "recall": 0.8955,
+        "f1": 0.8459,
+        "exact_f1": 0.7356,
+        "protected_fully": 0.8752,
+        "residual_mentions": 92,
+        "fp_per_1k_words": 1.28
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 271,
+        "precision": 0.8007,
+        "recall": 0.7187,
+        "f1": 0.7575,
+        "exact_f1": 0.3846,
+        "protected_fully": 0.6361,
+        "residual_mentions": 119,
+        "fp_per_1k_words": 1.34
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8594,
+          "recall": 0.8067,
+          "f1": 0.8322,
+          "exact_f1": 0.4532,
+          "protected_fully": 0.72,
+          "residual_mentions": 42
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.74,
+          "recall": 0.5278,
+          "f1": 0.6161,
+          "exact_f1": 0.2295,
+          "protected_fully": 0.4583,
+          "residual_mentions": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8235,
+          "recall": 0.8333,
+          "f1": 0.8284,
+          "exact_f1": 0.3619,
+          "protected_fully": 0.7222,
+          "residual_mentions": 15
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "exact_f1": 0.7273,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8333,
+          "recall": 0.2941,
+          "f1": 0.4348,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.2941,
+          "residual_mentions": 12
+        },
+        "kk-with-latin": {
+          "precision": 0.7674,
+          "recall": 0.8742,
+          "f1": 0.8174,
+          "exact_f1": 0.423,
+          "protected_fully": 0.805,
+          "residual_mentions": 31
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 221,
+        "precision": 0.914,
+        "recall": 0.8257,
+        "f1": 0.8676,
+        "exact_f1": 0.6797,
+        "protected_fully": 0.7635,
+        "residual_mentions": 57,
+        "fp_per_1k_words": 2.99,
+        "document_leakage_rate": 0.7826,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l12-s2-diverse-s0@t0.70": {
+      "threshold": 0.7,
+      "model_sha256": "e1bb74477c374bc8887525e8dae11f01f5aef2077242784134644ab1014279af",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 857,
+        "precision": 0.7946,
+        "recall": 0.924,
+        "f1": 0.8545,
+        "exact_f1": 0.7528,
+        "protected_fully": 0.9091,
+        "residual_mentions": 67,
+        "fp_per_1k_words": 1.39
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 302,
+        "precision": 0.7351,
+        "recall": 0.7309,
+        "f1": 0.733,
+        "exact_f1": 0.3466,
+        "protected_fully": 0.6391,
+        "residual_mentions": 118,
+        "fp_per_1k_words": 1.99
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8156,
+          "recall": 0.8267,
+          "f1": 0.8211,
+          "exact_f1": 0.4261,
+          "protected_fully": 0.7267,
+          "residual_mentions": 41
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.6981,
+          "recall": 0.5278,
+          "f1": 0.6011,
+          "exact_f1": 0.192,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.7818,
+          "recall": 0.8704,
+          "f1": 0.8237,
+          "exact_f1": 0.3303,
+          "protected_fully": 0.7593,
+          "residual_mentions": 13
+        },
+        "kk-admin-akimat": {
+          "precision": 0.2778,
+          "recall": 1.0,
+          "f1": 0.4348,
+          "exact_f1": 0.2609,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "exact_f1": 0.6154,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.4667,
+          "recall": 1.0,
+          "f1": 0.6364,
+          "exact_f1": 0.2609,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7105,
+          "recall": 0.8931,
+          "f1": 0.7914,
+          "exact_f1": 0.4355,
+          "protected_fully": 0.8176,
+          "residual_mentions": 29
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 237,
+        "precision": 0.9072,
+        "recall": 0.8714,
+        "f1": 0.8889,
+        "exact_f1": 0.7113,
+        "protected_fully": 0.7967,
+        "residual_mentions": 49,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.6957,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-diverse-s0@t0.75": {
+      "threshold": 0.75,
+      "model_sha256": "e1bb74477c374bc8887525e8dae11f01f5aef2077242784134644ab1014279af",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 846,
+        "precision": 0.8002,
+        "recall": 0.9186,
+        "f1": 0.8553,
+        "exact_f1": 0.7543,
+        "protected_fully": 0.905,
+        "residual_mentions": 70,
+        "fp_per_1k_words": 1.33
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 288,
+        "precision": 0.7674,
+        "recall": 0.7309,
+        "f1": 0.7487,
+        "exact_f1": 0.3545,
+        "protected_fully": 0.6391,
+        "residual_mentions": 118,
+        "fp_per_1k_words": 1.67
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8444,
+          "recall": 0.8267,
+          "f1": 0.8355,
+          "exact_f1": 0.4351,
+          "protected_fully": 0.7267,
+          "residual_mentions": 41
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.7115,
+          "recall": 0.5278,
+          "f1": 0.606,
+          "exact_f1": 0.1935,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.7963,
+          "recall": 0.8704,
+          "f1": 0.8317,
+          "exact_f1": 0.3333,
+          "protected_fully": 0.7593,
+          "residual_mentions": 13
+        },
+        "kk-admin-akimat": {
+          "precision": 0.3846,
+          "recall": 1.0,
+          "f1": 0.5556,
+          "exact_f1": 0.3333,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "exact_f1": 0.6154,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7363,
+          "recall": 0.8868,
+          "f1": 0.8045,
+          "exact_f1": 0.4457,
+          "protected_fully": 0.8176,
+          "residual_mentions": 29
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 237,
+        "precision": 0.9072,
+        "recall": 0.8672,
+        "f1": 0.8867,
+        "exact_f1": 0.7155,
+        "protected_fully": 0.7925,
+        "residual_mentions": 50,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.6957,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-diverse-s0@t0.80": {
+      "threshold": 0.8,
+      "model_sha256": "e1bb74477c374bc8887525e8dae11f01f5aef2077242784134644ab1014279af",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 834,
+        "precision": 0.8046,
+        "recall": 0.9118,
+        "f1": 0.8548,
+        "exact_f1": 0.7537,
+        "protected_fully": 0.8982,
+        "residual_mentions": 75,
+        "fp_per_1k_words": 1.28
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 275,
+        "precision": 0.7964,
+        "recall": 0.7248,
+        "f1": 0.7589,
+        "exact_f1": 0.3588,
+        "protected_fully": 0.633,
+        "residual_mentions": 120,
+        "fp_per_1k_words": 1.39
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8626,
+          "recall": 0.82,
+          "f1": 0.8408,
+          "exact_f1": 0.4342,
+          "protected_fully": 0.72,
+          "residual_mentions": 42
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.7059,
+          "recall": 0.5139,
+          "f1": 0.5948,
+          "exact_f1": 0.1951,
+          "protected_fully": 0.4306,
+          "residual_mentions": 41
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8269,
+          "recall": 0.8704,
+          "f1": 0.8481,
+          "exact_f1": 0.3396,
+          "protected_fully": 0.7593,
+          "residual_mentions": 13
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.7143,
+          "recall": 0.8333,
+          "f1": 0.7692,
+          "exact_f1": 0.6154,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5385,
+          "recall": 1.0,
+          "f1": 0.7,
+          "exact_f1": 0.2857,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.76,
+          "recall": 0.8805,
+          "f1": 0.8158,
+          "exact_f1": 0.4491,
+          "protected_fully": 0.8113,
+          "residual_mentions": 30
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 232,
+        "precision": 0.9052,
+        "recall": 0.8465,
+        "f1": 0.8748,
+        "exact_f1": 0.7188,
+        "protected_fully": 0.7801,
+        "residual_mentions": 53,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.6957,
+        "repeat_protection_consistency": 0.7576
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-diverse-s0@t0.85": {
+      "threshold": 0.85,
+      "model_sha256": "e1bb74477c374bc8887525e8dae11f01f5aef2077242784134644ab1014279af",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 818,
+        "precision": 0.8081,
+        "recall": 0.9009,
+        "f1": 0.852,
+        "exact_f1": 0.7524,
+        "protected_fully": 0.8874,
+        "residual_mentions": 83,
+        "fp_per_1k_words": 1.24
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 268,
+        "precision": 0.806,
+        "recall": 0.7156,
+        "f1": 0.7581,
+        "exact_f1": 0.363,
+        "protected_fully": 0.6239,
+        "residual_mentions": 123,
+        "fp_per_1k_words": 1.29
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.874,
+          "recall": 0.8067,
+          "f1": 0.839,
+          "exact_f1": 0.4404,
+          "protected_fully": 0.7067,
+          "residual_mentions": 44
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.72,
+          "recall": 0.5139,
+          "f1": 0.5997,
+          "exact_f1": 0.1967,
+          "protected_fully": 0.4306,
+          "residual_mentions": 41
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8269,
+          "recall": 0.8704,
+          "f1": 0.8481,
+          "exact_f1": 0.3396,
+          "protected_fully": 0.7593,
+          "residual_mentions": 13
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.8,
+          "recall": 0.6667,
+          "f1": 0.7273,
+          "exact_f1": 0.7273,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5385,
+          "recall": 1.0,
+          "f1": 0.7,
+          "exact_f1": 0.2857,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.763,
+          "recall": 0.8742,
+          "f1": 0.8148,
+          "exact_f1": 0.4458,
+          "protected_fully": 0.805,
+          "residual_mentions": 31
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 225,
+        "precision": 0.9244,
+        "recall": 0.8299,
+        "f1": 0.8746,
+        "exact_f1": 0.7082,
+        "protected_fully": 0.7593,
+        "residual_mentions": 58,
+        "fp_per_1k_words": 2.68,
+        "document_leakage_rate": 0.7826,
+        "repeat_protection_consistency": 0.7273
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l6-s2-highprec-s0@t0.70": {
+      "threshold": 0.7,
+      "model_sha256": "bf76a983a435a52fb1e09322b61af8326d68c6943833b3caa4708745399f811e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 847,
+        "precision": 0.7863,
+        "recall": 0.905,
+        "f1": 0.8415,
+        "exact_f1": 0.7285,
+        "protected_fully": 0.8792,
+        "residual_mentions": 89,
+        "fp_per_1k_words": 1.42
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 285,
+        "precision": 0.7789,
+        "recall": 0.7309,
+        "f1": 0.7542,
+        "exact_f1": 0.3725,
+        "protected_fully": 0.6453,
+        "residual_mentions": 116,
+        "fp_per_1k_words": 1.57
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8235,
+          "recall": 0.82,
+          "f1": 0.8218,
+          "exact_f1": 0.4476,
+          "protected_fully": 0.7333,
+          "residual_mentions": 40
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.6981,
+          "recall": 0.5278,
+          "f1": 0.6011,
+          "exact_f1": 0.208,
+          "protected_fully": 0.4583,
+          "residual_mentions": 39
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8148,
+          "recall": 0.8519,
+          "f1": 0.8329,
+          "exact_f1": 0.3333,
+          "protected_fully": 0.7222,
+          "residual_mentions": 15
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "exact_f1": 0.7273,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8333,
+          "recall": 0.2941,
+          "f1": 0.4348,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.2941,
+          "residual_mentions": 12
+        },
+        "kk-with-latin": {
+          "precision": 0.7733,
+          "recall": 0.8805,
+          "f1": 0.8234,
+          "exact_f1": 0.435,
+          "protected_fully": 0.805,
+          "residual_mentions": 31
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 232,
+        "precision": 0.8836,
+        "recall": 0.8382,
+        "f1": 0.8603,
+        "exact_f1": 0.685,
+        "protected_fully": 0.7676,
+        "residual_mentions": 56,
+        "fp_per_1k_words": 4.26,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-highprec-s0@t0.75": {
+      "threshold": 0.75,
+      "model_sha256": "bf76a983a435a52fb1e09322b61af8326d68c6943833b3caa4708745399f811e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 836,
+        "precision": 0.7919,
+        "recall": 0.8996,
+        "f1": 0.8423,
+        "exact_f1": 0.7298,
+        "protected_fully": 0.8752,
+        "residual_mentions": 92,
+        "fp_per_1k_words": 1.37
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 279,
+        "precision": 0.7849,
+        "recall": 0.7217,
+        "f1": 0.752,
+        "exact_f1": 0.3729,
+        "protected_fully": 0.6361,
+        "residual_mentions": 119,
+        "fp_per_1k_words": 1.49
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8296,
+          "recall": 0.82,
+          "f1": 0.8248,
+          "exact_f1": 0.4491,
+          "protected_fully": 0.7333,
+          "residual_mentions": 40
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.72,
+          "recall": 0.5139,
+          "f1": 0.5997,
+          "exact_f1": 0.2131,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8113,
+          "recall": 0.8333,
+          "f1": 0.8222,
+          "exact_f1": 0.3178,
+          "protected_fully": 0.7037,
+          "residual_mentions": 16
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "exact_f1": 0.8,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8333,
+          "recall": 0.2941,
+          "f1": 0.4348,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.2941,
+          "residual_mentions": 12
+        },
+        "kk-with-latin": {
+          "precision": 0.7733,
+          "recall": 0.8805,
+          "f1": 0.8234,
+          "exact_f1": 0.435,
+          "protected_fully": 0.805,
+          "residual_mentions": 31
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 226,
+        "precision": 0.8982,
+        "recall": 0.8382,
+        "f1": 0.8672,
+        "exact_f1": 0.6981,
+        "protected_fully": 0.7718,
+        "residual_mentions": 55,
+        "fp_per_1k_words": 3.62,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-highprec-s0@t0.80": {
+      "threshold": 0.8,
+      "model_sha256": "bf76a983a435a52fb1e09322b61af8326d68c6943833b3caa4708745399f811e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 821,
+        "precision": 0.7978,
+        "recall": 0.8915,
+        "f1": 0.842,
+        "exact_f1": 0.733,
+        "protected_fully": 0.8697,
+        "residual_mentions": 96,
+        "fp_per_1k_words": 1.31
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 272,
+        "precision": 0.8015,
+        "recall": 0.7187,
+        "f1": 0.7578,
+        "exact_f1": 0.374,
+        "protected_fully": 0.633,
+        "residual_mentions": 120,
+        "fp_per_1k_words": 1.34
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8682,
+          "recall": 0.82,
+          "f1": 0.8434,
+          "exact_f1": 0.4588,
+          "protected_fully": 0.7333,
+          "residual_mentions": 40
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.72,
+          "recall": 0.5139,
+          "f1": 0.5997,
+          "exact_f1": 0.2131,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8113,
+          "recall": 0.8333,
+          "f1": 0.8222,
+          "exact_f1": 0.3178,
+          "protected_fully": 0.7037,
+          "residual_mentions": 16
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "exact_f1": 0.8,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.8,
+          "recall": 0.2353,
+          "f1": 0.3636,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.2353,
+          "residual_mentions": 13
+        },
+        "kk-with-latin": {
+          "precision": 0.7719,
+          "recall": 0.8742,
+          "f1": 0.8199,
+          "exact_f1": 0.4364,
+          "protected_fully": 0.805,
+          "residual_mentions": 31
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 218,
+        "precision": 0.922,
+        "recall": 0.8216,
+        "f1": 0.8689,
+        "exact_f1": 0.7015,
+        "protected_fully": 0.7552,
+        "residual_mentions": 59,
+        "fp_per_1k_words": 2.68,
+        "document_leakage_rate": 0.7826,
+        "repeat_protection_consistency": 0.7576
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l6-s2-highprec-s0@t0.85": {
+      "threshold": 0.85,
+      "model_sha256": "bf76a983a435a52fb1e09322b61af8326d68c6943833b3caa4708745399f811e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 803,
+        "precision": 0.807,
+        "recall": 0.882,
+        "f1": 0.8428,
+        "exact_f1": 0.7338,
+        "protected_fully": 0.8616,
+        "residual_mentions": 102,
+        "fp_per_1k_words": 1.22
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 257,
+        "precision": 0.8171,
+        "recall": 0.6972,
+        "f1": 0.7524,
+        "exact_f1": 0.3699,
+        "protected_fully": 0.6116,
+        "residual_mentions": 127,
+        "fp_per_1k_words": 1.17
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8917,
+          "recall": 0.7867,
+          "f1": 0.8359,
+          "exact_f1": 0.4593,
+          "protected_fully": 0.7,
+          "residual_mentions": 45
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.7347,
+          "recall": 0.5139,
+          "f1": 0.6048,
+          "exact_f1": 0.2149,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8235,
+          "recall": 0.8333,
+          "f1": 0.8284,
+          "exact_f1": 0.3238,
+          "protected_fully": 0.7037,
+          "residual_mentions": 16
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "exact_f1": 0.8,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.75,
+          "recall": 0.5333,
+          "f1": 0.6234,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.5333,
+          "residual_mentions": 7
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5385,
+          "recall": 1.0,
+          "f1": 0.7,
+          "exact_f1": 0.2857,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7692,
+          "recall": 0.8616,
+          "f1": 0.8128,
+          "exact_f1": 0.4268,
+          "protected_fully": 0.7925,
+          "residual_mentions": 33
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 207,
+        "precision": 0.9469,
+        "recall": 0.805,
+        "f1": 0.8702,
+        "exact_f1": 0.7009,
+        "protected_fully": 0.7344,
+        "residual_mentions": 64,
+        "fp_per_1k_words": 1.73,
+        "document_leakage_rate": 0.7826,
+        "repeat_protection_consistency": 0.7576
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.974,
+        "changed_non_organization": 1
+      }
+    },
+    "v15-l12-s2-highprec-s0@t0.70": {
+      "threshold": 0.7,
+      "model_sha256": "33ef6fa91195f6119c7735affa6ba60f37905098cadd3a13588f4b11148e2c6e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 839,
+        "precision": 0.7986,
+        "recall": 0.9077,
+        "f1": 0.8497,
+        "exact_f1": 0.7462,
+        "protected_fully": 0.8928,
+        "residual_mentions": 79,
+        "fp_per_1k_words": 1.33
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 287,
+        "precision": 0.7735,
+        "recall": 0.7278,
+        "f1": 0.75,
+        "exact_f1": 0.355,
+        "protected_fully": 0.63,
+        "residual_mentions": 121,
+        "fp_per_1k_words": 1.62
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8261,
+          "recall": 0.82,
+          "f1": 0.823,
+          "exact_f1": 0.4306,
+          "protected_fully": 0.7133,
+          "residual_mentions": 43
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.717,
+          "recall": 0.5278,
+          "f1": 0.608,
+          "exact_f1": 0.208,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.7963,
+          "recall": 0.8704,
+          "f1": 0.8317,
+          "exact_f1": 0.3148,
+          "protected_fully": 0.7407,
+          "residual_mentions": 14
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "exact_f1": 0.6667,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.4667,
+          "recall": 1.0,
+          "f1": 0.6364,
+          "exact_f1": 0.2609,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7529,
+          "recall": 0.8679,
+          "f1": 0.8063,
+          "exact_f1": 0.4324,
+          "protected_fully": 0.7925,
+          "residual_mentions": 33
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 238,
+        "precision": 0.9076,
+        "recall": 0.8672,
+        "f1": 0.8869,
+        "exact_f1": 0.7015,
+        "protected_fully": 0.7801,
+        "residual_mentions": 53,
+        "fp_per_1k_words": 3.47,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-highprec-s0@t0.75": {
+      "threshold": 0.75,
+      "model_sha256": "33ef6fa91195f6119c7735affa6ba60f37905098cadd3a13588f4b11148e2c6e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 830,
+        "precision": 0.8024,
+        "recall": 0.9023,
+        "f1": 0.8494,
+        "exact_f1": 0.7454,
+        "protected_fully": 0.8874,
+        "residual_mentions": 83,
+        "fp_per_1k_words": 1.29
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 280,
+        "precision": 0.7857,
+        "recall": 0.7248,
+        "f1": 0.754,
+        "exact_f1": 0.3591,
+        "protected_fully": 0.63,
+        "residual_mentions": 121,
+        "fp_per_1k_words": 1.49
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8496,
+          "recall": 0.82,
+          "f1": 0.8345,
+          "exact_f1": 0.4382,
+          "protected_fully": 0.7133,
+          "residual_mentions": 43
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.7115,
+          "recall": 0.5139,
+          "f1": 0.5968,
+          "exact_f1": 0.2097,
+          "protected_fully": 0.4444,
+          "residual_mentions": 40
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.7963,
+          "recall": 0.8704,
+          "f1": 0.8317,
+          "exact_f1": 0.3148,
+          "protected_fully": 0.7407,
+          "residual_mentions": 14
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "exact_f1": 0.6667,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7616,
+          "recall": 0.8679,
+          "f1": 0.8113,
+          "exact_f1": 0.435,
+          "protected_fully": 0.7925,
+          "residual_mentions": 33
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 233,
+        "precision": 0.9185,
+        "recall": 0.8589,
+        "f1": 0.8877,
+        "exact_f1": 0.7046,
+        "protected_fully": 0.7759,
+        "residual_mentions": 54,
+        "fp_per_1k_words": 2.99,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7879
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-highprec-s0@t0.80": {
+      "threshold": 0.8,
+      "model_sha256": "33ef6fa91195f6119c7735affa6ba60f37905098cadd3a13588f4b11148e2c6e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 820,
+        "precision": 0.8085,
+        "recall": 0.8996,
+        "f1": 0.8516,
+        "exact_f1": 0.7489,
+        "protected_fully": 0.886,
+        "residual_mentions": 84,
+        "fp_per_1k_words": 1.24
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 272,
+        "precision": 0.7978,
+        "recall": 0.7156,
+        "f1": 0.7545,
+        "exact_f1": 0.3639,
+        "protected_fully": 0.6208,
+        "residual_mentions": 124,
+        "fp_per_1k_words": 1.37
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8672,
+          "recall": 0.8067,
+          "f1": 0.8358,
+          "exact_f1": 0.446,
+          "protected_fully": 0.7,
+          "residual_mentions": 45
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.72,
+          "recall": 0.5,
+          "f1": 0.5902,
+          "exact_f1": 0.2131,
+          "protected_fully": 0.4306,
+          "residual_mentions": 41
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8113,
+          "recall": 0.8704,
+          "f1": 0.8398,
+          "exact_f1": 0.3178,
+          "protected_fully": 0.7407,
+          "residual_mentions": 14
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "f1": 0.8333,
+          "exact_f1": 0.6667,
+          "protected_fully": 0.8333,
+          "residual_mentions": 1
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.7778,
+          "recall": 0.6,
+          "f1": 0.6774,
+          "exact_f1": 0.4167,
+          "protected_fully": 0.6,
+          "residual_mentions": 6
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6667,
+          "exact_f1": 0.2727,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7616,
+          "recall": 0.8679,
+          "f1": 0.8113,
+          "exact_f1": 0.435,
+          "protected_fully": 0.7925,
+          "residual_mentions": 33
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 226,
+        "precision": 0.9248,
+        "recall": 0.8382,
+        "f1": 0.8793,
+        "exact_f1": 0.7024,
+        "protected_fully": 0.7635,
+        "residual_mentions": 57,
+        "fp_per_1k_words": 2.68,
+        "document_leakage_rate": 0.7391,
+        "repeat_protection_consistency": 0.7576
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    },
+    "v15-l12-s2-highprec-s0@t0.85": {
+      "threshold": 0.85,
+      "model_sha256": "33ef6fa91195f6119c7735affa6ba60f37905098cadd3a13588f4b11148e2c6e",
+      "kaznerd-valid": {
+        "gold": 737,
+        "predicted": 802,
+        "precision": 0.8117,
+        "recall": 0.8874,
+        "f1": 0.8479,
+        "exact_f1": 0.7459,
+        "protected_fully": 0.8725,
+        "residual_mentions": 94,
+        "fp_per_1k_words": 1.19
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "gold": 327,
+        "predicted": 258,
+        "precision": 0.8178,
+        "recall": 0.6942,
+        "f1": 0.751,
+        "exact_f1": 0.3692,
+        "protected_fully": 0.6024,
+        "residual_mentions": 130,
+        "fp_per_1k_words": 1.17
+      },
+      "domains": {
+        "kk-official-news": {
+          "precision": 0.8862,
+          "recall": 0.7867,
+          "f1": 0.8335,
+          "exact_f1": 0.4542,
+          "protected_fully": 0.6867,
+          "residual_mentions": 47
+        },
+        "kk-business-subject-acts": {
+          "precision": 0.75,
+          "recall": 0.5,
+          "f1": 0.6,
+          "exact_f1": 0.2167,
+          "protected_fully": 0.4306,
+          "residual_mentions": 41
+        },
+        "kk-encyclopedia-organizations": {
+          "precision": 0.8039,
+          "recall": 0.8333,
+          "f1": 0.8184,
+          "exact_f1": 0.3238,
+          "protected_fully": 0.7037,
+          "residual_mentions": 16
+        },
+        "kk-admin-akimat": {
+          "precision": 0.625,
+          "recall": 1.0,
+          "f1": 0.7692,
+          "exact_f1": 0.4615,
+          "protected_fully": 0.8,
+          "residual_mentions": 1
+        },
+        "kk-admin-government": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "exact_f1": 0.8,
+          "protected_fully": 0.6667,
+          "residual_mentions": 2
+        },
+        "kk-admin-ministerial": {
+          "precision": 0.75,
+          "recall": 0.5333,
+          "f1": 0.6234,
+          "exact_f1": 0.3478,
+          "protected_fully": 0.5333,
+          "residual_mentions": 7
+        },
+        "kk-admin-maslikhat": {
+          "precision": 0.5833,
+          "recall": 1.0,
+          "f1": 0.7368,
+          "exact_f1": 0.3,
+          "protected_fully": 0.75,
+          "residual_mentions": 2
+        },
+        "kk-admin-other": {
+          "precision": 0.75,
+          "recall": 0.1765,
+          "f1": 0.2857,
+          "exact_f1": 0.1905,
+          "protected_fully": 0.1765,
+          "residual_mentions": 14
+        },
+        "kk-with-latin": {
+          "precision": 0.7602,
+          "recall": 0.8553,
+          "f1": 0.805,
+          "exact_f1": 0.4364,
+          "protected_fully": 0.7799,
+          "residual_mentions": 35
+        }
+      },
+      "kk-fresh-dev-r2-20261217": {
+        "gold": 241,
+        "predicted": 214,
+        "precision": 0.9393,
+        "recall": 0.8008,
+        "f1": 0.8645,
+        "exact_f1": 0.6901,
+        "protected_fully": 0.722,
+        "residual_mentions": 67,
+        "fp_per_1k_words": 2.05,
+        "document_leakage_rate": 0.7826,
+        "repeat_protection_consistency": 0.7273
+      },
+      "regression": {
+        "factrueval-2016": 0.7059,
+        "uner-en-ewt-dev": 0.6472,
+        "kaznerd-valid-PERSON": 0.9736,
+        "changed_non_organization": 2
+      }
+    }
+  }
+}

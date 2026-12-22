@@ -1,0 +1,53 @@
+{
+  "protocol": "kk-org-v15-gliner-3fam-refined-v1",
+  "stage": "assemble-gliner",
+  "rule": "v15_3fam_refined",
+  "calibration_sha256": "562874d061eb6c64ec065cb5796a1b0995378cd166da70cb69db5ef07c922784",
+  "pool_sha256": "233d04b568e811eca653b961f3257101e54f0a823ad93989f4a0934c5086fec1",
+  "documents": 241,
+  "groups": 149,
+  "release_sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7",
+  "release_bytes": 1423191,
+  "counts": {
+    "mentions:ORGANIZATION": 1267,
+    "mentions:PERSON": 593,
+    "segments": 2910,
+    "segments_with_org": 921,
+    "segments_without_org_neg": 1989,
+    "uncertain_regions": 2777
+  },
+  "teacher_agreement_breakdown": {
+    "boundary_refined": 9,
+    "demoted_generic_head": 2,
+    "org_discovered_beyond_v6f": 72,
+    "org_encoder_only_correlated": 133,
+    "org_llm_plus_encoder": 1134
+  },
+  "by_source": {
+    "govkz-disjoint": 183,
+    "nationalbank": 17,
+    "pm-news": 41
+  },
+  "by_domain": {
+    "kk-audit-compliance": 52,
+    "kk-finance-banking": 17,
+    "kk-gov-economic": 41,
+    "kk-industry-admin": 99,
+    "kk-judicial-constitutional": 32
+  },
+  "org_mentions_by_domain": {
+    "kk-audit-compliance": 325,
+    "kk-finance-banking": 103,
+    "kk-gov-economic": 321,
+    "kk-industry-admin": 317,
+    "kk-judicial-constitutional": 201
+  },
+  "neg_segments_by_domain": {
+    "kk-audit-compliance": 443,
+    "kk-finance-banking": 116,
+    "kk-gov-economic": 310,
+    "kk-industry-admin": 890,
+    "kk-judicial-constitutional": 230
+  },
+  "python": "3.12.3"
+}

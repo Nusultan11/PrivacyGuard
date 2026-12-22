@@ -1,0 +1,437 @@
+{
+  "protocol": "kk-org-v15-4fam-refined-v1",
+  "stage": "calibrate",
+  "guidelines_sha256": "d5e06cd83f27286c3a81d90637b4a6a41842442f909ed2dd22b89bdf936950a1",
+  "gate": {
+    "overlap_precision": 0.9,
+    "false_negative_supervision": 0.1
+  },
+  "selection": "highest exact ORGANIZATION F1 on R2 dev among rules passing overlap_precision>=0.90 and fn_sup<=0.10",
+  "shared_ancestry_disclosure": "detection.v34 uses shipped V6f (trained on kaznerd-train + kk-legal-ai-*), and the 3-encoder KazNERD ensemble was trained on kaznerd-train. Genuine cross-family agreement (org_both_llms + org_llm_plus_encoder) is reported separately from encoder-only agreement (org_encoder_only_correlated).",
+  "references": {
+    "r2_dev": {
+      "id": "kk-fresh-dev-r2-20261217",
+      "sha256": "ba86121acda09dcb6dc5459863a924ea7afe1b3c399deadd1f463013b05487a5",
+      "documents": 24
+    }
+  },
+  "teachers": {
+    "llms": [
+      {
+        "model": "qwen2.5-7b-bnb",
+        "chunks": 49,
+        "ok_chunks": 41,
+        "fail_chunks": 8,
+        "missing_chunks": 0
+      },
+      {
+        "model": "phi-4-14b-bnb",
+        "chunks": 49,
+        "ok_chunks": 39,
+        "fail_chunks": 10,
+        "missing_chunks": 0
+      }
+    ],
+    "ensemble": [
+      "xlm-roberta-large-kaznerd",
+      "kk-bert-small-morph-bpe-kaznerd",
+      "kk-bert-small-unigram-kaznerd"
+    ],
+    "pipeline": "detection.v34"
+  },
+  "r2_dev_rules": {
+    "v14_3fam_pipe_pref": {
+      "PERSON": {
+        "gold": 28,
+        "predicted": 30,
+        "exact": {
+          "precision": 0.9,
+          "recall": 0.9643,
+          "f1": 0.931
+        },
+        "overlap": {
+          "precision": 0.9333,
+          "recall": 1.0,
+          "f1": 0.9655
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7438,
+            0.9654
+          ],
+          "exact_recall": [
+            0.8229,
+            0.9937
+          ],
+          "overlap_precision": [
+            0.7868,
+            0.9815
+          ],
+          "overlap_recall": [
+            0.8794,
+            1.0
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 241,
+        "predicted": 194,
+        "exact": {
+          "precision": 0.701,
+          "recall": 0.5643,
+          "f1": 0.6253
+        },
+        "overlap": {
+          "precision": 0.933,
+          "recall": 0.7427,
+          "f1": 0.8271
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.6332,
+            0.761
+          ],
+          "exact_recall": [
+            0.5012,
+            0.6254
+          ],
+          "overlap_precision": [
+            0.8887,
+            0.9604
+          ],
+          "overlap_recall": [
+            0.684,
+            0.7938
+          ]
+        },
+        "missed_masked": 51,
+        "uncertain_with_gold_overlap": 59,
+        "false_negative_supervision": 11,
+        "false_negative_supervision_rate": 0.0456
+      },
+      "uncertain_regions": 300
+    },
+    "v15_3fam_refined": {
+      "PERSON": {
+        "gold": 28,
+        "predicted": 30,
+        "exact": {
+          "precision": 0.9,
+          "recall": 0.9643,
+          "f1": 0.931
+        },
+        "overlap": {
+          "precision": 0.9333,
+          "recall": 1.0,
+          "f1": 0.9655
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7438,
+            0.9654
+          ],
+          "exact_recall": [
+            0.8229,
+            0.9937
+          ],
+          "overlap_precision": [
+            0.7868,
+            0.9815
+          ],
+          "overlap_recall": [
+            0.8794,
+            1.0
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 241,
+        "predicted": 194,
+        "exact": {
+          "precision": 0.701,
+          "recall": 0.5643,
+          "f1": 0.6253
+        },
+        "overlap": {
+          "precision": 0.933,
+          "recall": 0.7427,
+          "f1": 0.8271
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.6332,
+            0.761
+          ],
+          "exact_recall": [
+            0.5012,
+            0.6254
+          ],
+          "overlap_precision": [
+            0.8887,
+            0.9604
+          ],
+          "overlap_recall": [
+            0.684,
+            0.7938
+          ]
+        },
+        "missed_masked": 51,
+        "uncertain_with_gold_overlap": 59,
+        "false_negative_supervision": 11,
+        "false_negative_supervision_rate": 0.0456
+      },
+      "uncertain_regions": 300
+    },
+    "v15_4fam_phi4_pref_raw": {
+      "PERSON": {
+        "gold": 28,
+        "predicted": 30,
+        "exact": {
+          "precision": 0.9,
+          "recall": 0.9643,
+          "f1": 0.931
+        },
+        "overlap": {
+          "precision": 0.9333,
+          "recall": 1.0,
+          "f1": 0.9655
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7438,
+            0.9654
+          ],
+          "exact_recall": [
+            0.8229,
+            0.9937
+          ],
+          "overlap_precision": [
+            0.7868,
+            0.9815
+          ],
+          "overlap_recall": [
+            0.8794,
+            1.0
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 241,
+        "predicted": 214,
+        "exact": {
+          "precision": 0.7243,
+          "recall": 0.6432,
+          "f1": 0.6813
+        },
+        "overlap": {
+          "precision": 0.9019,
+          "recall": 0.8008,
+          "f1": 0.8484
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.6609,
+            0.7798
+          ],
+          "exact_recall": [
+            0.5809,
+            0.701
+          ],
+          "overlap_precision": [
+            0.8546,
+            0.9349
+          ],
+          "overlap_recall": [
+            0.7459,
+            0.8464
+          ]
+        },
+        "missed_masked": 37,
+        "uncertain_with_gold_overlap": 46,
+        "false_negative_supervision": 11,
+        "false_negative_supervision_rate": 0.0456
+      },
+      "uncertain_regions": 281
+    },
+    "v15_4fam_phi4_pref_refined": {
+      "PERSON": {
+        "gold": 28,
+        "predicted": 30,
+        "exact": {
+          "precision": 0.9,
+          "recall": 0.9643,
+          "f1": 0.931
+        },
+        "overlap": {
+          "precision": 0.9333,
+          "recall": 1.0,
+          "f1": 0.9655
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7438,
+            0.9654
+          ],
+          "exact_recall": [
+            0.8229,
+            0.9937
+          ],
+          "overlap_precision": [
+            0.7868,
+            0.9815
+          ],
+          "overlap_recall": [
+            0.8794,
+            1.0
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 241,
+        "predicted": 213,
+        "exact": {
+          "precision": 0.7371,
+          "recall": 0.6515,
+          "f1": 0.6916
+        },
+        "overlap": {
+          "precision": 0.9061,
+          "recall": 0.8008,
+          "f1": 0.8502
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.6741,
+            0.7916
+          ],
+          "exact_recall": [
+            0.5893,
+            0.7088
+          ],
+          "overlap_precision": [
+            0.8594,
+            0.9384
+          ],
+          "overlap_recall": [
+            0.7459,
+            0.8464
+          ]
+        },
+        "missed_masked": 37,
+        "uncertain_with_gold_overlap": 46,
+        "false_negative_supervision": 11,
+        "false_negative_supervision_rate": 0.0456
+      },
+      "uncertain_regions": 282
+    },
+    "v15_4fam_llm_required_refined": {
+      "PERSON": {
+        "gold": 28,
+        "predicted": 30,
+        "exact": {
+          "precision": 0.9,
+          "recall": 0.9643,
+          "f1": 0.931
+        },
+        "overlap": {
+          "precision": 0.9333,
+          "recall": 1.0,
+          "f1": 0.9655
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.7438,
+            0.9654
+          ],
+          "exact_recall": [
+            0.8229,
+            0.9937
+          ],
+          "overlap_precision": [
+            0.7868,
+            0.9815
+          ],
+          "overlap_recall": [
+            0.8794,
+            1.0
+          ]
+        }
+      },
+      "ORGANIZATION": {
+        "gold": 241,
+        "predicted": 156,
+        "exact": {
+          "precision": 0.7564,
+          "recall": 0.4896,
+          "f1": 0.5945
+        },
+        "overlap": {
+          "precision": 0.9103,
+          "recall": 0.5975,
+          "f1": 0.7214
+        },
+        "wilson_95ci": {
+          "exact_precision": [
+            0.6834,
+            0.8171
+          ],
+          "exact_recall": [
+            0.4272,
+            0.5524
+          ],
+          "overlap_precision": [
+            0.855,
+            0.9458
+          ],
+          "overlap_recall": [
+            0.5345,
+            0.6574
+          ]
+        },
+        "missed_masked": 86,
+        "uncertain_with_gold_overlap": 96,
+        "false_negative_supervision": 11,
+        "false_negative_supervision_rate": 0.0456
+      },
+      "uncertain_regions": 338
+    }
+  },
+  "teacher_agreement_breakdown": {
+    "v14_3fam_pipe_pref": {
+      "org_both_llms": 65,
+      "org_discovered_beyond_v6f": 4,
+      "org_encoder_only_correlated": 57,
+      "org_llm_plus_encoder": 72
+    },
+    "v15_3fam_refined": {
+      "org_both_llms": 65,
+      "org_discovered_beyond_v6f": 4,
+      "org_encoder_only_correlated": 57,
+      "org_llm_plus_encoder": 72
+    },
+    "v15_4fam_phi4_pref_raw": {
+      "org_both_llms": 71,
+      "org_discovered_beyond_v6f": 14,
+      "org_encoder_only_correlated": 57,
+      "org_llm_plus_encoder": 86
+    },
+    "v15_4fam_phi4_pref_refined": {
+      "boundary_refined": 3,
+      "demoted_generic_head": 1,
+      "org_both_llms": 70,
+      "org_discovered_beyond_v6f": 13,
+      "org_encoder_only_correlated": 57,
+      "org_llm_plus_encoder": 86
+    },
+    "v15_4fam_llm_required_refined": {
+      "boundary_refined": 3,
+      "demoted_generic_head": 1,
+      "org_both_llms": 70,
+      "org_discovered_beyond_v6f": 13,
+      "org_llm_plus_encoder": 86
+    }
+  },
+  "chosen_rule": "v15_4fam_phi4_pref_refined",
+  "training_gate_passed": true,
+  "python": "3.12.3"
+}

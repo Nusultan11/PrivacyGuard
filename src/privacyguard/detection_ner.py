@@ -5,8 +5,8 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles PERSON on all Kazakh, Russian, English
   and mixed text (`scope="all"`, D-41).
 - `ner-kk-person` adds v6 PERSON evidence on segments with Kazakh letters (D-43).
-- `ner-kk` (`e5-small-kk-org-v6f-unglue-20261217`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.70) on segments
+- `ner-kk` (`e5-small-l12-kk-org-v15-20261222`, intfloat/multilingual-e5-small@12, int8 per-row
+  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.80) on segments
   containing Kazakh letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
 - `ner-org` (`e5-small-l6-org-v5-business-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.85) on
@@ -38,13 +38,13 @@ from .validation import Validation
 
 
 MODEL_DIR = Path(__file__).resolve().parent / "models" / "ner-kk"
-# Kazakh ONNX encoder (e5-small-kk-org-v6f-unglue-20261217, evaluation/models.json): ORGANIZATION on
-# Kazakh text (scope="kazakh"); the V6f weights (detection.v32) re-exported to read the `unglue-v1` view,
-# so words glued by text extraction no longer widen or split organization names (detection.v33,
-# docs/quality/ml/kk-org-v7-20261217).
-MODEL_SHA256 = "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875"
+# Kazakh ONNX encoder (e5-small-l12-kk-org-v15-20261222, evaluation/models.json): ORGANIZATION on
+# Kazakh text (scope="kazakh", threshold 0.80); 12-layer intfloat/multilingual-e5-small@12 trained
+# in two stages on kaznerd-train + multi-domain V15/V14/legal AI releases (detection.v35,
+# docs/quality/ml/kk-org-v15-20261222).
+MODEL_SHA256 = "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30"
 MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
-MODEL_THRESHOLD = {"ORGANIZATION": 0.70}
+MODEL_THRESHOLD = {"ORGANIZATION": 0.80}
 MODEL_REQUIRE_UPPER = False
 # Trilingual ONNX PERSON encoder (e5-small-person-v8-prec-20261216, evaluation/models.json): PERSON on
 # Kazakh, Russian, English and mixed text; continued fine-tuning from v5c on person-v8-corpus with

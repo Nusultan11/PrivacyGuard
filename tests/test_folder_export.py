@@ -441,10 +441,14 @@ def test_a_job_continues_only_with_its_folders_rules_and_language(workspace, lab
     assert (lab / "out2" / "mine.txt").read_text() == "x"
 
 
-@pytest.mark.parametrize("version, resumes", [("1.33.0", True), ("1.30.0", False)])
-def test_a_job_of_an_earlier_version_continues_with_the_same_rules(workspace, lab, version, resumes):
+@pytest.mark.parametrize("version, resumes", [("1.34.9", True), ("1.33.0", False), ("1.30.0", False)])
+def test_a_job_of_an_earlier_version_continues_with_the_same_rules(workspace, lab, monkeypatch, version, resumes):
     """The snapshot and receipt exactly as 1.25–1.33 wrote them."""
     import hashlib
+    from privacyguard.policies import POLICY_VERSION
+
+    if resumes:
+        monkeypatch.setitem(bulk._V2_JOBS, POLICY_VERSION, (version,))
 
     write(lab, a="1", b="2")
     policy = workspace.policy.policy

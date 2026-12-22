@@ -1,0 +1,49 @@
+{
+  "campaign": "kk-org-v15-20261222",
+  "date": "2026-12-22",
+  "fixture": "load_app._prose(400) (400 paragraphs, 273,134 chars, mixed kk/ru/en)",
+  "candidate_id": "e5-small-l12-kk-org-v15-20261222",
+  "candidate_sha256": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30",
+  "baseline_id": "e5-small-kk-org-v6f-unglue-20261217",
+  "baseline_sha256": "ce7555d1f6105eed7dbd4bfa845753bf6cc2053cc568e5fd0af75d71be0a6875",
+  "installed_size_bytes": {
+    "baseline": 106325299,
+    "candidate": 149016997,
+    "growth_mb": 40.71,
+    "limit_mb": 250,
+    "pass": true
+  },
+  "model_load_warmup_seconds": {
+    "candidate": 0.64,
+    "limit_seconds": 5.0,
+    "pass": true
+  },
+  "interleaved_runs_seconds": {
+    "v6f": [
+      34.94,
+      35.54,
+      35.72
+    ],
+    "c2": [
+      43.75,
+      43.85,
+      44.19
+    ],
+    "median_v6f": 35.54,
+    "median_c2": 43.85,
+    "median_ratio": 1.23,
+    "limit_ratio": 2.0,
+    "pass": true
+  },
+  "runtime_parity": {
+    "rows": 37069,
+    "identical": 36912,
+    "share": 0.9958,
+    "limit": 0.99,
+    "pass": true
+  },
+  "rss_growth_mib_with_both_models_loaded": 263,
+  "rss_limit_mb": 600,
+  "verdict": "PASS",
+  "single_file_sha256_bit_identical": "e1bb74477c374bc8887525e8dae11f01f5aef2077242784134644ab1014279af"
+}

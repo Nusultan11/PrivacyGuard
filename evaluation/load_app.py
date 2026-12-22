@@ -283,8 +283,9 @@ def main() -> int:
     if args.replace_kazakh_organization and (
             args.candidate is None or not (args.candidate / "model.onnx").is_file()
             or args.scope != detection_ner.MODEL_SCOPE
-            or json.loads(args.labels) != detection_ner.MODEL_LABELS or args.threshold != .70):
-        parser.error("--replace-kazakh-organization requires a Kazakh ORGANIZATION ONNX model at threshold .70")
+            or json.loads(args.labels) != detection_ner.MODEL_LABELS
+            or args.threshold != detection_ner.MODEL_THRESHOLD["ORGANIZATION"]):
+        parser.error("--replace-kazakh-organization requires a Kazakh ORGANIZATION ONNX model at the shipped threshold")
 
     started = time.perf_counter()
     if args.candidate is not None and not (args.candidate / "model.onnx").is_file():

@@ -1,0 +1,14 @@
+{
+  "documents": 55,
+  "sha256": "2f9f312e50dab0e4ccbeba79d3f14d843c94c0e261d12feec4ff23ac533a452a",
+  "bytes": 529751,
+  "segments": 1309,
+  "mentions": {
+    "ORGANIZATION": 630,
+    "PERSON": 372
+  },
+  "uncertain_regions": 1374,
+  "by_domain": {
+    "kk-encyclopedia-organizations": 55
+  }
+}

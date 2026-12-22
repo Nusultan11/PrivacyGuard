@@ -1,0 +1,26 @@
+{
+ "tool": "kk_fresh_intake.py verify-releases",
+ "intake": "kk-fresh-intake.v2",
+ "scan_version": "contamination-scan.v3",
+ "legacy_sources": true,
+ "candidates": {
+  "kk-v15-train-ai-20261222.jsonl": {
+   "path": "kk-v15-train-ai-20261222.jsonl",
+   "sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7",
+   "role": "training",
+   "documents": 241,
+   "blocked": 0,
+   "sample_exclusions": {}
+  },
+  "kk-v14-remainder-ai-20261222.jsonl": {
+   "path": "kk-v14-remainder-ai-20261222.jsonl",
+   "sha256": "2f9f312e50dab0e4ccbeba79d3f14d843c94c0e261d12feec4ff23ac533a452a",
+   "role": "training",
+   "documents": 55,
+   "blocked": 0,
+   "sample_exclusions": {}
+  }
+ },
+ "registered_newly_blocked": {},
+ "admissible": true
+}

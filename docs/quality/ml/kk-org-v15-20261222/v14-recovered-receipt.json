@@ -1,0 +1,45 @@
+{
+  "protocol": "kk-org-v15-4fam-refined-v1",
+  "stage": "assemble",
+  "rule": "v15_3fam_refined",
+  "calibration_sha256": "e5b005bd3387c78f561ffa24100c723008325a9b6b8fd62b0aebe449d0eaac39",
+  "guidelines_sha256": "d5e06cd83f27286c3a81d90637b4a6a41842442f909ed2dd22b89bdf936950a1",
+  "pool_sha256": "cb853c06ccff473d3f4a3219c9d1c39d2eb724f04ead35da474ad019e6412628",
+  "pool_documents_total": 129,
+  "documents": 123,
+  "groups": 112,
+  "release_sha256": "a0c1db44b4738fb2d34defba4194b1cb87e52c59ea3396c4c8696da372b0f07c",
+  "release_bytes": 1222869,
+  "counts": {
+    "mentions:ORGANIZATION": 1326,
+    "mentions:PERSON": 970,
+    "segments": 4084,
+    "segments_with_org": 834,
+    "segments_without_org_neg": 3250,
+    "uncertain_regions": 3273
+  },
+  "teacher_agreement_breakdown": {
+    "boundary_refined": 22,
+    "demoted_generic_head": 1,
+    "org_discovered_beyond_v6f": 22,
+    "org_encoder_only_correlated": 970,
+    "org_llm_plus_encoder": 357
+  },
+  "by_source": {
+    "adilet": 3,
+    "wiki": 120
+  },
+  "by_domain": {
+    "kk-admin-maslikhat": 3,
+    "kk-encyclopedia-organizations": 120
+  },
+  "org_mentions_by_domain": {
+    "kk-admin-maslikhat": 22,
+    "kk-encyclopedia-organizations": 1304
+  },
+  "neg_segments_by_domain": {
+    "kk-admin-maslikhat": 1361,
+    "kk-encyclopedia-organizations": 1889
+  },
+  "python": "3.12.3"
+}

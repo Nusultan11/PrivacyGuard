@@ -3224,6 +3224,115 @@
       "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f",
       "parsed_samples": 59,
       "exposure_note": "Combines Qwen2.5-7B-Instruct-bnb-4bit (undisclosed external pretraining), the KazNERD encoder ensemble, and PrivacyGuard detection.v34 (ner-kk V6f and ner-org). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221."
+    },
+    {
+      "id": "kk-v14-remainder-ai-20261222",
+      "name": "V14 remainder Kazakh organization training release recovered from cached shard-1 Qwen2.5-7B + ensemble + pipeline consensus (kk-org-v15-4fam-refined-v1, rule v15_3fam_refined, E1-AI): 55 disjoint new Wikipedia organization articles",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v14-org-expansion-2026",
+      "domains": [
+        "kk-encyclopedia-organizations"
+      ],
+      "provenance": "55 additional disjoint Kazakh Wikipedia organization articles recovered from the pinned V14 pool (pool_sha256 cb853c06...) and Kaggle shard-1 Qwen2.5-7B cache without recomputation, excluding all 59 documents and source groups already in kk-v14-train-ai-20261221. Verified leakage-free against all 248,828 registered Kazakh texts and the V11 reserve (verify-release.json: 0 blocked, 0 newly blocked, admissible=true). Annotated under calibrated rule v15_3fam_refined (teacher-calibration.json: overlap P 0.9330, fn_sup 0.0456): 630 ORGANIZATION, 372 PERSON, 1,374 uncertain regions across 1,309 segments.",
+      "licence": "Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: Apache-2.0 (qwen2.5-7b-bnb, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakh Wikipedia contributors, CC BY-SA 4.0 (pinned revisions in the private release)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "qwen2.5-7b-bnb",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-v14-20261221",
+      "release_family": "kk-v14-remainder-v1",
+      "rights_review": "2026-12-22: original Kazakh Wikipedia organization articles (CC BY-SA 4.0, human-created, no Content Translation, >=2 human editors), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v15-4fam-refined-v1 (rule v15_3fam_refined): 3-family consensus (Qwen2.5-7B + KazNERD 3-encoder ensemble + detection.v34 pipeline) with surgical boundary refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v15-20261222/teacher-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v15-20261222/kk-v14-remainder-ai-20261222.jsonl"
+      },
+      "sha256": "2f9f312e50dab0e4ccbeba79d3f14d843c94c0e261d12feec4ff23ac533a452a",
+      "parsed_samples": 55,
+      "exposure_note": "Disjoint remainder of the V14 pool (55 new docs outside kk-v14-train-ai-20261221). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221."
+    },
+    {
+      "id": "kk-v15-train-ai-20261222",
+      "name": "V15 Kazakh multi-source official, business, financial, audit, judicial, and industrial training release annotated by calibrated 3-family GLiNER+encoder+pipeline consensus (kk-org-v15-gliner-3fam-refined-v1, E1-AI): 241 new non-Wikipedia, non-Adilet documents",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v15-official-business-2026",
+      "domains": [
+        "kk-audit-compliance",
+        "kk-finance-banking",
+        "kk-gov-economic",
+        "kk-industry-admin",
+        "kk-judicial-constitutional"
+      ],
+      "provenance": "241 genuinely new, original human-written Kazakh documents collected by evaluation/kk_v15_intake.py from three independent official source families beyond Wikipedia and Adilet: disjoint gov.kz state agencies (183 docs across ksrk, prokuror, esep, afm, anticorruption, mps, mam, akimvko, bko, ontustik, aqmola — strictly disjoint from all protected gov.kz cohorts), primeminister.kz official government economic reports (41 docs), and nationalbank.kz official financial/banking communications (17 docs). Verified leakage-free against all 248,828 registered Kazakh texts and the V11 reserve (verify-release.json: 0 blocked, 0 newly blocked, admissible=true). Annotated by calibrated 3-family consensus (kk-org-v15-gliner-3fam-refined-v1, rule v15_3fam_refined): GLiNER-multi-v2.1 (Apache-2.0, zero-shot DeBERTa-v3 span extractor with zero KazNERD ancestry), 3-encoder KazNERD ensemble, and PrivacyGuard detection.v34 pipeline with surgical quote/legal-form/generic-head boundary refinement. Calibrated on kk-fresh-dev-r2-20261217 (gliner-calibration.json: overlap P 0.9279, R 0.8423, F1 0.8831, exact P 0.7207, R 0.6639, F1 0.6911, fn_sup 0.0373; 200/222 cross-family confirmed). Release counts: 1,267 ORGANIZATION (1,134 cross-family GLiNER+encoder, 133 encoder-only, 72 discovered beyond V6f), 593 PERSON, 1,989 contextual negative segments, 2,777 masked uncertain regions (-100, QR-02) across 2,910 segments and 149 groups.",
+      "licence": "Official documents and official informational reports of state bodies excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Official state bodies of the Republic of Kazakhstan (gov.kz disjoint agencies, primeminister.kz, nationalbank.kz)",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "source_family": "kk-v15-official-business-2026",
+      "release_family": "kk-v15-train-v1",
+      "rights_review": "2026-12-22: original Kazakh official state-body communications and reports from disjoint gov.kz agencies, primeminister.kz, and nationalbank.kz (Art. 8(1)/(3) Law of RK on Copyright and Related Rights), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry aggregate counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v15-gliner-3fam-refined-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v34 pipeline), rule v15_3fam_refined with surgical quote/legal-form/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v15-20261222/gliner-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v15-20261222/kk-v15-train-ai-20261222.jsonl"
+      },
+      "sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7",
+      "parsed_samples": 241,
+      "exposure_note": "Combines GLiNER-multi-v2.1 (zero-shot DeBERTa-v3, zero KazNERD ancestry), the KazNERD encoder ensemble, and PrivacyGuard detection.v34 (ner-kk V6f and ner-org). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221."
     }
   ],
   "acquisition_candidates": [
