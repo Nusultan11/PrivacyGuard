@@ -568,11 +568,13 @@ def test_errors_and_self_check_come_in_every_language(server):
 
 
 def test_messages_name_the_actual_reason():
+    from privacyguard.document_ir import MAX_ITEMS
     from privacyguard.messages import describe_issue, explain
 
     assert "без возврата" in explain("RESTORE_NOT_FOUND", "ru").detail
     assert "повреждён" in explain("FORMAT_INVALID", "ru").title
-    assert "150 000" in explain("RESOURCE_LIMIT", "ru").detail
+    assert f"{MAX_ITEMS:,}" in explain("RESOURCE_LIMIT", "en").detail
+    assert all(f"{MAX_ITEMS:,}".replace(",", " ") in explain("RESOURCE_LIMIT", language).detail for language in ("ru", "kk"))
     assert "Excel" not in explain("OUTPUT_UNSUPPORTED", "en").detail.split(":")[0]
     assert "проверить" in describe_issue("FORMULA_UNVERIFIED", "ru")
     for code in ("RESTORE_RECORD_MISMATCH", "RESTORE_RECORD_UNVERIFIED", "RESTORE_RECORD_REQUIRED"):

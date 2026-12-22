@@ -89,12 +89,12 @@ _MESSAGES = {
     ),
     "RESOURCE_LIMIT": _e(
         ("Документ слишком большой",
-         "Файл больше 16 МБ, или в нём больше 150 000 строк, ячеек или абзацев, или он слишком сильно сжат.",
+         "Файл больше 16 МБ, или в нём больше 500 000 элементов (строк, ячеек, абзацев), или он слишком сильно сжат.",
          "Разделите документ на несколько частей и защитите их по очереди."),
-        ("Құжат тым үлкен", "Файл 16 МБ-тан үлкен, немесе онда 150 000-нан астам жол, ұяшық не абзац бар, немесе "
+        ("Құжат тым үлкен", "Файл 16 МБ-тан үлкен, немесе онда 500 000-нан астам элемент (жол, ұяшық, абзац) бар, немесе "
          "ол тым қатты сығылған.", "Құжатты бірнеше бөлікке бөліп, оларды кезекпен қорғаңыз."),
-        ("The document is too large", "The file is larger than 16 MB, has more than 150,000 lines, cells or "
-         "paragraphs, or is compressed too strongly.", "Split the document into several parts and protect them one "
+        ("The document is too large", "The file is larger than 16 MB, has more than 500,000 elements (lines, cells, "
+         "paragraphs), or is compressed too strongly.", "Split the document into several parts and protect them one "
          "by one."),
     ),
     "APP_BUSY": _e(

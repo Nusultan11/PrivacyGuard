@@ -89,8 +89,8 @@
   let activeJob = null;
 
   async function job(start, { title, cancellable = false }) {
-    show("progress");
     $("progress-title").textContent = title;
+    show("progress");
     setProgress(0.02, "prepare");
     const cancel = $("progress-cancel");
     const slow = $("progress-slow");
@@ -176,11 +176,28 @@
     }, { once: true }));
   }
 
+  // Rare actions of one row, named in words. The browser closes the menu and returns focus.
+  const menu = el("div", { class: "menu", popover: "auto" });
+  function menuButton(label, items) {
+    const button = el("button", { type: "button", class: "icon-button quiet", "aria-label": label, title: label }, icon("more"));
+    button.popoverTargetElement = menu;
+    button.addEventListener("click", () => {
+      const box = button.getBoundingClientRect();
+      const below = box.bottom + 110 < innerHeight;
+      menu.style.top = below ? `${box.bottom + 4}px` : "auto";
+      menu.style.bottom = below ? "auto" : `${innerHeight - box.top + 4}px`;
+      menu.style.right = `${document.documentElement.clientWidth - box.right}px`;
+      menu.replaceChildren(...items.map(({ label: text, icon: sign, run }) => el("button", { type: "button", class: "button quiet danger-text",
+        onclick: () => { menu.hidePopover(); run(); } }, icon(sign), text)));
+    });
+    return button;
+  }
+
   // Views ---------------------------------------------------------------------
 
   const state = {
     session: null, kept: new Set(), dirty: false, categories: [], marks: [], marksById: new Map(), markIndex: -1,
-    nextPage: null, collapsed: new Set(), filter: "", attention: false, keptOnly: false, result: null, reviewActivity: 0,
+    nextPage: null, collapsed: new Set(), filter: "", only: "all", result: null, reviewActivity: 0,
     view: "start", settings: {}, organization: null, pendingRecord: null, showRecords: false, items: new Map(),
     groupLimit: new Map(), groupBoxes: new Map(), status: null, batch: null, batchFilter: "all", reviewTarget: null,
     batchSelected: new Set(), undo: [], redo: [], editing: false,
@@ -188,11 +205,12 @@
   };
   const NAV = { progress: "start", review: "start", result: "start", batch: "start", admin: "settings" };
 
-  function show(view) {
+  // Every change of the page moves focus to its heading, so a keyboard or a screen reader never loses its place.
+  function show(view, focus = true) {
     if (state.view === "review" && view !== "review" && view !== "progress") closeSession();
     if (state.result && view !== "result") {
       state.result = null;
-      for (const id of ["compare", "result-list", "result-cats", "result-lead", "save-note"]) $(id).replaceChildren();
+      for (const id of ["compare", "result-tally", "result-list", "result-cats", "result-lead", "save-note"]) $(id).replaceChildren();
     }
     if (!$("restore-output").hidden) clearRestored();
     for (const section of document.querySelectorAll(".view")) section.hidden = section.id !== `view-${view}`;
@@ -214,6 +232,11 @@
     if (view === "settings") renderSettings();
     if (view === "batch") renderBatch();
     window.scrollTo({ top: 0 });
+    if (focus) {
+      const heading = document.querySelector(`#view-${view} h1`);
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 
   // Navigation started by the person: protects an edited review and a running job.
@@ -226,11 +249,6 @@
         && !(await confirmDialog(t("leaveTitle"), t("leaveText"), t("leaveOk")))) return;
     show(view);
     if (view === "admin") await openAdmin();
-    const heading = document.querySelector(`#view-${view} h1`);
-    if (heading) {
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-    }
   }
 
   // A server error carries its texts in every language; a window key (actionKey) is translated here.
@@ -465,18 +483,15 @@
     state.kept = new Set(view.items.filter((item) => item.default_keep && !item.locked).map((item) => item.id));
     state.dirty = false;
     state.filter = "";
-    state.attention = false;
-    state.keptOnly = false;
+    state.only = "all";
     state.collapsed = new Set();
     state.groupLimit = new Map();
     state.items = new Map(view.items.map((item) => [item.id, item]));
     state.markIndex = -1;
     $("filter").value = "";
-    for (const id of ["filter-attention", "filter-kept"]) $(id).setAttribute("aria-pressed", "false");
-    $("explain").hidden = true;
+    $("filter-wrap").hidden = view.items.length <= SEARCH_FROM;
+    explainItem(null);
     $("review-title").textContent = view.name;
-    $("review-format").textContent = FORMAT[view.format] || view.format.toUpperCase();
-    $("review-format").dataset.format = view.format;
     const chip = $("review-profile");
     chip.hidden = !view.profile || !state.organization || state.organization.source === "built-in";
     if (view.profile) chip.textContent = t("profileFixed", view.profile.name);
@@ -493,9 +508,10 @@
         radio.checked = reversible;
       } else radio.checked = !reversible;
     }
-    renderMode();
     renderGroups();
     show("review");
+    for (const part of ["sheet", "groups"]) $(part).parentElement.scrollTop = 0;
+    $("sheet").scrollTop = 0;
     $("sheet").replaceChildren(el("p", { class: "empty", text: t("loading") }));
     try {
       const page = await api("GET", `/api/sessions/${view.session}/preview`);
@@ -505,57 +521,58 @@
     }
   }
 
-  // The note under the protection choice describes only the choice that is selected.
-  function renderMode() {
+  // The choice is offered only when there is one; the note describes only what is selected.
+  function renderMode(hidden = hiddenCount()) {
     const view = state.session;
     if (!view) return;
-    const note = $("mode-note");
-    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const nothing = !hidden && view.complete;
     const forced = !view.reversible_available;
+    const final = document.querySelector('input[name="mode"]:checked').value === "final";
     const days = view.profile ? view.profile.retention_days : 365;
-    note.textContent = forced
-      ? (!view.reversible_policy ? t("modePolicy") : view.complete ? t("modePdf") : t("modePartial"))
-      : mode === "reversible" ? t("modeReversible", days) : t("modeFinal");
-    note.classList.toggle("is-warn", forced || mode === "final");
+    $("mode-choice").hidden = nothing || forced;
+    $("mode-note").textContent = nothing ? t("modeNone")
+      : forced ? (!view.reversible_policy ? t("modePolicy") : view.complete ? t("modePdf") : t("modePartial"))
+        : final ? t("modeFinal") : t("modeReversible", days);
+    $("mode-note").classList.toggle("is-warn", nothing || forced || final);
+    $("protect").textContent = !view.complete ? t("protectText") : nothing ? t("protectNone") : t("protect");
   }
 
   const itemById = (id) => state.items.get(id);
   const GROUP_PAGE = 100;
+  const SEARCH_FROM = 12;
   const occurrences = (items) => items.reduce((sum, item) => sum + item.count, 0);
+  const hiddenCount = () => occurrences(state.session ? state.session.items.filter((item) => !state.kept.has(item.id)) : []);
   // Findings a person should look at: model guesses, shape-only matches and repeats.
   // The organization's own dictionary and patterns, labels and checksums are statements, not guesses.
   const needsAttention = (item) => !item.locked && item.source === "detector"
     && (item.confidence === "low" || ["model", "repeat", "format", "grammar"].includes(item.reason));
 
+  const ONLY = { all: () => true, attention: needsAttention, kept: (item) => state.kept.has(item.id) };
+
   function renderSummary() {
-    const view = state.session;
-    const total = occurrences(view.items);
-    const hidden = occurrences(view.items.filter((item) => !state.kept.has(item.id)));
-    $("tally-text").replaceChildren(el("strong", { text: num(hidden) }), " ", t("tally", hidden, total));
-    $("tally-fill").style.width = total ? `${Math.round((hidden / total) * 100)}%` : "0";
-    $("protect").textContent = !view.complete ? t("protectText") : hidden ? t("protectCount", hidden) : t("protect");
-    $("attention-count").textContent = num(view.items.filter(needsAttention).length);
-    $("kept-count").textContent = num(view.items.filter((item) => state.kept.has(item.id)).length);
+    const items = state.session.items;
+    const total = occurrences(items), hidden = hiddenCount();
+    $("tally-text").replaceChildren(...(total ? [el("strong", { text: num(hidden) }), " ", t("tally", hidden, total)] : [t("tallyNone")]));
+    let choices = 0;
+    for (const button of $("review-filters").children) {
+      const count = occurrences(items.filter(ONLY[button.dataset.only]));
+      button.querySelector("b").textContent = num(count);
+      button.hidden = !count && state.only !== button.dataset.only;
+      button.setAttribute("aria-pressed", String(state.only === button.dataset.only));
+      if (!button.hidden) choices += 1;
+    }
+    $("review-filters").hidden = choices < 2;
+    renderMode(hidden);
   }
 
-  function reasonOf(item) {
-    const parts = [t(`short_${item.reason}`)];
-    if (item.source === "detector" && item.reason !== "dictionary" && item.reason !== "pattern") parts.push(t(`conf_${item.confidence}`));
-    if (item.hint) parts.push(item.hint);
-    if (item.count > 1) parts.push(t("occurrences", item.count));
-    return parts.join(" · ");
-  }
-
+  // The panel keeps one place for the reason of a finding, so the list never jumps under the pointer.
   function explainItem(item) {
     const box = $("explain");
-    if (!item) { box.hidden = true; return; }
-    const lines = [el("strong", { text: `${item.label}: ` }), t(`reason_${item.reason}`)];
-    if (item.hint) lines.push(` (${item.hint})`);
-    if (item.mandatory) lines.push(el("span", { class: "explain-policy", text: ` · ${t("mandatoryTitle")}` }));
-    else if (item.locked) lines.push(el("span", { class: "explain-policy", text: ` · ${t("alwaysHiddenTitle")}` }));
-    else if (item.default_keep) lines.push(el("span", { class: "explain-policy", text: ` · ${t("optionalTitle")}` }));
-    box.replaceChildren(...lines);
-    box.hidden = false;
+    if (!item) { box.textContent = t("caveat"); return; }
+    const sure = item.source === "detector" && !item.locked && !["dictionary", "pattern"].includes(item.reason);
+    const rule = item.mandatory ? "mandatoryTitle" : item.locked ? "alwaysHiddenTitle" : item.default_keep ? "optionalTitle" : "";
+    box.replaceChildren(el("strong", { text: item.label }), sure ? `, ${t(`conf_${item.confidence}`)}` : "", ". ", t(`reason_${item.reason}`),
+      item.hint ? ` (${item.hint}).` : ".", rule ? ` ${t(rule)}.` : "");
   }
 
   function renderGroups() {
@@ -564,12 +581,11 @@
     const groups = new Map();
     for (const item of view.items) {
       if (query && !item.value.toLocaleLowerCase(t("locale")).includes(query) && !item.label.toLocaleLowerCase(t("locale")).includes(query)) continue;
-      if (state.attention && !needsAttention(item)) continue;
-      if (state.keptOnly && !state.kept.has(item.id)) continue;
+      if (!ONLY[state.only](item)) continue;
       if (!groups.has(item.category)) groups.set(item.category, { label: item.label, items: [] });
       groups.get(item.category).items.push(item);
     }
-    const filtered = Boolean(query || state.attention || state.keptOnly);
+    const filtered = Boolean(query || state.only !== "all");
     const nodes = [];
     state.groupBoxes = new Map();
     for (const [category, group] of groups) {
@@ -593,14 +609,17 @@
         const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked || item.manual, "aria-label": t("hideOne", item.value) });
         box.addEventListener("change", () => toggleKept(item.id, !box.checked));
         box.addEventListener("focus", () => explainItem(item));
-        const meta = item.locked
-          ? el("span", { class: "lock", title: item.mandatory ? t("mandatoryTitle") : t("alwaysHiddenTitle") }, icon("lock"),
-            item.mandatory ? t("mandatory") : t("alwaysHidden"))
-          : el("span", { class: `meta${needsAttention(item) ? " is-low" : ""}`, text: reasonOf(item) });
+        const side = el("span", { class: "side" }, item.count > 1 ? el("span", { class: "num", text: t("occurrences", item.count) }) : null);
+        if (item.locked) {
+          side.append(icon("lock"), item.mandatory ? t("mandatory") : t("alwaysHidden"));
+          side.title = item.mandatory ? t("mandatoryTitle") : t("alwaysHiddenTitle");
+        } else if (needsAttention(item)) {
+          side.append(el("i", { class: "dot", title: t(`reason_${item.reason}`) }), el("span", { class: "visually-hidden", text: t("needsAttention") }));
+        }
         const classes = [kept ? "is-kept" : "", item.manual ? "is-manual" : ""].filter(Boolean).join(" ");
         const row = el("li", { class: classes || null, "data-item": item.id,
-          onmouseenter: () => { focusItem(item.id); explainItem(item); }, onmouseleave: () => focusItem(null) },
-        el("label", {}, box, el("span", { class: "value", text: item.value })), meta);
+          onmouseenter: () => { focusItem(item.id); explainItem(item); }, onmouseleave: () => { focusItem(null); explainItem(null); } },
+        el("label", {}, box, el("span", { class: "value", text: item.value })), side);
         if (item.manual) row.append(el("button", { type: "button", class: "button quiet small unmark", text: t("remove"), onclick: () => unmark(item.id) }));
         list.append(row);
       }
@@ -617,9 +636,9 @@
         } }, icon("down"));
       const description = state.categories.find((entry) => entry.id === category)?.description;
       nodes.push(el("div", { class: `group${collapsed ? " is-collapsed" : ""}` },
-        el("div", { class: "group-head" }, toggle,
+        el("div", { class: "group-head" },
           el("label", { title: description || null }, groupBox, el("span", { text: group.label })),
-          el("span", { class: "group-count", text: num(occurrences(group.items)) })), list));
+          el("span", { class: "group-count", text: num(occurrences(group.items)) }), toggle), list));
     }
     if (!nodes.length) nodes.push(el("p", { class: "empty", text: filtered ? t("nothingMatches") : t("nothingFound") }));
     $("groups").replaceChildren(...nodes);
@@ -666,7 +685,7 @@
     for (const [start, end, id] of item.marks) {
       if (start < cursor) continue;
       node.append(item.text.slice(cursor, start));
-      node.append(el("mark", { "data-item": id, tabindex: "-1", text: item.text.slice(start, end) }));
+      node.append(el("mark", { "data-item": id, role: "button", tabindex: "-1", text: item.text.slice(start, end) }));
       cursor = end;
     }
     node.append(item.text.slice(cursor));
@@ -759,6 +778,8 @@
       mark.classList.toggle("is-kept", kept);
       mark.classList.toggle("is-manual", Boolean(item && item.manual));
       mark.classList.toggle("is-locked", Boolean(item && item.locked));
+      mark.setAttribute("aria-pressed", String(!kept));
+      if (item && (item.locked || item.manual)) mark.setAttribute("aria-disabled", "true");
       mark.title = title;
     }
   }
@@ -791,18 +812,20 @@
     if (row) { row.classList.add("is-focus"); row.scrollIntoView({ block: "nearest" }); }
   }
 
-  let focusedItem = null;
+  // The document follows the list only when the pointer rests on a value.
+  let focusedItem = null, dwell = 0;
   function focusItem(id) {
+    clearTimeout(dwell);
     for (const mark of state.marksById.get(focusedItem) || []) mark.classList.remove("is-focus");
     focusedItem = id;
     const marks = state.marksById.get(id) || [];
     for (const mark of marks) mark.classList.add("is-focus");
     const first = marks[0];
-    if (first) {
+    if (first) dwell = setTimeout(() => {
       const sheet = $("sheet");
       const box = sheet.getBoundingClientRect(), r = first.getBoundingClientRect();
       if (r.top < box.top || r.bottom > box.bottom) sheet.scrollTop += r.top - box.top - box.height / 3;
-    }
+    }, 220);
   }
 
   async function reloadAfterChange(data) {
@@ -957,7 +980,9 @@
       pick.hidden = false;
       const width = pick.offsetWidth;
       pick.style.left = `${Math.min(Math.max(0, rect.left - host.left), Math.max(0, host.width - width))}px`;
-      pick.style.top = `${rect.bottom - host.top + 8}px`;
+      // Near the lower edge the choice opens above the selection.
+      const below = rect.bottom - host.top + 8;
+      pick.style.top = `${below + pick.offsetHeight > host.height ? Math.max(0, rect.top - host.top - pick.offsetHeight - 8) : below}px`;
       pick.dataset.text = text;
     };
     sheet.addEventListener("mouseup", () => setTimeout(showPick, 0));
@@ -1007,12 +1032,8 @@
     $("prev-mark").addEventListener("click", () => stepMark(-1));
     $("next-mark").addEventListener("click", () => stepMark(1));
     $("filter").addEventListener("input", (event) => { state.filter = event.target.value; renderGroups(); });
-    for (const [id, key] of [["filter-attention", "attention"], ["filter-kept", "keptOnly"]]) {
-      $(id).addEventListener("click", (event) => {
-        state[key] = !state[key];
-        event.currentTarget.setAttribute("aria-pressed", String(state[key]));
-        renderGroups();
-      });
+    for (const button of $("review-filters").children) {
+      button.addEventListener("click", () => { state.only = button.dataset.only; renderGroups(); });
     }
     $("manual-form").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -1020,20 +1041,20 @@
       if (!text) { $("manual-text").focus(); return; }
       if (await markManual(text, $("manual-category").value)) $("manual-text").value = "";
     });
-    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", renderMode);
+    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", () => renderMode());
     $("protect").addEventListener("click", protect);
     $("review-back").addEventListener("click", () => go(state.reviewTarget ? "batch" : "start"));
   }
 
   async function protect() {
     const view = state.session;
-    const mode = document.querySelector('input[name="mode"]:checked').value;
+    const reversible = hiddenCount() > 0 && document.querySelector('input[name="mode"]:checked').value === "reversible";
     const kept = occurrences(view.items.filter((item) => state.kept.has(item.id)));
     if (!view.complete && !(await confirmDialog(t("confirmPartialTitle"), t("confirmPartial"), t("confirmPartialOk")))) return;
     if (kept && !(await confirmDialog(t("confirmKeptTitle"), t("confirmKept", kept), t("confirmKeptOk")))) return;
-    if (view.complete && mode === "final" && view.reversible_available
+    if (view.complete && !reversible && hiddenCount() > 0 && view.reversible_available
         && !(await confirmDialog(t("confirmFinalTitle"), t("confirmFinal"), t("confirmFinalOk"), true))) return;
-    if (state.session === view) await runProtect(view, mode === "reversible", !view.complete);
+    if (state.session === view) await runProtect(view, reversible, !view.complete);
   }
 
   async function runProtect(view, reversible, textOnly) {
@@ -1057,12 +1078,18 @@
 
   // Result --------------------------------------------------------------------
 
+  // The long code of a label is shortened on screen only: the text and a copied selection keep it whole.
+  function stamp(label) {
+    const [name, code] = label.slice(0, -1).split("#");
+    return el("span", { class: "stamp", title: code ? label : null }, name, code ? "#" : null, code ? el("i", { text: code }) : null, "]");
+  }
+
   function stamped(text, pdf) {
     const nodes = [];
     let cursor = 0;
     for (const match of text.matchAll(LABEL)) {
       nodes.push(text.slice(cursor, match.index));
-      nodes.push(el("span", { class: pdf ? "gone" : "stamp", text: pdf ? "████" : match[0], title: pdf ? match[0] : null }));
+      nodes.push(pdf ? el("span", { class: "gone", text: "████", title: match[0] }) : stamp(match[0]));
       cursor = match.index + match[0].length;
     }
     nodes.push(text.slice(cursor));
@@ -1091,6 +1118,16 @@
     $("save-note").textContent = t("left", minutes);
   }
 
+  // One main action at a time: the download first, the next document after it.
+  function renderSave() {
+    const { saved, name, text } = state.result;
+    $("save-label").textContent = saved ? t("saveAgain") : text ? t("downloadText") : t("download");
+    $("save").classList.toggle("primary", !saved);
+    for (const id of ["result-batch", "result-again"]) $(id).classList.toggle("primary", saved);
+    if (saved) $("save-note").textContent = t("saved", name);
+    else renderExpiry();
+  }
+
   function openResult(result, view) {
     const summary = result.summary;
     const pdf = view && view.format === "pdf";
@@ -1098,14 +1135,15 @@
     const days = view && view.profile ? view.profile.retention_days : 365;
     const target = state.reviewTarget;
     closeSession();
-    state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, saved: false };
-    $("result-title").textContent = summary.text_only ? t("resultText") : t("resultDone");
+    state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, saved: false, text: summary.text_only };
+    $("result-title").textContent = summary.text_only ? t("resultText") : summary.total ? t("resultDone") : t("resultNone");
     $("result-mark").classList.toggle("is-text", Boolean(summary.text_only));
+    $("result-mark").classList.toggle("is-plain", !summary.text_only && !summary.total);
+    $("result-tally").replaceChildren(...(summary.total ? [el("strong", { text: num(summary.total) }), " ", t("hiddenDone", summary.total)] : [t("resultNothing")]));
     $("result-lead").textContent = result.name;
     $("result-cats").replaceChildren(...Object.entries(summary.categories || {})
       .map(([category, count]) => el("li", {}, categoryLabel(category), el("b", { text: num(count) }))));
     const facts = [];
-    if (!summary.total) facts.push(fact(t("resultNothing")));
     if (summary.kept) facts.push(fact(t("resultKept", summary.kept), true));
     if (!summary.text_only && summary.total) facts.push(fact(t("resultVerified")));
     if (pdf && !summary.text_only && summary.total) facts.push(fact(t("resultPdf")));
@@ -1117,12 +1155,11 @@
     const org = state.organization;
     if (org && org.source && org.source !== "built-in") facts.push(fact(t("resultPolicy", org.name, org.version)));
     $("result-list").replaceChildren(...facts);
-    $("save-label").textContent = summary.text_only ? t("downloadText") : t("download");
     $("save").removeAttribute("aria-busy");
     $("copy-result").hidden = !(fromText || (summary.text_only && result.size < 2 * 1024 * 1024));
     $("result-batch").hidden = !target;
     $("result-again").hidden = Boolean(target);
-    renderExpiry();
+    renderSave();
 
     const changes = summary.changes || { items: [], total: 0 };
     const rows = changes.items.map((item) => el("div", { class: "compare-row" },
@@ -1135,7 +1172,7 @@
       changes.total > changes.items.length ? el("p", { class: "more", text: t("compareMore", changes.items.length, changes.total) }) : null,
     ].filter(Boolean));
     $("compare").scrollTop = 0;
-    show("result");
+    show("result", false);
     $("save").focus({ preventScroll: true });
   }
 
@@ -1151,7 +1188,7 @@
     return response.blob();
   }
 
-  async function saveDownload(id, name, button) {
+  async function saveDownload(id, name, button, quiet = false) {
     if (button) button.setAttribute("aria-busy", "true");
     try {
       const url = URL.createObjectURL(await fetchDownload(id));
@@ -1160,7 +1197,7 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast(t("saved", name));
+      if (!quiet) toast(t("saved", name));
       return true;
     } catch (error) {
       showError(error);
@@ -1232,19 +1269,24 @@
     const running = Boolean(batch && batch.state === "running");
     const items = batch ? batch.items : [];
     $("batch-count").textContent = items.length ? t("batchCount", items.length) : "";
-    for (const radio of document.querySelectorAll('input[name="batch-mode"]')) {
-      radio.disabled = running;
-      if (batch) radio.checked = radio.value === batch.mode;
-    }
-    $("batch-reversible").disabled = running || (batch && batch.mode === "inspect");
-    const queued = items.filter((item) => item.status === "queued").length;
-    const retry = items.filter((item) => item.status === "failed" || item.status === "cancelled").length;
-    const outputs = items.filter((item) => item.download).length;
+    for (const radio of document.querySelectorAll('input[name="batch-mode"]')) if (batch) radio.checked = radio.value === batch.mode;
+    const count = (...statuses) => items.filter((item) => statuses.includes(item.status)).length;
+    const queued = count("queued"), retry = count("failed", "cancelled"), outputs = items.filter((item) => item.download).length;
+    const inspected = Boolean(batch && batch.mode === "inspect" && count("inspected"));
+    // What to do is chosen before a start. With finished files in the list it stays as it was: another
+    // mode would discard their results.
+    $("batch-setup").hidden = running || !queued;
+    $("batch-mode").hidden = outputs > 0 || inspected;
+    $("batch-reversible-line").hidden = Boolean(batch && batch.mode === "inspect");
     $("batch-start").hidden = running || !queued;
+    $("batch-protect").hidden = running || Boolean(queued) || !inspected;
     $("batch-cancel").hidden = !running;
     $("batch-retry").hidden = running || !retry;
     $("batch-export").hidden = running || !outputs;
+    $("batch-export").classList.toggle("primary", !queued);
     $("batch-clear").hidden = !batch;
+    $("batch-note").hidden = !items.length;
+    $("batch-panel").hidden = !items.length;
     const progress = $("batch-progress");
     progress.hidden = !running;
     if (running) {
@@ -1255,23 +1297,22 @@
       $("batch-progress-text").textContent = [t("batchProgress", batch.finished, batch.total), current ? t("batchCurrent", current.name) : ""].filter(Boolean).join(" · ");
     }
     const summary = $("batch-summary");
-    const finished = batch && !running && batch.finished > 0;
-    summary.hidden = !finished;
-    if (finished) {
-      const count = (status) => items.filter((item) => item.status === status).length;
+    const failed = count("failed", "rejected");
+    summary.hidden = running || !(outputs + inspected + count("failed"));
+    if (!summary.hidden) {
       if (batch.mode === "inspect") {
         const found = items.reduce((sum, item) => sum + ((item.summary && item.summary.findings) || 0), 0);
         const partial = items.filter((item) => item.summary && !item.summary.complete).length;
         summary.textContent = t("batchInspectSummary", count("inspected"), found, partial);
-      } else summary.textContent = t("batchSummary", count("done"), count("text"), count("failed") + count("rejected"));
+      } else summary.textContent = t("batchSummary", count("done"), count("text"), failed);
     }
-    // Status filter chips.
+    // Status filters.
     const statuses = [...new Set(items.map((item) => item.status))];
     if (state.batchFilter !== "all" && !statuses.includes(state.batchFilter)) state.batchFilter = "all";
     $("batch-filter").replaceChildren(...(statuses.length > 1 ? ["all", ...statuses] : []).map((status) => el("button", {
-      type: "button", class: "chip-toggle", "aria-pressed": String(state.batchFilter === status),
+      type: "button", class: "filter", "aria-pressed": String(state.batchFilter === status),
       onclick: () => { state.batchFilter = status; renderBatch(); } },
-    status === "all" ? t("filterAll") : t(`status_${status}`), " ", el("b", { class: "num", text: num(status === "all" ? items.length : items.filter((item) => item.status === status).length) }))));
+    status === "all" ? t("filterAll") : t(`status_${status}`), " ", el("b", { class: "num", text: num(status === "all" ? items.length : count(status)) }))));
     // Selection for removal keeps only files still in the list.
     const present = new Set(items.map((item) => item.id));
     for (const id of [...state.batchSelected]) if (!present.has(id)) state.batchSelected.delete(id);
@@ -1304,16 +1345,16 @@
         pick.checked ? state.batchSelected.add(item.id) : state.batchSelected.delete(item.id);
         syncBatchSelection(visible);  // The list stays as it is, so keyboard focus stays on the box.
       });
-      return el("div", { class: `record batch-item status-${item.status}` }, pick,
+      return el("div", { class: "record" }, pick,
         el("span", { class: "format", "aria-hidden": "true", "data-format": extension, text: FORMAT[extension] || "" }),
-        el("div", { class: "batch-name" },
+        el("div", {},
           el("div", { class: "record-name", text: item.name }),
           el("div", { class: "record-meta", text: [item.folder, details.join(" · ")].filter(Boolean).join(" — ") })),
-        el("span", { class: `status batch-status ${["failed", "rejected"].includes(item.status) ? "off bad" : ["text", "duplicate"].includes(item.status) ? "warn" : ""}`,
+        el("span", { class: `status ${{ failed: "bad", rejected: "bad", text: "warn", duplicate: "off", queued: "off", cancelled: "off", running: "busy" }[item.status] || ""}`,
           text: t(`status_${item.status}`) }),
         el("div", { class: "record-actions" },
-          canReview ? el("button", { type: "button", class: "button small", "aria-label": t("batchReviewName", item.name),
-            onclick: () => reviewBatchItem(item) }, icon("search"), t("batchReview")) : null,
+          canReview ? el("button", { type: "button", class: "button quiet small", "aria-label": t("batchReviewName", item.name),
+            onclick: () => reviewBatchItem(item) }, t("batchReview")) : null,
           item.download ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("batchDownloadName", item.name),
             title: t("batchDownloadName", item.name), onclick: (event) => downloadBatchItem(item, event.currentTarget) }, icon("download")) : null));
     }));
@@ -1325,7 +1366,7 @@
     all.checked = visible.length > 0 && chosen === visible.length;
     all.indeterminate = chosen > 0 && chosen < visible.length;
     $("batch-selected").textContent = t("batchSelected", state.batchSelected.size);
-    $("batch-remove").disabled = !state.batchSelected.size;
+    $("batch-remove").hidden = !state.batchSelected.size;
   }
 
   async function pollBatch() {
@@ -1350,6 +1391,18 @@
     if (!retry && batch.mode === "protect" && !(await confirmDialog(t("batchStartTitle", queued), t("batchStartText"), t("batchStart")))) return;
     try {
       state.batch = await api("POST", `/api/batch/${batch.id}/${retry ? "retry" : "start"}`);
+      renderBatch();
+      pollBatch();
+    } catch (error) { showError(error); }
+  }
+
+  // After a check of the files the same list is protected: the check keeps no results to lose.
+  async function protectInspected() {
+    const files = state.batch.items.filter((item) => ["inspected", "failed", "cancelled"].includes(item.status)).length;
+    if (!(await confirmDialog(t("batchStartTitle", files), t("batchStartText"), t("batchProtect")))) return;
+    try {
+      state.batch = await api("POST", `/api/batch/${state.batch.id}/configure`, { mode: "protect", reversible: $("batch-reversible").checked });
+      state.batch = await api("POST", `/api/batch/${state.batch.id}/start`);
       renderBatch();
       pollBatch();
     } catch (error) { showError(error); }
@@ -1400,6 +1453,7 @@
       if (state.batch && state.batch.state === "running") pollBatch();
     });
     $("batch-start").addEventListener("click", () => startBatch(false));
+    $("batch-protect").addEventListener("click", protectInspected);
     $("batch-retry").addEventListener("click", () => startBatch(true));
     $("batch-cancel").addEventListener("click", async () => {
       try { await api("POST", `/api/batch/${state.batch.id}/cancel`); } catch (error) { showError(error); }
@@ -1420,11 +1474,12 @@
     $("batch-reversible").addEventListener("change", configureBatch);
     // More files can be dropped anywhere on the batch view.
     const view = $("view-batch");
-    view.addEventListener("dragover", (event) => { event.preventDefault(); view.classList.add("is-over"); });
-    view.addEventListener("dragleave", (event) => { if (event.target === view) view.classList.remove("is-over"); });
+    const list = $("batch-list");
+    view.addEventListener("dragover", (event) => { event.preventDefault(); list.classList.add("is-over"); });
+    view.addEventListener("dragleave", (event) => { if (event.target === view) list.classList.remove("is-over"); });
     view.addEventListener("drop", async (event) => {
       event.preventDefault();
-      view.classList.remove("is-over");
+      list.classList.remove("is-over");
       addToBatch(await droppedFiles(event.dataTransfer), false);
     });
     $("result-batch").addEventListener("click", () => {
@@ -1437,7 +1492,6 @@
   // The mode and the protection choice apply to a list until it starts.
   async function configureBatch() {
     const mode = document.querySelector('input[name="batch-mode"]:checked').value;
-    $("batch-reversible").disabled = mode === "inspect";
     if (!state.batch || state.batch.state === "running") return;
     try {
       state.batch = await api("POST", `/api/batch/${state.batch.id}/configure`, { mode, reversible: $("batch-reversible").checked });
@@ -1622,7 +1676,8 @@
     const query = $("history-filter").value.trim().toLocaleLowerCase(t("locale"));
     const records = historyRecords.filter((record) => !query || (record.name || "").toLocaleLowerCase(t("locale")).includes(query));
     if (!records.length) { target.replaceChildren(el("div", { class: "records-empty" }, el("p", { text: t("historyNoMatch") }))); return; }
-    const profiles = new Map(((state.organization && state.organization.profiles) || []).map((profile) => [profile.id, profile.name]));
+    const org = state.organization;
+    const profiles = new Map(((org && org.source !== "built-in" && org.profiles) || []).map((profile) => [profile.id, profile.name]));
     target.replaceChildren(...records.map((record) => {
       const name = record.name || t("untitled");
       const meta = [date(record.created, true), t("historyValues", record.count)];
@@ -1638,14 +1693,16 @@
             state.pendingRecord = record.id;
             await go("restore");
           } }, icon("restore"), t("historyRestore")) : null,
-          record.active ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("historyRevokeName", name), title: t("historyRevokeName", name), onclick: async () => {
-            if (!(await confirmDialog(t("historyRevokeTitle"), t("historyRevokeText", name), t("historyRevokeOk"), true))) return;
-            try { await api("POST", `/api/history/${record.id}/revoke`); toast(t("historyRevoked")); loadHistory(); } catch (error) { showError(error); }
-          } }, icon("ban")) : null,
-          el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("historyDelete", name), title: t("historyDelete", name), onclick: async () => {
-            if (!(await confirmDialog(t("historyDeleteTitle"), t("historyDeleteText", name), t("historyDeleteOk"), true))) return;
-            try { await api("DELETE", `/api/history/${record.id}`); toast(t("historyDeleted")); loadHistory(); } catch (error) { showError(error); }
-          } }, icon("trash"))));
+          menuButton(t("moreActions", name), [
+            record.active ? { label: t("historyRevoke"), icon: "ban", run: async () => {
+              if (!(await confirmDialog(t("historyRevokeTitle"), t("historyRevokeText", name), t("historyRevokeOk"), true))) return;
+              try { await api("POST", `/api/history/${record.id}/revoke`); toast(t("historyRevoked")); loadHistory(); } catch (error) { showError(error); }
+            } } : null,
+            { label: t("historyDelete"), icon: "trash", run: async () => {
+              if (!(await confirmDialog(t("historyDeleteTitle"), t("historyDeleteText", name), t("historyDeleteOk"), true))) return;
+              try { await api("DELETE", `/api/history/${record.id}`); toast(t("historyDeleted")); loadHistory(); } catch (error) { showError(error); }
+            } },
+          ].filter(Boolean))));
     }));
   }
 
@@ -1787,9 +1844,9 @@
     if (org.error) renderNotice(notice, org.error);
     else if (!admin.can_apply_local) renderNotice(notice, { title: t("adminState_managed"), detail: t("adminManagedNotice") });
     else notice.hidden = true;
-    $("pol-apply").hidden = !admin.can_apply_local;
-    $("pol-remove-local").hidden = !(admin.can_apply_local && org.source === "local");
-    $("pol-install").hidden = !admin.machine;
+    $("deed-apply").hidden = !admin.can_apply_local;
+    $("deed-remove").hidden = !(admin.can_apply_local && org.source === "local");
+    $("deed-install").hidden = !admin.machine;
     // Policy fields
     $("pol-name").value = draft.name;
     $("pol-id").value = draft.policy_id;
@@ -1800,6 +1857,7 @@
     const restore = draft.restore || { mode: "all" };
     $("pol-restore").value = restore.mode;
     $("pol-group").value = restore.group_name || restore.group_sid || "";
+    $("pol-group-sid").dataset.sid = restore.group_sid || "";
     $("pol-group-sid").textContent = restore.group_sid ? t("groupFound", restore.group_sid) : "";
     $("pol-group-field").hidden = restore.mode !== "group";
     $("pol-audit").value = (draft.retention && draft.retention.audit_days) || 180;
@@ -1827,8 +1885,7 @@
     const mode = $("pol-restore").value;
     draft.restore = { mode };
     if (mode === "group") {
-      const sid = ($("pol-group-sid").dataset.sid || (draft.restore && draft.restore.group_sid) || "");
-      draft.restore.group_sid = sid;
+      draft.restore.group_sid = $("pol-group-sid").dataset.sid || "";
       draft.restore.group_name = $("pol-group").value.trim();
     }
     draft.retention = { audit_days: Number($("pol-audit").value) || 180 };
@@ -1876,6 +1933,7 @@
     const query = $("term-filter").value.trim().toLocaleLowerCase(t("locale"));
     const terms = dictionary.terms.map((term, index) => ({ ...term, index }))
       .filter((term) => !query || term.term.toLocaleLowerCase(t("locale")).includes(query));
+    document.querySelector(".dictionary-head").hidden = !dictionary.terms.length;
     $("term-count").textContent = t("termCount", dictionary.terms.length + dictionary.sealed.length);
     const body = $("term-table").querySelector("tbody");
     if (!terms.length) {
@@ -1937,6 +1995,7 @@
       if (selected && focus) tab.focus();
     }
     for (const panel of document.querySelectorAll(".admin-panel")) panel.hidden = panel.id !== `panel-${name}`;
+    $("pol-save").hidden = name === "test" || name === "audit";
     if (name === "audit") loadAudit(true);
   }
 
@@ -1971,6 +2030,8 @@
       });
     }
     $("pol-restore").addEventListener("change", (event) => { $("pol-group-field").hidden = event.target.value !== "group"; });
+    // Another name is another group: it has to be found again.
+    $("pol-group").addEventListener("input", () => { $("pol-group-sid").dataset.sid = ""; $("pol-group-sid").textContent = ""; });
     $("pol-group-check").addEventListener("click", async () => {
       const name = $("pol-group").value.trim();
       if (!name) { $("pol-group-sid").textContent = t("groupNeeded"); return; }
@@ -1981,7 +2042,6 @@
         state.admin.draft.restore = { mode: "group", group_sid: sid, group_name: name };
       } catch (error) { showError(error); }
     });
-    for (const button of document.querySelectorAll(".admin-save")) button.addEventListener("click", () => saveDraft(false));
     $("pol-save").addEventListener("click", () => saveDraft(false));
     $("pol-apply").addEventListener("click", async () => {
       if (!(await saveDraft())) return;
@@ -2203,12 +2263,13 @@
     const operations = report.operations || {};
     const sum = (event, outcome) => (operations[event] || {})[outcome] || 0;
     const failures = Object.values(operations).reduce((total, outcomes) => total + (outcomes.failed || 0) + (outcomes.denied || 0), 0);
-    const tile = (label, value) => el("div", { class: "report-tile" }, el("span", { class: "hint", text: label }), el("strong", { class: "num", text: num(value) }));
+    const figure = (label, value) => el("div", { class: "report-figure" }, el("span", { class: "hint", text: label }), el("strong", { class: "num", text: num(value) }));
     const list = (title, entries, label) => entries.length ? el("div", { class: "report-list" }, el("h3", { text: title }),
       el("ul", {}, ...entries.sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, value]) => el("li", {}, el("span", { text: label(key) }), el("b", { class: "num", text: num(value) }))))) : null;
     $("audit-report").replaceChildren(...[
-      tile(t("reportDocuments"), sum("protect", "ok")), tile(t("reportVerified"), report.verified || 0),
-      tile(t("reportPartial"), report.partial || 0), tile(t("reportRestores"), sum("restore", "ok")), tile(t("reportFailures"), failures),
+      figure(t("reportDocuments"), sum("protect", "ok")), figure(t("reportVerified"), report.verified || 0),
+      figure(t("reportPartial"), report.partial || 0), figure(t("reportRestores"), sum("restore", "ok")), figure(t("reportFailures"), failures),
+      el("div", { class: "report-break" }),
       list(t("reportCategories"), Object.entries(report.categories || {}), categoryLabel),
       list(t("reportFailureCodes"), Object.entries(report.failures || {}), (code) => code),
     ].filter(Boolean));
@@ -2302,7 +2363,8 @@
       control.addEventListener("click", (event) => { event.preventDefault(); go(control.dataset.go); });
     }
     applyI18n();
-    show("start");
+    document.body.append(menu);
+    show("start", false);
     applyTheme(document.documentElement.dataset.theme || "system");
     setupIntake();
     setupReview();
@@ -2312,9 +2374,9 @@
     $("save").addEventListener("click", async (event) => {
       const result = state.result;
       if (!result) return;
-      if (await saveDownload(result.download, result.name, event.currentTarget) && state.result === result) {
+      if (await saveDownload(result.download, result.name, event.currentTarget, true) && state.result === result) {
         result.saved = true;
-        $("save-note").textContent = t("saved", result.name);
+        renderSave();
       }
     });
     $("copy-result").addEventListener("click", copyResult);

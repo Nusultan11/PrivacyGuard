@@ -1,6 +1,6 @@
 # PrivacyGuard Project State
 
-**1.31.1 · development candidate · `detection.v34` (D-58, D-59)** — 2026-12-19. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
+**1.32.0 · development candidate · `detection.v34` (D-58–D-60)** — 2026-12-22. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
 
 Windows 10/11 x64, embedded Python 3.12.10. External dispatch **BLOCK**. Production signing, Windows reputation, independent security assessment, managed rollout and pilot remain **NOT_VERIFIED**. Hosted lifecycle checks use development credentials.
 
@@ -11,7 +11,7 @@ Status applies to the build and path exercised. For per-feature versions, negati
 | Area | Evidence and boundary |
 | --- | --- |
 | Local protection | `VERIFIED` installed intake, editable review, labels, confirmation, comparison, history and restoration. TXT, DOCX, XLSX, PPTX and CSV support reversible copies. PDF is irreversible. Partial coverage permits only verified TXT. [Format limits](ARCHITECTURE.md#5-document-processing) |
-| Window | `VERIFIED` KK/RU/EN, keyboard and narrow layout on recorded flows. [Windows QA](quality/windows-1.20.md) · [review and identity checks](quality/stabilization-1.21.md) |
+| Window | `VERIFIED` 1.32.0 redesign (D-60) in KK/RU/EN, light and dark, keyboard and 375 px on recorded flows of an installed copy. Screen reader and axe-core `NOT_VERIFIED`. [Redesign checks](quality/windows-1.32.md) · [Windows QA](quality/windows-1.20.md) · [review and identity checks](quality/stabilization-1.21.md) |
 | Organization | `VERIFIED` profiles, dictionaries, restoration rights, audit, Explorer intake and window batches on tested configurations. Machine install, ACLs and rollback exercised on disposable runners. [Lifecycle evidence](quality/qa-1.22.md#release-qualification-for-1221). Real UAC, Outlook attachment drag and deployment agents remain open. |
 | Folder command | Experimental. [Pilot](quality/bulk-pilot-1.25.0.json) and [recovery](quality/bulk-recovery-1.25.0.json) used synthetic TXT/CSV. 100,000 distinct files, reboot and disk exhaustion `NOT_VERIFIED`. |
 | Research tools | `IMPLEMENTED` for intake, annotation, leakage checks, training and scoring. Consult [dataset roles](../evaluation/datasets.json) for eligibility. |
@@ -29,6 +29,7 @@ Status applies to the build and path exercised. For per-feature versions, negati
 
 ## 3. Test runs
 
+- 1.32.0 passed 1,141 tests on the Windows workstation with `--require-no-skips`, `-m 'not docker_worker'` and a fresh scratch installation (three parallel parts), including the 87 AppContainer product tests. The 14 Docker worker tests are `NOT_VERIFIED` locally because the daemon was not running. The source backup was not repeated: 1.32.0 is not a qualified release.
 - Windows passed 1,140 tests in 288.38 seconds on the source and tests committed as `782ba9f` with `--require-no-skips`, the fresh 1.31.1 installation, AppContainer and Docker image `sha256:d3ad6ed539d17dcb014c0077c2aceff4ababb1285ce6a745f205fd15da98db0e`.
 - [V8 regression](quality/ml/kk-org-v8-20261218/regression.json) matched 1.30.0 on 578 Russian and English documents. The 1.31.0 installed TXT run restored 30/31 applicable copies exactly. One long organization exceeded the worker replacement limit. D-59 corrects the mapping in 1.31.1. In a fresh install, headless Edge masked the ministry name, email and a manual 216-character value. After cancellation and confirmation, the restored TXT matched the input bytes. No console, CSP or page errors were observed.
 - Local Windows `ee2a3a1` passed 1,110 tests with `--require-no-skips` in a clean clone using a fresh 1.30.0 AppContainer installation and Docker worker `sha256:539d98c37b6ee36f97733d5d933b43cf9871006d1af5e1a8db5f66b93b25839a`.

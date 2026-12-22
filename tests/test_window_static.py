@@ -1,5 +1,5 @@
 """Window stylesheet: both themes define every colour token, and the dark theme is the same
-whether the person chose it or Windows is dark (D-29)."""
+whether the person chose it or Windows is dark (D-29, D-60)."""
 
 import json
 import re
@@ -31,6 +31,29 @@ def test_light_and_dark_themes_define_the_same_tokens():
     assert dark == system_dark
 
 
+def _contrast(first: str, second: str) -> float:
+    def luminance(colour: str) -> float:
+        channels = (int(colour[index:index + 2], 16) / 255 for index in (1, 3, 5))
+        red, green, blue = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+@pytest.mark.parametrize("theme", [":root", ':root[data-theme="dark"]'])
+def test_colours_meet_wcag_contrast(theme):
+    colour = _block(theme)
+    text = [(ink, ground) for ink in ("ink", "ink-2", "ink-3") for ground in ("desk", "surface", "surface-2")]
+    text += [("chrome-ink", "chrome"), ("chrome-ink-2", "chrome"), ("accent-ink", "accent-fill"), ("bad-ink", "bad"),
+             ("bad", "surface"), ("warn", "surface"), ("ink-2", "warn-soft"), ("ink-2", "bad-soft"),
+             ("paper-ink", "paper"), ("paper-ink", "mark-bg"), ("paper-ink", "manual-bg"), ("stamp-ink", "stamp-bg")]
+    # Field borders, focus and state marks carry meaning without text (WCAG 1.4.11).
+    marks = [("line-field", "surface"), ("focus", "desk"), ("focus", "surface"), ("kept-edge", "paper"), ("warn-dot", "surface")]
+    for pairs, least in ((text, 4.5), (marks, 3)):
+        for ink, ground in pairs:
+            assert _contrast(colour[f"--{ink}"], colour[f"--{ground}"]) >= least, (ink, ground)
+
+
 def test_stylesheet_loads_nothing_external():
     assert not re.search(r"url\((?!\"data:)", CSS)
     assert "@import" not in CSS
@@ -41,6 +64,16 @@ def test_window_loads_only_its_own_scripts_and_styles():
         assert source.startswith("/") and not source.startswith("//")
     # No inline script or event handler attribute: CSP 'self' would refuse them (D-10).
     assert "<script>" not in HTML and not re.search(r"<[^>]*\son[a-z]+=", HTML)
+
+
+def test_script_and_page_agree_on_elements_and_icons():
+    ids = re.findall(r'\sid="([^"]+)"', HTML)
+    assert len(ids) == len(set(ids))
+    assert set(re.findall(r'\$\("([\w-]+)"\)', SCRIPT)) <= set(ids)
+    symbols = {name[2:] for name in ids if name.startswith("i-")}
+    used = set(re.findall(r'href="#i-([\w-]+)"', HTML)) | set(re.findall(r'icon(?:\(|: )"([\w-]+)"', SCRIPT))
+    used |= {name for pair in re.findall(r'icon\([^()"]*\? "([\w-]+)" : "([\w-]+)"\)', SCRIPT) for name in pair}
+    assert used == symbols
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js evaluates the dictionaries")
