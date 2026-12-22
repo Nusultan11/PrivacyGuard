@@ -62,7 +62,16 @@ class AuditLog:
         self._path = Path(path)
         self._clock = clock
         self._lock = threading.Lock()
-        with self._connect() as db:
+        self._prepared = False
+        try:
+            with self._lock, self._connect():
+                pass
+        except AuditError:
+            pass  # Every later use tries again: an unusable log refuses restoration, not the application (SR-20).
+
+    def _prepare(self, db: sqlite3.Connection) -> None:
+        """Create the tables in the caller's transaction (once per program run)."""
+        if not self._prepared:
             db.execute("CREATE TABLE IF NOT EXISTS entries (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL,"
                        " event TEXT NOT NULL, outcome TEXT NOT NULL, code TEXT NOT NULL, app TEXT NOT NULL,"
                        " detection TEXT NOT NULL, policy_id TEXT NOT NULL, policy_version INTEGER NOT NULL,"
@@ -83,7 +92,9 @@ class AuditLog:
                 db.execute("PRAGMA synchronous=FULL")
                 db.execute("PRAGMA secure_delete=ON")
                 with db:
+                    self._prepare(db)
                     yield db
+                self._prepared = True
             finally:
                 db.close()
         except (sqlite3.Error, OSError):

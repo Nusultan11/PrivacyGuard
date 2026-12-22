@@ -227,7 +227,8 @@ def build_rules(salt: bytes, entries, patterns) -> CorporateRules:
     count = 0
     for digests, starts, category, word_forms, words in entries:
         count += 1
-        if (category not in CATEGORIES or category in REVIEW_ONLY or not 1 <= words <= MAX_WORDS
+        if (type(category) is not str or category not in CATEGORIES or category in REVIEW_ONLY
+                or type(words) is not int or not 1 <= words <= MAX_WORDS
                 or (word_forms and words > MAX_FORM_WORDS) or not digests or not starts or count > MAX_ENTRIES):
             raise DictionaryError("DICTIONARY_INVALID")
         (form_starts if word_forms else exact_starts).update(starts)

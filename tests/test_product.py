@@ -421,17 +421,23 @@ def test_unchanged_original_format_requires_independent_verification(workspace, 
         workspace.protect(session.session_id, reversible=False)
 
 
-def test_history_seal_failure_revokes_unpublished_scope(workspace, monkeypatch):
+@pytest.mark.parametrize("published", [False, True])
+def test_history_seal_failure_revokes_unpublished_scope(workspace, monkeypatch, published):
     session = workspace.analyze_text(TEXT)
+    seal, calls = workspace._history._seal, []
 
-    def unavailable(_payload):
+    def unavailable(payload):
+        calls.append(payload)
+        if published and len(calls) == 1:
+            return seal(payload)  # The scope is remembered; only publishing the record fails.
         raise OSError("synthetic private details")
 
     monkeypatch.setattr(workspace._history, "_seal", unavailable)
     with pytest.raises(ProtectionError, match="^VAULT_UNAVAILABLE$"):
         workspace.protect(session.session_id)
     assert workspace.history() == []
-    assert workspace._authority.purge_expired() > 0
+    # Values written before the failure are removed; without a remembered scope none are written.
+    assert (workspace._authority.purge_expired() > 0) == published
 
 
 def test_label_collision_uses_suffix(workspace):
@@ -907,6 +913,16 @@ def test_appcontainer_full_protection(runtime, tmp_path):
         assert output.content != blob
         if output.record_id:
             workspace.restore(output.name, output.content)
+
+
+def test_appcontainer_names_the_processor_time_limit(runtime, monkeypatch):
+    """The Job ends such a worker itself; the reason is a limit, as in the Docker worker."""
+    from privacyguard import _win_sandbox as worker
+
+    monkeypatch.setattr(worker, "CPU_SECONDS", 1)
+    program = f"import sys;sys.stdout.buffer.write({worker.READY!r});sys.stdout.buffer.flush();sum(iter(int,1))"
+    with pytest.raises(IngestionError, match="RESOURCE_LIMIT"):
+        worker.run_contained(runtime, ["-c", program], b"", b"")
 
 
 def test_appcontainer_workers_started_at_once_all_succeed(runtime):

@@ -181,6 +181,20 @@ class _Store:
                         path.unlink()
                 raise
 
+    def discard_unused(self) -> None:
+        """Remove databases that hold nothing, left by a process killed inside `initialize`.
+
+        Opening a database first lets SQLite roll back what that process had begun to write. Files with
+        any content stay for operator inspection."""
+        with _stable_errors():
+            files = [path for path in (self.authority, self.data) if path.exists()]
+            for path in files:
+                with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=5)) as db:
+                    db.execute("SELECT COUNT(*) FROM sqlite_schema").fetchone()
+            if not any(path.stat().st_size for path in files):
+                for path in files:
+                    path.unlink()
+
     def _transaction(self, db: sqlite3.Connection, vault_id: UUID, version: int, root: bytes,
                      *, create: bool = False) -> _Transaction:
         return _Transaction(

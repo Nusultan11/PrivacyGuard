@@ -14,9 +14,11 @@ import re
 import secrets
 import threading
 import time
-from collections.abc import Callable
-from contextlib import ExitStack
+from bisect import bisect_left, insort
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from itertools import accumulate
 from pathlib import Path
 from uuid import uuid4
 
@@ -49,6 +51,8 @@ Progress = Callable[[str, float], None]
 RESTORE_DAYS = 365
 SESSION_SECONDS = 30 * 60
 PREVIEW_PAGE = 2000
+# A protection this process did not begin and that is not published after this time was interrupted.
+_UNFINISHED_SECONDS = 3600
 _COMPARE_LIMIT = 400
 _COMPARE_CHARS = 4000
 _EXTENSIONS = {
@@ -183,6 +187,11 @@ class Output:
     record_id: str | None = None
 
 
+def writable_name(name: str) -> str:
+    """A file name without the unpaired surrogates Windows allows, which UTF-8 cannot carry."""
+    return re.sub("[\ud800-\udfff]", "_", name)
+
+
 def detect_format(name: str, blob: bytes) -> DocumentFormat:
     suffix = Path(name).suffix.lower()
     if suffix in _IMAGES:
@@ -225,6 +234,10 @@ class Workspace:
         self._clock = clock
         self._session_limit = session_limit
         self._lock = threading.RLock()
+        # Vault transactions of large documents take seconds: they wait for each other here, never for
+        # or against reviews and session expiry, which use `_lock`.
+        self._vault_lock = threading.RLock()
+        self._unpublished: set[str] = set()
         self._sessions: dict[str, Session] = {}
         self._anonymizer = AnonymizerEngine()
         vault_dir = self._home / "vault"
@@ -237,6 +250,10 @@ class Workspace:
         authority_path, data_path = vault_dir / "authority.db", vault_dir / "data.db"
         self._authority = VaultAuthority(authority_path, data_path, key_store)
         try:
+            # Without a history no protected copy was ever published, so databases that hold nothing are
+            # a first start that was killed. Beside a history they are damage and stay closed.
+            if not (self._home / "history.db").exists():
+                self._authority.discard_unused()
             if authority_path.exists() and data_path.exists():
                 self._authority.verify_data()
             elif not authority_path.exists() and not data_path.exists():
@@ -291,6 +308,30 @@ class Workspace:
             if strict:
                 raise ProtectionError("AUDIT_UNAVAILABLE") from None
 
+    @contextmanager
+    def _audited(self, event: str, progress: Progress | None, **fields) -> Iterator[Progress]:
+        """Record an operation that fails or that its caller cancels through `progress` (SR-20).
+
+        The caller records its own success."""
+        interrupted = []
+
+        def step(stage: str, value: float) -> None:
+            if progress is not None:
+                try:
+                    progress(stage, value)
+                except Exception:
+                    interrupted.append(True)
+                    raise
+
+        try:
+            yield step
+        except ProtectionError as error:
+            self._log(event, "failed", code=error.code, **fields)
+            raise
+        except Exception:
+            self._log(event, "cancelled" if interrupted else "failed", code="" if interrupted else "INTERNAL", **fields)
+            raise
+
     def enforce_retention(self) -> int:
         """Revoke restoration for records past their term or the organization's retention limit."""
         policy = self._active.policy
@@ -300,19 +341,27 @@ class Workspace:
         now = int(self._clock())
         revoked = 0
         for record_id, created, expires in self._history.due(now, limit):
-            record = self._history.get(record_id)
-            if record is None:
-                continue
             ends = min(expires, created + limit * 86_400)
             if ends > now:
                 continue
             try:
-                self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+                record = self._history.get(record_id)
             except ProtectionError:
-                continue  # Retried at the next start; the Vault still refuses expired scopes itself.
-            self._history.set_state(record_id, "expired", ends)
-            self._log("expire", policy=policy)
-            revoked += 1
+                # An unreadable record names no scope. Past its own term the Vault refuses that scope and
+                # removes the values itself; before it, only the record's own term can end it.
+                if expires > now:
+                    continue
+            else:
+                if record is None:
+                    continue
+                try:
+                    self._drop(Scope(*record["scope"]), record["epoch"])
+                except ProtectionError:
+                    continue  # Retried at the next start; the Vault still refuses expired scopes itself.
+            if self._history.set_state(record_id, "expired", ends):
+                self._log("expire", policy=policy)
+                revoked += 1
+        self._remove_unfinished(now)
         self._history.purge_masked(now - RESTORE_DAYS * 86_400)
         if self._audit is not None:
             try:
@@ -321,18 +370,34 @@ class Workspace:
                 self.audit_failures += 1
         return revoked
 
+    def _remove_unfinished(self, now: int) -> None:
+        """Remove the values of protections that a killed process never published."""
+        removed = False
+        for record_id, scope in self._history.unfinished(now - _UNFINISHED_SECONDS, frozenset(self._unpublished)):
+            if scope is None:
+                self._history.finish(record_id)  # Unreadable: the Vault removes the scope when it expires.
+                continue
+            try:
+                self._discard(record_id, Scope(*scope))
+                removed = True
+            except ProtectionError:
+                pass  # The row stays claimed and is tried again.
+        if removed:
+            with self._vault_lock:
+                try:
+                    self._authority.purge_expired()
+                except VaultError:
+                    pass  # The scopes are tombstoned; the next start purges them.
+
     # Analysis -----------------------------------------------------------------
 
     def analyze(self, name: str, blob: bytes, *, progress: Progress | None = None,
                 profile: str | None = None) -> Session:
         policy = self._require_policy()
         chosen = policy.profile(profile)
-        try:
-            session = self._analyze(name, blob, progress or (lambda _stage, _value: None), policy, chosen)
-        except ProtectionError as error:
-            self._log("analyze", "failed", code=error.code, policy=policy, profile=chosen.profile_id,
-                      format=_format_code(name))
-            raise
+        with self._audited("analyze", progress, policy=policy, profile=chosen.profile_id,
+                           format=_format_code(name)) as step:
+            session = self._analyze(name, blob, step, policy, chosen)
         counts: dict[str, int] = {}
         for item in session.items.values():
             counts[item.entity_type] = counts.get(item.entity_type, 0) + len(item.occurrences)
@@ -386,14 +451,14 @@ class Workspace:
             item.locked = item.locked or item.entity_type in profile.mandatory
             item.default_keep = not item.locked and item.entity_type in profile.optional
         issues = tuple(sorted({code for _, code in document.coverage.unsupported}))
-        session = Session(uuid4().hex, Path(name).name, format, blob, options, document, analysis, items,
+        session = Session(uuid4().hex, writable_name(Path(name).name), format, blob, options, document, analysis, items,
                           issues, notes, self._clock(), policy, profile)
+        progress("Готово", 1.0)  # The last chance to cancel: afterwards the session belongs to the caller.
         with self._lock:
             self._expire()
             if self._session_limit is not None and len(self._sessions) >= self._session_limit:
                 raise ProtectionError("APP_BUSY")
             self._sessions[session.session_id] = session
-        progress("Готово", 1.0)
         return session
 
     def analyze_text(self, text: str, *, progress: Progress | None = None, profile: str | None = None) -> Session:
@@ -569,19 +634,26 @@ class Workspace:
             for path, start, end in item.occurrences:
                 if (item.item_id, path, start, end) not in replaced:
                     active.setdefault(path, []).append((item, start, end))
+        findings = {path: _Ranges(entries) for path, entries in active.items()}
+        taken: dict[tuple[str, ...], list[tuple[int, int]]] = {}
+        nothing = _Ranges(())
         occurrences, replaces, locked, seen, refused = [], [], False, set(), None
         for path, start, end in targets:
-            touched = [(item, s, e) for item, s, e in active.get(path, ()) if s < end and start < e]
+            inside = findings.get(path, nothing)
+            touched = inside.touching(start, end)
             if grow:
                 if any(s <= start and end <= e for _, s, e in touched):
                     refused = refused or "REVIEW_OVERLAP"
                     continue
                 while touched and (min(s for _, s, _ in touched) < start or max(e for _, _, e in touched) > end):
                     start, end = min(start, *(s for _, s, _ in touched)), max(end, *(e for _, _, e in touched))
-                    touched = [(item, s, e) for item, s, e in active.get(path, ()) if s < end and start < e]
+                    touched = inside.touching(start, end)
             blocked = next((item for item, s, e in touched if item.locked and (
                 s < start or end < e or item.entity_type != entity_type)), None)
-            overlap = any(s < end and start < e for p, s, e in occurrences if p == path)
+            # Accepted ranges never overlap, so only the last one that starts before `end` can.
+            accepted = taken.setdefault(path, [])
+            before = bisect_left(accepted, (end,))
+            overlap = before > 0 and accepted[before - 1][1] > start
             if blocked is not None or overlap:
                 refused = "REVIEW_LOCKED" if blocked is not None else "REVIEW_OVERLAP"
                 if strict:
@@ -590,6 +662,7 @@ class Workspace:
             if len(occurrences) >= available:
                 raise ProtectionError("RESOURCE_LIMIT")
             occurrences.append((path, start, end))
+            insort(accepted, (start, end))
             for item, s, e in touched:
                 if (item.item_id, path, s, e) not in seen:
                     seen.add((item.item_id, path, s, e))
@@ -670,13 +743,9 @@ class Workspace:
                 text_only: bool = False, progress: Progress | None = None, language: str = "ru") -> Output:
         with self._lock:
             session = self.session(session_id)
-        try:
-            output = self._protect(session, kept, reversible, text_only, progress or (lambda _s, _v: None),
-                                   language)
-        except ProtectionError as error:
-            self._log("protect", "failed", code=error.code, policy=session.policy,
-                      profile=session.profile.profile_id, format=session.format.value)
-            raise
+        with self._audited("protect", progress, policy=session.policy, profile=session.profile.profile_id,
+                           format=session.format.value) as step:
+            output = self._protect(session, kept, reversible, text_only, step, language)
         summary = output.summary
         self._log("protect", policy=session.policy, profile=session.profile.profile_id, format=session.format.value,
                   mode="text" if summary["text_only"] else "reversible" if summary["reversible"] else "final",
@@ -716,8 +785,12 @@ class Workspace:
                       for path, start, end in item.occurrences if (item.item_id, path, start, end) not in replaced)
         # A finding whose replacing edit was itself replaced by a range beside it is simply left out;
         # apply_review still refuses to leave out a locked one (REVIEW_LOCKED).
-        orphan = frozenset(span for span in swapped if not any(
-            other.path == span[0] and other.start < span[2] and span[1] < other.end for other in added))
+        edited: dict[tuple[str, ...], list] = {}
+        for other in added:
+            edited.setdefault(other.path, []).append((None, other.start, other.end))
+        edited = {path: _Ranges(entries) for path, entries in edited.items()}
+        orphan = frozenset(span for span in swapped
+                           if span[0] not in edited or not edited[span[0]].touching(span[1], span[2]))
         keep, swapped = keep | orphan, swapped - orphan
         progress("Применяем выбранную защиту", 0.1)
         try:
@@ -737,12 +810,13 @@ class Workspace:
                 record["marker"] = suffix[1:]
                 if not record["labels"]:
                     # No restorable values: keep neither a scope nor a history entry.
-                    self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+                    self._discard(record["id"], Scope(*record["scope"]))
                     record = None
             else:
                 labels = self._plain_labels(session, reviewed, suffix)
             output = self._protect_output(session, items, kept, reviewed, labels, record is not None, text_only,
                                           progress, language)
+            progress("Готово", 1.0)  # The last chance to cancel: the next step publishes the result.
             if record is None:
                 self._history.add_masked(suffix[1:], int(self._clock()))
             else:
@@ -750,7 +824,8 @@ class Workspace:
                                   hashlib.sha256(output.content).hexdigest(), record)
                 output = Output(output.name, output.media_type, output.content, output.summary, record["id"])
             rollback.pop_all()
-        progress("Готово", 1.0)
+        if record is not None:
+            self._unpublished.discard(record["id"])
         return output
 
     def _protect_output(self, session: Session, items: dict[str, Item], kept: frozenset[str],
@@ -813,10 +888,15 @@ class Workspace:
         document = session.document
         scope = Scope("local", "owner", record_id, document.document_id, document.document_version)
         expires = now + min(days, RESTORE_DAYS) * 86_400
-        with self._lock:
+        # The scope is remembered before it exists, so neither a failure nor a killed process leaves its
+        # values without a record that ends them (D-61).
+        self._unpublished.add(record_id)
+        rollback.callback(self._abandon, record_id, scope)
+        self._history.begin(record_id, now, [scope.tenant_id, scope.owner_user_id, scope.session_id,
+                                             scope.document_id, scope.document_version])
+        with self._vault_lock:
             try:
                 epoch = self._authority.enroll(scope, Permission.TOKENIZE | Permission.RESTORE, expires_at=expires)
-                rollback.callback(self._drop, scope, epoch)
                 context = TrustedContext("local", "owner", record_id, epoch)
                 # Changing rights would invalidate the projection, so the scope keeps its
                 # enrolment; deleting the record tombstones it.
@@ -855,14 +935,31 @@ class Workspace:
         }
         return record, result
 
-    def _drop(self, scope: Scope, epoch: int, *, strict: bool = False) -> None:
-        """Tombstone a record's Vault scope. Best effort after a failed write; strict for deletion."""
-        with self._lock:
+    def _drop(self, scope: Scope, epoch: int) -> None:
+        """Tombstone a record's Vault scope."""
+        with self._vault_lock:
             try:
                 self._authority.delete(scope, epoch)
             except VaultError as error:
-                if strict:
-                    raise ProtectionError(error.code) from None
+                raise ProtectionError(error.code) from None
+
+    def _discard(self, record_id: str, scope: Scope) -> None:
+        """Remove the values of a protection that is not published, then forget that it began."""
+        try:
+            self._drop(scope, 1)  # A scope that was never published keeps its first epoch.
+        except ProtectionError as error:
+            if error.code != "AUTH_SCOPE_INVALID":  # Interrupted before the scope was enrolled.
+                raise
+        self._history.finish(record_id)
+        self._unpublished.discard(record_id)
+
+    def _abandon(self, record_id: str, scope: Scope) -> None:
+        """`_discard` after a failure whose own error is reported; a leftover is removed later."""
+        self._unpublished.discard(record_id)
+        try:
+            self._discard(record_id, scope)
+        except ProtectionError:
+            pass
 
     def _render(self, session: Session, reviewed: DocumentAnalysis, labels: dict) -> tuple[dict, dict]:
         """Presidio Anonymizer produces each protected value; the writer applies the same spans."""
@@ -1025,26 +1122,29 @@ class Workspace:
             raise ProtectionError("AUTH_SCOPE_INVALID")
         return record
 
-    def forget(self, record_id: str) -> None:
+    def _end(self, record_id: str) -> bool:
+        """Tombstone the scope of an active record; False when the record has already ended."""
+        state = self._history.state(record_id)
+        if state is None:
+            raise ProtectionError("RESTORE_NOT_FOUND")
+        if state != "active":
+            return False  # Its scope is gone, so an unreadable record needs no scope either.
         record = self._history.get(record_id)
         if record is None:
             raise ProtectionError("RESTORE_NOT_FOUND")
+        self._drop(Scope(*record["scope"]), record["epoch"])
+        return True
+
+    def forget(self, record_id: str) -> None:
         # SR-14: the record disappears only after its scope is tombstoned.
-        if self._history.state(record_id) == "active":
-            self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
+        self._end(record_id)
         self._history.remove(record_id)
         self._log("delete")
 
     def revoke(self, record_id: str) -> None:
         """End restoration for a record now; the record stays listed as revoked until deleted."""
-        record = self._history.get(record_id)
-        if record is None:
-            raise ProtectionError("RESTORE_NOT_FOUND")
-        if self._history.state(record_id) != "active":
-            return
-        self._drop(Scope(*record["scope"]), record["epoch"], strict=True)
-        self._history.set_state(record_id, "revoked")
-        self._log("revoke")
+        if self._end(record_id) and self._history.set_state(record_id, "revoked"):
+            self._log("revoke")
 
     def find_record(self, blob: bytes) -> str | None:
         return self._history.by_output(hashlib.sha256(blob).hexdigest())
@@ -1060,7 +1160,7 @@ class Workspace:
         for label in known:
             ref = record["labels"][label]
             fragments += [TokenRef(ref[0], ref[1], ValueKind(ref[2])), Text(_SEPARATOR)]
-        with self._lock:
+        with self._vault_lock:
             try:
                 joined = self._vault.restore_fragments(scope, context, record["projection"], tuple(fragments))
             except VaultError as error:
@@ -1138,7 +1238,7 @@ class Workspace:
         found = {match[0] for match in LABEL.finditer(text)}
         if not found:
             raise ProtectionError("RESTORE_NO_LABELS")
-        try:
+        with self._audited("restore", None, policy=policy, format="txt"):
             self._refuse_masked(found)
             record_id = record_id or self.record_for_labels(text)
             if record_id is None:
@@ -1147,9 +1247,6 @@ class Workspace:
             own_text: set[str] = set()
             bound = self._bind(record, found, exact=False, confirmed=confirmed, text=own_text)
             values = self._values(record, set(bound.values()))
-        except ProtectionError as error:
-            self._log("restore", "failed", code=error.code, policy=policy, format="txt")
-            raise
         restored = LABEL.sub(lambda match: values.get(bound.get(match[0], ""), match[0]), text)
         count = sum(1 for match in LABEL.finditer(text) if bound.get(match[0]) in values)
         # Restoration is accountable: no value is shown unless its entry is written (D-37).
@@ -1160,12 +1257,9 @@ class Workspace:
     def restore(self, name: str, blob: bytes, *, record_id: str | None = None,
                 progress: Progress | None = None, language: str = "ru", confirmed: bool = False) -> Output:
         policy = self._authorize_restore()
-        try:
-            output = self._restore(name, blob, record_id, progress or (lambda _stage, _value: None), language,
-                                   confirmed)
-        except ProtectionError as error:
-            self._log("restore", "failed", code=error.code, policy=policy, format=_format_code(name))
-            raise
+        name = writable_name(name)
+        with self._audited("restore", progress, policy=policy, format=_format_code(name)) as step:
+            output = self._restore(name, blob, record_id, step, language, confirmed)
         self._log("restore", strict=True, policy=policy, format=_format_code(name), verified=True,
                   counts={"LABELS": output.summary["restored"]})
         return output
@@ -1331,6 +1425,26 @@ def _positions(text: str, value: str) -> list[int]:
         found.append(position)
         position = text.find(value, position + len(value))
     return found
+
+
+class _Ranges:
+    """The (item, start, end) ranges of one element, ordered by start with the farthest end so far, so a
+    query visits only the ranges near it."""
+
+    def __init__(self, entries) -> None:
+        self._entries = entries
+        self._order = sorted(range(len(entries)), key=lambda index: entries[index][1])
+        self._starts = [entries[index][1] for index in self._order]
+        self._reach = list(accumulate((entries[index][2] for index in self._order), max))
+
+    def touching(self, start: int, end: int) -> list:
+        """Ranges that overlap [start, end), in the order they were given."""
+        found, position = [], bisect_left(self._starts, end)
+        while position and self._reach[position - 1] > start:
+            position -= 1
+            if self._entries[self._order[position]][2] > start:
+                found.append(self._order[position])
+        return [self._entries[index] for index in sorted(found)]
 
 
 def _replaced(items) -> set[tuple[str, tuple[str, ...], int, int]]:

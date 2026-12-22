@@ -32,7 +32,7 @@ from ..audit import AuditError, Query
 from ..categories import CATEGORIES, REVIEW_ONLY, localized
 from ..document_ir import MAX_INPUT
 from ..messages import LANGUAGES, describe_issue, explain
-from ..protection import Item, Output, ProtectionError, Workspace, detect_format
+from ..protection import Item, Output, ProtectionError, Workspace, detect_format, writable_name
 from . import enterprise
 from .views import _organization_view, _session_view
 
@@ -45,8 +45,12 @@ _DOWNLOAD_SECONDS = 15 * 60
 # A finished job whose result the window never fetched is dropped after this time.
 _JOB_SECONDS = 15 * 60
 _IDLE_SECONDS = 90
+# A pause this long between two idle checks means that the computer slept: the window could not answer.
+_SLEEP_SECONDS = 30
 _MAX_JOBS = 8
 _MAX_DOWNLOADS = 8
+# Room for the two largest batch archives; the newest result is always kept.
+_MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 _MAX_CONNECTIONS = 16
 _CONNECTION_SECONDS = 30
 _RESOURCE_ID_LENGTH = 64
@@ -128,7 +132,7 @@ def _load_settings(path: Path | None) -> dict:
     try:
         raw = path.read_bytes()
         data = json.loads(raw.decode("utf-8")) if len(raw) <= _SETTINGS_BYTES else None
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return settings
     if type(data) is dict and data.get("theme") in _THEMES:
         settings["theme"] = data["theme"]
@@ -313,7 +317,7 @@ class AppState:
                         self.batches.reject(batch.batch_id, name, relative, self.error(_unsupported(name)))
                     except ProtectionError:
                         break  # The list is full; the count of skipped files still reaches the window.
-                label = Path(paths[0]).name if len(paths) == 1 else str(len(found))
+                label = writable_name(Path(paths[0]).name) if len(paths) == 1 else str(len(found))
                 self.intake.put(enterprise.IntakeEntry(uuid4().hex, "batch", label, now, batch=batch.batch_id,
                                                        mode=mode, skipped=skipped))
             except Exception:
@@ -325,8 +329,9 @@ class AppState:
         download_id = uuid4().hex
         with self.lock:
             self._expire_results()
-            if len(self.downloads) >= _MAX_DOWNLOADS:
-                del self.downloads[next(iter(self.downloads))]
+            size = len(output.content) + sum(len(item.output.content) for item in self.downloads.values())
+            while self.downloads and (len(self.downloads) >= _MAX_DOWNLOADS or size > _MAX_DOWNLOAD_BYTES):
+                size -= len(self.downloads.pop(next(iter(self.downloads))).output.content)
             self.downloads[download_id] = _Download(output, time.monotonic())
         return {"download": download_id, "name": output.name, "size": len(output.content),
                 "summary": output.summary, "record": output.record_id}
@@ -337,6 +342,8 @@ class _Handler(BaseHTTPRequestHandler):
     sys_version = ""
     state: AppState
     port: int
+    answered = False
+    """A response has begun, so a later failure cannot be reported in this one."""
 
     def log_message(self, format, *args) -> None:  # noqa: A002
         """No request log: paths can carry identifiers and the console is not private."""
@@ -344,6 +351,7 @@ class _Handler(BaseHTTPRequestHandler):
     # Infrastructure -------------------------------------------------------------
 
     def _headers(self, status: int, content_type: str, length: int, extra: dict | None = None) -> None:
+        self.answered = True
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(length))
@@ -522,7 +530,8 @@ class _Handler(BaseHTTPRequestHandler):
                                      for item in CATEGORIES.values()])
                 case ("GET", "settings"):
                     with state.lock:
-                        self._json(200, dict(state.settings))
+                        settings = dict(state.settings)
+                    self._json(200, settings)
                 case ("POST", "settings"):
                     self._settings()
                 case ("POST", "jobs", job_id, "cancel") if _identifier(job_id):
@@ -628,6 +637,11 @@ class _Handler(BaseHTTPRequestHandler):
                 "AUDIT_UNAVAILABLE" if error.code == "AUDIT_UNAVAILABLE" else "INPUT_INVALID")})
         except (ConnectionError, TimeoutError):
             self.close_connection = True
+        except Exception:
+            # Stable code only: the exception may carry document text (SR-06).
+            self.close_connection = True
+            if not self.answered:
+                self._fail(500, "INTERNAL")
 
     # Settings and organization ---------------------------------------------------
 
@@ -963,12 +977,14 @@ class _Handler(BaseHTTPRequestHandler):
                 body = self._json_body("text", "category", "forms", limit=enterprise.MAX_DRAFT_BYTES)
                 terms, invalid = enterprise.parse_terms(body.get("text"), body.get("category"),
                                                         body.get("forms", False))
-                source = draft.load()
-                existing = {(item["term"].casefold(), item["category"]) for item in source["dictionary"]["terms"]}
-                added = [term for term in terms if (term["term"].casefold(), term["category"]) not in existing]
-                unique = {(term["term"].casefold(), term["category"]): term for term in added}
-                source["dictionary"]["terms"].extend(unique.values())
-                draft.save(source)
+                with draft.editing():
+                    source = draft.load()
+                    dictionary = source.setdefault("dictionary", {}).setdefault("terms", [])
+                    existing = {(item["term"].casefold(), item["category"]) for item in dictionary}
+                    added = [term for term in terms if (term["term"].casefold(), term["category"]) not in existing]
+                    unique = {(term["term"].casefold(), term["category"]): term for term in added}
+                    dictionary.extend(unique.values())
+                    draft.save(source)
                 self._json(200, {"draft": source, "added": len(unique), "skipped": len(terms) - len(unique),
                                  "invalid": invalid})
             elif action == "test":
@@ -996,13 +1012,14 @@ class _Handler(BaseHTTPRequestHandler):
                 active = workspace.policy
                 if active.managed_path is not None or not active.local_allowed:
                     raise ProtectionError("ORG_POLICY_MANAGED")
-                source = draft.load()
-                current = active.policy
-                if current is not None and current.source == "local" and current.policy_id == source["policy_id"]:
-                    source["version"] = max(int(source["version"]), current.version + 1)
-                    draft.save(source)
-                write_policy(local_policy_path(state.home), compile_source(source))
-                workspace.set_policy(load_active_policy(state.home))
+                with draft.editing():
+                    source = draft.load()
+                    current = active.policy
+                    if current is not None and current.source == "local" and current.policy_id == source["policy_id"]:
+                        source["version"] = max(int(source["version"]), current.version + 1)
+                        draft.save(source)
+                    write_policy(local_policy_path(state.home), compile_source(source))
+                    workspace.set_policy(load_active_policy(state.home))
                 self._json(200, _organization_view(state))
             elif action == "remove-local":
                 self._require_empty_body()
@@ -1044,12 +1061,14 @@ class _Handler(BaseHTTPRequestHandler):
                     body["result"] = job.result
                 if job.state == "failed":
                     body["error"] = job.error
-                if job.state != "running":
-                    del state.jobs[job_id]
         if body is None:
             self._fail(404, "NOT_FOUND")
             return
         self._json(200, body)
+        if body["state"] != "running":
+            # Dropped only once it was sent: a lost connection would lose a protected copy.
+            with state.lock:
+                state.jobs.pop(job_id, None)
 
     def _download(self, download_id: str) -> None:
         output = self.state.download(download_id)
@@ -1198,12 +1217,17 @@ def serve_until_idle(server: ThreadingHTTPServer, state: AppState, *, idle: floa
     """Stop after the window has been closed for `idle` seconds."""
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    started = time.monotonic()
+    started = checked = time.monotonic()
     try:
         while True:
             time.sleep(2)
             state.expire()
             now = time.monotonic()
+            if now - checked > _SLEEP_SECONDS:
+                started = now
+                with state.lock:
+                    state.last_ping = max(state.last_ping, now)
+            checked = now
             # Never acquire intake while holding state.lock: admission takes them in reverse order.
             pending = state.intake.count() or (state.batches is not None and state.batches.running())
             with state.lock:
@@ -1216,4 +1240,6 @@ def serve_until_idle(server: ThreadingHTTPServer, state: AppState, *, idle: floa
             state.accepting = False
         server.shutdown()
         server.server_close()
+        if state.batches is not None:
+            state.batches.stop()
         state.executor.shutdown(wait=True)

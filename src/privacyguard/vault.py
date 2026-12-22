@@ -177,6 +177,10 @@ class VaultAuthority:
         """Create one Vault explicitly. Refuse to overwrite existing databases."""
         self._store.initialize()
 
+    def discard_unused(self) -> None:
+        """Remove the empty databases of an `initialize` that a killed process never committed."""
+        self._store.discard_unused()
+
     def enroll(self, scope: Scope, permissions: Permission, *, expires_at: int) -> int:
         """Register a never-used scope from server ACL, returning its initial epoch."""
         if not _valid_permissions(permissions) or not _integer(expires_at) or expires_at <= time.time():
@@ -212,7 +216,8 @@ class VaultAuthority:
         with self._store.control_transaction() as tx:
             tag, doc = _scope_tags(tx, scope)
             old = _get_access(tx, tag, doc)
-            if delete and old.deleted and old.epoch == epoch + 1:
+            # Deleted by an earlier call (next epoch) or by `purge_expired` (same epoch).
+            if delete and old.deleted and old.epoch in (epoch, epoch + 1):
                 return old.epoch
             if old.epoch != epoch or old.deleted:
                 raise VaultError("AUTH_SCOPE_INVALID")
@@ -347,20 +352,31 @@ class VaultAuthority:
                 raise VaultError("VAULT_INTEGRITY")
             _access(tx, tag, doc, state)
             scopes.add(tag)
+        # Primary key order: every mapping of a space comes before the projections that refer to it, so
+        # each value is decrypted once and only the current space is held.
+        current, mappings = None, {}
         for scope, space, kind, ref, lookup, payload in tx.db.execute(
-            "SELECT scope, space, kind, id, lookup, payload FROM data.records"
+            "SELECT scope, space, kind, id, lookup, payload FROM data.records ORDER BY scope, space, kind, id"
         ):
             if scope not in scopes:
                 raise VaultError("VAULT_INTEGRITY")
+            if current != (scope, space):
+                current, mappings = (scope, space), {}
             clear = _open(tx.encryption, _record_aad(tx, scope, space, kind, ref, lookup), payload)
-            if kind == _PROJECTION:
+            if kind == _MAPPING:
+                mappings[ref] = _mapping_kind(clear)
+            elif kind == _PROJECTION:
                 data = _unpack(clear)
                 if later_policy(data):
                     continue  # Authentic, written by a later version; restoring it is refused.
                 projection = _rebuild_document(ref.hex(), data)
                 references = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
                 for node in references:
-                    _original(tx, scope, space, node)
+                    found = mappings.get(bytes.fromhex(node.ref_id), ())
+                    if found == ():
+                        raise VaultError("REFERENCE_INVALID")
+                    if found != (node.category, node.value_kind):
+                        raise VaultError("VAULT_INTEGRITY")
 
 
 def _bind_source(tx: _Transaction, doc: bytes, document: DocumentIR) -> None:
@@ -446,6 +462,15 @@ def _original(tx: _Transaction, tag: bytes, space: bytes, fragment: TokenRef) ->
     if (category, kind) != (fragment.category, fragment.value_kind) or type(text) is not str:
         raise VaultError("VAULT_INTEGRITY")
     return text
+
+
+def _mapping_kind(clear: bytes) -> tuple[str, str] | None:
+    """Category and value kind of an authentic mapping; None for a shape only a later version reads."""
+    try:
+        category, kind, text = _unpack(clear)
+    except (ValueError, TypeError):
+        return None
+    return (category, kind) if type(text) is str else None
 
 
 def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDocument,

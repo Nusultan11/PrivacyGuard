@@ -530,7 +530,8 @@ def _exchange(kernel32, process, reader, writer, header, blob, output_limit, rea
         if not kernel32.GetExitCodeProcess(process, ctypes.byref(code)):
             raise IngestionError(Issue.PARSER_FAILED)
         if code.value or not payload or not sent.get(timeout=max(0, deadline - time.monotonic())):
-            raise IngestionError(Issue.RESOURCE_LIMIT if code.value in (0xC0000017, 0xC00000FD)
+            # No memory, a stack overflow, or the Job's processor time limit (0xC0000044).
+            raise IngestionError(Issue.RESOURCE_LIMIT if code.value in (0xC0000017, 0xC0000044, 0xC00000FD)
                                  else Issue.PARSER_FAILED)
         return payload
     except queue.Empty:

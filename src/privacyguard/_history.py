@@ -30,6 +30,11 @@ class _History:
             if "marker" not in columns:
                 db.execute("ALTER TABLE records ADD COLUMN marker TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS records_by_marker ON records(marker)")
+            # 1.33: the Vault scope of a protection in progress, written before the scope is enrolled and
+            # removed by the transaction that publishes the result. A row left behind names a scope that an
+            # interrupted process never published, so its values can be removed (D-61).
+            db.execute("CREATE TABLE IF NOT EXISTS pending (id TEXT PRIMARY KEY, created INTEGER NOT NULL,"
+                       " payload BLOB NOT NULL)")
             for record_id, payload in db.execute("SELECT id, payload FROM records WHERE marker IS NULL").fetchall():
                 try:
                     marker = json.loads(self._unseal(payload)).get("marker") or ""
@@ -54,12 +59,43 @@ class _History:
         except sqlite3.Error:
             raise ProtectionError("VAULT_UNAVAILABLE") from None
 
-    def add(self, record_id: str, created: int, expires: int, output_sha: str, payload: dict) -> None:
+    def _sealed(self, payload: object) -> bytes:
         try:
-            sealed = self._seal(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+            return self._seal(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
         except OSError:
             raise ProtectionError("VAULT_UNAVAILABLE") from None
+
+    def begin(self, record_id: str, created: int, scope: list) -> None:
+        """Remember the Vault scope of a protection that has not been published yet."""
+        sealed = self._sealed(scope)
         with self._connect() as db:
+            db.execute("INSERT INTO pending (id, created, payload) VALUES (?, ?, ?)", (record_id, created, sealed))
+
+    def unfinished(self, before: int, running: frozenset[str]) -> list[tuple[str, list | None]]:
+        """Claim the protections begun before `before`, except this process's `running` ones: the result of a
+        claimed protection can no longer be published."""
+        with self._connect() as db:
+            rows = [row for row in db.execute("SELECT id, payload FROM pending WHERE created < ?", (before,))
+                    if row[0] not in running]
+            db.executemany("UPDATE pending SET created=0 WHERE id=?", [(row[0],) for row in rows])
+        result = []
+        for record_id, payload in rows:
+            try:
+                result.append((record_id, json.loads(self._unseal(payload))))
+            except (OSError, ValueError):
+                result.append((record_id, None))
+        return result
+
+    def finish(self, record_id: str) -> None:
+        with self._connect() as db:
+            db.execute("DELETE FROM pending WHERE id=?", (record_id,))
+
+    def add(self, record_id: str, created: int, expires: int, output_sha: str, payload: dict) -> None:
+        """Publish a record. This commit is the point from which the protected copy can be restored."""
+        sealed = self._sealed(payload)
+        with self._connect() as db:
+            if db.execute("DELETE FROM pending WHERE id=? AND created<>0", (record_id,)).rowcount != 1:
+                raise ProtectionError("VAULT_UNAVAILABLE")  # Its scope was already claimed for removal.
             db.execute("INSERT INTO records (id, created, expires, output_sha, payload, marker) VALUES (?, ?, ?, ?, ?, ?)",
                        (record_id, created, expires, output_sha, sealed, payload.get("marker") or ""))
 
@@ -84,12 +120,11 @@ class _History:
             row = db.execute("SELECT state FROM records WHERE id=?", (record_id,)).fetchone()
         return None if row is None else row[0]
 
-    def set_state(self, record_id: str, state: str, expires: int | None = None) -> None:
+    def set_state(self, record_id: str, state: str, expires: int | None = None) -> bool:
+        """End an active record. False when it had already ended: the first reason stays."""
         with self._connect() as db:
-            if expires is None:
-                db.execute("UPDATE records SET state=? WHERE id=?", (state, record_id))
-            else:
-                db.execute("UPDATE records SET state=?, expires=? WHERE id=?", (state, expires, record_id))
+            return db.execute("UPDATE records SET state=?, expires=COALESCE(?, expires) WHERE id=? AND state='active'",
+                              (state, expires, record_id)).rowcount == 1
 
     def due(self, now: int, limit_days: int) -> list[tuple[str, int, int]]:
         """Active records past their term or past the organization's retention limit."""

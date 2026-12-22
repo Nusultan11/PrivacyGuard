@@ -181,7 +181,7 @@ def _parse_profile(value) -> ProtectionProfile:
     modes = {}
     for category in _SELECTABLE:
         mode = categories.get(category, "mandatory" if category in _LOCKED else "protect")
-        if mode not in MODES or (category in _LOCKED and mode != "mandatory"):
+        if type(mode) is not str or mode not in MODES or (category in _LOCKED and mode != "mandatory"):
             raise PolicyError("ORG_POLICY_WEAKENS_LOCKED")
         modes[category] = mode
     reversible = value.get("reversible", True)
@@ -202,7 +202,7 @@ def _parse_common(data: dict) -> dict:
             raise PolicyError("ORG_POLICY_INVALID")
         parsed[profile.profile_id] = profile
     default = data.get("default_profile", next(iter(parsed)))
-    if default not in parsed:
+    if type(default) is not str or default not in parsed:
         raise PolicyError("ORG_POLICY_INVALID")
     choice = data.get("allow_profile_choice", True)
     if type(choice) is not bool:
@@ -210,7 +210,7 @@ def _parse_common(data: dict) -> dict:
     restore = _object(data.get("restore", {}), "mode", "group_sid", "group_name")
     mode = restore.get("mode", "all")
     group = restore.get("group_sid", "")
-    if mode not in RESTORE_MODES or type(group) is not str or (mode == "group") != bool(group) or (
+    if type(mode) is not str or mode not in RESTORE_MODES or type(group) is not str or (mode == "group") != bool(group) or (
             group and not _SID.fullmatch(group)):
         raise PolicyError("ORG_POLICY_INVALID")
     group_name = _text(restore.get("group_name", ""), 256, empty=True)
@@ -221,8 +221,7 @@ def _parse_common(data: dict) -> dict:
     compiled, seen = [], set()
     for item in patterns:
         item = _object(item, "id", "name", "category", "regex", required=("id", "category", "regex"))
-        if (not identifier_valid(item["id"]) or item["id"] in seen or item["category"] not in CATEGORIES
-                or item["category"] in REVIEW_ONLY):
+        if not identifier_valid(item["id"]) or item["id"] in seen or not _selectable(item["category"]):
             raise PolicyError("ORG_POLICY_INVALID")
         seen.add(item["id"])
         _text(item.get("name", item["id"]), 80)
@@ -238,6 +237,18 @@ def _parse_common(data: dict) -> dict:
         "restore_mode": mode, "restore_group": group, "restore_group_name": group_name,
         "audit_days": _int(retention.get("audit_days", 180), 1, MAX_AUDIT_DAYS), "patterns": compiled,
     }
+
+
+def _selectable(category) -> bool:
+    return type(category) is str and category in CATEGORIES and category not in REVIEW_ONLY
+
+
+def _encode(data: dict) -> bytes:
+    """Canonical input of a document; text that UTF-8 cannot carry (an unpaired surrogate) is invalid."""
+    try:
+        return json.dumps(data, ensure_ascii=False).encode("utf-8")
+    except UnicodeError:
+        raise PolicyError("ORG_POLICY_INVALID") from None
 
 
 def _bad():
@@ -264,6 +275,7 @@ def parse_policy(raw: bytes, source: str) -> OrgPolicy:
     data = _object(data, *_KEYS, required=("schema", "policy_id", "name", "version", "profiles"))
     if data["schema"] != SCHEMA:
         raise PolicyError("ORG_POLICY_INVALID")
+    _encode(data)
     common = _parse_common(data)
     dictionary = _object(data.get("dictionary", {"salt": "", "entries": []}), "salt", "entries")
     entries = dictionary.get("entries", [])
@@ -315,7 +327,7 @@ def compile_source(source: dict) -> dict:
     for term in terms:
         term = _object(term, "term", "category", "forms", required=("term", "category"))
         forms = term.get("forms", False)
-        if type(forms) is not bool or term["category"] not in CATEGORIES or term["category"] in REVIEW_ONLY:
+        if type(forms) is not bool or not _selectable(term["category"]):
             raise PolicyError("ORG_POLICY_INVALID")
         try:
             words = term_words(term["term"])
@@ -328,7 +340,7 @@ def compile_source(source: dict) -> dict:
     document = {key: value for key, value in source.items() if key not in ("schema", "dictionary")}
     document.update({"schema": SCHEMA, "updated": time.strftime("%Y-%m-%d"),
                      "dictionary": {"salt": salt_hex, "entries": entries}})
-    parse_policy(json.dumps(document, ensure_ascii=False).encode("utf-8"), "local")
+    parse_policy(_encode(document), "local")
     return document
 
 

@@ -23,7 +23,7 @@ from uuid import uuid4
 from ..categories import CATEGORIES
 from ..document_ir import MAX_INPUT
 from ..organization import PolicyError, compile_source, source_from_policy, template_source
-from ..protection import SUPPORTED_EXTENSIONS, Output, ProtectionError, Workspace, detect_format
+from ..protection import SUPPORTED_EXTENSIONS, Output, ProtectionError, Workspace, detect_format, writable_name
 
 MAX_BATCH_FILES = 300
 MAX_BATCH_BYTES = 256 * 1024 * 1024
@@ -34,7 +34,7 @@ INTAKE_SECONDS = 15 * 60
 MAX_INTAKE = 16
 MAX_WALK_ENTRIES = 50_000
 MAX_DRAFT_BYTES = 16 * 1024 * 1024
-_UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f\ud800-\udfff]')
 _RESERVED = re.compile(r"(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?")
 
 
@@ -100,8 +100,14 @@ class Batch:
     current: str | None = None
     progress: float = 0.0
     bytes: int = 0
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    """The manager's lock: the batch thread and requests change the items while others look at them."""
 
     def view(self) -> dict:
+        with self.lock:
+            return self._view()
+
+    def _view(self) -> dict:
         counts: dict[str, int] = {}
         for item in self.items.values():
             counts[item.status] = counts.get(item.status, 0) + 1
@@ -122,6 +128,7 @@ class BatchManager:
         self._clock = clock
         self._lock = threading.Lock()
         self._batches: dict[str, Batch] = {}
+        self._workers: set[threading.Thread] = set()
 
     def expire(self) -> None:
         with self._lock:
@@ -131,8 +138,18 @@ class BatchManager:
                 del self._batches[key]
 
     def running(self) -> bool:
+        """Whether a file is being processed, also for a batch removed a moment ago."""
         with self._lock:
-            return any(batch.state == "running" for batch in self._batches.values())
+            return bool(self._workers)
+
+    def stop(self) -> None:
+        """Cancel every batch and wait for its thread, before the process ends."""
+        with self._lock:
+            workers = list(self._workers)
+            for batch in self._batches.values():
+                batch.cancel = True
+        for worker in workers:
+            worker.join()
 
     def create(self, mode: str, reversible: bool, profile: str | None, language: str, *, pending_intake: bool = False) -> Batch:
         if mode not in ("protect", "inspect") or type(reversible) is not bool:
@@ -145,7 +162,8 @@ class BatchManager:
                 if not idle:
                     raise ProtectionError("APP_BUSY")
                 del self._batches[min(idle, key=lambda key: self._batches[key].touched)]
-            batch = Batch(uuid4().hex, mode, reversible, profile, language, touched=self._clock(), pending_intake=pending_intake)
+            batch = Batch(uuid4().hex, mode, reversible, profile, language, touched=self._clock(),
+                          pending_intake=pending_intake, lock=self._lock)
             self._batches[batch.batch_id] = batch
             return batch
 
@@ -227,11 +245,19 @@ class BatchManager:
                 for item in batch.items.values():
                     if item.status in ("failed", "cancelled") and item.blob is not None:
                         item.status, item.error = "queued", None
-            if not any(item.status == "queued" for item in batch.items.values()):
+            queued = [item for item in batch.items.values() if item.status == "queued"]
+            if not queued:
                 raise ProtectionError("BATCH_EMPTY")
-            batch.state, batch.cancel = "running", False
-        thread = threading.Thread(target=self._run, args=(batch,), name="privacyguard-batch", daemon=True)
-        thread.start()
+            worker = threading.Thread(target=self._run, args=(batch, queued), name="privacyguard-batch", daemon=True)
+            previous = batch.state
+            batch.state, batch.cancel, batch.progress = "running", False, 0.0
+            self._workers.add(worker)
+            try:
+                worker.start()
+            except RuntimeError:  # The system has no thread to give; the list stays as it was.
+                batch.state = previous
+                self._workers.discard(worker)
+                raise ProtectionError("APP_BUSY") from None
 
     def cancel(self, batch_id: str) -> None:
         batch = self.get(batch_id)
@@ -271,9 +297,22 @@ class BatchManager:
                 batch.cancel = True
             del self._batches[batch_id]
 
-    def _run(self, batch: Batch) -> None:
-        queued = [item for item in batch.items.values() if item.status == "queued"]
-        total = max(1, len(queued))
+    def _run(self, batch: Batch, queued: list[BatchItem]) -> None:
+        try:
+            self._process_all(batch, queued)
+        finally:
+            with self._lock:
+                for rest in queued:
+                    if rest.removed and rest.item_id in batch.items:
+                        self._forget(batch, rest)
+                batch.current = None
+                batch.progress = 1.0
+                batch.state = "cancelled" if batch.cancel else "done"
+                batch.touched = self._clock()
+                self._workers.discard(threading.current_thread())
+
+    def _process_all(self, batch: Batch, queued: list[BatchItem]) -> None:
+        total = len(queued)
         for index, item in enumerate(queued):
             with self._lock:
                 if item.item_id not in batch.items:
@@ -305,14 +344,6 @@ class BatchManager:
                 with self._lock:
                     if item.removed and item.item_id in batch.items:
                         self._forget(batch, item)
-        with self._lock:
-            for rest in queued:
-                if rest.removed and rest.item_id in batch.items:
-                    self._forget(batch, rest)
-            batch.current = None
-            batch.progress = 1.0
-            batch.state = "cancelled" if batch.cancel else "done"
-            batch.touched = self._clock()
 
     def _process(self, batch: Batch, item: BatchItem, progress) -> None:
         workspace = self._workspace
@@ -364,12 +395,11 @@ class BatchManager:
             item.output, item.reviewed = output, True
             item.status = "text" if output.summary["text_only"] else "done"
             item.error = None
-            summary = item.summary or {}
-            summary.update({"total": output.summary["total"], "kept": output.summary["kept"],
+            # A new summary: a view of the previous one may still be on its way to the window.
+            item.summary = {**(item.summary or {}), "total": output.summary["total"], "kept": output.summary["kept"],
                             "reversible": output.summary["reversible"], "text_only": output.summary["text_only"],
                             "record": output.record_id, "output": output.name,
-                            "categories": output.summary.get("categories", {})})
-            item.summary = summary
+                            "categories": output.summary.get("categories", {})}
 
     def original(self, batch_id: str, item_id: str) -> tuple[str, bytes]:
         batch = self.get(batch_id)
@@ -455,7 +485,7 @@ def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[t
         if not root.is_absolute():
             raise ProtectionError("INPUT_INVALID")
         if root.is_file():
-            found.append((root.name, root.name, root))
+            found.append((writable_name(root.name), writable_name(root.name), root))
             continue
         if not root.is_dir():
             skipped += 1
@@ -471,12 +501,13 @@ def collect_paths(paths: list[str]) -> tuple[list[tuple[str, str, Path]], list[t
                 os.path.join(directory, folder)))
             for name in sorted(files):
                 path = Path(directory) / name
+                name = writable_name(name)
                 if path.suffix.lower() in SUPPORTED_EXTENSIONS and not name.startswith("~$"):
-                    found.append((name, str(Path(root.name) / path.relative_to(root)), path))
+                    found.append((name, writable_name(str(Path(root.name) / path.relative_to(root))), path))
                 else:
                     skipped += 1
                     if not name.startswith("~$") and len(other) < MAX_BATCH_FILES:
-                        other.append((name, str(Path(root.name) / path.relative_to(root))))
+                        other.append((name, writable_name(str(Path(root.name) / path.relative_to(root)))))
                 if len(found) > MAX_BATCH_FILES:
                     raise ProtectionError("BATCH_LIMIT")
     return found, other, skipped
@@ -548,7 +579,11 @@ class DraftStore:
 
     def __init__(self, path: Path, seal: Callable[[bytes], bytes], unseal: Callable[[bytes], bytes]) -> None:
         self._path, self._seal, self._unseal = Path(path), seal, unseal
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+
+    def editing(self) -> threading.RLock:
+        """Hold this while loading, changing and saving the draft, so no other change is lost."""
+        return self._lock
 
     def load(self) -> dict:
         with self._lock:

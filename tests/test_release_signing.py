@@ -194,7 +194,8 @@ def test_authenticode_signing_and_updater_rejects_downgrade_and_rolls_back(tmp_p
              "-TargetDir", str(tree), "-VerifyOnly", "-AllowDevCertificate", "-ExpectedThumbprint", thumbprint],
             capture_output=True, encoding="utf-8", errors="replace", env=_PS_ENV,
         )
-        assert missing.returncode != 0 and "uninstall.ps1" in missing.stderr
+        # PowerShell wraps its error text at the console width, so the checkout path moves the line breaks.
+        assert missing.returncode != 0 and "uninstall.ps1" in "".join(missing.stderr.split())
         missing_script.write_bytes(signed_bytes)
 
         # RequireTimestamp must fail on a non-timestamped dev signature

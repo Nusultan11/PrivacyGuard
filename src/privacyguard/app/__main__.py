@@ -18,15 +18,16 @@ from .launch import _claim, find_sandbox, focus_window, open_window
 
 
 INSTANCE = "instance.json"
+_CLOSING_SECONDS = 15
 
 
-def _handoff(home: Path, mode: str, paths: list[str]) -> bool:
-    """Give the files to a running window; False when none answers."""
+def _handoff(home: Path, mode: str, paths: list[str]) -> bool | None:
+    """Give the files to a running window; False when it refuses them, None when no window answers."""
     try:
         data = json.loads((home / INSTANCE).read_text(encoding="utf-8"))
         port, token = int(data["port"]), str(data["token"])
     except (OSError, ValueError, KeyError, TypeError):
-        return False
+        return None
     connection = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         # Never follow redirects or replay an ambiguous POST.
@@ -35,9 +36,9 @@ def _handoff(home: Path, mode: str, paths: list[str]) -> bool:
                            {"X-PrivacyGuard-Token": token, "Content-Type": "application/json"})
         with connection.getresponse() as response:
             if response.status != 200:
-                return False
+                return None if response.status == 503 else False  # 503: that window is closing.
     except (OSError, HTTPException, ValueError):
-        return False
+        return None
     finally:
         connection.close()
     if data.get("window") and not focus_window():
@@ -61,12 +62,12 @@ def _publish_instance(home: Path, port: int, token: str, window: bool) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="PrivacyGuard")
-    parser.add_argument("--no-window", action="store_true", help="РќРµ РѕС‚РєСЂС‹РІР°С‚СЊ РѕРєРЅРѕ, РЅР°РїРµС‡Р°С‚Р°С‚СЊ Р°РґСЂРµСЃ")
-    parser.add_argument("--port", type=int, default=0, help="РџРѕСЂС‚ РЅР° 127.0.0.1 (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ СЃР»СѓС‡Р°Р№РЅС‹Р№)")
-    parser.add_argument("--home", type=Path, help="РџР°РїРєР° РґР°РЅРЅС‹С… (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ %%LOCALAPPDATA%%\\PrivacyGuard\\data)")
+    parser.add_argument("--no-window", action="store_true", help="Не открывать окно, напечатать адрес")
+    parser.add_argument("--port", type=int, default=0, help="Порт на 127.0.0.1 (по умолчанию случайный)")
+    parser.add_argument("--home", type=Path, help="Папка данных (по умолчанию %%LOCALAPPDATA%%\\PrivacyGuard\\data)")
     parser.add_argument("--intake", choices=("protect", "inspect", "restore"),
-                        help="РћС‚РєСЂС‹С‚СЊ С„Р°Р№Р»С‹ РёР»Рё РїР°РїРєРё РёР· РџСЂРѕРІРѕРґРЅРёРєР°")
-    parser.add_argument("paths", nargs="*", help="Р¤Р°Р№Р»С‹ РёР»Рё РїР°РїРєРё РґР»СЏ --intake")
+                        help="Открыть файлы или папки из Проводника")
+    parser.add_argument("paths", nargs="*", help="Файлы или папки для --intake")
     args = parser.parse_args()
     with ExitStack() as owner, ExitStack() as starting:
         return _run(args, owner, starting)
@@ -87,7 +88,10 @@ def _run(args, owner: ExitStack, starting: ExitStack) -> int:
             if not _claim(starting, home, "startup.lock", 120):
                 return 1
             if not _claim(owner, home, "server.lock"):
-                return 0 if _handoff(home, args.intake, paths) else 1
+                given = _handoff(home, args.intake, paths)
+                # A window that is closing answers nobody and frees the folder within seconds.
+                if given is not None or not _claim(owner, home, "server.lock", _CLOSING_SECONDS):
+                    return 0 if given else 1
             (home / INSTANCE).unlink(missing_ok=True)
         except OSError:
             return 1
@@ -96,10 +100,11 @@ def _run(args, owner: ExitStack, starting: ExitStack) -> int:
     try:
         if home is None:
             raise ProtectionError("VAULT_UNAVAILABLE")
-        sandbox, label = find_sandbox()
+        try:
+            sandbox, label = find_sandbox()
+        except Exception:
+            raise ProtectionError("SANDBOX_UNAVAILABLE") from None
         workspace = Workspace(home, sandbox, session_limit=8)
-    except LookupError:
-        error = "SANDBOX_UNAVAILABLE"
     except ProtectionError as failure:
         error = failure.code
     except Exception:

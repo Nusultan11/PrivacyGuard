@@ -198,7 +198,7 @@ Replacement and rollback follow `QR-14`: a new artifact replaces the previous on
 | --- | --- | --- |
 | Documents, extracted text, results | Trusted-process memory | Session: 30 min without activity; download or unfetched result: 15 min |
 | Vault, keys | `%LOCALAPPDATA%\PrivacyGuard\data\vault` (`authority.db`, `data.db`, `keys\*.dpapi`) | Scope: 365 days or until deleted |
-| History | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` (SHA-256 and dates clear, rest DPAPI-sealed) | Same as its scope |
+| History | `%LOCALAPPDATA%\PrivacyGuard\data\history.db` (SHA-256 and dates clear, rest DPAPI-sealed) | Same as its scope. The entry of an unpublished protection: until it is published or removed |
 | Window profile | `%LOCALAPPDATA%\PrivacyGuard\window` | Edge manages the profile |
 | Window settings, instance | `data\settings.json` (theme, language, profile), `data\instance.json` (port and launch token while running) | Until changed / until exit |
 | Operations log | `data\audit.db` (chained, no content) | Policy `audit_days` (default 180) |
@@ -220,8 +220,9 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 
 - Every failure raises `ProtectionError` (or a module error mapped to it) with a stable code and no document content; `messages.explain(code, language)` gives the plain text in Kazakh, Russian or English (`SR-11`).
 - Failures stop the affected action and never degrade to a weaker mode: no unisolated parser, plaintext fallback, partial detection, or unverified release (security model preamble).
-- The history insert is the commit point for reversible protection. Before it, any failed tokenization, render, write, verification or history insert attempts to tombstone the new scope. History and Vault remain separate databases. A crash before the insert can leave a scope that normal restoration cannot reach. Start-up purges expired and tombstoned values.
-- The window server finishes active jobs before idle shutdown.
+- The history insert is the commit point for reversible protection. Before it, any failed tokenization, render, write, verification or history insert attempts to tombstone the new scope. History and Vault remain separate databases. A pending entry, written before the scope, survives a crash: a start or History view at least one hour later tombstones that scope and purges its values (D-61). Cancellation is accepted until the insert and leaves neither a session nor a record. Start-up purges expired and tombstoned values.
+- The window server finishes active jobs before idle shutdown and waits for the batch thread. It answers an unexpected failure with `INTERNAL` and no detail. A finished result is dropped only after it was sent.
+- An unusable `audit.db` is tried again at every use. Until it works, restoration is refused and other operations count the failed entries (`SR-20`).
 
 ## 11. Deployment
 
@@ -241,11 +242,11 @@ Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_ST
 | Statistical recognizer | Process lifetime for verified model resources. Input caches are scoped to a document part (§7.4). Resource budget in `QR-07` criterion 4 |
 | Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 500,000 manual occurrences per session; the window keeps the last 200 changes for undo |
 | Window connections / jobs | 16 connections, 30 s per read or write and 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
-| Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads. Downloads and unfetched results expire after 15 min. |
+| Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads within 512 MiB (the newest is always kept). Downloads and unfetched results expire after 15 min. |
 | Window rendering | Review clears on close, expiry, or successful protection; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
 | Window settings | One JSON file of at most 4 KiB (theme, language, profile); an unreadable or unknown value falls back to its default |
 | Review preview / result comparison | 2,000 elements per page / first 400 changed elements, 4,000 characters each |
-| Window server idle shutdown | 90 s after the last ping (600 s if never connected) |
+| Window server idle shutdown | 90 s after the last ping (600 s if never connected). A pause of over 30 s between checks (computer sleep) restarts the period |
 | Restore records / Vault restore | Profile term, at most 365 days / 128 MiB restored text, 500,000 fragments, 5 s SQLite lock timeout |
 | Organization policy | 32 MiB file, 32 profiles, 50,000 dictionary terms (8 words, 200 characters each), 64 patterns (500 characters, probe-tested), administrator draft 16 MiB |
 | Batch / intake | 300 files and 256 MiB input per batch, 2 batches, one document at a time, results 15 min after last activity / 16 pending hand-overs, 64 paths, 50,000 folder entries listed, 15 min |
@@ -317,6 +318,7 @@ These entries describe decisions at adoption. Use §7.3 for current routing and 
 | D-58 | Keep V6f and refine Kazakh organization boundaries and repeat matching in detection.v34 (1.31.0) | Extend organization names with bounded type and subunit patterns and exclude territorial references from one-word repeat propagation. Mask conflicting source labels during training. Group intake by source, publisher and shared context before assigning roles. The [V8 study](quality/ml/kk-org-v8-20261218/) found higher coverage with consensus training but excessive false positives on official news. No new inference dependency or trust boundary. |
 | D-59 | Restore a long value with adjacent edits inside one label (1.31.1) | A 216-character organization exceeded the worker limit of 200 characters per edit. Keep that limit, require enough label positions before reversible release, count the label once and verify the entire restored element by fresh extraction. |
 | D-60 | Window 1.32: the square brackets of a label are the one graphic motif (brand mark, current section, drop zone, progress), on a pine frame in both themes. Review and result fill the window with the document and one decision panel, and below 860 px the main action stays at the bottom edge. The reason of a finding has one fixed place under the list; an orange dot marks uncertain findings, and one filter (all, to check, kept) replaces two toggles. The protection choice appears only when there is one. A copy with nothing hidden is neither offered nor reported as protected and creates no restoration record. A file list with finished results no longer offers the mode switch that discarded them; after a check the same list can be protected. Rare History actions are named in a menu, and every administration action states its scope. Every page change moves focus to the heading. Server contracts and protection are unchanged (supersedes the layout of D-28 and the neutral frame of D-29) | Explanations that moved the list under the pointer, metadata on every row, two look-alike icons for irreversible actions and a success title for an unchanged file made people read or guess. The label is what the product makes, so its shape identifies the window without decoration |
+| D-61 | Remember the sealed Vault scope of a protection in `history.db` before it is enrolled, and remove that entry in the transaction that publishes the record (1.33.0). Reviews and Vault transactions use separate locks. An unusable audit log refuses restoration only | History and Vault are separate databases, so a killed process could leave values that no record ends. The entry costs one durable transaction per restorable copy and lets a later start remove them. Earlier versions ignore the table, so rollback stays possible. [Defects and measurements](quality/backend-1.33.md) |
 
 ## 14. Glossary
 

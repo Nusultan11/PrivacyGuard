@@ -24,8 +24,11 @@ def find_sandbox():
     for runtime in candidates:
         marker = runtime / RUNTIME_MARKER
         if os.name == "nt" and marker.is_file():
-            data = json.loads(marker.read_text(encoding="utf-8"))
-            if data.get("sandbox") == "appcontainer" and data.get("granted") is True:
+            try:
+                data = json.loads(marker.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError):
+                continue  # A damaged installation has no usable isolated environment.
+            if type(data) is dict and data.get("sandbox") == "appcontainer" and data.get("granted") is True:
                 return WindowsSandbox(runtime), "appcontainer"
     image = os.environ.get("PRIVACYGUARD_PARSER_IMAGE")
     if image:
