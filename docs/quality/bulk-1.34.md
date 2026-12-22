@@ -46,7 +46,7 @@ The second run of 1.33.0 met a stall of the computer: one hundred files took 125
 | --- | --- |
 | Full suite | 1,233 tests passed on `559b97b` with `--require-no-skips`, `-m 'not docker_worker'` and a fresh installation. The 14 Docker worker tests are `NOT_VERIFIED` locally: the Docker daemon was not running. |
 | Interruption | A process ended at six points of the pipeline (snapshot, analysis, sealed receipt, partial fragment, complete fragment, published copy) resumes to the same result. The installed command is killed and resumed with all six formats. |
-| Storage | Low space, a full journal and a damaged journal, simulated. Hosted Qualify lifecycle runs [`folder_storage`](../../tests/lifecycle/scenario.py) on a 900 MB volume that another file fills completely, with and without the 256 MiB reserve. |
+| Storage | Low space, a full journal and a damaged journal, simulated. Hosted [Qualify lifecycle](https://github.com/Nusultan11/PrivacyGuard/actions/runs/51012431167) on `dc50c20` ran [`folder_storage`](../../tests/lifecycle/scenario.py) on a 900 MB volume that another file filled in mid-job (4,096 and 0 bytes left). With the 256 MiB reserve the job of 24 files paused after 4 copies and 1 failure. Without it, writes themselves failed and the job paused after 16 failures. After space was freed the same command completed both jobs: 4 copies rechecked, 20 saved, all correct. |
 | Installed window | Before the worker correction: protection with comparison, a list of three files with repeats, History and an empty console in Russian. Opening PrivacyGuard during a folder job names the reason and exits with 1. |
 
 `NOT_VERIFIED`: reboot and physical power loss (simulated by ending the process), and physical sleep.

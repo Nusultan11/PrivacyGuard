@@ -974,7 +974,8 @@ def test_appcontainer_worker_ends_with_a_parent_killed_while_starting_it(runtime
         "worker._CACHED_API = (Kernel(), *api[1:])\n"
         "worker.run_contained(Path(sys.argv[1]), ['-c', 'pass'], b'', b'')\n"
     )
-    parent = subprocess.run([sys.executable, "-c", program, str(runtime)], capture_output=True, text=True, timeout=60)
+    parent = subprocess.run([sys.executable, "-c", program, str(runtime)], capture_output=True, text=True, timeout=60,
+                            env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)})
     pid = int(parent.stdout)
     assert parent.returncode == 9 and pid
     api = ctypes.WinDLL("kernel32", use_last_error=True)

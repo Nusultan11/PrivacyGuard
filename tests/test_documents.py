@@ -806,5 +806,6 @@ def test_worker_escapes_xml_like_the_standard_library_without_network_modules():
         assert escape(text) == standard(text) and escape(text, entities) == standard(text, entities)
     loaded = subprocess.run([sys.executable, "-c", "import sys, privacyguard._parser_worker, privacyguard._write_document;"
                              "print(*sorted({'socket', 'ssl', 'http.client', 'zipfile'} & sys.modules.keys()))"],
+                            env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
                             capture_output=True, text=True, check=True)
     assert loaded.stdout.split() == []
