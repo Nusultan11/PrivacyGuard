@@ -1211,7 +1211,7 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
         "e5-small-person-v6-expanded-20261213",
         "e5-small-l12-kk-org-v15-20261222",
         "e5-small-person-v8-prec-20261216",
-        "e5-small-l6-org-v5-business-20261215",
+        "e5-small-l12-org-v18-20261223",
     }
 
 

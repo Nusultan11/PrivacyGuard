@@ -1,0 +1,370 @@
+{
+  "candidate": "C:\\Users\\nurs\\.privacyguard-v18\\runs\\arm-a-org-l12-s0\\export\\int8-embeddings-per-row-latin-cyrillic",
+  "candidate_sha256": "9016b7f5eb3e7a18cbbeb106f7d6ce57dec3ce96b98206c3ebae1f8e0dc739ea",
+  "mode": "unified-single",
+  "org_threshold": 0.8,
+  "per_threshold": 0.7,
+  "cohorts": {
+    "kaznerd-valid": {
+      "dataset": "kaznerd-valid",
+      "language": "kk",
+      "domain": "television-news",
+      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+      "admissibility": {
+        "dataset_role": "development",
+        "evidence_class": "E1",
+        "source_family": "kk-kaznerd",
+        "teacher_models": [],
+        "exposure": {
+          "active_models": [
+            "e5-small-l12-kk-org-v15-20261222",
+            "e5-small-l6-org-v5-business-20261215",
+            "e5-small-person-v6-expanded-20261213",
+            "e5-small-person-v8-prec-20261216"
+          ],
+          "exposed_models": {
+            "e5-small-person-v6-expanded-20261213": [
+              "development"
+            ],
+            "e5-small-l6-org-v5-business-20261215": [
+              "development"
+            ],
+            "e5-small-person-v8-prec-20261216": [
+              "development"
+            ],
+            "e5-small-l12-kk-org-v15-20261222": [
+              "development"
+            ]
+          }
+        },
+        "text_level_independent_allowed": false,
+        "e2e_independent_claim_allowed": false,
+        "disqualifications": [
+          "text_ir_only_not_original_file",
+          "development_split_not_held_out",
+          "active_model_selected_on_dataset:e5-small-l12-kk-org-v15-20261222",
+          "active_model_selected_on_dataset:e5-small-l6-org-v5-business-20261215",
+          "active_model_selected_on_dataset:e5-small-person-v6-expanded-20261213",
+          "active_model_selected_on_dataset:e5-small-person-v8-prec-20261216"
+        ]
+      },
+      "parse": {
+        "parse_verified": true,
+        "pinned_parsed_samples": 11167,
+        "loaded_total_samples": 11167,
+        "selected_part_documents": 11167
+      },
+      "stages_exercised": {
+        "original_file_extraction": false,
+        "detection": true,
+        "policy_decision": true,
+        "entity_linking": true,
+        "protected_file_write": false,
+        "output_reextraction": false,
+        "restoration": false
+      },
+      "documents": 11167,
+      "total_chars": 826734,
+      "elapsed_seconds": 133.9,
+      "categories": {
+        "PERSON": {
+          "documents": 11167,
+          "docs_with_gold": 1063,
+          "docs_zero_leak": 959,
+          "gold": 1352,
+          "predicted": 1279,
+          "precision": 0.9773,
+          "precision_ci95": [
+            0.9676,
+            0.9842
+          ],
+          "recall": 0.9253,
+          "recall_ci95": [
+            0.91,
+            0.9381
+          ],
+          "f1": 0.9506,
+          "one_to_one_precision": 0.9758,
+          "one_to_one_recall": 0.9231,
+          "one_to_one_f1": 0.9487,
+          "multi_pred_on_gold": 2,
+          "multi_gold_on_pred": 3,
+          "exact_precision": 0.9547,
+          "exact_recall": 0.9031,
+          "exact_f1": 0.9282,
+          "protected_fully": 0.9209,
+          "protected_fully_ci95": [
+            0.9052,
+            0.9341
+          ],
+          "protected_any_category": 0.9253,
+          "document_leakage_rate": 0.0978,
+          "document_leakage_ci95": [
+            0.0814,
+            0.1172
+          ],
+          "residual_mentions": 107,
+          "residual_mentions_any_category": 101,
+          "fp_per_1k_words": 0.22,
+          "unscored_in_unknown": 0,
+          "repeat_groups": 4,
+          "repeat_all_protected": 3,
+          "repeat_all_missed": 1,
+          "repeat_inconsistent": 0,
+          "repeat_protection_consistency": 0.75,
+          "repeat_all_missed_rate": 0.25,
+          "stage_breakdown": {
+            "extraction_failures": null,
+            "recognition_misses": 101,
+            "boundary_under_coverage": 6,
+            "policy_unmasked": 0,
+            "file_write_failures": null,
+            "output_reextraction_failures": null
+          }
+        },
+        "ORGANIZATION": {
+          "documents": 11167,
+          "docs_with_gold": 703,
+          "docs_zero_leak": 663,
+          "gold": 759,
+          "predicted": 1078,
+          "precision": 0.6688,
+          "precision_ci95": [
+            0.6402,
+            0.6963
+          ],
+          "recall": 0.9539,
+          "recall_ci95": [
+            0.9365,
+            0.9667
+          ],
+          "f1": 0.7863,
+          "one_to_one_precision": 0.6688,
+          "one_to_one_recall": 0.9499,
+          "one_to_one_f1": 0.785,
+          "multi_pred_on_gold": 0,
+          "multi_gold_on_pred": 3,
+          "exact_precision": 0.603,
+          "exact_recall": 0.8564,
+          "exact_f1": 0.7077,
+          "protected_fully": 0.9447,
+          "protected_fully_ci95": [
+            0.926,
+            0.9588
+          ],
+          "protected_any_category": 0.9447,
+          "document_leakage_rate": 0.0569,
+          "document_leakage_ci95": [
+            0.0421,
+            0.0766
+          ],
+          "residual_mentions": 42,
+          "residual_mentions_any_category": 42,
+          "fp_per_1k_words": 2.76,
+          "unscored_in_unknown": 0,
+          "repeat_groups": 2,
+          "repeat_all_protected": 2,
+          "repeat_all_missed": 0,
+          "repeat_inconsistent": 0,
+          "repeat_protection_consistency": 1.0,
+          "repeat_all_missed_rate": 0.0,
+          "stage_breakdown": {
+            "extraction_failures": null,
+            "recognition_misses": 35,
+            "boundary_under_coverage": 7,
+            "policy_unmasked": 0,
+            "file_write_failures": null,
+            "output_reextraction_failures": null
+          }
+        }
+      },
+      "by_length": {
+        "short_<1.5k": {
+          "PERSON": {
+            "documents": 11167,
+            "docs_with_gold": 1063,
+            "docs_zero_leak": 959,
+            "gold": 1352,
+            "predicted": 1279,
+            "precision": 0.9773,
+            "precision_ci95": [
+              0.9676,
+              0.9842
+            ],
+            "recall": 0.9253,
+            "recall_ci95": [
+              0.91,
+              0.9381
+            ],
+            "f1": 0.9506,
+            "one_to_one_precision": 0.9758,
+            "one_to_one_recall": 0.9231,
+            "one_to_one_f1": 0.9487,
+            "multi_pred_on_gold": 2,
+            "multi_gold_on_pred": 3,
+            "exact_precision": 0.9547,
+            "exact_recall": 0.9031,
+            "exact_f1": 0.9282,
+            "protected_fully": 0.9209,
+            "protected_fully_ci95": [
+              0.9052,
+              0.9341
+            ],
+            "protected_any_category": 0.9253,
+            "document_leakage_rate": 0.0978,
+            "document_leakage_ci95": [
+              0.0814,
+              0.1172
+            ],
+            "residual_mentions": 107,
+            "residual_mentions_any_category": 101,
+            "fp_per_1k_words": 0.22,
+            "unscored_in_unknown": 0,
+            "repeat_groups": 4,
+            "repeat_all_protected": 3,
+            "repeat_all_missed": 1,
+            "repeat_inconsistent": 0,
+            "repeat_protection_consistency": 0.75,
+            "repeat_all_missed_rate": 0.25,
+            "stage_breakdown": {
+              "extraction_failures": null,
+              "recognition_misses": 101,
+              "boundary_under_coverage": 6,
+              "policy_unmasked": 0,
+              "file_write_failures": null,
+              "output_reextraction_failures": null
+            }
+          },
+          "ORGANIZATION": {
+            "documents": 11167,
+            "docs_with_gold": 703,
+            "docs_zero_leak": 663,
+            "gold": 759,
+            "predicted": 1078,
+            "precision": 0.6688,
+            "precision_ci95": [
+              0.6402,
+              0.6963
+            ],
+            "recall": 0.9539,
+            "recall_ci95": [
+              0.9365,
+              0.9667
+            ],
+            "f1": 0.7863,
+            "one_to_one_precision": 0.6688,
+            "one_to_one_recall": 0.9499,
+            "one_to_one_f1": 0.785,
+            "multi_pred_on_gold": 0,
+            "multi_gold_on_pred": 3,
+            "exact_precision": 0.603,
+            "exact_recall": 0.8564,
+            "exact_f1": 0.7077,
+            "protected_fully": 0.9447,
+            "protected_fully_ci95": [
+              0.926,
+              0.9588
+            ],
+            "protected_any_category": 0.9447,
+            "document_leakage_rate": 0.0569,
+            "document_leakage_ci95": [
+              0.0421,
+              0.0766
+            ],
+            "residual_mentions": 42,
+            "residual_mentions_any_category": 42,
+            "fp_per_1k_words": 2.76,
+            "unscored_in_unknown": 0,
+            "repeat_groups": 2,
+            "repeat_all_protected": 2,
+            "repeat_all_missed": 0,
+            "repeat_inconsistent": 0,
+            "repeat_protection_consistency": 1.0,
+            "repeat_all_missed_rate": 0.0,
+            "stage_breakdown": {
+              "extraction_failures": null,
+              "recognition_misses": 35,
+              "boundary_under_coverage": 7,
+              "policy_unmasked": 0,
+              "file_write_failures": null,
+              "output_reextraction_failures": null
+            }
+          }
+        }
+      },
+      "error_classes": {
+        "PERSON": {
+          "boundary_mismatch_on_hit": 29,
+          "complete_miss": 95,
+          "covered_by_other_category": 6,
+          "false_positive": 29,
+          "fp_rule:ner.person.v1": 29,
+          "miss_lowercase": 1,
+          "partial_boundary_only": 6
+        },
+        "ORGANIZATION": {
+          "boundary_mismatch_on_hit": 71,
+          "complete_miss": 35,
+          "false_positive": 357,
+          "fp_rule:ner.organization.v1": 320,
+          "fp_rule:prose.org.institution.kk.v1": 29,
+          "fp_rule:prose.org.state.central.kk.v1": 7,
+          "fp_rule:prose.org.state.local.kk.v1": 1,
+          "miss_all_caps": 2,
+          "miss_lowercase": 1,
+          "miss_mixed_kk_latin": 7,
+          "partial_boundary_only": 7
+        }
+      },
+      "linking": {
+        "unique_surfaces": 2349,
+        "linked_entities": 2348,
+        "entity_groups_evaluated": 5,
+        "entity_groups_consistent_id": 5,
+        "entity_groups_over_split": 0,
+        "distinct_entities_over_merged": 0,
+        "identity_consistency_rate": 1.0,
+        "by_category": {
+          "PERSON": {
+            "entity_groups_evaluated": 3,
+            "gold_entity_ids": 0,
+            "gold_surface_clusters": 3,
+            "entity_groups_consistent_id": 3,
+            "entity_groups_over_split": 0,
+            "distinct_entities_over_merged": 0,
+            "over_split_linking": 0,
+            "over_split_boundary": 0,
+            "over_merged_linking": 0,
+            "over_merged_boundary": 0,
+            "over_merged_identical_value": 0,
+            "identity_consistency_rate": 1.0,
+            "linking_consistency_rate": 1.0,
+            "identity_consistency_wilson95": [
+              0.4385,
+              1.0
+            ]
+          },
+          "ORGANIZATION": {
+            "entity_groups_evaluated": 2,
+            "gold_entity_ids": 0,
+            "gold_surface_clusters": 2,
+            "entity_groups_consistent_id": 2,
+            "entity_groups_over_split": 0,
+            "distinct_entities_over_merged": 0,
+            "over_split_linking": 0,
+            "over_split_boundary": 0,
+            "over_merged_linking": 0,
+            "over_merged_boundary": 0,
+            "over_merged_identical_value": 0,
+            "identity_consistency_rate": 1.0,
+            "linking_consistency_rate": 1.0,
+            "identity_consistency_wilson95": [
+              0.3424,
+              1.0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

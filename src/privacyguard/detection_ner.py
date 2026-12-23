@@ -8,8 +8,8 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
 - `ner-kk` (`e5-small-l12-kk-org-v15-20261222`, intfloat/multilingual-e5-small@12, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.80) on segments
   containing Kazakh letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
-- `ner-org` (`e5-small-l6-org-v5-business-20261215`, intfloat/multilingual-e5-small@6, int8 per-row
-  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.85) on
+- `ner-org` (`e5-small-l12-org-v18-20261223`, intfloat/multilingual-e5-small@12, int8 per-row
+  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.80) on
   non-Kazakh text (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
@@ -56,13 +56,13 @@ PERSON_MODEL_SHA256 = "2a9777189393e69938b5185e70737d644531e1c289fd6aa0834545755
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
-# Multilingual ONNX organization encoder (e5-small-l6-org-v5-business-20261215, evaluation/models.json):
-# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v26, D-35).
+# Multilingual 12-layer ONNX organization encoder (e5-small-l12-org-v18-20261223, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v37, unified V18 multilingual corpus).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+ORG_MODEL_SHA256 = "f5fada70adef087023877531ce10428575c25acda93608b9531727df47167b9c"
 ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 ORG_MODEL_SCOPE = "non_kazakh"
-ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.85}
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.80}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.

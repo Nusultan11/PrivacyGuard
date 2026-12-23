@@ -41,7 +41,10 @@ _FONT_CONTEXT = re.compile(r"\b(?:шрифт|қаріп|font)[ \t:]+$", re.IGNOR
 # Identifier and currency labels (detection.v22).
 _IDENTIFIER_WORDS = r"(?:ИИН|БИН|ЖСН|БСН|ИНН|КПП|ОГРНИП|ОГРН|СНИЛС|БИК|ИИК|ЖСК|IBAN|IIN|BIN|INN)"
 _NAME_HEAD = regex.compile(rf"\A[ \t\u00a0,;:]*{_IDENTIFIER_WORDS}[ \t\u00a0]*[,;:]?[ \t\u00a0]+")
-_NAME_TAIL = regex.compile(rf"(?:[ \t\u00a0]*[,;:]?[ \t\u00a0]+{_IDENTIFIER_WORDS})+[ \t\u00a0,;:]*\Z")
+_NAME_TAIL = regex.compile(
+    rf"(?:[ \t\u00a0]*[,;:]?[ \t\u00a0]+{_IDENTIFIER_WORDS}"
+    rf"(?:[ \t\u00a0]*[:#№]?[ \t\u00a0]*[A-Z0-9][A-Z0-9\s/-]{{5,33}}[A-Z0-9])?)+[ \t\u00a0,;:]*\Z"
+)
 # A model organization never starts or ends with a date or the operative formula of a Kazakh act:
 # «... әкімдігінің 2016 жылғы», «... мәслихатының2021», «ШЕШТІ:Маңғыстау ...», «... мәслихат ШЕШІМ ЕТТІ»,
 # and «... вице-министрі» names a person's position, not the ministry (detection.v33).

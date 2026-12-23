@@ -626,7 +626,7 @@ PROSE_RULES = (
     # пятьсот тысяч) рублей 00 копеек» (detection.v24; before, «рублей 00» was hidden and the sum stayed).
     _prose(
         "amount.currency", "COMMERCIAL_AMOUNT",
-        rf"(?<=\b{_COMMERCIAL_CUE}(?:[^.;!?\r\n]|\.(?=[0-9])){{0,80}}|"
+        rf"(?=[0-9]|{_MONEY})(?<=\b{_COMMERCIAL_CUE}(?:[^.;!?\r\n]|\.(?=[0-9])){{0,80}}|"
         rf"(?:^|[\r\n]|[ \t][–—-]){_S}{{0,16}})(?<![\p{{L}}\p{{N}}.,$€£¥₸₽])"
         rf"(?P<value>{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE})?{_SPACE}*{_IN_WORDS}{_SPACE}*{_MONEY}{_MINOR_UNITS}|"
         rf"{_MONEY}{_SPACE}*{_CURRENCY_NUMBER}(?:{_SPACE}*{_SCALE}(?!\w))?|"

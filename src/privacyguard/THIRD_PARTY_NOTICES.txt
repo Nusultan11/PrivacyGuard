@@ -11,7 +11,7 @@ CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 e5-small-person-v8-prec-20261216 (CC BY-SA 4.0)
 e5-small-l12-kk-org-v15-20261222 (CC BY-SA 4.0)
 e5-small-person-v6-expanded-20261213 (CC BY-SA 4.0)
-e5-small-l6-org-v5-business-20261215 (CC BY-SA 4.0)
+e5-small-l12-org-v18-20261223 (CC BY-SA 4.0)
 
 Credits for the four models and their training data
 
@@ -39,6 +39,7 @@ WikiANN (PAN-X), Pan et al. (2017) & Rahimi et al. (2019), https://huggingface.c
 WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0
 WikiNER, Nothman, Ringland, Radford, Murphy and Curran (2013), CC BY 4.0, doi:10.6084/m9.figshare.5462500.v1
 Adilet legal information system of the Republic of Kazakhstan
+Kazakhstan State Procurement Portal (goszakup.gov.kz), Development Bank of Kazakhstan (kdb.kz), KazMunayGas (kmg.kz)
 multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence
 
 presidio-analyzer and presidio-anonymizer 2.2.366

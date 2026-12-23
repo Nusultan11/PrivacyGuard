@@ -1,0 +1,65 @@
+{
+  "schema": "privacyguard.v18_confirm_intake.v1",
+  "cohorts": {
+    "kk-v18-biz-confirm-r2-20261223": {
+      "cohort_id": "kk-v18-biz-confirm-r2-20261223",
+      "language": "kk",
+      "documents": 10,
+      "segments": 233,
+      "words": 2347,
+      "inventory_sha256": "30f1b0fa35be0c89443060dd50aa0ac4c7daf1f0c18694873313095ab70cf681",
+      "document_ids": [
+        "kk-kase-1583213",
+        "kk-kase-1583217",
+        "kk-kase-1583215",
+        "kk-kase-1583209",
+        "kk-kase-1583205",
+        "kk-kase-1583203",
+        "kk-kase-1583197",
+        "kk-kase-1583193",
+        "kk-kase-1583191",
+        "kk-kase-1583188"
+      ]
+    },
+    "ru-v18-biz-confirm-r2-20261223": {
+      "cohort_id": "ru-v18-biz-confirm-r2-20261223",
+      "language": "ru",
+      "documents": 10,
+      "segments": 133,
+      "words": 1674,
+      "inventory_sha256": "ff44bde6a5eeeeaa1b3bc0c4ed0fc6c194fa1ca5542141143b3ca5afd57543fe",
+      "document_ids": [
+        "ru-kase-1583155",
+        "ru-kase-1583153",
+        "ru-kase-1583148",
+        "ru-kase-1583144",
+        "ru-kase-1583139",
+        "ru-kase-1583138",
+        "ru-kase-1583135",
+        "ru-kase-1583129",
+        "ru-kase-1583128",
+        "ru-kase-1583122"
+      ]
+    },
+    "en-v18-biz-confirm-r2-20261223": {
+      "cohort_id": "en-v18-biz-confirm-r2-20261223",
+      "language": "en",
+      "documents": 10,
+      "segments": 100,
+      "words": 3916,
+      "inventory_sha256": "274b2ce6d4836f51521fe9ddb7a1866957a02df5391a40fc719afee88e5685d7",
+      "document_ids": [
+        "en-sec-01-2026-137-sec-charges-broad-stree",
+        "en-sec-02-2026-136-sec-rescinds-regulation",
+        "en-sec-03-2026-135-sec-publishes-updated-m",
+        "en-sec-04-2026-134-sec-charges-investment-",
+        "en-sec-05-2026-133-sec-hosts-examinations-",
+        "en-sec-06-2026-132-sec-approves-2027-pcaob",
+        "en-sec-07-2026-131-sec-proposes-amendments",
+        "en-sec-08-2026-130-sec-seeks-candidates-me",
+        "en-sec-09-2026-129-sec-appoints-steven-d-l",
+        "en-sec-10-2026-128-sec-publishes-staff-rep"
+      ]
+    }
+  }
+}

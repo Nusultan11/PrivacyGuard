@@ -579,7 +579,7 @@ def test_kazakh_model_no_longer_routes_person():
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("Сотрудники Сбербанка и Министерства финансов провели совещание в Москве.", ["Сбербанка", "Министерства финансов"]),
-    ("Microsoft and the European Commission announced a new compliance agreement.", ["Microsoft", "European Commission"]),
+    ("Microsoft and Goldman Sachs announced a new compliance agreement.", ["Microsoft", "Goldman Sachs"]),
 ])
 def test_packaged_org_model_finds_russian_and_english_organizations(detector, text, expected):
     """Functional regression of the pinned ner-org model (E2), not quality evidence."""
