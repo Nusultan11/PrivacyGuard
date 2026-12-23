@@ -3482,7 +3482,50 @@
         "quality_report": "docs/quality/ml/kk-org-v11-20261221/calibration.json"
       },
       "source_family": "kk-v16-business-confirm-20261222",
-      "exposure_note": "Fresh publisher-separated R2 business confirmation reserve frozen before V16 candidate training and selection. Supporting evidence only; separate from E1 and E1-AI."
+      "exposure_note": "Consumed V16 R2 business confirmation reserve (scored in V16 study). Retained strictly for historical diagnostic and regression checks; never fresh independent confirmation."
+    },
+    {
+      "id": "kk-v17-biz-confirm-r2-20261223",
+      "name": "V17 fresh publisher-disjoint Kazakh & mixed-language business confirmation reserve, December 2026 (two-pass R2)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v17-business-confirm-2026",
+      "domains": [
+        "kk-biz-industrial-jv",
+        "kk-biz-sme-financing",
+        "kk-biz-private-banking"
+      ],
+      "provenance": "13 leakage-free Kazakh and mixed-language business documents collected by evaluation/kk_v17_intake.py from four publishers strictly disjoint from ALL prior V1-V16 training, development, and confirmation cohorts: NAC Kazatomprom JSC (kazatomprom.kz, 4 docs), Damu Entrepreneurship Development Fund (damu.kz, 4 docs), Halyk Bank (halykbank.kz, 4 docs), and Bank CenterCredit (bcc.kz, 1 doc). Scanned against all 249,331 registered Kazakh texts via contamination-scan.v3 + RegisteredContext (0 exclusions, docs/quality/ml/kk-org-v17-20261223/intake.json). Two-pass agent self-verified R2 annotation without detector exposure (130 ORGANIZATION, 22 PERSON, 152 total mentions across 192 segments). Raw source hashes, offsets, and surfaces verified via annotation.py assemble-agent --raw.",
+      "licence": "Public-interest informational corporate disclosures and banking notices (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(3)); evaluation/reference only, deployable_training=false, private persistent storage only, no redistribution",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/kk-org-v17-20261223/kk-v17-biz-confirm-r2-20261223.agent.jsonl"
+      },
+      "sha256": "d88244054328c79e48b3e1cdcf552d4c0a9c556092c714e53ac31feb2bb72745",
+      "parsed_samples": 13,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [],
+      "rights_review": "2026-12-23: evaluation/reference only in private persistent storage; never training, never redistributed.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification without detector exposure (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "antigravity-v17-20261223",
+        "quality_report": "docs/quality/ml/kk-org-v11-20261221/calibration.json"
+      },
+      "source_family": "kk-v17-business-confirm-20261223",
+      "exposure_note": "Fresh publisher-disjoint R2 business confirmation reserve frozen before V17 confirmation scoring. Supporting evidence only; separate from E1 and E1-AI."
     }
   ],
   "acquisition_candidates": [

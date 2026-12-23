@@ -1,0 +1,1182 @@
+{
+  "tool": "evaluation/e2e_doc_quality.py",
+  "scoring_contract": "e2e-original-file.v1",
+  "evaluation_mode": "e2e_original_file",
+  "stages_exercised": {
+    "original_file_extraction": true,
+    "detection": true,
+    "policy_decision": true,
+    "entity_linking": true,
+    "protected_file_write": true,
+    "output_reextraction": true,
+    "restoration": true
+  },
+  "version": "1.36.0",
+  "policy": "detection.v36",
+  "rule_inventory_sha256": "1caf35921e01b1509fa1be15efe12f20df370b1e30104012fd5239ecb5222684",
+  "protected_partitions_fingerprint": "2b7c3ffe7f199bdefbe6ac0638db2fa796b59c2e9870b389f37ccb081d2c7d35",
+  "active_model_digests": {
+    "ner-kk": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30",
+    "ner-kk-person": "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+    "ner-person": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62",
+    "ner-org": "9f4672e56e383bdba8de84ab72302a4499cba22239c98b75f24429b32d29c021"
+  },
+  "git": {
+    "commit": "2251af3a008f191a10c8acf52c19dcfb1b30f629",
+    "src_modified": true
+  },
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "elapsed_seconds": 119.4,
+  "peak_python_mib": 137.14,
+  "summary_by_format": {
+    "txt": {
+      "extraction_complete": 28,
+      "files": 28,
+      "protect_ok": 28,
+      "reextract_ok": 28,
+      "restoration_applicable": 28,
+      "restoration_exact": 28
+    }
+  },
+  "gold_by_dataset_and_category": {
+    "kk-v17-biz-confirm-r2-20261223": {
+      "ORGANIZATION": {
+        "gold_total": 130,
+        "protected_verified_in_output": 119,
+        "residual_in_output": 11,
+        "detection_misses": 11
+      },
+      "PERSON": {
+        "gold_total": 22,
+        "protected_verified_in_output": 22
+      }
+    },
+    "kk-v16-biz-confirm-r2-20261222": {
+      "ORGANIZATION": {
+        "gold_total": 191,
+        "protected_verified_in_output": 189,
+        "residual_in_output": 2,
+        "repeat_detection_misses": 2
+      },
+      "PERSON": {
+        "gold_total": 56,
+        "protected_verified_in_output": 55,
+        "residual_in_output": 1,
+        "detection_misses": 1
+      }
+    }
+  },
+  "gold_output_verification": {
+    "boundary_under_coverage": 0,
+    "detection_misses": 12,
+    "docs_unverified": 1,
+    "docs_with_gold": 28,
+    "docs_zero_leak": 20,
+    "extraction_omissions": 0,
+    "gold_total": 399,
+    "output_verification_failures": 0,
+    "policy_unmasked": 0,
+    "protected_verified_in_output": 385,
+    "rendering_or_write_failures": 0,
+    "repeat_detection_misses": 2,
+    "residual_in_output": 14,
+    "output_protection_rate": 0.9649,
+    "document_leakage_rate": null
+  },
+  "files": [
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-bcc-a3ce690a9fd5",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "1a24b22d66dd6893df3485fe2cb1e27bbc7f761fb89ebd1c4b2b939f587ab0e2",
+      "bytes": 2282,
+      "protected_bytes": 2321,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 25,
+      "extraction_unsupported": [],
+      "findings": 1,
+      "labels_in_reextracted_output": 1,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {},
+        "output_protection_rate": null,
+        "document_leaked": null
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 6.885,
+        "protect": 0.557,
+        "reextract": 0.22,
+        "restore": 0.944,
+        "total": 8.608
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-damu-2781e1b916d1",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "3050d3e7e2561a480e06d62f564457cc851498f53ae82638c8368b674998d330",
+      "bytes": 6135,
+      "protected_bytes": 6133,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 5,
+      "labels_in_reextracted_output": 5,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "gold_total": 2,
+        "protected_verified_in_output": 2,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.346,
+        "protect": 0.582,
+        "reextract": 0.251,
+        "restore": 1.256,
+        "total": 3.435
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-damu-3c90a0dd8277",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "82ab36cc3dafae260a38932b3858a153380ad568877a5e9dc9f3d9a7699a6540",
+      "bytes": 5815,
+      "protected_bytes": 5939,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 17,
+      "extraction_unsupported": [],
+      "findings": 14,
+      "labels_in_reextracted_output": 14,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 11,
+            "protected_verified_in_output": 11
+          }
+        },
+        "gold_total": 11,
+        "protected_verified_in_output": 11,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.548,
+        "protect": 2.105,
+        "reextract": 0.949,
+        "restore": 3.258,
+        "total": 7.864
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-damu-d06b8769b1be",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "0f785506c4029dc16650912a461cbe3a7356655cfd15637c787f0d57f552c8b8",
+      "bytes": 4826,
+      "protected_bytes": 4828,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 11,
+      "extraction_unsupported": [],
+      "findings": 5,
+      "labels_in_reextracted_output": 5,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          },
+          "ORGANIZATION": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "gold_total": 5,
+        "protected_verified_in_output": 5,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 3.514,
+        "protect": 1.797,
+        "reextract": 0.702,
+        "restore": 3.023,
+        "total": 9.039
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-damu-eb47797dc3ee",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "052c8d7bfd50a9f30341041d42a8d7e19673e299c901c2b2d55f3a41e49a4971",
+      "bytes": 3721,
+      "protected_bytes": 3876,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 11,
+      "extraction_unsupported": [],
+      "findings": 10,
+      "labels_in_reextracted_output": 10,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 8,
+            "protected_verified_in_output": 8
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 9,
+        "protected_verified_in_output": 9,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.909,
+        "protect": 1.774,
+        "reextract": 0.713,
+        "restore": 3.0,
+        "total": 8.399
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-halykbank-07a8db4e7ef9",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "bbdc9a4fd330fec5090d8b792e8095b9ae56559e83af50480febc4a4e7c95a65",
+      "bytes": 1568,
+      "protected_bytes": 1985,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 21,
+      "extraction_unsupported": [],
+      "findings": 16,
+      "labels_in_reextracted_output": 16,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 10,
+            "residual_in_output": 2,
+            "detection_misses": 2,
+            "protected_verified_in_output": 8
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 10,
+        "protected_verified_in_output": 8,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.8,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.966,
+        "protect": 1.48,
+        "reextract": 0.569,
+        "restore": 1.589,
+        "total": 5.607
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-halykbank-770be72c1457",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "443d60e2d6b0ae1e22906ecfe956bd7fdedaa15e55b2b291b0962494c5aa0dde",
+      "bytes": 2144,
+      "protected_bytes": 2402,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 23,
+      "extraction_unsupported": [],
+      "findings": 10,
+      "labels_in_reextracted_output": 10,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 9,
+            "residual_in_output": 4,
+            "detection_misses": 4,
+            "protected_verified_in_output": 5
+          }
+        },
+        "detection_misses": 4,
+        "gold_total": 9,
+        "protected_verified_in_output": 5,
+        "residual_in_output": 4,
+        "output_protection_rate": 0.5556,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.854,
+        "protect": 0.573,
+        "reextract": 0.287,
+        "restore": 0.906,
+        "total": 2.621
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-halykbank-7b19c1948539",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "b5b8c084f82cc752413c2cd6bcc16356f55337083158fa4f51cebab5e922f2a1",
+      "bytes": 1762,
+      "protected_bytes": 1909,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 17,
+      "extraction_unsupported": [],
+      "findings": 6,
+      "labels_in_reextracted_output": 6,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 4,
+            "residual_in_output": 2,
+            "detection_misses": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 4,
+        "protected_verified_in_output": 2,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.5,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.591,
+        "protect": 0.524,
+        "reextract": 0.24,
+        "restore": 1.62,
+        "total": 2.976
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-halykbank-c36eb65d77c7",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "57b9966df8712ed846ddf1d597e815c1b5df8169983c7ce1958ade58dd0d0486",
+      "bytes": 1903,
+      "protected_bytes": 2063,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 19,
+      "extraction_unsupported": [],
+      "findings": 10,
+      "labels_in_reextracted_output": 10,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 8,
+            "residual_in_output": 2,
+            "detection_misses": 2,
+            "protected_verified_in_output": 6
+          }
+        },
+        "detection_misses": 2,
+        "gold_total": 8,
+        "protected_verified_in_output": 6,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.75,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.748,
+        "protect": 0.801,
+        "reextract": 0.233,
+        "restore": 1.027,
+        "total": 2.811
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-kazatomprom-79a285049c8b",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "44a7fcb3b6f36554582da131c2ae83918f7031adc1c4714107daae9bd79b2bc0",
+      "bytes": 11676,
+      "protected_bytes": 11803,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 45,
+      "extraction_unsupported": [],
+      "findings": 23,
+      "labels_in_reextracted_output": 23,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 15,
+            "protected_verified_in_output": 15
+          },
+          "PERSON": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "gold_total": 17,
+        "protected_verified_in_output": 17,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.662,
+        "protect": 0.561,
+        "reextract": 0.258,
+        "restore": 1.132,
+        "total": 4.615
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-kazatomprom-b177fb85b163",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "4d7bffab78feffaf1ce9ba892834aae563aafaccc2b9316944ffdfe393b84315",
+      "bytes": 13230,
+      "protected_bytes": 12956,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 49,
+      "extraction_unsupported": [],
+      "findings": 30,
+      "labels_in_reextracted_output": 30,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 19,
+            "protected_verified_in_output": 19
+          },
+          "PERSON": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          }
+        },
+        "gold_total": 22,
+        "protected_verified_in_output": 22,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 3.266,
+        "protect": 0.556,
+        "reextract": 0.235,
+        "restore": 0.977,
+        "total": 5.036
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-kazatomprom-db43688b18e3",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "25e5c2c6a9cd1bb21c32dc980e677df3e42d16d45d9507032659403fc390e1ae",
+      "bytes": 11199,
+      "protected_bytes": 11169,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 43,
+      "extraction_unsupported": [],
+      "findings": 24,
+      "labels_in_reextracted_output": 24,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 18,
+            "protected_verified_in_output": 18
+          },
+          "PERSON": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          }
+        },
+        "gold_total": 20,
+        "protected_verified_in_output": 20,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.892,
+        "protect": 0.544,
+        "reextract": 0.223,
+        "restore": 0.939,
+        "total": 4.6
+      }
+    },
+    {
+      "file_id": "kk-v17-biz-confirm-r2-20261223:kk17-kazatomprom-f1b754cd2cde",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "de244fb8c05d54df819f002435b12433fe7df96955ec28fd6d5b47e84b50a7dd",
+      "bytes": 13680,
+      "protected_bytes": 13372,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 71,
+      "extraction_unsupported": [],
+      "findings": 44,
+      "labels_in_reextracted_output": 44,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 24,
+            "residual_in_output": 1,
+            "detection_misses": 1,
+            "protected_verified_in_output": 23
+          },
+          "PERSON": {
+            "gold_total": 11,
+            "protected_verified_in_output": 11
+          }
+        },
+        "detection_misses": 1,
+        "gold_total": 35,
+        "protected_verified_in_output": 34,
+        "residual_in_output": 1,
+        "output_protection_rate": 0.9714,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.954,
+        "protect": 0.594,
+        "reextract": 0.233,
+        "restore": 1.033,
+        "total": 4.816
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-4ba145b220cf",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "6a8b5a26a565cd4ae4d099d716f9c81820199b40fa39ab82f6201ac1394ff8be",
+      "bytes": 14970,
+      "protected_bytes": 15467,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 93,
+      "extraction_unsupported": [],
+      "findings": 43,
+      "labels_in_reextracted_output": 43,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 35,
+            "protected_verified_in_output": 35
+          },
+          "PERSON": {
+            "gold_total": 4,
+            "protected_verified_in_output": 4
+          }
+        },
+        "gold_total": 39,
+        "protected_verified_in_output": 39,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.179,
+        "protect": 0.533,
+        "reextract": 0.218,
+        "restore": 0.999,
+        "total": 3.93
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-6a89d602ec6a",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "bd1d2c1a4e0125d6c03d5696696217e8175ff9d1a520f5329e62c1e4678b1cbd",
+      "bytes": 5900,
+      "protected_bytes": 6078,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 55,
+      "extraction_unsupported": [],
+      "findings": 17,
+      "labels_in_reextracted_output": 17,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 12
+          }
+        },
+        "gold_total": 12,
+        "protected_verified_in_output": 12,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.149,
+        "protect": 0.518,
+        "reextract": 0.196,
+        "restore": 0.851,
+        "total": 2.715
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-6dfc03d08df8",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "7868eaa143beb01a7171714314ab11c8af586ffb41e2f3a54b7fea49db131fad",
+      "bytes": 2585,
+      "protected_bytes": 2632,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 45,
+      "extraction_unsupported": [],
+      "findings": 5,
+      "labels_in_reextracted_output": 5,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 1,
+        "protected_verified_in_output": 1,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.659,
+        "protect": 0.47,
+        "reextract": 0.194,
+        "restore": 0.843,
+        "total": 2.167
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-779fac32fa78",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "cc0df870aaba0c7fe35de3457442ccc7a00b73053b59460072d172525474be6a",
+      "bytes": 6119,
+      "protected_bytes": 6145,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 59,
+      "extraction_unsupported": [],
+      "findings": 23,
+      "labels_in_reextracted_output": 23,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 4,
+            "protected_verified_in_output": 4
+          },
+          "PERSON": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          }
+        },
+        "gold_total": 11,
+        "protected_verified_in_output": 11,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.186,
+        "protect": 0.488,
+        "reextract": 0.201,
+        "restore": 0.852,
+        "total": 2.727
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-85260f0f39d9",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "133b77fc0eacb700305b8413de64d2c05253cb0f476531573e648d499aaa84c3",
+      "bytes": 6569,
+      "protected_bytes": 6571,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 59,
+      "extraction_unsupported": [],
+      "findings": 20,
+      "labels_in_reextracted_output": 20,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 13,
+            "protected_verified_in_output": 13
+          },
+          "PERSON": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          }
+        },
+        "gold_total": 16,
+        "protected_verified_in_output": 16,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.253,
+        "protect": 0.476,
+        "reextract": 0.199,
+        "restore": 0.835,
+        "total": 2.765
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-a0c9b83ed738",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "ba9b5c9caf270c6f806bc74c6f3da0fb87fde6982d2b18548933ffd04ac62c5b",
+      "bytes": 4987,
+      "protected_bytes": 4952,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 55,
+      "extraction_unsupported": [],
+      "findings": 21,
+      "labels_in_reextracted_output": 21,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 5,
+            "protected_verified_in_output": 5
+          },
+          "ORGANIZATION": {
+            "gold_total": 11,
+            "protected_verified_in_output": 11
+          }
+        },
+        "gold_total": 16,
+        "protected_verified_in_output": 16,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.082,
+        "protect": 0.489,
+        "reextract": 0.197,
+        "restore": 0.834,
+        "total": 2.604
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-a7c6d74804d7",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "93f8e2a4c96819f2bc10165043b6672080dca4d05d456d8470d9135b7531fbc8",
+      "bytes": 6150,
+      "protected_bytes": 6103,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 61,
+      "extraction_unsupported": [],
+      "findings": 25,
+      "labels_in_reextracted_output": 25,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          },
+          "ORGANIZATION": {
+            "gold_total": 14,
+            "protected_verified_in_output": 14
+          }
+        },
+        "gold_total": 21,
+        "protected_verified_in_output": 21,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.35,
+        "protect": 0.519,
+        "reextract": 0.198,
+        "restore": 0.836,
+        "total": 2.904
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-bd2adf6ed55a",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "9d20b1d70cf856b8df122d33464a55d836d4d424a720977314973377de88797d",
+      "bytes": 6377,
+      "protected_bytes": 6399,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 59,
+      "extraction_unsupported": [],
+      "findings": 28,
+      "labels_in_reextracted_output": 28,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          },
+          "PERSON": {
+            "gold_total": 18,
+            "protected_verified_in_output": 17,
+            "residual_in_output": 1,
+            "detection_misses": 1
+          }
+        },
+        "detection_misses": 1,
+        "gold_total": 20,
+        "protected_verified_in_output": 19,
+        "residual_in_output": 1,
+        "output_protection_rate": 0.95,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.292,
+        "protect": 0.483,
+        "reextract": 0.198,
+        "restore": 0.823,
+        "total": 2.797
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-c577eb83e49b",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "4c5e87eadfd917c3c6f1f63f32c03eee652a9286709b4264e775b0366b3ac013",
+      "bytes": 4880,
+      "protected_bytes": 4558,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 53,
+      "extraction_unsupported": [],
+      "findings": 13,
+      "labels_in_reextracted_output": 13,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 7,
+            "protected_verified_in_output": 7
+          },
+          "PERSON": {
+            "gold_total": 1,
+            "protected_verified_in_output": 1
+          }
+        },
+        "gold_total": 8,
+        "protected_verified_in_output": 8,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.96,
+        "protect": 0.473,
+        "reextract": 0.211,
+        "restore": 0.818,
+        "total": 2.463
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-c60394e51b24",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "4993cfb02106b3ac3b0762784f32f2a400b34448192ad6d470d62b693abe591f",
+      "bytes": 5760,
+      "protected_bytes": 5868,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 59,
+      "extraction_unsupported": [],
+      "findings": 19,
+      "labels_in_reextracted_output": 19,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "PERSON": {
+            "gold_total": 2,
+            "protected_verified_in_output": 2
+          },
+          "ORGANIZATION": {
+            "gold_total": 12,
+            "protected_verified_in_output": 12
+          }
+        },
+        "gold_total": 14,
+        "protected_verified_in_output": 14,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.141,
+        "protect": 0.479,
+        "reextract": 0.198,
+        "restore": 0.852,
+        "total": 2.672
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-cb7d570daf32",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "20221cc88a0f000e3adb12aec3bc2e47d5266f27d05ba1c27caba857c78e422f",
+      "bytes": 4349,
+      "protected_bytes": 4347,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 51,
+      "extraction_unsupported": [],
+      "findings": 7,
+      "labels_in_reextracted_output": 7,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 3,
+            "protected_verified_in_output": 3
+          }
+        },
+        "gold_total": 3,
+        "protected_verified_in_output": 3,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 0.869,
+        "protect": 0.468,
+        "reextract": 0.196,
+        "restore": 0.824,
+        "total": 2.357
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-ededf02dc3ea",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "322e97f1415f54b8faafacbc75b842f97e6b61fe0aed06bd0aaa33279385675e",
+      "bytes": 6776,
+      "protected_bytes": 6848,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 59,
+      "extraction_unsupported": [],
+      "findings": 22,
+      "labels_in_reextracted_output": 22,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 15,
+            "protected_verified_in_output": 15
+          },
+          "PERSON": {
+            "gold_total": 4,
+            "protected_verified_in_output": 4
+          }
+        },
+        "gold_total": 19,
+        "protected_verified_in_output": 19,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 1.309,
+        "protect": 0.483,
+        "reextract": 0.206,
+        "restore": 0.831,
+        "total": 2.831
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-baiterek-f0959a9eac38",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "0ffd6e4e2d692ef6a1027b48f3ec81afd7836739f6ab672657e264a5693232b7",
+      "bytes": 15399,
+      "protected_bytes": 15710,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 87,
+      "extraction_unsupported": [],
+      "findings": 35,
+      "labels_in_reextracted_output": 35,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 18,
+            "protected_verified_in_output": 16,
+            "residual_in_output": 2,
+            "repeat_detection_misses": 2
+          },
+          "PERSON": {
+            "gold_total": 5,
+            "protected_verified_in_output": 5
+          }
+        },
+        "gold_total": 23,
+        "protected_verified_in_output": 21,
+        "repeat_detection_misses": 2,
+        "residual_in_output": 2,
+        "output_protection_rate": 0.913,
+        "document_leaked": true
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 2.057,
+        "protect": 0.507,
+        "reextract": 0.21,
+        "restore": 0.843,
+        "total": 3.618
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-contract-beeline-partner-code-pdf",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "d32f6f46e3d8d594a563801fca39ad2c8ec0db34f291e46311da7563bc0d2b92",
+      "bytes": 21995,
+      "protected_bytes": 22905,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 83,
+      "extraction_unsupported": [],
+      "findings": 36,
+      "labels_in_reextracted_output": 36,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 38,
+            "protected_verified_in_output": 38
+          }
+        },
+        "gold_total": 38,
+        "protected_verified_in_output": 38,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 4.311,
+        "protect": 0.578,
+        "reextract": 0.265,
+        "restore": 1.117,
+        "total": 6.274
+      }
+    },
+    {
+      "file_id": "kk-v16-biz-confirm-r2-20261222:kk16-contract-beeline-partner-notice-pdf",
+      "format": "txt",
+      "output_format": "txt",
+      "sha256": "aeda78d9cd4b1d2e1de0206cce3c28522f426c9dae4ab1ab00cc9b185bde4ce1",
+      "bytes": 20007,
+      "protected_bytes": 20269,
+      "evidence_class": "R2",
+      "extraction_complete": true,
+      "extraction_elements": 119,
+      "extraction_unsupported": [],
+      "findings": 14,
+      "labels_in_reextracted_output": 14,
+      "protect_error": null,
+      "reextract_error": null,
+      "restoration": "EXACT_MATCH",
+      "gold_verification": {
+        "by_category": {
+          "ORGANIZATION": {
+            "gold_total": 6,
+            "protected_verified_in_output": 6
+          }
+        },
+        "gold_total": 6,
+        "protected_verified_in_output": 6,
+        "output_protection_rate": 1.0,
+        "document_leaked": false
+      },
+      "timings_seconds": {
+        "extract_and_analyze": 3.115,
+        "protect": 0.59,
+        "reextract": 0.235,
+        "restore": 1.026,
+        "total": 4.968
+      }
+    }
+  ]
+}

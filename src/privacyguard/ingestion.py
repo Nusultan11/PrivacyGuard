@@ -9,10 +9,20 @@ from uuid import UUID, uuid4
 from ._extract_csv import DELIMITERS, ENCODINGS
 from ._sandbox import ParserSandbox, Sandbox, WindowsSandbox, parse_isolated
 from .categories import CATEGORIES
-from .detection import DetectionContext, DetectionError, Evidence, Finding
+from .detection import (
+    _KK_GENERIC_ORG, _KK_TYPE_AFTER, _OPEN_QUOTE, DetectionContext, DetectionError, Evidence, Finding,
+)
+from .detection_ner import KAZAKH_LETTERS
 from .detection_rules import LANGUAGES
 from .document_ir import MAX_INPUT, DocumentFormat, DocumentIR, ElementType, IngestionError, Issue, Path, decode_ir
-from .linking import LEGAL_FORMS as _LINK_LEGAL_FORMS, _same_word as _link_same_word, _stems as _link_stems
+from .linking import (
+    LEGAL_FORMS as _LINK_LEGAL_FORMS,
+    _ORG_ENDINGS as _LINK_ORG_ENDINGS,
+    _org_stems as _link_org_stems,
+    _same_org_word as _link_same_org_word,
+    _same_word as _link_same_word,
+    _stems as _link_stems,
+)
 from .policies import (
     POLICY_VERSION, Action, CategoryRule, Channel, PolicyContext, PolicyDecision, PolicyEngine, Profile,
     _decide_span,
@@ -360,11 +370,19 @@ def _covers(spans: list[ReviewedSpan], start: int, end: int) -> bool:
     return cursor >= end
 
 
-# Leading Cyrillic corporate legal form on an unquoted organization name (e.g. "ТОО Береке Агро")
-# so later mentions without the legal form remain protected consistently.
+# Leading / trailing Cyrillic corporate legal form on an unquoted organization name
+# (e.g. "ТОО Береке Агро" or "Береке Агро ЖШС") so later mentions without the legal form remain protected.
 _LEADING_CYR_LEGAL = re.compile(
     r"^(?:ТОО|ООО|АО|ПАО|ОАО|ЗАО|НАО|ЖШС|АҚ|ИП|ГУ|КГУ|РГП|ГКП|ФГУП|МУП|КММ|МКК|РМҚК)\s+"
 )
+_TRAILING_CYR_LEGAL = re.compile(
+    r"\s+(?:ЖШС|АҚ|ҚБ|ҚҚ|ҰАҚ|КММ|МКК|РМҚК|ТОО|ООО|АО|ПАО|ОАО|ЗАО|НАО|ИП|ГУ|КГУ|РГП|ГКП)"
+    r"(?:[-‐‑–][а-яёәғқңөұүһі]{1,6})?\Z"
+)
+_BRAND_STOP = frozenset("""
+қазақстан республика мемлекет астана алматы шымкент россия москва ақш сша еуропа
+кодекс шарт келісім ереже қағида бұйрық шешім қаулы тарап тараптар холдинг топ тобы
+""".split())
 # Trailing corporate legal suffix on an English/international organization name (e.g. "Acme Systems, Inc.")
 # so later mentions that omit the suffix ("Acme Systems") remain protected consistently in long contracts.
 _TRAILING_LEGAL_SUFFIX = re.compile(
@@ -625,8 +643,23 @@ def _recover_fragmented_entities(
     return updated
 
 
-_WORD_SPAN_RE = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)?")
+_WORD_SPAN_RE = re.compile(r"[^\W\d_]+(?:[-‐‑–][^\W\d_]+)*")
 _CYRILLIC_RE = re.compile(r"[\u0400-\u04ff]")
+
+
+def _extend_quoted_kk_type(text: str, pos: int, end: int, has_kk: bool) -> tuple[int, int]:
+    """If a propagated organization brand sits inside matching quotes followed by a Kazakh
+    organization type phrase («Бәйтерек» ұлттық инвестициялық холдингінің), cover the whole name."""
+    if not has_kk or pos <= 0 or end >= len(text):
+        return pos, end
+    opener = text[pos - 1]
+    closer = _OPEN_QUOTE.get(opener)
+    if closer is None or text[end] != closer:
+        return pos, end
+    m = _KK_TYPE_AFTER.match(text[end + 1:end + 200])
+    if m is not None:
+        return pos - 1, end + 1 + m.end()
+    return pos, end
 
 
 def _extract_person_initials(val: str) -> list[tuple[str, str]]:
@@ -680,19 +713,53 @@ def _propagate_document_repeats(
     surfaces: dict[str, str] = {}
     # Inflected multi-word templates: (tuple of (fold_word, must_be_upper), entity_type)
     inflected_templates: dict[tuple[tuple[str, bool], ...], str] = {}
+    # Explicit single-token/hyphenated organization brand cores (from quotes, legal-form strips,
+    # or defined short forms) for case-variant and Kazakh morphological repeat propagation
+    # (e.g. «КаР-Тел» -> «Кар-Тел», «Кар-Тел-ге»; «Бәйтерек» -> «Бәйтеректің»).
+    brand_exact: set[str] = set()
+    brand_by_stem: dict[str, set[str]] = {}
     # Candidate initialed person forms keyed by surname so ambiguous surnames are skipped.
     person_initials_by_surname: dict[str, set[str]] = {}
     person_surname_owners: dict[str, set[str]] = {}
+
+    def _is_generic_org_token(word: str) -> bool:
+        cf = word.casefold().replace("ё", "е")
+        return (cf in _GENERIC_SHORT or cf in _BRAND_STOP or cf in _LINK_LEGAL_FORMS
+                or bool(_KK_GENERIC_ORG.fullmatch(word)))
+
+    def _register_brand(core: str) -> None:
+        if len(brand_exact) >= 512:
+            return
+        core = core.strip(" «»\"“”'‘’,.")
+        if not core or " " in core or "\t" in core or len(core) < 4:
+            return
+        # Keep ALL-CAPS acronyms in exact case-sensitive `surfaces` so "INS" never matches "Ins...".
+        if core.isupper() or not any(ch.isupper() for ch in core) or not any(ch.isalpha() for ch in core):
+            return
+        if _is_generic_org_token(core):
+            return
+        fold = core.casefold().replace("ё", "е")
+        # Normalize any internal non-ASCII dash to ASCII hyphen for matching.
+        norm_fold = re.sub(r"[‐‑–]", "-", fold)
+        brand_exact.add(norm_fold)
+        if _CYRILLIC_RE.search(core) and "-" not in norm_fold and len(norm_fold) >= 5:
+            for stem in _link_org_stems(norm_fold):
+                if len(stem) >= 4 and not stem.startswith("§"):
+                    brand_by_stem.setdefault(stem, set()).add(norm_fold)
 
     def _register_inflected(phrase: str, ent: str) -> None:
         if not _CYRILLIC_RE.search(phrase):
             return
         toks = _WORD_SPAN_RE.findall(phrase)
-        if not (2 <= len(toks) <= 6):
+        if not (2 <= len(toks) <= 10):
             return
-        if not toks[0][0].isupper() or len(toks[0]) < 4:
+        if not toks[0][0].isupper():
+            return
+        if len(toks[0]) < 4 and not (len(toks[0]) >= 2 and toks[0].isupper() and len(phrase) >= 6):
             return
         if ent == "PERSON" and not all(t[0].isupper() for t in toks):
+            return
+        if ent == "ORGANIZATION" and all(_is_generic_org_token(t) for t in toks):
             return
         tpl = tuple((t.casefold().replace("ё", "е"), t[0].isupper()) for t in toks)
         inflected_templates.setdefault(tpl, ent)
@@ -732,6 +799,9 @@ def _propagate_document_repeats(
                 raw_short = (defined["short"] or defined["short_clause"] or "").strip()
                 if raw_short and _short_form(val, raw_short):
                     surfaces.setdefault(raw_short, ent)
+                    if ent == "ORGANIZATION":
+                        _register_brand(raw_short)
+                        _register_inflected(raw_short, ent)
                     if raw_short.upper() != raw_short and len(raw_short) >= 4:
                         surfaces.setdefault(raw_short.upper(), ent)
             if ent == "ORGANIZATION":
@@ -739,26 +809,35 @@ def _propagate_document_repeats(
                 for core in _QUOTED_CORE.findall(val):
                     core = core.strip()
                     if len(core) >= 4 and any(char.isupper() for char in core) and len(core) < len(val):
-                        surfaces.setdefault(core, ent)
-                        _register_inflected(core, ent)
-                        if core.upper() != core and len(core) >= 6:
-                            surfaces.setdefault(core.upper(), ent)
-                # Leading Cyrillic legal form without quotes: "ТОО Береке Агро" -> "Береке Агро"
-                cyr_core = _LEADING_CYR_LEGAL.sub("", val).strip(" «»\"“”,")
-                if (cyr_core and cyr_core != val and len(cyr_core) >= 6 and len(cyr_core.split()) >= 2
-                        and cyr_core.casefold() not in _GENERIC_SHORT
-                        and all(w[0].isupper() for w in cyr_core.split() if w and w[0].isalpha())):
-                    surfaces.setdefault(cyr_core, ent)
-                    _register_inflected(cyr_core, ent)
-                    if cyr_core.upper() != cyr_core:
-                        surfaces.setdefault(cyr_core.upper(), ent)
+                        if not _is_generic_org_token(core):
+                            surfaces.setdefault(core, ent)
+                            _register_brand(core)
+                            _register_inflected(core, ent)
+                            if core.upper() != core and len(core) >= 6:
+                                surfaces.setdefault(core.upper(), ent)
+                # Leading or trailing Cyrillic legal form without quotes:
+                # "ТОО Береке Агро" or "Береке Агро ЖШС-нің" -> "Береке Агро"
+                for strip_re in (_LEADING_CYR_LEGAL, _TRAILING_CYR_LEGAL):
+                    cyr_core = strip_re.sub("", val).strip(" «»\"“”,")
+                    if cyr_core and cyr_core != val and not _is_generic_org_token(cyr_core):
+                        if (len(cyr_core) >= 6 and len(cyr_core.split()) >= 2
+                                and all(w[0].isupper() for w in cyr_core.split() if w and w[0].isalpha())):
+                            surfaces.setdefault(cyr_core, ent)
+                            _register_inflected(cyr_core, ent)
+                            if cyr_core.upper() != cyr_core:
+                                surfaces.setdefault(cyr_core.upper(), ent)
+                        elif len(cyr_core.split()) == 1 and len(cyr_core) >= 4 and cyr_core[0].isupper():
+                            surfaces.setdefault(cyr_core, ent)
+                            _register_brand(cyr_core)
                 stripped = _TRAILING_LEGAL_SUFFIX.sub("", val).strip(" ,")
-                if (stripped and stripped != val and stripped.casefold() not in _GENERIC_SHORT
+                if (stripped and stripped != val and not _is_generic_org_token(stripped)
                         and all(w[0].isupper() for w in stripped.split() if w and w[0].isalpha())):
                     is_multi = len(stripped) >= 6 and len(stripped.split()) >= 2
                     is_single_brand = len(stripped.split()) == 1 and len(stripped) >= 5 and stripped.isalpha()
                     if is_multi or is_single_brand:
                         surfaces.setdefault(stripped, ent)
+                        if is_single_brand:
+                            _register_brand(stripped)
                         if stripped.upper() != stripped:
                             surfaces.setdefault(stripped.upper(), ent)
                         titled_stripped = _title_variant(stripped)
@@ -771,7 +850,7 @@ def _propagate_document_repeats(
             for form in forms:
                 surfaces.setdefault(form, "PERSON")
 
-    if not surfaces and not inflected_templates:
+    if not surfaces and not inflected_templates and not brand_exact:
         return planned
     # Support up to 4,096 distinct entities in large documents without quadratic regex backtracking:
     # index surfaces by their first word token so each segment only checks surfaces whose anchor
@@ -789,14 +868,22 @@ def _propagate_document_repeats(
             fallback.append((surf, ent))
     anchor_keys = frozenset(by_anchor)
 
-    # Index inflected Cyrillic/Kazakh multi-word templates by first-word stem (>= 4 chars).
+    # Index inflected Cyrillic/Kazakh multi-word templates by first-word stem.
+    # ORGANIZATION templates use `_link_org_stems` (possessive+case chains & administrative units);
+    # PERSON templates use `_link_stems`.
     inflected_by_stem: dict[str, list[tuple[tuple[tuple[str, bool], ...], str]]] = {}
     for tpl, ent in list(inflected_templates.items())[:1024]:
-        first_fold = tpl[0][0]
-        for stem in _link_stems(first_fold):
-            if len(stem) >= 4:
+        first_fold, first_upper = tpl[0]
+        stems = _link_org_stems(first_fold) if ent == "ORGANIZATION" else _link_stems(first_fold)
+        added_key = False
+        for stem in stems:
+            if len(stem) >= 4 and not stem.startswith("§"):
                 inflected_by_stem.setdefault(stem, []).append((tpl, ent))
+                added_key = True
+        if not added_key and first_upper and len(first_fold) >= 2:
+            inflected_by_stem.setdefault(first_fold, []).append((tpl, ent))
     stem_keys = frozenset(inflected_by_stem)
+    brand_stem_keys = frozenset(brand_by_stem)
 
     updated = list(planned)
     for idx, (element, (path, decision)) in enumerate(zip(document.elements, planned, strict=True)):
@@ -807,6 +894,7 @@ def _propagate_document_repeats(
         text = element.segment.text
         if not text:
             continue
+        has_kk = not KAZAKH_LETTERS.isdisjoint(text)
         candidates = list(fallback)
         if anchor_keys:
             seen_anchors = set()
@@ -835,57 +923,106 @@ def _propagate_document_repeats(
                     if (left_ok and right_ok and ent == "ORGANIZATION" and " " not in surf
                             and _KAZAKH_TERRITORY_AFTER.match(text, end)):
                         right_ok = False
-                    if left_ok and right_ok and not any(os_ < end and pos < oe for os_, oe in occupied):
-                        ev = Evidence(ent, pos, end, rule_of.get(surf, "doc.repeat.v1"), 0.65, Validation.CONTEXTUAL, 1)
-                        finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
-                        added_spans.append(_decide_span(finding, profile, context))
-                        occupied.append((pos, end))
+                    if left_ok and right_ok:
+                        cand_pos, cand_end = pos, end
+                        if ent == "ORGANIZATION":
+                            cand_pos, cand_end = _extend_quoted_kk_type(text, cand_pos, cand_end, has_kk)
+                        if not any(os_ < cand_end and cand_pos < oe for os_, oe in occupied):
+                            ev = Evidence(ent, cand_pos, cand_end, rule_of.get(surf, "doc.repeat.v1"), 0.65,
+                                          Validation.CONTEXTUAL, 1)
+                            finding = Finding(element.segment.segment_id, cand_pos, cand_end, (ev,), False)
+                            added_spans.append(_decide_span(finding, profile, context))
+                            occupied.append((cand_pos, cand_end))
                     pos = text.find(surf, pos + 1)
-        # Inflected multi-word repeat pass (Cyrillic/Kazakh morphology, only when segment has Cyrillic).
-        if stem_keys and _CYRILLIC_RE.search(text):
+        # Tokenized pass for (a) multi-word inflected repeats and (b) case-variant / Kazakh-inflected
+        # single-token or hyphenated organization brand cores.
+        need_inflected = bool(stem_keys and _CYRILLIC_RE.search(text))
+        need_brand = bool(brand_exact)
+        if need_inflected or need_brand:
             tok_matches = list(_WORD_SPAN_RE.finditer(text))
             n_toks = len(tok_matches)
             for ti, m in enumerate(tok_matches):
                 tok = m.group(0)
-                if not tok[0].isupper() or len(tok) < 4:
+                if not tok[0].isupper():
                     continue
                 fold = tok.casefold().replace("ё", "е")
-                matched_tpls = []
-                for stem in _link_stems(fold):
-                    if stem in stem_keys:
-                        matched_tpls.extend(inflected_by_stem[stem])
-                if not matched_tpls:
-                    continue
-                # Try longest template first.
-                matched_tpls.sort(key=lambda item: len(item[0]), reverse=True)
-                for tpl, ent in matched_tpls:
-                    tlen = len(tpl)
-                    if ti + tlen > n_toks:
-                        continue
-                    ok = True
-                    for offset in range(tlen):
-                        cur_m = tok_matches[ti + offset]
-                        if offset > 0:
-                            gap = text[tok_matches[ti + offset - 1].end():cur_m.start()]
-                            if not gap or len(gap) > 4 or any(c not in " \t\u00a0-–—" for c in gap):
-                                ok = False
+                # (a) Multi-word inflected repeat pass
+                matched_multi = False
+                if need_inflected and (len(tok) >= 4 or (len(tok) >= 2 and tok.isupper())):
+                    matched_tpls = []
+                    seen_tpls = set()
+                    for stem in (_link_org_stems(fold) | {fold}):
+                        if stem in stem_keys:
+                            for pair in inflected_by_stem[stem]:
+                                if pair[0] not in seen_tpls:
+                                    seen_tpls.add(pair[0])
+                                    matched_tpls.append(pair)
+                    if matched_tpls:
+                        matched_tpls.sort(key=lambda item: len(item[0]), reverse=True)
+                        for tpl, ent in matched_tpls:
+                            tlen = len(tpl)
+                            if ti + tlen > n_toks:
+                                continue
+                            same_fn = _link_same_org_word if ent == "ORGANIZATION" else _link_same_word
+                            ok = True
+                            for offset in range(tlen):
+                                cur_m = tok_matches[ti + offset]
+                                if offset > 0:
+                                    gap = text[tok_matches[ti + offset - 1].end():cur_m.start()]
+                                    if not gap or len(gap) > 5 or any(c not in " \t\u00a0-–—«»\"“”" for c in gap):
+                                        ok = False
+                                        break
+                                cur_tok = cur_m.group(0)
+                                want_fold, want_upper = tpl[offset]
+                                if want_upper and not cur_tok[0].isupper():
+                                    ok = False
+                                    break
+                                if not same_fn(cur_tok.casefold().replace("ё", "е"), want_fold):
+                                    ok = False
+                                    break
+                            if ok:
+                                pos, end = m.start(), tok_matches[ti + tlen - 1].end()
+                                if ent == "ORGANIZATION":
+                                    if pos > 0 and text[pos - 1] in _OPEN_QUOTE and _OPEN_QUOTE[text[pos - 1]] in text[pos:end]:
+                                        pos -= 1
+                                    suffix = _KAZAKH_HYPHEN_CASE.match(text, end)
+                                    if suffix is not None:
+                                        end = suffix.end()
+                                if not any(os_ < end and pos < oe for os_, oe in occupied):
+                                    ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                                    finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
+                                    added_spans.append(_decide_span(finding, profile, context))
+                                    occupied.append((pos, end))
+                                matched_multi = True
                                 break
-                        cur_tok = cur_m.group(0)
-                        want_fold, want_upper = tpl[offset]
-                        if want_upper and not cur_tok[0].isupper():
-                            ok = False
-                            break
-                        if not _link_same_word(cur_tok.casefold().replace("ё", "е"), want_fold):
-                            ok = False
-                            break
-                    if ok:
-                        pos, end = m.start(), tok_matches[ti + tlen - 1].end()
-                        if not any(os_ < end and pos < oe for os_, oe in occupied):
-                            ev = Evidence(ent, pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
-                            finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
-                            added_spans.append(_decide_span(finding, profile, context))
-                            occupied.append((pos, end))
-                        break
+                if matched_multi or not need_brand or len(tok) < 4:
+                    continue
+                # (b) Case-variant, hyphen-inflected, or morphologically inflected brand repeat
+                norm_fold = _re.sub(r"[‐‑–]", "-", fold)
+                brand_hit = norm_fold in brand_exact
+                if not brand_hit and "-" in norm_fold:
+                    head, tail = norm_fold.rsplit("-", 1)
+                    if head in brand_exact and tail in _LINK_ORG_ENDINGS:
+                        brand_hit = True
+                if not brand_hit and brand_stem_keys and _CYRILLIC_RE.search(tok) and "-" not in norm_fold:
+                    for stem in _link_org_stems(norm_fold):
+                        if stem in brand_stem_keys:
+                            if any(_link_same_org_word(norm_fold, bf) for bf in brand_by_stem[stem]):
+                                brand_hit = True
+                                break
+                if brand_hit:
+                    pos, end = m.start(), m.end()
+                    suffix = _KAZAKH_HYPHEN_CASE.match(text, end)
+                    if suffix is not None:
+                        end = suffix.end()
+                    if _KAZAKH_TERRITORY_AFTER.match(text, end):
+                        continue
+                    pos, end = _extend_quoted_kk_type(text, pos, end, has_kk)
+                    if not any(os_ < end and pos < oe for os_, oe in occupied):
+                        ev = Evidence("ORGANIZATION", pos, end, "doc.repeat.v1", 0.65, Validation.CONTEXTUAL, 1)
+                        finding = Finding(element.segment.segment_id, pos, end, (ev,), False)
+                        added_spans.append(_decide_span(finding, profile, context))
+                        occupied.append((pos, end))
         if not added_spans:
             continue
         all_spans = tuple(sorted((*decision.spans, *added_spans), key=lambda sp: (sp.finding.start, sp.finding.end)))

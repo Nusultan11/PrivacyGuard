@@ -65,11 +65,23 @@ def _org_acronyms(value: str) -> set[str]:
         ini = "".join(w[0].upper() for w in content)
         if 2 <= len(ini) <= 8:
             out.add(ini.casefold().replace("ё", "е"))
+        # Prefix acronym without trailing generic org head («Азаматтық хал актілерін тіркеу қызметі» -> АХАТ).
+        if len(content) >= 3 and content[-1].casefold().startswith(_ACRONYM_HEAD_DROP):
+            ini_no_head = "".join(w[0].upper() for w in content[:-1])
+            if 2 <= len(ini_no_head) <= 8:
+                out.add(ini_no_head.casefold().replace("ё", "е"))
     # 2. All uppercase letters across non-ALL-CAPS words (handles camelCase like ҚазМұнайГаз -> ҚМГ)
     caps = "".join(ch for w in content if not w.isupper() for ch in w if ch.isupper())
     if 2 <= len(caps) <= 8:
         out.add(caps.casefold().replace("ё", "е"))
     return out
+
+
+_ACRONYM_HEAD_DROP = (
+    "қызмет", "агентт", "орталы", "компан", "қор", "банк", "холдинг", "корпорац",
+    "департамент", "басқарм", "комитет", "институт", "университет", "мекеме", "кәсіпор",
+    "service", "agency", "company", "group", "fund", "bank",
+)
 
 
 def _is_acronym_surface(value: str, words: tuple[str, ...]) -> bool:
@@ -88,8 +100,53 @@ _LEGAL_PHRASES = tuple(tuple(phrase.split()) for phrase in (
     "жабық акционерлік қоғам", "акционерлік қоғам", "мемлекеттік корпорац", "коммуналдық мемлекеттік мекеме",
     "коммуналдық мемлекеттік кәсіпор", "мемлекеттік коммуналдық кәсіпор", "республикалық мемлекеттік кәсіпор",
     "мемлекеттік мекеме", "товарищество с ограниченной ответственност", "публичное акционерное обществ",
-    "акционерное обществ", "государственное учреждени", "компания", "фирма", "холдинг",
+    "акционерное обществ", "государственное учреждени", "компания", "фирма", "холдинг", "тоб",
 ))
+_QUOTED_BRAND_RE = regex.compile(r"[«\"“„]([^«»\"“”„\r\n]{3,80})[»\"”“]")
+_SUBDIVISION_PREFIXES = (
+    "филиал", "департамент", "басқарма", "бөлім", "комитет", "офис", "өкілді", "орталы", "кеңес",
+    "аппарат", "бөлімше", "управлени", "отдел", "филиал", "представительств", "департамент",
+    "branch", "department", "division", "office", "board", "committee", "council",
+)
+_SPECIFIC_ORG_TYPES = (
+    "банк", "қор", "холдинг", "университет", "институт", "академия", "агентт", "партия", "газет",
+    "журнал", "телеарна", "мектеп", "мектеб", "аурухана", "театр", "клуб", "корпорац",
+    "bank", "fund", "holding", "university", "institute", "academy", "agency", "party",
+)
+_GENERIC_BRAND_STOP = frozenset({
+    "қазақстан", "республика", "мемлекет", "астана", "алматы", "шымкент", "ұйым", "компания",
+    "серіктестік", "қоғам", "банк", "қор", "холдинг", "агенттік", "министрлік", "департамент",
+    "басқарма", "комитет", "орталық", "мекеме", "кәсіпорын", "кеңес", "кодекс", "шарт",
+    "общество", "компания", "организация", "предприятие", "учреждение", "банк", "фонд",
+    "company", "corporation", "organization", "bank", "fund", "group", "holding",
+})
+
+
+def _org_type_head(words: tuple[str, ...]) -> str | None:
+    """Return a specific non-generic organization type stem if present in `words`, else None."""
+    for w in reversed(words):
+        for prefix in _SPECIFIC_ORG_TYPES:
+            if w.startswith(prefix):
+                return prefix
+    return None
+
+
+def _has_subdivision(words: tuple[str, ...]) -> bool:
+    return any(w.startswith(_SUBDIVISION_PREFIXES) for w in words)
+
+
+def _quoted_brand_key(value: str, words: tuple[str, ...]) -> tuple[str, ...] | None:
+    """Extract a canonical quoted brand core when `value` names an org by a quoted brand plus
+    legal/descriptor words (e.g. «Бәйтерек» ұлттық инвестициялық холдингі -> ('бәйтерек',))."""
+    m = _QUOTED_BRAND_RE.search(value)
+    if not m:
+        return None
+    inner = _words("ORGANIZATION", m.group(1))
+    if not inner or len("".join(inner)) < 4 or all(w in _GENERIC_BRAND_STOP for w in inner):
+        return None
+    if _has_subdivision(words) and not _has_subdivision(inner):
+        return None
+    return tuple(_kk_voicing_key(w) for w in inner)
 
 
 def _strip_legal_phrases(words: tuple[str, ...]) -> tuple[str, ...]:
@@ -317,6 +374,8 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
     # compared with it, and a table of thousands of names stays near linear.
     index: dict[tuple[str, str], set[int]] = {}
     acronym_index: dict[str, set[int]] = {}
+    qbrand_index: dict[str, set[int]] = {}
+    qbrand_meta: dict[int, tuple[tuple[str, ...], frozenset, str | None, bool]] = {}
     for pair in by_length:
         entity_type, value = pair
         words = words_of[pair]
@@ -330,12 +389,56 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
         for options in keys[1:]:
             pool = {group for group in pool if any(group in index.get(key, ()) for key in options)}
         candidates = [group for group in sorted(pool) if _related(entity_type, words, canonical[group][1])]
-        if not candidates and entity_type == "ORGANIZATION" and _is_acronym_surface(value, words):
-            ac_groups = sorted(acronym_index.get(words[0], ()))
-            if len(ac_groups) == 1:
-                candidates = ac_groups
+        if not candidates and entity_type == "ORGANIZATION":
+            # 1. Acronym surface (bare «ҚМГ» or state-qualified «ҚР ҰБ»).
+            ac_key = None
+            if _is_acronym_surface(value, words):
+                ac_key = words[0]
+            elif len(keyed) == 1 and 2 <= len(keyed[0]) <= 8 and keyed[0].isalpha():
+                raw_last = value.strip(" «»\"“”'()[]").split()[-1] if value.strip() else ""
+                if _is_acronym_surface(raw_last, keyed):
+                    ac_key = keyed[0]
+            if ac_key is not None:
+                my_place = _org_core(words)[0]
+                ac_groups = [
+                    g for g in sorted(acronym_index.get(ac_key, ()))
+                    if my_place <= _org_core(canonical[g][1])[0] or _org_core(canonical[g][1])[0] <= my_place
+                ]
+                if len(ac_groups) == 1:
+                    candidates = ac_groups
+        if not candidates and entity_type == "ORGANIZATION" and not _has_subdivision(words):
+            # 2. Quoted-brand core matching («Бәйтерек» ұлттық инвестициялық холдингі <-> «Бәйтерек» холдингі <-> Бәйтерек,
+            # and «АТФ Банк» <-> «АТФБанк», «Алматы сауда - қаржы банкі» <-> «Алматы сауда - қаржы банкін»).
+            my_qkey = _quoted_brand_key(value, words)
+            if my_qkey is None and 1 <= len(keyed) <= 3 and len("".join(keyed)) >= 4 and not all(w in _GENERIC_BRAND_STOP for w in keyed):
+                my_qkey = tuple(_kk_voicing_key(w) for w in keyed)
+            if my_qkey is not None:
+                lookup_keys = set(_org_stems(my_qkey[0])) | {"§j:" + "".join(my_qkey)}
+                cand_pool = set().union(*(qbrand_index.get(k, set()) for k in lookup_keys))
+                my_place = _org_core(words)[0]
+                my_type = _org_type_head(words)
+                qb_groups = []
+                for g in sorted(cand_pool):
+                    g_qkey, g_place, g_type, g_sub = qbrand_meta[g]
+                    if g_sub:
+                        continue
+                    if not (my_place <= g_place or g_place <= my_place):
+                        continue
+                    if my_type and g_type and my_type != g_type:
+                        continue
+                    same_q = (
+                        (len(my_qkey) == len(g_qkey) and all(_same_org_word(a, b) for a, b in zip(my_qkey, g_qkey)))
+                        or ("".join(my_qkey) == "".join(g_qkey) and len("".join(my_qkey)) >= 4)
+                    )
+                    if same_q:
+                        qb_groups.append(g)
+                if len(qb_groups) == 1:
+                    candidates = qb_groups
         if len(candidates) == 1:
             members[pair] = candidates[0]
+            if entity_type == "ORGANIZATION":
+                for key in joined:
+                    index.setdefault(key, set()).add(members[pair])
         else:
             members[pair] = len(canonical)
             canonical.append((entity_type, words))
@@ -351,6 +454,11 @@ def link(values: list[tuple[str, str]]) -> dict[tuple[str, str], int]:
                 for ac in acronyms:
                     if not (len(words) == 1 and words[0] == ac):
                         acronym_index.setdefault(ac, set()).add(members[pair])
+                qkey = _quoted_brand_key(value, words)
+                if qkey is not None:
+                    for k in (set(_org_stems(qkey[0])) | {"§j:" + "".join(qkey)}):
+                        qbrand_index.setdefault(k, set()).add(members[pair])
+                    qbrand_meta[members[pair]] = (qkey, _org_core(words)[0], _org_type_head(words), _has_subdivision(words))
     first: dict[int, int] = {}
     for pair in order:
         first.setdefault(members[pair], order[pair])

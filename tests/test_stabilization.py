@@ -746,3 +746,147 @@ def test_defined_organization_acronyms_are_found_and_propagated_with_case_ending
     assert any("ЕҚЫҰ" in value for value in found[0]) and any("ынтымақтастық ұйымының" in value for value in found[0])
     assert {"ЕҚЫҰ-ның", "ЕҚЫҰ"} <= found[1]
     assert not any(value in {"ЖІӨ", "ҰБДҚ"} for value in found[2])
+
+
+def test_v17_kazakh_morphological_case_variant_and_quoted_brand_repeat_propagation():
+    """detection.v36: case-variant & hyphen-inflected brand repeats («КаР-Тел» -> «Кар-Тел»,
+    «Кар-Тел-ге»), Kazakh possessive+case multi-word repeats (««Бәйтерек» холдингі» ->
+    ««Бәйтерек» холдингінің», «Бәйтеректің», ««Бәйтерек» ұлттық инвестициялық холдингінің»),
+    and adverse non-propagation of lowercase, generic contract words, and place names."""
+    from privacyguard.detection import DetectionReport, Evidence, Finding
+    from privacyguard.document_ir import (
+        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
+    )
+    from privacyguard.ingestion import _propagate_document_repeats
+    from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
+    from privacyguard.segments import Segment
+    from privacyguard.validation import Validation
+
+    p1 = (
+        "«КаР-Тел» ЖШС (бұдан әрі – «КаР-Тел») және «Бәйтерек» холдингі мен «Қарқаралы» ЖШС "
+        "арасында келісім жасалды."
+    )
+    p2 = (
+        "Кар-Тел компаниясы міндеттемелерді орындайды және Кар-Тел-ге хабарлама жіберіледі. "
+        "Сонымен қатар «Бәйтерек» холдингінің және «Бәйтерек» ұлттық инвестициялық холдингінің "
+        "өкілдері Бәйтеректің шешімін қолдады."
+    )
+    p3 = (
+        "Төменгі регистрдегі кар-тел, сондай-ақ Компания, Холдинг, Тараптар, Шарт, Кодекс "
+        "және Қарқаралы ауданының аумағында деген сөздер бүркемеленбеуі тиіс."
+    )
+    inv = (
+        InventoryItem(("document",), "document"),
+        InventoryItem(("body",), "body"),
+        InventoryItem(("body", "paragraph.1"), "value"),
+        InventoryItem(("body", "paragraph.2"), "value"),
+        InventoryItem(("body", "paragraph.3"), "value"),
+    )
+    els = (
+        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1)),
+        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2)),
+        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("s3", p3)),
+    )
+    doc = DocumentIR("v17-rep", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), els)
+    ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
+
+    spans1 = []
+    for val in ("«КаР-Тел» ЖШС", "«Бәйтерек» холдингі", "«Қарқаралы» ЖШС"):
+        s = p1.index(val)
+        ev = Evidence("ORGANIZATION", s, s + len(val), "ner.organization.v1", 0.9, Validation.CONTEXTUAL, 1)
+        spans1.append(_decide_span(Finding("s1", s, s + len(val), (ev,), False), Profile.FINANCIAL_ANALYSIS, ctx))
+    d1 = PolicyDecision(Action.MASK, ("MATCH_UNCONFIRMED",), Profile.FINANCIAL_ANALYSIS, "local",
+                        DetectionReport("s1", "mixed", tuple(sp.finding for sp in spans1), (), ()),
+                        tuple(spans1), "detection.v36")
+    d2 = PolicyDecision(Action.ALLOW, ("LOCAL_ACCESS",), Profile.FINANCIAL_ANALYSIS, "local",
+                        DetectionReport("s2", "mixed", (), (), ()), (), "detection.v36")
+    d3 = PolicyDecision(Action.ALLOW, ("LOCAL_ACCESS",), Profile.FINANCIAL_ANALYSIS, "local",
+                        DetectionReport("s3", "mixed", (), (), ()), (), "detection.v36")
+
+    updated = _propagate_document_repeats(
+        doc, [(els[0].locator.path, d1), (els[1].locator.path, d2), (els[2].locator.path, d3)],
+        profile=Profile.FINANCIAL_ANALYSIS, context=ctx,
+    )
+    found_p2 = {p2[sp.finding.start:sp.finding.end] for sp in updated[1][1].spans}
+    found_p3 = {p3[sp.finding.start:sp.finding.end] for sp in updated[2][1].spans}
+
+    assert "Кар-Тел" in found_p2
+    assert "Кар-Тел-ге" in found_p2
+    assert "«Бәйтерек» холдингінің" in found_p2
+    assert "«Бәйтерек» ұлттық инвестициялық холдингінің" in found_p2
+    assert "Бәйтеректің" in found_p2
+    # Adverse non-propagation: lowercase, generic contract words, and territorial place name stay untouched.
+    assert not found_p3
+
+
+def test_v17_linking_quoted_brands_acronyms_and_adverse_non_merges():
+    """detection.v36: link Kazakh quoted brand variants, trailing group descriptor, prefix/qualified
+    acronyms, and joined spellings while strictly separating distinct org types, subdivisions,
+    and ambiguous acronyms."""
+    from privacyguard.linking import link
+
+    # Positive linking
+    g = link([
+        ("ORGANIZATION", "«Бәйтерек» ұлттық инвестициялық холдингі"),
+        ("ORGANIZATION", "«Бәйтерек» холдингінің"),
+        ("ORGANIZATION", "Бәйтерек"),
+        ("ORGANIZATION", "«Даму» кәсіпкерлікті дамыту қорының"),
+        ("ORGANIZATION", "«Даму» қоры"),
+        ("ORGANIZATION", "VEON тобы"),
+        ("ORGANIZATION", "VEON"),
+        ("ORGANIZATION", "Азаматтық хал актілерін тіркеу қызметі"),
+        ("ORGANIZATION", "АХАТ"),
+        ("ORGANIZATION", "ҚР Ұлттық Банкі"),
+        ("ORGANIZATION", "ҚР ҰБ"),
+        ("ORGANIZATION", '"АТФ Банк" Ашық акционерлік қоғамы'),
+        ("ORGANIZATION", "«АТФБанк» АО-ның"),
+        ("ORGANIZATION", "«АТФ Банк» АҚ"),
+    ])
+    assert g[("ORGANIZATION", "«Бәйтерек» ұлттық инвестициялық холдингі")] == g[("ORGANIZATION", "«Бәйтерек» холдингінің")]
+    assert g[("ORGANIZATION", "«Бәйтерек» холдингінің")] == g[("ORGANIZATION", "Бәйтерек")]
+    assert g[("ORGANIZATION", "«Даму» кәсіпкерлікті дамыту қорының")] == g[("ORGANIZATION", "«Даму» қоры")]
+    assert g[("ORGANIZATION", "VEON тобы")] == g[("ORGANIZATION", "VEON")]
+    assert g[("ORGANIZATION", "Азаматтық хал актілерін тіркеу қызметі")] == g[("ORGANIZATION", "АХАТ")]
+    assert g[("ORGANIZATION", "ҚР Ұлттық Банкі")] == g[("ORGANIZATION", "ҚР ҰБ")]
+    assert g[("ORGANIZATION", '"АТФ Банк" Ашық акционерлік қоғамы')] == g[("ORGANIZATION", "«АТФБанк» АО-ның")]
+    assert g[("ORGANIZATION", "«АТФБанк» АО-ның")] == g[("ORGANIZATION", "«АТФ Банк» АҚ")]
+    assert g[("ORGANIZATION", "Бәйтерек")] != g[("ORGANIZATION", "«Даму» қоры")]
+
+    # Adverse non-merges: conflicting org types, subdivisions, similar generic names, ambiguous acronyms.
+    adverse = link([
+        ("ORGANIZATION", "«Алтын» банкі"),
+        ("ORGANIZATION", "«Алтын» қоры"),
+        ("ORGANIZATION", "«Бәйтерек» холдингі"),
+        ("ORGANIZATION", "«Бәйтерек» холдингінің Басқармасы"),
+        ("ORGANIZATION", "«Бәйтерек» филиалы"),
+        ("ORGANIZATION", "Өнеркәсіпті дамыту қоры"),
+        ("ORGANIZATION", "Кәсіпкерлікті дамыту қоры"),
+        ("ORGANIZATION", "Алматы Банк Вест"),
+        ("ORGANIZATION", "Астана Бизнес Вектор"),
+        ("ORGANIZATION", "АБВ"),
+    ])
+    assert adverse[("ORGANIZATION", "«Алтын» банкі")] != adverse[("ORGANIZATION", "«Алтын» қоры")]
+    assert adverse[("ORGANIZATION", "«Бәйтерек» холдингі")] != adverse[("ORGANIZATION", "«Бәйтерек» холдингінің Басқармасы")]
+    assert adverse[("ORGANIZATION", "«Бәйтерек» холдингі")] != adverse[("ORGANIZATION", "«Бәйтерек» филиалы")]
+    assert adverse[("ORGANIZATION", "Өнеркәсіпті дамыту қоры")] != adverse[("ORGANIZATION", "Кәсіпкерлікті дамыту қоры")]
+    assert adverse[("ORGANIZATION", "АБВ")] not in {
+        adverse[("ORGANIZATION", "Алматы Банк Вест")],
+        adverse[("ORGANIZATION", "Астана Бизнес Вектор")],
+    }
+
+
+def test_v17_kk_org_boundary_closing_quote_hyphen_case_and_conjunction():
+    """detection.v36: _kk_org_boundary closes an immediate matching quote, includes Kazakh
+    hyphenated case suffixes (including -ны/-тан/-ге), and trims stray trailing conjunctions."""
+    from privacyguard.detection import _kk_org_boundary
+
+    t1 = "Біз «КаР-Тел» ЖШС-ны және «КаР-Тел» өкілдерін шақырамыз."
+    s1, e1 = _kk_org_boundary(t1, t1.index("«КаР-Тел» ЖШС-"), t1.index("«КаР-Тел» ЖШС-") + len("«КаР-Тел» ЖШС-"))
+    assert t1[s1:e1] == "«КаР-Тел» ЖШС-ны"
+    s2, e2 = _kk_org_boundary(t1, t1.rindex("«КаР-Тел"), t1.rindex("«КаР-Тел") + len("«КаР-Тел"))
+    assert t1[s2:e2] == "«КаР-Тел»"
+
+    t2 = "Қазақстан Республикасы Ұлттық Банкі Басқармасының және Агенттіктің қаулысы."
+    raw = "Қазақстан Республикасы Ұлттық Банкі Басқармасының және"
+    s3, e3 = _kk_org_boundary(t2, 0, len(raw))
+    assert t2[s3:e3] == "Қазақстан Республикасы Ұлттық Банкі Басқармасының"

@@ -114,12 +114,23 @@ _KK_ENDS_WITH_TYPE = regex.compile(rf"{_KK_ORG_TYPE}\Z", regex.IGNORECASE)
 _KK_COUNTRY_BEFORE = regex.compile(r"(?:Қазақстан[ \t\u00a0]+Республикасы(?:ның)?|ҚР)[ \t\u00a0]+\Z")
 _KK_REPUBLIC_START = regex.compile(r"Республикасы(?:ның)?[ \t\u00a0]")
 _OPEN_QUOTE = {"«": "»", "“": "”", "\"": "\""}
+_KK_HYPHEN_CASE_TAIL = (
+    r"(?:ның|нің|дың|дің|тың|тің|ға|ге|қа|ке|на|не|да|де|та|те|"
+    r"дан|ден|тан|тен|нан|нен|мен|бен|пен|ны|ні|ды|ді|ты|ті|дағы|дегі|тағы|тегі)(?![\p{L}\p{M}])"
+)
+_KK_HYPHEN_CASE_AFTER = regex.compile(rf"\A[-‐‑–]{_KK_HYPHEN_CASE_TAIL}")
+_KK_HYPHEN_CASE_CONT = regex.compile(rf"\A{_KK_HYPHEN_CASE_TAIL}")
+_KK_TRAILING_CONJ = regex.compile(r"[ \t\u00a0]+(?:және|немесе|мен|бен|пен|и)\Z", regex.IGNORECASE)
 _KK_ORG_BOUNDARY = True  # module switch for development comparisons only
 
 
 def _kk_org_boundary(text: str, start: int, end: int) -> tuple[int, int]:
-    """Extend a Kazakh organization mention to the whole compound name (detection.v34)."""
+    """Extend a Kazakh organization mention to the whole compound name (detection.v34, v36)."""
     value = text[start:end]
+    conj = _KK_TRAILING_CONJ.search(value)
+    if conj is not None and conj.start() > 0:
+        end = start + conj.start()
+        value = text[start:end]
     before = text[max(0, start - 40):start]
     country = _KK_COUNTRY_BEFORE.search(before)
     if country is not None and value[:1].isupper():
@@ -128,6 +139,22 @@ def _kk_org_boundary(text: str, start: int, end: int) -> tuple[int, int]:
         start -= 10
     if start > 0 and text[start - 1] in _OPEN_QUOTE and _OPEN_QUOTE[text[start - 1]] in text[end:end + 2]:
         start -= 1  # «ӘДІЛЕТ» found as ӘДІЛЕТ: the quotes belong to the name
+    # Close an unclosed opening quote immediately at the right boundary («КаР-Тел -> «КаР-Тел»).
+    value = text[start:end]
+    if value and value[0] in _OPEN_QUOTE:
+        closer = _OPEN_QUOTE[value[0]]
+        if closer not in value[1:] and end < len(text) and text[end] == closer:
+            end += 1
+            value = text[start:end]
+    # Include a Kazakh hyphenated case suffix attached to the organization («КаР-Тел» ЖШС- -> ЖШС-ны).
+    if value and value[-1] in "-‐‑–":
+        cont = _KK_HYPHEN_CASE_CONT.match(text[end:end + 12])
+        if cont is not None:
+            end += cont.end()
+    else:
+        after_hyphen = _KK_HYPHEN_CASE_AFTER.match(text[end:end + 12])
+        if after_hyphen is not None:
+            end += after_hyphen.end()
     for _ in range(3):  # a chain: quoted name, its type, the unit it belongs to
         tail = text[end:end + 400]
         value = text[start:end]

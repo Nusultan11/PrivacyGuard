@@ -6631,13 +6631,13 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-22",
-        "receipt": "docs/quality/ml/kk-org-v16-20261222/scan-audit.json",
-        "receipt_sha256": "9cd2b2eb6f015d74ff46fad5b625d7c1c6139d26c337999a4a8b5a4932ea50df",
-        "protected_fingerprint": "02a2f4fffc5d1fa5a7ee0f0624012c92556efa192ab8e947fcd5ed742f01908a",
+        "audit_date": "2026-12-23",
+        "receipt": "docs/quality/ml/kk-org-v17-20261223/scan-audit.json",
+        "receipt_sha256": "dc65406fadcc619229c076b52dfd3bf2ae6bb5287ff10aa5576d3ee62a39fc3c",
+        "protected_fingerprint": "2b7c3ffe7f199bdefbe6ac0638db2fa796b59c2e9870b389f37ccb081d2c7d35",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "Register-wide contamination-scan.v3 after adding V16 Kazakh business datasets (kk-v16-biz-train-ai-20261222, kk-v16-biz-dev-ai-20261222, kk-v16-biz-confirm-r2-20261222). All previous protected parts unchanged; 14/15 new R2 business references eligible."
+        "note": "Register-wide contamination-scan.v3 after admitting fresh V17 Kazakh business confirmation reserve (kk-v17-biz-confirm-r2-20261223: 13/13 eligible across 951,364 learning texts). All previous protected parts unchanged."
       }
     },
     {
@@ -8737,15 +8737,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-22",
-        "receipt": "docs/quality/ml/kk-org-v16-20261222/scan-audit.json",
-        "receipt_sha256": "9cd2b2eb6f015d74ff46fad5b625d7c1c6139d26c337999a4a8b5a4932ea50df",
-        "protected_fingerprint": "02a2f4fffc5d1fa5a7ee0f0624012c92556efa192ab8e947fcd5ed742f01908a",
+        "audit_date": "2026-12-23",
+        "receipt": "docs/quality/ml/kk-org-v17-20261223/scan-audit.json",
+        "receipt_sha256": "dc65406fadcc619229c076b52dfd3bf2ae6bb5287ff10aa5576d3ee62a39fc3c",
+        "protected_fingerprint": "2b7c3ffe7f199bdefbe6ac0638db2fa796b59c2e9870b389f37ccb081d2c7d35",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/h7-final-20261214/org-v4-prepare.json",
         "corpus_receipt_sha256": "cbe28c96de2639b8447899103d1f09d71ab67ec073edaf7cf0803498bf141e58",
         "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "Register-wide contamination-scan.v3 after adding V16 Kazakh business datasets (kk-v16-biz-train-ai-20261222, kk-v16-biz-dev-ai-20261222, kk-v16-biz-confirm-r2-20261222). All previous protected parts unchanged; 14/15 new R2 business references eligible."
+        "note": "Register-wide contamination-scan.v3 after admitting fresh V17 Kazakh business confirmation reserve (kk-v17-biz-confirm-r2-20261223: 13/13 eligible across 951,364 learning texts). All previous protected parts unchanged."
       },
       "result": "QR-07 PASS (1.24.0, detection.v26): beats both 1.22.1 and 1.23.0 across English business, financial, legal, and Russian ORG cohorts. vs 1.23.0: ener-sec-filings protected_fully 42.3->51.7% (+9.4 pp, F1 +5.4 pp), mapa-en-test 23.3->39.5% (+16.3 pp), cap-us-court-r2-confirm 73.9->78.3% (+4.4 pp), uner-en-ewt 43.9->53.0% (+9.0 pp), uner-en-pud 38.0->48.7% (+10.7 pp), factrueval-2016 68.3->69.7% (+1.4 pp, F1 81.2->82.2%), ru-admin-r2 69.1->70.3%; vs 1.22.1 on new R2 business sets: cuad-contracts-r2-confirm 51.8->63.7% (+11.8 pp, F1 65.8->74.2%), enron-correspondence-r2-confirm 43.9->68.3% (+24.4 pp). Zero PERSON/KK regressions.",
       "reuse": "Production ner-org (ORGANIZATION, threshold 0.85, scope=non_kazakh, view=unglue-v1, 101.4 MiB).",
@@ -10147,15 +10147,15 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-22",
-        "receipt": "docs/quality/ml/kk-org-v16-20261222/scan-audit.json",
-        "receipt_sha256": "9cd2b2eb6f015d74ff46fad5b625d7c1c6139d26c337999a4a8b5a4932ea50df",
-        "protected_fingerprint": "02a2f4fffc5d1fa5a7ee0f0624012c92556efa192ab8e947fcd5ed742f01908a",
+        "audit_date": "2026-12-23",
+        "receipt": "docs/quality/ml/kk-org-v17-20261223/scan-audit.json",
+        "receipt_sha256": "dc65406fadcc619229c076b52dfd3bf2ae6bb5287ff10aa5576d3ee62a39fc3c",
+        "protected_fingerprint": "2b7c3ffe7f199bdefbe6ac0638db2fa796b59c2e9870b389f37ccb081d2c7d35",
         "scan_version": "contamination-scan.v3",
         "corpus_receipt": "docs/quality/ml/person-v8-20261216/person-v8-corpus-prepare.json",
         "corpus_receipt_sha256": "9dd2e3ef84e3c919408047bc2e736471c18ea921bf8aeb676782a42e7e840dd8",
         "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "Register-wide contamination-scan.v3 after adding V16 Kazakh business datasets (kk-v16-biz-train-ai-20261222, kk-v16-biz-dev-ai-20261222, kk-v16-biz-confirm-r2-20261222). All previous protected parts unchanged; 14/15 new R2 business references eligible."
+        "note": "Register-wide contamination-scan.v3 after admitting fresh V17 Kazakh business confirmation reserve (kk-v17-biz-confirm-r2-20261223: 13/13 eligible across 951,364 learning texts). All previous protected parts unchanged."
       },
       "result": "QR-07 PASS (1.26.0, detection.v29): improves or ties F1 on all 6 paired E1/E1-AI test cohorts with zero F1 regressions. factrueval-2016 P 92.56->94.66% (+2.10 pp) F1 91.35->91.78% (+0.43 pp); ru-multidomain-e1ai-heldout-20261209 F1 96.01->96.35% (+0.34 pp) protected_fully 95.19->96.15% (+0.96 pp) docZeroLeak 84.93->86.30% (+1.37 pp); uner-en-ewt-test F1 89.59->90.66% (+1.07 pp) protected_fully 84.56->89.11% (+4.55 pp); wnut17-test F1 +0.09 pp protected_fully +1.40 pp; mapa-en-test P +10.34 pp F1 +0.19 pp; tab-echr-test tied 80.00% F1 / 100% protected_fully; kaznerd-test P 98.24% R 97.00% F1 97.61%; R2 enron-correspondence F1 94.61->95.24% (+0.63 pp, protected_fully +1.15 pp); R2 ru-admin tied 100%.",
       "reuse": "Production ner-person (PERSON, threshold 0.70, scope=all, view=unglue-v1, 101.4 MiB).",
@@ -17601,13 +17601,13 @@
         "licence:CC BY-SA 4.0"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-22",
-        "receipt": "docs/quality/ml/kk-org-v16-20261222/scan-audit.json",
-        "receipt_sha256": "9cd2b2eb6f015d74ff46fad5b625d7c1c6139d26c337999a4a8b5a4932ea50df",
-        "protected_fingerprint": "02a2f4fffc5d1fa5a7ee0f0624012c92556efa192ab8e947fcd5ed742f01908a",
+        "audit_date": "2026-12-23",
+        "receipt": "docs/quality/ml/kk-org-v17-20261223/scan-audit.json",
+        "receipt_sha256": "dc65406fadcc619229c076b52dfd3bf2ae6bb5287ff10aa5576d3ee62a39fc3c",
+        "protected_fingerprint": "2b7c3ffe7f199bdefbe6ac0638db2fa796b59c2e9870b389f37ccb081d2c7d35",
         "scan_version": "contamination-scan.v3",
         "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "Register-wide contamination-scan.v3 after adding V16 Kazakh business datasets (kk-v16-biz-train-ai-20261222, kk-v16-biz-dev-ai-20261222, kk-v16-biz-confirm-r2-20261222). All previous protected parts unchanged; 14/15 new R2 business references eligible."
+        "note": "Register-wide contamination-scan.v3 after admitting fresh V17 Kazakh business confirmation reserve (kk-v17-biz-confirm-r2-20261223: 13/13 eligible across 951,364 learning texts). All previous protected parts unchanged."
       }
     },
     {
