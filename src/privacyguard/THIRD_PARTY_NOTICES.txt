@@ -11,7 +11,7 @@ CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
 e5-small-person-v8-prec-20261216 (CC BY-SA 4.0)
 e5-small-l12-kk-org-v15-20261222 (CC BY-SA 4.0)
 e5-small-person-v6-expanded-20261213 (CC BY-SA 4.0)
-e5-small-l12-org-v18-20261223 (CC BY-SA 4.0)
+e5-small-l12-org-v19-20261223 (CC BY-SA 4.0)
 
 Credits for the four models and their training data
 

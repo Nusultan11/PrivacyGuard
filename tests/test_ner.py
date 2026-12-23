@@ -722,7 +722,7 @@ def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_
         ("Мәслихаттың Регламентін бекіту.", "Регламентін", None),
         ("Қала бойынша 41-інші мектепте өтті.", "41-інші мектепте", "41-інші мектепте"),
         ("The MCI board approved the merger.", "MCI", "MCI"),  # Kazakh hygiene never touches other text
-        ("Решение принял Банк в 2020 году.", "Банк", "Банк"),
+        ("Решение принял Сбербанк в 2020 году.", "Сбербанк", "Сбербанк"),
     ]
     for text, predicted, expected in cases:
         start = text.index(predicted)
@@ -803,3 +803,24 @@ def test_kazakh_boundary_survives_adverse_text():
         for start, end in ((0, min(1, len(text))), (0, len(text))):
             s, e = _kk_org_boundary(text, start, end)
             assert 0 <= s <= start <= end <= e <= len(text)
+
+
+def test_v19_non_identifying_organization_hygiene():
+    """detection.v38: non-identifying generic 1-word nouns, corporate organs, bare states,
+    and financial instrument/ISIN/bond ticker codes are filtered from neural NER ORGANIZATION
+    findings while named organizations remain protected."""
+    from privacyguard.detection import _non_identifying_org
+
+    for dropped in (
+        "Company", "Agreement", "Seller", "Buyer", "Board of Directors", "United States",
+        "Общество", "Комитета", "Комиссии", "Эмитент", "Совет директоров общества",
+        "Российская Федерация", "РСФСР", "РФ",
+        "KZ2C00020980", "XS3517357599", "MFRFb28", "BERKb25", "CNYKZT_TOD", "LIBOR", "TONIA", "МЕУКАМ",
+    ):
+        assert _non_identifying_org(dropped), dropped
+    for kept in (
+        "Microsoft", "Goldman Sachs", "SEC", "FBI", "KASE", "Сбербанк", "Газпром",
+        "АО «Банк ЦентрКредит»", "Министерство финансов", "Securities and Exchange Commission",
+        "Правительство", "Government",
+    ):
+        assert not _non_identifying_org(kept), kept

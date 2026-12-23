@@ -3649,6 +3649,129 @@
       },
       "source_family": "en-v18-business-confirm-20261223",
       "exposure_note": "Fresh publisher-disjoint R2 English corporate/regulatory confirmation reserve frozen before V18 candidate training and selection. Supporting evidence only; separate from E1 and E1-AI."
+    },
+    {
+      "id": "kk-v19-biz-confirm-r2-20261223",
+      "name": "V19 fresh disjoint Kazakh capital-markets corporate confirmation reserve, December 2026 (two-pass R2)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v19-business-confirm-2026",
+      "domains": [
+        "kk-biz-capital-markets"
+      ],
+      "provenance": "10 fresh Kazakh corporate and capital-markets disclosures collected by evaluation/v19_confirm_intake.py from Kazakhstan Stock Exchange (kase.kz/kz/news/, IDs 1583041-1583076), strictly disjoint from all V1-V18 training, development, and confirmation cohorts and disjoint by article ID from Russian KASE cohorts. Two-pass single-agent self-verified R2 annotation without detector exposure (82 mentions across 80 segments; docs/quality/ml/v19-multilingual-20261223/confirm-intake.json). Raw hashes, offsets, and surfaces verified via annotation.py assemble-agent --raw.",
+      "licence": "Public-interest informational exchange and issuer disclosures (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(3)); evaluation/reference only, deployable_training=false, private persistent storage only, no redistribution",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/v19-confirm-20261223/kk-v19-biz-confirm-r2-20261223.agent.jsonl"
+      },
+      "sha256": "f4e616bf28b54c49359cb6f3921857747f10ca048fbde8f1dc8f43830bfe506a",
+      "parsed_samples": 10,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [],
+      "rights_review": "2026-12-23: evaluation/reference only in private persistent storage; never training, never redistributed.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification without detector exposure (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "antigravity-v19-20261223",
+        "quality_report": "docs/quality/ml/kk-org-v11-20261221/calibration.json"
+      },
+      "source_family": "kk-v19-business-confirm-20261223",
+      "exposure_note": "Fresh disjoint R2 Kazakh business confirmation reserve frozen before V19 evaluation. Supporting evidence only; separate from E1 and E1-AI."
+    },
+    {
+      "id": "ru-v19-biz-confirm-r2-20261223",
+      "name": "V19 fresh disjoint Russian capital-markets corporate confirmation reserve, December 2026 (two-pass R2)",
+      "language": "ru",
+      "real": true,
+      "domain": "ru-v19-business-confirm-2026",
+      "domains": [
+        "ru-biz-capital-markets"
+      ],
+      "provenance": "10 fresh Russian corporate and capital-markets disclosures collected by evaluation/v19_confirm_intake.py from Kazakhstan Stock Exchange (kase.kz/ru/news/, IDs 1582772-1582794), strictly disjoint by article ID and topic from all V1-V18 cohorts and Kazakh KASE cohorts. Two-pass single-agent self-verified R2 annotation without detector exposure (91 mentions across 50 segments; docs/quality/ml/v19-multilingual-20261223/confirm-intake.json). Raw hashes, offsets, and surfaces verified via annotation.py assemble-agent --raw.",
+      "licence": "Public-interest informational exchange and issuer disclosures (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(3)); evaluation/reference only, deployable_training=false, private persistent storage only, no redistribution",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "private_release": {
+        "storage": "datasets/processed/v19-confirm-20261223/ru-v19-biz-confirm-r2-20261223.agent.jsonl"
+      },
+      "sha256": "bc1711cceb4f76854478780699f772480e577b2e46b09bd2141196eb02327b4a",
+      "parsed_samples": 10,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [],
+      "rights_review": "2026-12-23: evaluation/reference only in private persistent storage; never training, never redistributed.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification without detector exposure (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "antigravity-v19-20261223",
+        "quality_report": "docs/quality/ml/ru-admin-reselect-20261202/agent-validation.json"
+      },
+      "source_family": "ru-v19-business-confirm-20261223",
+      "exposure_note": "Fresh disjoint R2 Russian corporate confirmation reserve frozen before V19 evaluation. Supporting evidence only; separate from E1 and E1-AI."
+    },
+    {
+      "id": "en-v19-biz-confirm-r2-20261223",
+      "name": "V19 fresh disjoint English DOJ/SEC corporate regulatory confirmation reserve, December 2026 (two-pass R2)",
+      "language": "en",
+      "real": true,
+      "domain": "en-v19-business-confirm-2026",
+      "domains": [
+        "en-biz-regulatory-legal"
+      ],
+      "provenance": "10 fresh English corporate enforcement and regulatory press releases collected by evaluation/v19_confirm_intake.py from U.S. Department of Justice (justice.gov/news/rss) and U.S. Securities and Exchange Commission (sec.gov/news/pressreleases.rss, items #15-#22, strictly disjoint from V18 items #1-#10). Two-pass single-agent self-verified R2 annotation without detector exposure (256 mentions across 96 segments; docs/quality/ml/v19-multilingual-20261223/confirm-intake.json). Raw hashes, offsets, and surfaces verified via annotation.py assemble-agent --raw.",
+      "licence": "Public domain (U.S. Federal Government work, 17 U.S.C. § 105); evaluation/reference only, deployable_training=false, private persistent storage only",
+      "licence_url": "https://www.justice.gov/legalpolicies",
+      "content_licence_url": "https://www.copyright.gov/title17/92chap1.html#105",
+      "rights_review_url": "https://www.justice.gov/legalpolicies",
+      "private_release": {
+        "storage": "datasets/processed/v19-confirm-20261223/en-v19-biz-confirm-r2-20261223.agent.jsonl"
+      },
+      "sha256": "a57d36530c30403e0657550c9ece891f622f4753f619fbb9b460845f082a0fd9",
+      "parsed_samples": 10,
+      "format": "agent_documents_v1",
+      "role": "reference",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [],
+      "rights_review": "2026-12-23: U.S. federal government public domain work; evaluation/reference only in private persistent storage; never training.",
+      "annotation": {
+        "method": "direct single-agent two-pass annotation and self-verification without detector exposure (R2, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": false,
+        "self_verified": true,
+        "annotator": "antigravity-v19-20261223",
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-en.json"
+      },
+      "source_family": "en-v19-business-confirm-20261223",
+      "exposure_note": "Fresh disjoint R2 English corporate/regulatory confirmation reserve frozen before V19 evaluation. Supporting evidence only; separate from E1 and E1-AI."
     }
   ],
   "acquisition_candidates": [

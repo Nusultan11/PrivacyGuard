@@ -1,0 +1,65 @@
+{
+  "schema": "privacyguard.v19_confirm_intake.v1",
+  "cohorts": {
+    "kk-v19-biz-confirm-r2-20261223": {
+      "cohort_id": "kk-v19-biz-confirm-r2-20261223",
+      "language": "kk",
+      "documents": 10,
+      "segments": 80,
+      "words": 1139,
+      "inventory_sha256": "db18af7069850644e9d7ff8b632f16bc4a586be42841c1a4837b5d176e35bf5c",
+      "document_ids": [
+        "kk-kase-v19-1583076",
+        "kk-kase-v19-1583075",
+        "kk-kase-v19-1583072",
+        "kk-kase-v19-1583071",
+        "kk-kase-v19-1583070",
+        "kk-kase-v19-1583069",
+        "kk-kase-v19-1583062",
+        "kk-kase-v19-1583056",
+        "kk-kase-v19-1583055",
+        "kk-kase-v19-1583041"
+      ]
+    },
+    "ru-v19-biz-confirm-r2-20261223": {
+      "cohort_id": "ru-v19-biz-confirm-r2-20261223",
+      "language": "ru",
+      "documents": 10,
+      "segments": 50,
+      "words": 910,
+      "inventory_sha256": "f3ca3f9997e09e2ab413b54f7f28ca112b30c8684273480a791ab49925d8598c",
+      "document_ids": [
+        "ru-kase-v19-1582794",
+        "ru-kase-v19-1582793",
+        "ru-kase-v19-1582792",
+        "ru-kase-v19-1582789",
+        "ru-kase-v19-1582778",
+        "ru-kase-v19-1582776",
+        "ru-kase-v19-1582775",
+        "ru-kase-v19-1582774",
+        "ru-kase-v19-1582773",
+        "ru-kase-v19-1582772"
+      ]
+    },
+    "en-v19-biz-confirm-r2-20261223": {
+      "cohort_id": "en-v19-biz-confirm-r2-20261223",
+      "language": "en",
+      "documents": 10,
+      "segments": 96,
+      "words": 4926,
+      "inventory_sha256": "d9cb3fa092007577cf59523c4262d4f31613165d8633e53966b5019ad7df2e01",
+      "document_ids": [
+        "en-doj-01-minnesota-man-pleads-guilty-34m-",
+        "en-doj-24-justice-department-secures-12m-s",
+        "en-sec-v19-15-2026-123-sec-charges-co-founders",
+        "en-sec-v19-16-2026-122-sec-charges-nasdaq-fail",
+        "en-sec-v19-17-2026-121-sec-charges-freedom-hol",
+        "en-sec-v19-18-2026-120-sec-publishes-guidance-",
+        "en-sec-v19-19-2026-119-sec-charges-morgan-stan",
+        "en-sec-v19-20-2026-118-sec-investor-advisory-c",
+        "en-sec-v19-21-2026-117-sec-issues-proposal-res",
+        "en-sec-v19-22-2026-116-sec-charges-indianapoli"
+      ]
+    }
+  }
+}

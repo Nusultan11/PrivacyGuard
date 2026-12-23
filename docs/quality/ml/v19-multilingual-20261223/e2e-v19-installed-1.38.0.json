@@ -1,0 +1,80 @@
+{
+  "schema": "privacyguard.e2e_installed_verification.v1",
+  "version": "1.38.0",
+  "policy_version": "detection.v38",
+  "sandbox": "appcontainer",
+  "runtime": "C:\\Users\\nurs\\AppData\\Local\\Programs\\PrivacyGuard\\runtime",
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "seconds": 46.87,
+  "totals": {
+    "files": 30,
+    "extracted": 30,
+    "protected": 30,
+    "verified": 30,
+    "restored_exact": 30,
+    "failures": 0
+  },
+  "cohorts": {
+    "kk-v19-biz-confirm-r2-20261223": {
+      "files": 10,
+      "extracted": 10,
+      "protected": 10,
+      "verified": 10,
+      "restored_exact": 10,
+      "failures": 0,
+      "file_hashes": [
+        "361d61ac2021db9e8f7483451268fb1459d30a4735f548244f6fc9ea3b40b0aa",
+        "9d1c0310919b0a52008ba6e65ae1a22ca947189fd0b88653851e69852f60d968",
+        "8d401d92fd4f0a7525b64701550f9d6a376dea89cf74c07dcc1c811f070e036a",
+        "f35b239abff561a4839ef6933dead500cc87582015f14815b7e1519c252bbbe8",
+        "d84314ed67cd33a65ae801cc8f8d29fe872054f47b08a4b28873ffb53383c39f",
+        "62b51fde3f03324aa7adaf42d92b4c1660976e82de308816d854ac3bda0c4b85",
+        "559489dfb1386aac811b6820601e1a3f3908a296f8dccfd5f56937569f0d4e39",
+        "95096409ae71d56c9b0e986a23287a1cc70c2671776b3d8d088f2a5c61f97919",
+        "476c5aa37b490ac69a2872663bc029dd7af33e43f34b6dbbd8e2159c5b00a5ca",
+        "92dc22a1a9d239d1021651b62708349bf891d9df91a4f078d2eb2fe70aa385b0"
+      ]
+    },
+    "ru-v19-biz-confirm-r2-20261223": {
+      "files": 10,
+      "extracted": 10,
+      "protected": 10,
+      "verified": 10,
+      "restored_exact": 10,
+      "failures": 0,
+      "file_hashes": [
+        "b2fa18d70d186f266707d040da4e02077fee8d0d0e7c0d9e86b467fccf9f4e4e",
+        "a5cf7ec0e2241648713894b37cea11f81c6bce82f1989be986b609bfeb9ec6a2",
+        "449077ff4d1acb66fd7559a26a9d6c3b30aacf219f497b311b7d00ac14f4661d",
+        "a6c7d0a1fc34603a348f8ab96263d6c9f9972424150140d28c30d44152990daa",
+        "762503fec12a86858c8b5180530e9d8a39d27f490d63f7665b54e13b51861da4",
+        "656df2679b2e719f103219ffe78afc8e062cbd4a3c7b73ae2158b959294c3587",
+        "f579d7957c2db7c208ef366c4cc9738670e8393a7fe5734f38a1fc6450436d53",
+        "1675c9cf7986249694458e1afa56f1da04b35119e7a41d5529757598fdb2ae60",
+        "4e6f47423b7463b871a127b129c933a6b67df3c2791d38452179dd0484b75aff",
+        "21a63e1d675200e1d479e2e736a9f463c21333ae48ed9cf097b0c49a3be70f0c"
+      ]
+    },
+    "en-v19-biz-confirm-r2-20261223": {
+      "files": 10,
+      "extracted": 10,
+      "protected": 10,
+      "verified": 10,
+      "restored_exact": 10,
+      "failures": 0,
+      "file_hashes": [
+        "3c775c5983df4d9b269da61b76ff6e4f7595747fdd78727cefdaeaffbb624fc5",
+        "a6f1079ad4d530e781c27942ced95109a95277052bccf1e6e2057dd4ebc42c32",
+        "5caf801e1d71f0e63efa961c7e5af0da1c0da4ff63b54f8430c4d076215cf482",
+        "ad129c22ef646a7a96088b24f39a0645a1f344d7e5ddd095c98f2fd3c5867bf3",
+        "c4f61e08ba187b1eb0fcd768a2441a570145dc01df21af01e0d943a871641ac7",
+        "b1823932d1bf4b2c1d0e153663f9d9d394e9798a915d24b7db38a12c3d081313",
+        "b00c605e7910d0954c8a618f56342d40638594edff014e1a010413e5cc193c37",
+        "4c2f81bc2030a1bb300a8fb7958cd083832ea953eab76075a259aa062b409c0f",
+        "355748f7254c2bf0bfccb9633c36d603b24463bbdf7ffed7c5b5cf3cad698c72",
+        "af87c07e82d0b35c47cb93745841f6f69abe3abc5e90097fc56d6b71febe935a"
+      ]
+    }
+  }
+}
