@@ -1,0 +1,60 @@
+[
+  {
+    "recipe": "v19-org-prec-cont",
+    "training_file_sha256": "88112a5e33eb9d6d2a9c05e22702ae1908f31a528fa1ebfa5eb406c0431ff6d7",
+    "receipt_sha256": "0a036481fb4653c1188bd461b05ae47c19804785d254b53a771f1b12e1e327fa",
+    "training_order_sha256": "e1c78ead8918979f8f1e940b9c989ce48e9ba1b49c79519eb493cb6c164e096d",
+    "weights_sha256": "4f5b983f98fb7522035a9421ab8630c9db805050ec7f0f004f5cea99ebd5721c",
+    "unique_source_texts": 118591,
+    "repeated_source_rows": 24249,
+    "case_views": 8072,
+    "total_rows": 150912,
+    "organization_positive_rows": 36127,
+    "unique_texts_including_views": 126214,
+    "rows_by_dataset": {
+      "factrueval-2016": 2510,
+      "ru-ai-complete-v3": 37640,
+      "tab-echr-train": 14851,
+      "mapa-en-train": 1696,
+      "cuad-contracts-ai-v1": 2948,
+      "enron-business-ai-v1": 4350,
+      "uner-en-ewt-train": 23158,
+      "wnut17-train": 9897,
+      "btc-twitter": 6631,
+      "masc-3.0.0-train": 10515,
+      "fewnerd-train": 23726,
+      "kaznerd-train": 8764,
+      "kk-v15-train-ai-20261222": 2787,
+      "kk-v16-biz-train-ai-20261222": 1439
+    }
+  },
+  {
+    "recipe": "v19-org-prec-fresh",
+    "training_file_sha256": "88112a5e33eb9d6d2a9c05e22702ae1908f31a528fa1ebfa5eb406c0431ff6d7",
+    "receipt_sha256": "94f9fdaa9afe387ab8ab938f1559f28e33374f646a96b0ceabc987645aadcaac",
+    "training_order_sha256": "9fd941057a3a6bb837667fd9320b5abce5010b5187ec3b83c49d50a1a0eb7cf8",
+    "weights_sha256": "6ba1d196416781d61bb1d76be664f11979f9a021ebbe6b22c1afa58b17ec2995",
+    "unique_source_texts": 118591,
+    "repeated_source_rows": 24249,
+    "case_views": 9630,
+    "total_rows": 152470,
+    "organization_positive_rows": 36729,
+    "unique_texts_including_views": 127691,
+    "rows_by_dataset": {
+      "factrueval-2016": 2520,
+      "ru-ai-complete-v3": 37952,
+      "tab-echr-train": 14905,
+      "mapa-en-train": 1698,
+      "cuad-contracts-ai-v1": 2948,
+      "enron-business-ai-v1": 4374,
+      "uner-en-ewt-train": 23216,
+      "wnut17-train": 9933,
+      "btc-twitter": 6692,
+      "masc-3.0.0-train": 10614,
+      "fewnerd-train": 24458,
+      "kaznerd-train": 8913,
+      "kk-v15-train-ai-20261222": 2800,
+      "kk-v16-biz-train-ai-20261222": 1447
+    }
+  }
+]
