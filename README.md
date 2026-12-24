@@ -26,7 +26,7 @@ For a qualified release, follow the [installation steps](docs/user/guide.md#inst
 - Local models suggest people and organizations. Human-labeled tests (E1) include news. Calibrated AI labels (E1-AI) may share teachers with training. Self-reviewed references (R2) are diagnostic. On 40 Kazakh documents, 74 of 302 organizations remained partly or fully visible. Only 19 documents passed register-wide leakage checks. [Scope and measurements](docs/STATE.md#2-measurements).
 - Independent business-document quality for Kazakh and Russian identifiers, contacts, addresses and commercial terms remains `NOT_EVALUATED`. Do not assume news results transfer to contracts.
 - Images are refused. Scans and embedded objects can leave gaps. PDF protection is irreversible. With incomplete coverage only verified extracted TXT can be released. Check [messages](docs/user/guide.md#messages) before proceeding.
-- [Resumable folder export](docs/admin/deployment.md#resumable-folder-export) is experimental. Its 100,000-file limit has no full-scale qualification.
+- [Resumable folder export](docs/admin/deployment.md#resumable-folder-export) is experimental. One job of 100,000 small TXT and CSV files [completed with recovery](docs/quality/bulk-1.34.md#scale-and-recovery) on one workstation. Other formats were not tested at that scale.
 
 ## Documentation
 

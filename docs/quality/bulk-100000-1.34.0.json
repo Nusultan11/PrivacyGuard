@@ -1,0 +1,365 @@
+{
+  "dataset": "bulk-mixed-v1",
+  "sha256": "b626402b99eeb65cbc68c28a88f2d2ab93c580937d6b951f331b7e5a33af6d9f",
+  "documents": 100000,
+  "cells": 599973,
+  "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_processors": 16,
+  "memory_bytes": 16541597696,
+  "note": "below-normal priority; other work, including model training, ran on the same workstation",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "isolation": "AppContainer",
+  "python": "Python 3.12.10",
+  "version": "1.34.0",
+  "policy": "detection.v34",
+  "git": {
+    "commit": "dc50c2065bb813cffec290d789944484c770b369",
+    "src_modified": false
+  },
+  "rule_inventory_sha256": "df892986c6f47465c80100bcc05e532554647090f6c9298a5fd8e04517b068cc",
+  "input_bytes": 42887210,
+  "command": "python evaluation/load_bulk.py PRIVATE_LAB --count 100000 --stops 8,30000,60000; --resume --stops 60000",
+  "method": "E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+  "runs": [
+    {
+      "stop": 8,
+      "counts": {
+        "Saved": 8
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 314.59400000000096,
+      "first_file_seconds": 313.46900000000096,
+      "parent_peak_bytes": 1642295296,
+      "tree_peak_bytes": 1629540352,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 0.02542960132742511,
+      "progress": [],
+      "logical_bytes": 49419463,
+      "outputs": 8,
+      "partial": 0
+    },
+    {
+      "stop": 30000,
+      "counts": {
+        "Rechecked": 8,
+        "Saved": 29992
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 8236.875,
+      "first_file_seconds": 35.89099999999962,
+      "parent_peak_bytes": 2062450688,
+      "tree_peak_bytes": 2143318016,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 3.6411867364746944,
+      "progress": [
+        [
+          5000,
+          1413.0
+        ],
+        [
+          10000,
+          2731.2
+        ],
+        [
+          15000,
+          4020.5
+        ],
+        [
+          20000,
+          5328.2
+        ],
+        [
+          25000,
+          6652.8
+        ],
+        [
+          30000,
+          8236.8
+        ]
+      ],
+      "logical_bytes": 98924876,
+      "outputs": 30000,
+      "partial": 0
+    },
+    {
+      "interrupted": "Unexpected power-off of the workstation on 2026-12-22 (Kernel-Power 41, bugcheck 0, no sleep); resumed on 2026-12-24 after several restarts",
+      "outputs": 48024,
+      "partial": 1
+    },
+    {
+      "stop": 60000,
+      "counts": {
+        "Rechecked": 48025,
+        "Saved": 11975
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 3059.8280000000004,
+      "first_file_seconds": 14.186999999999898,
+      "parent_peak_bytes": 2071511040,
+      "tree_peak_bytes": 2160173056,
+      "workers_peak": 25,
+      "workers_left": 0,
+      "saved_per_second": 3.913618673990825,
+      "progress": [
+        [
+          5000,
+          32.9
+        ],
+        [
+          10000,
+          51.1
+        ],
+        [
+          15000,
+          70.8
+        ],
+        [
+          20000,
+          112.8
+        ],
+        [
+          25000,
+          151.8
+        ],
+        [
+          30000,
+          188.8
+        ],
+        [
+          35000,
+          225.8
+        ],
+        [
+          40000,
+          263.8
+        ],
+        [
+          45000,
+          300.4
+        ],
+        [
+          50000,
+          787.8
+        ],
+        [
+          55000,
+          1946.1
+        ],
+        [
+          60000,
+          3059.8
+        ]
+      ],
+      "logical_bytes": 148627716,
+      "outputs": 60000,
+      "partial": 0
+    },
+    {
+      "stop": 0,
+      "counts": {
+        "Rechecked": 60000,
+        "Saved": 40000
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 9652.843,
+      "first_file_seconds": 11.656000000000859,
+      "parent_peak_bytes": 2107699200,
+      "tree_peak_bytes": 2149851136,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 4.14385689273098,
+      "progress": [
+        [
+          5000,
+          98.0
+        ],
+        [
+          10000,
+          183.9
+        ],
+        [
+          15000,
+          269.4
+        ],
+        [
+          20000,
+          355.0
+        ],
+        [
+          25000,
+          422.2
+        ],
+        [
+          30000,
+          435.8
+        ],
+        [
+          35000,
+          449.2
+        ],
+        [
+          40000,
+          462.7
+        ],
+        [
+          45000,
+          476.3
+        ],
+        [
+          50000,
+          489.8
+        ],
+        [
+          55000,
+          503.1
+        ],
+        [
+          60000,
+          516.4
+        ],
+        [
+          65000,
+          1643.6
+        ],
+        [
+          70000,
+          2767.0
+        ],
+        [
+          75000,
+          3905.8
+        ],
+        [
+          80000,
+          5052.4
+        ],
+        [
+          85000,
+          6203.3
+        ],
+        [
+          90000,
+          7363.8
+        ],
+        [
+          95000,
+          8518.0
+        ],
+        [
+          100000,
+          9652.2
+        ]
+      ],
+      "logical_bytes": 214910832,
+      "outputs": 100000,
+      "partial": 0
+    },
+    {
+      "stop": 0,
+      "counts": {
+        "Rechecked": 100000
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 726.469000000001,
+      "first_file_seconds": 11.84400000000096,
+      "parent_peak_bytes": 225173504,
+      "tree_peak_bytes": 212369408,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+        [
+          5000,
+          98.0
+        ],
+        [
+          10000,
+          183.6
+        ],
+        [
+          15000,
+          269.1
+        ],
+        [
+          20000,
+          325.5
+        ],
+        [
+          25000,
+          386.6
+        ],
+        [
+          30000,
+          472.2
+        ],
+        [
+          35000,
+          547.7
+        ],
+        [
+          40000,
+          564.8
+        ],
+        [
+          45000,
+          578.5
+        ],
+        [
+          50000,
+          592.1
+        ],
+        [
+          55000,
+          605.7
+        ],
+        [
+          60000,
+          619.2
+        ],
+        [
+          65000,
+          632.8
+        ],
+        [
+          70000,
+          646.3
+        ],
+        [
+          75000,
+          659.8
+        ],
+        [
+          80000,
+          673.2
+        ],
+        [
+          85000,
+          686.7
+        ],
+        [
+          90000,
+          700.1
+        ],
+        [
+          95000,
+          713.1
+        ],
+        [
+          100000,
+          726.2
+        ]
+      ],
+      "logical_bytes": 214910832,
+      "outputs": 100000,
+      "partial": 0
+    }
+  ],
+  "mismatches": 0
+}
