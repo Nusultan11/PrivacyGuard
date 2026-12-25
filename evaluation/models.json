@@ -18026,7 +18026,9 @@
           "kaznerd-test/reported_before",
           "kk-v19-biz-confirm-r2-20261223",
           "ru-v19-biz-confirm-r2-20261223",
-          "en-v19-biz-confirm-r2-20261223"
+          "en-v19-biz-confirm-r2-20261223",
+          "en-v19s-confirm-e1ai-20261224",
+          "kk-v19s-confirm-e1ai-20261224"
         ]
       },
       "artifacts": [
@@ -18669,7 +18671,7 @@
         "docs/quality/ml/v18-multilingual-20261223/README.md"
       ],
       "result": "Original QR-07 acceptance in 1.37.0. See the V18 study for historical measurements. Reinstated after V19 regressed document privacy. Independent recognition NOT_EVALUATED.",
-      "reuse": "Rollback in 1.38.1 (detection.v39). Restore the V18 detector, weights, script routing and 0.80 threshold.",
+      "reuse": "Current shipped non-Kazakh ORGANIZATION model (detection.v39, 1.38.1), restored at threshold 0.80 without the rejected V19 weights or _non_identifying_org lexical exclusions.",
       "threshold": {
         "ORGANIZATION": 0.8
       }

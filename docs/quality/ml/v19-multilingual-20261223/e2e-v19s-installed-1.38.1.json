@@ -1,0 +1,71 @@
+{
+  "schema": "privacyguard.e2e_installed_verification.v1",
+  "version": "1.38.1",
+  "policy_version": "detection.v39",
+  "sandbox": "appcontainer",
+  "runtime": "C:\\Users\\nurs\\.gemini\\antigravity\\brain\\76ffc334-67d6-482b-929c-2bbf4553eed6\\scratch\\pg-install-1.38.1\\runtime",
+  "python": "3.12.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "seconds": 55.37,
+  "totals": {
+    "files": 30,
+    "extracted": 30,
+    "protected": 30,
+    "verified": 30,
+    "restored_exact": 30,
+    "failures": 0
+  },
+  "cohorts": {
+    "en-v19s-confirm-e1ai-20261224": {
+      "files": 15,
+      "extracted": 15,
+      "protected": 15,
+      "verified": 15,
+      "restored_exact": 15,
+      "failures": 0,
+      "file_hashes": [
+        "a0bfc7346f2764bff925a1c2577ea830e88d35147d1763bb2c0a6fa21fd3f39e",
+        "bf0ce7e9fbd994e1185f6670dd29e2e056623cdf2f502c4fcfa6850edcd2104d",
+        "91bd7aa2cb95f375edee629bfbcd9135743ba09b2adf37253763ee9b63c1bd74",
+        "18bdb2bea36ba504875edad082d1403ae17e8c59e58b3e637cb33f4dfcb7a548",
+        "40dd448a2ac097a698b4cd37bc569725f2e9feb365b93aca032fe7602f36321b",
+        "83283dfdf4f11d161dd797dc0df4793be3bf0b753983abe778201369c89a0fe1",
+        "ea8ddfcdb5497017cce86eb1485917e4114567e0f79c8a05ce17213922b98a9a",
+        "d1f7493f7cb61ca86672d67c408d8eedef0ffb926065db43664dc85a80783382",
+        "a0372a7722f79fd8b5d6cf4a7902df874bb9f163bed51cdd3588cbac65242814",
+        "39a3899855178ed62edfa5c70bd058d7893325ff95152cbe7bc31a6b91eb3434",
+        "e84bfb5dca9adff8508c4cde4f01f1d08561a236cab813f70e7a677a80b2ae23",
+        "21f6bbd06f81f4be9f3ac43e010d4c53f05f95010f3299584ad7793516377ce7",
+        "7051f45a6a3fe6836726acdc5ff53ace4076568eda30e081cbacde0557a6670b",
+        "7e86c41169cbab042d63f0239ca3e8ff1d65afeeaf90b85893f19e5f610fecc7",
+        "b5ed01571a5a0c48db30780bd5665661905572a2e2c8fec158568bf1120fb8d8"
+      ]
+    },
+    "kk-v19s-confirm-e1ai-20261224": {
+      "files": 15,
+      "extracted": 15,
+      "protected": 15,
+      "verified": 15,
+      "restored_exact": 15,
+      "failures": 0,
+      "file_hashes": [
+        "3f3b07af520b86435717582fd47f83e2d3d7f1e0ad743ba588680007530488e4",
+        "aff89981e9f9998cf4ce83bdd0027483ef9f1bf6bfe94a9800d38db08c69e0d3",
+        "a28105789c0085b8404a0e8ff04d1a8794b6080c7bb14489138ec31de53e7d36",
+        "3f63ce3e4f21634ae63ca3e5158b7da0374778706a572463c3e48805299613c1",
+        "bdcb348e9657849ffd20bfdfc4b7a5eeb227c055c62cb885f2fadcbabf8a7e48",
+        "3a3e555a60dfe8c1e2fe7b8c5c976a45d4526590f1144650288c620d445440d6",
+        "7b9aaa428857736aed125e78cec020b1e81fdfc32c0fbc800e351c2d7c2f5bc2",
+        "590f392e470ec03a3d8a446d438cba45e3521384b2f7bc3f7a534453d747f753",
+        "64c41b93789686ab530f68debd2bd5bede2e03b041da92ba68e14183f7803600",
+        "b9efb04a6b94db2e502c0f9c2fe941db5cfe8c946e29c46276c7125fa86811fb",
+        "f951de2aadf48252edc6a8931ae1aa724c6320bb8cd3b6cf4977b3f857655a40",
+        "2aef356a56667ed60b42925eafa188260d522bbef52aa414ef99d862f02fbcab",
+        "51fbe1c7b2ca95beff487ee25fb68acd3e801078050936f31c73281f054a16c6",
+        "ec5cf089c182018549f3ce1d9aebde9e7447a863efa1129a5880e192c45f1cba",
+        "28888ae464a8c3b2613ae7ad274fabf4c8cca95f1d8348833507a9a0fda813a0"
+      ]
+    }
+  },
+  "note": "SR-04 output verification confirms structural write integrity and restoration exactness, not complete semantic recognition coverage."
+}
