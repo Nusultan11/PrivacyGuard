@@ -20990,6 +20990,7 @@
       "artifacts": [
         {
           "kind": "onnx-int8-embeddings-per-row-latin-cyrillic",
+          "location": "persistent storage",
           "path": "models/checkpoints/e5-small-l12-kk-org-v20-onnx-8e833284",
           "sha256": "8e833284eae548c28fa9b831a5d2a447d19667d3d53a33590e3e2678376ea987"
         }
