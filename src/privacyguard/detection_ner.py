@@ -56,14 +56,13 @@ PERSON_MODEL_SHA256 = "2a9777189393e69938b5185e70737d644531e1c289fd6aa0834545755
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
-# Multilingual 12-layer ONNX organization encoder (e5-small-l12-org-v19-20261223, evaluation/models.json):
-# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v38, precision-calibrated continuation
-# on natural-ratio unified corpus with hard-negative mining).
+# Multilingual 12-layer ONNX organization encoder (e5-small-l12-org-v18-20261223, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v39, V18 rollback).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "3bae2f93a7e592f575bb128514d9991cc728f1edad913bce1cd82ecc9d8c1202"
+ORG_MODEL_SHA256 = "f5fada70adef087023877531ce10428575c25acda93608b9531727df47167b9c"
 ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 ORG_MODEL_SCOPE = "non_kazakh"
-ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.60}
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.80}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.

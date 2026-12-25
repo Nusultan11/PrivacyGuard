@@ -722,7 +722,7 @@ def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_
         ("Мәслихаттың Регламентін бекіту.", "Регламентін", None),
         ("Қала бойынша 41-інші мектепте өтті.", "41-інші мектепте", "41-інші мектепте"),
         ("The MCI board approved the merger.", "MCI", "MCI"),  # Kazakh hygiene never touches other text
-        ("Решение принял Сбербанк в 2020 году.", "Сбербанк", "Сбербанк"),
+        ("Решение принял Банк в 2020 году.", "Банк", "Банк"),
     ]
     for text, predicted, expected in cases:
         start = text.index(predicted)
@@ -805,22 +805,20 @@ def test_kazakh_boundary_survives_adverse_text():
             assert 0 <= s <= start <= end <= e <= len(text)
 
 
-def test_v19_non_identifying_organization_hygiene():
-    """detection.v38: non-identifying generic 1-word nouns, corporate organs, bare states,
-    and financial instrument/ISIN/bond ticker codes are filtered from neural NER ORGANIZATION
-    findings while named organizations remain protected."""
-    from privacyguard.detection import _non_identifying_org
+def test_ambiguous_neural_organizations_keep_source_offsets(monkeypatch):
+    """E2 only. A name resembling a role, noun or market code must survive resolution."""
+    from presidio_analyzer.nlp_engine import NlpArtifacts
+    from privacyguard.detection_ner import _Entity, packaged_model
 
-    for dropped in (
-        "Company", "Agreement", "Seller", "Buyer", "Board of Directors", "United States",
-        "Общество", "Комитета", "Комиссии", "Эмитент", "Совет директоров общества",
-        "Российская Федерация", "РСФСР", "РФ",
-        "KZ2C00020980", "XS3517357599", "MFRFb28", "BERKb25", "CNYKZT_TOD", "LIBOR", "TONIA", "МЕУКАМ",
-    ):
-        assert _non_identifying_org(dropped), dropped
-    for kept in (
-        "Microsoft", "Goldman Sachs", "SEC", "FBI", "KASE", "Сбербанк", "Газпром",
-        "АО «Банк ЦентрКредит»", "Министерство финансов", "Securities and Exchange Commission",
-        "Правительство", "Government",
-    ):
-        assert not _non_identifying_org(kept), kept
+    _, org = packaged_model()
+    _, multi = org._models
+    detector = Detector(ner_model=org)
+    for name in ("Bank", "Seller", "Company", "Судак", "Банкир", "Фонд", "Партия", "IPO",
+                 "ACME_CORP", "MFRFb28", "PROJEKT20261", "US0378331005", "CNYKZT_TOD"):
+        text = f'Partners include «{name}» and others.'
+        start = text.index(name)
+        end = start + len(name)
+        monkeypatch.setattr(multi, "artifacts", lambda value, s=start, e=end: NlpArtifacts(
+            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[],
+            nlp_engine=None, language="xx"))
+        assert (name, "ORGANIZATION") in _ner(detector, text)

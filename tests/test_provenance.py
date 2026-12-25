@@ -643,7 +643,13 @@ def test_fresh_leakage_verification_supersedes_older_corpus_fingerprint():
         "artifacts": [],
         "leakage_verification": {"protected_fingerprint": provenance.protected_partitions_fingerprint()},
     })
-    res_fresh = provenance.assess({**record, "model": "fixture-fresh-lv"}, models=models)
+    identified = {**record, "model": "fixture-fresh-lv"}
+    assert not provenance.assess(identified, models=models)["deployable"]
+    link = next(m["leakage_verification"] for m in models["models"] if m["status"] == "production")
+    models["models"][-1]["leakage_verification"] = {**link, "receipt_sha256": "0" * 64}
+    assert not provenance.assess(identified, models=models)["deployable"]
+    models["models"][-1]["leakage_verification"] = link
+    res_fresh = provenance.assess(identified, models=models)
     assert res_fresh["deployable"] and res_fresh["leakage_verification_status"] == "verified_by_receipt"
 
 
@@ -1211,7 +1217,7 @@ def test_lineage_inventory_verifies_storage_checkpoints_and_flags_protected_lear
         "e5-small-person-v6-expanded-20261213",
         "e5-small-l12-kk-org-v15-20261222",
         "e5-small-person-v8-prec-20261216",
-        "e5-small-l12-org-v19-20261223",
+        "e5-small-l12-org-v18-20261223",
     }
 
 
@@ -1238,3 +1244,62 @@ def test_shipped_model_attributions_follow_the_register():
             for line in model["notices"]:
                 if line.startswith("attribution:"):
                     assert line.removeprefix("attribution:") in notices
+
+
+def test_model_and_dataset_registers_enforce_consistency():
+    """Automated consistency checks across evaluation/models.json, evaluation/datasets.json,
+    and src/privacyguard/detection_ner.py (QR-01, QR-11, QR-14)."""
+    from privacyguard import detection_ner as ner
+
+    valid_ancestry = {
+        "verified_independent_from_scratch",
+        "unverifiable_external_pretraining",
+        "confirmed_contaminated",
+        "unverifiable_ancestry",
+    }
+    for model in MODELS["models"]:
+        assert model.get("ancestry_status") in valid_ancestry, (model["id"], model.get("ancestry_status"))
+
+    for item in DATASETS.values():
+        qr = (item.get("annotation") or {}).get("quality_report")
+        if qr:
+            assert (ROOT / qr).is_file(), (item["id"], qr)
+
+    current_fp = provenance.protected_partitions_fingerprint()
+    expected_thresholds = {
+        ner.MODEL_DIR.relative_to(ROOT).as_posix(): ner.MODEL_THRESHOLD,
+        ner.ORG_MODEL_DIR.relative_to(ROOT).as_posix(): ner.ORG_MODEL_THRESHOLD,
+        ner.PERSON_MODEL_DIR.relative_to(ROOT).as_posix(): ner.PERSON_MODEL_THRESHOLD,
+        ner.KK_PERSON_MODEL_DIR.relative_to(ROOT).as_posix(): ner.PERSON_MODEL_THRESHOLD,
+    }
+    for model in MODELS["models"]:
+        if model["status"] != "production":
+            continue
+        lv = model.get("leakage_verification") or {}
+        assert lv.get("protected_fingerprint") == current_fp, model["id"]
+        receipt_rel = lv.get("receipt")
+        assert receipt_rel and (ROOT / receipt_rel).is_file(), (model["id"], receipt_rel)
+        if lv.get("receipt_sha256"):
+            assert provenance.file_sha256(ROOT / receipt_rel) == lv["receipt_sha256"], model["id"]
+        repo_arts = [a for a in model.get("artifacts", ()) if a.get("location") == "repository"]
+        if repo_arts and isinstance(model.get("threshold"), dict):
+            path = repo_arts[0]["path"]
+            assert model["threshold"] == expected_thresholds[path], (model["id"], path)
+
+
+def test_qualification_receipt_validator_flags_v19_historical_defects():
+    """Verify validate_qualification_receipt catches modified trees, stale/non-deployable lineage,
+    version/policy drift, and mismatched model digests on historical V19 receipts."""
+    v19_ref = json.loads(
+        (ROOT / "docs/quality/ml/v19-multilingual-20261223/confirm-v19-ref.json").read_text(encoding="utf-8")
+    )
+    problems = provenance.validate_qualification_receipt(
+        v19_ref, expected_version="1.38.0", expected_policy="detection.v38"
+    )
+    joined = "\n".join(problems)
+    assert "package version mismatch" in joined
+    assert "policy version mismatch" in joined
+    assert "src_modified" in joined
+    assert "not deployable" in joined
+    assert "not fresh" in joined
+    assert "not matched by lineage.models" in joined

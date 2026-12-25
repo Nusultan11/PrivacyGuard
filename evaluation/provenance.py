@@ -351,6 +351,44 @@ def _validate_corpus_entries(corpus: dict, datasets: dict, *, include_partial: b
 
 # Eligibility -----------------------------------------------------------------------
 
+def verified_scan(link: dict, datasets: dict) -> bool:
+    """A matching fingerprint alone does not prove that a register-wide scan ran."""
+    try:
+        path = (ROOT / link["receipt"]).resolve()
+        if not path.is_relative_to((ROOT / "docs/quality").resolve()):
+            return False
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != link["receipt_sha256"]:
+            return False
+        audit = json.loads(raw)
+        scan = audit["scan"]
+        expected = {f"{key}/{part}": item["sha256"] for key, item in datasets.items()
+                    for part in _item_parts(item) & PROTECTED_ROLES}
+        inventory = audit["inventory"]
+        return (
+            audit["format"] == "privacyguard_leakage_scan_audit_v1"
+            and audit["policy"] == LEAKAGE_POLICY
+            and audit["scan_version"] == scan["version"] == link["scan_version"] == LEAKAGE_POLICY["scan_version"]
+            and audit["leakage_code_sha256"] == leakage_code_digest()
+            and audit["protected_fingerprint"] == link["protected_fingerprint"]
+            == protected_partitions_fingerprint(datasets=datasets)
+            and audit["datasets_register_sha256"] == link["datasets_register_sha256"]
+            == file_sha256(ROOT / "evaluation/datasets.json")
+            and scan["status"] == "complete" and scan["incomplete_sources"] == []
+            and scan["learning_texts"] > 0 and scan["evaluated_samples"] > 0
+            and bool(scan["sources"]) and all(s["complete"] is True and not s["issues"] for s in scan["sources"])
+            and {k: v["sha256"] for k, v in audit["parts"].items()} == expected
+            and len(inventory) == len(datasets)
+            and {r["id"] for r in inventory} == datasets.keys()
+            and all(r["sha256"] == datasets[r["id"]]["sha256"]
+                    and r["parsed_samples"] == datasets[r["id"]]["parsed_samples"]
+                    and (not r["issues"] or datasets[r["id"]].get("quarantined_corrupt_source") is True)
+                    for r in inventory)
+        )
+    except (KeyError, TypeError, ValueError, OSError, AttributeError, RuntimeError):
+        return False
+
+
 def assess(record: dict | None, *, datasets: dict | None = None, models: dict | None = None,
            require_fresh_leakage: bool = False, _depth: int = 0) -> dict:
     """Recompute deployability, ancestry status, and full exposure from the current registers.
@@ -483,13 +521,16 @@ def assess(record: dict | None, *, datasets: dict | None = None, models: dict | 
             cursor = index.get(cursor.get("parent"))
         lv = reg_model.get("leakage_verification")
         if isinstance(lv, dict):
-            if lv.get("protected_fingerprint") == protected_partitions_fingerprint(datasets=datasets):
+            valid_scan = verified_scan(lv, datasets)
+            if valid_scan:
                 # A fresh register-wide leakage verification receipt supersedes an older corpus fingerprint.
                 if leakage_status in {"missing", "stale"}:
                     leakage_status = "verified_by_receipt"
                 reasons = [r for r in reasons if "stale leakage verification" not in r]
             elif lv.get("protected_fingerprint") and leakage_status == "missing":
                 leakage_status = "stale"
+            if reg_model.get("status") == "production" and _depth == 0 and not valid_scan:
+                reasons.append("invalid register-wide scan receipt")
     if confirmed_contaminated:
         ancestry_status = "confirmed_contaminated"
     elif unverifiable_ancestry:
@@ -742,6 +783,89 @@ def inventory(storage_root: Path | None, models: dict | None = None, datasets: d
             "datasets_register_sha256": file_sha256(ROOT / "evaluation" / "datasets.json"),
             "protected_fingerprint": protected_partitions_fingerprint(datasets=datasets),
             "models": rows, "checkpoints": checkpoints, "optuna_journals": studies}
+
+
+def validate_qualification_receipt(
+    receipt: dict,
+    *,
+    expected_version: str | None = None,
+    expected_policy: str | None = None,
+    models: dict | None = None,
+) -> list[str]:
+    """Automated consistency check for recognition qualification receipts (QR-11, QR-14).
+    Detects modified source trees, non-deployable/stale lineage, mismatched model digests or
+    package/policy versions, and zero-sample cohorts that cannot support recognition claims."""
+    models = _models() if models is None else models
+    problems: list[str] = []
+    if expected_version is not None and receipt.get("privacyguard") != expected_version:
+        problems.append(f"package version mismatch: {receipt.get('privacyguard')!r} != {expected_version!r}")
+    if expected_policy is not None and receipt.get("policy") != expected_policy:
+        problems.append(f"policy version mismatch: {receipt.get('policy')!r} != {expected_policy!r}")
+    git_info = receipt.get("git") or {}
+    if git_info.get("src_modified") is not False:
+        problems.append("source tree was modified during evaluation (git.src_modified != false)")
+    lineage = receipt.get("lineage") or {}
+    if not lineage.get("known"):
+        problems.append("model lineage is unknown")
+    if lineage.get("deployable") is not True:
+        problems.append("evaluated model lineage is not deployable")
+    if lineage.get("leakage_verification_status") not in {"fresh", "verified_by_receipt"}:
+        problems.append(f"leakage verification is not fresh: {lineage.get('leakage_verification_status')!r}")
+    git_commit = git_info.get("commit") or ""
+    if len(git_commit) != 40 or any(c not in "0123456789abcdef" for c in git_commit):
+        problems.append("missing or invalid source revision")
+    ner = receipt.get("ner") or {}
+    active = {m["id"]: m for m in models["models"] if m["status"] == "production"}
+    expected = {art["digest"]: m.get("threshold") for m in active.values()
+                for art in m["artifacts"] if art["location"] == "repository"}
+    digests = (ner.get("sha256") or "").split("+")
+    if (ner.get("model") != "packaged" or sorted(digests) != sorted(expected)
+            or sorted(lineage.get("models", ())) != sorted(active)
+            or set(ner.get("models", {})) != set(expected)):
+        problems.append("packaged model digests not matched by lineage.models")
+    thresholds = ner.get("thresholds", {})
+    if set(thresholds) != set(expected) or any(
+            value is not None and thresholds.get(key) != value for key, value in expected.items()):
+        problems.append("missing or inconsistent packaged thresholds")
+    for name in ("datasets.json", "models.json"):
+        if receipt.get("register_sha256", {}).get(name) != file_sha256(ROOT / "evaluation" / name):
+            problems.append(f"stale or missing register hash for {name}")
+    scan = receipt.get("leakage_scan", {})
+    if (scan.get("status") != "complete" or scan.get("incomplete_sources") != []
+            or scan.get("version") != LEAKAGE_POLICY["scan_version"] or not scan.get("fingerprint")):
+        problems.append("missing or incomplete leakage scan")
+    if receipt.get("pipeline") != "document" or receipt.get("mention_level") is not False:
+        problems.append("document-level evidence required")
+    datasets = _datasets()
+    eligible = set()
+    measured = False
+    for row in receipt.get("results", ()):
+        key = row["dataset"]
+        if key not in datasets or row.get("sha256") != datasets[key]["sha256"]:
+            problems.append(f"{key}: dataset digest mismatch")
+            continue
+        support = sum(m["gold"] for m in row["metrics"].values())
+        if not row["samples"]:
+            if (support or row["status"] != "NOT_EVALUATED"
+                    or any(m["predicted"] or m["protected_fully"] is not None
+                           or any(rate is not None for rule in ("exact", "overlap") for rate in m[rule].values())
+                           for m in row["metrics"].values())):
+                problems.append(f"{key}: unsupported recognition claim")
+            continue
+        measured |= support > 0
+        exposure = row.get("exposure", {})
+        if (support and row["part"] == "held_out" and "held_out" in _item_parts(datasets[key])
+                and not datasets[key].get("reported_in") and exposure.get("previously_scored") is False
+                and exposure.get("shared_teachers") == [] and exposure.get("shared_source_family") is None
+                and row["evidence"].split()[0] in {"E1", "E1-AI"}):
+            eligible.add(key)
+    if not measured:
+        problems.append("no scored gold mentions")
+    if (lineage.get("independent_qualification") is True or lineage.get("independent_datasets")) and (
+            not eligible or receipt.get("split") != "test" or not lineage.get("independent_qualification")
+            or set(lineage.get("independent_datasets", ())) != eligible):
+        problems.append("unsupported independent qualification")
+    return problems
 
 
 def main() -> int:

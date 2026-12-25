@@ -3645,7 +3645,7 @@
         "ai_verified": false,
         "self_verified": true,
         "annotator": "antigravity-v18-20261223",
-        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-en.json"
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
       },
       "source_family": "en-v18-business-confirm-20261223",
       "exposure_note": "Fresh publisher-disjoint R2 English corporate/regulatory confirmation reserve frozen before V18 candidate training and selection. Supporting evidence only; separate from E1 and E1-AI."
@@ -3768,10 +3768,105 @@
         "ai_verified": false,
         "self_verified": true,
         "annotator": "antigravity-v19-20261223",
-        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-en.json"
+        "quality_report": "docs/quality/ml/cap-us-court-20261214/agent-validation-uner-en-ewt.json"
       },
       "source_family": "en-v19-business-confirm-20261223",
       "exposure_note": "Fresh disjoint R2 English corporate/regulatory confirmation reserve frozen before V19 evaluation. Supporting evidence only; separate from E1 and E1-AI."
+    },
+    {
+      "id": "en-v19s-confirm-e1ai-20261224",
+      "name": "Fresh English central-bank regulatory & enforcement confirmation cohort (Federal Reserve Board, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "en-biz-central-bank-regulatory",
+      "domains": [
+        "en-biz-central-bank-regulatory"
+      ],
+      "licence": "Public domain (U.S. Federal Reserve Board press releases, 17 U.S.C. § 105); derived labels CC BY-SA 4.0",
+      "licence_url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "content_licence_url": "https://www.copyright.gov/title17/92chap1.html#105",
+      "rights_review_url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Board of Governors of the Federal Reserve System (public domain press releases)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-fed-v19s-20261224",
+      "rights_review": "2026-12-24: 15 fresh U.S. Federal Reserve Board press releases (banking regulation, monetary policy, enforcement actions; Public Domain under 17 U.S.C. § 105), publisher-disjoint from SEC, DOJ, CAP, CUAD, and Enron. Annotated under calibrated ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, disagreements masked as uncertain; QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json"
+      },
+      "provenance": "15 Federal Reserve press releases (102 segments, 86 ORGANIZATION, 28 PERSON, 23 masked uncertain regions) collected via evaluation/v19s_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v19s-confirm-20261224/en-v19s-confirm-e1ai-20261224/en-v19s-confirm-e1ai-20261224.jsonl"
+      },
+      "sha256": "e1c4ccd019e5b750ee2dd0118aa10db1becb2dc8635a88b8b24895a515b30dcc",
+      "parsed_samples": 15,
+      "exposure_note": "Fresh E1-AI held-out confirmation cohort for V19 stabilization (1.38.1, detection.v39). Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publisher and texts are strictly disjoint."
+    },
+    {
+      "id": "kk-v19s-confirm-e1ai-20261224",
+      "name": "Fresh Kazakh capital-markets confirmation cohort (KASE older disjoint disclosures, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-biz-capital-markets",
+      "domains": [
+        "kk-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels CC BY 4.0 / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-kase-v19s-20261224",
+      "rights_review": "2026-12-24: 15 fresh Kazakh corporate/capital-markets disclosures from kase.kz/kz/information/news/show/ (strictly disjoint older article IDs 1582405..1582450, disjoint from V18 1583188..1583217 and V19 1583041..1583076). Annotated under calibrated ai-annotation-v3 2-of-3 KazNERD encoder ensemble with uncertain masking (QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/kk-org-v7-20261217/ai-dev-calibration.json"
+      },
+      "provenance": "15 KASE Kazakh corporate disclosures (167 segments, 247 ORGANIZATION, 0 PERSON, 411 masked uncertain regions) collected via evaluation/v19s_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v19s-confirm-20261224/kk-v19s-confirm-e1ai-20261224/kk-v19s-confirm-e1ai-20261224.jsonl"
+      },
+      "sha256": "f81a4b1da09fa74cb3114a7c4178cf23944c2ffdd712b822222acd8f84c420fd",
+      "parsed_samples": 15,
+      "exposure_note": "Fresh E1-AI held-out confirmation cohort for V19 stabilization (1.38.1, detection.v39). Shares KazNERD teacher ensemble with Kazakh AI releases (disclosed teacher correlation under QR-15)."
     }
   ],
   "acquisition_candidates": [

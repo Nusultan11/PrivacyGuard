@@ -201,71 +201,6 @@ _BANK_FIELD_HEADING = regex.compile(
     r"банк[ \t\u00a0]+(?:поставщика|покупателя|заказчика|исполнителя|получателя|плательщика)\Z",
     regex.IGNORECASE,
 )
-# Non-identifying bare single-word organization/legal/contract nouns, corporate organs, bare
-# country/state names, and financial instrument/ISIN/ticker codes dropped from neural NER
-# ORGANIZATION findings (detection.v38, parallel to Kazakh _KK_GENERIC_ORG / _KK_STATE_ONLY).
-# Never alters deterministic rules or locked categories (SR-17, PR-09).
-_EN_GENERIC_ORG_1W = frozenset({
-    "company", "companies", "corporation", "corporations", "organization", "organizations",
-    "organisation", "organisations", "enterprise", "enterprises", "firm", "firms",
-    "business", "businesses", "entity", "entities", "issuer", "issuers", "exchange", "exchanges",
-    "agreement", "agreements", "contract", "contracts", "section", "article", "clause",
-    "buyer", "buyers", "seller", "sellers", "customer", "customers", "client", "clients",
-    "vendor", "vendors", "supplier", "suppliers", "contractor", "contractors",
-    "lender", "lenders", "borrower", "borrowers", "licensor", "licensors", "licensee", "licensees",
-    "landlord", "landlords", "tenant", "tenants", "employer", "employers", "employee", "employees",
-    "shareholder", "shareholders", "stockholder", "stockholders", "partner", "partners",
-    "affiliate", "affiliates", "subsidiary", "subsidiaries", "party", "parties",
-    "defendant", "defendants", "plaintiff", "plaintiffs", "respondent", "respondents",
-    "applicant", "applicants", "appellant", "appellants", "petitioner", "petitioners",
-    "director", "directors", "officer", "officers", "manager", "managers", "trustee", "trustees",
-    "board", "committee", "commission", "department", "ministry", "agency", "bureau",
-    "office", "division", "authority", "council", "service", "court", "courts",
-    "bank", "banks", "fund", "funds", "group", "trust", "institute", "university",
-    "state", "states", "republic", "federation", "kingdom", "nation",
-    "management", "administration", "executive", "executives", "staff", "team",
-})
-_RU_GENERIC_ORG_1W = regex.compile(
-    r"(?:обществ|компан|организац|предприяти|учреждени|эмитент|бирж|договор|контракт|соглашени|"
-    r"сторон|поставщик|заказчик|покупател|продав|исполнител|подрядчик|клиент|кредитор|"
-    r"за[её]мщик|арендатор|арендодател|работодател|работник|акционер|участник|директор|"
-    r"правлени|коллеги|комисси|комитет|департамент|министерств|ведомств|агентств|управлени|"
-    r"инспекц|служб|отдел|филиал|представительств|суд|банк|фонд|корпорац|холдинг|групп|"
-    r"фирм|палат|совет|федерац|республик|государств|администрац|институт|"
-    r"университет|парти|ассоциац|объединени|кооператив|товариществ)\p{Ll}{0,6}",
-    regex.IGNORECASE,
-)
-_NON_ORG_PHRASE = regex.compile(
-    r"(?:board[ \t\u00a0]+of[ \t\u00a0]+directors|audit[ \t\u00a0]+committee|"
-    r"compensation[ \t\u00a0]+committee|executive[ \t\u00a0]+committee|"
-    r"general[ \t\u00a0]+meeting(?:[ \t\u00a0]+of[ \t\u00a0]+shareholders)?|"
-    r"united[ \t\u00a0]+states(?:[ \t\u00a0]+of[ \t\u00a0]+america)?|"
-    r"совет[ауе]?[ \t\u00a0]+директоров(?:[ \t\u00a0]+общества)?|"
-    r"обще[егм]+[ \t\u00a0]+собрани[еяюи][ \t\u00a0]+акционеров|"
-    r"ревизионн\p{Ll}+[ \t\u00a0]+комисси\p{Ll}+|российск\p{Ll}+[ \t\u00a0]+федерац\p{Ll}+|"
-    r"рф|ссср|рсфср|рк|сша|usa|u\.s\.a\.?|u\.s\.|u\.k\.|uk)",
-    regex.IGNORECASE,
-)
-_INSTRUMENT_CODE = regex.compile(
-    r"(?:[A-Z]{2}[A-Z0-9]{9}\d|"
-    r"[A-Z]{2,6}[a-z]{1,2}\d{1,3}|"
-    r"[A-Z]{3,6}_[A-Z0-9]{2,6}|"
-    r"LIBOR|SOFR|EURIBOR|TONIA|ISIN|EBITDA|IPO|GDP|VAT|NDS|НДС|ВВП|МРП|ЦФА|МЕУКАМ|ГЦБ)"
-)
-
-
-def _non_identifying_org(value: str) -> bool:
-    """Drop non-identifying generic 1-word org/role nouns, corporate organs, bare states, and
-    financial instrument/ISIN/bond ticker codes emitted by neural NER (detection.v38)."""
-    stripped = value.strip(" «»\"“”'()[].,;:")
-    if not stripped:
-        return True
-    if _INSTRUMENT_CODE.fullmatch(stripped) or _NON_ORG_PHRASE.fullmatch(stripped):
-        return True
-    if len(stripped.split()) == 1:
-        if stripped.casefold() in _EN_GENERIC_ORG_1W or _RU_GENERIC_ORG_1W.fullmatch(stripped):
-            return True
-    return False
 
 
 def _generic_heading(value: str) -> bool:
@@ -877,7 +812,7 @@ class Detector:
                                                                 or _KK_UNIT_ADJECTIVE.fullmatch(word) for word in words)))):
                             continue
                     value = segment.text[item.start:item.end]
-                    if item.entity_type == "ORGANIZATION" and (_generic_heading(value) or _non_identifying_org(value)):
+                    if item.entity_type == "ORGANIZATION" and _generic_heading(value):
                         continue
                     if (item.entity_type == "ORGANIZATION"
                             and _BANK_FIELD_HEADING.fullmatch(value)

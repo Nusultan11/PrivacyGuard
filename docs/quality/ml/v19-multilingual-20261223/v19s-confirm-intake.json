@@ -1,0 +1,24 @@
+{
+  "schema": "privacyguard.v19s_confirm_intake.v1",
+  "cohorts": {
+    "en-v19s-confirm-e1ai-20261224": {
+      "documents": 15,
+      "segments": 102,
+      "words": 2370,
+      "mentions_organization": 86,
+      "mentions_person": 28,
+      "uncertain_regions": 23,
+      "release_sha256": "e1c4ccd019e5b750ee2dd0118aa10db1becb2dc8635a88b8b24895a515b30dcc"
+    },
+    "kk-v19s-confirm-e1ai-20261224": {
+      "documents": 15,
+      "segments": 167,
+      "words": 2681,
+      "mentions_organization": 247,
+      "mentions_person": 0,
+      "uncertain_regions": 411,
+      "release_sha256": "f81a4b1da09fa74cb3114a7c4178cf23944c2ffdd712b822222acd8f84c420fd"
+    }
+  },
+  "status": "Uncalibrated input archives only. Draft labels excluded. Rebuild inventories from source records."
+}

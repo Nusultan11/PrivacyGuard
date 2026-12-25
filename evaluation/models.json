@@ -6632,11 +6632,11 @@
       ],
       "leakage_verification": {
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "46f1ab24dee96679e4a046a2f01b1247f8961461f1d7259f6be8885800f504df",
-        "datasets_register_sha256": "bcec3938ccb845e33907b2fc853629f29d185a9a1aaf997524cf5bf4ac3a652d",
-        "receipt": "docs/quality/ml/v19-multilingual-20261223/scan-audit.json",
-        "receipt_sha256": "4444243c8046a20fd5ace7ed2c009589bb2b083dd40867c9805171aebc834fd1",
-        "verified_date": "2026-12-23"
+        "protected_fingerprint": "f9d1106d6bfc49785a81f47ce6373ba6ff60eb5d1f4e5f3ef8dd85b6308c0134",
+        "datasets_register_sha256": "0f74fbe866ba786809b39b96ed6ea3e6826b38023eceb00f8f169775e884645a",
+        "receipt": "docs/quality/ml/v19-multilingual-20261223/v19s-scan-audit.json",
+        "receipt_sha256": "c7eadef391aab3ab4d24a48fc114b3dd39e9ca9917f60b8a8dd13ab164b41e3b",
+        "verified_date": "2026-12-24"
       }
     },
     {
@@ -10147,11 +10147,11 @@
       },
       "leakage_verification": {
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "46f1ab24dee96679e4a046a2f01b1247f8961461f1d7259f6be8885800f504df",
-        "datasets_register_sha256": "bcec3938ccb845e33907b2fc853629f29d185a9a1aaf997524cf5bf4ac3a652d",
-        "receipt": "docs/quality/ml/v19-multilingual-20261223/scan-audit.json",
-        "receipt_sha256": "4444243c8046a20fd5ace7ed2c009589bb2b083dd40867c9805171aebc834fd1",
-        "verified_date": "2026-12-23"
+        "protected_fingerprint": "f9d1106d6bfc49785a81f47ce6373ba6ff60eb5d1f4e5f3ef8dd85b6308c0134",
+        "datasets_register_sha256": "0f74fbe866ba786809b39b96ed6ea3e6826b38023eceb00f8f169775e884645a",
+        "receipt": "docs/quality/ml/v19-multilingual-20261223/v19s-scan-audit.json",
+        "receipt_sha256": "c7eadef391aab3ab4d24a48fc114b3dd39e9ca9917f60b8a8dd13ab164b41e3b",
+        "verified_date": "2026-12-24"
       },
       "result": "QR-07 PASS (1.26.0, detection.v29): improves or ties F1 on all 6 paired E1/E1-AI test cohorts with zero F1 regressions. factrueval-2016 P 92.56->94.66% (+2.10 pp) F1 91.35->91.78% (+0.43 pp); ru-multidomain-e1ai-heldout-20261209 F1 96.01->96.35% (+0.34 pp) protected_fully 95.19->96.15% (+0.96 pp) docZeroLeak 84.93->86.30% (+1.37 pp); uner-en-ewt-test F1 89.59->90.66% (+1.07 pp) protected_fully 84.56->89.11% (+4.55 pp); wnut17-test F1 +0.09 pp protected_fully +1.40 pp; mapa-en-test P +10.34 pp F1 +0.19 pp; tab-echr-test tied 80.00% F1 / 100% protected_fully; kaznerd-test P 98.24% R 97.00% F1 97.61%; R2 enron-correspondence F1 94.61->95.24% (+0.63 pp, protected_fully +1.15 pp); R2 ru-admin tied 100%.",
       "reuse": "Production ner-person (PERSON, threshold 0.70, scope=all, view=unglue-v1, 101.4 MiB).",
@@ -17598,11 +17598,11 @@
       ],
       "leakage_verification": {
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "46f1ab24dee96679e4a046a2f01b1247f8961461f1d7259f6be8885800f504df",
-        "datasets_register_sha256": "bcec3938ccb845e33907b2fc853629f29d185a9a1aaf997524cf5bf4ac3a652d",
-        "receipt": "docs/quality/ml/v19-multilingual-20261223/scan-audit.json",
-        "receipt_sha256": "4444243c8046a20fd5ace7ed2c009589bb2b083dd40867c9805171aebc834fd1",
-        "verified_date": "2026-12-23"
+        "protected_fingerprint": "f9d1106d6bfc49785a81f47ce6373ba6ff60eb5d1f4e5f3ef8dd85b6308c0134",
+        "datasets_register_sha256": "0f74fbe866ba786809b39b96ed6ea3e6826b38023eceb00f8f169775e884645a",
+        "receipt": "docs/quality/ml/v19-multilingual-20261223/v19s-scan-audit.json",
+        "receipt_sha256": "c7eadef391aab3ab4d24a48fc114b3dd39e9ca9917f60b8a8dd13ab164b41e3b",
+        "verified_date": "2026-12-24"
       }
     },
     {
@@ -17951,7 +17951,7 @@
     {
       "id": "e5-small-l12-org-v18-20261223",
       "date": "2026-12-23",
-      "status": "superseded",
+      "status": "production",
       "family": "intfloat/multilingual-e5-small@12 (MIT), ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
       "base": "intfloat/multilingual-e5-small@12",
       "base_licence": "MIT",
@@ -17959,7 +17959,7 @@
       "parent": null,
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "register",
-      "scope": "ORGANIZATION (threshold 0.80) on non-Kazakh text (Russian, English, mixed; scope=non_kazakh, view=unglue-v1), composed with ner-kk V15 via RoutedNerModel; replaces e5-small-l6-org-v5-business-20261215 in detection.v37 (1.37.0). PERSON output unused.",
+      "scope": "non_kazakh",
       "training": "3 epochs on unified V18 multilingual corpus (151,234 balanced rows across RU 34,655, EN 103,205, KK transfer 13,374, including partial ruslawod-09-business and opennyai-legal-train with -100 unannotated masking; lr 3.5e-5, cosine schedule, o_weight 1.15, org_weight 1.25, hard_negative_weight 1.8, partial_weight 0.35, uppercase_prob 0.08, seed 0, local RTX 3050; best checkpoint epoch 2).",
       "training_datasets": [
         "factrueval-2016",
@@ -18023,10 +18023,19 @@
           "uner-ru-pud-test",
           "uner-en-ewt-test",
           "wnut17-test",
-          "kaznerd-test/reported_before"
+          "kaznerd-test/reported_before",
+          "kk-v19-biz-confirm-r2-20261223",
+          "ru-v19-biz-confirm-r2-20261223",
+          "en-v19-biz-confirm-r2-20261223"
         ]
       },
       "artifacts": [
+        {
+          "kind": "Packaged ONNX model directory (int8 per-row Latin+Cyrillic embeddings, lossless external-data split <87 MB/file)",
+          "location": "repository",
+          "path": "src/privacyguard/models/ner-org",
+          "digest": "f5fada70adef087023877531ce10428575c25acda93608b9531727df47167b9c"
+        },
         {
           "kind": "ONNX export rollback copy",
           "location": "persistent storage",
@@ -18645,13 +18654,12 @@
         "licence:CC BY-SA 4.0"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-23",
-        "receipt": "docs/quality/ml/v18-multilingual-20261223/scan-audit.json",
-        "receipt_sha256": "1bf517124c1df4af279e8e9b15802308e0be69d06028610a03b37fa690eb53bd",
-        "protected_fingerprint": "e49217794e9c308c051e4e3e6b014f4bae1880b93747409f113b20cd7ea9e3bf",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_COMPLETE_CONTAMINATION_SCAN_V3",
-        "note": "Register-wide contamination-scan.v3 across 951,364 learning texts and 86 datasets including fresh V18 KK/RU/EN confirmation cohorts (kk 10/10, ru 10/10, en 9/10)."
+        "protected_fingerprint": "f9d1106d6bfc49785a81f47ce6373ba6ff60eb5d1f4e5f3ef8dd85b6308c0134",
+        "datasets_register_sha256": "0f74fbe866ba786809b39b96ed6ea3e6826b38023eceb00f8f169775e884645a",
+        "receipt": "docs/quality/ml/v19-multilingual-20261223/v19s-scan-audit.json",
+        "receipt_sha256": "c7eadef391aab3ab4d24a48fc114b3dd39e9ca9917f60b8a8dd13ab164b41e3b",
+        "verified_date": "2026-12-24"
       },
       "evidence": [
         "docs/quality/ml/v18-multilingual-20261223/corpus-inventory.json",
@@ -18660,8 +18668,11 @@
         "docs/quality/ml/v18-multilingual-20261223/confirm-v18-frozen.json",
         "docs/quality/ml/v18-multilingual-20261223/README.md"
       ],
-      "result": "QR-07 PASS (1.37.0, detection.v37): replaces e5-small-l6-org-v5-business-20261215 on non-Kazakh scope (ORGANIZATION 0.80). ONNX parity 99.69% (37,110/37,227 dev rows), +42.7 MB installed size. Frozen confirmation vs V17: fresh en-v18-biz-confirm ORG full 82.55% -> 95.97% (resid 26 -> 6, -76.9%, F1 0.8647 -> 0.9100), E1 factrueval-2016 ORG F1 0.8399 -> 0.8570 (resid 614 -> 498), E1 uner-en-ewt-test ORG F1 0.6538 -> 0.7186, E1 wnut17-test ORG F1 0.3596 -> 0.4237 (P +9.28 pp), R2 cuad ORG full 68.16% -> 80.82% (resid 78 -> 47), R2 cap-us-court ORG F1 0.8402 -> 0.8679, E1 kaznerd-test ORG F1 0.8747 -> 0.8785.",
-      "reuse": "Current shipped non-Kazakh ORGANIZATION model (detection.v37, 1.37.0)."
+      "result": "Original QR-07 acceptance in 1.37.0. See the V18 study for historical measurements. Reinstated after V19 regressed document privacy. Independent recognition NOT_EVALUATED.",
+      "reuse": "Rollback in 1.38.1 (detection.v39). Restore the V18 detector, weights, script routing and 0.80 threshold.",
+      "threshold": {
+        "ORGANIZATION": 0.8
+      }
     },
     {
       "id": "e5-small-l12-unified-v18-20261223",
@@ -18771,7 +18782,7 @@
     {
       "id": "e5-small-l12-org-v19-20261223",
       "date": "2026-12-23",
-      "status": "production",
+      "status": "rejected",
       "family": "intfloat/multilingual-e5-small@12 (MIT), ORGANIZATION token classification, int8-embeddings-per-row-latin-cyrillic ONNX, unglue-v1 input view",
       "base": "intfloat/multilingual-e5-small@12",
       "base_licence": "MIT",
@@ -18780,51 +18791,46 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "register",
       "scope": "non_kazakh",
-      "training": "3 epochs on unified V18 multilingual corpus (151,234 balanced rows across RU 34,655, EN 103,205, KK transfer 13,374, including partial ruslawod-09-business and opennyai-legal-train with -100 unannotated masking; lr 3.5e-5, cosine schedule, o_weight 1.15, org_weight 1.25, hard_negative_weight 1.8, partial_weight 0.35, uppercase_prob 0.08, seed 0, local RTX 3050; best checkpoint epoch 2).",
+      "training": "One epoch from V18 checkpoint 40941ca1. 150,912 complete rows from 118,591 distinct source texts, including 8,072 case views. See training-selection.json for counts and order.",
       "training_datasets": [
-        "factrueval-2016",
-        "ru-ai-complete-v3",
-        "ruslawod-09-business",
-        "tab-echr-train",
-        "mapa-en-train",
-        "cap-us-court-ai-v1",
+        "btc-twitter",
         "cuad-contracts-ai-v1",
         "enron-business-ai-v1",
-        "uner-en-ewt-train",
-        "wnut17-train",
-        "btc-twitter",
-        "masc-3.0.0-train",
+        "factrueval-2016",
         "fewnerd-train",
-        "opennyai-legal-train",
         "kaznerd-train",
         "kk-v15-train-ai-20261222",
-        "kk-v16-biz-train-ai-20261222"
+        "kk-v16-biz-train-ai-20261222",
+        "mapa-en-train",
+        "masc-3.0.0-train",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train",
+        "wnut17-train"
       ],
       "exposure": {
         "training": [
-          "factrueval-2016",
-          "ru-ai-complete-v3",
-          "ruslawod-09-business",
-          "tab-echr-train",
-          "mapa-en-train",
-          "cap-us-court-ai-v1",
+          "btc-twitter",
           "cuad-contracts-ai-v1",
           "enron-business-ai-v1",
-          "uner-en-ewt-train",
-          "wnut17-train",
-          "btc-twitter",
-          "masc-3.0.0-train",
+          "factrueval-2016",
           "fewnerd-train",
-          "opennyai-legal-train",
           "kaznerd-train",
           "kk-v15-train-ai-20261222",
-          "kk-v16-biz-train-ai-20261222"
+          "kk-v16-biz-train-ai-20261222",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
         ],
         "development": [
           "btc-twitter",
           "cap-us-court-r2-dev-20261214",
           "factrueval-2016",
           "fewnerd-dev",
+          "kaznerd-valid",
           "mapa-en-dev",
           "ru-admin-reselect-20261202",
           "tab-echr-dev",
@@ -18843,16 +18849,13 @@
           "uner-ru-pud-test",
           "uner-en-ewt-test",
           "wnut17-test",
-          "kaznerd-test/reported_before"
+          "kaznerd-test/reported_before",
+          "kk-v19-biz-confirm-r2-20261223",
+          "ru-v19-biz-confirm-r2-20261223",
+          "en-v19-biz-confirm-r2-20261223"
         ]
       },
       "artifacts": [
-        {
-          "kind": "Packaged ONNX model directory (int8 per-row Latin+Cyrillic embeddings, lossless external-data split <87 MB/file)",
-          "location": "repository",
-          "path": "src/privacyguard/models/ner-org",
-          "digest": "3bae2f93a7e592f575bb128514d9991cc728f1edad913bce1cd82ecc9d8c1202"
-        },
         {
           "kind": "ONNX export rollback copy",
           "location": "persistent storage",
@@ -18863,7 +18866,7 @@
           "kind": "PyTorch seed-0 checkpoint",
           "location": "persistent storage",
           "path": "models/checkpoints/e5-small-l12-org-v19-pytorch-4f5b983f",
-          "sha256": "91950eea389b0494eca056aefa1d8b27cd230d46c7bf08f926eb05d43407a6c1"
+          "sha256": "4f5b983f98fb7522035a9421ab8630c9db805050ec7f0f004f5cea99ebd5721c"
         }
       ],
       "provenance": {
@@ -20025,11 +20028,10 @@
         "verified_date": "2026-12-23"
       },
       "evidence": "docs/quality/ml/v19-multilingual-20261223/README.md",
-      "result": "QR-07 PASS (detection.v38, 1.38.0): 1-epoch precision-calibrated continuation on 150,912 natural-ratio complete rows (o_weight=1.35, org_weight=1.0, hard_negative_weight=3.0, zero partial-only bias) + clean post-NER hygiene. Cut document FP/1k by -50% to -54% on RU/KK business (ru-v18 13.92->6.38, ru-v19 19.54->9.77, kk-v19 34.48->17.24), -17.6% on EN SEC, -11.4% on CUAD contracts, -11.3% on E1 uner-ru-pud-test while lifting F1 across all 7 KK/RU/EN business/legal confirmation cohorts (+0.43 to +11.34 pp) and preserving PERSON and deterministic rules.",
-      "reuse": "Current shipped non-Kazakh ORGANIZATION model (detection.v37, 1.37.0).",
+      "result": "QR-07 FAIL. On UNER RU PUD, full ORGANIZATION coverage fell from 51.65% to 47.99% (paired 95% interval -6.07 to -1.61 percentage points). The paired comparison changed weights, threshold and filter together. See dev-ablation.json for separate development effects.",
+      "reuse": "Rejected after V19 stabilization ablation (1.38.1, detection.v39); archived in persistent storage for reproducibility and rollback.",
       "artifact_sha256": "3bae2f93a7e592f575bb128514d9991cc728f1edad913bce1cd82ecc9d8c1202",
       "weights_sha256": "4f5b983f98fb7522035a9421ab8630c9db805050ec7f0f004f5cea99ebd5721c",
-      "packaged_path": "src/privacyguard/models/ner-org",
       "storage_artifacts": [
         "models/checkpoints/e5-small-l12-org-v19-pytorch-4f5b983f",
         "models/checkpoints/e5-small-l12-org-v19-onnx-3bae2f93"
@@ -20061,23 +20063,20 @@
       "reuse": "Rejected during V19 development selection; archived in persistent storage for reproducibility.",
       "exposure": {
         "training": [
-          "factrueval-2016",
-          "ru-ai-complete-v3",
-          "ruslawod-09-business",
-          "tab-echr-train",
-          "mapa-en-train",
-          "cap-us-court-ai-v1",
+          "btc-twitter",
           "cuad-contracts-ai-v1",
           "enron-business-ai-v1",
-          "uner-en-ewt-train",
-          "wnut17-train",
-          "btc-twitter",
-          "masc-3.0.0-train",
+          "factrueval-2016",
           "fewnerd-train",
-          "opennyai-legal-train",
           "kaznerd-train",
           "kk-v15-train-ai-20261222",
-          "kk-v16-biz-train-ai-20261222"
+          "kk-v16-biz-train-ai-20261222",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v3",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
         ],
         "development": [
           "btc-twitter",
@@ -20090,54 +20089,39 @@
           "uner-en-ewt-dev",
           "wnut17-dev"
         ],
-        "test": [
-          "kk-v18-biz-confirm-r2-20261223",
-          "ru-v18-biz-confirm-r2-20261223",
-          "en-v18-biz-confirm-r2-20261223",
-          "kk-v17-biz-confirm-r2-20261223",
-          "cuad-contracts-r2-confirm-20261214",
-          "enron-correspondence-r2-confirm-20261214",
-          "cap-us-court-r2-confirm-20261214",
-          "factrueval-2016/reported_before",
-          "uner-ru-pud-test",
-          "uner-en-ewt-test",
-          "wnut17-test",
-          "kaznerd-test/reported_before"
-        ]
+        "test": []
       },
       "training_datasets": [
-        "factrueval-2016",
-        "ru-ai-complete-v3",
-        "ruslawod-09-business",
-        "tab-echr-train",
-        "mapa-en-train",
-        "cap-us-court-ai-v1",
+        "btc-twitter",
         "cuad-contracts-ai-v1",
         "enron-business-ai-v1",
-        "uner-en-ewt-train",
-        "wnut17-train",
-        "btc-twitter",
-        "masc-3.0.0-train",
+        "factrueval-2016",
         "fewnerd-train",
-        "opennyai-legal-train",
         "kaznerd-train",
         "kk-v15-train-ai-20261222",
-        "kk-v16-biz-train-ai-20261222"
+        "kk-v16-biz-train-ai-20261222",
+        "mapa-en-train",
+        "masc-3.0.0-train",
+        "ru-ai-complete-v3",
+        "tab-echr-train",
+        "uner-en-ewt-train",
+        "wnut17-train"
       ],
-      "ancestry_status": "clean",
+      "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-l12-org-v19-fresh-onnx-17c1e80e",
       "artifacts": [
         {
-          "location": "persistent_storage",
+          "location": "persistent storage",
           "path": "models/checkpoints/e5-small-l12-org-v19-fresh-pytorch-6ba1d196",
-          "digest": "6ba1d196416781d61bb1d76be664f11979f9a021ebbe6b22c1afa58b17ec2995"
+          "sha256": "6ba1d196416781d61bb1d76be664f11979f9a021ebbe6b22c1afa58b17ec2995"
         },
         {
-          "location": "persistent_storage",
+          "location": "persistent storage",
           "path": "models/checkpoints/e5-small-l12-org-v19-fresh-onnx-17c1e80e",
-          "digest": "17c1e80e96f7dc3d42224bbd30768e051c24a5e77e3e03d7b35cb7a316f208e7"
+          "sha256": "17c1e80e96f7dc3d42224bbd30768e051c24a5e77e3e03d7b35cb7a316f208e7"
         }
-      ]
+      ],
+      "training": "Two epochs from the base encoder. 152,470 complete rows from 118,591 distinct source texts, including 9,630 case views. See training-selection.json for counts and order."
     }
   ],
   "base_models": [
