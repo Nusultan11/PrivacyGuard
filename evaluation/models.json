@@ -20257,7 +20257,8 @@
         "docs/quality/ml/v20-multilingual-20261225/confirm-v20-xlmr-e1.json",
         "docs/quality/ml/v20-multilingual-20261225/confirm-v20-xlmr-r2.json",
         "docs/quality/ml/v20-multilingual-20261225/v20-scan-audit.json",
-        "docs/quality/ml/v20-multilingual-20261225/e2e-v20-installed-1.39.0.json"
+        "docs/quality/ml/v20-multilingual-20261225/e2e-v20-installed-1.39.0.json",
+        "docs/quality/ml/v20-multilingual-20261225/load-qr10-1.39.0.json"
       ],
       "result": "QR-07 PASS: beats V18 across fresh isolated V20 E1-AI (RU F1 0.9282->0.9560, full 88.17->91.40%, FP/1k -50%; EN F1 0.9401->0.9457, full 91.79->92.86%; KK F1 0.7806->0.8445, FP/1k -32%), E1 (UNER EN EWT F1 0.7211->0.7337, full 62.62->64.49%; UNER RU PUD P +3.49 pp, F1 0.5212->0.5268; WNUT17 F1 0.4237->0.4825, full 31.74->44.78%), and R2 business/legal (CUAD F1 0.7869->0.8471, FP/1k -38.6%; RU V18 full 88.89->100%; KK V18 full 88.89->98.15%; EN V18 full 98.65->100%). ONNX parity 99.79% (37,148/37,227).",
       "reuse": "production non-Kazakh ORGANIZATION encoder (detection.v40, 1.39.0); rollback to e5-small-l12-org-v18-20261223 (bdf6481)",

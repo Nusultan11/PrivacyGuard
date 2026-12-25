@@ -79,7 +79,11 @@ E1, E1-AI, and R2 cohorts are reported strictly separately. E1-AI cohorts disclo
 - **Deterministic rules:** verified 100% byte-identical vs `bdf6481` via `evaluation/detection_snapshot.py --rules-only` (`37,032` scans).
 - **Installed AppContainer E2E (`e2e-v20-installed-1.39.0.json`):** all `60 / 60` fresh V20 confirmation documents (20 KK, 20 RU, 20 EN; 184 KB total) extracted, protected, SR-04 verified (`60 / 60` `complete=true`, structural write/restoration integrity only — not semantic completeness), and restored byte-exact (`60 / 60`) in `151.5 s`.
 - **Full test suite:** `1,246 passed, 0 failed, 0 skipped` (`pytest -q -ra --require-no-skips -m "not docker_worker"`) against a fresh `installer/install.ps1` scratch installation. The 14 Docker worker tests are `NOT_VERIFIED` locally (Docker daemon not running).
-- **QR-10 interleaved AppContainer load:** recorded in `load-qr10-1.39.0.json` (3 interleaved rounds comparing clean `bdf6481` vs `1.39.0`).
+- **QR-10 interleaved AppContainer load (`load-qr10-1.39.0.json`, clean `bdf6481` vs `3f178a6`, 3 interleaved rounds per fixture):**
+  - `--prose 5`: analyze `1.46 → 1.66 s` (`1.14×`), model load `1.37 → 2.09 s` (`≤ 5 s`), peak RSS `854 → 1,231 MiB` (`+377 MiB`).
+  - `--prose 200`: analyze `24.43 → 35.19 s` (`1.44× ≤ 2.0×`), model load `1.35 → 2.03 s` (`≤ 5 s`), peak RSS `1,227 → 1,635 MiB` (`+408 MiB ≤ 600 MiB`).
+  - `--kazakh 100`: analyze `1.17 → 1.21 s` (`1.03×`), model load `1.34 → 2.01 s` (`≤ 5 s`), peak RSS `798 → 1,166 MiB` (`+368 MiB`).
+  - Installed directory size delta: `907.81 → 1,049.92 MB` (`+135.53 MiB ≤ 250 MiB`). All runs `complete=true`, `restored_equal=true`, identical `rule_inventory_sha256`.
 - **Disclosed limitations:**
   1. `wnut17-test` (informal social media English) trades precision (`0.7473 → 0.5562`, FP/1k `2.25 → 4.83`) for a `+13.04 pp` gain in full organization protection (`31.74% → 44.78%`, `-30` residuals) and `+5.88 pp` F1.
   2. `uner-ru-pud-test` improves precision (`0.5603 → 0.5952`), F1 (`0.5212 → 0.5268`), exact F1 (`0.3723 → 0.3810`), and FP/1k (`9.76 → 8.96`), with 2 additional residual mentions (`132 → 134`, `51.65% → 50.92%`).
