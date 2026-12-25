@@ -8,9 +8,10 @@ Four SHA-256 pinned quantized ONNX token-classification encoders sit behind Micr
 - `ner-kk` (`e5-small-l12-kk-org-v15-20261222`, intfloat/multilingual-e5-small@12, int8 per-row
   Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.80) on segments
   containing Kazakh letters (`scope="kazakh"`); its PERSON output is not used since detection.v18.
-- `ner-org` (`e5-small-l12-org-v18-20261223`, intfloat/multilingual-e5-small@12, int8 per-row
-  Latin+Cyrillic embeddings, `unglue-v1` input view) handles ORGANIZATION (threshold 0.80) on
-  non-Kazakh text (`scope="non_kazakh"`), composed with `ner-kk` via `RoutedNerModel`.
+- `ner-org` (`xlmr-base-l12-org-v20-20261225`, FacebookAI/xlm-roberta-base@12, int8 per-row
+  Latin+Cyrillic embeddings and FP16 linear weights, `unglue-v1` input view) handles ORGANIZATION
+  (threshold 0.75) on non-Kazakh text (`scope="non_kazakh"`), composed with `ner-kk` via
+  `RoutedNerModel`.
 
 Presidio's `SpacyRecognizer` maps every model's `NlpArtifacts` to `RecognizerResult`. Every model
 directory is verified by SHA-256 before loading and is never downloaded: a missing or altered
@@ -56,13 +57,13 @@ PERSON_MODEL_SHA256 = "2a9777189393e69938b5185e70737d644531e1c289fd6aa0834545755
 PERSON_MODEL_LABELS = {"PERSON": "PERSON"}
 PERSON_MODEL_SCOPE = "all"
 PERSON_MODEL_THRESHOLD = {"PERSON": 0.70}
-# Multilingual 12-layer ONNX organization encoder (e5-small-l12-org-v18-20261223, evaluation/models.json):
-# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v39, V18 rollback).
+# Multilingual 12-layer ONNX organization encoder (xlmr-base-l12-org-v20-20261225, evaluation/models.json):
+# ORGANIZATION on non-Kazakh text (Russian, English, mixed; detection.v40, FacebookAI/xlm-roberta-base@12).
 ORG_MODEL_DIR = MODEL_DIR.parent / "ner-org"
-ORG_MODEL_SHA256 = "f5fada70adef087023877531ce10428575c25acda93608b9531727df47167b9c"
+ORG_MODEL_SHA256 = "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc"
 ORG_MODEL_LABELS = {"ORGANIZATION": "ORGANIZATION"}
 ORG_MODEL_SCOPE = "non_kazakh"
-ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.80}
+ORG_MODEL_THRESHOLD = {"ORGANIZATION": 0.75}
 # Presidio's default confidence for spaCy entities; the model gives no per-entity score.
 NER_SCORE = 0.85
 # Scopes: "kazakh" runs the model only on text with a Kazakh-specific letter; "all" on any text.

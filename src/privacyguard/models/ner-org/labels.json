@@ -9,6 +9,6 @@
     "I-LOCATION"
   ],
   "pad_token_id": 1,
-  "base_model": null,
+  "base_model": "FacebookAI/xlm-roberta-base",
   "view": "unglue-v1"
 }

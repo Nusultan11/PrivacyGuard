@@ -1,0 +1,24 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "en",
+  "calibration_sha256": "fb9d6ea6603d4412e63dc31b762157c660e547fe74a3268ebda658a881199203",
+  "releases": {
+    "en-v20-confirm-e1ai-20261225": {
+      "inventory_sha256": "d6c97c72b7ac03fd16de504ff47a5aa71fa5e6cbdba99bb5ddd470b38bfb7545",
+      "sha256": "a6f619809def1616018e2a761608ec7d537966ae07a9bab78eb20daa4b6404ae",
+      "documents": 20,
+      "segments": 178,
+      "positive_segments": 144,
+      "negative_segments": 34,
+      "uncertain_regions": 77,
+      "mentions": {
+        "ORGANIZATION": 416,
+        "PERSON": 50
+      },
+      "domains": {
+        "en-biz-regulatory": 20
+      }
+    }
+  },
+  "seconds": 74.7
+}

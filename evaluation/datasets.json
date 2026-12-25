@@ -3867,6 +3867,151 @@
       "sha256": "f81a4b1da09fa74cb3114a7c4178cf23944c2ffdd712b822222acd8f84c420fd",
       "parsed_samples": 15,
       "exposure_note": "Fresh E1-AI held-out confirmation cohort for V19 stabilization (1.38.1, detection.v39). Shares KazNERD teacher ensemble with Kazakh AI releases (disclosed teacher correlation under QR-15)."
+    },
+    {
+      "id": "kk-v20-confirm-e1ai-20261225",
+      "name": "Fresh Kazakh capital-markets confirmation cohort for V20 (KASE disjoint disclosures, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-biz-capital-markets",
+      "domains": [
+        "kk-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels CC BY 4.0 / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-kase-v20-20261225",
+      "rights_review": "2026-12-25: 20 fresh Kazakh corporate/capital-markets disclosures from kase.kz/kz/information/news/show/ (strictly disjoint older article IDs 1579937..1579999, disjoint from V18/V19/V19s and V20 RU). Annotated under calibrated ai-annotation-v3 2-of-3 KazNERD encoder ensemble with uncertain masking (QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v20-multilingual-20261225/v20-kk-cal.json",
+        "release_report": "docs/quality/ml/v20-multilingual-20261225/v20-kk-ann.json"
+      },
+      "provenance": "20 KASE Kazakh corporate disclosures (398 segments, 189 ORGANIZATION, 3 PERSON, 226 masked uncertain regions) collected via evaluation/v20_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v20-confirm-20261225/kk-v20-confirm-e1ai-20261225/release.jsonl"
+      },
+      "sha256": "2b73d0646fdc0b82c51611394961ff708d4e39ae80cb443c2872404e8148e965",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V20. Shares KazNERD teacher ensemble with Kazakh AI releases (disclosed teacher correlation under QR-15); source articles are strictly disjoint."
+    },
+    {
+      "id": "ru-v20-confirm-e1ai-20261225",
+      "name": "Fresh Russian capital-markets confirmation cohort for V20 (KASE disjoint disclosures, E1-AI)",
+      "language": "ru",
+      "real": true,
+      "domain": "ru-biz-capital-markets",
+      "domains": [
+        "ru-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels MIT / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:FactRuEval-2016 (Starostin et al., 2016) fine-tuned Russian teacher ensemble (MIT / Apache-2.0)"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "source_family": "ru-kase-v20-20261225",
+      "rights_review": "2026-12-25: 20 fresh Russian corporate/capital-markets disclosures from kase.kz/ru/information/news/show/ (strictly disjoint older article IDs 1577935..1577994, disjoint from V18/V19/V19s and V20 KK). Annotated under calibrated ai-annotation-v3 Russian 4-teacher ensemble (vote>=3 of 4, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 4-teacher Russian ensemble (vote>=3 of 4, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v20-multilingual-20261225/v20-ru-cal.json",
+        "release_report": "docs/quality/ml/v20-multilingual-20261225/v20-ru-ann.json"
+      },
+      "provenance": "20 KASE Russian corporate disclosures (383 segments, 233 ORGANIZATION, 0 PERSON, 266 masked uncertain regions) collected via evaluation/v20_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v20-confirm-20261225/ru-v20-confirm-e1ai-20261225/release.jsonl"
+      },
+      "sha256": "55ca3fe8201674cfb4b066c30bbcb88bab79744fa5be97725128155e193335df",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V20. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint."
+    },
+    {
+      "id": "en-v20-confirm-e1ai-20261225",
+      "name": "Fresh English regulatory & antitrust confirmation cohort for V20 (U.S. FTC press releases, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "en-biz-regulatory",
+      "domains": [
+        "en-biz-regulatory"
+      ],
+      "licence": "Public domain (U.S. Federal Trade Commission press releases, 17 U.S.C. § 105); derived labels CC BY-SA 4.0",
+      "licence_url": "https://www.ftc.gov/feeds/press-release.xml",
+      "content_licence_url": "https://www.copyright.gov/title17/92chap1.html#105",
+      "rights_review_url": "https://www.ftc.gov/feeds/press-release.xml",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:U.S. Federal Trade Commission (public domain press releases)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-ftc-v20-20261225",
+      "rights_review": "2026-12-25: 20 fresh U.S. Federal Trade Commission press releases (antitrust, corporate mergers, consumer protection, privacy enforcement; Public Domain under 17 U.S.C. § 105), publisher-disjoint from SEC, DOJ, Federal Reserve, CAP, CUAD, and Enron. Annotated under calibrated ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v20-multilingual-20261225/v20-en-cal.json",
+        "release_report": "docs/quality/ml/v20-multilingual-20261225/v20-en-ann.json"
+      },
+      "provenance": "20 U.S. FTC press releases (178 segments, 416 ORGANIZATION, 50 PERSON, 77 masked uncertain regions) collected via evaluation/v20_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v20-confirm-20261225/en-v20-confirm-e1ai-20261225/release.jsonl"
+      },
+      "sha256": "a6f619809def1616018e2a761608ec7d537966ae07a9bab78eb20daa4b6404ae",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V20. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publisher and texts are strictly disjoint."
     }
   ],
   "acquisition_candidates": [

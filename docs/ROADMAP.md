@@ -14,7 +14,7 @@ Opening external communication is not planned; it requires item 3 with `QR-06` `
 
 ## Open ML directions (H7)
 
-- **Russian and English organizations.** Require new isolated confirmation of business precision gains and document protection on legal, administrative, general and mixed-language text. Track [V19 regressions](quality/ml/v19-multilingual-20261223/historical-pairs.md) on CUAD, UNER, WNUT17 and business references. The consumed V19 references cannot provide independent confirmation.
+- **Russian and English organizations.** V20 (`1.39.0`, `xlmr-base-l12-org-v20-20261225`) improved fresh RU/EN/KK E1-AI, E1 `uner-en-ewt-test`/`wnut17-test`, and R2 business/legal cohorts ([V20 study](quality/ml/v20-multilingual-20261225/README.md)). Remaining gaps: independent human-annotated E1 business/legal confirmation (`NOT_EVALUATED`), informal social-media precision (`wnut17-test`), and general-news Russian full protection (`uner-ru-pud-test`). Consumed V19/V20 confirmation cohorts cannot provide independent confirmation.
 - **Legal and business coverage.** Calibrate E1-AI annotation for additional [CAP volumes](quality/ml/cap-us-court-20261214/). Obtain rights-cleared correspondence and contracts, including Kazakh sources.
 - **Kazakh organizations.** Confirm unseen organization recall and business precision independently while preserving KazNERD coverage. Private bilateral contracts and correspondence remain `NOT_EVALUATED`. Resolve SR-04 `OUTPUT_UNVERIFIED` on complete Kazakh PDFs.
 - **Russian PERSON precision.** Require more complete parallel-news development data before a new precision claim. Keep the previously scored UNER PUD test out of selection ([replay](quality/ml/supervision-20261213/)).

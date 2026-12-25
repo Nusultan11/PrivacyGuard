@@ -1,0 +1,50 @@
+{
+  "schema": "e2e-installed-roundtrip.v1",
+  "privacyguard": "1.39.0",
+  "policy": "detection.v40",
+  "sandbox": "appcontainer",
+  "model_load_seconds": 2.342,
+  "ner_sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+  "cohorts": [
+    {
+      "cohort": "kk-v20-confirm-e1ai-20261225",
+      "docs": 20,
+      "bytes": 57336,
+      "complete": 20,
+      "restored_exact": 20,
+      "org_protected": 0,
+      "person_protected": 0,
+      "all_protected": 138,
+      "seconds": 46.79
+    },
+    {
+      "cohort": "ru-v20-confirm-e1ai-20261225",
+      "docs": 20,
+      "bytes": 60904,
+      "complete": 20,
+      "restored_exact": 20,
+      "org_protected": 0,
+      "person_protected": 0,
+      "all_protected": 104,
+      "seconds": 45.69
+    },
+    {
+      "cohort": "en-v20-confirm-e1ai-20261225",
+      "docs": 20,
+      "bytes": 65804,
+      "complete": 20,
+      "restored_exact": 20,
+      "org_protected": 0,
+      "person_protected": 0,
+      "all_protected": 184,
+      "seconds": 59.02
+    }
+  ],
+  "total_docs": 60,
+  "total_complete": 60,
+  "total_restored_exact": 60,
+  "total_org_protected": 0,
+  "total_person_protected": 0,
+  "total_all_protected": 426,
+  "wall_seconds": 151.66
+}

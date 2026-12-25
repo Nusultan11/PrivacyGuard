@@ -128,8 +128,8 @@ One ML task exists: **T1, recognition of personal (`PERSON`) and organization (`
 
 Routing is deterministic and documented (`SR-17`). A recognizer reads a segment only if the segment is in its qualified scope, expressed as a property of the characters and its mapped categories:
 - `all` adds PERSON via `ner-person` (0.70) on letter-bearing segments except structured non-names such as bare URLs, emails and quantities.
-- `kazakh` adds PERSON via `ner-kk-person` and ORGANIZATION via `ner-kk` (both 0.70). Kazakh-specific letters or the common-Cyrillic cues in `_KAZAKH_CYRILLIC_CUE` suffice. Ignore the latter encoder's PERSON head. Kazakh organization boundaries are refined in `detection.py` (D-57).
-- `non_kazakh` adds ORGANIZATION via `ner-org` (0.85) on letter-bearing, non-structured text without Kazakh-specific letters or with embedded ASCII letters or Russian organization cues. Both organization routes can run together (D-55). In structured elements, single-word lines use `is_structured_stopword` to suppress lowercase-only spans and listed table words.
+- `kazakh` adds PERSON via `ner-kk-person` and ORGANIZATION via `ner-kk` (0.70 PERSON, 0.80 ORGANIZATION). Kazakh-specific letters or the common-Cyrillic cues in `_KAZAKH_CYRILLIC_CUE` suffice. Ignore the latter encoder's PERSON head. Kazakh organization boundaries are refined in `detection.py` (D-57).
+- `non_kazakh` adds ORGANIZATION via `ner-org` (0.75) on letter-bearing, non-structured text without Kazakh-specific letters or with embedded ASCII letters or Russian organization cues. Both organization routes can run together (D-55). In structured elements, single-word lines use `is_structured_stopword` to suppress lowercase-only spans and listed table words.
 
 [Model identities](../evaluation/models.json) and [route predicates](../src/privacyguard/detection_ner.py) define the packaged configuration. The `unglue-v1` view inserts spaces at likely word joins and maps predictions back to the original string.
 

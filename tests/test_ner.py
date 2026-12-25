@@ -283,7 +283,7 @@ def test_lone_surrogate_never_reaches_the_model():
 def test_shared_tokenizer_keeps_per_occurrence_offsets_and_distinct_encoders(monkeypatch):
     person, org = detection_ner.packaged_model()
     name, extra, kk, multi = *person._models, *org._models
-    assert name._tokenizer is extra._tokenizer is kk._tokenizer is multi._tokenizer
+    assert name._tokenizer is extra._tokenizer is kk._tokenizer
     assert len({id(m._session) for m in (name, extra, kk, multi)}) == 4
     assert name._executor is extra._executor is kk._executor is multi._executor
     line = "Meeting with Айгерім Сейітова at Halyk Bank"
@@ -387,7 +387,10 @@ def test_packaged_queue_interleaves_routes_and_reuses_identical_parts(detector, 
         detector.prefetch(segments)
         detector.prefetch(segments)
         assert [m for m, _, _ in calls] == list(models) * 2
-        assert all(cache is calls[0][2] for _, _, cache in calls)
+        by_tok = {}
+        for m, _, cache in calls:
+            by_tok.setdefault(id(m._tokenizer), set()).add(id(cache))
+        assert all(len(caches) == 1 for caches in by_tok.values())
         assert [count for _, count, _ in calls] == [detection_ner.BATCH] * 4 + [1] * 4
     finally:
         detector.release()

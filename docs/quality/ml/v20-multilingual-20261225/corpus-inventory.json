@@ -1,0 +1,3219 @@
+{
+  "schema": "privacyguard.v18_unified_corpus_inventory.v1",
+  "purpose": "deployment",
+  "selected_complete_datasets": [
+    "kaznerd-train",
+    "kk-legal-ai-v1",
+    "kk-legal-person-ai-v2",
+    "kk-legal-complete-ai-v3",
+    "kk-fresh-train-consensus-v2-20261218",
+    "kk-v14-train-ai-20261221",
+    "kk-v14-remainder-ai-20261222",
+    "kk-v15-train-ai-20261222",
+    "kk-v16-biz-train-ai-20261222",
+    "factrueval-2016",
+    "ru-ai-complete-v3",
+    "fewnerd-train",
+    "uner-en-ewt-train",
+    "btc-twitter",
+    "wnut17-train",
+    "tab-echr-train",
+    "mapa-en-train",
+    "masc-3.0.0-train",
+    "cap-us-court-ai-v1",
+    "cuad-contracts-ai-v1",
+    "enron-business-ai-v1"
+  ],
+  "selected_partial_datasets": [
+    "kk-legal-person-ai-v3",
+    "kk-legalrag-distant-v2",
+    "wikiann-kk-train",
+    "wikiann-kk-validation",
+    "wikiann-kk-test",
+    "openlit-pushkin-a001",
+    "ruslawod-09-business",
+    "ruslawod-10",
+    "ruslawod-11",
+    "wikiann-ru-train",
+    "wikiner-ru-wp3",
+    "opennyai-legal-train"
+  ],
+  "leakage_audit": {
+    "scan_version": "contamination-scan.v3",
+    "datasets_register_sha256": "346334984c9cd9a09876749208f8c785e9ce6c3e795d0468d245bcc126f52147",
+    "protected_fingerprint": "4ad7f8ad092933377a6a57ba0bdd20b6940c3bb45edff27e7830cfb381122daf",
+    "checks": [
+      "exact",
+      "normalized",
+      "line_normalized",
+      "shingle_8_substantive",
+      "near_duplicate_jaccard",
+      "near_duplicate_containment",
+      "near_duplicate_short",
+      "repository_shingles",
+      "dev_vs_train_near_duplicate"
+    ],
+    "protected_datasets": [
+      "btc-twitter",
+      "cap-us-court-r2-confirm-20261214",
+      "cap-us-court-r2-dev-20261214",
+      "crossner-ai-test",
+      "crossner-literature-test",
+      "crossner-music-test",
+      "crossner-politics-test",
+      "crossner-science-test",
+      "cuad-contracts-r2-confirm-20261214",
+      "en-v18-biz-confirm-r2-20261223",
+      "en-v19-biz-confirm-r2-20261223",
+      "en-v19s-confirm-e1ai-20261224",
+      "en-v20-confirm-e1ai-20261225",
+      "ener-sec-filings-test",
+      "enron-correspondence-r2-confirm-20261214",
+      "factrueval-2016",
+      "fewnerd-test",
+      "kaznerd-test",
+      "kaznerd-train",
+      "kk-adilet-r2-20261204",
+      "kk-adilet-reserve-ai-20261212",
+      "kk-confirm-news-r2-20261218",
+      "kk-confirm-news-r2-20261221",
+      "kk-fresh-confirm-r2-20261217",
+      "kk-fresh-dev-r2-20261217",
+      "kk-v16-biz-confirm-r2-20261222",
+      "kk-v17-biz-confirm-r2-20261223",
+      "kk-v18-biz-confirm-r2-20261223",
+      "kk-v19-biz-confirm-r2-20261223",
+      "kk-v19s-confirm-e1ai-20261224",
+      "kk-v20-confirm-e1ai-20261225",
+      "mapa-en-test",
+      "ru-admin-reselect-20261202",
+      "ru-multidomain-e1ai-heldout-20261208",
+      "ru-multidomain-e1ai-heldout-20261209",
+      "ru-v18-biz-confirm-r2-20261223",
+      "ru-v19-biz-confirm-r2-20261223",
+      "ru-v20-confirm-e1ai-20261225",
+      "tab-echr-test",
+      "uner-en-ewt-test",
+      "uner-en-pud-test",
+      "uner-ru-pud-test",
+      "wikigold-en-test",
+      "wnut17-test"
+    ]
+  },
+  "provenance_sha256": "c29cc12cea056197231cbadb21d2d603dfd81ccf28de6d885b552f28241e054c",
+  "file_sha256": {
+    "training.jsonl": "cf52896391f8840fbe9f4f9e12c003eee31d6ff6db733c0e13ebd83c8be11823",
+    "development.jsonl": "67e73c54aba06def07cda80c33a6df224ff8ca1ba492675a74d9458b70acdfa8",
+    "auxiliary.jsonl": "f802c6caf4399499463c6a653eef4fcb4354ec5be63c71b73af48eefd0c07dca"
+  },
+  "excluded_document_leakage": 1242,
+  "parts": {
+    "training": {
+      "segments": 442711,
+      "word_tokens": 8546316,
+      "chars": 55891796,
+      "unknown_regions": 78149,
+      "mentions_by_category": {
+        "LOCATION": 112163,
+        "ORGANIZATION": 146600,
+        "PERSON": 123571
+      },
+      "by_language": {
+        "en": {
+          "chars": 26539160,
+          "mentions_LOCATION": 99261,
+          "mentions_ORGANIZATION": 85463,
+          "mentions_PERSON": 87550,
+          "negative_or_other_segments": 106979,
+          "positive_target_segments": 86119,
+          "segments": 193098,
+          "unknown_regions": 2472,
+          "word_tokens": 4704617
+        },
+        "kk": {
+          "chars": 16325934,
+          "mentions_LOCATION": 12272,
+          "mentions_ORGANIZATION": 29581,
+          "mentions_PERSON": 11560,
+          "negative_or_other_segments": 122086,
+          "positive_target_segments": 29341,
+          "segments": 151427,
+          "unknown_regions": 29442,
+          "word_tokens": 2135294
+        },
+        "ru": {
+          "chars": 13026702,
+          "mentions_LOCATION": 630,
+          "mentions_ORGANIZATION": 31556,
+          "mentions_PERSON": 24461,
+          "negative_or_other_segments": 63924,
+          "positive_target_segments": 34262,
+          "segments": 98186,
+          "unknown_regions": 46235,
+          "word_tokens": 1706405
+        }
+      },
+      "by_domain": {
+        "en:echr-judgments": {
+          "chars": 5664298,
+          "mentions_LOCATION": 3629,
+          "mentions_ORGANIZATION": 16710,
+          "mentions_PERSON": 7345,
+          "negative_or_other_segments": 4891,
+          "positive_target_segments": 9584,
+          "segments": 14475,
+          "unknown_regions": 123,
+          "word_tokens": 936719
+        },
+        "en:encyclopedia": {
+          "chars": 15531779,
+          "mentions_LOCATION": 85860,
+          "mentions_ORGANIZATION": 59045,
+          "mentions_PERSON": 61862,
+          "negative_or_other_segments": 56995,
+          "positive_target_segments": 59598,
+          "segments": 116593,
+          "unknown_regions": 0,
+          "word_tokens": 2848670
+        },
+        "en:eu-legal-judgments": {
+          "chars": 252047,
+          "mentions_LOCATION": 119,
+          "mentions_ORGANIZATION": 122,
+          "mentions_PERSON": 363,
+          "negative_or_other_segments": 629,
+          "positive_target_segments": 201,
+          "segments": 830,
+          "unknown_regions": 0,
+          "word_tokens": 48288
+        },
+        "en:multi-genre": {
+          "chars": 2894852,
+          "mentions_LOCATION": 4591,
+          "mentions_ORGANIZATION": 3736,
+          "mentions_PERSON": 8055,
+          "negative_or_other_segments": 28166,
+          "positive_target_segments": 8377,
+          "segments": 36543,
+          "unknown_regions": 874,
+          "word_tokens": 481424
+        },
+        "en:social-media": {
+          "chars": 896740,
+          "mentions_LOCATION": 2406,
+          "mentions_ORGANIZATION": 3083,
+          "mentions_PERSON": 6125,
+          "negative_or_other_segments": 5264,
+          "positive_target_segments": 4414,
+          "segments": 9678,
+          "unknown_regions": 0,
+          "word_tokens": 163788
+        },
+        "en:us-business-email": {
+          "chars": 121810,
+          "mentions_ORGANIZATION": 594,
+          "mentions_PERSON": 1222,
+          "negative_or_other_segments": 1269,
+          "positive_target_segments": 852,
+          "segments": 2121,
+          "unknown_regions": 751,
+          "word_tokens": 18642
+        },
+        "en:us-commercial-contract": {
+          "chars": 214334,
+          "mentions_ORGANIZATION": 792,
+          "mentions_PERSON": 117,
+          "negative_or_other_segments": 1045,
+          "positive_target_segments": 410,
+          "segments": 1455,
+          "unknown_regions": 724,
+          "word_tokens": 32761
+        },
+        "en:web": {
+          "chars": 963300,
+          "mentions_LOCATION": 2656,
+          "mentions_ORGANIZATION": 1381,
+          "mentions_PERSON": 2461,
+          "negative_or_other_segments": 8720,
+          "positive_target_segments": 2683,
+          "segments": 11403,
+          "unknown_regions": 0,
+          "word_tokens": 174325
+        },
+        "kk:kk-multidomain-2026": {
+          "chars": 8583813,
+          "mentions_ORGANIZATION": 18695,
+          "mentions_PERSON": 2034,
+          "negative_or_other_segments": 53743,
+          "positive_target_segments": 15190,
+          "segments": 68933,
+          "unknown_regions": 20583,
+          "word_tokens": 1018864
+        },
+        "kk:kk-v14-org-expansion-2026": {
+          "chars": 465027,
+          "mentions_ORGANIZATION": 1300,
+          "mentions_PERSON": 894,
+          "negative_or_other_segments": 1373,
+          "positive_target_segments": 1102,
+          "segments": 2475,
+          "unknown_regions": 2454,
+          "word_tokens": 56732
+        },
+        "kk:kk-v15-official-business-2026": {
+          "chars": 636572,
+          "mentions_ORGANIZATION": 1107,
+          "mentions_PERSON": 572,
+          "negative_or_other_segments": 1656,
+          "positive_target_segments": 1084,
+          "segments": 2740,
+          "unknown_regions": 2635,
+          "word_tokens": 76565
+        },
+        "kk:kk-v16-business-2026": {
+          "chars": 343391,
+          "mentions_ORGANIZATION": 1335,
+          "mentions_PERSON": 271,
+          "negative_or_other_segments": 669,
+          "positive_target_segments": 741,
+          "segments": 1410,
+          "unknown_regions": 1438,
+          "word_tokens": 41894
+        },
+        "kk:public-administration-kz": {
+          "chars": 990200,
+          "mentions_ORGANIZATION": 2435,
+          "mentions_PERSON": 358,
+          "negative_or_other_segments": 2502,
+          "positive_target_segments": 1297,
+          "segments": 3799,
+          "unknown_regions": 1111,
+          "word_tokens": 111432
+        },
+        "kk:television-news": {
+          "chars": 5306931,
+          "mentions_LOCATION": 12272,
+          "mentions_ORGANIZATION": 4709,
+          "mentions_PERSON": 7431,
+          "negative_or_other_segments": 62143,
+          "positive_target_segments": 9927,
+          "segments": 72070,
+          "unknown_regions": 1221,
+          "word_tokens": 829807
+        },
+        "ru:multi-domain-ru": {
+          "chars": 12895967,
+          "mentions_ORGANIZATION": 30993,
+          "mentions_PERSON": 23914,
+          "negative_or_other_segments": 63810,
+          "positive_target_segments": 33897,
+          "segments": 97707,
+          "unknown_regions": 46121,
+          "word_tokens": 1688333
+        },
+        "ru:news": {
+          "chars": 130735,
+          "mentions_LOCATION": 630,
+          "mentions_ORGANIZATION": 563,
+          "mentions_PERSON": 547,
+          "negative_or_other_segments": 114,
+          "positive_target_segments": 365,
+          "segments": 479,
+          "unknown_regions": 114,
+          "word_tokens": 18072
+        }
+      },
+      "by_source": {
+        "btc-twitter": {
+          "chars": 578740,
+          "mentions_LOCATION": 1890,
+          "mentions_ORGANIZATION": 2631,
+          "mentions_PERSON": 5484,
+          "negative_or_other_segments": 2769,
+          "positive_target_segments": 3647,
+          "segments": 6416,
+          "unknown_regions": 0,
+          "word_tokens": 103667
+        },
+        "cuad-contracts-ai-v1": {
+          "chars": 214334,
+          "mentions_ORGANIZATION": 792,
+          "mentions_PERSON": 117,
+          "negative_or_other_segments": 1045,
+          "positive_target_segments": 410,
+          "segments": 1455,
+          "unknown_regions": 724,
+          "word_tokens": 32761
+        },
+        "enron-business-ai-v1": {
+          "chars": 121810,
+          "mentions_ORGANIZATION": 594,
+          "mentions_PERSON": 1222,
+          "negative_or_other_segments": 1269,
+          "positive_target_segments": 852,
+          "segments": 2121,
+          "unknown_regions": 751,
+          "word_tokens": 18642
+        },
+        "factrueval-2016": {
+          "chars": 130735,
+          "mentions_LOCATION": 630,
+          "mentions_ORGANIZATION": 563,
+          "mentions_PERSON": 547,
+          "negative_or_other_segments": 114,
+          "positive_target_segments": 365,
+          "segments": 479,
+          "unknown_regions": 114,
+          "word_tokens": 18072
+        },
+        "fewnerd-train": {
+          "chars": 15531779,
+          "mentions_LOCATION": 85860,
+          "mentions_ORGANIZATION": 59045,
+          "mentions_PERSON": 61862,
+          "negative_or_other_segments": 56995,
+          "positive_target_segments": 59598,
+          "segments": 116593,
+          "unknown_regions": 0,
+          "word_tokens": 2848670
+        },
+        "kaznerd-train": {
+          "chars": 5306931,
+          "mentions_LOCATION": 12272,
+          "mentions_ORGANIZATION": 4709,
+          "mentions_PERSON": 7431,
+          "negative_or_other_segments": 62143,
+          "positive_target_segments": 9927,
+          "segments": 72070,
+          "unknown_regions": 1221,
+          "word_tokens": 829807
+        },
+        "kk-fresh-train-consensus-v2-20261218": {
+          "chars": 8583813,
+          "mentions_ORGANIZATION": 18695,
+          "mentions_PERSON": 2034,
+          "negative_or_other_segments": 53743,
+          "positive_target_segments": 15190,
+          "segments": 68933,
+          "unknown_regions": 20583,
+          "word_tokens": 1018864
+        },
+        "kk-legal-ai-v1": {
+          "chars": 185467,
+          "mentions_ORGANIZATION": 291,
+          "mentions_PERSON": 20,
+          "negative_or_other_segments": 604,
+          "positive_target_segments": 179,
+          "segments": 783,
+          "unknown_regions": 0,
+          "word_tokens": 21446
+        },
+        "kk-legal-complete-ai-v3": {
+          "chars": 350780,
+          "mentions_ORGANIZATION": 1310,
+          "mentions_PERSON": 141,
+          "negative_or_other_segments": 594,
+          "positive_target_segments": 609,
+          "segments": 1203,
+          "unknown_regions": 1098,
+          "word_tokens": 39104
+        },
+        "kk-legal-person-ai-v2": {
+          "chars": 453953,
+          "mentions_ORGANIZATION": 834,
+          "mentions_PERSON": 197,
+          "negative_or_other_segments": 1304,
+          "positive_target_segments": 509,
+          "segments": 1813,
+          "unknown_regions": 13,
+          "word_tokens": 50882
+        },
+        "kk-v14-remainder-ai-20261222": {
+          "chars": 245733,
+          "mentions_ORGANIZATION": 625,
+          "mentions_PERSON": 372,
+          "negative_or_other_segments": 737,
+          "positive_target_segments": 559,
+          "segments": 1296,
+          "unknown_regions": 1371,
+          "word_tokens": 30031
+        },
+        "kk-v14-train-ai-20261221": {
+          "chars": 219294,
+          "mentions_ORGANIZATION": 675,
+          "mentions_PERSON": 522,
+          "negative_or_other_segments": 636,
+          "positive_target_segments": 543,
+          "segments": 1179,
+          "unknown_regions": 1083,
+          "word_tokens": 26701
+        },
+        "kk-v15-train-ai-20261222": {
+          "chars": 636572,
+          "mentions_ORGANIZATION": 1107,
+          "mentions_PERSON": 572,
+          "negative_or_other_segments": 1656,
+          "positive_target_segments": 1084,
+          "segments": 2740,
+          "unknown_regions": 2635,
+          "word_tokens": 76565
+        },
+        "kk-v16-biz-train-ai-20261222": {
+          "chars": 343391,
+          "mentions_ORGANIZATION": 1335,
+          "mentions_PERSON": 271,
+          "negative_or_other_segments": 669,
+          "positive_target_segments": 741,
+          "segments": 1410,
+          "unknown_regions": 1438,
+          "word_tokens": 41894
+        },
+        "mapa-en-train": {
+          "chars": 252047,
+          "mentions_LOCATION": 119,
+          "mentions_ORGANIZATION": 122,
+          "mentions_PERSON": 363,
+          "negative_or_other_segments": 629,
+          "positive_target_segments": 201,
+          "segments": 830,
+          "unknown_regions": 0,
+          "word_tokens": 48288
+        },
+        "masc-3.0.0-train": {
+          "chars": 2894852,
+          "mentions_LOCATION": 4591,
+          "mentions_ORGANIZATION": 3736,
+          "mentions_PERSON": 8055,
+          "negative_or_other_segments": 28166,
+          "positive_target_segments": 8377,
+          "segments": 36543,
+          "unknown_regions": 874,
+          "word_tokens": 481424
+        },
+        "ru-ai-complete-v3": {
+          "chars": 12895967,
+          "mentions_ORGANIZATION": 30993,
+          "mentions_PERSON": 23914,
+          "negative_or_other_segments": 63810,
+          "positive_target_segments": 33897,
+          "segments": 97707,
+          "unknown_regions": 46121,
+          "word_tokens": 1688333
+        },
+        "tab-echr-train": {
+          "chars": 5664298,
+          "mentions_LOCATION": 3629,
+          "mentions_ORGANIZATION": 16710,
+          "mentions_PERSON": 7345,
+          "negative_or_other_segments": 4891,
+          "positive_target_segments": 9584,
+          "segments": 14475,
+          "unknown_regions": 123,
+          "word_tokens": 936719
+        },
+        "uner-en-ewt-train": {
+          "chars": 963300,
+          "mentions_LOCATION": 2656,
+          "mentions_ORGANIZATION": 1381,
+          "mentions_PERSON": 2461,
+          "negative_or_other_segments": 8720,
+          "positive_target_segments": 2683,
+          "segments": 11403,
+          "unknown_regions": 0,
+          "word_tokens": 174325
+        },
+        "wnut17-train": {
+          "chars": 318000,
+          "mentions_LOCATION": 516,
+          "mentions_ORGANIZATION": 452,
+          "mentions_PERSON": 641,
+          "negative_or_other_segments": 2495,
+          "positive_target_segments": 767,
+          "segments": 3262,
+          "unknown_regions": 0,
+          "word_tokens": 60121
+        }
+      },
+      "by_method": {
+        "E1-AI:complete": {
+          "chars": 24251114,
+          "mentions_ORGANIZATION": 57251,
+          "mentions_PERSON": 29382,
+          "negative_or_other_segments": 126067,
+          "positive_target_segments": 54573,
+          "segments": 180640,
+          "unknown_regions": 75817,
+          "word_tokens": 3045223
+        },
+        "E1:complete": {
+          "chars": 28745830,
+          "mentions_LOCATION": 107572,
+          "mentions_ORGANIZATION": 85613,
+          "mentions_PERSON": 86134,
+          "negative_or_other_segments": 138756,
+          "positive_target_segments": 86772,
+          "segments": 225528,
+          "unknown_regions": 1458,
+          "word_tokens": 5019669
+        },
+        "other_complete:complete": {
+          "chars": 2894852,
+          "mentions_LOCATION": 4591,
+          "mentions_ORGANIZATION": 3736,
+          "mentions_PERSON": 8055,
+          "negative_or_other_segments": 28166,
+          "positive_target_segments": 8377,
+          "segments": 36543,
+          "unknown_regions": 874,
+          "word_tokens": 481424
+        }
+      },
+      "by_quality_tier": {
+        "tier1_human_complete": {
+          "chars": 28745830,
+          "mentions_LOCATION": 107572,
+          "mentions_ORGANIZATION": 85613,
+          "mentions_PERSON": 86134,
+          "negative_or_other_segments": 138756,
+          "positive_target_segments": 86772,
+          "segments": 225528,
+          "unknown_regions": 1458,
+          "word_tokens": 5019669
+        },
+        "tier2_ai_calibrated_complete": {
+          "chars": 24251114,
+          "mentions_ORGANIZATION": 57251,
+          "mentions_PERSON": 29382,
+          "negative_or_other_segments": 126067,
+          "positive_target_segments": 54573,
+          "segments": 180640,
+          "unknown_regions": 75817,
+          "word_tokens": 3045223
+        },
+        "tier2_semimanual_complete": {
+          "chars": 2894852,
+          "mentions_LOCATION": 4591,
+          "mentions_ORGANIZATION": 3736,
+          "mentions_PERSON": 8055,
+          "negative_or_other_segments": 28166,
+          "positive_target_segments": 8377,
+          "segments": 36543,
+          "unknown_regions": 874,
+          "word_tokens": 481424
+        }
+      }
+    },
+    "development": {
+      "segments": 37227,
+      "word_tokens": 740874,
+      "chars": 4316888,
+      "unknown_regions": 39,
+      "mentions_by_category": {
+        "LOCATION": 16198,
+        "ORGANIZATION": 12378,
+        "PERSON": 13873
+      },
+      "by_language": {
+        "en": {
+          "chars": 3101432,
+          "mentions_LOCATION": 14162,
+          "mentions_ORGANIZATION": 11064,
+          "mentions_PERSON": 12435,
+          "negative_or_other_segments": 11539,
+          "positive_target_segments": 11588,
+          "segments": 23127,
+          "unknown_regions": 1,
+          "word_tokens": 565123
+        },
+        "kk": {
+          "chars": 1181976,
+          "mentions_LOCATION": 1836,
+          "mentions_ORGANIZATION": 1226,
+          "mentions_PERSON": 1340,
+          "negative_or_other_segments": 11961,
+          "positive_target_segments": 2034,
+          "segments": 13995,
+          "unknown_regions": 0,
+          "word_tokens": 171215
+        },
+        "ru": {
+          "chars": 33480,
+          "mentions_LOCATION": 200,
+          "mentions_ORGANIZATION": 88,
+          "mentions_PERSON": 98,
+          "negative_or_other_segments": 32,
+          "positive_target_segments": 73,
+          "segments": 105,
+          "unknown_regions": 38,
+          "word_tokens": 4536
+        }
+      },
+      "by_domain": {
+        "en:echr-judgments": {
+          "chars": 363571,
+          "mentions_LOCATION": 248,
+          "mentions_ORGANIZATION": 1074,
+          "mentions_PERSON": 417,
+          "negative_or_other_segments": 343,
+          "positive_target_segments": 668,
+          "segments": 1011,
+          "unknown_regions": 1,
+          "word_tokens": 60898
+        },
+        "en:encyclopedia": {
+          "chars": 2387081,
+          "mentions_LOCATION": 13008,
+          "mentions_ORGANIZATION": 9053,
+          "mentions_PERSON": 10070,
+          "negative_or_other_segments": 8495,
+          "positive_target_segments": 9315,
+          "segments": 17810,
+          "unknown_regions": 0,
+          "word_tokens": 438172
+        },
+        "en:eu-legal-judgments": {
+          "chars": 35387,
+          "mentions_LOCATION": 13,
+          "mentions_ORGANIZATION": 27,
+          "mentions_PERSON": 16,
+          "negative_or_other_segments": 70,
+          "positive_target_segments": 26,
+          "segments": 96,
+          "unknown_regions": 0,
+          "word_tokens": 6596
+        },
+        "en:social-media": {
+          "chars": 194293,
+          "mentions_LOCATION": 495,
+          "mentions_ORGANIZATION": 687,
+          "mentions_PERSON": 1638,
+          "negative_or_other_segments": 1159,
+          "positive_target_segments": 1213,
+          "segments": 2372,
+          "unknown_regions": 0,
+          "word_tokens": 37827
+        },
+        "en:web": {
+          "chars": 121100,
+          "mentions_LOCATION": 398,
+          "mentions_ORGANIZATION": 223,
+          "mentions_PERSON": 294,
+          "negative_or_other_segments": 1472,
+          "positive_target_segments": 366,
+          "segments": 1838,
+          "unknown_regions": 0,
+          "word_tokens": 21630
+        },
+        "kk:kk-biz-grid-corporate": {
+          "chars": 31839,
+          "mentions_ORGANIZATION": 156,
+          "mentions_PERSON": 21,
+          "negative_or_other_segments": 45,
+          "positive_target_segments": 114,
+          "segments": 159,
+          "unknown_regions": 0,
+          "word_tokens": 3823
+        },
+        "kk:kk-multidomain-2026": {
+          "chars": 337235,
+          "mentions_ORGANIZATION": 333,
+          "mentions_PERSON": 128,
+          "negative_or_other_segments": 2501,
+          "positive_target_segments": 355,
+          "segments": 2856,
+          "unknown_regions": 0,
+          "word_tokens": 40344
+        },
+        "kk:television-news": {
+          "chars": 812902,
+          "mentions_LOCATION": 1836,
+          "mentions_ORGANIZATION": 737,
+          "mentions_PERSON": 1191,
+          "negative_or_other_segments": 9415,
+          "positive_target_segments": 1565,
+          "segments": 10980,
+          "unknown_regions": 0,
+          "word_tokens": 127048
+        },
+        "ru:news": {
+          "chars": 33480,
+          "mentions_LOCATION": 200,
+          "mentions_ORGANIZATION": 88,
+          "mentions_PERSON": 98,
+          "negative_or_other_segments": 32,
+          "positive_target_segments": 73,
+          "segments": 105,
+          "unknown_regions": 38,
+          "word_tokens": 4536
+        }
+      },
+      "by_source": {
+        "btc-twitter": {
+          "chars": 124616,
+          "mentions_LOCATION": 422,
+          "mentions_ORGANIZATION": 614,
+          "mentions_PERSON": 1171,
+          "negative_or_other_segments": 584,
+          "positive_target_segments": 786,
+          "segments": 1370,
+          "unknown_regions": 0,
+          "word_tokens": 22138
+        },
+        "factrueval-2016": {
+          "chars": 33480,
+          "mentions_LOCATION": 200,
+          "mentions_ORGANIZATION": 88,
+          "mentions_PERSON": 98,
+          "negative_or_other_segments": 32,
+          "positive_target_segments": 73,
+          "segments": 105,
+          "unknown_regions": 38,
+          "word_tokens": 4536
+        },
+        "fewnerd-dev": {
+          "chars": 2387081,
+          "mentions_LOCATION": 13008,
+          "mentions_ORGANIZATION": 9053,
+          "mentions_PERSON": 10070,
+          "negative_or_other_segments": 8495,
+          "positive_target_segments": 9315,
+          "segments": 17810,
+          "unknown_regions": 0,
+          "word_tokens": 438172
+        },
+        "kaznerd-valid": {
+          "chars": 812902,
+          "mentions_LOCATION": 1836,
+          "mentions_ORGANIZATION": 737,
+          "mentions_PERSON": 1191,
+          "negative_or_other_segments": 9415,
+          "positive_target_segments": 1565,
+          "segments": 10980,
+          "unknown_regions": 0,
+          "word_tokens": 127048
+        },
+        "kk-fresh-dev-ai-20261217": {
+          "chars": 337235,
+          "mentions_ORGANIZATION": 333,
+          "mentions_PERSON": 128,
+          "negative_or_other_segments": 2501,
+          "positive_target_segments": 355,
+          "segments": 2856,
+          "unknown_regions": 0,
+          "word_tokens": 40344
+        },
+        "kk-v16-biz-dev-ai-20261222": {
+          "chars": 31839,
+          "mentions_ORGANIZATION": 156,
+          "mentions_PERSON": 21,
+          "negative_or_other_segments": 45,
+          "positive_target_segments": 114,
+          "segments": 159,
+          "unknown_regions": 0,
+          "word_tokens": 3823
+        },
+        "mapa-en-dev": {
+          "chars": 35387,
+          "mentions_LOCATION": 13,
+          "mentions_ORGANIZATION": 27,
+          "mentions_PERSON": 16,
+          "negative_or_other_segments": 70,
+          "positive_target_segments": 26,
+          "segments": 96,
+          "unknown_regions": 0,
+          "word_tokens": 6596
+        },
+        "tab-echr-dev": {
+          "chars": 363571,
+          "mentions_LOCATION": 248,
+          "mentions_ORGANIZATION": 1074,
+          "mentions_PERSON": 417,
+          "negative_or_other_segments": 343,
+          "positive_target_segments": 668,
+          "segments": 1011,
+          "unknown_regions": 1,
+          "word_tokens": 60898
+        },
+        "uner-en-ewt-dev": {
+          "chars": 121100,
+          "mentions_LOCATION": 398,
+          "mentions_ORGANIZATION": 223,
+          "mentions_PERSON": 294,
+          "negative_or_other_segments": 1472,
+          "positive_target_segments": 366,
+          "segments": 1838,
+          "unknown_regions": 0,
+          "word_tokens": 21630
+        },
+        "wnut17-dev": {
+          "chars": 69677,
+          "mentions_LOCATION": 73,
+          "mentions_ORGANIZATION": 73,
+          "mentions_PERSON": 467,
+          "negative_or_other_segments": 575,
+          "positive_target_segments": 427,
+          "segments": 1002,
+          "unknown_regions": 0,
+          "word_tokens": 15689
+        }
+      },
+      "by_method": {
+        "E1-AI:complete": {
+          "chars": 369074,
+          "mentions_ORGANIZATION": 489,
+          "mentions_PERSON": 149,
+          "negative_or_other_segments": 2546,
+          "positive_target_segments": 469,
+          "segments": 3015,
+          "unknown_regions": 0,
+          "word_tokens": 44167
+        },
+        "E1:complete": {
+          "chars": 3947814,
+          "mentions_LOCATION": 16198,
+          "mentions_ORGANIZATION": 11889,
+          "mentions_PERSON": 13724,
+          "negative_or_other_segments": 20986,
+          "positive_target_segments": 13226,
+          "segments": 34212,
+          "unknown_regions": 39,
+          "word_tokens": 696707
+        }
+      },
+      "by_quality_tier": {
+        "other": {
+          "chars": 4158792,
+          "mentions_LOCATION": 15576,
+          "mentions_ORGANIZATION": 11676,
+          "mentions_PERSON": 12604,
+          "negative_or_other_segments": 22916,
+          "positive_target_segments": 12836,
+          "segments": 35752,
+          "unknown_regions": 1,
+          "word_tokens": 714200
+        },
+        "tier1_human_complete": {
+          "chars": 158096,
+          "mentions_LOCATION": 622,
+          "mentions_ORGANIZATION": 702,
+          "mentions_PERSON": 1269,
+          "negative_or_other_segments": 616,
+          "positive_target_segments": 859,
+          "segments": 1475,
+          "unknown_regions": 38,
+          "word_tokens": 26674
+        }
+      }
+    },
+    "auxiliary": {
+      "segments": 190760,
+      "word_tokens": 6257642,
+      "chars": 48163506,
+      "unknown_regions": 671,
+      "mentions_by_category": {
+        "LOCATION": 14458,
+        "ORGANIZATION": 161517,
+        "PERSON": 93234
+      },
+      "by_language": {
+        "en": {
+          "chars": 1083064,
+          "mentions_LOCATION": 726,
+          "mentions_ORGANIZATION": 2817,
+          "mentions_PERSON": 8257,
+          "positive_target_segments": 7922,
+          "segments": 7922,
+          "unknown_regions": 185,
+          "word_tokens": 174762
+        },
+        "kk": {
+          "chars": 3883563,
+          "mentions_LOCATION": 58,
+          "mentions_ORGANIZATION": 15541,
+          "mentions_PERSON": 4395,
+          "positive_target_segments": 12926,
+          "segments": 12926,
+          "unknown_regions": 479,
+          "word_tokens": 432773
+        },
+        "ru": {
+          "chars": 43196879,
+          "mentions_LOCATION": 13674,
+          "mentions_ORGANIZATION": 143159,
+          "mentions_PERSON": 80582,
+          "positive_target_segments": 169912,
+          "segments": 169912,
+          "unknown_regions": 7,
+          "word_tokens": 5650107
+        }
+      },
+      "by_domain": {
+        "en:indian-legal-judgments": {
+          "chars": 1083064,
+          "mentions_LOCATION": 726,
+          "mentions_ORGANIZATION": 2817,
+          "mentions_PERSON": 8257,
+          "positive_target_segments": 7922,
+          "segments": 7922,
+          "unknown_regions": 185,
+          "word_tokens": 174762
+        },
+        "kk:encyclopedia": {
+          "chars": 88541,
+          "mentions_LOCATION": 58,
+          "mentions_ORGANIZATION": 797,
+          "mentions_PERSON": 963,
+          "positive_target_segments": 1669,
+          "segments": 1669,
+          "unknown_regions": 0,
+          "word_tokens": 13568
+        },
+        "kk:public-administration-kz": {
+          "chars": 3795022,
+          "mentions_ORGANIZATION": 14744,
+          "mentions_PERSON": 3432,
+          "positive_target_segments": 11257,
+          "segments": 11257,
+          "unknown_regions": 479,
+          "word_tokens": 419205
+        },
+        "ru:encyclopedia": {
+          "chars": 9075606,
+          "mentions_LOCATION": 12841,
+          "mentions_ORGANIZATION": 41279,
+          "mentions_PERSON": 72896,
+          "positive_target_segments": 87102,
+          "segments": 87102,
+          "unknown_regions": 0,
+          "word_tokens": 1477057
+        },
+        "ru:literary-reference": {
+          "chars": 981203,
+          "mentions_LOCATION": 833,
+          "mentions_PERSON": 7519,
+          "positive_target_segments": 919,
+          "segments": 919,
+          "unknown_regions": 7,
+          "word_tokens": 137449
+        },
+        "ru:public-administration": {
+          "chars": 33140070,
+          "mentions_ORGANIZATION": 101880,
+          "mentions_PERSON": 167,
+          "positive_target_segments": 81891,
+          "segments": 81891,
+          "unknown_regions": 0,
+          "word_tokens": 4035601
+        }
+      },
+      "by_source": {
+        "kk-legal-person-ai-v3": {
+          "chars": 742973,
+          "mentions_ORGANIZATION": 3803,
+          "mentions_PERSON": 266,
+          "positive_target_segments": 2503,
+          "segments": 2503,
+          "unknown_regions": 11,
+          "word_tokens": 83206
+        },
+        "kk-legalrag-distant-v2": {
+          "chars": 3052049,
+          "mentions_ORGANIZATION": 10941,
+          "mentions_PERSON": 3166,
+          "positive_target_segments": 8754,
+          "segments": 8754,
+          "unknown_regions": 468,
+          "word_tokens": 335999
+        },
+        "openlit-pushkin-a001": {
+          "chars": 981203,
+          "mentions_LOCATION": 833,
+          "mentions_PERSON": 7519,
+          "positive_target_segments": 919,
+          "segments": 919,
+          "unknown_regions": 7,
+          "word_tokens": 137449
+        },
+        "opennyai-legal-train": {
+          "chars": 1083064,
+          "mentions_LOCATION": 726,
+          "mentions_ORGANIZATION": 2817,
+          "mentions_PERSON": 8257,
+          "positive_target_segments": 7922,
+          "segments": 7922,
+          "unknown_regions": 185,
+          "word_tokens": 174762
+        },
+        "ruslawod-09-business": {
+          "chars": 14555786,
+          "mentions_ORGANIZATION": 43910,
+          "mentions_PERSON": 32,
+          "positive_target_segments": 35495,
+          "segments": 35495,
+          "unknown_regions": 0,
+          "word_tokens": 1772555
+        },
+        "ruslawod-10": {
+          "chars": 13527541,
+          "mentions_ORGANIZATION": 41935,
+          "mentions_PERSON": 63,
+          "positive_target_segments": 33714,
+          "segments": 33714,
+          "unknown_regions": 0,
+          "word_tokens": 1650223
+        },
+        "ruslawod-11": {
+          "chars": 5056743,
+          "mentions_ORGANIZATION": 16035,
+          "mentions_PERSON": 72,
+          "positive_target_segments": 12682,
+          "segments": 12682,
+          "unknown_regions": 0,
+          "word_tokens": 612823
+        },
+        "wikiann-kk-test": {
+          "chars": 29288,
+          "mentions_LOCATION": 15,
+          "mentions_ORGANIZATION": 256,
+          "mentions_PERSON": 320,
+          "positive_target_segments": 545,
+          "segments": 545,
+          "unknown_regions": 0,
+          "word_tokens": 4517
+        },
+        "wikiann-kk-train": {
+          "chars": 31203,
+          "mentions_LOCATION": 12,
+          "mentions_ORGANIZATION": 307,
+          "mentions_PERSON": 320,
+          "positive_target_segments": 597,
+          "segments": 597,
+          "unknown_regions": 0,
+          "word_tokens": 4741
+        },
+        "wikiann-kk-validation": {
+          "chars": 28050,
+          "mentions_LOCATION": 31,
+          "mentions_ORGANIZATION": 234,
+          "mentions_PERSON": 323,
+          "positive_target_segments": 527,
+          "segments": 527,
+          "unknown_regions": 0,
+          "word_tokens": 4310
+        },
+        "wikiann-ru-train": {
+          "chars": 519051,
+          "mentions_LOCATION": 658,
+          "mentions_ORGANIZATION": 7322,
+          "mentions_PERSON": 7035,
+          "positive_target_segments": 12998,
+          "segments": 12998,
+          "unknown_regions": 0,
+          "word_tokens": 85940
+        },
+        "wikiner-ru-wp3": {
+          "chars": 8556555,
+          "mentions_LOCATION": 12183,
+          "mentions_ORGANIZATION": 33957,
+          "mentions_PERSON": 65861,
+          "positive_target_segments": 74104,
+          "segments": 74104,
+          "unknown_regions": 0,
+          "word_tokens": 1391117
+        }
+      },
+      "by_method": {
+        "E1-AI:partial": {
+          "chars": 742973,
+          "mentions_ORGANIZATION": 3803,
+          "mentions_PERSON": 266,
+          "positive_target_segments": 2503,
+          "segments": 2503,
+          "unknown_regions": 11,
+          "word_tokens": 83206
+        },
+        "E1:partial": {
+          "chars": 981203,
+          "mentions_LOCATION": 833,
+          "mentions_PERSON": 7519,
+          "positive_target_segments": 919,
+          "segments": 919,
+          "unknown_regions": 7,
+          "word_tokens": 137449
+        },
+        "other_partial:partial": {
+          "chars": 46439330,
+          "mentions_LOCATION": 13625,
+          "mentions_ORGANIZATION": 157714,
+          "mentions_PERSON": 85449,
+          "positive_target_segments": 187338,
+          "segments": 187338,
+          "unknown_regions": 653,
+          "word_tokens": 6036987
+        }
+      },
+      "by_quality_tier": {
+        "tier3_partial_ai": {
+          "chars": 742973,
+          "mentions_ORGANIZATION": 3803,
+          "mentions_PERSON": 266,
+          "positive_target_segments": 2503,
+          "segments": 2503,
+          "unknown_regions": 11,
+          "word_tokens": 83206
+        },
+        "tier3_partial_distant": {
+          "chars": 45356266,
+          "mentions_LOCATION": 12899,
+          "mentions_ORGANIZATION": 154897,
+          "mentions_PERSON": 77192,
+          "positive_target_segments": 179416,
+          "segments": 179416,
+          "unknown_regions": 468,
+          "word_tokens": 5862225
+        },
+        "tier3_partial_human": {
+          "chars": 981203,
+          "mentions_LOCATION": 833,
+          "mentions_PERSON": 7519,
+          "positive_target_segments": 919,
+          "segments": 919,
+          "unknown_regions": 7,
+          "word_tokens": 137449
+        },
+        "tier3_partial_semimanual": {
+          "chars": 1083064,
+          "mentions_LOCATION": 726,
+          "mentions_ORGANIZATION": 2817,
+          "mentions_PERSON": 8257,
+          "positive_target_segments": 7922,
+          "segments": 7922,
+          "unknown_regions": 185,
+          "word_tokens": 174762
+        }
+      }
+    }
+  },
+  "included_datasets": [
+    {
+      "id": "kaznerd-train",
+      "language": "kk",
+      "domain": "television-news",
+      "source_family": "kk-kaznerd",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0",
+      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647",
+      "raw_parsed_samples": 90228,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 12272,
+        "training_ORGANIZATION": 4709,
+        "training_PERSON": 7431,
+        "training_dropped_repeated_copy": 847,
+        "training_dropped_repeated_with_conflicting_mentions": 15,
+        "training_excluded_near_duplicate_of_test": 2813,
+        "training_excluded_normalized_duplicate_of_test": 490,
+        "training_excluded_overlap_with_development": 450,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 72070,
+        "training_schema_masked_spans": 1883,
+        "training_tokens": 844535,
+        "training_unknown_regions": 1221
+      }
+    },
+    {
+      "id": "kk-legal-ai-v1",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "QR-15 multi-family kazakh-cpu workflow (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Q8_0 adjudicator/omission reviewer/linker, independent Phi-4-mini-Q4_K_M verifier)",
+      "quality_report": "docs/quality/ml/kk-legal-annotation-20261206/calibrate/report.json",
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "qwen2.5-1.5b-instruct-gguf",
+        "phi-4-mini-gguf"
+      ],
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct-GGUF); MIT (Phi-4-mini-instruct-GGUF); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "sha256": "4f55425add2900c1f43f9d6b5613209162db79f77073cb8e8fd2a323570eadda",
+      "raw_parsed_samples": 31,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 291,
+        "training_PERSON": 20,
+        "training_dropped_repeated_copy": 4,
+        "training_dropped_repeated_with_conflicting_mentions": 2,
+        "training_excluded_near_duplicate_of_test": 35,
+        "training_excluded_overlap_with_development": 5,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 783,
+        "training_tokens": 25201
+      }
+    },
+    {
+      "id": "kk-legal-person-ai-v2",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "QR-15 multi-family kazakh-gpu workflow on the unglue-v1 input view (3 encoder extractors across XLM-R and kk-BERT families, independent Qwen2.5-1.5B-Instruct FP16 adjudicator/omission reviewer/linker, independent Phi-4-mini-Instruct FP16 verifier; majority regions replace a cluster both LLMs reject)",
+      "quality_report": "docs/quality/ml/kk-legal-person-v2-20261210/calibrate/report.json",
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "qwen2.5-1.5b-fp16",
+        "phi-4-mini-fp16"
+      ],
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd, Qwen2.5-1.5B-Instruct); MIT (Phi-4-mini-instruct); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "sha256": "86ad8c45aa20c70b9e2d953680eab0ef9526157aeb5f2a3a4e5e5ac0666d0795",
+      "raw_parsed_samples": 69,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 13,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 834,
+        "training_PERSON": 197,
+        "training_dropped_repeated_copy": 37,
+        "training_dropped_repeated_with_conflicting_mentions": 11,
+        "training_excluded_near_duplicate_of_test": 21,
+        "training_excluded_overlap_with_development": 15,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1813,
+        "training_tokens": 60007,
+        "training_unknown_regions": 13
+      }
+    },
+    {
+      "id": "kk-legal-complete-ai-v3",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kk-adilet-legal",
+      "release_family": "kk-legal-complete-v2",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble + kk-org-curate-v1 boundary/repeat reconciliation (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v5-20261217/kk-legal-complete-ai-v3-curation.json",
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "licence": "CC BY 4.0",
+      "sha256": "7d309aec7023c5c32e303787159d749b21a9641762371383f93cbaceab62ca7c",
+      "raw_parsed_samples": 200,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 18,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 1310,
+        "training_PERSON": 141,
+        "training_dropped_repeated_copy": 30,
+        "training_dropped_repeated_with_conflicting_mentions": 5,
+        "training_excluded_near_duplicate_of_test": 75,
+        "training_excluded_overlap_with_development": 3,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1203,
+        "training_tokens": 46571,
+        "training_unknown_regions": 1098
+      }
+    },
+    {
+      "id": "kk-fresh-train-consensus-v2-20261218",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "source_family": "kk-fresh-20261217",
+      "release_family": "kk-fresh-train-v1",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "kk-org-consensus-v1: shipped application path (detection.v34 with the state-name hygiene) for ORGANIZATION, 2-of-3 KazNERD encoder ensemble for PERSON, ensemble-only and disputed organization spans masked (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v8-20261218/teacher-calibration-v2.json",
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "licence": "Adilet acts: official documents excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: CC BY 4.0 (xlm-roberta-large-kaznerd), Apache-2.0 (kk-bert-small-*-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "sha256": "2db326c6ac3e15fbb00f3e7e31c8e837aec26db6d3a7b3c5b17ffb1580bc12e8",
+      "raw_parsed_samples": 997,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 2,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 18695,
+        "training_PERSON": 2034,
+        "training_dropped_repeated_copy": 59563,
+        "training_dropped_repeated_with_conflicting_mentions": 5124,
+        "training_excluded_near_duplicate_of_test": 5381,
+        "training_excluded_normalized_duplicate_of_test": 3342,
+        "training_excluded_overlap_with_development": 19296,
+        "training_excluded_shingle_overlap_with_test_or_repository": 199,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 68933,
+        "training_tokens": 1279385,
+        "training_unknown_regions": 20583
+      }
+    },
+    {
+      "id": "kk-v14-train-ai-20261221",
+      "language": "kk",
+      "domain": "kk-v14-org-expansion-2026",
+      "source_family": "kk-v14-20261221",
+      "release_family": "kk-v14-train-v1",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "kk-org-v14-q25-ens-pipe-v1: 3-family consensus (Qwen2.5-7B + KazNERD 3-encoder ensemble + detection.v34 pipeline), rule pipe_if_q25_or_ens_plus_q25_ens, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v14-20261221/teacher-calibration.json",
+      "teacher_models": [
+        "qwen2.5-7b-bnb",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "licence": "Adilet acts: official documents excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: Apache-2.0 (qwen2.5-7b-bnb, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "sha256": "ee7f1635755976c2fc10aebb1e5cb8f584a8fb8a81fe941c7b41dc7f8cb0fd2f",
+      "raw_parsed_samples": 59,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 675,
+        "training_PERSON": 522,
+        "training_dropped_repeated_copy": 274,
+        "training_dropped_repeated_with_conflicting_mentions": 39,
+        "training_excluded_near_duplicate_of_test": 9,
+        "training_excluded_normalized_duplicate_of_test": 22,
+        "training_excluded_overlap_with_development": 102,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1179,
+        "training_tokens": 33593,
+        "training_unknown_regions": 1083
+      }
+    },
+    {
+      "id": "kk-v14-remainder-ai-20261222",
+      "language": "kk",
+      "domain": "kk-v14-org-expansion-2026",
+      "source_family": "kk-v14-20261221",
+      "release_family": "kk-v14-remainder-v1",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "kk-org-v15-4fam-refined-v1 (rule v15_3fam_refined): 3-family consensus (Qwen2.5-7B + KazNERD 3-encoder ensemble + detection.v34 pipeline) with surgical boundary refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v15-20261222/teacher-calibration.json",
+      "teacher_models": [
+        "qwen2.5-7b-bnb",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "licence": "Kazakh Wikipedia: CC BY-SA 4.0; teacher outputs: Apache-2.0 (qwen2.5-7b-bnb, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "sha256": "2f9f312e50dab0e4ccbeba79d3f14d843c94c0e261d12feec4ff23ac533a452a",
+      "raw_parsed_samples": 55,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 625,
+        "training_PERSON": 372,
+        "training_dropped_repeated_copy": 10,
+        "training_dropped_repeated_with_conflicting_mentions": 1,
+        "training_excluded_near_duplicate_of_test": 1,
+        "training_excluded_overlap_with_development": 1,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1296,
+        "training_tokens": 37139,
+        "training_unknown_regions": 1371
+      }
+    },
+    {
+      "id": "kk-v15-train-ai-20261222",
+      "language": "kk",
+      "domain": "kk-v15-official-business-2026",
+      "source_family": "kk-v15-official-business-2026",
+      "release_family": "kk-v15-train-v1",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "kk-org-v15-gliner-3fam-refined-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v34 pipeline), rule v15_3fam_refined with surgical quote/legal-form/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v15-20261222/gliner-calibration.json",
+      "teacher_models": [
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "licence": "Official documents and official informational reports of state bodies excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "sha256": "3361009046c5d7e9b42484f318609d05f36e89861bf603ceafd21879b4da94d7",
+      "raw_parsed_samples": 241,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 1107,
+        "training_PERSON": 572,
+        "training_dropped_repeated_copy": 212,
+        "training_dropped_repeated_with_conflicting_mentions": 52,
+        "training_excluded_near_duplicate_of_test": 12,
+        "training_excluded_normalized_duplicate_of_test": 8,
+        "training_excluded_overlap_with_development": 9,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 2740,
+        "training_tokens": 89496,
+        "training_unknown_regions": 2635
+      }
+    },
+    {
+      "id": "kk-v16-biz-train-ai-20261222",
+      "language": "kk",
+      "domain": "kk-v16-business-2026",
+      "source_family": "kk-v16-business-train-20261222",
+      "release_family": "kk-v16-biz-train-v1",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "kk-org-v16-biz-gliner-3fam-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v35 pipeline), rule v16_biz_refined with business legal-form/quote/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15)",
+      "quality_report": "docs/quality/ml/kk-org-v16-20261222/teacher-calibration.json",
+      "teacher_models": [
+        "gliner-multi-v2.1",
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-l6-org-v5-business-20261215"
+      ],
+      "licence": "Public procurement announcements and official/public-interest informational corporate disclosures excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk V15 and ner-org)",
+      "sha256": "37372bbab18fbc5e6c6c9c6c923b8be4c96c55ddcfed4eaaadc4525d1f2a1653",
+      "raw_parsed_samples": 152,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 1335,
+        "training_PERSON": 271,
+        "training_dropped_repeated_copy": 1236,
+        "training_dropped_repeated_with_conflicting_mentions": 4304,
+        "training_excluded_near_duplicate_of_test": 69,
+        "training_excluded_normalized_duplicate_of_test": 136,
+        "training_excluded_overlap_with_development": 477,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1410,
+        "training_tokens": 50836,
+        "training_unknown_regions": 1438
+      }
+    },
+    {
+      "id": "factrueval-2016",
+      "language": "ru",
+      "domain": "news",
+      "source_family": "ru-factrueval",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "MIT",
+      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804",
+      "raw_parsed_samples": 254,
+      "prepared_counts": {
+        "development_LOCATION": 200,
+        "development_ORGANIZATION": 88,
+        "development_PERSON": 98,
+        "development_not_selected_over_budget": 0,
+        "development_samples": 105,
+        "development_tokens": 5436,
+        "development_unknown_regions": 38,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 161,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 630,
+        "training_ORGANIZATION": 563,
+        "training_PERSON": 547,
+        "training_dropped_repeated_copy": 1,
+        "training_dropped_repeated_with_conflicting_mentions": 4,
+        "training_excluded_normalized_duplicate_of_test": 1,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 479,
+        "training_tokens": 21846,
+        "training_unknown_regions": 114
+      }
+    },
+    {
+      "id": "ru-ai-complete-v3",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "source_family": "ru-ai-v3",
+      "release_family": "ru-ai-complete",
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives)",
+      "quality_report": "docs/quality/ml/h7-ru-en-org-v3-20261208/annotate-v3/cal/report.json",
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "sha256": "fbc183b616bb1be1259acfcdb13edb55ba78e868549a5a039a3d6a9239436259",
+      "raw_parsed_samples": 10004,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 83,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 30993,
+        "training_PERSON": 23914,
+        "training_excluded_near_duplicate_of_test": 2175,
+        "training_excluded_normalized_duplicate_of_test": 35,
+        "training_excluded_overlap_with_development": 3,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 97707,
+        "training_tokens": 2061845,
+        "training_unknown_regions": 46121
+      }
+    },
+    {
+      "id": "fewnerd-train",
+      "language": "en",
+      "domain": "encyclopedia",
+      "source_family": "en-wikipedia",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 4.0",
+      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61",
+      "raw_parsed_samples": 131767,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 85860,
+        "training_ORGANIZATION": 59045,
+        "training_PERSON": 61862,
+        "training_boilerplate_overlap_kept": 1,
+        "training_dropped_repeated_copy": 5434,
+        "training_dropped_repeated_with_conflicting_mentions": 1736,
+        "training_excluded_near_duplicate_of_test": 1733,
+        "training_excluded_normalized_duplicate_of_test": 3879,
+        "training_excluded_overlap_with_development": 2377,
+        "training_excluded_shingle_overlap_with_test_or_repository": 15,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 116593,
+        "training_tokens": 2955741
+      }
+    },
+    {
+      "id": "uner-en-ewt-train",
+      "language": "en",
+      "domain": "web",
+      "source_family": "en-ewt",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 4.0",
+      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d",
+      "raw_parsed_samples": 12543,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 2656,
+        "training_ORGANIZATION": 1381,
+        "training_PERSON": 2461,
+        "training_dropped_repeated_copy": 533,
+        "training_dropped_repeated_with_conflicting_mentions": 13,
+        "training_excluded_near_duplicate_of_test": 24,
+        "training_excluded_normalized_duplicate_of_test": 405,
+        "training_excluded_overlap_with_development": 165,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 11403,
+        "training_tokens": 200672
+      }
+    },
+    {
+      "id": "btc-twitter",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-twitter-btc",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0",
+      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba",
+      "raw_parsed_samples": 9340,
+      "prepared_counts": {
+        "development_LOCATION": 422,
+        "development_ORGANIZATION": 614,
+        "development_PERSON": 1171,
+        "development_dropped_repeated_copy": 3,
+        "development_excluded_near_duplicate_of_test": 12,
+        "development_excluded_normalized_duplicate_of_test": 1,
+        "development_not_selected_over_budget": 0,
+        "development_samples": 1370,
+        "development_tokens": 23185,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 1890,
+        "training_ORGANIZATION": 2631,
+        "training_PERSON": 5484,
+        "training_dropped_repeated_copy": 14,
+        "training_dropped_repeated_with_conflicting_mentions": 3,
+        "training_excluded_near_duplicate_of_test": 99,
+        "training_excluded_normalized_duplicate_of_test": 7,
+        "training_excluded_overlap_with_development": 22,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 6416,
+        "training_tokens": 108542
+      }
+    },
+    {
+      "id": "wnut17-train",
+      "language": "en",
+      "domain": "social-media",
+      "source_family": "en-wnut17",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0",
+      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5",
+      "raw_parsed_samples": 3394,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 516,
+        "training_ORGANIZATION": 452,
+        "training_PERSON": 641,
+        "training_dropped_repeated_copy": 102,
+        "training_dropped_repeated_with_conflicting_mentions": 20,
+        "training_excluded_near_duplicate_of_test": 8,
+        "training_excluded_overlap_with_development": 2,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 3262,
+        "training_tokens": 63735
+      }
+    },
+    {
+      "id": "tab-echr-train",
+      "language": "en",
+      "domain": "echr-judgments",
+      "source_family": "en-echr",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "MIT",
+      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6",
+      "raw_parsed_samples": 1014,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 125,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 3629,
+        "training_ORGANIZATION": 16710,
+        "training_PERSON": 7345,
+        "training_boilerplate_overlap_kept": 864,
+        "training_dropped_repeated_copy": 241,
+        "training_dropped_repeated_with_conflicting_mentions": 18,
+        "training_excluded_near_duplicate_of_test": 6574,
+        "training_excluded_normalized_duplicate_of_test": 1020,
+        "training_excluded_overlap_with_development": 3356,
+        "training_excluded_shingle_overlap_with_test_or_repository": 17,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 14475,
+        "training_tokens": 1055031,
+        "training_unknown_regions": 123
+      }
+    },
+    {
+      "id": "mapa-en-train",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "source_family": "eu-eurlex",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier1_human_complete",
+      "coverage": "complete",
+      "annotation_method": "publisher human annotation (MAPA guidelines, single annotator)",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0",
+      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4",
+      "raw_parsed_samples": 893,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 119,
+        "training_ORGANIZATION": 122,
+        "training_PERSON": 363,
+        "training_boilerplate_overlap_kept": 1,
+        "training_dropped_repeated_copy": 5,
+        "training_dropped_repeated_with_conflicting_mentions": 4,
+        "training_excluded_near_duplicate_of_test": 33,
+        "training_excluded_normalized_duplicate_of_test": 16,
+        "training_excluded_overlap_with_development": 5,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 830,
+        "training_tokens": 48669
+      }
+    },
+    {
+      "id": "masc-3.0.0-train",
+      "language": "en",
+      "domain": "multi-genre",
+      "source_family": "en-masc",
+      "release_family": null,
+      "evidence_class": "other_complete",
+      "quality_tier": "tier2_semimanual_complete",
+      "coverage": "complete",
+      "annotation_method": "GATE ANNIE initialization with manual correction and gazetteer post-processing (MASC 3.0.0 GrAF NE layer)",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 3.0 US",
+      "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493",
+      "raw_parsed_samples": 7401,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 432,
+        "mentions_nested_dropped": 23,
+        "mentions_trimmed": 0,
+        "training_LOCATION": 4591,
+        "training_ORGANIZATION": 3736,
+        "training_PERSON": 8055,
+        "training_dropped_repeated_copy": 2420,
+        "training_dropped_repeated_with_conflicting_mentions": 170,
+        "training_excluded_near_duplicate_of_test": 35,
+        "training_excluded_normalized_duplicate_of_test": 461,
+        "training_excluded_overlap_with_development": 264,
+        "training_excluded_shingle_overlap_with_test_or_repository": 1,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 36543,
+        "training_tokens": 588062,
+        "training_unknown_regions": 874
+      }
+    },
+    {
+      "id": "cap-us-court-ai-v1",
+      "language": "en",
+      "domain": "us-court-records",
+      "source_family": "us-caselaw-access-project-train",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+      "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json",
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "licence": "Public domain (published US court opinions, CC0 1.0 CAP release); derived labels CC BY-SA 4.0",
+      "sha256": "5a3fb4fcb4dae733a1dfaa04c8406b6d755cdec5f0b031a16cb103f5fae13b66",
+      "raw_parsed_samples": 180,
+      "prepared_counts": {}
+    },
+    {
+      "id": "cuad-contracts-ai-v1",
+      "language": "en",
+      "domain": "us-commercial-contract",
+      "source_family": "en-cuad-contracts",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+      "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json",
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "licence": "CC BY 4.0",
+      "sha256": "c2d4d96e3e0c54ce0c12c678a18cd4d487bf6403708ea6232f072adbae4bd0c9",
+      "raw_parsed_samples": 140,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 792,
+        "training_PERSON": 117,
+        "training_dropped_repeated_copy": 243,
+        "training_dropped_repeated_with_conflicting_mentions": 36,
+        "training_excluded_near_duplicate_of_test": 180,
+        "training_excluded_normalized_duplicate_of_test": 63,
+        "training_excluded_overlap_with_development": 4,
+        "training_excluded_shingle_overlap_with_test_or_repository": 7,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 1455,
+        "training_tokens": 40906,
+        "training_unknown_regions": 724
+      }
+    },
+    {
+      "id": "enron-business-ai-v1",
+      "language": "en",
+      "domain": "us-business-email",
+      "source_family": "en-enron-correspondence",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier2_ai_calibrated_complete",
+      "coverage": "complete",
+      "annotation_method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+      "quality_report": "docs/quality/ml/h7-final-20261214/en-v3-calibrate.json",
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "licence": "Public domain (FERC release) / Apache-2.0 (LLM-PBE packaging); derived labels CC BY-SA 4.0",
+      "sha256": "2970433f6f0c5159bb7fe2bb9f858d4e736628cffda14f4ffc2fa7f0e449373e",
+      "raw_parsed_samples": 160,
+      "prepared_counts": {
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 43,
+        "mentions_trimmed": 0,
+        "training_ORGANIZATION": 594,
+        "training_PERSON": 1222,
+        "training_dropped_repeated_copy": 538,
+        "training_dropped_repeated_with_conflicting_mentions": 132,
+        "training_excluded_near_duplicate_of_test": 18,
+        "training_excluded_normalized_duplicate_of_test": 246,
+        "training_excluded_overlap_with_development": 239,
+        "training_not_selected_over_budget": 0,
+        "training_samples": 2121,
+        "training_tokens": 24863,
+        "training_unknown_regions": 751
+      }
+    },
+    {
+      "id": "kk-legal-person-ai-v3",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "release_family": null,
+      "evidence_class": "E1-AI",
+      "quality_tier": "tier3_partial_ai",
+      "coverage": "partial",
+      "annotation_method": "kk-person-consensus-v1. Three KazNERD encoders on unglue-v1, majority clusters with uncertainty masks for disputed boundaries, singleton detections and uncovered signals. Document-local stem linking.",
+      "quality_report": "docs/quality/ml/kk-person-v6-20261212/vote/calibration.json",
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing and xlm-roberta-large-kaznerd teacher); Apache-2.0 (kk-bert-small-*-kaznerd); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197",
+      "raw_parsed_samples": 605,
+      "prepared_counts": {
+        "auxiliary_ORGANIZATION": 3803,
+        "auxiliary_PERSON": 266,
+        "auxiliary_dropped_repeated_copy": 182,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 866,
+        "auxiliary_excluded_also_in_supervised": 112,
+        "auxiliary_excluded_near_duplicate_of_test": 314,
+        "auxiliary_excluded_overlap_with_development": 30,
+        "auxiliary_excluded_shingle_overlap_with_test_or_repository": 9,
+        "auxiliary_excluded_without_target_mentions": 9238,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 2503,
+        "auxiliary_spacy_docs": 2503,
+        "auxiliary_tokens": 100126,
+        "auxiliary_unknown_regions": 11,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 11,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "kk-legalrag-distant-v2",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "source_family": "kz-adilet",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision by deterministic detection.v13 rules (no model, no teacher)",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0 (Kazakh Legal Text Chunks processing); act texts are official documents not protected by copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8)",
+      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3",
+      "raw_parsed_samples": 80908,
+      "prepared_counts": {
+        "auxiliary_ORGANIZATION": 10941,
+        "auxiliary_PERSON": 3166,
+        "auxiliary_dropped_repeated_copy": 1024,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 984,
+        "auxiliary_excluded_also_in_supervised": 483,
+        "auxiliary_excluded_near_duplicate_of_test": 4769,
+        "auxiliary_excluded_normalized_duplicate_of_test": 5,
+        "auxiliary_excluded_overlap_with_development": 86,
+        "auxiliary_excluded_shingle_overlap_with_test_or_repository": 32,
+        "auxiliary_excluded_without_target_mentions": 64771,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 8754,
+        "auxiliary_spacy_docs": 8754,
+        "auxiliary_tokens": 419134,
+        "auxiliary_unknown_regions": 468,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 468,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "wikiann-kk-train",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision from Wikipedia links and knowledge-base projection",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd",
+      "raw_parsed_samples": 1000,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 12,
+        "auxiliary_ORGANIZATION": 307,
+        "auxiliary_PERSON": 320,
+        "auxiliary_dropped_repeated_copy": 68,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 2,
+        "auxiliary_excluded_also_in_supervised": 2,
+        "auxiliary_excluded_without_target_mentions": 331,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 597,
+        "auxiliary_spacy_docs": 597,
+        "auxiliary_tokens": 5097,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "wikiann-kk-validation",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision from Wikipedia links and knowledge-base projection",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19",
+      "raw_parsed_samples": 1000,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 31,
+        "auxiliary_ORGANIZATION": 234,
+        "auxiliary_PERSON": 323,
+        "auxiliary_dropped_repeated_copy": 108,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 4,
+        "auxiliary_excluded_also_in_supervised": 4,
+        "auxiliary_excluded_overlap_with_development": 1,
+        "auxiliary_excluded_without_target_mentions": 356,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 527,
+        "auxiliary_spacy_docs": 527,
+        "auxiliary_tokens": 4619,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "wikiann-kk-test",
+      "language": "kk",
+      "domain": "encyclopedia",
+      "source_family": "kk-wikipedia",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision from Wikipedia links and knowledge-base projection",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; CC BY-SA 4.0 for derived weights)",
+      "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5",
+      "raw_parsed_samples": 1000,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 15,
+        "auxiliary_ORGANIZATION": 256,
+        "auxiliary_PERSON": 320,
+        "auxiliary_dropped_repeated_copy": 151,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 2,
+        "auxiliary_excluded_also_in_supervised": 3,
+        "auxiliary_excluded_without_target_mentions": 299,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 545,
+        "auxiliary_spacy_docs": 545,
+        "auxiliary_tokens": 4833,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "openlit-pushkin-a001",
+      "language": "ru",
+      "domain": "literary-reference",
+      "source_family": "ru-openlit",
+      "release_family": null,
+      "evidence_class": "E1",
+      "quality_tier": "tier3_partial_human",
+      "coverage": "partial",
+      "annotation_method": "Publisher DeepPavlov preannotation with specialist revision and verification; outermost spans only.",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC0 1.0",
+      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff",
+      "raw_parsed_samples": 1567,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 833,
+        "auxiliary_PERSON": 7519,
+        "auxiliary_excluded_also_in_supervised": 161,
+        "auxiliary_excluded_without_target_mentions": 487,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 919,
+        "auxiliary_spacy_docs": 919,
+        "auxiliary_tokens": 185135,
+        "auxiliary_unknown_regions": 7,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 7,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "ruslawod-09-business",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "Distant supervision from official acts: project signer and public-body metadata and mark explicit corporate legal form plus quoted name.",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0 (compilation and metadata); official acts (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b",
+      "raw_parsed_samples": 26382,
+      "prepared_counts": {
+        "auxiliary_ORGANIZATION": 43910,
+        "auxiliary_PERSON": 32,
+        "auxiliary_dropped_repeated_copy": 10985,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 30,
+        "auxiliary_excluded_also_in_supervised": 460,
+        "auxiliary_excluded_near_duplicate_of_test": 13630,
+        "auxiliary_excluded_normalized_duplicate_of_test": 21958,
+        "auxiliary_excluded_shingle_overlap_with_test_or_repository": 6,
+        "auxiliary_excluded_without_target_mentions": 2652492,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 35495,
+        "auxiliary_spacy_docs": 35495,
+        "auxiliary_tokens": 2223311,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "ruslawod-10",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision: publisher metadata projected onto the act text (evaluation/real_data.py ruslawod_samples)",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733",
+      "raw_parsed_samples": 26321,
+      "prepared_counts": {
+        "auxiliary_ORGANIZATION": 41935,
+        "auxiliary_PERSON": 63,
+        "auxiliary_dropped_repeated_copy": 10475,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 31,
+        "auxiliary_excluded_also_in_supervised": 474,
+        "auxiliary_excluded_near_duplicate_of_test": 14461,
+        "auxiliary_excluded_normalized_duplicate_of_test": 21735,
+        "auxiliary_excluded_shingle_overlap_with_test_or_repository": 1,
+        "auxiliary_excluded_without_target_mentions": 2853375,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 33714,
+        "auxiliary_spacy_docs": 33714,
+        "auxiliary_tokens": 2067366,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "ruslawod-11",
+      "language": "ru",
+      "domain": "public-administration",
+      "source_family": "ru-ruslawod",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision: publisher metadata projected onto the act text (signer written forms as PERSON, issuing collegial body in any grammatical case as ORGANIZATION; evaluation/real_data.py ruslawod_samples)",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0 (corpus compilation and metadata); act texts are official documents of state bodies, which are not objects of copyright (Civil Code of the Russian Federation, art. 1259(6)(1))",
+      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa",
+      "raw_parsed_samples": 9338,
+      "prepared_counts": {
+        "auxiliary_ORGANIZATION": 16035,
+        "auxiliary_PERSON": 72,
+        "auxiliary_dropped_repeated_copy": 2897,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 22,
+        "auxiliary_excluded_also_in_supervised": 329,
+        "auxiliary_excluded_near_duplicate_of_test": 4790,
+        "auxiliary_excluded_normalized_duplicate_of_test": 7730,
+        "auxiliary_excluded_shingle_overlap_with_test_or_repository": 1,
+        "auxiliary_excluded_without_target_mentions": 883840,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 12682,
+        "auxiliary_spacy_docs": 12682,
+        "auxiliary_tokens": 767083,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "wikiann-ru-train",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "source_family": "ru-wikipedia",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision from Wikipedia links and knowledge-base projection",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY-SA 3.0 (underlying Wikipedia text under Wikimedia Terms of Use; ODC-By / CC BY-SA 4.0 for derived weights)",
+      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d",
+      "raw_parsed_samples": 20000,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 658,
+        "auxiliary_ORGANIZATION": 7322,
+        "auxiliary_PERSON": 7035,
+        "auxiliary_dropped_repeated_copy": 695,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 14,
+        "auxiliary_excluded_also_in_supervised": 18,
+        "auxiliary_excluded_near_duplicate_of_test": 2,
+        "auxiliary_excluded_normalized_duplicate_of_test": 2,
+        "auxiliary_excluded_without_target_mentions": 6271,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 12998,
+        "auxiliary_spacy_docs": 12998,
+        "auxiliary_tokens": 91218,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 0
+      }
+    },
+    {
+      "id": "wikiner-ru-wp3",
+      "language": "ru",
+      "domain": "encyclopedia",
+      "source_family": "ru-wikipedia",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_distant",
+      "coverage": "partial",
+      "annotation_method": "distant supervision from Wikipedia links and link inference",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "CC BY 4.0 (annotation, Nothman et al. Figshare release); underlying Wikipedia text CC BY-SA 3.0 (Wikimedia Terms of Use)",
+      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db",
+      "raw_parsed_samples": 203287,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 12183,
+        "auxiliary_ORGANIZATION": 33957,
+        "auxiliary_PERSON": 65861,
+        "auxiliary_dropped_repeated_copy": 994,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 43,
+        "auxiliary_excluded_also_in_supervised": 5448,
+        "auxiliary_excluded_near_duplicate_of_test": 20,
+        "auxiliary_excluded_normalized_duplicate_of_test": 321,
+        "auxiliary_excluded_overlap_with_development": 1,
+        "auxiliary_excluded_without_target_mentions": 122356,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 74104,
+        "auxiliary_spacy_docs": 74104,
+        "auxiliary_tokens": 1421192,
+        "mentions_crossing_lines_masked": 0,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 1
+      }
+    },
+    {
+      "id": "opennyai-legal-train",
+      "language": "en",
+      "domain": "indian-legal-judgments",
+      "source_family": "en-opennyai-legal",
+      "release_family": null,
+      "evidence_class": "other_partial",
+      "quality_tier": "tier3_partial_semimanual",
+      "coverage": "partial",
+      "annotation_method": "spaCy preannotation with legal-expert human correction; unambiguous PERSON/ORG/GPE subset only",
+      "quality_report": null,
+      "teacher_models": null,
+      "licence": "Apache-2.0",
+      "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565",
+      "raw_parsed_samples": 10995,
+      "prepared_counts": {
+        "auxiliary_LOCATION": 726,
+        "auxiliary_ORGANIZATION": 2817,
+        "auxiliary_PERSON": 8257,
+        "auxiliary_dropped_repeated_copy": 1471,
+        "auxiliary_dropped_repeated_with_conflicting_mentions": 83,
+        "auxiliary_excluded_also_in_supervised": 1,
+        "auxiliary_excluded_near_duplicate_of_test": 62,
+        "auxiliary_excluded_overlap_with_development": 2,
+        "auxiliary_excluded_without_target_mentions": 37815,
+        "auxiliary_not_selected_over_budget": 0,
+        "auxiliary_samples": 7922,
+        "auxiliary_spacy_docs": 7922,
+        "auxiliary_tokens": 216325,
+        "auxiliary_unknown_regions": 185,
+        "mentions_crossing_lines_masked": 442,
+        "mentions_nested_dropped": 0,
+        "mentions_trimmed": 13
+      }
+    }
+  ],
+  "excluded_datasets": [
+    {
+      "id": "tab-echr-test",
+      "language": "en",
+      "domain": "echr-judgments",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 127,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "uner-en-ewt-test",
+      "language": "en",
+      "domain": "web",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 2077,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "uner-ru-pud-test",
+      "language": "ru",
+      "domain": "parallel-treebank",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 1000,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "kaznerd-test",
+      "language": "kk",
+      "domain": "television-news",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 11307,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "kaznerd-valid",
+      "language": "kk",
+      "domain": "television-news",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 11167,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "tab-echr-dev",
+      "language": "en",
+      "domain": "echr-judgments",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 127,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "uner-en-ewt-dev",
+      "language": "en",
+      "domain": "web",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 2001,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "wnut17-test",
+      "language": "en",
+      "domain": "social-media",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 1287,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "wnut17-dev",
+      "language": "en",
+      "domain": "social-media",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 1009,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "uner-en-pud-test",
+      "language": "en",
+      "domain": "parallel-treebank",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 1000,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "wikigold-en-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 1841,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "fewnerd-dev",
+      "language": "en",
+      "domain": "encyclopedia",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 18824,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "fewnerd-test",
+      "language": "en",
+      "domain": "encyclopedia",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 37648,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "crossner-politics-test",
+      "language": "en",
+      "domain": "encyclopedia-politics",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 651,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "crossner-science-test",
+      "language": "en",
+      "domain": "encyclopedia-science",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 543,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "crossner-music-test",
+      "language": "en",
+      "domain": "encyclopedia-music",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 465,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "crossner-ai-test",
+      "language": "en",
+      "domain": "encyclopedia-ai",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 431,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "crossner-literature-test",
+      "language": "en",
+      "domain": "encyclopedia-literature",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 416,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "ener-sec-filings-test",
+      "language": "en",
+      "domain": "sec-corporate-filings",
+      "roles": [
+        "reported_before"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 11640,
+      "reason": "protected_or_dev_only (roles=reported_before)"
+    },
+    {
+      "id": "kz-legal-corpus-kk",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "roles": [
+        "training"
+      ],
+      "coverage": "partial",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 47627,
+      "reason": "non_deployable_or_legally_restricted"
+    },
+    {
+      "id": "kz-legal-corpus-ru",
+      "language": "ru",
+      "domain": "public-administration-kz",
+      "roles": [
+        "training"
+      ],
+      "coverage": "partial",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 150791,
+      "reason": "non_deployable_or_legally_restricted"
+    },
+    {
+      "id": "ru-admin-reselect-20261202",
+      "language": "ru",
+      "domain": "public-administration",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 120,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "mapa-en-dev",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 98,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "mapa-en-test",
+      "language": "en",
+      "domain": "eu-legal-judgments",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 408,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "kk-adilet-r2-20261204",
+      "language": "kk",
+      "domain": "public-administration",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 24,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "cap-us-court-r2-dev-20261214",
+      "language": "en",
+      "domain": "us-court-records",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 18,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "cap-us-court-r2-confirm-20261214",
+      "language": "en",
+      "domain": "us-court-records",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 18,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "ru-ai-complete-v1",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "ru-ai-complete",
+      "parsed_samples": 141,
+      "reason": "superseded_or_subset_in_release_family (ru-ai-complete)"
+    },
+    {
+      "id": "ud-ru-taiga-train-a",
+      "language": "ru",
+      "domain": "social-conversational-news-fiction",
+      "roles": [
+        "training"
+      ],
+      "coverage": "unlabeled",
+      "deployable_training": true,
+      "release_family": null,
+      "parsed_samples": 25377,
+      "reason": "unlabeled_text_pool_no_ner_spans"
+    },
+    {
+      "id": "opennet-news-ru",
+      "language": "ru",
+      "domain": "business-tech-news",
+      "roles": [
+        "training"
+      ],
+      "coverage": "unlabeled",
+      "deployable_training": true,
+      "release_family": null,
+      "parsed_samples": 48954,
+      "reason": "unlabeled_text_pool_no_ner_spans"
+    },
+    {
+      "id": "ru-wikinews-part0",
+      "language": "ru",
+      "domain": "general-news",
+      "roles": [
+        "training"
+      ],
+      "coverage": "unlabeled",
+      "deployable_training": true,
+      "release_family": null,
+      "parsed_samples": 200000,
+      "reason": "unlabeled_text_pool_no_ner_spans"
+    },
+    {
+      "id": "ru-ai-complete-v2",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "ru-ai-complete",
+      "parsed_samples": 697,
+      "reason": "superseded_or_subset_in_release_family (ru-ai-complete)"
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261208",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 48,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "ru-ai-v3-narrow",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "ru-ai-complete",
+      "parsed_samples": 2001,
+      "reason": "superseded_or_subset_in_release_family (ru-ai-complete)"
+    },
+    {
+      "id": "ru-ai-v3-diverse",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "ru-ai-complete",
+      "parsed_samples": 2002,
+      "reason": "superseded_or_subset_in_release_family (ru-ai-complete)"
+    },
+    {
+      "id": "ru-multidomain-e1ai-heldout-20261209",
+      "language": "ru",
+      "domain": "multi-domain-ru",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 402,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "kk-adilet-reserve-ai-20261212",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 15,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "kk-legal-complete-ai-v2",
+      "language": "kk",
+      "domain": "public-administration-kz",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "kk-legal-complete-v2",
+      "parsed_samples": 200,
+      "reason": "superseded_or_subset_in_release_family (kk-legal-complete-v2)"
+    },
+    {
+      "id": "kk-fresh-train-ai-20261217",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "kk-fresh-train-v1",
+      "parsed_samples": 997,
+      "reason": "superseded_or_subset_in_release_family (kk-fresh-train-v1)"
+    },
+    {
+      "id": "kk-fresh-train-consensus-20261218",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "roles": [
+        "training"
+      ],
+      "coverage": "complete",
+      "deployable_training": true,
+      "release_family": "kk-fresh-train-v1",
+      "parsed_samples": 997,
+      "reason": "superseded_or_subset_in_release_family (kk-fresh-train-v1)"
+    },
+    {
+      "id": "kk-fresh-dev-ai-20261217",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 293,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "kk-fresh-dev-r2-20261217",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 24,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-fresh-confirm-r2-20261217",
+      "language": "kk",
+      "domain": "kk-multidomain-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 40,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-confirm-news-r2-20261221",
+      "language": "kk",
+      "domain": "kk-official-news",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 17,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-confirm-news-r2-20261218",
+      "language": "kk",
+      "domain": "kk-official-news",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 23,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "cuad-contracts-r2-confirm-20261214",
+      "language": "en",
+      "domain": "us-commercial-contract",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 20,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "enron-correspondence-r2-confirm-20261214",
+      "language": "en",
+      "domain": "us-business-email",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": null,
+      "release_family": null,
+      "parsed_samples": 18,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-v16-biz-dev-ai-20261222",
+      "language": "kk",
+      "domain": "kk-biz-grid-corporate",
+      "roles": [
+        "development"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 40,
+      "reason": "protected_or_dev_only (roles=development)"
+    },
+    {
+      "id": "kk-v16-biz-confirm-r2-20261222",
+      "language": "kk",
+      "domain": "kk-v16-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 15,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-v17-biz-confirm-r2-20261223",
+      "language": "kk",
+      "domain": "kk-v17-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 13,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-v18-biz-confirm-r2-20261223",
+      "language": "kk",
+      "domain": "kk-v18-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "ru-v18-biz-confirm-r2-20261223",
+      "language": "ru",
+      "domain": "ru-v18-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "en-v18-biz-confirm-r2-20261223",
+      "language": "en",
+      "domain": "en-v18-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "kk-v19-biz-confirm-r2-20261223",
+      "language": "kk",
+      "domain": "kk-v19-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "ru-v19-biz-confirm-r2-20261223",
+      "language": "ru",
+      "domain": "ru-v19-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "en-v19-biz-confirm-r2-20261223",
+      "language": "en",
+      "domain": "en-v19-business-confirm-2026",
+      "roles": [
+        "reference"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 10,
+      "reason": "protected_or_dev_only (roles=reference)"
+    },
+    {
+      "id": "en-v19s-confirm-e1ai-20261224",
+      "language": "en",
+      "domain": "en-biz-central-bank-regulatory",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 15,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "kk-v19s-confirm-e1ai-20261224",
+      "language": "kk",
+      "domain": "kk-biz-capital-markets",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 15,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "kk-v20-confirm-e1ai-20261225",
+      "language": "kk",
+      "domain": "kk-biz-capital-markets",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 20,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "ru-v20-confirm-e1ai-20261225",
+      "language": "ru",
+      "domain": "ru-biz-capital-markets",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 20,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    },
+    {
+      "id": "en-v20-confirm-e1ai-20261225",
+      "language": "en",
+      "domain": "en-biz-regulatory",
+      "roles": [
+        "held_out"
+      ],
+      "coverage": "complete",
+      "deployable_training": false,
+      "release_family": null,
+      "parsed_samples": 20,
+      "reason": "protected_or_dev_only (roles=held_out)"
+    }
+  ],
+  "acquisition_candidates": [
+    {
+      "id": "eurlex-en-caselaw",
+      "status": "approved_for_private_annotation_only"
+    },
+    {
+      "id": "kazlawbench-deidentified-judgments",
+      "status": "pending_revision_rights_and_role_annotation"
+    },
+    {
+      "id": "kazakhlawcorpus-official-metadata",
+      "status": "pending_revision_rights_and_role_annotation"
+    },
+    {
+      "id": "addresstable-public-entities",
+      "status": "pending_underlying_rights_and_role_annotation"
+    },
+    {
+      "id": "deepparse-worldwide-addresses",
+      "status": "pending_underlying_rights_and_role_annotation"
+    },
+    {
+      "id": "cuad-v1-commercial-confidentiality",
+      "status": "diagnostic_clause_labels_pending_independent_span_annotation"
+    },
+    {
+      "id": "ruslawod-official-acts",
+      "status": "partly_admitted_training_reserve_for_human_annotation"
+    },
+    {
+      "id": "wikisource-chekhov-original-letters",
+      "status": "pending_edition_review_and_role_annotation"
+    },
+    {
+      "id": "kino-kz-russian-code-switching",
+      "status": "pending_underlying_rights_and_role_annotation"
+    },
+    {
+      "id": "adilet-commission-acts",
+      "status": "pending_rights_review_and_role_annotation"
+    },
+    {
+      "id": "adilet-authentic-protocols",
+      "status": "pending_authorship_rights_review_and_role_annotation"
+    },
+    {
+      "id": "kz-egov-legal-entity-registration",
+      "status": "pending_redistribution_review_and_role_annotation"
+    },
+    {
+      "id": "govinfo-federal-register",
+      "status": "pending_rights_review_and_role_annotation"
+    },
+    {
+      "id": "uk-open-government-records",
+      "status": "pending_rights_review_and_role_annotation"
+    },
+    {
+      "id": "kazakh-legal-text-chunks",
+      "status": "selection_source_of_kk-adilet-r2-20261204; cohort-disjoint learning selection registered as kk-legalrag-distant-v2 (2026-12-04)"
+    },
+    {
+      "id": "kk-legal-person-ai-v1",
+      "status": "withdrawn 2026-12-09 (maintainer decision); never used by a committed model"
+    },
+    {
+      "id": "kk-diverse-ai-v1",
+      "status": "withdrawn 2026-12-17 (wrong source languages)"
+    },
+    {
+      "id": "kk-diverse-dev-ai-v1",
+      "status": "withdrawn 2026-12-17 (wrong source languages)"
+    }
+  ]
+}
