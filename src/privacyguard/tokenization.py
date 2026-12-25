@@ -10,7 +10,7 @@ from .detection_context import CONTEXT_RULES
 from .detection_rules import BASE_RULES, LANGUAGES
 from .document_ir import EXTRACTION_VERSION, DocumentFormat, Locator, ValueKind
 from .ingestion import DocumentAnalysis
-from .policies import POLICY_VERSION, Action, Channel, Profile
+from .policies import POLICY_VERSION, Action, Channel, Profile, strictest
 
 
 class FragmentKind(StrEnum):
@@ -96,7 +96,6 @@ _REQUIRED = {
     lang: (frozenset(rule.rule_id for rule in rules), frozenset(rule.entity_type for rule in rules))
     for lang, rules in _LANGUAGE_RULES.items()
 }
-_ACTION_RANK = {action: rank for rank, action in enumerate(Action)}
 
 
 def _plan(analysis: DocumentAnalysis) -> _Plan:
@@ -149,8 +148,7 @@ def _plan(analysis: DocumentAnalysis) -> _Plan:
             cursor = end
         if cursor < len(segment.text) or not fragments:
             fragments.append(Text(segment.text[cursor:]))
-        if decision.action is not max((s.action for s in decision.spans),
-                                      key=_ACTION_RANK.__getitem__, default=Action.ALLOW):
+        if decision.action is not strictest(span.action for span in decision.spans):
             raise ValueError
         planned.append(tuple(fragments))
     return _Plan(profile, POLICY_VERSION, tuple(planned))

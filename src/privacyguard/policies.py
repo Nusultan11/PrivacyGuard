@@ -1,6 +1,7 @@
 """Plan protection over one segment."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -73,6 +74,12 @@ class PolicyDecision:
 
 
 _RANK = {action: rank for rank, action in enumerate(Action)}
+
+
+def strictest(actions: Iterable[Action]) -> Action:
+    return max(actions, key=_RANK.__getitem__, default=Action.ALLOW)
+
+
 _SCANNED = frozenset(rule.entity_type for rule in BASE_RULES + CONTEXT_RULES + PRESIDIO_RULES)
 _CATEGORIES = _SCANNED | frozenset(CATEGORIES)
 _COMMERCIAL = frozenset({"COMMERCIAL_AMOUNT", "COMMERCIAL_TERMS"})
@@ -123,7 +130,7 @@ def _decide_span(finding: Finding, profile: Profile, context: PolicyContext) -> 
         else:
             constraints.append((Action.TOKENIZE, "PROFILE_TOKENIZE"))
         if overrides:
-            constraints.append((max(overrides, key=_RANK.__getitem__), "CATEGORY_RULE"))
+            constraints.append((strictest(overrides), "CATEGORY_RULE"))
         # A trusted schema field, a person's review or the organization's own dictionary or pattern
         # (`corp.*`, administrator-configured) states the category.
         confirmed = item.validation in _CONFIRMED or (
@@ -132,7 +139,7 @@ def _decide_span(finding: Finding, profile: Profile, context: PolicyContext) -> 
         if not confirmed:
             constraints.append((Action.MASK, "MATCH_UNCONFIRMED"))
     return SpanDecision(
-        finding, max((action for action, _ in constraints), key=_RANK.__getitem__),
+        finding, strictest(action for action, _ in constraints),
         tuple(sorted({reason for _, reason in constraints})),
     )
 
@@ -184,7 +191,7 @@ class PolicyEngine:
                 reasons.add("FIELD_UNVERIFIED")
         if not required <= report.categories_scanned or not context.required_rules <= report.rules_run:
             reasons.add("RECOGNIZER_COVERAGE_INCOMPLETE")
-        action = max((span.action for span in spans), key=_RANK.__getitem__, default=Action.ALLOW)
+        action = strictest(span.action for span in spans)
         if reasons:
             action = Action.BLOCK
         reasons.update(reason for span in spans for reason in span.reasons)

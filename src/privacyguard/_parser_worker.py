@@ -7,33 +7,10 @@ from .document_ir import MAX_INPUT, MAX_OUTPUT, DocumentFormat, IngestionError, 
 
 
 def extract(blob: bytes, format: DocumentFormat, options: list):
-    from ._document_extract import Inventory
+    from ._document_extract import Inventory, extract_into
 
     inventory = Inventory()
-    if format is DocumentFormat.PDF:
-        from ._extract_pdf import extract_pdf
-
-        extract_pdf(blob, inventory)
-    elif format is DocumentFormat.DOCX:
-        from ._extract_docx import extract_docx
-
-        extract_docx(blob, inventory)
-    elif format is DocumentFormat.XLSX:
-        from ._extract_xlsx import extract_xlsx
-
-        extract_xlsx(blob, options[2], inventory)
-    elif format is DocumentFormat.PPTX:
-        from ._extract_pptx import extract_pptx
-
-        extract_pptx(blob, inventory)
-    elif format is DocumentFormat.TEXT:
-        from ._extract_text import extract_text
-
-        extract_text(blob, options, inventory)
-    else:
-        from ._extract_csv import extract_csv
-
-        extract_csv(blob, options, inventory)
+    extract_into(inventory, blob, format, options)
     return inventory.wire()
 
 
@@ -99,9 +76,7 @@ def main() -> int:
             result = json.dumps(output, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
             if len(result) > MAX_OUTPUT:
                 raise IngestionError(Issue.RESOURCE_LIMIT)
-        except MemoryError:
-            raise IngestionError(Issue.RESOURCE_LIMIT) from None
-        except OverflowError:
+        except (MemoryError, OverflowError):
             raise IngestionError(Issue.RESOURCE_LIMIT) from None
     except IngestionError as error:
         result = json.dumps(["error", error.code]).encode("ascii")

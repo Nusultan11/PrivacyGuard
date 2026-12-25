@@ -454,6 +454,17 @@ def _scope_matches(scope: str, text: str) -> bool:
     return any(char.isalpha() for char in text) and not _structured_non_name(text)
 
 
+def _verified(directory: Path, sha256: str) -> str:
+    """The digest of a model folder that holds exactly the pinned files."""
+    try:
+        actual = model_digest(directory)
+    except OSError:
+        raise NerModelError("NER_MODEL_MISSING") from None
+    if actual != sha256:
+        raise NerModelError("NER_MODEL_INTEGRITY")
+    return actual
+
+
 class NerModel:
     """A verified spaCy pipeline behind Presidio's `SpacyNlpEngine`.
 
@@ -470,13 +481,7 @@ class NerModel:
             raise NerModelError("NER_MODEL_INVALID")
         self.scope = scope
         self.require_upper = require_upper
-        try:
-            actual = model_digest(directory)
-        except OSError:
-            raise NerModelError("NER_MODEL_MISSING") from None
-        if actual != sha256:
-            raise NerModelError("NER_MODEL_INTEGRITY")
-        self.sha256 = actual
+        self.sha256 = _verified(directory, sha256)
         try:
             import spacy
 
@@ -618,12 +623,7 @@ class OnnxNerModel(NerModel):
             thresholds = {k: float(threshold) for k in labels}
         else:
             raise NerModelError("NER_MODEL_INVALID")
-        try:
-            actual = model_digest(directory)
-        except OSError:
-            raise NerModelError("NER_MODEL_MISSING") from None
-        if actual != sha256:
-            raise NerModelError("NER_MODEL_INTEGRITY")
+        actual = _verified(directory, sha256)
         try:
             import numpy
             import onnxruntime
@@ -896,42 +896,17 @@ def packaged_model() -> tuple["NerModel", ...]:
     with _PACKAGED_LOCK:
         if _PACKAGED is None:
             resources = _PackagedResources()
-            kk = OnnxNerModel(
-                MODEL_DIR,
-                MODEL_SHA256,
-                labels=MODEL_LABELS,
-                scope=MODEL_SCOPE,
-                threshold=MODEL_THRESHOLD,
-                threads=1 if WORKERS > 1 else THREADS,
-                _resources=resources,
-            )
-            person = OnnxNerModel(
-                PERSON_MODEL_DIR,
-                PERSON_MODEL_SHA256,
-                labels=PERSON_MODEL_LABELS,
-                scope=PERSON_MODEL_SCOPE,
-                threshold=PERSON_MODEL_THRESHOLD,
-                threads=1 if WORKERS > 1 else THREADS,
-                _resources=resources,
-            )
-            kk_person = OnnxNerModel(
-                KK_PERSON_MODEL_DIR,
-                KK_PERSON_MODEL_SHA256,
-                labels=PERSON_MODEL_LABELS,
-                scope=MODEL_SCOPE,
-                threshold=PERSON_MODEL_THRESHOLD,
-                threads=1 if WORKERS > 1 else THREADS,
-                _resources=resources,
-            )
-            org_multi = OnnxNerModel(
-                ORG_MODEL_DIR,
-                ORG_MODEL_SHA256,
-                labels=ORG_MODEL_LABELS,
-                scope=ORG_MODEL_SCOPE,
-                threshold=ORG_MODEL_THRESHOLD,
-                threads=1 if WORKERS > 1 else THREADS,
-                _resources=resources,
-            )
+            kk, person, kk_person, org_multi = (
+                OnnxNerModel(directory, sha256, labels=labels, scope=scope, threshold=threshold,
+                             threads=1 if WORKERS > 1 else THREADS, _resources=resources)
+                for directory, sha256, labels, scope, threshold in (
+                    (MODEL_DIR, MODEL_SHA256, MODEL_LABELS, MODEL_SCOPE, MODEL_THRESHOLD),
+                    (PERSON_MODEL_DIR, PERSON_MODEL_SHA256, PERSON_MODEL_LABELS, PERSON_MODEL_SCOPE,
+                     PERSON_MODEL_THRESHOLD),
+                    (KK_PERSON_MODEL_DIR, KK_PERSON_MODEL_SHA256, PERSON_MODEL_LABELS, MODEL_SCOPE,
+                     PERSON_MODEL_THRESHOLD),
+                    (ORG_MODEL_DIR, ORG_MODEL_SHA256, ORG_MODEL_LABELS, ORG_MODEL_SCOPE, ORG_MODEL_THRESHOLD),
+                ))
             _PACKAGED = (
                 RoutedNerModel("PERSON", (person, kk_person)),
                 RoutedNerModel("ORGANIZATION", (kk, org_multi)),

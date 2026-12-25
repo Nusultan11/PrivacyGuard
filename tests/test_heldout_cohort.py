@@ -4,19 +4,17 @@ Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
 
 import json
-import sys
 import types
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
+import annotation
+import heldout_cohort
+import real_data
 
-import annotation  # noqa: E402
-import heldout_cohort  # noqa: E402
-import real_data  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_verified_shard_download_streams_and_publishes_only_after_pin_check(tmp_path, monkeypatch):

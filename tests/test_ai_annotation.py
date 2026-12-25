@@ -12,16 +12,14 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
-sys.path.insert(0, str(ROOT / "src"))
+import ai_annotation as ai
+import annotate_run
+import annotation
+import provenance
+import real_data
+import teacher_ft
 
-import ai_annotation as ai  # noqa: E402
-import annotate_run  # noqa: E402
-import annotation  # noqa: E402
-import provenance  # noqa: E402
-import real_data  # noqa: E402
-import teacher_ft  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("stage,profile", [("en-legal", "kazakh-gpu"), ("legal-person-v2", "english-gpu")])

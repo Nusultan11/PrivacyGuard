@@ -10,7 +10,7 @@ import io
 import re
 from xml.parsers import expat
 
-from ._document_extract import Inventory
+from ._document_extract import Inventory, extract_into
 from ._extract_csv import _BOMS, _decode
 from .document_ir import MAX_ITEMS, MAX_REPLACEMENT, DocumentFormat, IngestionError, Issue
 
@@ -72,30 +72,7 @@ def apply_spans(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:
 def _tracked(blob: bytes, format: DocumentFormat, options: list) -> Inventory:
     inventory = Inventory()
     inventory.nodes = {}
-    if format is DocumentFormat.DOCX:
-        from ._extract_docx import extract_docx
-
-        extract_docx(blob, inventory)
-    elif format is DocumentFormat.XLSX:
-        from ._extract_xlsx import extract_xlsx
-
-        extract_xlsx(blob, options[2], inventory)
-    elif format is DocumentFormat.PPTX:
-        from ._extract_pptx import extract_pptx
-
-        extract_pptx(blob, inventory)
-    elif format is DocumentFormat.PDF:
-        from ._extract_pdf import extract_pdf
-
-        extract_pdf(blob, inventory)
-    elif format is DocumentFormat.TEXT:
-        from ._extract_text import extract_text
-
-        extract_text(blob, options, inventory)
-    else:
-        from ._extract_csv import extract_csv
-
-        extract_csv(blob, options, inventory)
+    extract_into(inventory, blob, format, options)
     if inventory.issues:
         # Only completely inventoried documents are written.
         raise _unsupported()

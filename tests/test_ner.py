@@ -657,11 +657,6 @@ def test_one_word_line_counts_identifier_parts_as_words():
     assert one_word_line(text, 22, 27) and not one_word_line(text, 15, 21)
 
 
-
-
-
-
-
 def test_unglue_view_inserts_blanks_only_at_glued_places_and_maps_back():
     from privacyguard.detection_ner import glue_view, view_offsets
 
@@ -697,14 +692,29 @@ def test_unknown_input_view_is_refused(tmp_path):
     assert "Иван Петров" in [glued[s:e] for s, e, *_ in model.predict([glued])[0]]
 
 
-def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_words(monkeypatch):
-    """detection.v33: a model ORGANIZATION never keeps a trailing date or operative formula, the title
-    of an official, a person position (akim, minister, president) or a lone generic word."""
+def _check_kazakh_organizations(monkeypatch, cases):
+    """The Kazakh model finds `predicted`; the detector must keep exactly `expected` (None: nothing)."""
     from presidio_analyzer.nlp_engine import NlpArtifacts
     from privacyguard.detection_ner import _Entity, packaged_model
 
     person, organization = packaged_model()
     kazakh, multi = organization._models
+    for text, predicted, expected in cases:
+        start = text.index(predicted)
+        monkeypatch.setattr(kazakh, "artifacts", lambda value, s=start, e=start + len(predicted): NlpArtifacts(
+            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None,
+            language="xx"))
+        monkeypatch.setattr(multi, "applies_to", lambda value: False)
+        monkeypatch.setattr(kazakh, "applies_to", lambda value: True)  # route every case to the mocked model
+        detector = Detector(ner_model=(person, organization))
+        found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
+                 if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
+        assert found == ([expected] if expected else []), (text, found)
+
+
+def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_words(monkeypatch):
+    """detection.v33: a model ORGANIZATION never keeps a trailing date or operative formula, the title
+    of an official, a person position (akim, minister, president) or a lone generic word."""
     cases = [
         ("Жаңақорған ауданы әкімдігінің 2016 жылғы қаулысы күшін жойды.", "Жаңақорған ауданы әкімдігінің 2016 жылғы",
          "Жаңақорған ауданы әкімдігінің"),
@@ -727,28 +737,13 @@ def test_kazakh_organization_findings_drop_dates_formulas_positions_and_generic_
         ("The MCI board approved the merger.", "MCI", "MCI"),  # Kazakh hygiene never touches other text
         ("Решение принял Банк в 2020 году.", "Банк", "Банк"),
     ]
-    for text, predicted, expected in cases:
-        start = text.index(predicted)
-        monkeypatch.setattr(kazakh, "artifacts", lambda value, s=start, e=start + len(predicted): NlpArtifacts(
-            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None,
-            language="xx"))
-        monkeypatch.setattr(multi, "applies_to", lambda value: False)
-        monkeypatch.setattr(kazakh, "applies_to", lambda value: True)  # route every case to the mocked model
-        detector = Detector(ner_model=(person, organization))
-        found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
-                 if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
-        assert found == ([expected] if expected else []), (text, found)
+    _check_kazakh_organizations(monkeypatch, cases)
 
 
 def test_kazakh_organization_findings_reach_the_whole_compound_name(monkeypatch):
     """detection.v34: a model ORGANIZATION stopped at a quoted name, at the first organization of a
     chain or after the country runs to the organization's type word; a lone place, a sentence end, a
     person's position or a non-organization word stops the extension."""
-    from presidio_analyzer.nlp_engine import NlpArtifacts
-    from privacyguard.detection_ner import _Entity, packaged_model
-
-    person, organization = packaged_model()
-    kazakh, multi = organization._models
     cases = [
         ("Жиынды «ӘДІЛЕТ» партиясының өкілдері өткізді.", "«ӘДІЛЕТ»", "«ӘДІЛЕТ» партиясының"),
         ("Жиынды «ӘДІЛЕТ» партиясының өкілдері өткізді.", "ӘДІЛЕТ", "«ӘДІЛЕТ» партиясының"),
@@ -786,17 +781,7 @@ def test_kazakh_organization_findings_reach_the_whole_compound_name(monkeypatch)
         ("кеңесте Қаржы министрлігі мен Ұлттық Банк министрінің өкілі болды.", "Қаржы министрлігі", "Қаржы министрлігі"),
         ('«Әділет» газетінде жарияланды.', "«Әділет»", "«Әділет» газетінде"),
     ]
-    for text, predicted, expected in cases:
-        start = text.index(predicted)
-        monkeypatch.setattr(kazakh, "artifacts", lambda value, s=start, e=start + len(predicted): NlpArtifacts(
-            entities=[_Entity("ORGANIZATION", s, e)], tokens=None, tokens_indices=[], lemmas=[], nlp_engine=None,
-            language="xx"))
-        monkeypatch.setattr(multi, "applies_to", lambda value: False)
-        monkeypatch.setattr(kazakh, "applies_to", lambda value: True)
-        detector = Detector(ner_model=(person, organization))
-        found = [text[f.start:f.end] for f in detector.detect(Segment("opaque-org", text))
-                 if f.entity_type == "ORGANIZATION" and any(e.rule_id == "ner.organization.v1" for e in f.evidence)]
-        assert found == ([expected] if expected else []), (text, found)
+    _check_kazakh_organizations(monkeypatch, cases)
 
 
 def test_kazakh_boundary_survives_adverse_text():

@@ -13,7 +13,8 @@ STATIC = resources.files("privacyguard.app").joinpath("static")
 CSS = STATIC.joinpath("app.css").read_text(encoding="utf-8")
 HTML = STATIC.joinpath("index.html").read_text(encoding="utf-8")
 I18N = STATIC.joinpath("i18n.js").read_text(encoding="utf-8")
-SCRIPT = STATIC.joinpath("app.js").read_text(encoding="utf-8")
+MODULES = {item.name: item.read_text(encoding="utf-8") for item in STATIC.iterdir() if item.name.endswith(".js")}
+SCRIPT = "\n".join(text for name, text in MODULES.items() if name != "i18n.js")
 
 
 def _block(selector: str) -> dict[str, str]:
@@ -66,6 +67,17 @@ def test_window_loads_only_its_own_scripts_and_styles():
     assert "<script>" not in HTML and not re.search(r"<[^>]*\son[a-z]+=", HTML)
 
 
+def test_server_serves_every_window_module_and_each_import_exists():
+    from privacyguard.app.server import _STATIC
+
+    assert {name for name, _ in _STATIC.values()} == {item.name for item in STATIC.iterdir()}
+    for name, text in MODULES.items():
+        for names, source in re.findall(r'^import \{([^}]+)\} from "\./([\w.]+)";$', text, re.M):
+            for imported in filter(None, (part.strip() for part in names.split(","))):
+                assert re.search(rf"^export (?:let|const|(?:async )?function) {re.escape(imported)}(?![\w$])",
+                                 MODULES[source], re.M), (name, imported)
+
+
 def test_script_and_page_agree_on_elements_and_icons():
     ids = re.findall(r'\sid="([^"]+)"', HTML)
     assert len(ids) == len(set(ids))
@@ -78,11 +90,11 @@ def test_script_and_page_agree_on_elements_and_icons():
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js evaluates the dictionaries")
 def test_every_language_defines_every_interface_text():
-    script = ("global.window={};" + I18N + ";const d=window.PG_I18N;"
+    script = (I18N + ";const d=I18N;"
               "console.log(JSON.stringify(Object.fromEntries(Object.entries(d).map(([k,v])=>"
               "[k,Object.fromEntries(Object.entries(v).map(([n,x])=>[n,typeof x==='function'?'fn':"
               "Array.isArray(x)?x.length:typeof x]))]))))")
-    shapes = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True,
+    shapes = json.loads(subprocess.run(["node", "--input-type=module", "-"], input=script, capture_output=True, text=True, check=True,
                                        encoding="utf-8").stdout)
     assert set(shapes) == {"ru", "kk", "en"}
     assert shapes["ru"] == shapes["kk"] == shapes["en"]

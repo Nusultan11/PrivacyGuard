@@ -1,11 +1,6 @@
 """E2 controls for the original-file surface diagnostic."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))
-
-from e2e_doc_quality import _gold_output  # noqa: E402
+from e2e_doc_quality import _gold_output
 
 
 def test_published_adilet_reserve_cannot_be_fresh_confirmation():

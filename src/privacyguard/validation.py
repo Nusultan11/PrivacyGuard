@@ -55,15 +55,23 @@ _CYR_TO_LATIN_IBAN = str.maketrans({
 })
 
 
-def validate_iin(value: str) -> Validation:
+def _kz_digits(value: str) -> tuple[str | None, bool]:
+    """The 12 digits of a written IIN or BIN, None when it has another shape, and whether it is wrapped."""
     multiline = "\n" in value or "\r" in value
     if multiline and not re.fullmatch(
         r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
         value,
     ):
-        return Validation.INVALID
+        return None, True
     compact = re.sub(r"[ \t\u00a0\r\n.-]", "", value)
     if not re.fullmatch(r"[0-9]{12}", compact) or compact == "0" * 12:
+        return None, multiline
+    return compact, multiline
+
+
+def validate_iin(value: str) -> Validation:
+    compact, multiline = _kz_digits(value)
+    if compact is None:
         return Validation.INVALID
     if not _id_checksum(compact):
         return Validation.CHECKSUM_INVALID
@@ -93,14 +101,8 @@ def kz_identifier_kind(value: str) -> str | None:
 
 
 def validate_bin(value: str) -> Validation:
-    multiline = "\n" in value or "\r" in value
-    if multiline and not re.fullmatch(
-        r"(?:[0-9]{6}[ \t]*\r?\n[ \t]*[0-9]{6}|[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4}[ \t]*\r?\n[ \t]*[0-9]{4})",
-        value,
-    ):
-        return Validation.INVALID
-    compact = re.sub(r"[ \t\u00a0\r\n.-]", "", value)
-    if not re.fullmatch(r"[0-9]{12}", compact) or compact == "0" * 12:
+    compact, multiline = _kz_digits(value)
+    if compact is None:
         return Validation.INVALID
     # Official KZ BIN structure: digits 3-4 month (01-12), digit 5 entity type (4=resident,
     # 5=non-resident, 6=joint IE/peasant farm), digit 6 attribute (0=head, 1=branch,

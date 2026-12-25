@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "privacyguard-ai"
-version = "1.39.0"
+version = "1.39.1"
 description = "Local protection of personal and confidential data in documents, built on Microsoft Presidio"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -38,7 +38,7 @@ privacyguard = ["THIRD_PARTY_NOTICES.txt", "app/static/*", "models/ner-kk/*", "m
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "evaluation", "installer"]
 addopts = "--strict-config --strict-markers"
 # Temporary folders of passed tests hold large synthetic files; keep only those of failed tests.
 tmp_path_retention_policy = "failed"

@@ -13,14 +13,13 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
+import provenance
+import real_data
+import train_ner
+import train_transformer
+from privacyguard.detection_ner import MODEL_DIR, model_digest
 
-import provenance  # noqa: E402
-import real_data  # noqa: E402
-import train_ner  # noqa: E402
-import train_transformer  # noqa: E402
-from privacyguard.detection_ner import MODEL_DIR, model_digest  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 DATASETS = {item["id"]: item for item in real_data.load_registry()["datasets"]}
 MODELS = json.loads((ROOT / "evaluation" / "models.json").read_text(encoding="utf-8"))

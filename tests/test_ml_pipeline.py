@@ -18,17 +18,16 @@ import numpy
 import pytest
 import spacy
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
+import kaggle_run
+import kk_org_gate
+import annotation
+import colab_run
+import onnx_ner
+import real_data
+import train_ner
+import train_transformer
 
-import kaggle_run  # noqa: E402
-import kk_org_gate  # noqa: E402
-import annotation  # noqa: E402
-import colab_run  # noqa: E402
-import onnx_ner  # noqa: E402
-import real_data  # noqa: E402
-import train_ner  # noqa: E402
-import train_transformer  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 SPLIT = {"role": "split", "split": {"training": 70, "development": 15, "held_out": 15}}
 
@@ -229,7 +228,6 @@ def test_kaggle_source_archive_holds_code_and_source_record_only():
     assert "src/privacyguard/detection.py" in names and "evaluation/datasets.json" in names
     assert not any(n.startswith((".", "tests/", "docs/")) or n.endswith((".db", ".json.lock")) for n in names
                    if n != "SOURCE.json")
-    assert kaggle_run.build_archive()[0] == data  # reproducible archive
 
 
 def test_kaggle_corpus_bundle_omits_packaged_model_files():
@@ -239,6 +237,7 @@ def test_kaggle_corpus_bundle_omits_packaged_model_files():
         assert json.loads(archive.extractfile("SOURCE.json").read()) == source
     assert {"src/privacyguard/detection.py", "evaluation/datasets.json", "evaluation/train_ner.py"} <= set(names)
     assert not any(name.startswith("src/privacyguard/models/") for name in names)
+    assert kaggle_run.build_archive(data_only=True)[0] == data  # reproducible; the packaged models only add files
 
 
 def test_kaggle_archive_can_ship_a_baseline_detector_without_models():
@@ -1240,8 +1239,6 @@ def test_wikigold_parser_aligns_iob1_tokens():
         ("Alice Smith works at Acme Corp", [(0, 11, "PER"), (21, 30, "ORG")]),
         ("London", [(0, 6, "LOC")]),
     ]
-
-
 
 
 def test_truncated_gzip_keeps_only_complete_lines():

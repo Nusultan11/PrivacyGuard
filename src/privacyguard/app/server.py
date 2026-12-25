@@ -13,7 +13,6 @@ Security properties:
 
 import hmac
 import json
-import mimetypes
 import os
 import secrets
 import socket
@@ -28,6 +27,7 @@ from urllib.parse import parse_qsl, quote, unquote
 from uuid import uuid4
 
 from .. import __version__
+from .._files import replace_file
 from ..audit import AuditError, Query
 from ..categories import CATEGORIES, REVIEW_ONLY, localized
 from ..document_ir import MAX_INPUT
@@ -37,8 +37,11 @@ from . import enterprise
 from .views import _organization_view, _session_view
 
 
-_STATIC = {"/": "index.html", "/app.js": "app.js", "/dom.js": "dom.js", "/i18n.js": "i18n.js", "/app.css": "app.css",
-           "/favicon.svg": "favicon.svg"}
+_SCRIPTS = ("app", "core", "i18n", "intake", "review", "batch", "restore", "admin")
+# Each file with its type: the Windows registry can give `.js` another one, which `nosniff` then refuses.
+_STATIC = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
+           "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+           **{f"/{name}.js": (f"{name}.js", "text/javascript") for name in _SCRIPTS}}
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
         "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 _DOWNLOAD_SECONDS = 15 * 60
@@ -215,11 +218,8 @@ class AppState:
         with self.lock:
             settings = {**self.settings, **changes}
             if self.settings_path is not None:
-                temporary = self.settings_path.with_name(self.settings_path.name + ".tmp")
                 try:
-                    self.settings_path.parent.mkdir(parents=True, exist_ok=True)
-                    temporary.write_text(json.dumps(settings), encoding="utf-8", newline="\n")
-                    os.replace(temporary, self.settings_path)
+                    replace_file(self.settings_path, json.dumps(settings).encode())
                 except OSError:
                     raise ProtectionError("SETTINGS_UNAVAILABLE") from None
             self.settings = settings
@@ -436,7 +436,7 @@ class _Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?", 1)[0]
         if path in _STATIC:
-            self._static(_STATIC[path])
+            self._static(*_STATIC[path])
             return
         if not path.startswith("/api/") or not self._authorized():
             self._fail(404 if not path.startswith("/api/") else 401, "FORBIDDEN")
@@ -462,7 +462,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:  # noqa: N802
         self._mutation("DELETE")
 
-    def _static(self, name: str) -> None:
+    def _static(self, name: str, kind: str) -> None:
         data = resources.files("privacyguard.app").joinpath("static", name).read_bytes()
         if name == "index.html":
             # The saved theme is applied before the first paint, so a dark window never flashes light.
@@ -470,10 +470,7 @@ class _Handler(BaseHTTPRequestHandler):
                 theme, language = self.state.settings["theme"], self.state.settings.get("language", "ru")
             data = data.replace(b'<html lang="ru" data-theme="system">',
                                 f'<html lang="{language}" data-theme="{theme}">'.encode(), 1)
-        kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
-        if kind.startswith("text/") or kind in ("application/javascript", "image/svg+xml"):
-            kind += "; charset=utf-8"
-        self._headers(200, kind, len(data))
+        self._headers(200, f"{kind}; charset=utf-8", len(data))
         self.wfile.write(data)
 
     def _query(self, query: str, allowed: tuple[str, ...]) -> dict:

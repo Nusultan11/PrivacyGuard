@@ -1,16 +1,9 @@
 """Fresh Kazakh intake gates (evaluation/kk_fresh_intake.py). Fixtures are short invented
 sentences (E2): they test language, authoring, grouping and partition rules, never quality."""
 
-import sys
-from pathlib import Path
-
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import kk_fresh_intake as intake  # noqa: E402
+import kk_fresh_intake as intake
 
 KK = ("Осы шешім алғашқы ресми жарияланған күнінен бастап қолданысқа енгізіледі және аудан әкімдігі "
       "бойынша барлық мекемелерге жіберіледі. ") * 12

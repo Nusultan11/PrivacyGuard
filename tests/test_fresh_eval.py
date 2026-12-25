@@ -4,20 +4,15 @@ Fixtures are synthetic and test behaviour, never recognition quality (QR-02).
 """
 
 import json
-import sys
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
-
-import agent_validation  # noqa: E402
-import annotation  # noqa: E402
-import heldout_cohort  # noqa: E402
-import provenance  # noqa: E402
-import real_data  # noqa: E402
+import agent_validation
+import annotation
+import heldout_cohort
+import provenance
+import real_data
 
 
 def _mapa_row(tokens, coarse, fine, language="en"):

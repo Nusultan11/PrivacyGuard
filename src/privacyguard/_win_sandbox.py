@@ -8,13 +8,11 @@ verifies the child token and Job limits before any document byte is written.
 import ctypes
 import itertools
 import os
-import queue
 import threading
-import time
 from ctypes import wintypes
 from pathlib import Path
 
-from ._parser_protocol import CPU_SECONDS, MEMORY_LIMIT, READY, WALL_SECONDS
+from ._parser_protocol import CPU_SECONDS, MEMORY_LIMIT, READY, WALL_SECONDS, exchange
 from .document_ir import MAX_OUTPUT, IngestionError, Issue
 
 
@@ -41,6 +39,8 @@ _LIMIT_KILL_ON_CLOSE = 0x2000
 LIMIT_FLAGS = (_LIMIT_PROCESS_TIME | _LIMIT_ACTIVE_PROCESS | _LIMIT_PROCESS_MEMORY
                | _LIMIT_DIE_ON_UNHANDLED | _LIMIT_KILL_ON_CLOSE)
 _UI_ALL = 0xFF
+# No memory, the Job's processor time limit, a stack overflow.
+_EXHAUSTED = frozenset({0xC0000017, 0xC0000044, 0xC00000FD})
 # Windows needs these to start a process. They carry no document or user data.
 ENV_NAMES = ("SystemRoot", "LOCALAPPDATA")
 _WORKER_ENV = frozenset({"SYSTEMROOT", "LOCALAPPDATA", "TEMP", "TMP"})
@@ -497,50 +497,14 @@ def _close(kernel32, handles, job, process, thread, attribute_list) -> None:
 
 
 def _exchange(kernel32, process, reader, writer, header, blob, output_limit, ready) -> bytes:
-    deadline = time.monotonic() + WALL_SECONDS + 3
-    messages: queue.Queue = queue.Queue()
-    sent: queue.Queue[bool] = queue.Queue(maxsize=1)
-
-    def receive() -> None:
-        try:
-            messages.put(reader.readline(len(ready) + 1))
-            messages.put(reader.read(output_limit + 1))
-        except OSError:
-            messages.put(None)
-
-    def send() -> None:
-        try:
-            with writer:
-                writer.write(header)
-                writer.write(blob)
-        except OSError:
-            sent.put(False)
-        else:
-            sent.put(True)
-
-    receiver = threading.Thread(target=receive, daemon=True)
-    sender = threading.Thread(target=send, daemon=True)
-    receiver.start()
-    try:
-        greeting = messages.get(timeout=max(0, min(15, deadline - time.monotonic())))
-        if greeting != ready:
-            raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-        sender.start()
-        payload = messages.get(timeout=max(0, deadline - time.monotonic()))
-        if payload is None:
-            raise IngestionError(Issue.PARSER_FAILED)
-        if len(payload) > output_limit:
-            raise IngestionError(Issue.RESOURCE_LIMIT)
-        remaining = max(0, deadline - time.monotonic())
-        if kernel32.WaitForSingleObject(process, int(remaining * 1000)) != 0:
-            raise IngestionError(Issue.PARSER_TIMEOUT)
+    def exit_code(seconds: float) -> int | None:
+        if kernel32.WaitForSingleObject(process, int(seconds * 1000)) != 0:
+            return None
         code = wintypes.DWORD()
         if not kernel32.GetExitCodeProcess(process, ctypes.byref(code)):
             raise IngestionError(Issue.PARSER_FAILED)
-        if code.value or not payload or not sent.get(timeout=max(0, deadline - time.monotonic())):
-            # No memory, a stack overflow, or the Job's processor time limit (0xC0000044).
-            raise IngestionError(Issue.RESOURCE_LIMIT if code.value in (0xC0000017, 0xC0000044, 0xC00000FD)
-                                 else Issue.PARSER_FAILED)
-        return payload
-    except queue.Empty:
-        raise IngestionError(Issue.PARSER_TIMEOUT) from None
+        return code.value
+
+    return exchange(reader, writer, header, blob, exit_code=exit_code,
+                    stop=lambda: kernel32.TerminateProcess(process, 1), seconds=WALL_SECONDS + 3,
+                    output_limit=output_limit, greeting=(15, Issue.PARSER_TIMEOUT), ready=ready, exhausted=_EXHAUSTED)

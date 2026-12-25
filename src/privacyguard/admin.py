@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 from . import __version__
+from ._files import replace_file
 from .organization import PolicyError, default_managed_path, load_active_policy, parse_policy, trusted_location
 
 EXIT_OK, EXIT_FAILED, EXIT_INVALID, EXIT_NOT_ELEVATED = 0, 1, 2, 5
@@ -62,22 +63,15 @@ def _protect_folder(folder: Path) -> None:
 def install_policy(raw: bytes, target: Path, *, secure: bool = True) -> dict:
     """Validate and atomically publish a deployable policy; returns its summary."""
     policy = parse_policy(raw, "managed")
-    target.parent.mkdir(parents=True, exist_ok=True)
     if secure:
+        target.parent.mkdir(parents=True, exist_ok=True)
         _protect_folder(target.parent)
-    temporary = target.with_name(target.name + ".new")
-    with open(temporary, "wb") as handle:
-        handle.write(raw)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, target)
+    replace_file(target, raw)
     if secure:
         _protect_folder(target.parent)
         if not trusted_location(target):
             raise OSError("UNTRUSTED")
-    return {"policy_id": policy.policy_id, "version": policy.version, "digest": policy.digest,
-            "profiles": list(policy.profiles), "dictionary_entries": policy.dictionary_entries,
-            "patterns": policy.pattern_count}
+    return {"policy_id": policy.policy_id, **policy.identity()}
 
 
 def install_elevated(document: dict) -> int:
@@ -138,11 +132,7 @@ def diagnostics(home: Path | None = None) -> dict:
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "version": __version__,
         "python": platform.python_version(), "windows": platform.version(), "elevated": _elevated(),
         "program": str(Path(sys.executable).resolve().parent.parent),
-        "policy": None if policy is None else {"source": policy.source, "id": policy.policy_id,
-                                               "version": policy.version, "digest": policy.digest,
-                                               "profiles": list(policy.profiles),
-                                               "dictionary_entries": policy.dictionary_entries,
-                                               "patterns": policy.pattern_count},
+        "policy": None if policy is None else {"source": policy.source, "id": policy.policy_id, **policy.identity()},
         "policy_error": active.error, "managed_path": active.managed_path, "local_policy_allowed": active.local_allowed,
         "checks": [{"name": item["name"], "ok": item["ok"]} for item in run_checks(home=home, language="en")],
     }

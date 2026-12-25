@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
+import io
 import json
 import os
 import secrets
@@ -134,60 +135,20 @@ def _check_free_space(directory: Path, required_bytes: int, min_free_bytes: int)
         raise StorageError("STORAGE_SPACE_LOW", f"need {required_bytes + min_free_bytes} bytes, free {usage.free}")
 
 
-def _atomic_write_bytes(destination: Path, data: bytes, *, overwrite: bool = False,
-                        expected_sha256: str | None = None,
-                        min_free_bytes: int = DEFAULT_MIN_FREE_BYTES) -> str:
-    digest = sha256_bytes(data)
-    if expected_sha256 is not None and digest != expected_sha256.lower():
-        raise StorageError("STORAGE_INTEGRITY", "checksum mismatch before write")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    _check_free_space(destination.parent, len(data), min_free_bytes)
-    staging = destination.parent / f".tmp-{os.getpid()}-{secrets.token_hex(6)}"
-    try:
-        with staging.open("wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if sha256_file(staging) != digest:
-            raise StorageError("STORAGE_INTEGRITY", "staging checksum mismatch")
-        if overwrite:
-            os.replace(staging, destination)
-        else:
-            try:
-                _publish_new(staging, destination)
-            except FileExistsError:
-                raise StorageError("STORAGE_EXISTS", f"destination exists: {destination.name}") from None
-        if sha256_file(destination) != digest:
-            raise StorageError("STORAGE_INTEGRITY", "post-write checksum verification failed")
-        return digest
-    except StorageError:
-        staging.unlink(missing_ok=True)
-        raise
-    except OSError as error:
-        staging.unlink(missing_ok=True)
-        raise StorageError("STORAGE_UNAVAILABLE", str(error)) from None
-
-
-def _atomic_copy_file(source: Path, destination: Path, *, overwrite: bool = False,
-                      expected_sha256: str | None = None,
-                      min_free_bytes: int = DEFAULT_MIN_FREE_BYTES) -> tuple[str, int]:
-    source = Path(source)
-    if not source.is_file():
-        raise StorageError("STORAGE_NOT_FOUND", f"source missing: {source.name}")
-    if _is_forbidden_cloud_path(source):
-        raise StorageError("STORAGE_POLICY_VIOLATION", "keys, secrets and databases cannot be stored in cloud")
-    size = source.stat().st_size
+def _publish(source, size: int, destination: Path, *, overwrite: bool, expected_sha256: str | None,
+             min_free_bytes: int) -> str:
+    """Copy the open stream `source` to `destination` through a verified staging file; returns its SHA-256."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     _check_free_space(destination.parent, size, min_free_bytes)
     staging = destination.parent / f".tmp-{os.getpid()}-{secrets.token_hex(6)}"
     try:
         digest = hashlib.sha256()
-        with source.open("rb") as src, staging.open("wb") as dst:
-            while chunk := src.read(1024 * 1024):
-                dst.write(chunk)
+        with staging.open("wb") as stream:
+            while chunk := source.read(1024 * 1024):
+                stream.write(chunk)
                 digest.update(chunk)
-            dst.flush()
-            os.fsync(dst.fileno())
+            stream.flush()
+            os.fsync(stream.fileno())
         actual = digest.hexdigest()
         if expected_sha256 is not None and actual != expected_sha256.lower():
             raise StorageError("STORAGE_INTEGRITY", "checksum mismatch during copy")
@@ -201,14 +162,39 @@ def _atomic_copy_file(source: Path, destination: Path, *, overwrite: bool = Fals
             except FileExistsError:
                 raise StorageError("STORAGE_EXISTS", f"destination exists: {destination.name}") from None
         if sha256_file(destination) != actual or destination.stat().st_size != size:
-            raise StorageError("STORAGE_INTEGRITY", "post-copy checksum verification failed")
-        return actual, size
-    except StorageError:
-        staging.unlink(missing_ok=True)
-        raise
+            raise StorageError("STORAGE_INTEGRITY", "published checksum verification failed")
+        return actual
     except OSError as error:
-        staging.unlink(missing_ok=True)
         raise StorageError("STORAGE_UNAVAILABLE", str(error)) from None
+    finally:
+        staging.unlink(missing_ok=True)
+
+
+def _atomic_write_bytes(destination: Path, data: bytes, *, overwrite: bool = False,
+                        expected_sha256: str | None = None,
+                        min_free_bytes: int = DEFAULT_MIN_FREE_BYTES) -> str:
+    if expected_sha256 is not None and sha256_bytes(data) != expected_sha256.lower():
+        raise StorageError("STORAGE_INTEGRITY", "checksum mismatch before write")
+    return _publish(io.BytesIO(data), len(data), destination, overwrite=overwrite, expected_sha256=None,
+                    min_free_bytes=min_free_bytes)
+
+
+def _atomic_copy_file(source: Path, destination: Path, *, overwrite: bool = False,
+                      expected_sha256: str | None = None,
+                      min_free_bytes: int = DEFAULT_MIN_FREE_BYTES) -> tuple[str, int]:
+    source = Path(source)
+    if not source.is_file():
+        raise StorageError("STORAGE_NOT_FOUND", f"source missing: {source.name}")
+    if _is_forbidden_cloud_path(source):
+        raise StorageError("STORAGE_POLICY_VIOLATION", "keys, secrets and databases cannot be stored in cloud")
+    try:
+        stream = source.open("rb")
+    except OSError as error:
+        raise StorageError("STORAGE_UNAVAILABLE", str(error)) from None
+    with stream:
+        size = os.fstat(stream.fileno()).st_size
+        return _publish(stream, size, destination, overwrite=overwrite, expected_sha256=expected_sha256,
+                        min_free_bytes=min_free_bytes), size
 
 
 def _atomic_write_json(destination: Path, payload: dict[str, Any], *, overwrite: bool = True,

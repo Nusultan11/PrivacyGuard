@@ -2,17 +2,14 @@
 
 import json
 import os
-import queue
 import re
 import shutil
 import subprocess
-import threading
-import time
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
-from ._parser_protocol import MEMORY_LIMIT, READY, WALL_SECONDS
+from ._parser_protocol import MEMORY_LIMIT, WALL_SECONDS, exchange
 from .document_ir import MAX_OUTPUT, IngestionError, Issue
 
 
@@ -109,62 +106,27 @@ def _verify(details: dict, image_id: str) -> None:
 
 
 def _exchange(command: list[str], env: dict[str, str], ident: str, header: bytes, blob: bytes) -> bytes:
-    deadline = time.monotonic() + WALL_SECONDS + 3
-    messages: queue.Queue = queue.Queue()
-    sent: queue.Queue[bool] = queue.Queue(maxsize=1)
     process = subprocess.Popen(
         [*command, "container", "start", "--attach", "--interactive", ident], env=env,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
     )
 
-    def receive() -> None:
+    def exit_code(seconds: float) -> int | None:
         try:
-            messages.put(process.stdout.readline(len(READY) + 1))
-            messages.put(process.stdout.read(MAX_OUTPUT + 1))
-        except OSError:
-            messages.put(None)
+            return process.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            return None
 
-    def send() -> None:
-        try:
-            with process.stdin:
-                process.stdin.write(header)
-                process.stdin.write(blob)
-        except OSError:
-            sent.put(False)
-        else:
-            sent.put(True)
-
-    receiver = threading.Thread(target=receive, daemon=True)
-    sender = threading.Thread(target=send, daemon=True)
-    receiver.start()
-    try:
-        try:
-            greeting = messages.get(timeout=max(0, min(8, deadline - time.monotonic())))
-        except queue.Empty:
-            raise IngestionError(Issue.SANDBOX_UNAVAILABLE) from None
-        if greeting != READY:
-            raise IngestionError(Issue.SANDBOX_UNAVAILABLE)
-        sender.start()
-        payload = messages.get(timeout=max(0, deadline - time.monotonic()))
-        if payload is None:
-            raise IngestionError(Issue.PARSER_FAILED)
-        if len(payload) > MAX_OUTPUT:
-            raise IngestionError(Issue.RESOURCE_LIMIT)
-        process.wait(timeout=max(0, deadline - time.monotonic()))
-        if process.returncode or not payload or not sent.get(timeout=max(0, deadline - time.monotonic())):
-            raise IngestionError(Issue.PARSER_FAILED)
-        return payload
-    except (queue.Empty, subprocess.TimeoutExpired):
-        raise IngestionError(Issue.PARSER_TIMEOUT) from None
-    finally:
+    def stop() -> None:
         if process.poll() is None:
             process.kill()
             process.wait(timeout=3)
-        receiver.join(3)
-        if sender.ident is not None:
-            sender.join(3)
-        else:
-            process.stdin.close()
+
+    try:
+        return exchange(process.stdout, process.stdin, header, blob, exit_code=exit_code, stop=stop,
+                        seconds=WALL_SECONDS + 3, output_limit=MAX_OUTPUT, greeting=(8, Issue.SANDBOX_UNAVAILABLE))
+    finally:
+        process.stdin.close()
         process.stdout.close()
 
 

@@ -405,3 +405,19 @@ def wait(base, token, job):
             return data
         time.sleep(0.05)
     raise AssertionError("job did not finish")
+
+
+def text_document(document_id: str, *paragraphs: str):
+    """A text document of fully covered paragraphs `s1`, `s2`, …, without a parser."""
+    from privacyguard.document_ir import (
+        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
+    )
+    from privacyguard.segments import Segment
+
+    paths = [("body", f"paragraph.{index}") for index in range(1, len(paragraphs) + 1)]
+    inventory = (InventoryItem(("document",), "document"), InventoryItem(("body",), "body"),
+                 *(InventoryItem(path, "value") for path in paths))
+    elements = tuple(DocumentElement(Locator(path), ValueKind.TEXT, Segment(f"s{index}", text))
+                     for index, (path, text) in enumerate(zip(paths, paragraphs), 1))
+    return DocumentIR(document_id, 1, DocumentFormat.TEXT,
+                      CoverageReport(inventory, frozenset(item.path for item in inventory), ()), elements)

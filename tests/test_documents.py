@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 
 from conftest import R, S, elements_by_path, local
+from privacyguard._parser_protocol import READY
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionContext
 from privacyguard.document_ir import (
@@ -463,7 +464,7 @@ def test_ipc_handles_worker_failure_timeout_and_output_limit(tmp_path, monkeypat
     script = tmp_path / "worker.py"
     script.write_text(
         "import sys, time\n"
-        f"sys.stdout.buffer.write({_sandbox.READY!r})\n"
+        f"sys.stdout.buffer.write({READY!r})\n"
         "sys.stdout.buffer.flush()\n"
         "sys.stdin.buffer.read()\n"
         + {"exit": "sys.exit(7)\n", "hang": "time.sleep(60)\n",
@@ -483,7 +484,7 @@ def test_ipc_requires_complete_stdin_write_before_accepting_reply(tmp_path):
     script = tmp_path / "worker.py"
     script.write_text(
         "import sys\n"
-        f"sys.stdout.buffer.write({_sandbox.READY!r} + b'reply')\n"
+        f"sys.stdout.buffer.write({READY!r} + b'reply')\n"
         "sys.stdout.buffer.flush()\n",
         encoding="utf-8",
     )
@@ -750,7 +751,7 @@ def test_defined_short_form_is_propagated_only_when_it_abbreviates_the_name():
 
 
 def test_short_form_check_needs_the_name_words_or_initials():
-    from privacyguard.ingestion import _short_form
+    from privacyguard.document_names import _short_form
 
     assert _short_form("United States Army Corps of Engineers", "Corps")
     assert _short_form("Great Lakes Dredge & Dock Company", "GLDD")

@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from conftest import MemoryKeys
 from privacyguard import vault as vault_module
 from privacyguard._parser_worker import extract
 from privacyguard.detection import DetectionContext, Detector, Rule, Validation
@@ -30,22 +31,9 @@ ALL = Permission.TOKENIZE | Permission.RESTORE
 EMAIL = "sensitive.contact@example.test"
 
 
-class TestKeyStore:
-    __test__ = False
-
-    def __init__(self):
-        self.values = {}
-
-    def create(self, vault_id, version):
-        return self.values.setdefault((vault_id, version), os.urandom(32))
-
-    def load(self, vault_id, version):
-        return self.values[vault_id, version]
-
-
 @pytest.fixture
 def store(tmp_path):
-    keys = TestKeyStore()
+    keys = MemoryKeys()
     authority, data = tmp_path / "authority.db", tmp_path / "values.db"
     control = VaultAuthority(authority, data, keys)
     control.initialize()

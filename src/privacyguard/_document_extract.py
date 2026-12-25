@@ -1,6 +1,6 @@
 """Internal bounded extraction inventory builder."""
 
-from .document_ir import MAX_ITEMS, MAX_VALUE, IngestionError, Issue, Path, ValueKind
+from .document_ir import MAX_ITEMS, MAX_VALUE, DocumentFormat, IngestionError, Issue, Path, ValueKind
 
 
 class Inventory:
@@ -45,3 +45,31 @@ class Inventory:
 
     def wire(self) -> tuple:
         return tuple(self.items.items()), self.done, self.issues, self.records
+
+
+def extract_into(inventory: Inventory, blob: bytes, format: DocumentFormat, options: list) -> None:
+    """Read `blob` with the extractor of its format; a worker imports only that one."""
+    if format is DocumentFormat.PDF:
+        from ._extract_pdf import extract_pdf
+
+        extract_pdf(blob, inventory)
+    elif format is DocumentFormat.DOCX:
+        from ._extract_docx import extract_docx
+
+        extract_docx(blob, inventory)
+    elif format is DocumentFormat.XLSX:
+        from ._extract_xlsx import extract_xlsx
+
+        extract_xlsx(blob, options[2], inventory)
+    elif format is DocumentFormat.PPTX:
+        from ._extract_pptx import extract_pptx
+
+        extract_pptx(blob, inventory)
+    elif format is DocumentFormat.TEXT:
+        from ._extract_text import extract_text
+
+        extract_text(blob, options, inventory)
+    else:
+        from ._extract_csv import extract_csv
+
+        extract_csv(blob, options, inventory)

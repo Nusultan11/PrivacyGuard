@@ -1223,7 +1223,6 @@ def test_repeated_name_is_protected_in_every_segment(workspace):
     assert workspace.restore(output.name, output.content).content == blob
 
 
-
 def test_installed_concurrent_launch_and_stale_recovery(runtime, tmp_path):
     import subprocess
 

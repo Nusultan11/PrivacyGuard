@@ -13,16 +13,17 @@ import threading
 from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, closing, contextmanager
+from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
 
 from ..document_ir import MAX_INPUT
 from ..messages import BULK, bulk_error
-from ..organization import _CREATOR_OWNER, _TRUSTED_SIDS, _security, load_active_policy
+from ..organization import _CREATOR_OWNER, _TRUSTED_SIDS, _security, _sid_text, load_active_policy
 from ..policies import POLICY_VERSION
 from ..protection import SUPPORTED_EXTENSIONS, ProtectionError, Workspace, default_home
 from ..vault_keys import dpapi_sealer
-from .enterprise import read_file
+from .enterprise import protect_or_text, read_file
 from .launch import _claim, find_sandbox
 
 LIMIT = 100_000
@@ -54,26 +55,14 @@ def _key(*fields):
     return hashlib.sha256(json.dumps(fields, ensure_ascii=True).encode()).digest()
 
 
-_CACHED_USER_SID = None
-
-
+@lru_cache(maxsize=1)
 def _current_user_sid():
-    global _CACHED_USER_SID
-    if _CACHED_USER_SID is not None:
-        return _CACHED_USER_SID
     # Current process token pseudo-handle, TokenUser.
     token = ctypes.create_string_buffer(256)
     api = ctypes.windll.advapi32
     if not api.GetTokenInformation(ctypes.c_void_p(-4), 1, token, len(token), ctypes.byref(ctypes.c_ulong())):
         raise ctypes.WinError()
-    sid = ctypes.c_wchar_p()
-    if not api.ConvertSidToStringSidW(ctypes.c_void_p.from_buffer(token), ctypes.byref(sid)):
-        raise ctypes.WinError()
-    try:
-        _CACHED_USER_SID = sid.value
-    finally:
-        ctypes.windll.kernel32.LocalFree(sid)
-    return _CACHED_USER_SID
+    return _sid_text(ctypes.c_void_p.from_buffer(token))
 
 
 # Files and folders ------------------------------------------------------------------------------
@@ -410,18 +399,8 @@ def _protect_one(workspace, name, blob, language, progress=None):
     try:
         session = workspace.analyze(name, blob, progress=progress)
         try:
-            text_only = not session.complete
-            try:
-                output = workspace.protect(session.session_id, reversible=False, text_only=text_only,
-                                           progress=progress, language=language)
-            except ProtectionError as error:
-                if text_only or error.code not in ("OUTPUT_UNSUPPORTED", "OUTPUT_UNVERIFIED"):
-                    raise
-                # The original format cannot be released; the verified text can (SR-05), as in a window list.
-                text_only = True
-                output = workspace.protect(session.session_id, reversible=False, text_only=True,
-                                           progress=progress, language=language)
-            return output, text_only
+            output, refused = protect_or_text(workspace, session, reversible=False, progress=progress, language=language)
+            return output, refused is not None or not session.complete
         finally:
             workspace.close(session.session_id)
     except (ProtectionError, _Cancelled):

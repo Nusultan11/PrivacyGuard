@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from ._files import replace_file
 from .categories import CATEGORIES, REVIEW_ONLY
 from .corporate import (
     MAX_ENTRIES, MAX_FORM_WORDS, MAX_PATTERNS, CorporateRules, DictionaryError, build_rules, compile_pattern,
@@ -97,6 +98,11 @@ class OrgPolicy:
     """SHA-256 of the canonical policy document: names exactly what was applied."""
     dictionary_entries: int = 0
     pattern_count: int = 0
+
+    def identity(self) -> dict:
+        """What names this policy in a report: no names of people, terms or patterns."""
+        return {"version": self.version, "digest": self.digest, "profiles": list(self.profiles),
+                "dictionary_entries": self.dictionary_entries, "patterns": self.pattern_count}
 
     def profile(self, profile_id: str | None) -> ProtectionProfile:
         if profile_id in self.profiles and (self.allow_profile_choice or profile_id == self.default_profile):
@@ -418,6 +424,22 @@ _FILE_WRITE = 0x2 | 0x4 | 0x10 | 0x100 | 0x10000 | 0x40000 | 0x80000 | 0x1000000
 _FOLDER_REPLACE = 0x40 | 0x10000 | 0x40000 | 0x80000 | 0x10000000 | 0x40000000
 
 
+def _sid_text(pointer) -> str:
+    """The S-1-… form of the SID at `pointer`; raises OSError."""
+    import ctypes
+    from ctypes import wintypes
+
+    convert = ctypes.WinDLL("advapi32").ConvertSidToStringSidW
+    convert.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+    text = wintypes.LPWSTR()
+    if not convert(pointer, ctypes.byref(text)):
+        raise OSError("sid")
+    try:
+        return text.value
+    finally:
+        ctypes.WinDLL("kernel32").LocalFree(text)
+
+
 def _security(path: Path):
     """(owner SID, [(ace type, flags, mask, SID)]) of a file or folder; raises OSError."""
     import ctypes
@@ -435,18 +457,7 @@ def _security(path: Path):
     if status != 0:
         raise OSError(status, "security")
     try:
-        advapi.ConvertSidToStringSidW.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
-
-        def sid_text(pointer) -> str:
-            text = wintypes.LPWSTR()
-            if not advapi.ConvertSidToStringSidW(pointer, ctypes.byref(text)):
-                raise OSError("sid")
-            try:
-                return text.value
-            finally:
-                kernel.LocalFree(text)
-
-        owner_sid = sid_text(owner)
+        owner_sid = _sid_text(owner)
         if not dacl.value:
             return owner_sid, None  # A NULL DACL grants everyone full access.
 
@@ -466,7 +477,7 @@ def _security(path: Path):
             if not advapi.GetAce(dacl, index, ctypes.byref(pointer)):
                 raise OSError("ace")
             ace = ACE.from_address(pointer.value)
-            sid = sid_text(pointer.value + ACE.sid.offset) if ace.type in (0, 1) else ""
+            sid = _sid_text(pointer.value + ACE.sid.offset) if ace.type in (0, 1) else ""
             aces.append((ace.type, ace.flags, ace.mask, sid))
         return owner_sid, aces
     finally:
@@ -536,13 +547,10 @@ def resolve_group(name: str) -> str:
     if not advapi.LookupAccountNameW(None, name, sid, ctypes.byref(sid_size), domain, ctypes.byref(domain_size),
                                      ctypes.byref(use)) or use.value not in (2, 4, 5):  # group, alias, well-known
         raise PolicyError("ORG_GROUP_NOT_FOUND")
-    text = wintypes.LPWSTR()
-    if not advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
-        raise PolicyError("ORG_GROUP_NOT_FOUND")
     try:
-        return text.value
-    finally:
-        ctypes.WinDLL("kernel32").LocalFree(text)
+        return _sid_text(sid)
+    except OSError:
+        raise PolicyError("ORG_GROUP_NOT_FOUND") from None
 
 
 @dataclass(frozen=True, slots=True)
@@ -592,11 +600,5 @@ def write_policy(path: Path, document: dict) -> None:
     """Write a deployable document atomically (validated first)."""
     raw = json.dumps(document, ensure_ascii=False, indent=1).encode("utf-8")
     parse_policy(raw, "local")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    with open(temporary, "wb") as handle:
-        handle.write(raw)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    replace_file(path, raw)
 

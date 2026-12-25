@@ -11,10 +11,9 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "installer"))
+import build_release
 
-import build_release  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 # Windows PowerShell 5.1 started from PowerShell 7 inherits its module path and then lacks the
 # Certificate provider; without PSModulePath it builds its own default path.

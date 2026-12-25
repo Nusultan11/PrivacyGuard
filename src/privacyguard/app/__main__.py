@@ -14,6 +14,7 @@ from contextlib import ExitStack
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
+from .._files import replace_file
 from .launch import _claim, find_sandbox, focus_window, folder_job_running, open_window, tell
 
 
@@ -54,9 +55,7 @@ def _show(url: str) -> None:
 
 def _publish_instance(home: Path, port: int, token: str, window: bool) -> Path:
     path = home / INSTANCE
-    temporary = path.with_name(INSTANCE + ".tmp")
-    temporary.write_text(json.dumps({"port": port, "token": token, "pid": os.getpid(), "window": window}), encoding="utf-8")
-    os.replace(temporary, path)
+    replace_file(path, json.dumps({"port": port, "token": token, "pid": os.getpid(), "window": window}).encode())
     return path
 
 

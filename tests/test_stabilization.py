@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from conftest import SEALER, MemoryKeys, call, inprocess_parse, marker, serve, unmarked, wait
+from conftest import SEALER, MemoryKeys, call, inprocess_parse, marker, serve, text_document, unmarked, wait
 from privacyguard import ingestion
 from privacyguard.detection import Detector
 from privacyguard.linking import link
@@ -533,13 +533,9 @@ def test_a_wrong_draft_field_is_named_as_a_draft_error_not_a_damaged_policy(app)
 
 
 def test_long_document_repeat_propagation_exceeds_128_and_covers_all_caps_and_suffix():
-    from privacyguard.document_ir import (
-        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
-    )
-    from privacyguard.ingestion import _propagate_document_repeats
+    from privacyguard.document_names import propagate_names
     from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
     from privacyguard.detection import DetectionReport, Evidence, Finding
-    from privacyguard.segments import Segment
     from privacyguard.validation import Validation
 
     # Build a synthetic document with 160 distinct organizations on paragraph 1, repeated on paragraph 2,
@@ -547,11 +543,8 @@ def test_long_document_repeat_propagation_exceeds_128_and_covers_all_caps_and_su
     orgs = [f"Alpha Holdings {i:03d} Corp" for i in range(160)]
     p1 = "\n".join(orgs) + "\nAcme Technologies, Inc. signed the agreement."
     p2 = "\n".join(orgs) + "\nACME TECHNOLOGIES, INC. and Acme Technologies agreed to the terms."
-    inv = (InventoryItem(("document",), "document"), InventoryItem(("body",), "body"),
-           InventoryItem(("body", "paragraph.1"), "value"), InventoryItem(("body", "paragraph.2"), "value"))
-    el1 = DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1))
-    el2 = DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2))
-    doc = DocumentIR("d1", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), (el1, el2))
+    doc = text_document("d1", p1, p2)
+    el1, el2 = doc.elements
     ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
 
     spans1 = []
@@ -564,7 +557,7 @@ def test_long_document_repeat_propagation_exceeds_128_and_covers_all_caps_and_su
     d2 = PolicyDecision(Action.ALLOW, ("LOCAL_ACCESS",), Profile.FINANCIAL_ANALYSIS, "local",
                         DetectionReport("s2", "mixed", (), (), ()), (), "detection.v28")
 
-    updated = _propagate_document_repeats(doc, [(el1.locator.path, d1), (el2.locator.path, d2)],
+    updated = propagate_names(doc, [(el1.locator.path, d1), (el2.locator.path, d2)],
                                           profile=Profile.FINANCIAL_ANALYSIS, context=ctx)
     found_p2 = {p2[sp.finding.start:sp.finding.end] for sp in updated[1][1].spans}
     assert len(orgs) == 160
@@ -600,13 +593,10 @@ def test_mixed_language_routing_covers_kazakh_without_special_letters_and_ru_org
 
 def test_document_level_inflected_repeats_aliases_initials_and_fragments():
     from privacyguard.detection import DetectionReport, Evidence, Finding
-    from privacyguard.document_ir import (
-        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
-    )
-    from privacyguard.ingestion import _propagate_document_repeats, analyze_document
+    from privacyguard.document_names import propagate_names
+    from privacyguard.ingestion import analyze_document
     from privacyguard.linking import link
     from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
-    from privacyguard.segments import Segment
     from privacyguard.validation import Validation
 
     # 1. Inflected Russian/Kazakh repeats, ALL-CAPS <-> Title-Case, camelCase acronym, and unique initials.
@@ -619,19 +609,8 @@ def test_document_level_inflected_repeats_aliases_initials_and_fragments():
         "Также уведомлен ТОО Береке Агро."
     )
     p3 = "Представитель Береке Агроның подтвердил получение письма."
-    inv = (
-        InventoryItem(("document",), "document"),
-        InventoryItem(("body",), "body"),
-        InventoryItem(("body", "paragraph.1"), "value"),
-        InventoryItem(("body", "paragraph.2"), "value"),
-        InventoryItem(("body", "paragraph.3"), "value"),
-    )
-    els = (
-        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1)),
-        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2)),
-        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("s3", p3)),
-    )
-    doc = DocumentIR("d2", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), els)
+    doc = text_document("d2", p1, p2, p3)
+    els = doc.elements
     ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
 
     def _dec(sid, text, items):
@@ -655,7 +634,7 @@ def test_document_level_inflected_repeats_aliases_initials_and_fragments():
         (els[1].locator.path, _dec("s2", p2, [("ORGANIZATION", "ТОО Береке Агро")])),
         (els[2].locator.path, _dec("s3", p3, [])),
     ]
-    updated = _propagate_document_repeats(doc, planned, profile=Profile.FINANCIAL_ANALYSIS, context=ctx)
+    updated = propagate_names(doc, planned, profile=Profile.FINANCIAL_ANALYSIS, context=ctx)
     found_p2 = {p2[sp.finding.start:sp.finding.end] for sp in updated[1][1].spans}
     found_p3 = {p3[sp.finding.start:sp.finding.end] for sp in updated[2][1].spans}
     assert "Иванову Ивану Петровичу" in found_p2
@@ -676,21 +655,9 @@ def test_document_level_inflected_repeats_aliases_initials_and_fragments():
     assert groups[("ORGANIZATION", "ҚМГ")] != groups[("ORGANIZATION", "INS")]
 
     # 3. Cross-element fragmented quote and label-value cell recovery through analyze_document.
-    f_inv = (
-        InventoryItem(("document",), "document"),
-        InventoryItem(("body",), "body"),
-        InventoryItem(("body", "paragraph.1"), "value"),
-        InventoryItem(("body", "paragraph.2"), "value"),
-        InventoryItem(("body", "paragraph.3"), "value"),
-        InventoryItem(("body", "paragraph.4"), "value"),
-    )
-    f_els = (
-        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("f1", "Договор заключен с ТОО «Береке")),
-        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("f2", "Агро» на поставку оборудования.")),
-        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("f3", "Договор №:")),
-        DocumentElement(Locator(("body", "paragraph.4")), ValueKind.TEXT, Segment("f4", "NS-2026-048")),
-    )
-    f_doc = DocumentIR("d3", 1, DocumentFormat.TEXT, CoverageReport(f_inv, frozenset(i.path for i in f_inv), ()), f_els)
+    f_doc = text_document("d3", "Договор заключен с ТОО «Береке", "Агро» на поставку оборудования.", "Договор №:",
+                          "NS-2026-048")
+    f_els = f_doc.elements
     analysis = analyze_document(f_doc, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS)
     p1_vals = {f_els[0].segment.text[sp.finding.start:sp.finding.end] for sp in analysis.decisions[0][1].spans}
     p2_vals = {f_els[1].segment.text[sp.finding.start:sp.finding.end] for sp in analysis.decisions[1][1].spans}
@@ -702,7 +669,6 @@ def test_document_level_inflected_repeats_aliases_initials_and_fragments():
 
 def test_kazakh_corporate_court_and_inflected_legal_suffix_rules():
     from privacyguard.detection import Detector
-    from privacyguard.segments import Segment
 
     detector = Detector(ner_model=None)
     samples = [
@@ -720,10 +686,8 @@ def test_kazakh_corporate_court_and_inflected_legal_suffix_rules():
 def test_defined_organization_acronyms_are_found_and_propagated_with_case_endings():
     """detection.v33: «<name ending in an organization head> (ACRONYM)» defines both as organizations,
     and every later acronym, «ЕҚЫҰ-ның» included, is protected; tax and database acronyms are not."""
-    from privacyguard.document_ir import (
-        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
-    )
-    from privacyguard.ingestion import _defined_acronyms, analyze_document
+    from privacyguard.document_names import _defined_acronyms
+    from privacyguard.ingestion import analyze_document
     from privacyguard.policies import Profile
 
     texts = ("Министр Еуропадағы қауіпсіздік және ынтымақтастық ұйымының (ЕҚЫҰ) кеңесіне қатысты.",
@@ -732,14 +696,7 @@ def test_defined_organization_acronyms_are_found_and_propagated_with_case_ending
     assert [(texts[0][a:b], texts[0][c:d]) for a, b, c, d in _defined_acronyms(texts[0])] == [
         ("Еуропадағы қауіпсіздік және ынтымақтастық ұйымының", "ЕҚЫҰ")]
     assert not list(_defined_acronyms(texts[2]))
-    inventory = [InventoryItem(("document",), "document"), InventoryItem(("body",), "body")]
-    elements = []
-    for index, text in enumerate(texts, 1):
-        path = ("body", f"paragraph.{index}")
-        inventory.append(InventoryItem(path, "value"))
-        elements.append(DocumentElement(Locator(path), ValueKind.TEXT, Segment(f"a{index}", text)))
-    document = DocumentIR("acronyms", 1, DocumentFormat.TEXT,
-                          CoverageReport(tuple(inventory), frozenset(i.path for i in inventory), ()), tuple(elements))
+    document = text_document("acronyms", *texts)
     analysis = analyze_document(document, access_granted=True, profile=Profile.FINANCIAL_ANALYSIS)
     found = [{texts[i][sp.finding.start:sp.finding.end] for sp in decision.spans}  # hidden in any category
              for i, (_, decision) in enumerate(analysis.decisions)]
@@ -754,12 +711,8 @@ def test_v17_kazakh_morphological_case_variant_and_quoted_brand_repeat_propagati
     ««Бәйтерек» холдингінің», «Бәйтеректің», ««Бәйтерек» ұлттық инвестициялық холдингінің»),
     and adverse non-propagation of lowercase, generic contract words, and place names."""
     from privacyguard.detection import DetectionReport, Evidence, Finding
-    from privacyguard.document_ir import (
-        CoverageReport, DocumentElement, DocumentFormat, DocumentIR, InventoryItem, Locator, ValueKind,
-    )
-    from privacyguard.ingestion import _propagate_document_repeats
+    from privacyguard.document_names import propagate_names
     from privacyguard.policies import Action, PolicyContext, PolicyDecision, Profile, _decide_span
-    from privacyguard.segments import Segment
     from privacyguard.validation import Validation
 
     p1 = (
@@ -775,19 +728,8 @@ def test_v17_kazakh_morphological_case_variant_and_quoted_brand_repeat_propagati
         "Төменгі регистрдегі кар-тел, сондай-ақ Компания, Холдинг, Тараптар, Шарт, Кодекс "
         "және Қарқаралы ауданының аумағында деген сөздер бүркемеленбеуі тиіс."
     )
-    inv = (
-        InventoryItem(("document",), "document"),
-        InventoryItem(("body",), "body"),
-        InventoryItem(("body", "paragraph.1"), "value"),
-        InventoryItem(("body", "paragraph.2"), "value"),
-        InventoryItem(("body", "paragraph.3"), "value"),
-    )
-    els = (
-        DocumentElement(Locator(("body", "paragraph.1")), ValueKind.TEXT, Segment("s1", p1)),
-        DocumentElement(Locator(("body", "paragraph.2")), ValueKind.TEXT, Segment("s2", p2)),
-        DocumentElement(Locator(("body", "paragraph.3")), ValueKind.TEXT, Segment("s3", p3)),
-    )
-    doc = DocumentIR("v17-rep", 1, DocumentFormat.TEXT, CoverageReport(inv, frozenset(i.path for i in inv), ()), els)
+    doc = text_document("v17-rep", p1, p2, p3)
+    els = doc.elements
     ctx = PolicyContext(channel="local", access_granted=True, coverage_complete=True)
 
     spans1 = []
@@ -803,7 +745,7 @@ def test_v17_kazakh_morphological_case_variant_and_quoted_brand_repeat_propagati
     d3 = PolicyDecision(Action.ALLOW, ("LOCAL_ACCESS",), Profile.FINANCIAL_ANALYSIS, "local",
                         DetectionReport("s3", "mixed", (), (), ()), (), "detection.v36")
 
-    updated = _propagate_document_repeats(
+    updated = propagate_names(
         doc, [(els[0].locator.path, d1), (els[1].locator.path, d2), (els[2].locator.path, d3)],
         profile=Profile.FINANCIAL_ANALYSIS, context=ctx,
     )

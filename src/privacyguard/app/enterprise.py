@@ -20,10 +20,11 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
+from .._files import replace_file
 from ..categories import CATEGORIES
 from ..document_ir import MAX_INPUT
 from ..organization import PolicyError, compile_source, source_from_policy, template_source
-from ..protection import SUPPORTED_EXTENSIONS, Output, ProtectionError, Workspace, detect_format, writable_name
+from ..protection import SUPPORTED_EXTENSIONS, Output, ProtectionError, Session, Workspace, detect_format, writable_name
 
 MAX_BATCH_FILES = 300
 MAX_BATCH_BYTES = 256 * 1024 * 1024
@@ -116,6 +117,26 @@ class Batch:
                 "current": self.current, "progress": round(self.progress, 3), "counts": counts,
                 "total": len(self.items), "finished": finished,
                 "items": [item.view() for item in self.items.values()]}
+
+
+def protect_or_text(workspace: Workspace, session: Session, *, reversible: bool, kept: frozenset[str] = frozenset(),
+                    progress=None, language: str = "ru") -> tuple[Output, str | None]:
+    """Protect one document without a person: a verified copy in its own format, or the verified text
+    when the format cannot be released (SR-05). Returns the output and the code of such a refusal."""
+    text_only = not session.complete
+    try:
+        return workspace.protect(session.session_id, kept=kept, reversible=reversible, text_only=text_only,
+                                 progress=progress, language=language), None
+    except ProtectionError as error:
+        if text_only or error.code not in ("OUTPUT_UNSUPPORTED", "OUTPUT_UNVERIFIED"):
+            raise
+        return workspace.protect(session.session_id, kept=kept, reversible=False, text_only=True,
+                                 progress=progress, language=language), error.code
+
+
+def _outcome(output: Output) -> dict:
+    return {**{key: output.summary[key] for key in ("total", "kept", "reversible", "text_only")},
+            "record": output.record_id, "output": output.name}
 
 
 class BatchManager:
@@ -365,20 +386,11 @@ class BatchManager:
             kept = frozenset(entry.item_id for entry in session.items.values()
                              if entry.default_keep and not entry.locked)
             step = lambda stage, value: progress(stage, 0.6 + value * 0.4)  # noqa: E731
-            text_only = not session.complete
-            try:
-                output = workspace.protect(session.session_id, kept=kept, reversible=batch.reversible,
-                                           text_only=text_only, progress=step, language=batch.language)
-            except ProtectionError as error:
-                if text_only or error.code not in ("OUTPUT_UNSUPPORTED", "OUTPUT_UNVERIFIED"):
-                    raise
-                # The original format cannot be released; the verified text can (SR-05).
-                output = workspace.protect(session.session_id, kept=kept, reversible=False, text_only=True,
-                                           progress=step, language=batch.language)
-                summary["fallback"] = error.code
-            summary.update({"total": output.summary["total"], "kept": output.summary["kept"],
-                            "reversible": output.summary["reversible"], "text_only": output.summary["text_only"],
-                            "record": output.record_id, "output": output.name})
+            output, fallback = protect_or_text(workspace, session, kept=kept, reversible=batch.reversible,
+                                               progress=step, language=batch.language)
+            if fallback:
+                summary["fallback"] = fallback
+            summary.update(_outcome(output))
             with self._lock:
                 item.output, item.summary = output, summary
                 item.status = "text" if output.summary["text_only"] else "done"
@@ -396,10 +408,7 @@ class BatchManager:
             item.status = "text" if output.summary["text_only"] else "done"
             item.error = None
             # A new summary: a view of the previous one may still be on its way to the window.
-            item.summary = {**(item.summary or {}), "total": output.summary["total"], "kept": output.summary["kept"],
-                            "reversible": output.summary["reversible"], "text_only": output.summary["text_only"],
-                            "record": output.record_id, "output": output.name,
-                            "categories": output.summary.get("categories", {})}
+            item.summary = {**(item.summary or {}), **_outcome(output), "categories": output.summary.get("categories", {})}
 
     def original(self, batch_id: str, item_id: str) -> tuple[str, bytes]:
         batch = self.get(batch_id)
@@ -606,10 +615,7 @@ class DraftStore:
             raise ProtectionError("ORG_POLICY_DICTIONARY_TOO_LARGE")
         with self._lock:
             try:
-                self._path.parent.mkdir(parents=True, exist_ok=True)
-                temporary = self._path.with_name(self._path.name + ".tmp")
-                temporary.write_bytes(self._seal(raw))
-                os.replace(temporary, self._path)
+                replace_file(self._path, self._seal(raw))
             except OSError:
                 raise ProtectionError("ORG_DRAFT_UNAVAILABLE") from None
         return source

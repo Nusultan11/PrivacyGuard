@@ -1,16 +1,14 @@
 """E2 checks for the training audit and reserve partition, without ML inference."""
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
+import kk_person_expansion as kk
+import annotate_run
 
-import kk_person_expansion as kk  # noqa: E402
-import annotate_run  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_reserve_rejects_different_calibration(tmp_path, monkeypatch):

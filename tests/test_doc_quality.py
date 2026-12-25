@@ -2,21 +2,13 @@
 
 from __future__ import annotations
 
-import json
-import sys
 from collections import Counter
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "evaluation"))
-sys.path.insert(0, str(ROOT / "src"))
-
-import doc_quality as dq  # noqa: E402
-from privacyguard.policies import Action, PolicyDecision, PolicyEngine, SpanDecision  # noqa: E402
-from privacyguard.detection import DetectionReport, Finding  # noqa: E402
+import doc_quality as dq
+from privacyguard.policies import Action
 
 
 def test_repeat_consistency_separates_all_protected_from_all_missed():
@@ -360,7 +352,7 @@ def test_e2e_label_regex_matches_reversible_and_irreversible_labels():
 
 
 def test_ingestion_short_form_case_insensitive_and_referred_to_herein():
-    from privacyguard.ingestion import _DEFINED_SHORT, _short_form  # noqa: PLC0415
+    from privacyguard.document_names import _DEFINED_SHORT, _short_form  # noqa: PLC0415
 
     intro = 'This Agreement is made by Acme Biotech Solutions Inc. (referred to herein as "ACME").'
     m = _DEFINED_SHORT.search(intro)
