@@ -209,7 +209,7 @@ COMPATIBLE_POLICY_VERSIONS = frozenset({
     "detection.v13", "detection.v14", "detection.v15", "detection.v16", "detection.v17", "detection.v18",
     "detection.v19", "detection.v20", "detection.v21", "detection.v22", "detection.v23", "detection.v24", "detection.v25",
     "detection.v26", "detection.v27", "detection.v28", "detection.v29", "detection.v30", "detection.v31", "detection.v32",
-    "detection.v33", "detection.v34", "detection.v35", "detection.v36", "detection.v37",
+    "detection.v33", "detection.v34", "detection.v35", "detection.v36", "detection.v37", "detection.v38",
     POLICY_VERSION,
 })
 
