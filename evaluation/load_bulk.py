@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psutil
@@ -43,6 +44,16 @@ def fixtures(root, count):
         inventory.update(digest)
         (folder / f"{i:06}{suffix}").write_bytes(blob)
     return inventory.hexdigest(), cells
+
+
+def inventory_of(root):
+    """The digest that `fixtures` returned, from the files on disk."""
+    inventory = hashlib.sha256()
+    with ThreadPoolExecutor(8) as pool:
+        paths = sorted(p for p in root.rglob("*") if p.is_file())
+        for digest in pool.map(lambda p: hashlib.sha256(p.read_bytes()).digest(), paths):
+            inventory.update(digest)
+    return inventory.hexdigest()
 
 
 def size(root):
@@ -117,13 +128,15 @@ def run(runtime, lab, count, stop):
             sampler.done.set()
     wall = time.monotonic() - started
     left = orphans(child.pid)
-    output = lab / "output"
     return dict(stop=stop, counts=counts, messages=codes, exit=child.returncode, seconds=wall, first_file_seconds=first,
                 parent_peak_bytes=sampler.parent, tree_peak_bytes=sampler.tree, workers_peak=sampler.workers,
                 workers_left=left, saved_per_second=counts["Saved"] / wall,
-                progress=progress, logical_bytes=size(lab),
-                outputs=sum(1 for p in output.iterdir() if p.suffix in (".txt", ".csv")),
-                partial=sum(1 for p in output.iterdir() if p.suffix == ".partial"))
+                progress=progress, logical_bytes=size(lab), **saved(lab))
+
+
+def saved(lab):
+    suffixes = Counter(p.suffix for p in (lab / "output").iterdir())
+    return dict(outputs=suffixes[".txt"] + suffixes[".csv"], partial=suffixes[".partial"])
 
 
 def mismatches(lab, count):
@@ -146,25 +159,36 @@ def main():
     parser.add_argument("--repeats", type=int, default=3, help="Most repeats of the command after the last kill")
     parser.add_argument("--note", default="", help="State of the host, for the receipt")
     parser.add_argument("--receipt", type=Path)
+    parser.add_argument("--resume", action="store_true",
+                        help="Continue a lab whose harness was itself ended, for example by a power loss")
     args = parser.parse_args()
+    if args.resume and not args.receipt:
+        parser.error("--resume needs --receipt")
     stops = [int(stop) for stop in args.stops.split(",") if stop]
     runtime = Path(os.environ["PRIVACYGUARD_RUNTIME"])
     lab = args.lab.resolve()
-    lab.mkdir()
-    (lab / "input").mkdir()
-    (lab / "output").mkdir()
-    digest, cells = fixtures(lab / "input", args.count)
-    receipt = dict(dataset="bulk-mixed-v1", sha256=digest, documents=args.count, cells=cells,
-                   host=platform.processor(), logical_processors=os.cpu_count(),
-                   memory_bytes=psutil.virtual_memory().total, note=args.note,
-                   platform=platform.platform(), isolation="AppContainer",
-                   python=subprocess.check_output([runtime / "python.exe", "-V"], text=True).strip(),
-                   version=real_data.__version__, policy=real_data.POLICY_VERSION, git=real_data.git_state(),
-                   rule_inventory_sha256=real_data.rule_inventory(), input_bytes=size(lab / "input"),
-                   command=f"python evaluation/load_bulk.py PRIVATE_LAB --count {args.count} --stops {args.stops}",
-                   method="E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled "
-                          "every 0.5 s: peak working set of the command, summed working sets with its workers.",
-                   runs=[])
+    if args.resume:
+        receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
+        if receipt["documents"] != args.count or inventory_of(lab / "input") != receipt["sha256"]:
+            raise SystemExit("another lab")
+        receipt["runs"].append(dict(interrupted=args.note, **saved(lab)))
+        receipt["command"] += f"; --resume --stops {args.stops}"
+    else:
+        lab.mkdir()
+        (lab / "input").mkdir()
+        (lab / "output").mkdir()
+        digest, cells = fixtures(lab / "input", args.count)
+        receipt = dict(dataset="bulk-mixed-v1", sha256=digest, documents=args.count, cells=cells,
+                       host=platform.processor(), logical_processors=os.cpu_count(),
+                       memory_bytes=psutil.virtual_memory().total, note=args.note,
+                       platform=platform.platform(), isolation="AppContainer",
+                       python=subprocess.check_output([runtime / "python.exe", "-V"], text=True).strip(),
+                       version=real_data.__version__, policy=real_data.POLICY_VERSION, git=real_data.git_state(),
+                       rule_inventory_sha256=real_data.rule_inventory(), input_bytes=size(lab / "input"),
+                       command=f"python evaluation/load_bulk.py PRIVATE_LAB --count {args.count} --stops {args.stops}",
+                       method="E4 synthetic TXT/CSV. Kill the process at each stop, recover, recheck. Memory sampled "
+                              "every 0.5 s: peak working set of the command, summed working sets with its workers.",
+                       runs=[])
 
     def save():
         text = json.dumps(receipt, indent=2)
