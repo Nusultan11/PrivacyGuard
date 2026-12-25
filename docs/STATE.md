@@ -98,12 +98,12 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `v19-stabilized-1.38.1` |
-| Commit | `5c5968f51b22a752985b61caa32bb7cdd0485b28` |
+| Identifier | `v20-multilingual-1.39.0` |
+| Commit | `1cad3f8fd7ff01fa5b5af79af84471b0ed3fc531` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 471,738,460 bytes (SHA-256 `3b975e810d6dba68d8ef91f1df29172ea83b6495cac081c61e239112c596876d`) and reproduced Git tree `dd450e59ce45a8aa54494b103ddc9c899cc8813e` verbatim. |
+| Restoration check | `backup-source` archived 604,200,787 bytes (SHA-256 `3b074dcd123684d07a8fbcc8baea8421f5e41a09d7ea72c406fb0c17766617e2`) and reproduced Git tree `69b64f08f9edb141c2fa72790a178183c06cf549` verbatim. |
 
-The earlier backups `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
+The earlier backups `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
 [Retention and removal ledger at 1.30.0](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#6-backup) (also available offline via the Git command above). Retention protection covers all entries there, including older studies, experimental trees and backups.
 
