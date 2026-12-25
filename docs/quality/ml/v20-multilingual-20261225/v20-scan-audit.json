@@ -19,9 +19,9 @@
   },
   "leakage_code_sha256": "a7b25b03dc8bacbe93a6de1cf6037bc73e2c6a9f581d00efb49e40aab0c4f93b",
   "protected_fingerprint": "4ad7f8ad092933377a6a57ba0bdd20b6940c3bb45edff27e7830cfb381122daf",
-  "datasets_register_sha256": "346334984c9cd9a09876749208f8c785e9ce6c3e795d0468d245bcc126f52147",
+  "datasets_register_sha256": "a0349ae6220d237dc427e33aca79ce4d54812f580d15b713e4cfa80ef13ef300",
   "source": {
-    "commit": "bdf6481786d9feba11f77b183624769b83344253",
+    "commit": "b9d7d68b74855a032c67c35f24f666667db6785c",
     "src_modified": true
   },
   "inventory": [
@@ -3288,7 +3288,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 16.6
+        "seconds": 16.7
       },
       {
         "owner": "kaznerd-valid/development",
@@ -3315,7 +3315,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 0.9
+        "seconds": 0.8
       },
       {
         "owner": "factrueval-2016/training",
@@ -3378,7 +3378,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 0.2
+        "seconds": 0.3
       },
       {
         "owner": "wnut17-dev/development",
@@ -3396,7 +3396,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 18.3
+        "seconds": 18.1
       },
       {
         "owner": "ruslawod-11/training",
@@ -3413,7 +3413,7 @@
         },
         "complete": true,
         "issues": [],
-        "seconds": 45.3
+        "seconds": 45.5
       },
       {
         "owner": "ruslawod-10/training",
@@ -3430,7 +3430,7 @@
         },
         "complete": true,
         "issues": [],
-        "seconds": 138.5
+        "seconds": 139.5
       },
       {
         "owner": "ruslawod-09-business/training",
@@ -3448,7 +3448,7 @@
         },
         "complete": true,
         "issues": [],
-        "seconds": 146.5
+        "seconds": 150.0
       },
       {
         "owner": "openlit-pushkin-a001/training",
@@ -3466,7 +3466,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 16.8
+        "seconds": 16.5
       },
       {
         "owner": "fewnerd-dev/development",
@@ -3484,7 +3484,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 1.3
+        "seconds": 1.4
       },
       {
         "owner": "wikiann-kk-train/training",
@@ -3549,7 +3549,7 @@
         },
         "complete": true,
         "issues": [],
-        "seconds": 130.4
+        "seconds": 132.7
       },
       {
         "owner": "kk-legal-ai-v1/training",
@@ -3580,7 +3580,7 @@
         },
         "complete": true,
         "issues": [],
-        "seconds": 17.4
+        "seconds": 17.5
       },
       {
         "owner": "ru-ai-complete-v1/training",
@@ -3598,7 +3598,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 1.3
+        "seconds": 1.4
       },
       {
         "owner": "opennet-news-ru/training",
@@ -3607,7 +3607,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 24.3
+        "seconds": 24.9
       },
       {
         "owner": "ru-wikinews-part0/training",
@@ -3616,7 +3616,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 100.7
+        "seconds": 100.4
       },
       {
         "owner": "ru-ai-complete-v2/training",
@@ -3700,7 +3700,7 @@
         "parse_counts": {},
         "complete": true,
         "issues": [],
-        "seconds": 6.5
+        "seconds": 6.6
       },
       {
         "owner": "kk-fresh-train-consensus-20261218/training",
@@ -3807,7 +3807,7 @@
       "kz-legal-corpus-kk",
       "kz-legal-corpus-ru"
     ],
-    "seconds": 717.9,
+    "seconds": 725.5,
     "peak_rss_mib": null,
     "decisions_by_kind": {
       "entity_context": 268,
@@ -3827,5 +3827,5 @@
     },
     "reused": false
   },
-  "seconds": 2521.0
+  "seconds": 2277.3
 }
