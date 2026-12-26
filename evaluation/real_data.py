@@ -70,6 +70,8 @@ def load_registry() -> dict:
 
 
 def check_admission(item):
+    if "release_report" in (item.get("annotation") or {}):
+        check_calibrated_release(item)
     if "reported_in" in item and (item.get("role") != "held_out" or not isinstance(item["reported_in"], str)
                                   or not re.fullmatch(r"docs/quality/[a-zA-Z0-9_/-]+\.json", item["reported_in"])):
         raise SystemExit("invalid exposure receipt")
@@ -156,6 +158,28 @@ def check_document_entry(item):
             or not isinstance(item.get("labels"), dict) or not item["labels"]
             or any(key != label or label not in annotation.TARGETS for key, label in item["labels"].items())):
         raise SystemExit(f"dataset {item['id']} has incomplete document admission")
+
+
+def check_calibrated_release(item):
+    """Bind the actual AI release to its workflow, immutable teachers and calibration."""
+    try:
+        labels = item["annotation"]
+        cal, release = (json.loads((ROOT / labels[k]).read_bytes())
+                        for k in ("quality_report", "release_report"))
+        summaries = list(release["releases"].values()) if "releases" in release else [release["release"]]
+        teachers = {m["id"]: m for m in provenance._models()["annotation_models"]}
+        fingerprint = hashlib.sha256(json.dumps(cal, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        if (cal["training_gate_passed"] is True and cal["protocol"] == release["protocol"] == "ai-annotation-v3"
+                and release["language"] == item["language"] == cal.get("language", "ru" if cal.get("profile") == "russian-ft" else None)
+                and release["calibration_sha256"] == fingerprint
+                and any(s["sha256"] == item["sha256"] and s["documents"] == item["parsed_samples"] for s in summaries)
+                and set(item["teacher_models"]) == set(cal["teachers"])
+                and all(teachers[k]["revision"] == v["revision"] and teachers[k]["deployable_teacher"] is True
+                        for k, v in cal["teachers"].items())):
+            return
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    raise SystemExit("unverified AI release or calibration")
 
 
 def private_release(item):
@@ -391,6 +415,57 @@ def parse_conll(data: bytes):
             continue
         token, _, label = line.rpartition("\t")
         tokens.append((token, label.strip()))
+
+
+def parse_tweebank(data: bytes):
+    """Tweebank-NER 4-column space-separated BIO file (token -X- -X- label), skipping -DOCSTART-."""
+    tokens = []
+    for line in data.decode("utf-8").splitlines() + [""]:
+        stripped = line.strip()
+        if not stripped:
+            if tokens:
+                yield _align(" ".join(token for token, _ in tokens), tokens)
+            tokens = []
+            continue
+        parts = stripped.split()
+        if parts[0] == "-DOCSTART-":
+            tokens = []
+            continue
+        tokens.append((parts[0], parts[-1]))
+
+
+def parse_redocred(data: bytes):
+    """Re-DocRED document-level JSON: join sentences with spaces and map vertexSet token spans."""
+    docs = json.loads(data.decode("utf-8"))
+    for doc in docs:
+        sents = doc.get("sents") or []
+        parts: list[str] = []
+        tok_offsets: list[list[tuple[int, int]]] = []
+        cursor = 0
+        for sent in sents:
+            sent_offsets: list[tuple[int, int]] = []
+            for tok in sent:
+                if parts:
+                    parts.append(" ")
+                    cursor += 1
+                start = cursor
+                parts.append(tok)
+                cursor += len(tok)
+                sent_offsets.append((start, cursor))
+            tok_offsets.append(sent_offsets)
+        text = "".join(parts)
+        raw_spans: list[tuple[int, int, str]] = []
+        for cluster in doc.get("vertexSet") or []:
+            for mention in cluster:
+                sid = mention["sent_id"]
+                t0, t1 = mention["pos"]
+                if 0 <= sid < len(tok_offsets) and 0 <= t0 < t1 <= len(tok_offsets[sid]):
+                    s = tok_offsets[sid][t0][0]
+                    e = tok_offsets[sid][t1 - 1][1]
+                    raw_spans.append((s, e, mention["type"]))
+        # Deduplicate exact spans while preserving order
+        spans = sorted(set(raw_spans))
+        yield text, spans
 
 
 def parse_wikiner(data: bytes):
@@ -1009,7 +1084,8 @@ def parse_opennyai_spacy(data: bytes):
 
 
 PARSERS = {"uner": parse_uner, "kaznerd": parse_kaznerd, "tab": parse_tab, "factrueval": parse_factrueval,
-           "conll_archive": parse_conll_archive, "conll": parse_conll, "wikiner": parse_wikiner,
+           "conll_archive": parse_conll_archive, "conll": parse_conll, "tweebank": parse_tweebank,
+           "redocred": parse_redocred, "wikiner": parse_wikiner,
            "ruslawod": parse_ruslawod, "fewnerd": parse_fewnerd, "wikiann": parse_wikiann,
            "ruslawod_company": partial(parse_ruslawod, companies=True), "openlit": parse_openlit,
            "wikigold": parse_wikigold, "ener_sec": parse_ener_sec, "mapa": parse_mapa, "masc": parse_masc,
@@ -3323,10 +3399,11 @@ def git_state() -> dict:
     if source.is_file():
         return json.loads(source.read_text(encoding="utf-8"))
     try:
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "src"], cwd=ROOT, capture_output=True,
-                                    text=True).stdout.strip())
-    except OSError:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--", "src", "evaluation", "pyproject.toml",
+             "installer/requirements.lock"], cwd=ROOT, text=True).strip())
+    except (OSError, subprocess.CalledProcessError):
         commit, dirty = "", True
     return {"commit": commit, "src_modified": dirty}
 
@@ -3409,7 +3486,11 @@ def main() -> int:
     if args.only and set(args.only) - {item["id"] for item in registry["datasets"]}:
         parser.error("--only contains unregistered datasets")
     if args.scan_only:
+        initial_revision = git_state()
+        initial_digest = provenance.file_sha256(ROOT / "evaluation/datasets.json")
         receipt = scan_audit(registry, cache_dir, storage, args.only, store=args.contamination)
+        if receipt["source"] != initial_revision or receipt["datasets_register_sha256"] != initial_digest:
+            raise SystemExit("source or register changed during leakage audit")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
                                newline="\n")
@@ -3417,6 +3498,9 @@ def main() -> int:
         return 0
     if args.add_kazakh_person and (not args.ner_beside_packaged or args.ner in ("none", "packaged")):
         parser.error("--add-kazakh-person needs --ner-beside-packaged and a candidate")
+    revision = git_state()
+    registers = {name: provenance.file_sha256(ROOT / "evaluation" / name)
+                 for name in ("datasets.json", "models.json")}
     lineup_candidate = None
     if args.ner_lineup:
         spec = lineup_spec(args.ner_lineup)
@@ -3444,6 +3528,10 @@ def main() -> int:
     elif args.ner == "packaged":
         detector = Detector()
         ner = {"model": "packaged", "sha256": detector.ner_model_sha256,
+               "thresholds": {PERSON_MODEL_SHA256: _detection_ner.PERSON_MODEL_THRESHOLD,
+                              KK_PERSON_MODEL_SHA256: _detection_ner.PERSON_MODEL_THRESHOLD,
+                              MODEL_SHA256: _detection_ner.MODEL_THRESHOLD,
+                              ORG_MODEL_SHA256: _detection_ner.ORG_MODEL_THRESHOLD},
                "scope": f"{PERSON_MODEL_SCOPE}+{MODEL_SCOPE}+{MODEL_SCOPE}+{ORG_MODEL_SCOPE}",
                "models": {PERSON_MODEL_SHA256: PERSON_MODEL_LABELS, KK_PERSON_MODEL_SHA256: PERSON_MODEL_LABELS,
                           MODEL_SHA256: MODEL_LABELS,
@@ -3507,6 +3595,11 @@ def main() -> int:
                          replace_kazakh=args.ner_replace_kazakh)
     else:
         origin = lineage(args.ner, ner_path)
+    if args.ner == "packaged" and not args.ner_lineup:
+        problems = provenance.check_production()
+        if problems:
+            origin["deployable"] = False
+            origin["reasons"] = sorted(set(origin.get("reasons", []) + problems))
     exposure = set(origin["exposure"])
     test_exp = set(origin.get("test_exposure", ()))
     paired_cohort = []
@@ -3596,8 +3689,12 @@ def main() -> int:
         and not result["exposure"]["shared_teachers"]
         and not result["exposure"]["shared_source_family"]
     ]
+    if revision != git_state() or any(provenance.file_sha256(ROOT / "evaluation" / name) != digest
+                                      for name, digest in registers.items()):
+        raise SystemExit("source revision or registers changed during evaluation")
     independent = (
         args.split == "test"
+        and (args.ner == "none" or (revision.get("src_modified") is False and bool(revision.get("commit"))))
         and not args.mention_level
         and bool(origin["known"])
         and origin.get("leakage_verification_status") in {"fresh", "verified_by_receipt", "not_applicable"}
@@ -3608,7 +3705,15 @@ def main() -> int:
     report = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "privacyguard": __version__, "policy": POLICY_VERSION, "rule_inventory_sha256": rule_inventory(),
-        "git": git_state(), "python": platform.python_version(), "platform": platform.platform(),
+        "git": revision, "python": platform.python_version(), "platform": platform.platform(),
+        "register_sha256": registers,
+        "reproduction": {
+            "entrypoint": "python evaluation/real_data.py",
+            "options": {key: value for key, value in vars(args).items()
+                        if key not in {"storage_root", "cache", "output", "contamination", "paired_with",
+                                       "ner", "save_experiment"}},
+            "ner": ner["model"], "paired_with": [m["sha256"] for m in paired_cohort],
+        },
         "split": args.split, "ner": ner, "sample_limit": args.sample_limit, "pipeline": args.pipeline,
         "mention_level": args.mention_level,
         "excluded_seen_by": list(args.exclude_seen_by or ()),
@@ -3637,6 +3742,11 @@ def main() -> int:
         "not_evaluated": registry["not_evaluated"], "excluded": registry["excluded"],
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    if args.require_independent and args.ner == "packaged":
+        problems = provenance.validate_qualification_receipt(
+            report, expected_version=__version__, expected_policy=POLICY_VERSION)
+        if problems:
+            raise SystemExit("invalid packaged qualification: " + "; ".join(problems))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(rendered, encoding="utf-8")
     print(f"written {args.output.relative_to(ROOT) if args.output.is_relative_to(ROOT) else args.output}")

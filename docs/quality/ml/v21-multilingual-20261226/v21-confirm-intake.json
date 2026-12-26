@@ -1,0 +1,173 @@
+{
+  "schema": "privacyguard.v21_confirm_intake.v1",
+  "confirm_cohorts": {
+    "kk-v21-confirm-e1ai-20261226": {
+      "cohort_id": "kk-v21-confirm-e1ai-20261226",
+      "language": "kk",
+      "documents": 20,
+      "segments": 493,
+      "words": 5042,
+      "inventory_sha256": "520dee9221e57ee1335a1c6aa64d66bedc15b21b42a36292489adb8ca2c527d2",
+      "document_ids": [
+        "kk-kase-v21-1577000",
+        "kk-kase-v21-1576998",
+        "kk-kase-v21-1576994",
+        "kk-kase-v21-1576992",
+        "kk-kase-v21-1576987",
+        "kk-kase-v21-1576986",
+        "kk-kase-v21-1576985",
+        "kk-kase-v21-1576981",
+        "kk-kase-v21-1576978",
+        "kk-kase-v21-1576975",
+        "kk-kase-v21-1576972",
+        "kk-kase-v21-1576971",
+        "kk-kase-v21-1576970",
+        "kk-kase-v21-1576969",
+        "kk-kase-v21-1576961",
+        "kk-kase-v21-1576958",
+        "kk-kase-v21-1576945",
+        "kk-kase-v21-1576942",
+        "kk-kase-v21-1576940",
+        "kk-kase-v21-1576938"
+      ]
+    },
+    "ru-v21-confirm-e1ai-20261226": {
+      "cohort_id": "ru-v21-confirm-e1ai-20261226",
+      "language": "ru",
+      "documents": 20,
+      "segments": 381,
+      "words": 4913,
+      "inventory_sha256": "b9d5e3ef0088b56da0f19686cdd07b0d70e5de42804cd6748c961e5e96f30cf5",
+      "document_ids": [
+        "ru-kase-v21-1575998",
+        "ru-kase-v21-1575995",
+        "ru-kase-v21-1575992",
+        "ru-kase-v21-1575990",
+        "ru-kase-v21-1575989",
+        "ru-kase-v21-1575988",
+        "ru-kase-v21-1575985",
+        "ru-kase-v21-1575983",
+        "ru-kase-v21-1575980",
+        "ru-kase-v21-1575973",
+        "ru-kase-v21-1575970",
+        "ru-kase-v21-1575968",
+        "ru-kase-v21-1575966",
+        "ru-kase-v21-1575963",
+        "ru-kase-v21-1575952",
+        "ru-kase-v21-1575950",
+        "ru-kase-v21-1575946",
+        "ru-kase-v21-1575944",
+        "ru-kase-v21-1575942",
+        "ru-kase-v21-1575940"
+      ]
+    },
+    "en-v21-confirm-e1ai-20261226": {
+      "cohort_id": "en-v21-confirm-e1ai-20261226",
+      "language": "en",
+      "documents": 18,
+      "segments": 161,
+      "words": 5361,
+      "inventory_sha256": "b36572633538e86e980336e6e8cf0d6d1f955b9008b98a0f7bb25676888e7746",
+      "document_ids": [
+        "en-cftc-v21-00-af19237ad9",
+        "en-cftc-v21-01-d3786749aa",
+        "en-cftc-v21-02-e788efaef7",
+        "en-cftc-v21-03-6fc42cfc32",
+        "en-cftc-v21-04-7e124a1474",
+        "en-cftc-v21-05-986ba81f1b",
+        "en-cftc-v21-06-5c4b1f781e",
+        "en-cftc-v21-07-d365c18645",
+        "en-cftc-v21-08-8658b44233",
+        "en-cftc-v21-09-5ade7c158a",
+        "en-cftc-v21-10-d2e125fb3f",
+        "en-cftc-v21-11-9f0a4a1280",
+        "en-cftc-v21-12-97c59c91d8",
+        "en-cftc-v21-13-f352fc130e",
+        "en-cftc-v21-14-204a726071",
+        "en-cftc-v21-15-81573eaa7c",
+        "en-cftc-v21-16-3b6ec1d5bf",
+        "en-cftc-v21-17-1e8f723ea5"
+      ]
+    }
+  },
+  "human_reserve_cohorts": {
+    "kk-v21-human-reserve-20261226": {
+      "cohort_id": "kk-v21-human-reserve-20261226",
+      "language": "kk",
+      "documents": 10,
+      "segments": 160,
+      "words": 1904,
+      "inventory_sha256": "f0cc29cf2d75f26353c4243636d31bb8a8878d219b6c4cc839b6c76979ae5df9",
+      "document_ids": [
+        "kk-kase-v21-1575000",
+        "kk-kase-v21-1574996",
+        "kk-kase-v21-1574993",
+        "kk-kase-v21-1574986",
+        "kk-kase-v21-1574983",
+        "kk-kase-v21-1574981",
+        "kk-kase-v21-1574979",
+        "kk-kase-v21-1574977",
+        "kk-kase-v21-1574969",
+        "kk-kase-v21-1574966"
+      ]
+    },
+    "ru-v21-human-reserve-20261226": {
+      "cohort_id": "ru-v21-human-reserve-20261226",
+      "language": "ru",
+      "documents": 10,
+      "segments": 157,
+      "words": 1751,
+      "inventory_sha256": "08bbb6384aa5fa1a9c06ee3504c40cecd8841b1bd3abc9babd99b27508c5e5b2",
+      "document_ids": [
+        "ru-kase-v21-1574198",
+        "ru-kase-v21-1574186",
+        "ru-kase-v21-1574184",
+        "ru-kase-v21-1574182",
+        "ru-kase-v21-1574180",
+        "ru-kase-v21-1574177",
+        "ru-kase-v21-1574175",
+        "ru-kase-v21-1574173",
+        "ru-kase-v21-1574163",
+        "ru-kase-v21-1574161"
+      ]
+    },
+    "en-v21-human-reserve-20261226": {
+      "cohort_id": "en-v21-human-reserve-20261226",
+      "language": "en",
+      "documents": 8,
+      "segments": 79,
+      "words": 2464,
+      "inventory_sha256": "0fe9f1e2e73af934284710e923d11b48b6efad0d257547eacfc2b583285020b4",
+      "document_ids": [
+        "en-occ-v21-00-5abec003c5",
+        "en-occ-v21-01-b87ce1976c",
+        "en-occ-v21-02-807af9d8ae",
+        "en-occ-v21-03-b8a2f3c74f",
+        "en-occ-v21-04-60e71f61d8",
+        "en-occ-v21-05-aaf12e241e",
+        "en-occ-v21-06-fe42417b26",
+        "en-occ-v21-07-926262fb60"
+      ]
+    },
+    "mixed-v21-human-reserve-20261226": {
+      "cohort_id": "mixed-v21-human-reserve-20261226",
+      "language": "mixed",
+      "documents": 10,
+      "segments": 76,
+      "words": 1163,
+      "inventory_sha256": "f9fc77e55a66c9f67a89c13817d45ce26918e5a95ed41256a84c100d2fedd889",
+      "document_ids": [
+        "mixed-kase-v21-1573399",
+        "mixed-kase-v21-1573397",
+        "mixed-kase-v21-1573395",
+        "mixed-kase-v21-1573393",
+        "mixed-kase-v21-1573379",
+        "mixed-kase-v21-1573378",
+        "mixed-kase-v21-1573377",
+        "mixed-kase-v21-1573372",
+        "mixed-kase-v21-1573369",
+        "mixed-kase-v21-1573367"
+      ]
+    }
+  }
+}

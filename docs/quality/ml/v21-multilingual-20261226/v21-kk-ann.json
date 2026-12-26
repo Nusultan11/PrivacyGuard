@@ -1,0 +1,23 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "kk",
+  "input_view": "unglue-v1",
+  "calibration_sha256": "3ca234b2ce1fbb0424d6bdb12faeac8780cd2a4ead3a1a9d27e83d9c96e84743",
+  "inventory_sha256": "520dee9221e57ee1335a1c6aa64d66bedc15b21b42a36292489adb8ca2c527d2",
+  "release": {
+    "sha256": "31af101f2a948b0c5fad6bda7ea54af74162ad138387dbcfa02ed7c1b6ee4896",
+    "documents": 20,
+    "segments": 493,
+    "positive_segments": 128,
+    "negative_segments": 365,
+    "uncertain_regions": 328,
+    "mentions": {
+      "ORGANIZATION": 216,
+      "PERSON": 6
+    },
+    "domains": {
+      "kk-biz-capital-markets": 20
+    }
+  },
+  "seconds": 27.8
+}

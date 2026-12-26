@@ -250,6 +250,8 @@ def predict_docs(model_path: str, spec: dict, docs: list[dict], *, unglue: bool 
                 )
                 overflow = enc.pop("overflow_to_sample_mapping").tolist()
                 offsets = enc.pop("offset_mapping").tolist()
+                if getattr(model.config, "model_type", "") == "distilbert":
+                    enc.pop("token_type_ids", None)
                 enc = {k: v.to(dev) for k, v in enc.items()}
                 preds = model(**enc).logits.argmax(dim=-1).cpu().tolist()
                 merged = defaultdict(list)
