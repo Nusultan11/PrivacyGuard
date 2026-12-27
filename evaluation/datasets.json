@@ -4045,7 +4045,8 @@
         "human_verified": true
       },
       "source_family": "en-tweebank",
-      "rights_review": "2026-12-26: Tweebank v2 underlying tweet text is CC BY-NC-SA 4.0 (non-commercial, excludes deployable training); TweebankNLP release is Apache-2.0. Admitted strictly as an untouched independent human E1 held-out confirmation cohort for informal English social media (QR-01, QR-03)."
+      "rights_review": "2026-12-26: Tweebank v2 underlying tweet text is CC BY-NC-SA 4.0 (non-commercial, excludes deployable training); TweebankNLP release is Apache-2.0. Admitted strictly as an untouched independent human E1 held-out confirmation cohort for informal English social media (QR-01, QR-03).",
+      "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1-new.json"
     },
     {
       "id": "redocred-en-test",
@@ -4076,7 +4077,8 @@
         "human_verified": true
       },
       "source_family": "en-wikipedia",
-      "rights_review": "2026-12-26: Re-DocRED is MIT-licensed over CC BY-SA English Wikipedia text. Admitted strictly for document-level human E1 evaluation (deployable_training: false); shared en-wikipedia source family with Few-NERD is explicitly disclosed and screened via contamination-scan.v3."
+      "rights_review": "2026-12-26: Re-DocRED is MIT-licensed over CC BY-SA English Wikipedia text. Admitted strictly for document-level human E1 evaluation (deployable_training: false); shared en-wikipedia source family with Few-NERD is explicitly disclosed and screened via contamination-scan.v3.",
+      "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1-new.json"
     },
     {
       "id": "kk-v21-confirm-e1ai-20261226",
@@ -4124,7 +4126,8 @@
       },
       "sha256": "31af101f2a948b0c5fad6bda7ea54af74162ad138387dbcfa02ed7c1b6ee4896",
       "parsed_samples": 20,
-      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares KazNERD 3-encoder ensemble with Kazakh E1-AI training cohorts (disclosed teacher correlation under QR-15); source articles are strictly disjoint."
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares KazNERD 3-encoder ensemble with Kazakh E1-AI training cohorts (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1ai.json"
     },
     {
       "id": "ru-v21-confirm-e1ai-20261226",
@@ -4172,7 +4175,8 @@
       },
       "sha256": "d0c857894528b0217a4f5c97ae4933e0057ccf1f6937928ee3a37cde22276e8d",
       "parsed_samples": 20,
-      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint."
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1ai.json"
     },
     {
       "id": "en-v21-confirm-e1ai-20261226",
@@ -4221,7 +4225,8 @@
       },
       "sha256": "2d66190308382630216c8b9138e956056bd748450e3b9f9c1561eaf6684c20c3",
       "parsed_samples": 18,
-      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publisher and texts are strictly disjoint."
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publisher and texts are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1ai.json"
     }
   ],
   "acquisition_candidates": [

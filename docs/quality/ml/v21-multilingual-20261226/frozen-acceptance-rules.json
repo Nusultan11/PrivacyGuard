@@ -1,0 +1,71 @@
+{
+  "schema": "privacyguard.v21_frozen_acceptance.v1",
+  "frozen_date": "2026-12-27",
+  "baseline": {
+    "model_id": "xlmr-base-l12-org-v20-20261225",
+    "sha256": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+    "threshold": 0.75,
+    "policy_version": "detection.v40"
+  },
+  "selected_candidate": {
+    "model_id": "xlmr-base-l12-org-v21-20261227",
+    "base_model": "FacebookAI/xlm-roberta-base@12",
+    "scope": "non_kazakh",
+    "labels": {"ORGANIZATION": "ORGANIZATION"},
+    "threshold": 0.60,
+    "quantization": "int8-embeddings-per-row-latin-cyrillic + fp16-linear-sharded",
+    "dev_selection_basis": [
+      "docs/quality/ml/v21-multilingual-20261226/dev-v20-baseline.json",
+      "docs/quality/ml/v21-multilingual-20261226/dev-arm-a-t065.json",
+      "docs/quality/ml/v21-multilingual-20261226/dev-arm-a-t070.json",
+      "docs/quality/ml/v21-multilingual-20261226/dev-arm-b-t055.json",
+      "docs/quality/ml/v21-multilingual-20261226/dev-arm-b-t060.json"
+    ]
+  },
+  "rejected_dev_candidates": [
+    {
+      "model_id": "e5-base-l12-org-v21-20261226",
+      "reason": "Regressed on factrueval-2016/dev (-5.39 pp F1), tab-echr-dev (-0.78 pp F1), and mapa-en-dev (-21.18 pp F1) due to frozen embeddings and Russian partial ratio."
+    },
+    {
+      "model_id": "e5-base-l12-org-v21-mm-uint8",
+      "reason": "Dynamic MatMul QUInt8 quantization achieved +47.5% CPU throughput and 207 MB size but failed QR-07 criterion 5 runtime parity (93.11% < 99%)."
+    },
+    {
+      "model_id": "e5-base-l12-org-v21-mm-int8",
+      "reason": "Dynamic MatMul QInt8 quantization failed QR-07 criterion 5 runtime parity (85.31% < 99%)."
+    }
+  ],
+  "confirmation_cohorts": {
+    "new_independent_human_e1": [
+      "tweebank-ner-test",
+      "redocred-en-test"
+    ],
+    "historical_human_e1": [
+      "uner-en-ewt-test",
+      "uner-ru-pud-test",
+      "wnut17-test"
+    ],
+    "fresh_v21_e1ai": [
+      "kk-v21-confirm-e1ai-20261226",
+      "ru-v21-confirm-e1ai-20261226",
+      "en-v21-confirm-e1ai-20261226"
+    ],
+    "r2_business_legal": [
+      "cuad-contracts-r2-confirm-20261214",
+      "ru-v18-biz-confirm-r2-20261223",
+      "kk-v18-biz-confirm-r2-20261223",
+      "en-v18-biz-confirm-r2-20261223"
+    ]
+  },
+  "acceptance_rules": {
+    "primary_human_e1": "Net improvement over V20 on informal English (tweebank-ner-test and/or wnut17-test precision+F1) and Russian general-domain (uner-ru-pud-test full protection and/or F1) without unacceptable regression on uner-en-ewt-test or redocred-en-test.",
+    "fresh_e1ai_guard": "No regression exceeding 2.5 pp overlap F1 vs V20 on any fresh V21 E1-AI cohort (kk/ru/en).",
+    "r2_guard": "No unacceptable document-level privacy regression on R2 business/legal references.",
+    "person_guard": "No regression on PERSON recognition across evaluated cohorts.",
+    "rules_guard": "100% byte-identical deterministic rules via detection_snapshot.py --rules-only.",
+    "parity_guard": "Packaged sharded ONNX artifact matches unsharded/PyTorch predictions on >= 99.0% of development lines (QR-07 criterion 5).",
+    "resource_guard": "QR-10 budgets met: installed size delta <= 250 MB vs baseline, analyze <= 2x, model load <= 5 s, peak RSS delta <= 600 MiB.",
+    "fallback": "If any mandatory gate fails, retain shipped V20 (xlmr-base-l12-org-v20-20261225) and record xlmr-base-l12-org-v21-20261227 as rejected."
+  }
+}
