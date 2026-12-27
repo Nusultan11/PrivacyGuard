@@ -1,0 +1,62 @@
+{
+  "schema": "privacyguard.v22_frozen_acceptance.v1",
+  "frozen_date": "2026-12-27",
+  "baseline": {
+    "model_id": "xlmr-base-l12-org-v20-20261225",
+    "sha256": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+    "threshold": 0.75,
+    "policy_version": "detection.v40"
+  },
+  "selected_candidate": {
+    "model_id": "xlmr-base-l12-org-v22-20261227",
+    "base_model": "FacebookAI/xlm-roberta-base@12",
+    "sharded_onnx_sha256": "ed0921bfe244a2673850dc7fbf2ef164ce253d3f70a1d3c2dfe79e78d1783c1a",
+    "scope": "non_kazakh",
+    "labels": {
+      "ORGANIZATION": "ORGANIZATION"
+    },
+    "threshold": 0.75,
+    "quantization": "int8-embeddings-per-row-latin-cyrillic + fp16-linear-sharded",
+    "parity_vs_pytorch_fp32": 0.9975,
+    "dev_selection_basis": [
+      "docs/quality/ml/v21-multilingual-20261226/dev-v20-baseline.json",
+      "docs/quality/ml/v22-multilingual-20261227/controlled-ablations.json",
+      "docs/quality/ml/v22-multilingual-20261227/dev-v22-l12-t075.json",
+      "docs/quality/ml/v22-multilingual-20261227/dev-v22-l12-t080.json",
+      "docs/quality/ml/v22-multilingual-20261227/dev-v22-l12-t085.json"
+    ]
+  },
+  "confirmation_cohorts": {
+    "new_independent_human_e1": [
+      "wnut16-test"
+    ],
+    "historical_human_e1": [
+      "tweebank-ner-test",
+      "redocred-en-test",
+      "uner-en-ewt-test",
+      "uner-ru-pud-test",
+      "wnut17-test"
+    ],
+    "fresh_v22_e1ai": [
+      "kk-v22-confirm-e1ai-20261227",
+      "ru-v22-confirm-e1ai-20261227",
+      "en-v22-confirm-e1ai-20261227"
+    ],
+    "r2_business_legal": [
+      "cuad-contracts-r2-confirm-20261214",
+      "ru-v18-biz-confirm-r2-20261223",
+      "kk-v18-biz-confirm-r2-20261223",
+      "en-v18-biz-confirm-r2-20261223"
+    ]
+  },
+  "acceptance_rules": {
+    "primary_human_e1": "Net improvement over V20 on untouched Human E1 (wnut16-test) and/or informal/general-domain Human E1 (tweebank-ner-test, wnut17-test, uner-ru-pud-test, redocred-en-test) without regression exceeding 2.0 pp overlap F1 on uner-en-ewt-test, tweebank-ner-test, or uner-ru-pud-test.",
+    "fresh_e1ai_guard": "No regression exceeding 2.5 pp overlap F1 vs V20 on any fresh V22 E1-AI cohort (kk, ru, en).",
+    "r2_guard": "No unacceptable document-level privacy regression on R2 business/legal references (specifically preserving strong Russian/Kazakh/English business protection without V21's regression).",
+    "person_guard": "No regression on PERSON recognition across evaluated cohorts.",
+    "rules_guard": "100% byte-identical deterministic rules via detection_snapshot.py --rules-only.",
+    "parity_guard": "Packaged sharded ONNX artifact matches PyTorch FP32 predictions on >= 99.0% of development lines (QR-07 criterion 5; verified 99.75%).",
+    "resource_guard": "QR-10 budgets met: installed size delta <= 250 MB vs baseline, analyze <= 2x, model load <= 5 s, peak RSS delta <= 600 MiB.",
+    "fallback": "If any mandatory gate fails, retain shipped V20 (xlmr-base-l12-org-v20-20261225) and record xlmr-base-l12-org-v22-20261227 as rejected."
+  }
+}

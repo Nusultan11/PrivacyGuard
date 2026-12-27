@@ -226,8 +226,16 @@ def test_kaggle_source_archive_holds_code_and_source_record_only():
         record = json.loads(archive.extractfile("SOURCE.json").read())
     assert record == source and re.fullmatch("[0-9a-f]{40}", source["commit"])
     assert "src/privacyguard/detection.py" in names and "evaluation/datasets.json" in names
-    assert not any(n.startswith((".", "tests/", "docs/")) or n.endswith((".db", ".json.lock")) for n in names
-                   if n != "SOURCE.json")
+    allowed_receipts = {
+        (entry.get("leakage_verification") or {}).get("receipt")
+        for entry in json.loads((ROOT / "evaluation/models.json").read_text(encoding="utf-8")).get("models", ())
+    } - {None}
+    assert not any(
+        n.startswith((".", "tests/"))
+        or (n.startswith("docs/") and n not in allowed_receipts)
+        or n.endswith((".db", ".json.lock"))
+        for n in names if n != "SOURCE.json"
+    )
 
 
 def test_kaggle_corpus_bundle_omits_packaged_model_files():

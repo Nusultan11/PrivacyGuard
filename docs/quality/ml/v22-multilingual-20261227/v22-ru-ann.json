@@ -1,0 +1,16 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "ru",
+  "calibration_sha256": "c17dc26193d13f364e49c7f0982831ef3f1acaf2f945ed80b242e09f1c717d71",
+  "inventory_sha256": "721511bd259d730d60c38bdeaf01fd1bf6fccf3f25e0bc8c2b1f418e49649ff2",
+  "release": {
+    "documents": 20,
+    "segments": 565,
+    "sha256": "1155449c23ac3eefd11cd9bfa3cb87fd558a852649d27caeeb4e16d694e7a465",
+    "uncertain_regions": 348,
+    "mentions": {
+      "ORGANIZATION": 251,
+      "PERSON": 3
+    }
+  }
+}

@@ -185,11 +185,24 @@ def _source_files() -> list[str]:
                              "pyproject.toml"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     evaluation_metadata = {"evaluation/datasets.json", "evaluation/models.json", "evaluation/ner/config.cfg"}
     evaluation_metadata.add("evaluation/colab-requirements.txt")
-    return sorted(name for name in listed.splitlines()
-                  if (name.startswith("src/") or name in evaluation_metadata or name == "pyproject.toml"
-                      or name.startswith("evaluation/") and name.endswith(".py"))
-                  and "__pycache__" not in name and (ROOT / name).is_file()
-                  and not (ROOT / name).is_symlink() and (ROOT / name).resolve().is_relative_to(ROOT))
+    # Include aggregate-only leakage_verification receipts referenced by models.json so
+    # provenance.verified_scan() passes inside the Kaggle runtime (QR-04, SR-16).
+    receipts: set[str] = set()
+    models_path = ROOT / "evaluation/models.json"
+    if models_path.is_file():
+        quality_root = (ROOT / "docs/quality").resolve()
+        for entry in json.loads(models_path.read_text(encoding="utf-8")).get("models", ()):
+            receipt = (entry.get("leakage_verification") or {}).get("receipt")
+            if isinstance(receipt, str) and receipt.endswith(".json"):
+                target = (ROOT / receipt).resolve()
+                if target.is_file() and not target.is_symlink() and target.is_relative_to(quality_root):
+                    receipts.add(target.relative_to(ROOT).as_posix())
+    selected = [name for name in listed.splitlines()
+                if (name.startswith("src/") or name in evaluation_metadata or name == "pyproject.toml"
+                    or name.startswith("evaluation/") and name.endswith(".py"))
+                and "__pycache__" not in name and (ROOT / name).is_file()
+                and not (ROOT / name).is_symlink() and (ROOT / name).resolve().is_relative_to(ROOT)]
+    return sorted(set(selected) | receipts)
 
 
 def _baseline_files(ref: str) -> tuple[dict[str, bytes], dict]:

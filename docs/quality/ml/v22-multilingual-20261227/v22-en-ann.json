@@ -1,0 +1,24 @@
+{
+  "protocol": "ai-annotation-v3",
+  "language": "en",
+  "calibration_sha256": "feb7bd50e18c43a71a1486947df53b31b2e4f0f9edd8f4554334ab08bddc6837",
+  "releases": {
+    "en-v22-confirm-e1ai-20261227": {
+      "inventory_sha256": "fe7bf1f3f5abfac587dc37aebf35cabb2e7b3c5f46c63001be981e3e357f49c0",
+      "sha256": "e5d86ed79853c626c99cc46cc3f33a88714ab1d24b2c87f17bccaef3c3d7bc7e",
+      "documents": 20,
+      "segments": 202,
+      "positive_segments": 109,
+      "negative_segments": 93,
+      "uncertain_regions": 94,
+      "mentions": {
+        "ORGANIZATION": 250,
+        "PERSON": 45
+      },
+      "domains": {
+        "en-biz-consumer-banking-regulatory": 20
+      }
+    }
+  },
+  "seconds": 85.7
+}

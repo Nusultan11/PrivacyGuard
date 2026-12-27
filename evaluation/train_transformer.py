@@ -333,9 +333,22 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             **({"num_hidden_layers": layers} if layers else {})).to(device)
     if params.get("freeze_embeddings", False):
         model.get_input_embeddings().requires_grad_(False)
+    if params.get("gradient_checkpointing", False):
+        model.gradient_checkpointing_enable()
     grad_accum = max(1, int(params.get("gradient_accumulation", 1)))
     steps = math.ceil(math.ceil(len(train_features) / params["batch_size"]) / grad_accum) * params["epochs"]
-    optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
+    if params.get("optimizer") == "adafactor":
+        from transformers import Adafactor
+        optimizer = Adafactor(
+            model.parameters(),
+            lr=params["learning_rate"],
+            scale_parameter=False,
+            relative_step=False,
+            warmup_init=False,
+            weight_decay=params["weight_decay"],
+        )
+    else:
+        optimizer = torch.optim.AdamW(model.parameters(), lr=params["learning_rate"], weight_decay=params["weight_decay"])
     sched_fn = get_cosine_schedule_with_warmup if params.get("scheduler") == "cosine" else get_linear_schedule_with_warmup
     schedule = sched_fn(optimizer, int(params["warmup"] * steps), max(1, steps))
     weights = torch.ones(len(LABELS), device=device)

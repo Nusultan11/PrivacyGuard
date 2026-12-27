@@ -4227,6 +4227,190 @@
       "parsed_samples": 18,
       "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V21. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publisher and texts are strictly disjoint.",
       "reported_in": "docs/quality/ml/v21-multilingual-20261226/confirm-v21-e1ai.json"
+    },
+    {
+      "id": "wnut16-test",
+      "domain": "social-media",
+      "name": "WNUT-16 Twitter Named Entity Recognition shared task, test split",
+      "language": "en",
+      "real": true,
+      "provenance": "3,850 original English Twitter posts with human-annotated 10-class NER (Strauss et al., WNUT 2016, aritter/twitter_nlp commit 65f3d771). company (621) and sportsteam (147) map to ORGANIZATION; person (482) maps to PERSON; geo-loc (882) is auxiliary LOCATION. Admitted as evaluation-only Human E1 held-out confirmation under QR-01/QR-03 (GPL-3.0 repository; never training).",
+      "licence": "GPL-3.0 (aritter/twitter_nlp repository); WNUT-16 shared task annotations CC BY 4.0",
+      "licence_url": "https://github.com/aritter/twitter_nlp/blob/65f3d77134c40d920db8d431c5c6faef1c051c94/data/annotated/wnut16/README",
+      "url": "https://raw.githubusercontent.com/aritter/twitter_nlp/65f3d77134c40d920db8d431c5c6faef1c051c94/data/annotated/wnut16/data/test",
+      "sha256": "4d96d1908d4fdda27f3738bfb83d26e9b9e0996e22d8e0788de7c11c25af6896",
+      "parsed_samples": 3850,
+      "format": "conll",
+      "role": "held_out",
+      "labels": {
+        "person": "PERSON",
+        "company": "ORGANIZATION",
+        "sportsteam": "ORGANIZATION"
+      },
+      "auxiliary_labels": {
+        "geo-loc": "LOCATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": false,
+      "obligations": [
+        "attribution:WNUT-16 Twitter NER Shared Task (Strauss et al., 2016), aritter/twitter_nlp"
+      ],
+      "rights_review": "2026-12-27: pinned raw test split from aritter/twitter_nlp commit 65f3d771 (GPL-3.0 repo, WNUT-16 shared task). Evaluation-only Human E1 held_out cohort (deployable_training: False, never training). Independent contamination-scan.v3 verifies overlap with wnut17-train and btc-twitter before scoring.",
+      "annotation": {
+        "method": "publisher human annotation (WNUT-16 shared task)",
+        "coverage": "complete",
+        "human_verified": true
+      },
+      "source_family": "en-wnut16",
+      "reported_in": "docs/quality/ml/v22-multilingual-20261227/confirm-v22-e1-new.json"
+    },
+    {
+      "id": "kk-v22-confirm-e1ai-20261227",
+      "name": "Fresh Kazakh capital-markets confirmation cohort for V22 (KASE disjoint disclosures, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-biz-capital-markets",
+      "domains": [
+        "kk-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels CC BY 4.0 / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kk-kase-v22-20261227",
+      "rights_review": "2026-12-27: 20 fresh Kazakh corporate/capital-markets disclosures from kase.kz/kz/information/news/show/ (strictly disjoint IDs 1571837..1571898, disjoint from V18-V21 and the protected 38-doc human reserve). Annotated under calibrated ai-annotation-v3 2-of-3 KazNERD encoder ensemble with uncertain masking (QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 2-of-3 KazNERD encoder ensemble (uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v22-multilingual-20261227/v22-kk-cal.json",
+        "release_report": "docs/quality/ml/v22-multilingual-20261227/v22-kk-ann.json"
+      },
+      "provenance": "20 KASE Kazakh corporate disclosures (134 segments, 135 ORGANIZATION, 1 PERSON, 126 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v22-confirm-20261227/kk-v22-confirm-e1ai-20261227.jsonl"
+      },
+      "sha256": "9a21203ffad054d9532a41e7426dc42072a8123325c0877f89dacf73caac8744",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares KazNERD 3-encoder ensemble with Kazakh E1-AI training cohorts (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v22-multilingual-20261227/confirm-v22-e1ai.json"
+    },
+    {
+      "id": "ru-v22-confirm-e1ai-20261227",
+      "name": "Fresh Russian capital-markets confirmation cohort for V22 (KASE disjoint disclosures, E1-AI)",
+      "language": "ru",
+      "real": true,
+      "domain": "ru-biz-capital-markets",
+      "domains": [
+        "ru-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels MIT / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:FactRuEval-2016 (Starostin et al., 2016) fine-tuned Russian teacher ensemble (MIT / Apache-2.0)"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre"
+      ],
+      "source_family": "ru-kase-v22-20261227",
+      "rights_review": "2026-12-27: 20 fresh Russian corporate/capital-markets disclosures from kase.kz/ru/information/news/show/ (strictly disjoint IDs 1570444..1570499, disjoint from V18-V21, V22 KK, and the protected 38-doc human reserve). Annotated under calibrated ai-annotation-v3 Russian 4-teacher ensemble (vote>=3 of 4, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 4-teacher Russian ensemble (vote>=3 of 4, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v22-multilingual-20261227/v22-ru-cal.json",
+        "release_report": "docs/quality/ml/v22-multilingual-20261227/v22-ru-ann.json"
+      },
+      "provenance": "20 KASE Russian corporate disclosures (565 segments, 251 ORGANIZATION, 3 PERSON, 348 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v22-confirm-20261227/ru-v22-confirm-e1ai-20261227.jsonl"
+      },
+      "sha256": "1155449c23ac3eefd11cd9bfa3cb87fd558a852649d27caeeb4e16d694e7a465",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v22-multilingual-20261227/confirm-v22-e1ai.json"
+    },
+    {
+      "id": "en-v22-confirm-e1ai-20261227",
+      "name": "Fresh English consumer & banking regulatory confirmation cohort for V22 (U.S. CFPB/FDIC press releases, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "en-biz-consumer-banking-regulatory",
+      "domains": [
+        "en-biz-consumer-banking-regulatory"
+      ],
+      "licence": "Public domain (U.S. CFPB and FDIC press releases, 17 U.S.C. § 105); derived labels CC BY-SA 4.0",
+      "licence_url": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
+      "content_licence_url": "https://www.copyright.gov/title17/92chap1.html#105",
+      "rights_review_url": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:U.S. Consumer Financial Protection Bureau and Federal Deposit Insurance Corporation (public domain press releases)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "distilbert-ner-en",
+        "bert-large-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-cfpb-fdic-v22-20261227",
+      "rights_review": "2026-12-27: 20 fresh U.S. CFPB and FDIC press releases (Public Domain under 17 U.S.C. § 105), publisher-disjoint from SEC, DOJ, Federal Reserve, FTC, CFTC, OCC, CAP, CUAD, and Enron. Annotated under calibrated ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v22-multilingual-20261227/v22-en-cal.json",
+        "release_report": "docs/quality/ml/v22-multilingual-20261227/v22-en-ann.json"
+      },
+      "provenance": "20 U.S. CFPB/FDIC press releases (202 segments, 250 ORGANIZATION, 45 PERSON, 94 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v22-confirm-20261227/en-v22-confirm-e1ai-20261227.jsonl"
+      },
+      "sha256": "e5d86ed79853c626c99cc46cc3f33a88714ab1d24b2c87f17bccaef3c3d7bc7e",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publishers and texts are strictly disjoint.",
+      "reported_in": "docs/quality/ml/v22-multilingual-20261227/confirm-v22-e1ai.json"
     }
   ],
   "acquisition_candidates": [
