@@ -96,12 +96,12 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `export-1.39.2` |
-| Commit | `578f5b3e5945b8cba1ee5d05297b63ac40c5c828` |
+| Identifier | `v22-multilingual-1.39.2` |
+| Commit | `106fa1b3e7d5dc184a9dc6d46d06c1a9bb479ff2` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 604,696,809 bytes (SHA-256 `7a9012dfdf10d9276e999adbe28165221fb1f0d3608099ed22ca74bbc0435da4`) and reproduced Git tree `4e5eff704abc570419ad663423389e5453886ab6` verbatim. `restore-source` reproduced all 2,007 files byte-for-byte. |
+| Restoration check | `backup-source` archived 605,006,133 bytes (SHA-256 `6c08820ac685395faa21f0776de320201512e45b3b974faa6badc4a3b1b1a303`) and reproduced Git tree `d1c3f978a759caa7823ecd415f2196d90d3510d2` verbatim. |
 
-The earlier backups `v21-multilingual-1.39.1` (commit `4ec72d1`), `consolidation-1.39.1` (commit `2aad19b`), `v20-multilingual-1.39.0` (commit `1cad3f8`), `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
+The earlier backups `export-1.39.2` (commit `578f5b3`), `v21-multilingual-1.39.1` (commit `4ec72d1`), `consolidation-1.39.1` (commit `2aad19b`), `v20-multilingual-1.39.0` (commit `1cad3f8`), `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
 [Retention and removal ledger at 1.30.0](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#6-backup) (also available offline via the Git command above). Retention protection covers all entries there, including older studies, experimental trees and backups.
 
