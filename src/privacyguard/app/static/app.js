@@ -160,8 +160,9 @@ async function boot() {
   $("save").addEventListener("click", async (event) => {
     const result = state.result;
     if (!result) return;
-    if (await saveDownload(result.download, result.name, event.currentTarget, true) && state.result === result) {
-      result.saved = true;
+    const outcome = await saveDownload(event.currentTarget, () => result);
+    if (outcome && state.result === result) {
+      result.outcome = outcome;
       renderSave();
     }
   });

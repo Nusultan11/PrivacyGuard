@@ -180,12 +180,10 @@ function selectAdminTab(name, focus = true) {
   if (name === "audit") loadAudit(true);
 }
 
-async function exportAdmin(kind, button) {
-  if (!(await saveDraft())) return;
-  try {
-    const result = await api("POST", "/api/admin/export", { kind });
-    await saveDownload(result.download, result.name, button);
-  } catch (error) { showError(error); }
+function exportAdmin(kind, button) {
+  return saveDownload(button, async () => {
+    if (await saveDraft()) return api("POST", "/api/admin/export", { kind });
+  });
 }
 
 async function adminReload(message) {
@@ -374,13 +372,8 @@ export function setupAdmin() {
     .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `outcome_${value}`, text: t(`outcome_${value}`) })));
   $("audit-form").addEventListener("submit", (event) => { event.preventDefault(); loadAudit(true); });
   $("audit-more").addEventListener("click", () => loadAudit(false));
-  $("audit-export").addEventListener("click", async (event) => {
-    try {
-      const filters = auditFilters();
-      const result = await api("POST", "/api/audit/export", filters);
-      await saveDownload(result.download, result.name, event.currentTarget);
-    } catch (error) { showError(error); }
-  });
+  $("audit-export").addEventListener("click", (event) =>
+    saveDownload(event.currentTarget, () => api("POST", "/api/audit/export", auditFilters())));
 }
 
 function auditFilters() {

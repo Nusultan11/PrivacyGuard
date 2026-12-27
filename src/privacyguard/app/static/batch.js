@@ -130,7 +130,7 @@ export function renderBatch() {
     return el("div", { class: "record" }, pick,
       el("span", { class: "format", "aria-hidden": "true", "data-format": extension, text: FORMAT[extension] || "" }),
       el("div", {},
-        el("div", { class: "record-name", text: item.name }),
+        el("div", { class: "record-name", text: item.reference + " · " + item.name }),
         el("div", { class: "record-meta", text: [item.folder, details.join(" · ")].filter(Boolean).join(" — ") })),
       el("span", { class: `status ${{ failed: "bad", rejected: "bad", text: "warn", duplicate: "off", queued: "off", cancelled: "off", running: "busy" }[item.status] || ""}`,
         text: t(`status_${item.status}`) }),
@@ -200,11 +200,8 @@ async function reviewBatchItem(item) {
   }
 }
 
-async function downloadBatchItem(item, button) {
-  try {
-    const result = await api("POST", `/api/batch/${state.batch.id}/items/${item.id}/download`);
-    await saveDownload(result.download, result.name, button);
-  } catch (error) { showError(error); }
+function downloadBatchItem(item, button) {
+  return saveDownload(button, () => api("POST", `/api/batch/${state.batch.id}/items/${item.id}/download`), item.id);
 }
 
 export function setupBatch() {
@@ -235,12 +232,8 @@ export function setupBatch() {
   $("batch-cancel").addEventListener("click", async () => {
     try { await api("POST", `/api/batch/${state.batch.id}/cancel`); } catch (error) { showError(error); }
   });
-  $("batch-export").addEventListener("click", async (event) => {
-    try {
-      const result = await api("POST", `/api/batch/${state.batch.id}/export`);
-      await saveDownload(result.download, result.name, event.currentTarget);
-    } catch (error) { showError(error); }
-  });
+  $("batch-export").addEventListener("click", (event) =>
+    saveDownload(event.currentTarget, () => api("POST", `/api/batch/${state.batch.id}/export`)));
   $("batch-clear").addEventListener("click", async () => {
     if (!state.batch || !(await confirmDialog(t("batchClearTitle"), t("batchClearText"), t("batchClearOk"), true))) return;
     api("DELETE", `/api/batch/${state.batch.id}`).catch(() => {});

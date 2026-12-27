@@ -118,3 +118,40 @@ def test_every_error_code_has_three_languages():
     for code, entry in _MESSAGES.items():
         assert set(entry) == set(LANGUAGES), code
         assert all(item.title and item.action for item in entry.values()), code
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js exercises the download handler")
+def test_download_request_is_not_a_save_receipt():
+    core = MODULES["core.js"]
+    handler = core[core.index("export async function fetchDownload"):core.index("// Categories and organization")]
+    script = """
+import assert from "node:assert/strict";
+const button = { setAttribute() {}, removeAttribute() {} };
+const $ = () => button, token = "test", t = key => key;
+const hideError = () => {}, toast = () => {}, setTimeout = callback => callback();
+const document = { body: { append() {} } };
+let mode, failure, calls = 0, removed = 0;
+const showError = error => { failure = error.title; };
+const request = async () => new Response("abc", { headers: { "Content-Length": mode === "short" ? 4 : 3 } });
+const prepare = async () => { calls++; return { download: "id", name: "copy.txt" }; };
+const el = () => ({
+  addEventListener(_, listener) { this.listener = listener; },
+  click() {
+    if (mode === "denied") throw new DOMException("secret", "NotAllowedError");
+    this.listener({ defaultPrevented: mode === "cancel" });
+  },
+  remove() { removed++; }
+});
+""" + handler + """
+for (const [scenario, expected] of [["short", "downloadFailed"], ["denied", "downloadFailed"],
+    ["cancel", "downloadCancelled"], ["silent-denial", "downloadRequested"], ["retry", "downloadRequested"]]) {
+  mode = scenario;
+  const attempt = saveDownload(button, prepare);
+  assert.equal(await saveDownload(button, prepare), undefined);
+  assert.equal(await attempt, expected);
+  if (expected === "downloadFailed") assert.equal(failure, expected);
+}
+assert.equal(calls, 5);
+assert.equal(removed, 4);
+"""
+    subprocess.run(["node", "--input-type=module", "-"], input=script, text=True, check=True, encoding="utf-8")

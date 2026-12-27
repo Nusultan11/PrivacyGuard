@@ -72,7 +72,7 @@ export async function restoreFile(file, confirmed = false) {
     const notes = [t("restoreFileReady")];
     if (result.summary.missing) notes.push(t("restoreMissing", result.summary.missing));
     showRestored(t("restoreDone", result.summary.restored), `${result.name}. ${notes.join(" ")}`, null,
-      { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
+      { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(event.currentTarget, () => result, result.download) });
   } catch (error) {
     if (error && error.code === "RESTORE_RECORD_UNVERIFIED" && chosen && !confirmed
         && (await confirmDialog(t("restoreUnboundTitle"), t("restoreUnboundText", recordName("restore-file-record")), t("restoreOk")))) {

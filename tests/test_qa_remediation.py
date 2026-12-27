@@ -545,8 +545,9 @@ def test_batch_lists_skipped_files_and_writes_a_readable_report(server, workspac
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
         report = archive.read("PrivacyGuard-отчёт.csv").decode("utf-8-sig")
     rows = report.splitlines()
-    assert any(row.startswith("folder/photo.png;Не поддерживается;") for row in rows)
-    note = next(row for row in rows if row.startswith("folder/note.txt"))
+    assert all(part not in report for part in ("folder", "note.txt", "photo.png", "aigerim@example.kz"))
+    assert any(row.startswith("PG-002;Не поддерживается;") for row in rows)
+    note = next(row for row in rows if row.startswith("PG-001;Защищён;PG-001.txt;"))
     assert ";да;да;" in note and "почта: 1" in note and "EMAIL_ADDRESS" not in note
     assert ";'" not in report.replace(";'=", "")  # Only a cell starting like a formula is escaped.
 

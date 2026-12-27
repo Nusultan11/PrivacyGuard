@@ -320,7 +320,7 @@ def test_batch_items_can_be_removed_and_duplicates_are_not_processed(app):
     import zipfile
     names = zipfile.ZipFile(io.BytesIO(call(base, "GET", f"/api/downloads/{archive['download']}", token=token)[2])
                             ).namelist()
-    assert sorted(names) == ["PrivacyGuard-отчёт.csv", "a (защищено).txt", "c (защищено).txt"]
+    assert sorted(names) == ["PG-001.txt", "PG-004.txt", "PrivacyGuard-отчёт.csv"]
     for bad in ({"items": []}, {"items": ["nope"]}, {"items": "x"}, {}):
         status, _, body = call(base, "POST", f"/api/batch/{batch}/remove", json.dumps(bad).encode(), token)
         assert status in (400, 404)

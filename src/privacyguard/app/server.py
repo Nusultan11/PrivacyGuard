@@ -997,10 +997,10 @@ class _Handler(BaseHTTPRequestHandler):
                 if kind == "deploy":
                     document = compile_source(source)
                     content = json.dumps(document, ensure_ascii=False, indent=1).encode("utf-8")
-                    name = f"privacyguard-policy-{document['policy_id']}-v{document['version']}.json"
+                    name = "PrivacyGuard-policy.json"
                 elif kind == "source":
                     content = json.dumps(source, ensure_ascii=False, indent=1).encode("utf-8")
-                    name = f"privacyguard-policy-source-{source.get('policy_id', 'draft')}.json"
+                    name = "PrivacyGuard-policy-source.json"
                 else:
                     raise ProtectionError("INPUT_INVALID")
                 self._json(200, state.keep(Output(name, "application/json", content, {})))
@@ -1084,17 +1084,17 @@ _BATCH_TEXT = {
     "ru": {"report": "PrivacyGuard-отчёт.csv",
            "header": ["Файл", "Итог", "Результат", "Найдено", "Скрыто", "Оставлено", "Проверен полностью",
                       "С возвратом", "Категории", "Причина"],
-           "status": ["В очереди", "Обрабатывается", "Защищён", "Сохранён проверенный текст", "Проверен", "Ошибка",
+           "status": ["В очереди", "Обрабатывается", "Защищён", "Проверенный текст готов", "Проверен", "Ошибка",
                       "Не поддерживается", "Отменён", "Повтор"], "yes_no": ("да", "нет")},
     "kk": {"report": "PrivacyGuard-есеп.csv",
            "header": ["Файл", "Нәтиже", "Шыққан файл", "Табылды", "Жасырылды", "Қалдырылды", "Толық тексерілді",
                       "Қайтарумен", "Санаттар", "Себебі"],
-           "status": ["Кезекте", "Өңделуде", "Қорғалды", "Тексерілген мәтін сақталды", "Тексерілді", "Қате",
+           "status": ["Кезекте", "Өңделуде", "Қорғалды", "Тексерілген мәтін дайын", "Тексерілді", "Қате",
                       "Қолдау көрсетілмейді", "Тоқтатылды", "Қайталану"], "yes_no": ("иә", "жоқ")},
     "en": {"report": "PrivacyGuard-report.csv",
            "header": ["File", "Outcome", "Result", "Found", "Hidden", "Kept", "Fully checked", "Restorable",
                       "Categories", "Reason"],
-           "status": ["Queued", "Processing", "Protected", "Verified text saved", "Checked", "Failed",
+           "status": ["Queued", "Processing", "Protected", "Verified text ready", "Checked", "Failed",
                       "Not supported", "Cancelled", "Repeat"], "yes_no": ("yes", "no")},
 }
 

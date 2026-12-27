@@ -645,19 +645,16 @@ function struck(before, removed) {
 }
 
 export function renderExpiry() {
-  if (!state.result || state.result.saved) return;
-  const minutes = Math.max(1, Math.ceil((state.result.expires - Date.now()) / 60000));
-  $("save-note").textContent = t("left", minutes);
+  if (!state.result) return;
+  const { outcome, expires } = state.result;
+  const minutes = Math.max(1, Math.ceil((expires - Date.now()) / 60000));
+  $("save-note").textContent = [outcome && t(outcome), t("left", minutes)].filter(Boolean).join(" ");
 }
 
-// One main action at a time: the download first, the next document after it.
 export function renderSave() {
-  const { saved, name, text } = state.result;
-  $("save-label").textContent = saved ? t("saveAgain") : text ? t("downloadText") : t("download");
-  $("save").classList.toggle("primary", !saved);
-  for (const id of ["result-batch", "result-again"]) $(id).classList.toggle("primary", saved);
-  if (saved) $("save-note").textContent = t("saved", name);
-  else renderExpiry();
+  const { outcome, text } = state.result;
+  $("save-label").textContent = outcome ? t("saveAgain") : text ? t("downloadText") : t("download");
+  renderExpiry();
 }
 
 function openResult(result, view) {
@@ -667,7 +664,7 @@ function openResult(result, view) {
   const days = view && view.profile ? view.profile.retention_days : 365;
   const target = state.reviewTarget;
   closeSession();
-  state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, saved: false, text: summary.text_only };
+  state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, outcome: null, text: summary.text_only };
   $("result-title").textContent = summary.text_only ? t("resultText") : summary.total ? t("resultDone") : t("resultNone");
   $("result-mark").classList.toggle("is-text", Boolean(summary.text_only));
   $("result-mark").classList.toggle("is-plain", !summary.text_only && !summary.total);

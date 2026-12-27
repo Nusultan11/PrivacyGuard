@@ -111,7 +111,7 @@ export async function checkIntake() {
         const result = await job(Promise.resolve(opened), { title: t("restoring", entry.name) });
         show("restore");
         showRestored(t("restoreDone", result.summary.restored), `${result.name}. ${t("restoreFileReady")}`, null,
-          { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(result.download, result.name, event.currentTarget) });
+          { icon: "download", label: t("restoreSave"), run: (event) => saveDownload(event.currentTarget, () => result, result.download) });
       }
     } catch (error) { showError(error, "start"); }
   }

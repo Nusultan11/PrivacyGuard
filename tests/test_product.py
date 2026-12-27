@@ -144,7 +144,7 @@ def test_every_detected_category_has_a_plain_name():
 # Protection end to end ---------------------------------------------------------
 
 def test_text_protect_and_restore_round_trip(workspace):
-    session = workspace.analyze("note.txt", TEXT.encode())
+    session = workspace.analyze("NUL.Құпия-Секрет-only.TXT", TEXT.encode())
     categories = {item.entity_type for item in session.items.values()}
     assert {"PHONE_NUMBER", "EMAIL_ADDRESS", "IBAN_CODE", "CREDIT_CARD"} <= categories
     output = workspace.protect(session.session_id, reversible=True)
@@ -154,6 +154,9 @@ def test_text_protect_and_restore_round_trip(workspace):
     assert "[ТЕЛЕФОН-1]" in unmarked(protected) and output.record_id
     restored = workspace.restore(output.name, output.content)
     assert restored.content == TEXT.encode()
+    assert re.fullmatch(r"PG-[0-9a-f]{32} \(защищено\)\.txt", output.name)
+    assert re.fullmatch(r"PG-[0-9a-f]{32} \(восстановлено\)\.txt", restored.name)
+    assert output.name[:35] != restored.name[:35]
     mark = marker(protected)
     # The record is found from the labels' own marker; no record has to be chosen.
     text, count = workspace.restore_text(f"Звоните [ТЕЛЕФОН-1{mark}], пишите [ПОЧТА-1{mark}]")
@@ -1155,7 +1158,7 @@ def test_pptx_slides_notes_comments_protected_and_restored(workspace):
     places = {entry["where"] for entry in workspace.preview(session.session_id)["elements"]}
     assert {"Слайд 1", "Заметки к слайду 1", "Примечание к слайду 1", "Слайд 2"} <= places
     output = workspace.protect(session.session_id)
-    assert output.name == "deck (защищено).pptx" and output.record_id
+    assert re.fullmatch(r"PG-[a-f0-9]{32} \(защищено\)\.pptx", output.name) and output.record_id
     protected = unmarked(values(workspace, output.content, "deck.pptx"))
     texts = set(protected.values())
     assert {"Contact: [ПОЧТА-1]", "Note: [ПОЧТА-2]", "Comment [ПОЧТА-3]"} <= texts

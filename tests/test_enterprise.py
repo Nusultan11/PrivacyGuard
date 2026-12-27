@@ -437,13 +437,13 @@ def _batch_done(base, token, batch):
     raise AssertionError("batch did not finish")
 
 
-def test_batch_protects_files_in_their_folders_and_reports_each(enterprise_server):
+def test_batch_exports_only_neutral_names_and_reports_each(enterprise_server):
     base, state = enterprise_server
     token = state.token
     status, _, body = call(base, "POST", "/api/batch", json.dumps({"mode": "protect", "reversible": True}).encode(),
                            token)
     batch = json.loads(body)["id"]
-    files = [("note.txt", "Отдел/Кадры/note.txt", TEXT.encode()),
+    files = [("aigerim.saparova@example.kz.txt", "Отдел/Кадры/note.txt", TEXT.encode()),
              ("other.txt", "../../escape/other.txt", (TEXT + "\nЕщё строка").encode()),
              ("photo.png", "Отдел/photo.png", b"\x89PNG"),
              ("broken.docx", "Отдел/broken.docx", b"PK\x03\x04broken")]
@@ -455,19 +455,29 @@ def test_batch_protects_files_in_their_folders_and_reports_each(enterprise_serve
     assert call(base, "POST", f"/api/batch/{batch}/start", b"", token)[0] == 200
     view = _batch_done(base, token, batch)
     statuses = {item["name"]: item["status"] for item in view["items"]}
-    assert statuses == {"note.txt": "done", "other.txt": "done", "photo.png": "rejected", "broken.docx": "failed"}
-    note = next(item for item in view["items"] if item["name"] == "note.txt")
+    assert statuses == {"aigerim.saparova@example.kz.txt": "done", "other.txt": "done", "photo.png": "rejected", "broken.docx": "failed"}
+    note = next(item for item in view["items"] if item["name"] == "aigerim.saparova@example.kz.txt")
     assert note["folder"] == "Отдел/Кадры" and note["summary"]["findings"] >= 4 and note["summary"]["record"]
+    item_result = json.loads(call(base, "POST", f"/api/batch/{batch}/items/{note['id']}/download", b"", token)[2])
+    url = f"/api/downloads/{item_result['download']}"
+    status, headers, protected = call(base, "GET", url, token=token)
+    assert status == 200 and protected == call(base, "GET", url, token=token)[2]
+    assert "example.kz" not in headers["Content-Disposition"] and "example.kz" not in item_result["name"]
     status, _, body = call(base, "POST", f"/api/batch/{batch}/export", b"", token)
     archive = zipfile.ZipFile(io.BytesIO(call(base, "GET", f"/api/downloads/{json.loads(body)['download']}",
                                               token=token)[2]))
     names = archive.namelist()
-    assert "Отдел/Кадры/note (защищено).txt" in names and "escape/other (защищено).txt" in names
+    assert archive.testzip() is None and archive.read("PG-001.txt") == protected
+    assert b"aigerim.saparova@example.kz" not in archive.fp.getvalue()
+    assert names == ["PG-001.txt", "PG-002.txt", "PrivacyGuard-отчёт.csv"]
     assert not any(".." in name or name.startswith("/") for name in names)
     report = archive.read("PrivacyGuard-отчёт.csv").decode("utf-8-sig")
-    assert "photo.png" in report and "Не поддерживается" in report and "Сапарова" not in report
+    assert all(word not in report for word in ("photo.png", "broken", "Отдел", "escape", "example.kz"))
+    assert all(item["reference"] in report for item in view["items"])
+    assert "PG-003" in report and "Не поддерживается" in report and "Сапарова" not in report
     for name in names:
         assert b"+7 701 555 01 19" not in archive.read(name)
+        assert b"aigerim.saparova@example.kz" not in archive.read(name)
     # A file reviewed by hand replaces its automatic result.
     item = note["id"]
     status, _, body = call(base, "POST", f"/api/batch/{batch}/items/{item}/review", b"", token)
@@ -589,6 +599,7 @@ def test_administrator_draft_test_export_and_local_policy(enterprise_server, tmp
                                token)[2])["findings"]
     assert {"dictionary", "builtin"} <= {finding["source"] for finding in findings}
     download = json.loads(call(base, "POST", "/api/admin/export", b'{"kind":"deploy"}', token)[2])
+    assert download["name"] == "PrivacyGuard-policy.json"
     deployed = call(base, "GET", f"/api/downloads/{download['download']}", token=token)[2]
     assert "Береке".encode() not in deployed and parse_policy(deployed, "managed").dictionary_entries == 3
     # Apply for this account: new analyses use the dictionary.

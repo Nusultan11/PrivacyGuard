@@ -16,8 +16,8 @@ import time
 import zipfile
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from uuid import uuid4
 
 from .._files import replace_file
@@ -76,11 +76,12 @@ class BatchItem:
     digest: str = ""
     """SHA-256 of the content, to recognize the same file added twice."""
     duplicate_of: str | None = None
+    reference: str = ""
     removed: bool = False
     """Taken out of the list while it was being processed; its result is discarded."""
 
     def view(self) -> dict:
-        return {"id": self.item_id, "name": self.name, "folder": "/".join(self.folder), "size": self.size,
+        return {"id": self.item_id, "reference": self.reference, "name": self.name, "folder": "/".join(self.folder), "size": self.size,
                 "status": self.status, "error": self.error, "summary": self.summary, "reviewed": self.reviewed,
                 "download": self.output is not None, "duplicate_of": self.duplicate_of}
 
@@ -103,6 +104,14 @@ class Batch:
     bytes: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     """The manager's lock: the batch thread and requests change the items while others look at them."""
+
+    serial: int = 0
+
+    def append(self, item: BatchItem) -> None:
+        # Never reuse a report reference after removal or expose an API identifier.
+        self.serial += 1
+        item.reference = f"PG-{self.serial:03d}"
+        self.items[item.item_id] = item
 
     def view(self) -> dict:
         with self.lock:
@@ -222,7 +231,7 @@ class BatchManager:
                 if first is not None:
                     item.status, item.error, item.blob = "duplicate", self._error("BATCH_DUPLICATE", ()), None
                     item.duplicate_of = "/".join((*first.folder, first.name))
-            batch.items[item.item_id] = item
+            batch.append(item)
             batch.bytes += len(blob) if item.blob is not None else 0
             if batch.state != "collecting":
                 batch.state = "collecting"
@@ -253,7 +262,7 @@ class BatchManager:
             if len(batch.items) >= MAX_BATCH_FILES:
                 raise ProtectionError("BATCH_LIMIT")
             item = BatchItem(uuid4().hex[:16], (safe_relative(name) or ("?",))[-1], folder, 0, None, "rejected", error)
-            batch.items[item.item_id] = item
+            batch.append(item)
             if batch.state != "collecting":
                 batch.state = "collecting"
 
@@ -428,31 +437,27 @@ class BatchManager:
 
     def archive(self, batch_id: str, report_name: str, header: list[str], status_text: dict[str, str],
                 yes_no: tuple[str, str] = ("+", "-"), categories: dict[str, str] | None = None) -> Output:
-        """A ZIP of the verified results in their folders, with a content-free report."""
+        """A ZIP of the verified results under neutral references, with a content-free report."""
         batch = self.get(batch_id)
         with self._lock:
             if batch.state == "running":
                 raise ProtectionError("APP_BUSY")
-            items = list(batch.items.values())
+            items = [replace(item) for item in batch.items.values()]
         stream = io.BytesIO()
-        used: set[str] = set()
         rows = []
         with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
             for item in items:
                 entry = ""
                 if item.output is not None:
-                    path = PurePosixPath(*item.folder, item.output.name)
-                    entry = str(path)
-                    counter = 2
-                    while entry.casefold() in used:
-                        entry = str(path.with_name(f"{path.stem} ({counter}){path.suffix}"))
-                        counter += 1
-                    used.add(entry.casefold())
+                    suffix = Path(item.output.name).suffix.lower()
+                    if suffix not in SUPPORTED_EXTENSIONS:
+                        raise ProtectionError("OUTPUT_UNVERIFIED")
+                    entry = item.reference + suffix
                     archive.writestr(entry, item.output.content)
                 summary = item.summary or {}
                 names = categories or {}
                 found = sorted(summary.get("categories", {}).items(), key=lambda pair: names.get(pair[0], pair[0]))
-                rows.append(["/".join((*item.folder, item.name)), status_text.get(item.status, item.status), entry,
+                rows.append([item.reference, status_text.get(item.status, item.status), entry,
                              summary.get("findings", ""), summary.get("total", ""), summary.get("kept", ""),
                              "" if not summary else yes_no[0] if summary.get("complete") else yes_no[1],
                              "" if not summary or item.status == "inspected" else

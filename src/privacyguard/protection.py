@@ -844,7 +844,7 @@ class Workspace:
         summary["changes"] = _comparison(session, edits, expected)
         if text_only:
             content = self._text_export(session, expected, language).encode("utf-8")
-            name = _output_name(session.name, ".txt", language)
+            name = _output_name(DocumentFormat.TEXT, language)
             return Output(name, _MEDIA[DocumentFormat.TEXT], content, summary)
         content = session.blob
         try:
@@ -857,7 +857,7 @@ class Workspace:
             self._verify(session, content, expected)
         except IngestionError as error:
             raise ProtectionError(error.code.value) from None
-        return Output(_output_name(session.name, None, language), _MEDIA[session.format], content, summary)
+        return Output(_output_name(session.format, language), _MEDIA[session.format], content, summary)
 
     def _label_suffix(self, session: Session, *, marked: bool = False) -> str:
         """A reversible protection marks its labels with the record (`[ИМЯ-1#3f2a19b027a1b8d2]`), so labels of another
@@ -1340,7 +1340,7 @@ class Workspace:
         progress("Готово", 1.0)
         summary = {"restored": restored_count,
                    "missing": len(found - values.keys() - own_text)}
-        return Output(_restored_name(name, language), _MEDIA[format], content, summary, record_id)
+        return Output(_output_name(format, language, restored=True), _MEDIA[format], content, summary, record_id)
 
 
 def _restore_edits(start: int, end: int, value: str):
@@ -1592,17 +1592,11 @@ _PROTECTED = {"ru": " (защищено)", "kk": " (қорғалған)", "en": 
 _RESTORED = {"ru": " (восстановлено)", "kk": " (қалпына келтірілген)", "en": " (restored)"}
 
 
-def _output_name(name: str, suffix: str | None, language: str = "ru") -> str:
-    path = Path(name)
-    return f"{path.stem}{_PROTECTED.get(language, _PROTECTED['ru'])}{suffix or path.suffix}"
-
-
-def _restored_name(name: str, language: str = "ru") -> str:
-    path = Path(name)
-    stem = path.stem
-    for marker in _PROTECTED.values():
-        stem = stem.replace(marker, "")
-    return f"{stem}{_RESTORED.get(language, _RESTORED['ru'])}{path.suffix}"
+def _output_name(format: DocumentFormat, language: str, *, restored: bool = False) -> str:
+    """Only the verified format and localized operation cross the filename boundary."""
+    markers = _RESTORED if restored else _PROTECTED
+    suffix = next(ext for ext, kind in _EXTENSIONS.items() if kind == format)
+    return f"PG-{uuid4().hex}{markers.get(language, markers['ru'])}{suffix}"
 
 
 def _place(path: tuple[str, ...], format: DocumentFormat, element) -> list:

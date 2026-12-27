@@ -322,25 +322,49 @@ export function hideError() { $("error").hidden = true; }
 export async function fetchDownload(id) {
   const response = await request(`/api/downloads/${id}`, { headers: { "X-PrivacyGuard-Token": token } });
   if (!response.ok) throw (await response.json().catch(() => ({}))).error || { title: t("expiredTitle"), action: t("expiredAction") };
-  return response.blob();
+  const blob = await response.blob();
+  if (blob.size !== Number(response.headers.get("Content-Length"))) throw new Error();
+  return blob;
 }
 
-export async function saveDownload(id, name, button, quiet = false) {
-  if (button) button.setAttribute("aria-busy", "true");
+// Hold the lock across preparation too. A browser may silently deny the request
+// even after click returns. Only the browser knows the final filesystem outcome.
+const downloading = new Set();
+export async function saveDownload(button, prepare, key = button) {
+  if (downloading.has(key)) return;
+  downloading.add(key);
+  button.setAttribute("aria-busy", "true");
+  hideError();
+  $("toast").hidden = true;
   try {
-    const url = URL.createObjectURL(await fetchDownload(id));
-    const link = el("a", { href: url, download: name });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    if (!quiet) toast(t("saved", name));
-    return true;
+    const result = await prepare();
+    if (!result) return;
+    const blob = await fetchDownload(result.download);
+    const url = URL.createObjectURL(blob);
+    let link, click;
+    try {
+      link = el("a", { href: url, download: result.name });
+      link.addEventListener("click", (event) => { click = event; });
+      document.body.append(link);
+      link.click();
+    } finally {
+      link?.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    if (!click) throw new Error();
+    const outcome = click.defaultPrevented ? "downloadCancelled" : "downloadRequested";
+    if (button !== $("save")) toast(t(outcome));
+    return outcome;
   } catch (error) {
-    showError(error);
-    return false;
+    if (error?.name === "AbortError") {
+      toast(t("downloadCancelled"));
+      return "downloadCancelled";
+    }
+    showError(error?.title || error?.lost ? error : { title: t("downloadFailed"), action: t("downloadRetry") });
+    return "downloadFailed";
   } finally {
-    if (button) button.removeAttribute("aria-busy");
+    downloading.delete(key);
+    button.removeAttribute("aria-busy");
   }
 }
 

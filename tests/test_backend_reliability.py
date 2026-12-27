@@ -522,6 +522,44 @@ def test_stopping_waits_for_the_file_in_work(batches, workspace):
     assert len(workspace.history()) == batch.view()["counts"].get("done", 0) < 20
 
 
+def test_archive_keeps_a_consistent_snapshot_during_removal(batches, monkeypatch):
+    import io
+    import zipfile
+
+    batch = batches.create("protect", False, None, "kk")
+    name = "=Құпия.секрет.TXT"
+    for data in (TEXT, TEXT + " 2", TEXT):
+        batches.add(batch.batch_id, name, f"../CON/private/{name}", data.encode())
+    batches.start(batch.batch_id)
+    finish(batches)
+    first, second, duplicate = batch.items.values()
+    assert duplicate.status == "duplicate"
+    write = zipfile.ZipFile.writestr
+
+    def remove_during_write(archive, entry, data, *args, **kwargs):
+        if entry == "PG-001.txt":
+            batches.remove_items(batch.batch_id, [second.item_id])
+        return write(archive, entry, data, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(zipfile.ZipFile, "writestr", remove_during_write)
+        output = batches.archive(batch.batch_id, "report.csv", ["file"], {})
+    with zipfile.ZipFile(io.BytesIO(output.content)) as archive:
+        assert archive.namelist() == ["PG-001.txt", "PG-002.txt", "report.csv"]
+        report = archive.read("report.csv").decode("utf-8-sig")
+        assert "PG-003" in report and all(part not in report for part in ("private", "Құпия", "секрет", first.item_id))
+    assert batches.add(batch.batch_id, name, name, b"another").reference == "PG-004"
+
+
+def test_archive_rejects_unexpected_output_extension(batches):
+    batch = batches.create("protect", False, None, "en")
+    item = batches.add(batch.batch_id, "input.txt", "input.txt", TEXT.encode())
+    item.output = Output("../secret.exe", "text/plain", b"test", {})
+    with pytest.raises(ProtectionError) as caught:
+        batches.archive(batch.batch_id, "report.csv", ["file"], {})
+    assert caught.value.code == "OUTPUT_UNVERIFIED" and "secret" not in str(caught.value)
+
+
 def test_file_names_with_unpaired_surrogates_are_listed_and_exported(batches, window):
     name = "отчёт \ud800.txt"
     batch = batches.create("protect", True, None, "ru")
