@@ -1,6 +1,6 @@
 # PrivacyGuard Project State
 
-**1.39.3 · development candidate · `detection.v40` (D-58–D-63)** — 2026-12-28. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
+**1.40.0 · development candidate · `detection.v40` (D-58–D-63)** — 2026-12-28. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
 
 Windows 10/11 x64, embedded Python 3.12.10. External dispatch **BLOCK**. Production signing, Windows reputation, independent security assessment, managed rollout and pilot remain **NOT_VERIFIED**. Hosted lifecycle checks use development credentials.
 
@@ -44,6 +44,8 @@ Current detection is `detection.v40`. 1.39.1 is an engineering consolidation: it
 - Earlier versions: [V19 rejection and 1.38.1](quality/ml/v19-multilingual-20261223/), [V18](quality/ml/v18-multilingual-20261223/), [V17 document-level repeats](quality/ml/kk-org-v17-20261223/), [V16](quality/ml/kk-org-v16-20261222/), [V15 Kazakh ORGANIZATION encoder](quality/ml/kk-org-v15-20261222/), [1.31.0](quality/ml/kk-org-v8-20261218/), [1.30.0](quality/ml/kk-org-v7-20261217/), [installed files 1.31.1](quality/e2e-doc-quality-1.31.1.json). Their figures are specific to their corpora and versions: [measurements up to 1.39.0](https://github.com/Nusultan11/PrivacyGuard/blob/bdf5a6c2db3f9d724ddb8164d3cfeee5f2835eda/docs/STATE.md#2-measurements), [up to 1.24.0](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#2-measurements), [research records](quality/README.md).
 
 ## 3. Test runs
+
+- 1.40.0, Windows x64. [Window, detection and development checks](quality/window-1.40.md). Both workers, installed runtime, 1,273 passed without skips. Filtered review, manual edits, history, confirmed restoration and batch checks passed in three languages. Limited NVDA keyboard interaction only. Spoken output, full WCAG conformance, physical scaling and fresh Claude Code and Antigravity inference remain `NOT_VERIFIED`. Codex selected public reference search. Aggregate routing varied and unattended indexing was denied. No quality or distribution status change.
 
 - 1.39.3 (`eed4610`, Windows x64). Generated object representations included source names and duplicate paths. No request log disclosure was observed. [Backend tests](../tests/test_backend_reliability.py) cover diagnostic privacy while retaining the local file list, and startup with partial settings. A language-only settings file previously raised `KeyError` on the missing profile. [Window tests](../tests/test_product.py) check privacy headers on the page and unauthorized responses.
 - Fresh install and Docker worker, `pytest -q -ra --require-no-skips` passed 1,273 tests in 568.05 s. Live Docker inspection confirmed no network, IPC or mounts, a read-only root, UID 65534, no capabilities, one process, one CPU and 768 MiB. Edge 159.0.4402.78 at 375 px in RU/KK/EN opened with language-only settings, denied unauthenticated history access and camera, microphone and location permissions, protected and downloaded synthetic TXT without the source address, and left Web Storage empty. No console or CSP errors in these flows. Internal E2/E3 checks only.
