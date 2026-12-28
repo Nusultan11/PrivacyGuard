@@ -13,9 +13,18 @@ function renderRestoreRights() {
   $("restore-file-pane").classList.toggle("is-disabled", denied);
 }
 
+// A late history response must never replace a newer restoration choice.
+let historyRequest = 0;
+
 async function loadRecords(selected, showChoice = false) {
+  const request = ++historyRequest;
+  for (const id of ["restore-record", "restore-file-record"]) {
+    $(id).replaceChildren(el("option", { value: "", text: t("loading") }));
+    $(id).disabled = true;
+  }
   try {
     const { records } = await api("GET", "/api/history");
+    if (request !== historyRequest) return;
     const active = records.filter((record) => record.active);
     const options = () => active.map((record) => el("option", { value: record.id,
       text: `${record.name || t("untitled")} · ${date(record.created, true)}` }));
@@ -32,7 +41,11 @@ async function loadRecords(selected, showChoice = false) {
     fileSelect.value = selected || "";
     // A record chosen in History, or needed after a miss, stays visible next to the drop zone.
     $("restore-record-box").open = Boolean(selected) || showChoice;
-  } catch (error) { showError(error); }
+  } catch (error) {
+    if (request !== historyRequest) return;
+    for (const id of ["restore-record", "restore-file-record"]) $(id).replaceChildren();
+    showError(error);
+  }
 }
 
 function clearRestored() {
@@ -131,25 +144,37 @@ async function restoreText(event, confirmed = false) {
 let historyRecords = [];
 let restoreAllowed = true;
 async function loadHistory() {
+  if (state.view !== "history") return;
+  const request = ++historyRequest;
+  historyRecords = [];
+  $("history-tools").hidden = true;
+  $("history-count").textContent = t("loading");
+  $("history").replaceChildren();
   try {
     const data = await api("GET", "/api/history");
+    if (request !== historyRequest) return;
     historyRecords = data.records;
     restoreAllowed = data.restore_allowed !== false;
     $("history-tools").hidden = !historyRecords.length;
-    $("history-count").textContent = historyRecords.length ? num(historyRecords.length) : "";
     renderHistory();
-  } catch (error) { showError(error); }
+  } catch (error) {
+    if (request !== historyRequest) return;
+    $("history-count").textContent = "";
+    showError(error);
+  }
 }
 
 function renderHistory() {
   const target = $("history");
   if (!historyRecords.length) {
+    $("history-count").textContent = "";
     target.replaceChildren(el("div", { class: "records-empty" }, icon("history"), el("p", { text: t("historyEmpty") }),
       el("button", { type: "button", class: "button primary", text: t("historyEmptyAction"), onclick: () => go("start") })));
     return;
   }
   const query = $("history-filter").value.trim().toLocaleLowerCase(t("locale"));
   const records = historyRecords.filter((record) => !query || (record.name || "").toLocaleLowerCase(t("locale")).includes(query));
+  $("history-count").textContent = query ? t("historyMatches", num(records.length), num(historyRecords.length)) : num(records.length);
   if (!records.length) { target.replaceChildren(el("div", { class: "records-empty" }, el("p", { text: t("historyNoMatch") }))); return; }
   const org = state.organization;
   const profiles = new Map(((org && org.source !== "built-in" && org.profiles) || []).map((profile) => [profile.id, profile.name]));
@@ -183,6 +208,7 @@ function renderHistory() {
 
 async function clearHistory(event) {
   const button = event.currentTarget;
+  if (button.hasAttribute("aria-busy")) return;
   const records = [...historyRecords];
   if (!records.length) return;
   if (!(await confirmDialog(t("historyClearTitle"), t("historyClearText", records.length), t("historyClearOk"), true))) return;
@@ -219,6 +245,7 @@ onOpen.restore = () => {
   state.showRecords = false;
 };
 onLeave.push(() => {
+  historyRequest += 1;
   if (!$("restore-output").hidden) clearRestored();
 });
 onOpen.history = loadHistory;

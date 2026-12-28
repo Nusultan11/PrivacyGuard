@@ -641,7 +641,7 @@ mark.sample:not(.is-kept, .is-manual):hover { background: var(--mark-bg); }
 .record-name { font-weight: 600; overflow-wrap: anywhere; }
 .record-meta { color: var(--ink-3); font-size: 13.5px; overflow-wrap: anywhere; }
 .record-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.batch-pick { margin: 0 !important; }
+input.batch-pick[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
 .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
 .status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 .status.off { color: var(--ink-3); }

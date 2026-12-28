@@ -236,7 +236,7 @@ export function closeSessionById(session) {
 
 export const state = {
   session: null, kept: new Set(), dirty: false, categories: [], marks: [], marksById: new Map(), markIndex: -1,
-  nextPage: null, collapsed: new Set(), filter: "", only: "all", result: null, reviewActivity: 0,
+  nextPage: null, collapsed: new Set(), filteredCollapsed: new Set(), filter: "", only: "all", result: null, reviewActivity: 0,
   view: "start", settings: {}, organization: null, pendingRecord: null, showRecords: false, items: new Map(),
   groupLimit: new Map(), groupBoxes: new Map(), status: null, batch: null, batchFilter: "all", reviewTarget: null,
   batchSelected: new Set(), undo: [], redo: [], editing: false,

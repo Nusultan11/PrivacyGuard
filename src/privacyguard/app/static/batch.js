@@ -89,12 +89,20 @@ export function renderBatch() {
     } else summary.textContent = t("batchSummary", count("done"), count("text"), failed);
   }
   // Status filters.
+  const active = document.activeElement;
+  const filterFocus = $("batch-filter").contains(active);
+  const rowFocus = active.closest("#batch-list .record");
   const statuses = [...new Set(items.map((item) => item.status))];
   if (state.batchFilter !== "all" && !statuses.includes(state.batchFilter)) state.batchFilter = "all";
   $("batch-filter").replaceChildren(...(statuses.length > 1 ? ["all", ...statuses] : []).map((status) => el("button", {
-    type: "button", class: "filter", "aria-pressed": String(state.batchFilter === status),
+    type: "button", class: "filter", "data-status": status, "aria-pressed": String(state.batchFilter === status),
     onclick: () => { state.batchFilter = status; renderBatch(); } },
   status === "all" ? t("filterAll") : t(`status_${status}`), " ", el("b", { class: "num", text: num(status === "all" ? items.length : count(status)) }))));
+  if (filterFocus) {
+    const filters = $("batch-filter");
+    (filters.querySelector(`[data-status="${CSS.escape(active.dataset.status)}"]`) ||
+      filters.querySelector("button") || $("batch-all")).focus();
+  }
   // Selection for removal keeps only files still in the list.
   const present = new Set(items.map((item) => item.id));
   for (const id of [...state.batchSelected]) if (!present.has(id)) state.batchSelected.delete(id);
@@ -127,7 +135,7 @@ export function renderBatch() {
       pick.checked ? state.batchSelected.add(item.id) : state.batchSelected.delete(item.id);
       syncBatchSelection(visible);  // The list stays as it is, so keyboard focus stays on the box.
     });
-    return el("div", { class: "record" }, pick,
+    return el("div", { class: "record", "data-id": item.id }, pick,
       el("span", { class: "format", "aria-hidden": "true", "data-format": extension, text: FORMAT[extension] || "" }),
       el("div", {},
         el("div", { class: "record-name", text: item.reference + " · " + item.name }),
@@ -140,6 +148,11 @@ export function renderBatch() {
         item.download ? el("button", { type: "button", class: "icon-button quiet", "aria-label": t("batchDownloadName", item.name),
           title: t("batchDownloadName", item.name), onclick: (event) => downloadBatchItem(item, event.currentTarget) }, icon("download")) : null));
   }));
+  if (rowFocus) {
+    const row = list.querySelector(`[data-id="${CSS.escape(rowFocus.dataset.id)}"]`);
+    const selector = active.matches("input") ? "input" : active.matches(".icon-button") ? ".icon-button" : ".button";
+    (row?.querySelector(selector) || row?.querySelector("input") || $("batch-all")).focus();
+  }
 }
 
 function syncBatchSelection(visible) {
@@ -153,10 +166,14 @@ function syncBatchSelection(visible) {
 
 async function pollBatch() {
   clearTimeout(batchTimer);
-  if (!state.batch) return;
+  const previous = state.batch;
+  if (!previous) return;
   try {
-    state.batch = await api("GET", `/api/batch/${state.batch.id}`);
+    const snapshot = await api("GET", `/api/batch/${previous.id}`);
+    if (state.batch !== previous) return;
+    state.batch = snapshot;
   } catch (error) {
+    if (state.batch !== previous) return;
     state.batch = null;
     if (state.view === "batch") showError(error);
     renderBatch();
@@ -236,9 +253,15 @@ export function setupBatch() {
     saveDownload(event.currentTarget, () => api("POST", `/api/batch/${state.batch.id}/export`)));
   $("batch-clear").addEventListener("click", async () => {
     if (!state.batch || !(await confirmDialog(t("batchClearTitle"), t("batchClearText"), t("batchClearOk"), true))) return;
-    api("DELETE", `/api/batch/${state.batch.id}`).catch(() => {});
-    state.batch = null;
-    renderBatch();
+    const id = state.batch.id;
+    try {
+      await api("DELETE", `/api/batch/${id}`);
+      if (state.batch?.id !== id) return;
+      clearTimeout(batchTimer);
+      state.batch = null;
+      renderBatch();
+      if (state.view === "batch") $("batch-add").focus();
+    } catch (error) { showError(error); }
   });
   for (const radio of document.querySelectorAll('input[name="batch-mode"]')) radio.addEventListener("change", configureBatch);
   $("batch-reversible").addEventListener("change", configureBatch);

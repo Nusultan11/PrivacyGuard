@@ -24,7 +24,7 @@ export async function openReview(view) {
   state.items = new Map(view.items.map((item) => [item.id, item]));
   state.markIndex = -1;
   $("filter").value = "";
-  $("filter-wrap").hidden = view.items.length <= SEARCH_FROM;
+  state.filteredCollapsed = new Set();
   explainItem(null);
   $("review-title").textContent = view.name;
   const chip = $("review-profile");
@@ -121,6 +121,8 @@ function renderGroups() {
     groups.get(item.category).items.push(item);
   }
   const filtered = Boolean(query || state.only !== "all");
+  $("filter-wrap").hidden = !state.filter && view.items.length <= SEARCH_FROM;
+  const folds = filtered ? state.filteredCollapsed : state.collapsed;
   const nodes = [];
   state.groupBoxes = new Map();
   for (const [category, group] of groups) {
@@ -135,6 +137,7 @@ function renderGroups() {
       state.dirty = true;
       for (const item of editable) paintMarks(item.id);
       renderGroups();
+      (state.groupBoxes.get(category)?.box || $("review-filters").querySelector('[aria-pressed="true"]')).focus();
     });
     const list = el("ul", { class: "values" });
     // Long groups render in pages so that a choice in a large table stays instant.
@@ -161,13 +164,20 @@ function renderGroups() {
     if (group.items.length > limit) {
       list.append(el("li", { class: "values-more" }, el("button", { type: "button", class: "button quiet small",
         text: t("moreItems", Math.min(GROUP_PAGE, group.items.length - limit)),
-        onclick: () => { state.groupLimit.set(category, limit + GROUP_PAGE); renderGroups(); } })));
+        onclick: () => {
+          state.groupLimit.set(category, limit + GROUP_PAGE);
+          renderGroups();
+          const next = state.groupBoxes.get(category).box.closest(".group").querySelector(".values").children[limit];
+          next.tabIndex = -1;
+          (next.querySelector("input:enabled, button") || next).focus();
+        } })));
     }
-    const collapsed = state.collapsed.has(category) && !filtered;
+    const collapsed = folds.has(category);
     const toggle = el("button", { type: "button", class: "group-toggle", "aria-expanded": String(!collapsed), "aria-label": t("collapse", group.label),
       onclick: () => {
-        state.collapsed.has(category) ? state.collapsed.delete(category) : state.collapsed.add(category);
-        renderGroups();
+        const closed = toggle.closest(".group").classList.toggle("is-collapsed");
+        closed ? folds.add(category) : folds.delete(category);
+        toggle.setAttribute("aria-expanded", String(!closed));
       } }, icon("down"));
     const description = state.categories.find((entry) => entry.id === category)?.description;
     nodes.push(el("div", { class: `group${collapsed ? " is-collapsed" : ""}` },
@@ -186,14 +196,24 @@ function toggleKept(id, kept) {
   if (!item || item.locked || item.manual || state.kept.has(id) === kept) return;
   record({ type: "keep", changes: [[id, !kept, kept]] });
   setKept(id, kept);
+  if (state.only === "kept") {
+    const boxes = () => [...$("groups").querySelectorAll(".values input:enabled")].filter((box) => box.checkVisibility());
+    const index = boxes().indexOf(document.activeElement);
+    renderGroups();
+    if (index >= 0) {
+      const remaining = boxes();
+      (remaining[index] || remaining.at(-1) || $("review-filters").querySelector('[data-only="kept"]')).focus();
+    }
+  }
 }
 
-function setKept(id, kept) {
+function setKept(id, kept, bulk = false) {
   const item = itemById(id);
   if (!item || item.locked || item.manual) return;
   kept ? state.kept.add(id) : state.kept.delete(id);
   state.dirty = true;
   paintMarks(id);
+  if (bulk || state.only === "kept") return;
   const row = $("groups").querySelector(`li[data-item="${CSS.escape(id)}"]`);
   if (row) {
     row.classList.toggle("is-kept", kept);
@@ -421,7 +441,8 @@ function record(entry) {
 }
 
 function updateUndo() {
-  if (!$("undo")) return;
+  $("protect").disabled = state.editing;
+  $("manual-form").querySelector("button").disabled = state.editing;
   $("undo").disabled = Boolean(state.editing) || !(state.undo && state.undo.length);
   $("redo").disabled = Boolean(state.editing) || !(state.redo && state.redo.length);
 }
@@ -446,7 +467,7 @@ async function unmark(id) {
 // Undo applies the opposite of the last change; redo repeats it. Ranges are re-checked by the server.
 async function applyEntry(entry, reverse) {
   if (entry.type === "keep") {
-    for (const [id, before, after] of entry.changes) setKept(id, reverse ? before : after);
+    for (const [id, before, after] of entry.changes) setKept(id, reverse ? before : after, true);
     renderGroups();
     return true;
   }
@@ -566,15 +587,17 @@ export function setupReview() {
   $("redo").addEventListener("click", () => stepHistory(false));
   $("prev-mark").addEventListener("click", () => stepMark(-1));
   $("next-mark").addEventListener("click", () => stepMark(1));
-  $("filter").addEventListener("input", (event) => { state.filter = event.target.value; renderGroups(); });
+  $("filter").addEventListener("input", (event) => { state.filter = event.target.value; state.filteredCollapsed.clear(); renderGroups(); });
   for (const button of $("review-filters").children) {
-    button.addEventListener("click", () => { state.only = button.dataset.only; renderGroups(); });
+    button.addEventListener("click", () => { state.only = button.dataset.only; state.filteredCollapsed.clear(); renderGroups(); });
   }
   $("manual-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const text = $("manual-text").value.trim();
-    if (!text) { $("manual-text").focus(); return; }
-    if (await markManual(text, $("manual-category").value)) $("manual-text").value = "";
+    if (!text || state.editing) { $("manual-text").focus(); return; }
+    const input = $("manual-text");
+    const original = input.value;
+    if (await markManual(text, $("manual-category").value) && input.value === original) input.value = "";
   });
   for (const radio of document.querySelectorAll('input[name="mode"]')) radio.addEventListener("change", () => renderMode());
   $("protect").addEventListener("click", protect);
@@ -582,6 +605,7 @@ export function setupReview() {
 }
 
 async function protect() {
+  if (state.editing) return;
   const view = state.session;
   const reversible = hiddenCount() > 0 && document.querySelector('input[name="mode"]:checked').value === "reversible";
   const kept = occurrences(view.items.filter((item) => state.kept.has(item.id)));
