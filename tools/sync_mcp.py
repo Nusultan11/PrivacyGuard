@@ -17,6 +17,7 @@ SERENA_TOOLS = [
     "find_implementations", "get_symbols_overview", "get_diagnostics_for_file",
     "initial_instructions",
 ]
+CONTEXT_MODE_TOOLS = ["ctx_index", "ctx_search"]
 
 
 def render_value(value):
@@ -123,10 +124,11 @@ def generate(root, current, on_demand):
 
 
 def antigravity(root, current, on_demand):
-    if "context-mode" in on_demand:
-        raise ValueError("Context Mode does not support Antigravity")
     tables = project_servers(root, on_demand)
-    tables.pop("context-mode", None)
+    if "context-mode" in tables:
+        cm = tables["context-mode"]
+        cm["args"] = [arg for arg in cm["args"] if arg != "--codex"]
+        cm["enabled_tools"] = CONTEXT_MODE_TOOLS
     for entry in tables.values():
         entry["disabled"] = not entry.pop("enabled")
         entry.pop("startup_timeout_sec", None)

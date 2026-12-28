@@ -1,7 +1,7 @@
 # Accept only preselected public text or safe aggregates from the caller's pipeline.
 param(
     [string[]]$Queries,
-    [ValidateSet('codex', 'claude-code')][string]$Client = 'codex'
+    [ValidateSet('codex', 'claude-code', 'antigravity')][string]$Client = 'codex'
 )
 
 $ErrorActionPreference = 'Stop'

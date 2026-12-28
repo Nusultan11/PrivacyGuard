@@ -116,6 +116,7 @@ def test_context_pipeline(tmp_path):
     $cmd = './tools/context-mode/search.ps1'
     'first','second' | & $cmd -Queries 'two words','next'
     'third' | & $cmd -Queries 'one' -Client claude-code
+    'fourth' | & $cmd -Queries 'one' -Client antigravity
     foreach ($bad in @('', '--codex', ('x' * 257))) {
         try { 'safe' | & $cmd -Queries $bad; exit 2 }
         catch { if ($_.Exception.Message -ne 'Invalid search queries') { throw } }
@@ -129,11 +130,12 @@ def test_context_pipeline(tmp_path):
     run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script],
                          cwd=tmp_path, capture_output=True, timeout=20)
     assert run.returncode == 0, run.stderr
-    codex, first, second, claude, third = run.stdout.splitlines()
+    codex, first, second, claude, third, agy, fourth = run.stdout.splitlines()
     launch = json.loads((tmp_path / ".mcp.json").read_bytes())["mcpServers"]["context-mode"]["args"]
     assert json.loads(codex) == [*launch, "--codex", "two words", "next"]
     assert json.loads(claude) == [*launch, "one"]
-    assert [first, second, third] == [b"first", b"second", b"third"]
+    assert json.loads(agy) == [*launch, "one"]
+    assert [first, second, third, fourth] == [b"first", b"second", b"third", b"fourth"]
 
 
 def test_project_defaults_and_session_scope():
@@ -255,11 +257,14 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     default = path.read_bytes()
     assert json.loads(default) == {"mcpServers": {}}
     names = set(sync.project_servers(tmp_path, set()))
-    with pytest.raises(ValueError, match="does not support"):
-        sync.antigravity(tmp_path, "", names)
-    names.remove("context-mode")
     servers = json.loads(sync.antigravity(tmp_path, "", names))["mcpServers"]
     assert set(servers) == names
+    manifest = json.loads((tmp_path / ".mcp.json").read_bytes())["mcpServers"]
+    assert servers["context-mode"]["command"] == "docker"
+    assert servers["context-mode"]["args"] == manifest["context-mode"]["args"]
+    assert "--codex" not in servers["context-mode"]["args"]
+    assert servers["context-mode"]["enabledTools"] == sync.CONTEXT_MODE_TOOLS
+    assert "env" not in servers["context-mode"]
     assert servers["serena"]["cwd"] == str(tmp_path)
     assert servers["serena"]["enabledTools"] == sync.SERENA_TOOLS
     assert servers["playwright"]["disabledTools"] == ["browser_run_code_unsafe"]
@@ -269,6 +274,11 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     for server in servers.values():
         server["disabled"] = True
     path.write_text(json.dumps({"mcpServers": servers}))
+    monkeypatch.setattr(sys, "argv", [*args, "--enable", "context-mode"])
+    sync.main()
+    active = json.loads(path.read_bytes())["mcpServers"]
+    assert list(active) == ["context-mode"] and not active["context-mode"]["disabled"]
+    assert active["context-mode"]["enabledTools"] == sync.CONTEXT_MODE_TOOLS
     monkeypatch.setattr(sys, "argv", [*args, "--enable", "serena"])
     sync.main()
     active = json.loads(path.read_bytes())["mcpServers"]
