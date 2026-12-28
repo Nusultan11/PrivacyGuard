@@ -1,6 +1,7 @@
 // Restrict the upstream stdio protocol uniformly across clients. No host I/O.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import references from "./references.json" with { type: "json" };
 
 const agent = process.argv[2] === "--codex" ? "codex" : "claude-code";
 const server = spawn(process.execPath, ["/opt/package/server.mjs", "--agent", agent], {
@@ -16,6 +17,7 @@ setTimeout(stop, 30 * 60_000);
 process.on("uncaughtException", stop);
 let closed = false;
 const fields = { ctx_index: "content", ctx_search: "queries" };
+const indexed = new Set();
 
 // Backstop for obvious mistakes only. Admit public or reviewed aggregate input upstream.
 function safe(text) {
@@ -34,6 +36,7 @@ function forward({ id, method, params = {} }) {
   if (!(Number.isSafeInteger(id) || (typeof id === "string" && id.length <= 128)) ||
       pending.has(id) || pending.size >= 16) stop();
   let clean = {};
+  let search;
   if (method === "initialize") {
     clean = { protocolVersion: "2025-06-18", capabilities: {},
       clientInfo: { name: "local", version: "1" } };
@@ -41,15 +44,25 @@ function forward({ id, method, params = {} }) {
       clean.protocolVersion = params.protocolVersion;
   } else if (method === "tools/call") {
     const { name, arguments: args } = params;
-    if (typeof name !== "string" || !Object.hasOwn(fields, name) ||
-        !args || Object.keys(args).length !== 1) throw Error();
+    if (typeof name !== "string" || !Object.hasOwn(fields, name) || !args) throw Error();
+    const ref = args.reference;
+    if (ref !== undefined && (name !== "ctx_search" || typeof ref !== "string" ||
+        !Object.hasOwn(references, ref))) throw Error();
+    if (Object.keys(args).length !== (ref === undefined ? 1 : 2)) throw Error();
     const value = args[fields[name]];
     if (name === "ctx_index" ? !safe(value) :
         !(Array.isArray(value) && value.length && value.length <= 12 &&
           value.every(q => safe(q) && q.length <= 256))) throw Error();
     clean = { name, arguments: { [fields[name]]: value } };
+    if (name === "ctx_search") clean.arguments.source = ref ?? "content";
+    // Index only on first use. No caller-supplied path, URL or source label.
+    if (ref && !indexed.has(ref)) {
+      if (!safe(references[ref])) throw Error();
+      search = clean;
+      clean = { name: "ctx_index", arguments: { content: references[ref], source: ref } };
+    }
   } else if (!["tools/list", "ping"].includes(method)) throw Error();
-  pending.set(id, { method, timer: setTimeout(stop, 30_000) });
+  pending.set(id, { method, search, timer: setTimeout(stop, 30_000) });
   server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params: clean }) + "\n");
 }
 
@@ -60,6 +73,13 @@ createInterface({ input: server.stdout }).on("line", line => {
   const msg = JSON.parse(line);
   const request = pending.get(msg.id);
   if (!request) return;
+  if (request.search && msg.result && !msg.result.isError) {
+    const params = request.search;
+    indexed.add(params.arguments.source);
+    delete request.search;
+    server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: msg.id, method: "tools/call", params }) + "\n");
+    return;
+  }
   pending.delete(msg.id);
   clearTimeout(request.timer);
   const result = msg.result;
@@ -81,8 +101,13 @@ createInterface({ input: server.stdout }).on("line", line => {
   if (result && request.method === "tools/list") {
     result.tools = result.tools.filter(t => Object.hasOwn(fields, t.name)).map(t => {
       const key = fields[t.name];
-      return { name: t.name, description: "Reviewed non-sensitive text only. Temporary local index.",
-        inputSchema: { type: "object", properties: { [key]: t.inputSchema.properties[key] },
+      const properties = { [key]: t.inputSchema.properties[key] };
+      if (t.name === "ctx_search") properties.reference = { type: "string", enum: Object.keys(references) };
+      return { name: t.name, description: t.name === "ctx_search"
+          ? "Search numbered public dependency documentation by reference, or session text if omitted. Batch short keywords."
+          : "Index reviewed non-sensitive text in this session only.",
+        annotations: { readOnlyHint: t.name === "ctx_search", openWorldHint: false },
+        inputSchema: { type: "object", properties,
           required: [key], additionalProperties: false } };
     });
   }

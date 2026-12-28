@@ -34,7 +34,10 @@ def check(*adapter):
             rpc("notifications/initialized")
             tools = rpc("tools/list")["result"]["tools"]
             assert {t["name"]: list(t["inputSchema"]["properties"]) for t in tools} == {
-                "ctx_index": ["content"], "ctx_search": ["queries"]}
+                "ctx_index": ["content"], "ctx_search": ["queries", "reference"]}
+            for tool in tools:
+                assert tool["annotations"] == {"readOnlyHint": tool["name"] == "ctx_search",
+                                               "openWorldHint": False}
             for name, args in [
                 ("ctx_execute", {"code": "forbiddenprobe"}),
                 ("ctx_batch", {"commands": ["forbiddenprobe"]}),
@@ -42,13 +45,18 @@ def check(*adapter):
                 ("ctx_index", {"url": "https://example.invalid"}),
                 ("ctx_index", {"content": "safe", "path": "file"}),
                 ("ctx_search", {"queries": ["password=forbiddenprobe"]}),
+                ("ctx_search", {"queries": ["fixture"], "reference": "../.env"}),
+                ("ctx_search", {"queries": ["fixture"], "source": "content"}),
+                ("ctx_search", {"queries": ["x" * 257]}),
+                ("ctx_search", {"queries": ["short"] * 13}),
+                ("ctx_index", {"content": "fixture", "reference": "regex-2026.11.19"}),
                 *(("ctx_index", {"content": text + " forbiddenprobe"}) for text in (
                     "Vault", "token=x", "private dataset", "protected document",
                     "person@example.invalid", "-----BEGIN PRIVATE KEY-----", "ghp_" + "x" * 24)),
             ]:
                 error = call(name, **args)["error"]
                 assert error == {"code": -32602, "message": "Restricted Context Mode input"}
-            marker = "isolationprobe 0.012345"
+            marker = "isolationprobe L42 WARNING failed=test_example exit=1 score=0.012345"
 
             def search():
                 result = call("ctx_search", queries=["isolationprobe", "forbiddenprobe"])["result"]
@@ -58,6 +66,16 @@ def check(*adapter):
             assert not call("ctx_index", content=marker)["result"]["isError"]
             text = search()
             assert marker in text and "Vault" not in text
+            for ref, query, expected in [
+                ("regex-2026.11.19", "fuzzy_counts", "604 The match object"),
+                ("tqdm-4.70.1", "Minimum progress display update interval",
+                 "411     Minimum progress display update interval [default: 0.1]"),
+                ("regex-2026.11.19", "timeout", "1016 The matching methods"),
+            ]:
+                answer = call("ctx_search", queries=[query, "isolationprobe"], reference=ref)
+                text = answer["result"]["content"][0]["text"]
+                assert expected in text and marker not in text
+            assert "604 The match object" not in str(call("ctx_search", queries=["fuzzy_counts"]))
         finally:
             process.stdin.close()
             try:

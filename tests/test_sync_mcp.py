@@ -1,7 +1,9 @@
 """Offline checks for project clients. No product fixtures or live servers."""
 
+import hashlib
 import json
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -70,6 +72,31 @@ def test_context_mode_is_local_and_optional():
     assert len(re.findall(r"sha256:[a-f0-9]{64}\b", build)) == 2
     policy = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "ctx_search" in policy and "tools/context-mode/search.ps1" in policy
+
+
+def test_public_reference_admission(tmp_path, monkeypatch):
+    build = runpy.run_path(str(sync.ROOT / "tools/context-mode/build.py"))
+    docs = build["references"]
+    label = next(iter(build["PUBLIC"]))
+    package = tmp_path / f"{label}.dist-info"
+    package.mkdir()
+    metadata = package / "METADATA"
+    with pytest.raises(FileNotFoundError):
+        docs(tmp_path)
+    data = (b"Author: header@example.invalid\r\n\r\nFirst line\r\n* option\r\n"
+            b"    default 0.012345\r\nhttps://example.invalid\r\nC:\\fixture\r\n"
+            b"person@example.invalid\r\nLast line\r\nOutside review")
+    metadata.write_bytes(data)
+    with pytest.raises(ValueError, match="Unreviewed"):
+        docs(tmp_path)
+    review = (1, 7, hashlib.sha256(data).hexdigest())
+    monkeypatch.setitem(docs.__globals__, "PUBLIC", {label: review})
+    assert docs(tmp_path) == {label: "1 First line\n\n2 * option\n3     default 0.012345\n\n7 Last line"}
+    (tmp_path / "installer").mkdir()
+    (tmp_path / "installer/requirements.lock").write_text("other==1.0 \n")
+    monkeypatch.setitem(docs.__globals__, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="Unreviewed"):
+        docs(tmp_path)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows agent shell")

@@ -366,18 +366,20 @@ Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.
 [D-64](../ARCHITECTURE.md#13-decisions) applies only to developer tools. [Upstream](https://github.com/mksglu/context-mode/tree/v2.2.25) ships the stdio server under Elastic License 2.0 with bundled dependencies and their own notices. Its normal installation can execute host commands, fetch URLs and retain a project database. Use only the local Docker Desktop Linux engine and this reviewed image. No global install, gateway, plugin, hooks, session capture or auto-update.
 
 ```powershell
-docker build --network=none -t pg-context-mode:2.2.25 tools/context-mode
+.\.venv\Scripts\python.exe tools/context-mode/build.py
 .\.venv\Scripts\python.exe tools/sync_mcp.py
 .\.venv\Scripts\python.exe tools/context-mode/check.py
 ```
 
-For one search in PowerShell, [search.ps1](../../tools/context-mode/search.ps1) uses the manifest and normal shell permissions. Pass only reviewed public text or safe aggregates. Keep each record together, including its source line number. Separate independent records with blank lines to reduce splitting at chunk boundaries. Never put sensitive values in arguments. In Claude Code add `-Client claude-code`.
+The [builder](../../tools/context-mode/build.py) checks the Windows development environment against [locked versions](../../installer/requirements.lock) and exact METADATA hashes. It sends Docker only the Dockerfile, gate and numbered public text. The two source ranges cover regex 2026.11.19 description lines 1–1036 and tqdm 4.70.1 lines 158–1399, excluding links, Windows paths, handles and environment references. Count lines after the first blank line in METADATA. Public text remains in the local image and build cache. Never package logs, datasets or private files. Re-review ranges and digests on dependency changes.
+
+Start a session with the project server enabled for documentation work. In a trusted checkout use `codex -c mcp_servers.context-mode.enabled=true` or `claude --settings '{"enabledMcpjsonServers":["context-mode"]}'`. Leave global approvals unchanged. New sessions start with an empty index. The first `ctx_search` with an enumerated `reference` lazily indexes that public source, then searches it. Omit the reference for session content. Clients see only read-only search and session-local text indexing. The client launches stdio directly. The sandboxed shell does not need the Docker named pipe. Follow [AGENTS.md §6](../../AGENTS.md#6-mcp-policy) for automatic selection and fallback. Antigravity remains unsupported and excluded.
+
+Only in PowerShell sessions with existing Docker access, [search.ps1](../../tools/context-mode/search.ps1) accepts reviewed public text or safe aggregates. Keep each record together, including its source line number. Separate independent records with blank lines. Never put sensitive values in arguments. In Claude Code add `-Client claude-code`.
 
 ```powershell
 $safeRows | ./tools/context-mode/search.ps1 -Queries 'warning','regression'
 ```
-
-For repeated searches enable just this server as in §8, using `codex -c mcp_servers.context-mode.enabled=true` or `claude --settings '{"enabledMcpjsonServers":["context-mode"]}'`. A new session starts empty. Antigravity is explicitly unsupported in the pinned server's `UNSUPPORTED_HOSTS`. Its workspace generator refuses activation. Use native tools there.
 
 The [stdio filter](../../tools/context-mode/gate.mjs) accepts up to 4 MiB per text and 12 queries of 256 characters each. Pattern checks catch common mistakes only. Apply [§6](../../AGENTS.md#6-mcp-policy) before input. No host mounts, network or Docker logs. SQLite lives in a 96 MiB tmpfs. EOF, a 30 s request timeout or a 30 min lifetime ends the container. After a disconnected client check `docker ps --filter ancestor=pg-context-mode:2.2.25` and stop only your own orphan by ID. Client histories remain subject to client policy.
 
@@ -385,7 +387,26 @@ End the session and restore defaults as above to disable. To uninstall, remove t
 
 #### Development measurements
 
-Windows checks (2026-12-28) confirmed Codex 0.144.0 app-server discovery, indexing and retrieval, Claude Code 2.1.337 MCP connection, and direct index/search on both adapters. Antigravity CLI 1.6.4 listed no servers with the empty generated profile. No model-driven routing or Desktop reload was tested.
+**Autonomous trials, Windows, 2026-12-28.** Codex CLI 0.144.0, `gpt-5.6-luna`, low effort, `exec --ephemeral --json --sandbox read-only -c features.apps=false`. In a detached `0e943d6` worktree use the current AGENTS.md and image. Write each full numbered value from `build.py` function `references` as UTF-8 `<label>.txt` in the worktree root for both arms. Sync defaults. Vary only `-c mcp_servers.context-mode.enabled=false` or `true`. Fresh sessions used matching Russian requests within each pair, no tool names or search results. Include startup, discovery, verification and final answer. Count input once including its cached subset, plus output including reasoning. No direct compaction events observed in JSONL. Provider cache varied. These counts do not measure billing, quota or compaction frequency.
+
+- Small task asked whether the Structurizr manifest specifies a memory limit. Both correctly reported it absent.
+- Detector review asked for best fuzzy match, error count order, timeout unit and scope, and safe concurrent matching. Check BESTMATCH (39 or 592), substitutions/insertions/deletions (604), seconds across the operation (1016), unchanged string (19).
+- ML progress logging asked about alternating iteration speeds, non-terminal output, bar cleanup and minimum update interval. Check miniters=1 (424 or 928–929), disable=None (430), leave=False (396–398 or 554/827) and mininterval=0.1 seconds (411). Both reviews required original description line numbers.
+
+| Task | MCP | Runs | Input | Cached | Output | Total | Wall s | Shell / search calls |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| regex | off | 3 | 426562 | 351402 | 3002 | 429564 | 94.7 | 14 / 0 |
+| regex | on | 3 | 249932 | 188875 | 1853 | 251785 | 62.2 | 1 / 10 |
+| tqdm | off | 3 | 406275 | 365337 | 3006 | 409281 | 93.4 | 14 / 0 |
+| tqdm | on | 3 | 303243 | 238649 | 1737 | 304980 | 60.0 | 4 / 5 |
+| small | off | 1 | 37004 | 18166 | 111 | 37115 | 8.2 | 1 / 0 |
+| small | on | 1 | 37003 | 18166 | 106 | 37109 | 9.7 | 1 / 0 |
+
+The two larger tasks ran in alternating pairs (regex on/off, tqdm off/on, small on/off, regex off/on, tqdm on/off, tqdm off/on, regex on/off). With MCP, all six reviews started with successful reference searches. All 24 facts and line references checked out. Native controls got the facts right, though one omitted the literal timeout keyword and two shell commands exited 1 before recovery. Counts include failed calls. No raw transcripts were retained. Small tasks stayed native.
+
+Across those six pairs, total tokens fell 33.6% (838845 to 556765), elapsed time fell from 188.1 to 122.2 seconds. One tqdm run with four follow-up shell reads cost 161381 vs 125258 tokens. Uncached input plus output **increased** 5.8% (122106 to 129241). This is evidence for two specific documentation workloads only. No measured benefit for small lookups or private logs.
+
+**Failure analysis.** Earlier pilots with the helper or generic discovery instructions often selected shell reads, and one gave the wrong miniters setting. The Windows shell could not open the Docker engine pipe. Direct stdio connected, but the filter dropped search metadata and a non-interactive search was cancelled. Marking only search read-only and closed-world, then naming the deferred function in AGENTS.md, enabled autonomous selection. No changes to approvals or sandbox. Smoke checks covered both client adapters, isolation, rejection, missing image (125), warning/error preservation and cleanup. Claude Code 2.1.337 connected but both the instruction check and real task failed before inference with `OAuth session expired and could not be refreshed`. Its rule inheritance, routing and token consumption are NOT_VERIFIED. No Desktop reload test.
 
 **Agent trials, 2026-12-28.** Codex CLI 0.144.0, `gpt-5.6-luna`, low effort, ephemeral read-only sessions on detached `232fab7`. The task asked for four documented regex behaviors with line numbers. Use the public description from the pinned `regex` 2026.11.19 METADATA starting at Introduction, numbered from 1, omitting URLs and path examples while preserving line numbers. No task prompt named the tool.
 
@@ -394,7 +415,7 @@ Windows checks (2026-12-28) confirmed Codex 0.144.0 app-server discovery, indexi
 | Native control without routing instruction | 226709 (156916) | 2142 | 0 |
 | With routing instruction and helper | 246827 (173946) | 2504 | 0 |
 
-Both groups used native commands. Totals include repeated prompt context. The difference measures run variability and routing overhead together. A separate four-topic overview with the document size specified triggered the helper automatically, but Docker access was denied and native search completed the task. One earlier attempt received HTTP 429 without usage. Claude Code 2.1.337 failed OAuth refresh before inference. Automatic savings remain unverified.
+Both earlier groups used native commands. Totals include repeated prompt context. The difference measures run variability and routing overhead together. A separate four-topic overview with the document size specified triggered the helper automatically, but Docker access was denied and native search completed the task. One earlier attempt received HTTP 429 without usage.
 
 **Controlled retrieval only.** One paired Codex run with the same model and effort, no tool calls by the model and zero cached tokens. Full numbered paragraphs used 32467 input + 210 output tokens. Supplying Context Mode results for `timeout`, `concurrent`, `BESTMATCH` and `fuzzy_counts` used 18622 + 193. Both answers identified the four facts and cited lines 1016, 19, 39 and 604. The 13862-token reduction (42.4%) excludes query selection and retrieval by an agent. Contiguous input had omitted line 604 in an earlier search. No quota or compaction conclusions.
 
