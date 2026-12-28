@@ -361,7 +361,47 @@ Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.
 - Use available models with Codex `-m` or Claude `--model` and supported effort levels (Codex `-c model_reasoning_effort=...`, Claude `--effort`). Keep automatic compaction enabled. Use `/compact` at phase boundaries if needed.
 - Benchmark the standalone checks with and without `--noconftest` in at least three alternating pairs on one checkout. Compare median wall time including startup, peak process memory, exit codes and counts. Match model, effort and cache state for agent comparisons. Include retries and calls. Use only aggregate token counters. Never export transcripts.
 
-Structurizr (DSL tools only, loopback port, read-only container, no capabilities):
+### Context Mode
+
+[D-64](../ARCHITECTURE.md#13-decisions) applies only to developer tools. [Upstream](https://github.com/mksglu/context-mode/tree/v2.2.25) ships the stdio server under Elastic License 2.0 with bundled dependencies and their own notices. Its normal installation can execute host commands, fetch URLs and retain a project database. Use only the local Docker Desktop Linux engine and this reviewed image. No global install, gateway, plugin, hooks, session capture or auto-update.
+
+```powershell
+docker build --network=none -t pg-context-mode:2.2.25 tools/context-mode
+.\.venv\Scripts\python.exe tools/sync_mcp.py
+.\.venv\Scripts\python.exe tools/context-mode/check.py
+```
+
+For one search in an existing Codex or Claude Code session, use normal shell permissions. Read the launch arguments from the manifest. Supply a reviewed UTF-8 projection in `$safeRows` with one complete record per line. Never put sensitive values in arguments. Example for Codex (omit `--codex` for Claude Code):
+
+```powershell
+$cm = (Get-Content .mcp.json -Raw | ConvertFrom-Json).mcpServers.'context-mode'.args
+$safeRows | docker @cm --codex "warning" "regression"
+if ($LASTEXITCODE) { throw "Context Mode unavailable. Inspect the original locally." }
+```
+
+For repeated searches enable just this server as in §8, using `codex -c mcp_servers.context-mode.enabled=true` or `claude --settings '{"enabledMcpjsonServers":["context-mode"]}'`. A new session starts empty. Antigravity is explicitly unsupported in the pinned server's `UNSUPPORTED_HOSTS`. Its workspace generator refuses activation. Use native tools there.
+
+The [stdio filter](../../tools/context-mode/gate.mjs) accepts up to 4 MiB per text and 12 queries of 256 characters each. Pattern checks catch common mistakes only. Apply [§6](../../AGENTS.md#6-mcp-policy) before input. No host mounts, network or Docker logs. SQLite lives in a 96 MiB tmpfs. EOF, a 30 s request timeout or a 30 min lifetime ends the container. After a disconnected client check `docker ps --filter ancestor=pg-context-mode:2.2.25` and stop only your own orphan by ID. Client histories remain subject to client policy.
+
+End the session and restore defaults as above to disable. To uninstall, remove the local image with `docker image rm pg-context-mode:2.2.25`. Runtime pulls are disabled. For upgrades review the official package, license, bundled dependencies, adapters and security changes, verify npm integrity, update the [Dockerfile](../../tools/context-mode/Dockerfile) digests, image tag in the manifest and commands here, rebuild, sync and repeat checks. Keep the previous image until verified.
+
+#### Development measurements
+
+Windows checks (2026-12-28) confirmed Codex 0.144.0 app-server discovery, indexing and retrieval, Claude Code 2.1.337 MCP connection, and direct index/search on both adapters. Antigravity CLI 1.6.4 listed no servers with the empty generated profile. No model-driven routing or Desktop reload was tested.
+
+Windows, detached `1f7cd05`, three alternating trials per method, median wall ms including producer and startup, stdout bytes. Each case used one shell invocation. Exact filtering selected the known row locally. Context Mode added one container and three protocol requests (initialize, index, search). No model calls or measured token, quota or compaction savings.
+
+| Projection and query | Full B / ms | Exact B / ms | Context Mode B / ms |
+| --- | ---: | ---: | ---: |
+| Git, 2 records | 125 / 82 | 58 / 115 | 157 / 1467 |
+| Git, 200 records | 12052 / 6622 | 58 / 6073 | 828 / 7482 |
+| 18 standalone tests | 330 / 1398 | 18 / 1413 | 48 / 2384 |
+
+Git used `git log --format=%ct --shortstat -N`, joining each timestamp and counts on one line, searching for `1798440755`. Tests used §6 standalone files with `-v`, projecting only ordinal, outcome and progress, searching for `case17`. All producers exited 0 and target values survived. An earlier unjoined 505-record trial returned only the timestamp (43 of 31192 bytes), losing the counts. Keep records together and check the original. Prefer direct filtering for known fields.
+
+### Structurizr
+
+DSL tools only, loopback port, read-only container, no capabilities:
 
 ```powershell
 docker run -d --rm --name pg-structurizr-mcp -p 127.0.0.1:3790:3000 -e PORT=3000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 768m structurizr/mcp@sha256:fc4ef98b7da925d62b08c71a90eb995a527fae30e2c04b39e3041f253c135539 -dsl

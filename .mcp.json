@@ -1,5 +1,15 @@
 {
   "mcpServers": {
+    "context-mode": {
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i", "--pull=never", "--network=none", "--read-only",
+        "--user=1000:1000", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+        "--memory=384m", "--memory-swap=384m", "--cpus=1", "--pids-limit=48",
+        "--log-driver=none", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777",
+        "pg-context-mode:2.2.25"
+      ]
+    },
     "serena": {
       "command": "uvx",
       "args": [

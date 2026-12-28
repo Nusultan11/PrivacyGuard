@@ -49,6 +49,27 @@ def test_preserve_local_extensions():
             sync.antigravity(sync.ROOT, current, set())
 
 
+def test_context_mode_is_local_and_optional():
+    root = sync.ROOT
+    entry = sync.project_servers(root, set())["context-mode"]
+    assert entry["command"] == "docker" and not entry["enabled"] and "env" not in entry
+    args = entry["args"]
+    assert args[:3] == ["run", "--rm", "-i"]
+    assert set(args[3:-2]) == {
+        "--network=none", "--read-only", "--pull=never", "--log-driver=none",
+        "--security-opt=no-new-privileges", "--cap-drop=ALL", "--user=1000:1000",
+        "--memory=384m", "--memory-swap=384m", "--cpus=1", "--pids-limit=48",
+        "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777",
+    }
+    assert args[-1] == "--codex"
+    version = args[-2].removeprefix("pg-context-mode:")
+    build = (root / "tools/context-mode/Dockerfile").read_text()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+    assert f"/context-mode-{version}.tgz" in build
+    assert len(re.findall(r"sha256:[a-f0-9]{64}\b", build)) == 2
+    assert "ctx_search" in (root / "AGENTS.md").read_text(encoding="utf-8")
+
+
 def test_project_defaults_and_session_scope():
     root = sync.ROOT
     assert (root / "CLAUDE.md").read_text().strip() == "@AGENTS.md"
@@ -67,13 +88,16 @@ def test_project_defaults_and_session_scope():
     assert default == sync.generate(root, default, set())
     assert not any(s["enabled"] for s in tomllib.loads(default)["mcp_servers"].values())
     manifest = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
-    assert set(manifest) == {"context7", "playwright", "serena", "structurizr", "huggingface"}
+    assert set(manifest) == {"context7", "playwright", "serena", "structurizr",
+                             "huggingface", "context-mode"}
     for name, source in manifest.items():
         active = sync.generate(root, default, {name})
         config = tomllib.loads(active)
         servers = config.pop("mcp_servers")
         assert config == tomllib.loads(original)
         assert [k for k, v in servers.items() if v["enabled"]] == [name]
+        if name == "context-mode":
+            source = dict(source, args=[*source["args"], "--codex"])
         assert all(servers[name][k] == v for k, v in source.items() if k != "type")
         assert servers["serena"]["enabled_tools"] == sync.SERENA_TOOLS
         assert servers["playwright"]["disabled_tools"] == ["browser_run_code_unsafe"]
@@ -165,6 +189,9 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     default = path.read_bytes()
     assert json.loads(default) == {"mcpServers": {}}
     names = set(sync.project_servers(tmp_path, set()))
+    with pytest.raises(ValueError, match="does not support"):
+        sync.antigravity(tmp_path, "", names)
+    names.remove("context-mode")
     servers = json.loads(sync.antigravity(tmp_path, "", names))["mcpServers"]
     assert set(servers) == names
     assert servers["serena"]["cwd"] == str(tmp_path)

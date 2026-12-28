@@ -80,6 +80,8 @@ def project_servers(root, on_demand):
             raise ValueError(f"Unsupported transport for {name}: {transport}")
         if name == "serena":
             entry["enabled_tools"] = SERENA_TOOLS
+        if name == "context-mode":
+            entry["args"] = [*entry["args"], "--codex"]
         if name == "playwright":
             entry["disabled_tools"] = ["browser_run_code_unsafe"]
         if name == "structurizr":
@@ -121,7 +123,10 @@ def generate(root, current, on_demand):
 
 
 def antigravity(root, current, on_demand):
+    if "context-mode" in on_demand:
+        raise ValueError("Context Mode does not support Antigravity")
     tables = project_servers(root, on_demand)
+    tables.pop("context-mode", None)
     for entry in tables.values():
         entry["disabled"] = not entry.pop("enabled")
         entry.pop("startup_timeout_sec", None)
