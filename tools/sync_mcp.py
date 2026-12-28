@@ -153,6 +153,8 @@ def main():
     parser.add_argument("--client", choices=("codex", "antigravity"), default="codex")
     parser.add_argument("--enable", action="append", default=[], metavar="SERVER",
                         help="enable a server for this client until the next sync")
+    parser.add_argument("--no-context-mode", action="store_true",
+                        help="omit the default server on hosts without the reviewed image")
     parser.add_argument("--check", action="store_true", help="check without writing")
     args = parser.parse_args()
     relative, render = ((".agents/mcp_config.json", antigravity)
@@ -160,7 +162,13 @@ def main():
     path = ROOT / relative
     try:
         current = path.read_text(encoding="utf-8") if path.exists() else ""
-        result = render(ROOT, current, set(args.enable))
+        selected = set(args.enable)
+        if args.no_context_mode:
+            if "context-mode" in selected:
+                raise ValueError("Conflicting Context Mode options")
+        else:
+            selected.add("context-mode")
+        result = render(ROOT, current, selected)
         if result == current:
             print(f"{relative} is up to date")
             return

@@ -52,7 +52,7 @@ def test_preserve_local_extensions():
             sync.antigravity(sync.ROOT, current, set())
 
 
-def test_context_mode_is_local_and_optional():
+def test_context_mode_is_local_and_can_be_disabled():
     root = sync.ROOT
     entry = sync.project_servers(root, set())["context-mode"]
     assert entry["command"] == "docker" and not entry["enabled"] and "env" not in entry
@@ -72,6 +72,9 @@ def test_context_mode_is_local_and_optional():
     assert len(re.findall(r"sha256:[a-f0-9]{64}\b", build)) == 2
     policy = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "ctx_search" in policy and "tools/context-mode/search.ps1" in policy
+    for term in ("after compaction", "MUST discover", "ctx_index", "allowlist",
+                 "Codex", "Claude Code", "Antigravity", "Never pipe unchecked logs"):
+        assert term in policy
 
 
 def test_public_reference_admission(tmp_path, monkeypatch):
@@ -195,7 +198,8 @@ def test_check_failure_and_recovery(tmp_path, monkeypatch, capsys):
     (tmp_path / ".mcp.json").write_bytes((sync.ROOT / ".mcp.json").read_bytes())
     monkeypatch.setattr(sync, "ROOT", tmp_path)
     path = tmp_path / ".codex/config.toml"
-    for args in (["--enable", "unknown"], ["--check"]):
+    for args in (["--enable", "unknown"], ["--check"],
+                 ["--no-context-mode", "--enable", "context-mode"]):
         monkeypatch.setattr(sys, "argv", ["sync", *args])
         with pytest.raises(SystemExit) as error:
             sync.main()
@@ -206,6 +210,14 @@ def test_check_failure_and_recovery(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["sync"])
     sync.main()
     before = path.read_bytes()
+    entries = tomllib.loads(before.decode())["mcp_servers"]
+    assert [name for name, server in entries.items() if server["enabled"]] == ["context-mode"]
+    monkeypatch.setattr(sys, "argv", ["sync", "--no-context-mode"])
+    sync.main()
+    assert not any(v["enabled"] for v in tomllib.loads(path.read_text())["mcp_servers"].values())
+    monkeypatch.setattr(sys, "argv", ["sync"])
+    sync.main()
+    assert path.read_bytes() == before
     monkeypatch.setattr(sys, "argv", ["sync", "--enable", "serena"])
     for failure in (PermissionError, KeyboardInterrupt):
         def interrupt(*args):
@@ -255,7 +267,10 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     sync.main()
     path = tmp_path / ".agents/mcp_config.json"
     default = path.read_bytes()
-    assert json.loads(default) == {"mcpServers": {}}
+    assert list(json.loads(default)["mcpServers"]) == ["context-mode"]
+    monkeypatch.setattr(sys, "argv", [*args, "--no-context-mode"])
+    sync.main()
+    assert json.loads(path.read_bytes()) == {"mcpServers": {}}
     names = set(sync.project_servers(tmp_path, set()))
     servers = json.loads(sync.antigravity(tmp_path, "", names))["mcpServers"]
     assert set(servers) == names
@@ -282,7 +297,7 @@ def test_antigravity_workspace_only(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [*args, "--enable", "serena"])
     sync.main()
     active = json.loads(path.read_bytes())["mcpServers"]
-    assert list(active) == ["serena"] and not active["serena"]["disabled"]
+    assert set(active) == {"context-mode", "serena"} and not active["serena"]["disabled"]
     monkeypatch.setattr(sys, "argv", args)
     sync.main()
     assert path.read_bytes() == default and not (tmp_path / ".codex").exists()
