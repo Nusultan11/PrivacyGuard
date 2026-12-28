@@ -103,12 +103,12 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `app-privacy-1.39.3` |
-| Commit | `eed461054b29d873272924041cda0ec06c292f5b` |
+| Identifier | `window-1.40.0` |
+| Commit | `d18aad204faa15c9f57a548b4d70391116653ffd` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 605,104,198 bytes (SHA-256 `ef8991185da1728b2fdc13747aaf6056dd0177dbb5cfe1fa319d8d2d3f4ac74b`) and reproduced Git tree `6978bc6683c529a8a6681835cf0ed289e1bc8898` verbatim. |
+| Restoration check | `backup-source` archived 605,113,526 bytes (SHA-256 `3281eceb6094f78a5b32641592861f00d1c45dc818325bf79df32fee32c6a5f6`) and reproduced Git tree `dc0c20b8e5014a7c54567842662e2c3e43f554ae` verbatim. |
 
-The previous backup `v23-multilingual-1.39.2` (commit `1d4c57b`) remains protected.
+The previous backups `app-privacy-1.39.3` (commit `eed4610`) and `v23-multilingual-1.39.2` (commit `1d4c57b`) remain protected.
 
 The earlier backups `v22-multilingual-1.39.2` (commit `106fa1b`), `export-1.39.2` (commit `578f5b3`), `v21-multilingual-1.39.1` (commit `4ec72d1`), `consolidation-1.39.1` (commit `2aad19b`), `v20-multilingual-1.39.0` (commit `1cad3f8`), `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
