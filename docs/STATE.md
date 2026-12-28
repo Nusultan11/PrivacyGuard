@@ -1,6 +1,6 @@
 # PrivacyGuard Project State
 
-**1.39.2 · development candidate · `detection.v40` (D-58–D-63)** — 2026-12-27. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
+**1.39.3 · development candidate · `detection.v40` (D-58–D-63)** — 2026-12-28. [Status definitions](QUALITY.md#1-status-vocabulary) · [Open work](ROADMAP.md) · [Deployment](admin/deployment.md)
 
 Windows 10/11 x64, embedded Python 3.12.10. External dispatch **BLOCK**. Production signing, Windows reputation, independent security assessment, managed rollout and pilot remain **NOT_VERIFIED**. Hosted lifecycle checks use development credentials.
 
@@ -44,6 +44,10 @@ Current detection is `detection.v40`. 1.39.1 is an engineering consolidation: it
 - Earlier versions: [V19 rejection and 1.38.1](quality/ml/v19-multilingual-20261223/), [V18](quality/ml/v18-multilingual-20261223/), [V17 document-level repeats](quality/ml/kk-org-v17-20261223/), [V16](quality/ml/kk-org-v16-20261222/), [V15 Kazakh ORGANIZATION encoder](quality/ml/kk-org-v15-20261222/), [1.31.0](quality/ml/kk-org-v8-20261218/), [1.30.0](quality/ml/kk-org-v7-20261217/), [installed files 1.31.1](quality/e2e-doc-quality-1.31.1.json). Their figures are specific to their corpora and versions: [measurements up to 1.39.0](https://github.com/Nusultan11/PrivacyGuard/blob/bdf5a6c2db3f9d724ddb8164d3cfeee5f2835eda/docs/STATE.md#2-measurements), [up to 1.24.0](https://github.com/Nusultan11/PrivacyGuard/blob/0710cf9f91234d7d6d427dd5999d4b54b2c0b082/docs/STATE.md#2-measurements), [research records](quality/README.md).
 
 ## 3. Test runs
+
+- 1.39.3 (`eed4610`, Windows x64). Generated object representations included source names and duplicate paths. No request log disclosure was observed. [Backend tests](../tests/test_backend_reliability.py) cover diagnostic privacy while retaining the local file list, and startup with partial settings. A language-only settings file previously raised `KeyError` on the missing profile. [Window tests](../tests/test_product.py) check privacy headers on the page and unauthorized responses.
+- Fresh install and Docker worker, `pytest -q -ra --require-no-skips` passed 1,273 tests in 568.05 s. Live Docker inspection confirmed no network, IPC or mounts, a read-only root, UID 65534, no capabilities, one process, one CPU and 768 MiB. Edge 159.0.4402.78 at 375 px in RU/KK/EN opened with language-only settings, denied unauthenticated history access and camera, microphone and location permissions, protected and downloaded synthetic TXT without the source address, and left Web Storage empty. No console or CSP errors in these flows. Internal E2/E3 checks only.
+- All 21 packaged model files matched `02908f8` by SHA-256. With the same test corpus (1.39.3 before adding `test_partial_window_settings_preserve_language_and_default_profile`), `evaluation/detection_snapshot.py --rules-only` produced byte-identical output on 37,324 cases (SHA-256 `e8212d2e6eaf45a928d6e8fcda8b3004e0e174824412718a3077c3ce1abc760c`). Recognition quality was not reassessed.
 
 - 1.39.2 (`578f5b3`, D-63) export checks on Windows x64. The earlier ZIP contained a test address in the central directory and report. With the 1.39.1 scripts, Edge denied a download while the page announced a save. Batch numbers now replace source paths, including in failed and duplicate rows. Local history and the list retain their original purpose. The browser alone reports the final download outcome.
 - Fresh scratch install, Edge 159.0.4402.78, 375 px, reduced motion, RU/KK/EN. Allowed and denied downloads, cancelled click by keyboard, interrupted transfer (length mismatch), simulated permission error, retry and double activation (one GET) passed without console or CSP errors. Reversible TXT restored byte-for-byte. Irreversible TXT, individual batch results, ZIP, audit CSV and both policy exports downloaded. All three ZIPs passed CRC, CSV-to-entry matching and checks for the test address and source-only multilingual names. Physical disk exhaustion and screen reader use remain `NOT_VERIFIED`.
@@ -97,10 +101,12 @@ Four pinned ONNX models cover PERSON (all languages plus an additional Kazakh ro
 
 | Field | Value |
 | --- | --- |
-| Identifier | `v23-multilingual-1.39.2` |
-| Commit | `1d4c57b7fb188b24f68a0986c5dfe0da1a682491` |
+| Identifier | `app-privacy-1.39.3` |
+| Commit | `eed461054b29d873272924041cda0ec06c292f5b` |
 | Location | `G:\Мой диск\PrivacyGuard\backups\source` (`.zip`, `.zip.sha256`, `.meta.json`) |
-| Restoration check | `backup-source` archived 605,087,728 bytes (SHA-256 `3353d84095417fdfc98fccf56b34d5358ea517178528ef39c935ae0fb322cb35`) and reproduced Git tree `71214594dceda54f01379ee4a7d67828b5cb7700` verbatim. |
+| Restoration check | `backup-source` archived 605,104,198 bytes (SHA-256 `ef8991185da1728b2fdc13747aaf6056dd0177dbb5cfe1fa319d8d2d3f4ac74b`) and reproduced Git tree `6978bc6683c529a8a6681835cf0ed289e1bc8898` verbatim. |
+
+The previous backup `v23-multilingual-1.39.2` (commit `1d4c57b`) remains protected.
 
 The earlier backups `v22-multilingual-1.39.2` (commit `106fa1b`), `export-1.39.2` (commit `578f5b3`), `v21-multilingual-1.39.1` (commit `4ec72d1`), `consolidation-1.39.1` (commit `2aad19b`), `v20-multilingual-1.39.0` (commit `1cad3f8`), `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
