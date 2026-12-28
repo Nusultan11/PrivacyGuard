@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -67,7 +68,45 @@ def test_context_mode_is_local_and_optional():
     assert re.fullmatch(r"\d+\.\d+\.\d+", version)
     assert f"/context-mode-{version}.tgz" in build
     assert len(re.findall(r"sha256:[a-f0-9]{64}\b", build)) == 2
-    assert "ctx_search" in (root / "AGENTS.md").read_text(encoding="utf-8")
+    policy = (root / "AGENTS.md").read_text(encoding="utf-8")
+    assert "ctx_search" in policy and "tools/context-mode/search.ps1" in policy
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows agent shell")
+def test_context_pipeline(tmp_path):
+    folder = tmp_path / "tools/context-mode"
+    folder.mkdir(parents=True)
+    shutil.copy(sync.ROOT / "tools/context-mode/search.ps1", folder)
+    shutil.copy(sync.ROOT / ".mcp.json", tmp_path)
+    # Capture the invocation without depending on Docker Desktop or network access.
+    script = """
+    $ErrorActionPreference = 'Stop'
+    function docker {
+        $global:LASTEXITCODE = 0
+        @($args) | ConvertTo-Json -Compress
+        $input
+    }
+    $cmd = './tools/context-mode/search.ps1'
+    'first','second' | & $cmd -Queries 'two words','next'
+    'third' | & $cmd -Queries 'one' -Client claude-code
+    foreach ($bad in @('', '--codex', ('x' * 257))) {
+        try { 'safe' | & $cmd -Queries $bad; exit 2 }
+        catch { if ($_.Exception.Message -ne 'Invalid search queries') { throw } }
+    }
+    function docker { $global:LASTEXITCODE = 125 }
+    try { 'safe' | & $cmd -Queries 'one'; exit 3 }
+    catch { if ($_.Exception.Message -notlike 'Context Mode failed*') { throw } }
+    exit 0
+    """
+    shell = shutil.which("pwsh") or "powershell.exe"
+    run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script],
+                         cwd=tmp_path, capture_output=True, timeout=20)
+    assert run.returncode == 0, run.stderr
+    codex, first, second, claude, third = run.stdout.splitlines()
+    launch = json.loads((tmp_path / ".mcp.json").read_bytes())["mcpServers"]["context-mode"]["args"]
+    assert json.loads(codex) == [*launch, "--codex", "two words", "next"]
+    assert json.loads(claude) == [*launch, "one"]
+    assert [first, second, third] == [b"first", b"second", b"third"]
 
 
 def test_project_defaults_and_session_scope():

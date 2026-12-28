@@ -371,12 +371,10 @@ docker build --network=none -t pg-context-mode:2.2.25 tools/context-mode
 .\.venv\Scripts\python.exe tools/context-mode/check.py
 ```
 
-For one search in an existing Codex or Claude Code session, use normal shell permissions. Read the launch arguments from the manifest. Supply a reviewed UTF-8 projection in `$safeRows` with one complete record per line. Never put sensitive values in arguments. Example for Codex (omit `--codex` for Claude Code):
+For one search in PowerShell, [search.ps1](../../tools/context-mode/search.ps1) uses the manifest and normal shell permissions. Pass only reviewed public text or safe aggregates. Keep each record together, including its source line number. Separate independent records with blank lines to reduce splitting at chunk boundaries. Never put sensitive values in arguments. In Claude Code add `-Client claude-code`.
 
 ```powershell
-$cm = (Get-Content .mcp.json -Raw | ConvertFrom-Json).mcpServers.'context-mode'.args
-$safeRows | docker @cm --codex "warning" "regression"
-if ($LASTEXITCODE) { throw "Context Mode unavailable. Inspect the original locally." }
+$safeRows | ./tools/context-mode/search.ps1 -Queries 'warning','regression'
 ```
 
 For repeated searches enable just this server as in §8, using `codex -c mcp_servers.context-mode.enabled=true` or `claude --settings '{"enabledMcpjsonServers":["context-mode"]}'`. A new session starts empty. Antigravity is explicitly unsupported in the pinned server's `UNSUPPORTED_HOSTS`. Its workspace generator refuses activation. Use native tools there.
@@ -389,7 +387,18 @@ End the session and restore defaults as above to disable. To uninstall, remove t
 
 Windows checks (2026-12-28) confirmed Codex 0.144.0 app-server discovery, indexing and retrieval, Claude Code 2.1.337 MCP connection, and direct index/search on both adapters. Antigravity CLI 1.6.4 listed no servers with the empty generated profile. No model-driven routing or Desktop reload was tested.
 
-Windows, detached `1f7cd05`, three alternating trials per method, median wall ms including producer and startup, stdout bytes. Each case used one shell invocation. Exact filtering selected the known row locally. Context Mode added one container and three protocol requests (initialize, index, search). No model calls or measured token, quota or compaction savings.
+**Agent trials, 2026-12-28.** Codex CLI 0.144.0, `gpt-5.6-luna`, low effort, ephemeral read-only sessions on detached `232fab7`. The task asked for four documented regex behaviors with line numbers. Use the public description from the pinned `regex` 2026.11.19 METADATA starting at Introduction, numbered from 1, omitting URLs and path examples while preserving line numbers. No task prompt named the tool.
+
+| Three runs per configuration | Input (cached subset) | Output | Successful automatic searches |
+| --- | ---: | ---: | ---: |
+| Native control without routing instruction | 226709 (156916) | 2142 | 0 |
+| With routing instruction and helper | 246827 (173946) | 2504 | 0 |
+
+Both groups used native commands. Totals include repeated prompt context. The difference measures run variability and routing overhead together. A separate four-topic overview with the document size specified triggered the helper automatically, but Docker access was denied and native search completed the task. One earlier attempt received HTTP 429 without usage. Claude Code 2.1.337 failed OAuth refresh before inference. Automatic savings remain unverified.
+
+**Controlled retrieval only.** One paired Codex run with the same model and effort, no tool calls by the model and zero cached tokens. Full numbered paragraphs used 32467 input + 210 output tokens. Supplying Context Mode results for `timeout`, `concurrent`, `BESTMATCH` and `fuzzy_counts` used 18622 + 193. Both answers identified the four facts and cited lines 1016, 19, 39 and 604. The 13862-token reduction (42.4%) excludes query selection and retrieval by an agent. Contiguous input had omitted line 604 in an earlier search. No quota or compaction conclusions.
+
+**Output volume only.** Windows, detached `1f7cd05`, three alternating trials per method, median wall ms including producer and startup, stdout bytes. Each case used one shell invocation. Exact filtering selected the known row locally. Context Mode added one container and three protocol requests (initialize, index, search). No model calls.
 
 | Projection and query | Full B / ms | Exact B / ms | Context Mode B / ms |
 | --- | ---: | ---: | ---: |
