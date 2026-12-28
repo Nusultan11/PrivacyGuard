@@ -1924,3 +1924,40 @@ def test_context_features_and_training_shape(tmp_path):
     with pytest.raises(ValueError, match="alignment"):
         kk_org_gate.fit_context(numpy.zeros((2, 22)), [ids], path)
     assert not path.exists()
+
+
+def test_uppercase_views_covers_organization_and_person_spans():
+    rows = [
+        {
+            "text": "Contract signed with Acme Corp yesterday.",
+            "spans": [[21, 30, "ORGANIZATION"]],
+            "annotation": {"coverage": "complete"},
+        },
+        {
+            "text": "Director Ivan Petrov approved.",
+            "spans": [[9, 20, "PERSON"]],
+            "annotation": {"coverage": "complete"},
+        },
+    ]
+    views = train_transformer._uppercase_views(rows, prob=1.0)
+    texts = {v["text"] for v in views}
+    assert "Contract signed with ACME CORP yesterday." in texts
+    assert "Director IVAN PETROV approved." in texts
+
+
+def test_annotation_agreement_reports_exact_and_overlap_f1():
+    from privacyguard.segments import Segment
+
+    doc = annotation.Document(
+        "doc-1", "grp-1", "src.txt", "0" * 64, "biz-legal", "ru",
+        (Segment("0", "ООО Альфа и Бета"),), frozenset({"ORGANIZATION", "PERSON"}),
+    )
+    records = {"doc-1": (doc, {})}
+    primary = {"doc-1": ((0, 0, 9, "ORGANIZATION", None),)}
+    secondary = {"doc-1": ((0, 4, 9, "ORGANIZATION", None),)}
+    report = annotation.agreement(records, primary, secondary, {"doc-1"})
+    assert report["biz-legal"]["ORGANIZATION"] == {"both": 0, "first_only": 1, "second_only": 1}
+    iaa = report["_iaa"]
+    assert iaa["documents"] == 1 and iaa["disputed"] == 1
+    assert iaa["ORGANIZATION"]["exact_f1"] == 0.0
+    assert iaa["ORGANIZATION"]["overlap_first_matched"] == 1 and iaa["ORGANIZATION"]["overlap_f1"] == 1.0

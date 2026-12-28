@@ -20256,7 +20256,11 @@
           "redocred-en-test",
           "kk-v21-confirm-e1ai-20261226",
           "ru-v21-confirm-e1ai-20261226",
-          "en-v21-confirm-e1ai-20261226"
+          "en-v21-confirm-e1ai-20261226",
+          "wnut16-test",
+          "kk-v22-confirm-e1ai-20261227",
+          "ru-v22-confirm-e1ai-20261227",
+          "en-v22-confirm-e1ai-20261227"
         ]
       },
       "artifacts": [
@@ -21374,6 +21378,140 @@
       ],
       "result": "Rejected under frozen V22 acceptance rules (QR-07): passed parity (99.75%, 37,112/37,204), improved fresh V22 E1-AI (ru +2.29 pp, en +1.99 pp, both 1.00 precision) and redocred-en-test (+1.53 pp, 95% CI [+0.01, +3.16 pp]), and eliminated V21 regressions on tweebank-ner-test (+0.19 pp) and uner-ru-pud-test (-0.14 pp F1, +0.36 pp Full), but regressed with statistical significance on untouched Human E1 wnut16-test (-2.18 pp F1, 95% CI [-3.97, -0.29 pp]) and R2 business cohorts (ru-v18-biz -7.76 pp, en-v18-biz -4.72 pp). Shipped V20 (xlmr-base-l12-org-v20-20261225, detection.v40) is retained.",
       "reuse": "Do not deploy; archive retained in persistent storage for reproducibility and future calibration/human-E1 research.",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "xlmr-base-l8-org-v22-20261227",
+      "date": "2026-12-27",
+      "base": "FacebookAI/xlm-roberta-base@8",
+      "base_licence": "MIT",
+      "family": "FacebookAI/xlm-roberta-base@8 (8L H768) ONNX token classification, int8 per-row Latin+Cyrillic embeddings + FP16 weight storage, bit-exact sharded external data, unglue-v1",
+      "parent": null,
+      "status": "rejected",
+      "scope": "ORGANIZATION on non-Kazakh text (scope='non_kazakh', 8-layer efficiency candidate)",
+      "threshold": {
+        "ORGANIZATION": 0.75
+      },
+      "training": "V22 unified multilingual corpus (v22-unified-corpus-20261227, 356,094 rows, 3 epochs, Kaggle Tesla T4 job v22-xlmr-l8-org-20261227, recovered in V23)",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "ru-ai-complete-v3",
+          "wnut17-train",
+          "btc-twitter/training",
+          "uner-en-ewt-train",
+          "tab-echr-train",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1",
+          "fewnerd-train",
+          "kaznerd-train/training",
+          "kk-v15-train-ai-20261222",
+          "kk-v16-biz-train-ai-20261222",
+          "wikiner-ru-wp3",
+          "wikiann-ru-train",
+          "ruslawod-09-business",
+          "opennyai-legal-train"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "tab-echr-dev",
+          "uner-en-ewt-dev",
+          "btc-twitter/development",
+          "wnut17-dev",
+          "mapa-en-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch_checkpoint",
+          "location": "Kaggle job privacyguard-v22-xlmr-l8-org-20261227 (runs/v22-xlmr-l8-org-s0/checkpoint)",
+          "sha256": "1b8f65adf06d6cb48bbad7f12243e2cff53bf6f5167e609308a2361133db66f6"
+        },
+        {
+          "kind": "onnx_int8_embeddings",
+          "location": "Kaggle job privacyguard-v22-xlmr-l8-org-20261227 (runs/v22-xlmr-l8-org-s0/export/int8-embeddings-per-row-latin-cyrillic)",
+          "sha256": "b6528c2dd265cebc5482173b4ac9e2988f82ef2a39e2330e5e812bc733319c16"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v23-multilingual-20261228/v22-xlmr-l8-recovered.json"
+      ],
+      "result": "REJECTED at dev screen (recovered from Kaggle in V23): objective 0.6516 vs 12L abl-a 0.6624 / abl-c 0.6666; factrueval 0.7848, tab-echr-dev 0.7911, fewnerd-dev 0.7408, uner-en-ewt-dev 0.6825; ONNX parity 99.75% (37,110/37,204). Never evaluated on confirmation cohorts.",
+      "reuse": "Research reference only (8-layer capacity floor vs 12-layer XLM-R).",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "xlmr-base-l12-org-v23-20261228",
+      "date": "2026-12-28",
+      "base": "FacebookAI/xlm-roberta-base@12",
+      "base_licence": "MIT",
+      "family": "FacebookAI/xlm-roberta-base@12 (12L H768) ONNX token classification, int8 per-row Latin+Cyrillic embeddings + FP16 weight storage, bit-exact sharded external data, unglue-v1, marginalized missing-LOCATION loss + ORG uppercase views",
+      "parent": null,
+      "status": "rejected",
+      "scope": "ORGANIZATION on non-Kazakh text (scope='non_kazakh', controlled supervision-fix candidate)",
+      "threshold": {
+        "ORGANIZATION": 0.75
+      },
+      "training": "V20 exact data mix on v22-unified-corpus-20261227 (239,707 rows, 3 epochs, best epoch 2, Kaggle Tesla T4 job v23-xlmr-l12-org-20261228) with marginalize_missing_location=True and fixed _uppercase_views covering ORGANIZATION spans",
+      "exposure": {
+        "training": [
+          "factrueval-2016/training",
+          "ru-ai-complete-v3",
+          "fewnerd-train",
+          "uner-en-ewt-train",
+          "wnut17-train",
+          "btc-twitter/training",
+          "masc-3.0.0-train",
+          "tab-echr-train",
+          "mapa-en-train",
+          "cap-us-court-ai-v1",
+          "cuad-contracts-ai-v1",
+          "enron-business-ai-v1",
+          "kaznerd-train",
+          "kk-v15-train-ai-20261222",
+          "kk-v16-biz-train-ai-20261222",
+          "wikiner-ru-wp3",
+          "wikiann-ru-train",
+          "ruslawod-09-business",
+          "opennyai-legal-train"
+        ],
+        "development": [
+          "factrueval-2016/development",
+          "uner-en-ewt-dev",
+          "wnut17-dev",
+          "mapa-en-dev",
+          "tab-echr-dev",
+          "fewnerd-dev",
+          "btc-twitter/development"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "kind": "pytorch_checkpoint",
+          "location": "Kaggle job privacyguard-v23-xlmr-l12-org-20261228 (runs/v23-xlmr-l12-org-s0/checkpoint)",
+          "sha256": "15b980b206c90d45fa77c889da5839db49dffc834dcc753d1814b6734d3f0f60"
+        },
+        {
+          "kind": "onnx_sharded_archive",
+          "location": "persistent storage models/checkpoints/xlmr-base-l12-org-v23-sharded-onnx-c47813e0.tar.gz",
+          "sha256": "0495d32a92672488291be4f570bd071950c42452b5e49ad5ddff588d97914fc2",
+          "digest": "c47813e0344d26285d30f14f85167f6df748d57792e81abbbeaae30ae2794e36"
+        }
+      ],
+      "evidence": [
+        "docs/quality/ml/v23-multilingual-20261228/train-v23-xlmr-l12.json",
+        "docs/quality/ml/v23-multilingual-20261228/dev-v23-l12-t070.json",
+        "docs/quality/ml/v23-multilingual-20261228/dev-v23-l12-t075.json",
+        "docs/quality/ml/v23-multilingual-20261228/dev-v23-l12-t080.json"
+      ],
+      "result": "REJECTED at dev screen: ONNX parity 99.80% (37,129/37,204); reduced neural FPs by 25%-31% on tab-echr-dev (107->80 @0.75) and btc-twitter (74->51 @0.75) and improved mapa-en-dev F1 (0.4444->0.4800 @0.70, 0.4681 @0.75) and factrueval full protection (82.83%->87.88% @0.70), but regressed tab-echr-dev legal recall/F1 (0.8749->0.8507 @0.70, 0.8411 @0.75; residuals 399->478/510) and btc-twitter F1 (0.5967->0.5815 @0.70, 0.5609 @0.75) because unregularized LOCATION marginalization absorbed borderline legal/social organizations. Never evaluated on confirmation cohorts; untouched reserves preserved.",
+      "reuse": "Research reference demonstrating precision/recall tradeoff of unregularized missing-LOCATION marginalization.",
+      "ancestry_status": "unverifiable_ancestry",
       "ancestry_evidence": "register"
     }
   ],

@@ -1,0 +1,370 @@
+{
+  "btc-twitter": {
+    "rows": 600,
+    "seconds": 82.5,
+    "stats": {
+      "gold_org": 187,
+      "det_org_miss": 115,
+      "det_org_full": 69,
+      "det_org_fp": 39,
+      "det_org_partial": 3
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 66,
+      "subthreshold_0.50_0.75": 23,
+      "confused_as_PERSON": 12,
+      "confused_as_LOCATION": 11,
+      "protected_as_other_category": 2,
+      "subthreshold_0.30_0.50": 1
+    },
+    "miss_shapes": {
+      "1_word": 90,
+      "2_3_words": 23,
+      "all_lower": 19,
+      "all_caps": 8,
+      "acronym": 6,
+      "4plus_words": 2
+    },
+    "partial_causes": {
+      "right_truncated": 3
+    },
+    "fp_causes": {
+      "ner:other_1_word": 20,
+      "ner:gold_PERSON": 7,
+      "ner:other_multi_word": 5,
+      "ner:other_ALL_CAPS": 4,
+      "ner:gold_LOCATION": 3
+    },
+    "v20_vs_v22_model_only": {
+      "v22_fp": 42,
+      "both_miss": 104,
+      "both_hit": 65,
+      "v20_fp": 38,
+      "v22_only_hit": 11,
+      "v20_only_hit": 7
+    }
+  },
+  "factrueval-2016": {
+    "rows": 105,
+    "seconds": 39.9,
+    "stats": {
+      "gold_org": 88,
+      "det_org_full": 67,
+      "det_org_miss": 21,
+      "det_org_fp": 9
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 12,
+      "confused_as_LOCATION": 5,
+      "subthreshold_0.50_0.75": 3,
+      "protected_as_other_category": 1
+    },
+    "miss_shapes": {
+      "2_3_words": 14,
+      "1_word": 6,
+      "all_lower": 2,
+      "4plus_words": 1
+    },
+    "partial_causes": {},
+    "fp_causes": {
+      "ner:gold_LOCATION": 4,
+      "ner:other_ALL_CAPS": 2,
+      "ner:other_multi_word": 2,
+      "ner:other_1_word": 1
+    },
+    "v20_vs_v22_model_only": {
+      "v22_fp": 14,
+      "both_hit": 67,
+      "both_miss": 14,
+      "v20_fp": 9,
+      "v22_only_hit": 7
+    }
+  },
+  "fewnerd-dev": {
+    "rows": 500,
+    "seconds": 85.5,
+    "stats": {
+      "gold_org": 251,
+      "det_org_full": 175,
+      "det_org_miss": 69,
+      "det_org_fp": 25,
+      "det_org_partial": 7
+    },
+    "miss_causes": {
+      "subthreshold_0.50_0.75": 30,
+      "no_proposal_below_0.30": 29,
+      "confused_as_LOCATION": 5,
+      "protected_as_other_category": 3,
+      "postproc_or_filter_dropped": 1,
+      "subthreshold_0.30_0.50": 1
+    },
+    "miss_shapes": {
+      "1_word": 37,
+      "2_3_words": 24,
+      "all_caps": 13,
+      "acronym": 11,
+      "4plus_words": 8,
+      "all_lower": 1,
+      "has_legal_form": 1
+    },
+    "partial_causes": {
+      "right_truncated": 4,
+      "left_truncated": 3
+    },
+    "fp_causes": {
+      "ner:other_ALL_CAPS": 8,
+      "rule:other_multi_word": 6,
+      "ner:other_multi_word": 4,
+      "ner:gold_PERSON": 3,
+      "ner:other_1_word": 3,
+      "ner:gold_LOCATION": 1
+    },
+    "v20_vs_v22_model_only": {
+      "both_hit": 171,
+      "both_miss": 56,
+      "v20_only_hit": 10,
+      "v22_only_hit": 14,
+      "v20_fp": 19,
+      "v22_fp": 15
+    }
+  },
+  "kk-fresh-dev-ai-20261217": {
+    "rows": 300,
+    "seconds": 27.1,
+    "stats": {
+      "gold_org": 45,
+      "det_org_miss": 18,
+      "det_org_full": 21,
+      "det_org_partial": 6,
+      "det_org_fp": 5
+    },
+    "miss_causes": {
+      "route_skipped_non_kazakh": 17,
+      "no_proposal_below_0.30": 1
+    },
+    "miss_shapes": {
+      "1_word": 16,
+      "2_3_words": 2
+    },
+    "partial_causes": {
+      "right_truncated": 3,
+      "left_truncated": 2,
+      "quote_boundary": 1
+    },
+    "fp_causes": {
+      "ner:other_multi_word": 5
+    },
+    "v20_vs_v22_model_only": {
+      "both_miss": 16,
+      "v20_only_hit": 1,
+      "v20_fp": 7,
+      "v22_fp": 13,
+      "both_hit": 28
+    }
+  },
+  "kk-v16-biz-dev-ai-20261222": {
+    "rows": 159,
+    "seconds": 36.2,
+    "stats": {
+      "gold_org": 156,
+      "det_org_full": 147,
+      "det_org_fp": 1,
+      "det_org_partial": 2,
+      "det_org_miss": 7
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 3,
+      "route_skipped_non_kazakh": 2,
+      "subthreshold_0.50_0.75": 1,
+      "postproc_or_filter_dropped": 1
+    },
+    "miss_shapes": {
+      "2_3_words": 4,
+      "1_word": 2,
+      "4plus_words": 1,
+      "all_caps": 1,
+      "acronym": 1,
+      "has_quote": 1
+    },
+    "partial_causes": {
+      "right_truncated": 2
+    },
+    "fp_causes": {
+      "ner:other_multi_word": 1
+    },
+    "v20_vs_v22_model_only": {
+      "both_hit": 148,
+      "v20_fp": 2,
+      "v22_only_hit": 2,
+      "both_miss": 6,
+      "v22_fp": 3
+    }
+  },
+  "mapa-en-dev": {
+    "rows": 96,
+    "seconds": 43.5,
+    "stats": {
+      "gold_org": 27,
+      "det_org_partial": 3,
+      "det_org_miss": 17,
+      "det_org_full": 7,
+      "det_org_fp": 4
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 15,
+      "protected_as_other_category": 1,
+      "subthreshold_0.30_0.50": 1
+    },
+    "miss_shapes": {
+      "1_word": 10,
+      "all_caps": 8,
+      "acronym": 8,
+      "2_3_words": 5,
+      "has_legal_form": 3,
+      "4plus_words": 2
+    },
+    "partial_causes": {
+      "right_truncated": 3
+    },
+    "fp_causes": {
+      "ner:other_multi_word": 2,
+      "rule:other_multi_word": 2
+    },
+    "v20_vs_v22_model_only": {
+      "both_hit": 8,
+      "both_miss": 15,
+      "v20_only_hit": 2,
+      "v22_fp": 3,
+      "v20_fp": 2,
+      "v22_only_hit": 2
+    }
+  },
+  "tab-echr-dev": {
+    "rows": 600,
+    "seconds": 237.3,
+    "stats": {
+      "gold_org": 547,
+      "det_org_full": 423,
+      "det_org_fp": 40,
+      "det_org_miss": 99,
+      "det_org_partial": 25
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 68,
+      "subthreshold_0.50_0.75": 20,
+      "confused_as_LOCATION": 9,
+      "subthreshold_0.30_0.50": 2
+    },
+    "miss_shapes": {
+      "2_3_words": 56,
+      "1_word": 40,
+      "all_lower": 21,
+      "all_caps": 4,
+      "acronym": 4,
+      "4plus_words": 3
+    },
+    "partial_causes": {
+      "right_truncated": 22,
+      "quote_boundary": 2,
+      "left_truncated": 1
+    },
+    "fp_causes": {
+      "ner:gold_LOCATION": 15,
+      "ner:other_multi_word": 11,
+      "ner:other_1_word": 6,
+      "ner:other_ALL_CAPS": 6,
+      "rule:other_multi_word": 2
+    },
+    "v20_vs_v22_model_only": {
+      "both_hit": 433,
+      "v20_only_hit": 5,
+      "both_miss": 102,
+      "v20_fp": 38,
+      "v22_fp": 40,
+      "v22_only_hit": 7
+    }
+  },
+  "uner-en-ewt-dev": {
+    "rows": 800,
+    "seconds": 66.2,
+    "stats": {
+      "det_org_fp": 23,
+      "gold_org": 40,
+      "det_org_full": 28,
+      "det_org_miss": 12
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 8,
+      "subthreshold_0.50_0.75": 3,
+      "confused_as_LOCATION": 1
+    },
+    "miss_shapes": {
+      "2_3_words": 6,
+      "1_word": 6,
+      "all_lower": 2,
+      "all_caps": 1,
+      "acronym": 1
+    },
+    "partial_causes": {},
+    "fp_causes": {
+      "ner:gold_LOCATION": 9,
+      "ner:other_1_word": 7,
+      "ner:gold_PERSON": 3,
+      "ner:other_ALL_CAPS": 3,
+      "ner:other_multi_word": 1
+    },
+    "v20_vs_v22_model_only": {
+      "v20_fp": 23,
+      "v22_fp": 30,
+      "both_hit": 26,
+      "v20_only_hit": 2,
+      "both_miss": 8,
+      "v22_only_hit": 4
+    }
+  },
+  "wnut17-dev": {
+    "rows": 1002,
+    "seconds": 104.1,
+    "stats": {
+      "gold_org": 73,
+      "det_org_full": 23,
+      "det_org_fp": 21,
+      "det_org_miss": 49,
+      "det_org_partial": 1
+    },
+    "miss_causes": {
+      "no_proposal_below_0.30": 31,
+      "subthreshold_0.50_0.75": 10,
+      "confused_as_PERSON": 4,
+      "confused_as_LOCATION": 2,
+      "protected_as_other_category": 1,
+      "subthreshold_0.30_0.50": 1
+    },
+    "miss_shapes": {
+      "1_word": 33,
+      "2_3_words": 14,
+      "all_lower": 12,
+      "all_caps": 11,
+      "acronym": 10,
+      "4plus_words": 2,
+      "has_legal_form": 1
+    },
+    "partial_causes": {
+      "left_truncated": 1
+    },
+    "fp_causes": {
+      "ner:other_1_word": 7,
+      "ner:gold_PERSON": 6,
+      "ner:other_multi_word": 5,
+      "ner:gold_LOCATION": 3
+    },
+    "v20_vs_v22_model_only": {
+      "v22_fp": 30,
+      "both_hit": 23,
+      "v20_fp": 21,
+      "both_miss": 40,
+      "v22_only_hit": 9,
+      "v20_only_hit": 1
+    }
+  }
+}

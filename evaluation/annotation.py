@@ -380,20 +380,61 @@ def sheet_files(folder, records, keys):
 
 
 
+def _span_f1(both: int, first_only: int, second_only: int) -> float | None:
+    denom = 2 * both + first_only + second_only
+    return round(2.0 * both / denom, 4) if denom else None
+
+
+def _overlap_counts(first: set[tuple], second: set[tuple], label: str) -> tuple[int, int, int]:
+    a = [m for m in first if m[3] == label]
+    b = [m for m in second if m[3] == label]
+    a_matched = sum(1 for s1 in a if any(s1[0] == s2[0] and s1[1] < s2[2] and s2[1] < s1[2] for s2 in b))
+    b_matched = sum(1 for s2 in b if any(s1[0] == s2[0] and s1[1] < s2[2] and s2[1] < s1[2] for s1 in a))
+    # Symmetric overlap agreement count (harmonic match numerator = a_matched + b_matched)
+    return a_matched, len(a) - a_matched, len(b) - b_matched
+
+
 def agreement(records, primary, secondary, disputed):
-    """Counts only: exact-span agreement of two reviews per document family and category."""
+    """Counts per document family/category (backward-compatible) plus `_iaa` exact/overlap F1 summary."""
     report = {}
+    overall_docs = 0
+    overall_disputed = 0
+    overall_cats: dict[str, dict[str, int]] = {}
     for key, (doc, _) in records.items():
         family = report.setdefault(doc.domain, {"documents": 0, "disputed": 0})
         family["documents"] += 1
         family["disputed"] += key in disputed
+        overall_docs += 1
+        overall_disputed += int(key in disputed)
         first = {mention[:4] for mention in primary[key]}
         second = {mention[:4] for mention in secondary[key]}
         for label in sorted(doc.targets):
             counts = family.setdefault(label, {"both": 0, "first_only": 0, "second_only": 0})
-            counts["both"] += sum(1 for m in first & second if m[3] == label)
-            counts["first_only"] += sum(1 for m in first - second if m[3] == label)
-            counts["second_only"] += sum(1 for m in second - first if m[3] == label)
+            both = sum(1 for m in first & second if m[3] == label)
+            fo = sum(1 for m in first - second if m[3] == label)
+            so = sum(1 for m in second - first if m[3] == label)
+            ov_m, ov_fo, ov_so = _overlap_counts(first, second, label)
+            counts["both"] += both
+            counts["first_only"] += fo
+            counts["second_only"] += so
+            ov = overall_cats.setdefault(label, {
+                "both": 0, "first_only": 0, "second_only": 0,
+                "overlap_first_matched": 0, "overlap_first_only": 0, "overlap_second_only": 0,
+            })
+            ov["both"] += both
+            ov["first_only"] += fo
+            ov["second_only"] += so
+            ov["overlap_first_matched"] += ov_m
+            ov["overlap_first_only"] += ov_fo
+            ov["overlap_second_only"] += ov_so
+    iaa = {"documents": overall_docs, "disputed": overall_disputed}
+    for label, counts in sorted(overall_cats.items()):
+        counts["exact_f1"] = _span_f1(counts["both"], counts["first_only"], counts["second_only"])
+        counts["overlap_f1"] = _span_f1(
+            counts["overlap_first_matched"], counts["overlap_first_only"], counts["overlap_second_only"]
+        )
+        iaa[label] = counts
+    report["_iaa"] = iaa
     return report
 
 

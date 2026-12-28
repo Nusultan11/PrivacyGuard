@@ -1,0 +1,42 @@
+{
+  "schema": "privacyguard.v20_qualification_audit.v1",
+  "date": "2026-12-28",
+  "audited_model": {
+    "id": "xlmr-base-l12-org-v20-20261225",
+    "shipped_sha256": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+    "unsharded_confirm_sha256": "7aa867ee81782ee5f5016fcd95cfd55bc5957796961cae09108d80d7a8679bd9",
+    "threshold": 0.75,
+    "scope": "non_kazakh",
+    "policy_version": "detection.v40"
+  },
+  "sharded_vs_unsharded_parity_check": {
+    "dev_lines_checked": 1500,
+    "span_identical_lines": 1500,
+    "span_parity_rate": 1.0,
+    "exact_score_identical_lines": 1500,
+    "diffs": 0,
+    "verdict": "PASS"
+  },
+  "qr_compliance_findings": {
+    "operational_selection_justified": true,
+    "independent_production_quality_demonstrated": false,
+    "verdict": "VALID_AS_OPERATIONAL_BASELINE_WITH_DISCLOSED_GAPS",
+    "strengths": [
+      "Reproducible ONNX artifact digest matches src/privacyguard/models/ner-org (224c390d...) and is 100.00% bit-exact in predictions and scores to the unsharded artifact (7aa867ee...) scored in V20 confirmation receipts.",
+      "Clean interleaved AppContainer QR-10 load measurements (load-qr10-1.39.0.json, clean bdf6481 vs clean 3f178a6) pass all QR-07 criterion 4 budgets.",
+      "Deterministic rules verified 100% byte-identical via detection_snapshot.py --rules-only across 37,032 scans.",
+      "Installed AppContainer round-trip (e2e-v20-installed-1.39.0.json) passed 60/60 structural verification and byte-exact restoration."
+    ],
+    "deficiencies_and_gaps": [
+      "No pre-registered frozen-acceptance-rules.json was committed prior to V20 confirmation.",
+      "No paired-bootstrap statistical uncertainty receipt (paired_bootstrap.py) was committed for V18 vs V20; committed confirmation JSONs omitted per_sample arrays and paired_with metadata, and were recorded with git.src_modified=true.",
+      "No standalone PyTorch-FP32 vs ONNX parity receipt was committed in docs/quality/ml/v20-multilingual-20261225/ (README claims 99.79%, 37,148/37,227).",
+      "100% shared-teacher correlation between V20 training AI datasets (ru-ai-complete-v3, cuad-contracts-ai-v1, enron-business-ai-v1, kk-*-ai) and V20 E1-AI confirmation cohorts (annotated by the exact same KK/RU/EN teacher ensembles).",
+      "Small effective E1-AI confirmation sample counts after leakage filtering (9 RU docs, 12 KK docs, 14 EN docs) with 100% document leakage rate on kk-v20-confirm-e1ai-20261225 and 64.29% on en-v20-confirm-e1ai-20261225.",
+      "Unreported document leakage rate increase on cuad-contracts-r2-confirm-20261214 (52.94% -> 64.71%, +11.77 pp) despite unchanged mention-level full protection (83.33%), plus wnut17-test precision drop (0.7473 -> 0.5562, FP/1k 2.25 -> 4.83).",
+      "e2e-v20-installed-1.39.0.json recorded structural round-trip only (org_protected=0, person_protected=0; only all_protected=426 populated).",
+      "Registry/doc inconsistencies fixed in V23: models.json V20 exposure.test omitted 4 cohorts scored in V22 (wnut16-test, kk/ru/en-v22-confirm-e1ai-20261227); docs/STATE.md section 5 listed superseded e5-small-person-v5c-20261211 instead of shipped e5-small-person-v8-prec-20261216.",
+      "Independent two-reviewer Human E1 confirmation on business and legal documents remains NOT_EVALUATED (v21-human-reserve-20261226 untouched)."
+    ]
+  }
+}

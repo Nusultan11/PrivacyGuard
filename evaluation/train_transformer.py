@@ -359,14 +359,25 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
         weights[LABELS.index("I-ORGANIZATION")] = org_weight
     partial_weight = float(params.get("partial_weight", 1.0))
     hard_weight = float(params.get("hard_negative_weight", 1.0))
+    marginalize_loc = bool(params.get("marginalize_missing_location", False))
     if not math.isfinite(hard_weight) or hard_weight < 1 or not math.isfinite(partial_weight) or partial_weight <= 0:
         raise ValueError("Invalid training supervision weight")
-    weighted = partial_weight != 1.0 or hard_weight != 1.0
+    # Identify datasets that never annotate LOCATION so O tokens in those datasets do not
+    # suppress the LOCATION contrast head (QR-02: missing labels must not become negatives).
+    loc_datasets: set[str] = set()
+    if marginalize_loc:
+        for row in train_rows:
+            if any(lab == "LOCATION" for _, _, lab in (row.get("spans") or ())):
+                loc_datasets.add(row.get("dataset", ""))
+    weighted = partial_weight != 1.0 or hard_weight != 1.0 or marginalize_loc
     label_smoothing = float(params.get("label_smoothing", 0.0))
     loss_function = torch.nn.CrossEntropyLoss(
         weight=weights, ignore_index=-100, label_smoothing=label_smoothing,
         reduction="none" if weighted else "mean",
     )
+    o_idx = LABELS.index("O")
+    b_loc_idx = LABELS.index("B-LOCATION")
+    i_loc_idx = LABELS.index("I-LOCATION")
     scaler = torch.amp.GradScaler(enabled=is_cuda)
     if is_cuda:
         torch.cuda.reset_peak_memory_stats()
@@ -392,7 +403,26 @@ def fit(model_id, train_rows, dev_rows, params, seed, out: Path | None = None, t
             else:
                 logits = model(input_ids=ids, attention_mask=mask).logits
             if weighted:
-                per_token = loss_function(logits.float().view(-1, len(LABELS)), tags.view(-1)).view_as(tags)
+                logits_f = logits.float()
+                per_token = loss_function(logits_f.view(-1, len(LABELS)), tags.view(-1)).view_as(tags)
+                if marginalize_loc:
+                    # For complete rows from datasets without LOCATION annotations, tag==0 means
+                    # "not PERSON and not ORGANIZATION" (i.e. O or B-LOCATION or I-LOCATION).
+                    no_loc_row = torch.tensor(
+                        [(not f.get("partial")) and (train_rows[f["row"]].get("dataset", "") not in loc_datasets)
+                         for f in batch],
+                        device=device, dtype=torch.bool,
+                    ).unsqueeze(1)
+                    no_loc_o = no_loc_row & (tags == o_idx)
+                    if no_loc_o.any():
+                        log_probs = torch.log_softmax(logits_f, dim=-1)
+                        # Marginalized NLL: -log(P(O) + P(B-LOC) + P(I-LOC)), scaled by o_weight
+                        non_target_lp = torch.logsumexp(
+                            torch.stack((log_probs[..., o_idx], log_probs[..., b_loc_idx], log_probs[..., i_loc_idx]), dim=-1),
+                            dim=-1,
+                        )
+                        marg_loss = -non_target_lp * weights[o_idx]
+                        per_token = torch.where(no_loc_o, marg_loss, per_token)
                 row_scale = torch.tensor(
                     [partial_weight if f.get("partial") else 1.0 for f in batch],
                     device=device, dtype=torch.float32,
@@ -503,12 +533,13 @@ def _uppercase_views(rows: list[dict], prob: float) -> list[dict]:
         text = row["text"]
         digest = int(hashlib.sha256(text.encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
         if digest < prob:
-            # Span-level ALL-CAPS view for PERSON mentions (matches legal signatures like "төрағасы СӘРСЕНОВ").
-            person_spans = [(s, e) for s, e, lab in spans if lab == "PERSON"]
-            if person_spans:
+            # Span-level ALL-CAPS view for PERSON and ORGANIZATION mentions (matches legal
+            # signatures like "төрағасы СӘРСЕНОВ" and ALL-CAPS company names like "ACME CORP").
+            target_spans = [(s, e) for s, e, lab in spans if lab in ("PERSON", "ORGANIZATION")]
+            if target_spans:
                 chars = list(text)
                 ok = True
-                for s, e in person_spans:
+                for s, e in target_spans:
                     seg = text[s:e]
                     up = seg.upper()
                     if len(up) != len(seg):
