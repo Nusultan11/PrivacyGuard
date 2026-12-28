@@ -155,7 +155,7 @@ class Item:
         return describe(self.entity_type).label
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, repr=False)
 class Session:
     session_id: str
     name: str
@@ -178,7 +178,7 @@ class Session:
         return self.document.complete
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Output:
     name: str
     media_type: str

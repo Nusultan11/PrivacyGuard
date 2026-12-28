@@ -43,7 +43,7 @@ _STATIC = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css")
            "/favicon.svg": ("favicon.svg", "image/svg+xml"),
            **{f"/{name}.js": (f"{name}.js", "text/javascript") for name in _SCRIPTS}}
 _CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
-        "font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        "font-src 'self'; worker-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 _DOWNLOAD_SECONDS = 15 * 60
 # A finished job whose result the window never fetched is dropped after this time.
 _JOB_SECONDS = 15 * 60
@@ -141,7 +141,7 @@ def _load_settings(path: Path | None) -> dict:
         settings["theme"] = data["theme"]
     if type(data) is dict and data.get("language") in LANGUAGES:
         settings["language"] = data["language"]
-    if type(data) is dict and _identifier_or_none(data.get("profile")):
+    if type(data) is dict and "profile" in data and _identifier_or_none(data["profile"]):
         settings["profile"] = data["profile"]
     return settings
 
@@ -358,6 +358,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-DNS-Prefetch-Control", "off")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.send_header("Content-Security-Policy", _CSP)
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")

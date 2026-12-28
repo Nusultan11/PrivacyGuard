@@ -60,7 +60,7 @@ class Cancelled(Exception):
     """Raised from a progress callback after the batch was cancelled."""
 
 
-@dataclass
+@dataclass(repr=False)
 class BatchItem:
     item_id: str
     name: str
@@ -86,7 +86,7 @@ class BatchItem:
                 "download": self.output is not None, "duplicate_of": self.duplicate_of}
 
 
-@dataclass
+@dataclass(repr=False)
 class Batch:
     batch_id: str
     mode: str
@@ -477,7 +477,7 @@ class BatchManager:
 
 # Explorer intake -------------------------------------------------------------------------------
 
-@dataclass
+@dataclass(repr=False)
 class IntakeEntry:
     intake_id: str
     kind: str

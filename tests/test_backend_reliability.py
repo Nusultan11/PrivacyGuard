@@ -15,6 +15,7 @@ import pytest
 
 from conftest import SEALER, MemoryKeys, call, inprocess_parse, serve, wait
 from privacyguard import ingestion, protection
+from privacyguard.app.enterprise import BatchManager, IntakeEntry
 from privacyguard.audit import AuditError, AuditLog
 from privacyguard.organization import PolicyError, compile_source, parse_policy, template_source
 from privacyguard.protection import Output, ProtectionError, Workspace
@@ -22,6 +23,27 @@ from privacyguard.vault import VaultAuthority
 
 TEXT = "Клиент: Иванова Анна Викторовна, телефон +7 701 123 45 67, почта anna@example.test.\n"
 DAY = 86_400
+
+
+def test_local_document_metadata_stays_out_of_diagnostics(workspace):
+    name = "private-client.txt"
+    blob = b"private-body@example.test"
+    entry = IntakeEntry("intake-id", "single", name, 0, blob)
+    manager = BatchManager(workspace, lambda code, args: {"code": code})
+    batch = manager.create("inspect", False, None, "en")
+    first = manager.add(batch.batch_id, name, f"private-folder/{name}", blob)
+    duplicate = manager.add(batch.batch_id, "second.txt", "", blob)
+    assert batch.view()["items"][1]["duplicate_of"] == f"private-folder/{name}"
+    session = workspace.analyze(entry.name, entry.blob)
+    try:
+        assert session.name == name
+        output = workspace.protect(session.session_id)
+        diagnostic = repr((entry, batch, first, duplicate, session, output))
+        for value in (name, "private-folder", "private-body", first.digest, batch.batch_id,
+                      session.session_id, output.record_id):
+            assert value and value not in diagnostic
+    finally:
+        workspace.close(session.session_id)
 
 
 class Stop(Exception):
@@ -370,6 +392,15 @@ def test_kept_downloads_are_bounded_by_size(window, monkeypatch):
     assert list(window.state.downloads) == names[1:]
     big = window.state.keep(Output("a.txt", "text/plain", bytes(500), {}))["download"]
     assert list(window.state.downloads) == [big]  # The newest result is always delivered.
+
+
+@pytest.mark.parametrize("extra", [{}, {"profile": None}, {"profile": "../invalid"}, {"profile": []}])
+def test_partial_window_settings_preserve_language_and_default_profile(tmp_path, extra):
+    from privacyguard.app.server import _load_settings
+
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"language": "kk", **extra}), encoding="utf-8")
+    assert _load_settings(path) == {"theme": "system", "language": "kk", "profile": None}
 
 
 def test_deeply_nested_settings_fall_back_to_defaults(tmp_path):

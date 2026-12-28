@@ -554,6 +554,20 @@ def test_window_api_requires_token_host_and_origin(server):
     assert headers["Cache-Control"] == "no-store" and "default-src 'none'" in headers["Content-Security-Policy"]
 
 
+@pytest.mark.parametrize("path,status", [("/", 200), ("/api/history", 401)])
+def test_window_privacy_headers_apply_to_pages_and_denials(server, path, status):
+    base, _ = server
+    actual, headers, _ = call(base, "GET", path)
+    assert actual == status
+    assert headers["Cache-Control"] == "no-store"
+    assert headers["Referrer-Policy"] == "no-referrer"
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Cross-Origin-Opener-Policy"] == headers["Cross-Origin-Resource-Policy"] == "same-origin"
+    assert "worker-src 'none'" in headers["Content-Security-Policy"].split("; ")
+    assert headers["X-DNS-Prefetch-Control"] == "off"
+    assert {"camera=()", "microphone=()", "geolocation=()"} <= set(headers["Permissions-Policy"].split(", "))
+
+
 def test_window_refuses_ambiguous_body_framing(server):
     base, state = server
     with closing(http.client.HTTPConnection(base.removeprefix("http://"), timeout=5)) as connection:

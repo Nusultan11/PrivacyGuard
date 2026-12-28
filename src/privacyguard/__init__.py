@@ -1,3 +1,3 @@
 """PrivacyGuard: local protection of personal and confidential data in documents."""
 
-__version__ = "1.39.2"
+__version__ = "1.39.3"
