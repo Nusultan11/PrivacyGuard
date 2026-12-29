@@ -1,0 +1,53 @@
+{
+  "schema": "privacyguard.v24_loc_calibration.v1",
+  "language": "kk",
+  "benchmark": {
+    "dataset": "kaznerd-valid",
+    "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1",
+    "documents": 1500
+  },
+  "vote>=2": {
+    "PERSON": {
+      "gold": 214,
+      "predicted": 215,
+      "exact": {
+        "precision": 0.9628,
+        "recall": 0.9673,
+        "f1": 0.965
+      },
+      "overlap": {
+        "precision": 0.9628,
+        "recall": 0.9673,
+        "f1": 0.965
+      }
+    },
+    "ORGANIZATION": {
+      "gold": 93,
+      "predicted": 91,
+      "exact": {
+        "precision": 0.8901,
+        "recall": 0.871,
+        "f1": 0.8804
+      },
+      "overlap": {
+        "precision": 0.9341,
+        "recall": 0.9032,
+        "f1": 0.9184
+      }
+    },
+    "LOCATION": {
+      "gold": 260,
+      "predicted": 260,
+      "exact": {
+        "precision": 0.9577,
+        "recall": 0.9577,
+        "f1": 0.9577
+      },
+      "overlap": {
+        "precision": 0.9731,
+        "recall": 0.9654,
+        "f1": 0.9692
+      }
+    }
+  }
+}

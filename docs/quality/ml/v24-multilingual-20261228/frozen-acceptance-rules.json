@@ -1,0 +1,78 @@
+{
+  "schema": "privacyguard.frozen_acceptance_rules.v1",
+  "frozen_at": "2026-12-29",
+  "frozen_before_confirmation": true,
+  "baseline": {
+    "id": "xlmr-base-l12-org-v20-20261225",
+    "sha256": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+    "threshold": 0.75,
+    "scope": "non_kazakh",
+    "policy_version": "detection.v40"
+  },
+  "candidate": {
+    "id": "xlmr-base-l12-org-v24-arm-b-20261229",
+    "sharded_onnx_sha256": "945c5ccf4627de7095f6e9040452f8f623ea6aeedb016851ba01113d58a0ae17",
+    "unsharded_onnx_sha256": "d10c0a27126016affe2ec27527de6b0d83abaaf9e6661bd2e508c8ed22e41393",
+    "pytorch_fp32_parity_share": 0.9975,
+    "threshold": 0.60,
+    "scope": "non_kazakh",
+    "labels": {
+      "ORGANIZATION": "ORGANIZATION"
+    }
+  },
+  "dev_selection_summary": {
+    "mean_human_dev_f1_v20": 0.6534,
+    "mean_human_dev_f1_v24": 0.6716,
+    "delta_mean_human_dev_f1": 0.0182,
+    "tab_echr_dev_f1": "0.8749 -> 0.8786 (+0.37 pp, V23 legal regression resolved)",
+    "uner_en_ewt_dev_f1": "0.7229 -> 0.7373 (+1.44 pp, Full 66.52% -> 70.09%)",
+    "wnut17_dev_f1": "0.4068 -> 0.4538 (+4.70 pp, Precision 0.533 -> 0.587)",
+    "mapa_en_dev_f1": "0.4444 -> 0.4906 (+4.62 pp, Full 31.03% -> 41.38%)",
+    "btc_twitter_f1": "0.5967 -> 0.5968 (+0.01 pp, nerFP 74 -> 68)",
+    "factrueval_dev_f1": "0.8749 -> 0.8727 (-0.22 pp, Full 82.83% -> 84.85%, Zero-Leak 50.0% -> 62.5%)"
+  },
+  "confirmation_cohorts": {
+    "untouched_human_e1": [
+      "mapa-en-test"
+    ],
+    "admitted_human_e1": [
+      "uner-en-ewt-test",
+      "uner-ru-pud-test",
+      "wnut17-test",
+      "wnut16-test",
+      "tweebank-ner-test",
+      "redocred-en-test",
+      "factrueval-2016"
+    ],
+    "fresh_v24_e1_ai": [
+      "ru-v24-confirm-e1ai-20261228",
+      "en-v24-confirm-e1ai-20261228",
+      "kk-v24-confirm-e1ai-20261228"
+    ],
+    "supporting_r2_business_legal": [
+      "cuad-contracts-r2-confirm-20261214",
+      "enron-correspondence-r2-confirm-20261214",
+      "ru-v18-biz-confirm-r2-20261223",
+      "en-v18-biz-confirm-r2-20261223"
+    ],
+    "preserved_untouched_human_reserve": "v21-human-reserve-20261226"
+  },
+  "acceptance_criteria": {
+    "runtime_parity_min": 0.99,
+    "human_e1_mean_f1_net_positive": true,
+    "human_e1_no_stat_sig_regression_ci_upper_below": -0.015,
+    "untouched_mapa_en_test_ci_lower_min": -0.025,
+    "fresh_v24_e1ai_no_stat_sig_regression_ci_upper_below": -0.015,
+    "supporting_r2_mean_f1_min_delta": -0.015,
+    "supporting_r2_no_stat_sig_regression_ci_upper_below": -0.02,
+    "person_and_deterministic_rules_preserved": true,
+    "qr10_load_and_installed_e2e_org_person_required": true
+  },
+  "bootstrap_protocol": {
+    "script": "evaluation/paired_bootstrap.py",
+    "resamples": 2000,
+    "seed": 0,
+    "pipeline": "document",
+    "language_mode": "mixed"
+  }
+}

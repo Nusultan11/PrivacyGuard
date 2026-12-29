@@ -1,0 +1,100 @@
+{
+  "schema": "privacyguard.v24_loc_calibration.v1",
+  "language": "en",
+  "benchmarks": {
+    "tab-echr-dev": {
+      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec",
+      "vote>=2": {
+        "PERSON": {
+          "gold": 1212,
+          "predicted": 1264,
+          "exact": {
+            "precision": 0.1646,
+            "recall": 0.1716,
+            "f1": 0.168
+          },
+          "overlap": {
+            "precision": 0.9359,
+            "recall": 0.9744,
+            "f1": 0.9548
+          }
+        },
+        "ORGANIZATION": {
+          "gold": 1970,
+          "predicted": 1840,
+          "exact": {
+            "precision": 0.8293,
+            "recall": 0.7746,
+            "f1": 0.801
+          },
+          "overlap": {
+            "precision": 0.9136,
+            "recall": 0.8619,
+            "f1": 0.887
+          }
+        },
+        "LOCATION": {
+          "gold": 484,
+          "predicted": 512,
+          "exact": {
+            "precision": 0.8184,
+            "recall": 0.8657,
+            "f1": 0.8414
+          },
+          "overlap": {
+            "precision": 0.8926,
+            "recall": 0.9091,
+            "f1": 0.9008
+          }
+        }
+      }
+    },
+    "uner-en-ewt-dev": {
+      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713",
+      "vote>=2": {
+        "PERSON": {
+          "gold": 343,
+          "predicted": 344,
+          "exact": {
+            "precision": 0.9041,
+            "recall": 0.9067,
+            "f1": 0.9054
+          },
+          "overlap": {
+            "precision": 0.9273,
+            "recall": 0.9242,
+            "f1": 0.9258
+          }
+        },
+        "ORGANIZATION": {
+          "gold": 224,
+          "predicted": 241,
+          "exact": {
+            "precision": 0.7344,
+            "recall": 0.7902,
+            "f1": 0.7613
+          },
+          "overlap": {
+            "precision": 0.7718,
+            "recall": 0.8304,
+            "f1": 0.8
+          }
+        },
+        "LOCATION": {
+          "gold": 399,
+          "predicted": 373,
+          "exact": {
+            "precision": 0.8445,
+            "recall": 0.7895,
+            "f1": 0.8161
+          },
+          "overlap": {
+            "precision": 0.8901,
+            "recall": 0.8446,
+            "f1": 0.8668
+          }
+        }
+      }
+    }
+  }
+}

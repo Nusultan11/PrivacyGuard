@@ -137,6 +137,28 @@ def test_ai_release_requires_person_links_and_validates_offsets():
         list(annotation.release_rows(annotation.encode(shifted), annotation.AI_FORMAT))
 
 
+def test_ai_release_supports_location_contrast_category_and_admission():
+    doc_row = {**_row(), "segments": ["Директор ООО «Звезда» Петров прибыл в Москву."]}
+    mentions = {(0, 9, 21, "ORGANIZATION"), (0, 22, 28, "PERSON"), (0, 38, 44, "LOCATION")}
+    line = ai.release_line(doc_row, mentions, {(0, 22, 28): 1}, annotation.AI_FORMAT)
+    assert line["categories"] == ["LOCATION", "ORGANIZATION", "PERSON"]
+    [doc] = annotation.release_rows(annotation.encode(line), annotation.AI_FORMAT)
+    assert [m[3:] for m in doc.mentions] == [("ORGANIZATION", None), ("PERSON", 1), ("LOCATION", None)]
+    # LOCATION must not carry an entity link and cannot be the sole declared category.
+    bad_link = {**line, "mentions": [[0, 38, 44, "LOCATION", 1]]}
+    with pytest.raises(annotation.AnnotationError, match="INVALID_ENTITY_LINK"):
+        list(annotation.release_rows(annotation.encode(bad_link), annotation.AI_FORMAT))
+    loc_only = {**line, "categories": ["LOCATION"], "mentions": [[0, 38, 44, "LOCATION", None]]}
+    with pytest.raises(annotation.AnnotationError, match="INVALID_CATEGORIES"):
+        list(annotation.release_rows(annotation.encode(loc_only), annotation.AI_FORMAT))
+    # Admission accepts auxiliary_labels={"LOCATION": "LOCATION"} on ai_documents_v1 and rejects others.
+    real_data.check_admission(_ai_item(role="training", deployable_training=True,
+                                       auxiliary_labels={"LOCATION": "LOCATION"}))
+    with pytest.raises(SystemExit, match="incomplete"):
+        real_data.check_admission(_ai_item(role="training", deployable_training=True,
+                                           auxiliary_labels={"MISC": "MISC"}))
+
+
 def _ai_item(**overrides):
     return {"id": "fixture-ai", "format": annotation.AI_FORMAT,
             "labels": {"PERSON": "PERSON", "ORGANIZATION": "ORGANIZATION"},

@@ -728,13 +728,14 @@ def _round(value):
     return None if value is None else round(value, 4)
 
 
-def release_line(row, mentions, links, release_format, uncertain=None):
+def release_line(row, mentions, links, release_format, uncertain=None, categories=None):
     """One release record: the inventory row and its mentions [segment, start, end, category, entity],
     plus uncertain regions [segment, start, end] when the workflow records them (ai-annotation-v3)."""
     ordered = []
     for i, s, e, label in sorted(mentions):
         ordered.append([i, s, e, label, links.get((i, s, e)) if label == "PERSON" else None])
-    line = {"format": release_format, "categories": sorted(CATEGORIES), "document": row, "mentions": ordered}
+    cats = sorted(categories) if categories is not None else sorted(set(CATEGORIES) | {m[3] for m in mentions})
+    line = {"format": release_format, "categories": cats, "document": row, "mentions": ordered}
     if uncertain is not None:
         line["uncertain"] = [list(region) for region in sorted(uncertain)]
     return line

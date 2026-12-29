@@ -29,6 +29,9 @@ SLUG = re.compile(r"[a-z0-9][a-z0-9._-]{0,95}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 LANGUAGE = re.compile(r"[a-z]{2,8}(?:-[a-z0-9]{1,8})*\Z")
 TARGETS = CATEGORIES.keys() - REVIEW_ONLY
+# Auxiliary contrast labels (e.g., LOCATION) teach NER models what is NOT a target category
+# without making them protection targets or scored evaluation categories (QR-02, V24).
+AUXILIARY_CONTRAST = frozenset({"LOCATION"})
 # Uncertain regions of an AI release (protocol ai-annotation-v3): tokens the calibrated workflow
 # could neither confirm as a mention nor as a non-mention. Learning masks them; they are never
 # negative supervision (QR-02) and never evaluation gold.
@@ -89,9 +92,11 @@ def fields(value, names, code):
 
 
 def categories(values):
+    allowed = TARGETS | AUXILIARY_CONTRAST
     require(isinstance(values, list) and bool(values) and all(
-        isinstance(label, str) and label in TARGETS for label in values), "INVALID_CATEGORIES")
+        isinstance(label, str) and label in allowed for label in values), "INVALID_CATEGORIES")
     require(len(set(values)) == len(values), "INVALID_CATEGORIES")
+    require(any(label in TARGETS for label in values), "INVALID_CATEGORIES")
     return frozenset(values)
 
 

@@ -154,7 +154,11 @@ def check_document_entry(item):
             or not all(annotation.https(item.get(key)) for key in
                        ("licence_url", "content_licence_url", "rights_review_url"))
             or item.get("public_redistribution") is not True
-            or item.get("auxiliary_labels")
+            or (item.get("auxiliary_labels") is not None and (
+                not isinstance(item.get("auxiliary_labels"), dict)
+                or any(key != label or label not in annotation.AUXILIARY_CONTRAST
+                       for key, label in item["auxiliary_labels"].items())
+            ))
             or not isinstance(item.get("labels"), dict) or not item["labels"]
             or any(key != label or label not in annotation.TARGETS for key, label in item["labels"].items())):
         raise SystemExit(f"dataset {item['id']} has incomplete document admission")
@@ -1218,8 +1222,9 @@ def registered_samples(item, data):
         samples = list(PARSERS[item["format"]](data))
         require_complete_source(item, PARSE_COUNTS.get(item["format"], {}), len(samples), len(data))
         if item["format"] in annotation.DOCUMENT_FORMATS:
+            declared = item["labels"].keys() | (item.get("auxiliary_labels") or {}).keys()
             for doc in samples:
-                annotation.require(doc.targets == item["labels"].keys(), "UNDECLARED_CATEGORY")
+                annotation.require(doc.targets == declared, "UNDECLARED_CATEGORY")
                 annotation.require(doc.language == item["language"], "UNDECLARED_LANGUAGE")
                 annotation.require(doc.domain in item.get("domains", [item["domain"]]), "UNDECLARED_DOMAIN")
                 if item["annotation"]["coverage"] == "unlabeled":

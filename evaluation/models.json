@@ -152,17 +152,11 @@
       },
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150).",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "ancestry_evidence": "register"
     },
@@ -438,17 +432,11 @@
       },
       "ancestry_status": "verified_independent_from_scratch",
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle h7-v2-scan-20261207, status complete) after admitting masc-3.0.0-train (7,401 EN multi-genre chunks) and ru-ai-complete-v1 (141 docs / 1,410 RU sentences): every protected part keeps its eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 998/1000, factrueval-2016/reported_before 146/150).",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "ancestry_evidence": "register"
     },
@@ -2432,17 +2420,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/person-v5-20261209/prep-v5c/prepare-receipt.json",
-        "corpus_receipt_sha256": "aa6f6de1d87ca1eaccbfd549d5932f8200e61febe8159c4d40bde8a555ee3e43",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -2784,17 +2766,11 @@
       },
       "ancestry_status": "unverifiable_external_pretraining",
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "contamination-scan.v3 (Kaggle h7-v3-scan4-20261209, status complete) after admitting ru-ai-complete-v3, ru-ai-v3-narrow, ru-ai-v3-diverse and ru-multidomain-e1ai-heldout-20261209 with release families and the origin exemption: every earlier protected part keeps its scan3 eligible count (mapa-en-test 368/408, kk-adilet-r2-20261204 24/24, uner-ru-pud-test 995/1000, factrueval-2016/reported_before 95/150); ru-multidomain-e1ai-heldout-20261208 35/48 and -20261209 243/402.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "invalidated_claims": [
         "docs/quality/ml/v4-20261128/qualify/test-cand-p.json & qualify-route/test-cand-p.json: kaznerd-train/held_out PERSON F1 99.23% is INVALID (caused by --ner-beside-packaged omitting spacy-ner-v2 digest/lineage, scoring spacy-ner-v2 on its own training data).",
@@ -3556,17 +3532,11 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -5101,17 +5071,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/kk-transformer-20261204/leakage/leakage-audit.json",
-        "corpus_receipt_sha256": "a58976fe0a9081b181530a5ff88980895b3f52713414bce37eb5b586da778389",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Kaggle cap-scan-20261214/1 complete with all 15 private releases. Every previously protected part kept identical decisions; the two new CAP R2 references have 0/18 document-eligible documents each (shared name-bearing context with learning text), so they are application-path diagnostics with mention-level unseen counts only. Prior exposures unchanged.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -6643,15 +6607,11 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "verified_date": "2026-12-24",
-        "audit_date": "2026-12-27",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -8389,17 +8349,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/h7-ru-en-org-v4-20261215/preparation/prepare-receipt.json",
-        "corpus_receipt_sha256": "7d9afea0e860522d5ad4d9d1123eda0056d70c271d49cabf429d40ac23e62a55",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Kaggle h7-v4-eval-ow15-20261215/2 complete contamination-scan.v3 across all 15 private releases (946,653 learning texts, 83,972 evaluated samples, 0 incomplete sources).",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "result": "QR-07 PASS (1.23.0, detection.v25): fresh E1-AI ru-multidomain-20261209 F1 70.0->87.3% (+17.3 pp, full 46.8->76.6%, leak 93.0->74.8%), E1 factrueval-2016 F1 72.9->81.2% (+8.3 pp), uner-ru-pud F1 38.4->51.0% (+12.6 pp), broad EN E1 gains, R2 ru-admin F1 71.1->89.5%, zero PERSON/KK regression, AppContainer load 0.915-1.101x.",
       "reuse": "Production ner-org (ORGANIZATION, threshold 0.88, scope=non_kazakh, 101.4 MiB); reusable as baseline or initialization for future RU+EN organization studies.",
@@ -8753,17 +8707,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/h7-final-20261214/org-v4-prepare.json",
-        "corpus_receipt_sha256": "cbe28c96de2639b8447899103d1f09d71ab67ec073edaf7cf0803498bf141e58",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Register-wide contamination-scan.v3 after admitting fresh V17 Kazakh business confirmation reserve (kk-v17-biz-confirm-r2-20261223: 13/13 eligible across 951,364 learning texts). All previous protected parts unchanged.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "result": "QR-07 PASS (1.24.0, detection.v26): beats both 1.22.1 and 1.23.0 across English business, financial, legal, and Russian ORG cohorts. vs 1.23.0: ener-sec-filings protected_fully 42.3->51.7% (+9.4 pp, F1 +5.4 pp), mapa-en-test 23.3->39.5% (+16.3 pp), cap-us-court-r2-confirm 73.9->78.3% (+4.4 pp), uner-en-ewt 43.9->53.0% (+9.0 pp), uner-en-pud 38.0->48.7% (+10.7 pp), factrueval-2016 68.3->69.7% (+1.4 pp, F1 81.2->82.2%), ru-admin-r2 69.1->70.3%; vs 1.22.1 on new R2 business sets: cuad-contracts-r2-confirm 51.8->63.7% (+11.8 pp, F1 65.8->74.2%), enron-correspondence-r2-confirm 43.9->68.3% (+24.4 pp). Zero PERSON/KK regressions. Superseded in detection.v37 (1.37.0) by e5-small-l12-org-v18-20261223 (12-layer unified V18 corpus).",
       "reuse": "Production ner-org (ORGANIZATION, threshold 0.85, scope=non_kazakh, view=unglue-v1, 101.4 MiB).",
@@ -10165,15 +10113,11 @@
         "unverified": []
       },
       "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "verified_date": "2026-12-24",
-        "audit_date": "2026-12-27",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "result": "QR-07 PASS (1.26.0, detection.v29): improves or ties F1 on all 6 paired E1/E1-AI test cohorts with zero F1 regressions. factrueval-2016 P 92.56->94.66% (+2.10 pp) F1 91.35->91.78% (+0.43 pp); ru-multidomain-e1ai-heldout-20261209 F1 96.01->96.35% (+0.34 pp) protected_fully 95.19->96.15% (+0.96 pp) docZeroLeak 84.93->86.30% (+1.37 pp); uner-en-ewt-test F1 89.59->90.66% (+1.07 pp) protected_fully 84.56->89.11% (+4.55 pp); wnut17-test F1 +0.09 pp protected_fully +1.40 pp; mapa-en-test P +10.34 pp F1 +0.19 pp; tab-echr-test tied 80.00% F1 / 100% protected_fully; kaznerd-test P 98.24% R 97.00% F1 97.61%; R2 enron-correspondence F1 94.61->95.24% (+0.63 pp, protected_fully +1.15 pp); R2 ru-admin tied 100%.",
       "reuse": "Production ner-person (PERSON, threshold 0.70, scope=all, view=unglue-v1, 101.4 MiB).",
@@ -10927,17 +10871,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/person-v8-20261216/person-v8-corpus-prepare.json",
-        "corpus_receipt_sha256": "9dd2e3ef84e3c919408047bc2e736471c18ea921bf8aeb676782a42e7e840dd8",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Leakage-checked person-v8-corpus prepared against complete contamination-scan.v3 across all registered protected parts.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "result": "Rejected on dev selection in favor of e5-small-person-v8-prec-20261216, which beat it on precision, F1, and calibration (ECE 0.0414 vs 0.0552) across factrueval-2016 (92.97 vs 92.50%), tab-echr-dev (89.01 vs 88.90%), uner-en-ewt-dev (89.50 vs 88.97%), mapa-en-dev (70.27 vs 68.42%), and wnut17-dev (76.03 vs 75.70%).",
       "reuse": "Archived in persistent storage; not shipped.",
@@ -11551,17 +11489,11 @@
         "unverified": []
       },
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/person-v8-20261216/person-v8-corpus-prepare.json",
-        "corpus_receipt_sha256": "9dd2e3ef84e3c919408047bc2e736471c18ea921bf8aeb676782a42e7e840dd8",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Leakage-checked person-v8-corpus prepared against complete contamination-scan.v3 across all registered protected parts.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "result": "Rejected on R2 legal confirmation: improved kaznerd-valid ORGANIZATION exact F1 75.93->77.50% (+1.57 pp) and overlap F1 86.16->86.66% (+0.50 pp, -22.7% NER FPs), but regressed kk-adilet-r2-20261204 ORGANIZATION overlap recall 78.74->74.02% (-4.72 pp), overlap F1 86.59->83.94% (-2.65 pp), and protected_fully 70.08->66.14% (-3.94 pp).",
       "reuse": "Archived in persistent storage; not shipped.",
@@ -13693,17 +13625,11 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/kk-org-v6-20261217/corpus-prepare.json",
-        "corpus_receipt_sha256": "9c3f67a98a798b5f221f68fc6b8a0223ff46d73d2b0a9fd62ea2a994f202f6c3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Register-wide contamination-scan.v3 audit after admitting kk-fresh-train-consensus(-v2)-20261218 (training) and the protected reference kk-confirm-news-r2-20261218 (kk-org-v8-20261218); the audit is model-independent and covers every learning source of this model's lineage.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -14244,17 +14170,11 @@
         "attribution:multilingual-e5-small, Liang Wang et al. (intfloat), MIT licence"
       ],
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "corpus_receipt": "docs/quality/ml/kk-org-v6-20261217/corpus-prepare.json",
-        "corpus_receipt_sha256": "9c3f67a98a798b5f221f68fc6b8a0223ff46d73d2b0a9fd62ea2a994f202f6c3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Register-wide contamination-scan.v3 after adding V16 Kazakh business datasets (kk-v16-biz-train-ai-20261222, kk-v16-biz-dev-ai-20261222, kk-v16-biz-confirm-r2-20261222). All previous protected parts unchanged; 14/15 new R2 business references eligible.",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -17627,15 +17547,11 @@
         "licence:CC BY-SA 4.0"
       ],
       "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "verified_date": "2026-12-24",
-        "audit_date": "2026-12-27",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -18689,15 +18605,11 @@
         "licence:CC BY-SA 4.0"
       ],
       "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "verified_date": "2026-12-24",
-        "audit_date": "2026-12-27",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "evidence": [
         "docs/quality/ml/v18-multilingual-20261223/corpus-inventory.json",
@@ -20058,15 +19970,11 @@
         "licence:CC BY-SA 4.0"
       ],
       "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "verified_date": "2026-12-23",
-        "audit_date": "2026-12-27",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       },
       "evidence": "docs/quality/ml/v19-multilingual-20261223/README.md",
       "result": "QR-07 FAIL. On UNER RU PUD, full ORGANIZATION coverage fell from 51.65% to 47.99% (paired 95% interval -6.07 to -1.61 percentage points). The paired comparison changed weights, threshold and filter together. See dev-ablation.json for separate development effects.",
@@ -20260,7 +20168,11 @@
           "wnut16-test",
           "kk-v22-confirm-e1ai-20261227",
           "ru-v22-confirm-e1ai-20261227",
-          "en-v22-confirm-e1ai-20261227"
+          "en-v22-confirm-e1ai-20261227",
+          "mapa-en-test/held_out",
+          "ru-v24-confirm-e1ai-20261228/held_out",
+          "kk-v24-confirm-e1ai-20261228/held_out",
+          "en-v24-confirm-e1ai-20261228/held_out"
         ]
       },
       "artifacts": [
@@ -20902,15 +20814,11 @@
       "ancestry_status": "unverifiable_external_pretraining",
       "ancestry_evidence": "register",
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Register-wide contamination-scan.v3 across 94 datasets and 951,364 learning texts including fresh V20 E1-AI confirmation cohorts.",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -21036,15 +20944,11 @@
       "ancestry_status": "verified_independent_from_scratch",
       "ancestry_evidence": "embedded:models/checkpoints/e5-small-l12-kk-org-v20-onnx-8e833284",
       "leakage_verification": {
-        "audit_date": "2026-12-27",
-        "receipt": "docs/quality/ml/v22-multilingual-20261227/v22-scan-audit-final.json",
-        "receipt_sha256": "2c62df99c93e6a03ae9075b76b3febe237b0abd83708fe310fea85a6f35c1243",
-        "protected_fingerprint": "0b7084720cd750aeb645d8fbc76fd0bead429dd84247c72d7c6ca4570b10e4d5",
-        "datasets_register_sha256": "8c891b73482371b7a4f19c0fad68641a51c2ca5dca8195af26bfe26efa2a7c35",
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
         "scan_version": "contamination-scan.v3",
-        "verdict": "VALID_WITH_DISCLOSED_EXPOSURE",
-        "note": "Register-wide contamination-scan.v3 across 94 datasets and 951,364 learning texts including fresh V20 E1-AI confirmation cohorts.",
-        "date": "2026-12-27"
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
       }
     },
     {
@@ -21511,6 +21415,156 @@
       ],
       "result": "REJECTED at dev screen: ONNX parity 99.80% (37,129/37,204); reduced neural FPs by 25%-31% on tab-echr-dev (107->80 @0.75) and btc-twitter (74->51 @0.75) and improved mapa-en-dev F1 (0.4444->0.4800 @0.70, 0.4681 @0.75) and factrueval full protection (82.83%->87.88% @0.70), but regressed tab-echr-dev legal recall/F1 (0.8749->0.8507 @0.70, 0.8411 @0.75; residuals 399->478/510) and btc-twitter F1 (0.5967->0.5815 @0.70, 0.5609 @0.75) because unregularized LOCATION marginalization absorbed borderline legal/social organizations. Never evaluated on confirmation cohorts; untouched reserves preserved.",
       "reuse": "Research reference demonstrating precision/recall tradeoff of unregularized missing-LOCATION marginalization.",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "xlmr-base-l12-org-v24-arm-a-ep1-20261229",
+      "family": "xlm-roberta-base-l12-org",
+      "parent": null,
+      "base_model": "FacebookAI/xlm-roberta-base",
+      "status": "rejected",
+      "date": "2026-12-29",
+      "scope": "non_kazakh",
+      "categories": [
+        "ORGANIZATION"
+      ],
+      "threshold": 0.7,
+      "artifacts": [
+        {
+          "location": "local_scratch",
+          "path": "v24-runs/v24-arm-a-loc-control-s0/sharded-onnx-ep1",
+          "digest": "1efde6de81c7e6cec1cd17ccd088d9662474b4179715b6f0ed89a673c6dc261b",
+          "unsharded_sha256": "df20814c7ad4db93748e182c738e8bd7413642010c9cb0faf171d9950c8b5915",
+          "bytes": 290774933,
+          "pytorch_fp32_parity": 0.9976
+        }
+      ],
+      "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
+        "scan_version": "contamination-scan.v3",
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
+      },
+      "exposure": {
+        "training": [
+          "ru-ai-complete-v4/training",
+          "cuad-contracts-ai-v2/training",
+          "enron-business-ai-v2/training",
+          "kk-v15-train-ai-v2/training",
+          "kk-v16-biz-train-ai-v2/training",
+          "factrueval-2016/training",
+          "tab-echr-train/training",
+          "mapa-en-train/training",
+          "fewnerd-train/training",
+          "uner-en-ewt-train/training",
+          "wnut17-train/training",
+          "btc-twitter/training",
+          "masc-3.0.0-train/training",
+          "kaznerd-train/training",
+          "wikiner-ru-wp3/training",
+          "wikiann-ru-train/training",
+          "ruslawod-09-business/training",
+          "opennyai-legal-train/training"
+        ],
+        "development": [
+          "tab-echr-dev",
+          "factrueval-2016",
+          "ru-v24-dev-e1ai-20261228",
+          "uner-en-ewt-dev",
+          "btc-twitter",
+          "wnut17-dev",
+          "mapa-en-dev"
+        ],
+        "test": []
+      },
+      "evidence": "docs/quality/ml/v24-multilingual-20261228/README.md",
+      "result": "Controlled Epoch-1 checkpoint on LOCATION-complete V24 corpus (dev objective 0.6857, 99.76% ONNX parity); cut neural FPs 15%-62% across human dev sets and served as initialization for V24 Arm B.",
+      "reuse": "research_parent_checkpoint",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register"
+    },
+    {
+      "id": "xlmr-base-l12-org-v24-arm-b-20261229",
+      "family": "xlm-roberta-base-l12-org",
+      "parent": "xlmr-base-l12-org-v24-arm-a-ep1-20261229",
+      "base_model": "FacebookAI/xlm-roberta-base",
+      "status": "rejected",
+      "date": "2026-12-29",
+      "scope": "non_kazakh",
+      "categories": [
+        "ORGANIZATION"
+      ],
+      "threshold": 0.6,
+      "artifacts": [
+        {
+          "location": "persistent storage",
+          "path": "models/checkpoints/xlmr-base-l12-org-v24-arm-b-sharded-onnx-945c5ccf.tar.gz",
+          "sha256": "9595133ec935ee740354b6837b899265d1ec9769d500d653fc2c0f111f49b67b",
+          "digest": "945c5ccf4627de7095f6e9040452f8f623ea6aeedb016851ba01113d58a0ae17",
+          "unsharded_sha256": "d10c0a27126016affe2ec27527de6b0d83abaaf9e6661bd2e508c8ed22e41393",
+          "bytes": 290793611,
+          "pytorch_fp32_parity": 0.9975
+        }
+      ],
+      "leakage_verification": {
+        "receipt": "docs/quality/ml/v24-multilingual-20261228/v24-scan-audit.json",
+        "receipt_sha256": "fed684eb1ea29c7f5a6d714cbb8d9b0d00358f241b55a35daec6f7b5eb93b7d1",
+        "scan_version": "contamination-scan.v3",
+        "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+        "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08"
+      },
+      "exposure": {
+        "training": [
+          "ru-ai-complete-v4/training",
+          "cuad-contracts-ai-v2/training",
+          "enron-business-ai-v2/training",
+          "kk-v15-train-ai-v2/training",
+          "kk-v16-biz-train-ai-v2/training",
+          "factrueval-2016/training",
+          "tab-echr-train/training",
+          "mapa-en-train/training",
+          "fewnerd-train/training",
+          "uner-en-ewt-train/training",
+          "wnut17-train/training",
+          "btc-twitter/training",
+          "masc-3.0.0-train/training",
+          "kaznerd-train/training",
+          "wikiner-ru-wp3/training",
+          "wikiann-ru-train/training",
+          "ruslawod-09-business/training",
+          "opennyai-legal-train/training"
+        ],
+        "development": [
+          "tab-echr-dev",
+          "factrueval-2016",
+          "ru-v24-dev-e1ai-20261228",
+          "uner-en-ewt-dev",
+          "btc-twitter",
+          "wnut17-dev",
+          "mapa-en-dev"
+        ],
+        "test": [
+          "mapa-en-test/held_out",
+          "uner-en-ewt-test/reported_before",
+          "uner-ru-pud-test/reported_before",
+          "wnut17-test/reported_before",
+          "wnut16-test/held_out",
+          "tweebank-ner-test/held_out",
+          "redocred-en-test/held_out",
+          "ru-v24-confirm-e1ai-20261228/held_out",
+          "kk-v24-confirm-e1ai-20261228/held_out",
+          "en-v24-confirm-e1ai-20261228/held_out",
+          "cuad-contracts-r2-confirm-20261214/reference",
+          "enron-correspondence-r2-confirm-20261214/reference",
+          "ru-v18-biz-confirm-r2-20261223/reference",
+          "en-v18-biz-confirm-r2-20261223/reference"
+        ]
+      },
+      "evidence": "docs/quality/ml/v24-multilingual-20261228/README.md",
+      "result": "Rejected under frozen acceptance rules despite +1.82 pp mean human dev F1 (0.6534 -> 0.6716), eliminating V23 tab-echr-dev legal regression (0.8786 vs 0.8749), and +3.50 pp stat-sig gain on redocred-en-test; failed 2 of 7 frozen gates: untouched mapa-en-test CI [-0.1214, +0.0580] and supporting R2 mean -2.31 pp (driven by enron-correspondence FPs at @0.60).",
+      "reuse": "archived_strongest_v24_research_candidate",
       "ancestry_status": "unverifiable_ancestry",
       "ancestry_evidence": "register"
     }

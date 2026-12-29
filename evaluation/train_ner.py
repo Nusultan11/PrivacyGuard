@@ -184,8 +184,9 @@ def prepare(work: Path, cache: Path | None = None, training_budget: list[str] | 
                     part = "auxiliary"
             mapped_labels = labels
             if item["format"] in real_data.annotation.DOCUMENT_FORMATS and part != "auxiliary":
-                mapped_labels = {label: mapped for label, mapped in labels.items() if mapped in LABELS}
-                if not mapped_labels:
+                allowed_doc_labels = set(LABELS) | set(real_data.annotation.AUXILIARY_CONTRAST)
+                mapped_labels = {label: mapped for label, mapped in labels.items() if mapped in allowed_doc_labels}
+                if not any(mapped in LABELS for mapped in mapped_labels.values()):
                     counts[f"{part}_excluded_no_ner_labels"] += 1
                     continue
                 if item["format"] == real_data.annotation.AI_FORMAT:

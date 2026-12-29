@@ -2948,7 +2948,8 @@
         "us-federal-district",
         "us-state-appeals",
         "us-tax"
-      ]
+      ],
+      "release_family": "cap-us-court-ai"
     },
     {
       "id": "cuad-contracts-ai-v1",
@@ -3031,7 +3032,8 @@
         "contract-transportation-services-agre",
         "contract-web-hosting-agreement",
         "us-commercial-contract"
-      ]
+      ],
+      "release_family": "cuad-contracts-ai"
     },
     {
       "id": "enron-business-ai-v1",
@@ -3078,7 +3080,8 @@
       "rights_review_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
       "domains": [
         "us-business-email"
-      ]
+      ],
+      "release_family": "enron-business-ai"
     },
     {
       "id": "cuad-contracts-r2-confirm-20261214",
@@ -4411,6 +4414,583 @@
       "parsed_samples": 20,
       "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publishers and texts are strictly disjoint.",
       "reported_in": "docs/quality/ml/v22-multilingual-20261227/confirm-v22-e1ai.json"
+    },
+    {
+      "id": "ru-ai-complete-v4",
+      "domain": "multi-domain-ru",
+      "domains": [
+        "public-administration",
+        "business-tech-news",
+        "general-news",
+        "social-conversational-news-fiction",
+        "encyclopedia",
+        "literary-reference"
+      ],
+      "name": "Russian multi-domain QR-15 AI-verified PERSON/ORGANIZATION corpus (v3, 100,000 sentences)",
+      "language": "ru",
+      "real": true,
+      "provenance": "10,004 complete 10-sentence documents (100,000 sentences, per-source offsets 0 to about 13,300; 3,993 public-administration/corporate acts from ruslawod-09-business/10/11, 1,331 business-tech-news (opennet-news-ru), 1,331 general-news (ru-wikinews-part0), 1,331 social-conversational-news-fiction (ud-ru-taiga-train-a), 1,331 encyclopedia (wikiner-ru-wp3), 687 literary-reference (openlit-pushkin-a001); 32,433 ORGANIZATION and 24,370 PERSON mentions; 48,055 uncertain regions = 4.1% of characters; 435 documents without mentions as confirmed negatives). Kaggle T4 h7-v3-annotate-20261209. Annotated under QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives) after calibration on factrueval-2016/development (annotate-v3/cal/report.json: training_gate_passed=true; ORGANIZATION 91.9/78.8% overlap P/R; out-of-fold factrueval training + development ORGANIZATION 92.4/81.5% overlap P/R, exact F1 77.6%).",
+      "licence": "CC BY-SA 4.0 (UD Russian Taiga CC BY-SA 4.0; Wikipedia/WikiNER CC BY-SA 3.0 / CC BY 4.0; OpenNet CC BY 3.0; Russian Wikinews CC BY 2.5 / CC BY 4.0; RusLawOD CC BY 4.0 + official acts; OpenLit CC0 1.0; FactRuEval-2016 teacher training data; teacher bases Apache-2.0 / MIT)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "content_licence_url": "https://github.com/UniversalDependencies/UD_Russian-Taiga/blob/445ea57e47a3/LICENSE.txt",
+      "rights_review_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/ru-ai-complete-v4-release.jsonl"
+      },
+      "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225",
+      "parsed_samples": 10004,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "public_redistribution": true,
+      "deployable_training": true,
+      "teacher_models": [
+        "rubert-collection3-ner-ru-fre",
+        "rubert-tiny-news-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "xlm-roberta-large-ner-ru-fre"
+      ],
+      "obligations": [
+        "attribution:RusLawOD, Saveliev and Kuchakov (2024), CC BY 4.0, https://huggingface.co/datasets/irlspbru/RusLawOD",
+        "attribution:WikiNER, Nothman et al. (2013), CC BY 4.0; Russian Wikipedia contributors, CC BY-SA 3.0",
+        "attribution:Universal Dependencies Russian-Taiga (HSE/Vyshka), CC BY-SA 4.0, https://github.com/UniversalDependencies/UD_Russian-Taiga",
+        "attribution:The OpenNET Project (https://www.opennet.ru/), CC BY 3.0, via hausmer/opennet-news-ru",
+        "attribution:Russian Wikinews contributors, CC BY 2.5, https://ru.wikinews.org (via ai-allforever/wiki-ru-en-news-books, CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "rights_review": "2026-12-09: inherits rights from eight admitted deployable_training real Russian sources; the four teachers are local fine-tunes of open-weight permissive models (MIT / Apache-2.0, deployable_teacher=true) on FactRuEval-2016 training (research licence admitted as training data). Stored privately in persistent storage; receipts contain zero document text (QR-04, QR-15).",
+      "annotation": {
+        "method": "QR-15 ai-annotation-v3 (profile russian-ft): 4 schema-aligned teachers fine-tuned on factrueval-2016/training (xlm-roberta-large / sberbank-rubert-base / rubert-collection3 / rubert-tiny-news, evaluation/teacher_ft.py), ensemble vote>=3 of 4 with LOCATION as a competing label; minority-only clusters released as uncertain regions (masked in training, never negatives) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/ru-loc-calibration.json"
+      },
+      "source_family": "ru-ai-v3",
+      "release_family": "ru-ai-complete",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "cuad-contracts-ai-v2",
+      "name": "US commercial contracts, ai-annotation-v3 training release (CUAD v1, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-commercial-contract",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:CUAD v1, The Atticus Project (Hendrycks et al., 2021), CC BY 4.0",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "bert-large-ner-en",
+        "distilbert-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-cuad-contracts",
+      "rights_review": "2026-12-14: 140 SEC EDGAR commercial contracts from pinned CUAD v1 data.zip (CC BY 4.0), grouped by filing company and strictly disjoint from cuad-contracts-r2-confirm-20261214. Annotated under protocol ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/en-loc-calibration.json"
+      },
+      "provenance": "140 contracts (1,988 segments: 488 positive, 1,500 negative; 986 ORGANIZATION, 136 PERSON, 957 masked uncertain regions) across 135 distinct filing companies.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/cuad-contracts-ai-v2-release.jsonl"
+      },
+      "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb",
+      "parsed_samples": 140,
+      "content_licence_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "rights_review_url": "https://huggingface.co/datasets/theatticusproject/cuad",
+      "domains": [
+        "contract-agency-agreement",
+        "contract-collaboration-agreement",
+        "contract-competition-agreement",
+        "contract-construction-and-maintenance",
+        "contract-consulting-agreement",
+        "contract-cooperation-agreement",
+        "contract-development-agreement",
+        "contract-distributor-agreement",
+        "contract-endorsement-agreement",
+        "contract-exclusive-distributor-agreem",
+        "contract-franchise-agreement",
+        "contract-intellectual-property-agreem",
+        "contract-joint-filing-agreement",
+        "contract-joint-filing-statement",
+        "contract-joint-venture-agreement",
+        "contract-joint-venture-contract",
+        "contract-license-and-hosting-agreemen",
+        "contract-maintenance-agreement",
+        "contract-maintenance-and-support-agre",
+        "contract-master-services-agreement",
+        "contract-online-hosting-agreement",
+        "contract-operations-and-maintenance-a",
+        "contract-outsourcing-agreement",
+        "contract-promotion-agreement",
+        "contract-reseller-agreement",
+        "contract-service-agreement",
+        "contract-services-agreement",
+        "contract-servicing-agreement",
+        "contract-sponsorship-agreement",
+        "contract-sponsorship-and-development-",
+        "contract-strategic-alliance-agreement",
+        "contract-supply-agreement",
+        "contract-support-and-maintenance-agre",
+        "contract-transportation-contract",
+        "contract-transportation-services-agre",
+        "contract-web-hosting-agreement",
+        "us-commercial-contract"
+      ],
+      "release_family": "cuad-contracts-ai",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "enron-business-ai-v2",
+      "name": "US corporate business correspondence, ai-annotation-v3 training release (Enron FERC, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-business-email",
+      "licence": "Public domain (FERC release) / Apache-2.0 (LLM-PBE packaging); derived labels CC BY-SA 4.0",
+      "licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Enron Email Dataset (FERC public domain release / LLM-PBE Apache-2.0)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "bert-large-ner-en",
+        "distilbert-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "en-enron-correspondence",
+      "rights_review": "2026-12-14: 160 corporate business emails from pinned Enron FERC/LLM-PBE parquet (122 distinct corporate senders), filtered for personal/junk mail and strictly disjoint by sender from enron-correspondence-r2-confirm-20261214. Raw texts stay in private persistent storage (QR-04, SR-16). Annotated under protocol ai-annotation-v3 (QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/en-loc-calibration.json"
+      },
+      "provenance": "160 emails (3,969 segments: 1,618 positive, 2,351 negative; 969 ORGANIZATION, 2,142 PERSON, 1,121 masked uncertain regions) across 122 distinct senders.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/enron-business-ai-v2-release.jsonl"
+      },
+      "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294",
+      "parsed_samples": 160,
+      "content_licence_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "rights_review_url": "https://huggingface.co/datasets/LLM-PBE/enron-email",
+      "domains": [
+        "us-business-email"
+      ],
+      "release_family": "enron-business-ai",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "cap-us-court-ai-v2",
+      "name": "US court record openings, ai-annotation-v3 training release (Caselaw Access Project, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "us-court-records",
+      "licence": "Public domain (published US court opinions, CC0 1.0 CAP release); derived labels CC BY-SA 4.0",
+      "licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Caselaw Access Project, The President and Fellows of Harvard University (2024), https://case.law/",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "bert-large-ner-en",
+        "distilbert-ner-en",
+        "roberta-large-ner-en"
+      ],
+      "source_family": "us-caselaw-access-project-train",
+      "exposure_note": "Shares the Caselaw Access Project publisher with cap-us-court-r2-dev-20261214 and cap-us-court-r2-confirm-20261214, using 12 strictly disjoint reporter volumes; line, shingle, near-duplicate, and mention-level exposure checks remain active (QR-04).",
+      "rights_review": "2026-12-14: 180 case openings from 12 pinned CAP volumes (br 250/400, f-supp-2d 300/550, f3d 200/500, cal-app-4th 50/150, tc 100/130, fed-cl 45/85), strictly disjoint from the 12 R2 dev/confirm volumes in cap_cohort.py. Annotated under protocol ai-annotation-v3 (2/3 PERSON, 3/3 unanimous ORGANIZATION, disagreements masked as uncertain) by 3 schema-aligned deployable English teachers calibrated on tab-echr-dev and uner-en-ewt-dev (QR-15).",
+      "annotation": {
+        "method": "ai-annotation-v3 schema-aligned 3-teacher English ensemble (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/en-loc-calibration.json"
+      },
+      "provenance": "180 documents (1,843 segments: 1,173 positive, 670 negative; 1,176 ORGANIZATION, 2,331 PERSON, 1,031 masked uncertain regions) from 12 disjoint CAP volumes.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/cap-us-court-ai-v2-release.jsonl"
+      },
+      "sha256": "671f41ddce12ffd65db7c084cc03c8f78a6e1ad4a734911715b307698776512d",
+      "parsed_samples": 180,
+      "content_licence_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "rights_review_url": "https://huggingface.co/datasets/free-law/Caselaw_Access_Project",
+      "domains": [
+        "us-bankruptcy",
+        "us-federal-appeals",
+        "us-federal-claims",
+        "us-federal-district",
+        "us-state-appeals",
+        "us-tax"
+      ],
+      "release_family": "cap-us-court-ai",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "kk-v15-train-ai-v2",
+      "name": "V15 Kazakh multi-source official, business, financial, audit, judicial, and industrial training release annotated by calibrated 3-family GLiNER+encoder+pipeline consensus (kk-org-v15-gliner-3fam-refined-v1, E1-AI): 241 new non-Wikipedia, non-Adilet documents",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v15-official-business-2026",
+      "domains": [
+        "kk-audit-compliance",
+        "kk-finance-banking",
+        "kk-gov-economic",
+        "kk-industry-admin",
+        "kk-judicial-constitutional"
+      ],
+      "provenance": "241 genuinely new, original human-written Kazakh documents collected by evaluation/kk_v15_intake.py from three independent official source families beyond Wikipedia and Adilet: disjoint gov.kz state agencies (183 docs across ksrk, prokuror, esep, afm, anticorruption, mps, mam, akimvko, bko, ontustik, aqmola — strictly disjoint from all protected gov.kz cohorts), primeminister.kz official government economic reports (41 docs), and nationalbank.kz official financial/banking communications (17 docs). Verified leakage-free against all 248,828 registered Kazakh texts and the V11 reserve (verify-release.json: 0 blocked, 0 newly blocked, admissible=true). Annotated by calibrated 3-family consensus (kk-org-v15-gliner-3fam-refined-v1, rule v15_3fam_refined): GLiNER-multi-v2.1 (Apache-2.0, zero-shot DeBERTa-v3 span extractor with zero KazNERD ancestry), 3-encoder KazNERD ensemble, and PrivacyGuard detection.v34 pipeline with surgical quote/legal-form/generic-head boundary refinement. Calibrated on kk-fresh-dev-r2-20261217 (gliner-calibration.json: overlap P 0.9279, R 0.8423, F1 0.8831, exact P 0.7207, R 0.6639, F1 0.6911, fn_sup 0.0373; 200/222 cross-family confirmed). Release counts: 1,267 ORGANIZATION (1,134 cross-family GLiNER+encoder, 133 encoder-only, 72 discovered beyond V6f), 593 PERSON, 1,989 contextual negative segments, 2,777 masked uncertain regions (-100, QR-02) across 2,910 segments and 149 groups.",
+      "licence": "Official documents and official informational reports of state bodies excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Official state bodies of the Republic of Kazakhstan (gov.kz disjoint agencies, primeminister.kz, nationalbank.kz)",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "e5-small-kk-org-v6f-unglue-20261217",
+        "e5-small-l6-org-v5-business-20261215",
+        "gliner-multi-v2.1",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "xlm-roberta-large-kaznerd"
+      ],
+      "source_family": "kk-v15-official-business-2026",
+      "release_family": "kk-v15-train-v1",
+      "rights_review": "2026-12-22: original Kazakh official state-body communications and reports from disjoint gov.kz agencies, primeminister.kz, and nationalbank.kz (Art. 8(1)/(3) Law of RK on Copyright and Related Rights), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry aggregate counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v15-gliner-3fam-refined-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v34 pipeline), rule v15_3fam_refined with surgical quote/legal-form/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/kk-loc-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/kk-v15-train-ai-v2-release.jsonl"
+      },
+      "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb",
+      "parsed_samples": 241,
+      "exposure_note": "Combines GLiNER-multi-v2.1 (zero-shot DeBERTa-v3, zero KazNERD ancestry), the KazNERD encoder ensemble, and PrivacyGuard detection.v34 (ner-kk V6f and ner-org). Calibrated on kk-fresh-dev-r2-20261217 (development use). Zero overlap with protected cohorts including kk-confirm-news-r2-20261221.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "kk-v16-biz-train-ai-v2",
+      "name": "V16 Kazakh business, corporate finance, energy JV, and public procurement training release annotated by calibrated 3-family GLiNER+encoder+pipeline consensus (kk-org-v16-biz-gliner-3fam-v1, E1-AI): 152 new publisher-disjoint business documents",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-v16-business-2026",
+      "domains": [
+        "kk-biz-banking-finance",
+        "kk-biz-energy-corporate",
+        "kk-biz-procurement"
+      ],
+      "provenance": "152 leakage-free Kazakh business documents collected by evaluation/kk_v16_intake.py from three independent public-interest business/procurement publishers strictly disjoint from all dev, confirmation, and prior V1-V15 datasets: Development Bank of Kazakhstan (kdb.kz, 68 corporate/industrial financing docs), KazMunayGas (kmg.kz, 68 corporate/JV/contract disclosures), and Kazakhstan State Procurement Portal (old.goszakup.gov.kz, 16 public procurement announcements). Scanned against all 249,124 registered Kazakh texts via contamination-scan.v3 + RegisteredContext (intake.json). Annotated by calibrated 3-family consensus (kk-org-v16-biz-gliner-3fam-v1, rule v16_biz_refined): GLiNER-multi-v2.1 (Apache-2.0, zero KazNERD ancestry), 3-encoder KazNERD ensemble, and PrivacyGuard detection.v35 pipeline with business legal-form/quote/generic-head refinement. Calibrated on kk-fresh-dev-r2-20261217 (teacher-calibration.json: overlap P 0.9178, R 0.8216, F1 0.8670, exact F1 0.7217, fn_sup 0.0456). Release counts: 2,155 ORGANIZATION (1,769 cross-family GLiNER+encoder, 392 encoder-only, 278 discovered beyond V15, 214 generic heads demoted), 278 PERSON, 758 contextual negative segments, 4,203 masked uncertain regions (-100, QR-02) across 1,503 segments and 53 source groups.",
+      "licence": "Public procurement announcements and official/public-interest informational corporate disclosures excluded from copyright (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8(1), 8(3)); teacher outputs: Apache-2.0 (gliner-multi-v2.1, kk-bert-small-*-kaznerd), CC BY 4.0 (xlm-roberta-large-kaznerd), CC BY-SA 4.0 (PrivacyGuard ner-kk V15 and ner-org)",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": true,
+      "format": "ai_documents_v1",
+      "role": "training",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Kazakhstan State Procurement Portal (goszakup.gov.kz), Development Bank of Kazakhstan (kdb.kz), KazMunayGas (kmg.kz)",
+        "attribution:Urchade Zaratiana et al. gliner_multi-v2.1 (Apache-2.0)",
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-l6-org-v5-business-20261215",
+        "gliner-multi-v2.1",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd",
+        "xlm-roberta-large-kaznerd"
+      ],
+      "source_family": "kk-v16-business-train-20261222",
+      "release_family": "kk-v16-biz-train-v1",
+      "rights_review": "2026-12-22: original Kazakh procurement announcements and public-interest corporate informational disclosures (Art. 8(1)/(3) Law of RK on Copyright and Related Rights), annotated by registered deployable Apache-2.0/CC-BY/CC-BY-SA teachers. Private persistent storage only; receipts carry aggregate counts and hashes (QR-04).",
+      "annotation": {
+        "method": "kk-org-v16-biz-gliner-3fam-v1: 3-family consensus (GLiNER-multi-v2.1 + KazNERD 3-encoder ensemble + detection.v35 pipeline), rule v16_biz_refined with business legal-form/quote/generic-head refinement, single-source and disputed spans masked as uncertain (QR-02, QR-15) + V24 calibrated 3-teacher LOCATION contrast enrichment (vote>=2, minority LOCATION masked as uncertain, QR-02/QR-15)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/kk-loc-calibration.json"
+      },
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/kk-v16-biz-train-ai-v2-release.jsonl"
+      },
+      "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e",
+      "parsed_samples": 152,
+      "exposure_note": "Combines GLiNER-multi-v2.1 (zero KazNERD ancestry), KazNERD 3-encoder ensemble, and PrivacyGuard detection.v35 (ner-kk V15 and ner-org). Calibrated on kk-fresh-dev-r2-20261217. Strictly publisher-disjoint from kk-v16-biz-dev-ai-20261222 and kk-v16-biz-confirm-r2-20261222.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "ru-v24-dev-e1ai-20261228",
+      "name": "Fresh Russian capital-markets confirmation cohort for V22 (KASE disjoint disclosures, E1-AI)",
+      "language": "ru",
+      "real": true,
+      "domain": "ru-biz-capital-markets",
+      "domains": [
+        "ru-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels MIT / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "development",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:FactRuEval-2016 (Starostin et al., 2016) fine-tuned Russian teacher ensemble (MIT / Apache-2.0)"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre"
+      ],
+      "source_family": "kase-ru-v24-dev",
+      "rights_review": "2026-12-27: 20 fresh Russian corporate/capital-markets disclosures from kase.kz/ru/information/news/show/ (strictly disjoint IDs 1570444..1570499, disjoint from V18-V21, V22 KK, and the protected 38-doc human reserve). Annotated under calibrated ai-annotation-v3 Russian 4-teacher ensemble (vote>=3 of 4, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "QR-15 V24 calibrated 3-teacher ensemble (PERSON, ORGANIZATION, LOCATION + uncertain masking)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/ru-loc-calibration.json"
+      },
+      "provenance": "20 KASE Russian corporate disclosures (565 segments, 251 ORGANIZATION, 3 PERSON, 348 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/ru-v24-dev-e1ai-20261228.jsonl"
+      },
+      "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81",
+      "parsed_samples": 40,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "ru-v24-confirm-e1ai-20261228",
+      "name": "Fresh Russian capital-markets confirmation cohort for V22 (KASE disjoint disclosures, E1-AI)",
+      "language": "ru",
+      "real": true,
+      "domain": "ru-biz-capital-markets",
+      "domains": [
+        "ru-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels MIT / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:FactRuEval-2016 (Starostin et al., 2016) fine-tuned Russian teacher ensemble (MIT / Apache-2.0)"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-ner-ru-fre",
+        "sberbank-rubert-base-ner-ru-fre",
+        "rubert-collection3-ner-ru-fre"
+      ],
+      "source_family": "kase-ru-v24-confirm",
+      "rights_review": "2026-12-27: 20 fresh Russian corporate/capital-markets disclosures from kase.kz/ru/information/news/show/ (strictly disjoint IDs 1570444..1570499, disjoint from V18-V21, V22 KK, and the protected 38-doc human reserve). Annotated under calibrated ai-annotation-v3 Russian 4-teacher ensemble (vote>=3 of 4, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "QR-15 V24 calibrated 3-teacher ensemble (PERSON, ORGANIZATION, LOCATION + uncertain masking)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/ru-loc-calibration.json"
+      },
+      "provenance": "20 KASE Russian corporate disclosures (565 segments, 251 ORGANIZATION, 3 PERSON, 348 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/ru-v24-confirm-e1ai-20261228.jsonl"
+      },
+      "sha256": "fe677fdbbe7ae757db66a6522c5bfeb3d759886b7da9824cbfd919df29b9472b",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares Russian 4-teacher ensemble with ru-ai-complete-v3 (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "kk-v24-confirm-e1ai-20261228",
+      "name": "Fresh Kazakh capital-markets confirmation cohort for V22 (KASE disjoint disclosures, E1-AI)",
+      "language": "kk",
+      "real": true,
+      "domain": "kk-biz-capital-markets",
+      "domains": [
+        "kk-biz-capital-markets"
+      ],
+      "licence": "Public informational issuer disclosures on kase.kz (Law of the Republic of Kazakhstan on Copyright and Related Rights, art. 8); derived labels CC BY 4.0 / Apache-2.0",
+      "licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "content_licence_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "rights_review_url": "https://old.adilet.zan.kz/eng/docs/Z960000006_/compare/rus",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:Rustem Yeshpanov xlm-roberta-large-kaznerd (CC BY 4.0)",
+        "licence:CC BY 4.0"
+      ],
+      "teacher_models": [
+        "xlm-roberta-large-kaznerd",
+        "kk-bert-small-morph-bpe-kaznerd",
+        "kk-bert-small-unigram-kaznerd"
+      ],
+      "source_family": "kase-kk-v24-confirm",
+      "rights_review": "2026-12-27: 20 fresh Kazakh corporate/capital-markets disclosures from kase.kz/kz/information/news/show/ (strictly disjoint IDs 1571837..1571898, disjoint from V18-V21 and the protected 38-doc human reserve). Annotated under calibrated ai-annotation-v3 2-of-3 KazNERD encoder ensemble with uncertain masking (QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "QR-15 V24 calibrated 3-teacher ensemble (PERSON, ORGANIZATION, LOCATION + uncertain masking)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/kk-loc-calibration.json"
+      },
+      "provenance": "20 KASE Kazakh corporate disclosures (134 segments, 135 ORGANIZATION, 1 PERSON, 126 masked uncertain regions) collected via evaluation/v22_confirm_intake.py.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/kk-v24-confirm-e1ai-20261228.jsonl"
+      },
+      "sha256": "6e7a76abc097ce08ae50ac7a98e6bda9392721522c4f05f9974f4369c9f35d20",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares KazNERD 3-encoder ensemble with Kazakh E1-AI training cohorts (disclosed teacher correlation under QR-15); source articles are strictly disjoint.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
+    },
+    {
+      "id": "en-v24-confirm-e1ai-20261228",
+      "name": "Fresh English consumer & banking regulatory confirmation cohort for V22 (U.S. CFPB/FDIC press releases, E1-AI)",
+      "language": "en",
+      "real": true,
+      "domain": "en-biz-trade-standards-regulatory",
+      "domains": [
+        "en-biz-trade-standards-regulatory"
+      ],
+      "licence": "Public domain (U.S. CFPB and FDIC press releases, 17 U.S.C. § 105); derived labels CC BY-SA 4.0",
+      "licence_url": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
+      "content_licence_url": "https://www.copyright.gov/title17/92chap1.html#105",
+      "rights_review_url": "https://www.consumerfinance.gov/about-us/newsroom/feed/",
+      "public_redistribution": true,
+      "deployable_training": false,
+      "format": "ai_documents_v1",
+      "role": "held_out",
+      "labels": {
+        "PERSON": "PERSON",
+        "ORGANIZATION": "ORGANIZATION"
+      },
+      "obligations": [
+        "attribution:U.S. Consumer Financial Protection Bureau and Federal Deposit Insurance Corporation (public domain press releases)",
+        "attribution:Universal NER English-EWT, Mayhew et al. (2024), CC BY-SA 4.0, https://github.com/UniversalNER/UNER_English-EWT",
+        "licence:CC BY-SA 4.0"
+      ],
+      "teacher_models": [
+        "bert-large-ner-en",
+        "roberta-large-ner-en",
+        "distilbert-ner-en"
+      ],
+      "source_family": "us-gov-ita-nist-v24",
+      "rights_review": "2026-12-27: 20 fresh U.S. CFPB and FDIC press releases (Public Domain under 17 U.S.C. § 105), publisher-disjoint from SEC, DOJ, Federal Reserve, FTC, CFTC, OCC, CAP, CUAD, and Enron. Annotated under calibrated ai-annotation-v3 (2/3 PERSON, 3/3 ORGANIZATION, uncertain masking, QR-15). Held-out confirmation only; never training.",
+      "annotation": {
+        "method": "QR-15 V24 calibrated 3-teacher ensemble (PERSON, ORGANIZATION, LOCATION + uncertain masking)",
+        "coverage": "complete",
+        "human_verified": false,
+        "ai_verified": true,
+        "self_verified": false,
+        "quality_report": "docs/quality/ml/v24-multilingual-20261228/en-loc-calibration.json"
+      },
+      "provenance": "U.S. International Trade Administration (trade.gov) and NIST (nist.gov) public-domain press releases (17 U.S.C. 105), publisher-disjoint from SEC/DOJ/Fed/FTC/CFTC/OCC/CFPB/FDIC.",
+      "private_release": {
+        "storage": "datasets/processed/v24-20261228/private/en-v24-confirm-e1ai-20261228.jsonl"
+      },
+      "sha256": "8347d4b698efe297ad7576c91d4f1dc92ca4736a1273f63c2a5da71e2fd69de5",
+      "parsed_samples": 20,
+      "exposure_note": "Fresh isolated E1-AI held-out confirmation cohort for V22. Shares English 3-teacher ensemble with cap-us-court-ai-v1 / cuad-contracts-ai-v1 / enron-business-ai-v1 (disclosed teacher correlation under QR-15); source publishers and texts are strictly disjoint.",
+      "auxiliary_labels": {
+        "LOCATION": "LOCATION"
+      }
     }
   ],
   "acquisition_candidates": [

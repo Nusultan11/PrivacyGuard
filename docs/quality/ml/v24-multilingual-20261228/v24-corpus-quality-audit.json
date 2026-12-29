@@ -1,0 +1,278 @@
+{
+  "training.jsonl": {
+    "total_rows": 367423,
+    "datasets": {
+      "btc-twitter": {
+        "rows": 6404,
+        "location": 1890,
+        "person": 5484,
+        "org": 2624,
+        "allcaps_org": 405
+      },
+      "cuad-contracts-ai-v2": {
+        "rows": 1453,
+        "person": 117,
+        "rows_with_unknown": 441,
+        "org": 792,
+        "location": 462,
+        "allcaps_org": 295
+      },
+      "enron-business-ai-v2": {
+        "rows": 2122,
+        "person": 1222,
+        "location": 126,
+        "rows_with_unknown": 446,
+        "org": 595,
+        "allcaps_org": 209
+      },
+      "factrueval-2016": {
+        "rows": 481,
+        "org": 563,
+        "location": 632,
+        "person": 547,
+        "rows_with_unknown": 84,
+        "allcaps_org": 88
+      },
+      "fewnerd-train": {
+        "rows": 116521,
+        "person": 61840,
+        "org": 58985,
+        "allcaps_org": 7811,
+        "location": 85793
+      },
+      "kaznerd-train": {
+        "rows": 72073,
+        "person": 7431,
+        "location": 12275,
+        "org": 4709,
+        "rows_with_unknown": 1198,
+        "allcaps_org": 161
+      },
+      "kk-v15-train-ai-v2": {
+        "rows": 2740,
+        "org": 1107,
+        "rows_with_unknown": 1678,
+        "location": 1151,
+        "allcaps_org": 108,
+        "person": 572
+      },
+      "kk-v16-biz-train-ai-v2": {
+        "rows": 1412,
+        "rows_with_unknown": 878,
+        "org": 1335,
+        "location": 584,
+        "person": 271,
+        "allcaps_org": 300
+      },
+      "mapa-en-train": {
+        "rows": 830,
+        "org": 122,
+        "location": 119,
+        "allcaps_org": 22,
+        "person": 363
+      },
+      "masc-3.0.0-train": {
+        "rows": 36545,
+        "location": 4593,
+        "person": 8055,
+        "org": 3736,
+        "allcaps_org": 869,
+        "rows_with_unknown": 834
+      },
+      "ru-ai-complete-v4": {
+        "rows": 97706,
+        "location": 35016,
+        "rows_with_unknown": 31971,
+        "org": 30989,
+        "person": 23914,
+        "allcaps_org": 4048
+      },
+      "tab-echr-train": {
+        "rows": 14473,
+        "org": 16705,
+        "allcaps_org": 1161,
+        "person": 7345,
+        "location": 3626,
+        "rows_with_unknown": 108
+      },
+      "uner-en-ewt-train": {
+        "rows": 11407,
+        "location": 2660,
+        "person": 2464,
+        "org": 1382,
+        "allcaps_org": 387
+      },
+      "wnut17-train": {
+        "rows": 3256,
+        "location": 516,
+        "org": 452,
+        "allcaps_org": 91,
+        "person": 640
+      }
+    }
+  },
+  "development.jsonl": {
+    "total_rows": 37212,
+    "datasets": {
+      "btc-twitter": {
+        "rows": 1369,
+        "person": 1170,
+        "org": 614,
+        "location": 422,
+        "allcaps_org": 78
+      },
+      "factrueval-2016": {
+        "rows": 105,
+        "person": 98,
+        "location": 200,
+        "org": 88,
+        "rows_with_unknown": 29,
+        "allcaps_org": 7
+      },
+      "fewnerd-dev": {
+        "rows": 17788,
+        "location": 12983,
+        "org": 9038,
+        "allcaps_org": 1186,
+        "person": 10066
+      },
+      "kaznerd-valid": {
+        "rows": 10980,
+        "org": 737,
+        "location": 1836,
+        "allcaps_org": 33,
+        "person": 1191
+      },
+      "kk-fresh-dev-ai-20261217": {
+        "rows": 2856,
+        "org": 333,
+        "allcaps_org": 43,
+        "person": 128
+      },
+      "kk-v16-biz-dev-ai-20261222": {
+        "rows": 159,
+        "org": 156,
+        "allcaps_org": 72,
+        "person": 21
+      },
+      "mapa-en-dev": {
+        "rows": 96,
+        "org": 27,
+        "location": 13,
+        "person": 16,
+        "allcaps_org": 10
+      },
+      "ru-v24-dev-e1ai-20261228": {
+        "rows": 8,
+        "org": 6,
+        "allcaps_org": 2
+      },
+      "tab-echr-dev": {
+        "rows": 1011,
+        "org": 1074,
+        "location": 248,
+        "person": 417,
+        "allcaps_org": 74,
+        "rows_with_unknown": 1
+      },
+      "uner-en-ewt-dev": {
+        "rows": 1838,
+        "location": 398,
+        "org": 223,
+        "person": 294,
+        "allcaps_org": 39
+      },
+      "wnut17-dev": {
+        "rows": 1002,
+        "location": 73,
+        "person": 467,
+        "org": 73,
+        "allcaps_org": 16
+      }
+    }
+  },
+  "auxiliary.jsonl": {
+    "total_rows": 191145,
+    "datasets": {
+      "kk-legal-person-ai-v3": {
+        "rows": 2526,
+        "org": 3828,
+        "allcaps_org": 356,
+        "person": 271,
+        "rows_with_unknown": 11
+      },
+      "kk-legalrag-distant-v2": {
+        "rows": 9106,
+        "person": 3477,
+        "org": 11267,
+        "allcaps_org": 16,
+        "rows_with_unknown": 435
+      },
+      "openlit-pushkin-a001": {
+        "rows": 919,
+        "person": 7519,
+        "location": 833,
+        "rows_with_unknown": 5
+      },
+      "opennyai-legal-train": {
+        "rows": 7922,
+        "org": 2817,
+        "person": 8257,
+        "location": 726,
+        "allcaps_org": 287,
+        "rows_with_unknown": 181
+      },
+      "ruslawod-09-business": {
+        "rows": 35495,
+        "org": 43910,
+        "allcaps_org": 463,
+        "person": 32
+      },
+      "ruslawod-10": {
+        "rows": 33714,
+        "org": 41935,
+        "person": 63
+      },
+      "ruslawod-11": {
+        "rows": 12682,
+        "person": 72,
+        "org": 16035
+      },
+      "wikiann-kk-test": {
+        "rows": 547,
+        "person": 320,
+        "org": 258,
+        "allcaps_org": 9,
+        "location": 15
+      },
+      "wikiann-kk-train": {
+        "rows": 599,
+        "org": 309,
+        "person": 320,
+        "location": 12,
+        "allcaps_org": 11
+      },
+      "wikiann-kk-validation": {
+        "rows": 529,
+        "person": 323,
+        "org": 236,
+        "location": 31,
+        "allcaps_org": 6
+      },
+      "wikiann-ru-train": {
+        "rows": 13002,
+        "person": 7036,
+        "org": 7326,
+        "location": 658,
+        "allcaps_org": 291
+      },
+      "wikiner-ru-wp3": {
+        "rows": 74104,
+        "person": 65861,
+        "org": 33957,
+        "allcaps_org": 7140,
+        "location": 12183
+      }
+    }
+  }
+}
