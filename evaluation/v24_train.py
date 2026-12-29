@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "evaluation"))
 
 import provenance  # noqa: E402
+import effective_recipe  # noqa: E402
 import train_transformer as trainer  # noqa: E402
 from v22_train import (  # noqa: E402
     _BASE_PARAMS,
@@ -175,10 +176,15 @@ def main() -> int:
     corpus, corpus_digest = trainer._verify_corpus(args.corpus, include_partial=include_partial)
     complete_all = [r for r in trainer.read(args.corpus / "training.jsonl") if r["annotation"]["coverage"] == "complete"]
     train_rows = _sample_pool(complete_all, cfg["complete"])
+    effective = effective_recipe.verify(complete_all, train_rows, cfg["complete"], "complete")
 
     if include_partial:
         aux_all = trainer.read(args.corpus / "auxiliary.jsonl")
-        train_rows.extend(_sample_pool(aux_all, cfg["partial"]))
+        auxiliary = _sample_pool(aux_all, cfg["partial"])
+        if effective.keys() & cfg["partial"].keys():
+            raise ValueError("AMBIGUOUS_SOURCE")
+        effective.update(effective_recipe.verify(aux_all, auxiliary, cfg["partial"], "partial"))
+        train_rows.extend(auxiliary)
 
     if cfg["uppercase_prob"] > 0.0:
         complete_only = [r for r in train_rows if r.get("annotation", {}).get("coverage") == "complete"]
@@ -219,7 +225,13 @@ def main() -> int:
 
     pos_org_rows = sum(1 for r in train_rows if any(c == "ORGANIZATION" for _, _, c in r["spans"]))
     pos_loc_rows = sum(1 for r in train_rows if any(c == "LOCATION" for _, _, c in r["spans"]))
+    fit_rows = trainer.view_rows(train_rows)
+    fit_dev = trainer.view_rows(dev_rows)
     settings = {
+        "effective_sources": effective,
+        "recipe_sha256": provenance.canonical_digest(cfg),
+        "fit_sha256": effective_recipe.fingerprint(fit_rows),
+        "fit_dev_sha256": effective_recipe.fingerprint(fit_dev),
         "recipe": args.recipe,
         "model": cfg["model"],
         "init": str(args.init_checkpoint.name) if args.init_checkpoint else None,
@@ -243,8 +255,8 @@ def main() -> int:
 
     stats = trainer.fit(
         cfg["model"],
-        trainer.view_rows(train_rows),
-        trainer.view_rows(dev_rows),
+        fit_rows,
+        fit_dev,
         params,
         args.seed,
         out=ckpt_dir,

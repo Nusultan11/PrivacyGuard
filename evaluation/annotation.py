@@ -393,10 +393,21 @@ def _span_f1(both: int, first_only: int, second_only: int) -> float | None:
 def _overlap_counts(first: set[tuple], second: set[tuple], label: str) -> tuple[int, int, int]:
     a = [m for m in first if m[3] == label]
     b = [m for m in second if m[3] == label]
-    a_matched = sum(1 for s1 in a if any(s1[0] == s2[0] and s1[1] < s2[2] and s2[1] < s1[2] for s2 in b))
-    b_matched = sum(1 for s2 in b if any(s1[0] == s2[0] and s1[1] < s2[2] and s2[1] < s1[2] for s1 in a))
-    # Symmetric overlap agreement count (harmonic match numerator = a_matched + b_matched)
-    return a_matched, len(a) - a_matched, len(b) - b_matched
+    # One broad mark cannot earn credit for several independent mentions.
+    remaining = [set(a), set(b)]
+    matched = 0
+    events = [(m[0], m[2], m[1], side, m) for side, marks in enumerate(remaining) for m in marks]
+    for segment, end, start, side, mark in sorted(events):
+        if mark not in remaining[side]:
+            continue
+        remaining[side].remove(mark)
+        opposite = remaining[1 - side]
+        partner = min((m for m in opposite if m[0] == segment and m[1] < end and start < m[2]),
+                      key=lambda m: (m[2], m[1]), default=None)
+        if partner:
+            opposite.remove(partner)
+            matched += 1
+    return matched, len(a) - matched, len(b) - matched
 
 
 def agreement(records, primary, secondary, disputed):

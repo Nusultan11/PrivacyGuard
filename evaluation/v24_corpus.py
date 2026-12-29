@@ -132,7 +132,11 @@ def cmd_prepare(args) -> int:
     )
 
     audit = _audit_location_coverage(work)
-    # Verify zero complete training datasets have location == 0!
+    missing_sources = {
+        name: sorted(set(declared) - audit[name]["datasets"].keys())
+        for name, declared in (("training.jsonl", V24_COMPLETE_DATASETS),
+                               ("auxiliary.jsonl", V24_PARTIAL_DATASETS))
+    }
     zero_loc = [
         ds for ds, st in audit["training.jsonl"]["datasets"].items()
         if st.get("location", 0) == 0
@@ -146,6 +150,7 @@ def cmd_prepare(args) -> int:
         "datasets_register_sha256": prov_record["leakage_audit"]["datasets_register_sha256"],
         "selected_complete_datasets": list(V24_COMPLETE_DATASETS),
         "selected_partial_datasets": list(V24_PARTIAL_DATASETS),
+        "missing_selected_sources": missing_sources,
         "complete_training_datasets_missing_location": zero_loc,
         "exclusions": _classify_exclusions(registry, set(V24_ALL_TRAINING_DATASETS)),
         "splits": {
@@ -166,6 +171,8 @@ def cmd_prepare(args) -> int:
         args.receipt.write_text(
             json.dumps(inventory, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
+    if any(missing_sources.values()):
+        raise SystemExit(f"V24 corpus audit failed: absent selected sources: {missing_sources}")
     print(json.dumps({
         "done": "v24_corpus.prepare",
         "corpus_provenance_sha256": prov_sha,

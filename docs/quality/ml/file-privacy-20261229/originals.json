@@ -1,0 +1,45 @@
+{
+  "build": {
+    "evaluation": {
+      "annotation.py": "a1bdabf8e7df2c2031fc55b6f0f3f118baa938a0a51b2fac5190667edaa3a086",
+      "datasets.json": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+      "doc_quality.py": "a491590cc6cf7b532480f5ae055deb0d353c7d608b97cd27475c872605ad2b04",
+      "e2e_doc_quality.py": "9b07349224682d1f23d2e8be6375164842be8e8be63ebba472766b503da3f8c4",
+      "file_privacy.py": "de330e14f18016a041aa8680a17ddee8c095b8f1afa75a152d9e05b30e3a0940",
+      "models.json": "f7260dcce2488dc476312cecd17f8e422bfcb9458550ac44bb4b50b6a3f9486e",
+      "real_data.py": "f03649e6187c4d1f08348378e2bae5d0880145e19af9bdcdb6768fc752f76870"
+    },
+    "git": {
+      "commit": "211fa524e687a05971747c260ad3185f746f8109",
+      "src_modified": true
+    },
+    "models": {
+      "ner-kk": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30",
+      "ner-kk-person": "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+      "ner-org": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "ner-person": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62"
+    },
+    "package": "e0e1cad6e54076fcb1257b0773a01b97f3f8ab6ec5af83fd26261bd4e2db5671",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "policy": "detection.v40",
+    "privacyguard": "1.40.0",
+    "python": "3.12.3",
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "runtime": "eb43f4945bf3430706a4e9b1f2d6ce093b5ccef9c760fcb936ffdcecf2aba2af"
+  },
+  "command": "python evaluation/original_replay.py RUNTIME ORIGINALS RECEIPT",
+  "counts": {
+    ".docx/PARTIAL_TXT": 2,
+    ".pdf/OUTPUT_UNVERIFIED": 2,
+    ".pdf/PARTIAL_TXT": 2,
+    ".pdf/PROTECT_FAILED": 1,
+    ".xlsx/PARTIAL_TXT": 1
+  },
+  "documents": 8,
+  "evidence": "E3_ORIGINAL_FILE_UNLABELED",
+  "implementation": "849c9bf67130ba42a1421b56f54684dbaee61be24de64d8557b14042c5478c58",
+  "independent_quality": "NOT_EVALUATED",
+  "method": "Installed automatic Workspace export and AppContainer re-extraction. No gold.",
+  "panel_sha256": "e8e9537a81c9fbf30ddb58f116281e5aff3ed694caea4c8876924593a3ca1df6",
+  "source": "kk-org-v16-20261222/e2e-baseline-v15.json"
+}

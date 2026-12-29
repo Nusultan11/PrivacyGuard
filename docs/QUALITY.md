@@ -65,6 +65,7 @@ Acceptance is proportionate, scope-based, and evidence-driven — a model is eva
 4. **Local resource budget (`QR-10`):** installed size growth ≤ 250 MB; analysis time ≤ 2× shipped on `evaluation/load_app.py` fixtures; model load ≤ 5 s; peak RSS growth ≤ 600 MB.
 5. **Runtime parity:** packaged artifact matches trained model predictions on ≥ 99% of development lines.
 6. **Honest disclosure:** evidence class (E1, E1-AI, R2), operational scope, and known limitations are clearly disclosed in `STATE.md`, `README.md`, and UI help.
+7. **Future recognition replacements:** require the [original-file decision](quality/ml/file-privacy-20261229/README.md#one-use-decision) for the claimed scope in addition to the checks above. Freeze the registered builds, effective recipe, leakage evidence, human release and risk limits before access. Preserve private paired counts and immutable exposure claims. Prior publication in any category, related sources, shared supervision, missing provenance or unverified independence exclude fresh confirmation. E1-AI and R2 remain supporting evidence. Partial processing, unsupported strata, repeated confirmation, unresolved extraction gaps and missing evidence cannot support promotion. A local ACCEPT does not authorize external use.
 
 Rejected candidates leave no code in `src/` and are recorded in `evaluation/models.json`.
 
