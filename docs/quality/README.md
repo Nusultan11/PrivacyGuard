@@ -998,3 +998,7 @@ The installed 1.31.0 test exposed a restoration failure for a 216-character orga
 ## 54. V25 organization boundaries and repetition (2026-12-29)
 
 [Installed comparisons, development regression, effective recipe and blind intake](ml/v25-20261229/README.md). Five fewer flagged TXT projections across 47 positives, reduced exact precision and an English repeat loss. Retain V20.
+
+## 55. V26 selective organization repair (2026-12-29)
+
+[Paired installed files, propagation controls, development and profiling](ml/v26-20261229/README.md). Joining adjacent fragments recovered six KK mentions without additional outside characters on exposed R2 documents. Generalization remains unproven. Retain V20.

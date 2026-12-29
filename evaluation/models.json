@@ -2,6 +2,25 @@
   "policy": "Register of every trained or measured model (QUALITY.md QR-14). status: production (shipped and qualified), rejected (failed a development screen or QR-07; reusable as a baseline or a starting checkpoint), not_preserved (no artifact kept). exposure lists the parts a model was trained on (training), tuned, calibrated or selected on (development) and measured on (test). A descendant (parent set) inherits its parent's exposure. A model is never scored on a training or development part it is exposed to. An exposed test part qualifies a descendant only if no decision about the descendant used that part's results; otherwise new claims need a fresh held_out part. Persistent-storage paths are relative to the storage root (SR-15); kaggle names JOB/path in the private output of job JOB (evaluation/kaggle_run.py --source JOB). Listing a model here never qualifies it for the product. provenance is the recomputable lineage record of a production artifact (evaluation/provenance.py): corpus and dataset versions, parent, teachers and base model; production requires it to pass `provenance.py check`. historical_exposure lists parts a model saw before a corrected split; they never qualify it or its descendants. base_models lists pretrained initializations with their licence; an unlisted base is not deployable. annotation_models lists the open-weight models that label research corpora (QUALITY.md QR-15): pinned Hugging Face revision, licence, whether their output may teach deployable weights (deployable_teacher), known exposure and the research runtime. They never run in the product.",
   "research_compositions": [
     {
+      "id": "v26-org-late-20261229",
+      "family": "Inference-only late Kazakh ORG repair after document propagation, bounded batches and supported repeats",
+      "parent": "xlmr-base-l12-org-v20-20261225",
+      "components": ["e5-small-l12-kk-org-v15-20261222", "e5-small-person-v6-expanded-20261213", "e5-small-person-v8-prec-20261216"],
+      "status": "rejected",
+      "training": [],
+      "exposure": {
+        "diagnostic": ["cap-us-court-r2-dev-20261214", "kk-fresh-dev-r2-20261217", "ru-admin-reselect-20261202"],
+        "development": ["kaznerd-valid", "kk-v16-biz-dev-ai-20261222", "mapa-en-dev", "ru-v24-dev-e1ai-20261228", "tab-echr-dev"]
+      },
+      "artifacts": {
+        "evaluation/v26.py": "cac0e686285aa671078d4ea3cde92f1600e2a96ce43a916b8c25e1780a192db0",
+        "evaluation/v26_multi.py": "b379ff4814119637d24531dae0c5961f3058b5868b699c54811376e844a2f859"
+      },
+      "evidence": "docs/quality/ml/v26-20261229/README.md",
+      "result": "R2 gains concentrated on the original KK panel. Lost exact boundaries and no independent original-file evidence. Independent quality NOT_EVALUATED.",
+      "reuse": "Research only. Inherit V25 diagnostic exposure, all component exposure and obligations. No new weights or confirmation."
+    },
+    {
       "id": "v25-org-boundary-20261229",
       "family": "Inference-only ORG extension, exact repeats and overlap bridge",
       "parent": "xlmr-base-l12-org-v20-20261225",
