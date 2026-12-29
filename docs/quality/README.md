@@ -994,3 +994,7 @@ The installed 1.31.0 test exposed a restoration failure for a 216-character orga
 ## 53. Installed file protection (2026-12-29)
 
 [Protocol, historical corrections and receipts](ml/file-privacy-20261229/README.md). The 24-document R2 diagnostic pairs source groups across installed automatic and rules-only output. Retain V20 under review. Independent original-file recognition and protection remain NOT_EVALUATED.
+
+## 54. V25 organization boundaries and repetition (2026-12-29)
+
+[Installed comparisons, development regression, effective recipe and blind intake](ml/v25-20261229/README.md). Five fewer flagged TXT projections across 47 positives, reduced exact precision and an English repeat loss. Retain V20.

@@ -1,0 +1,60 @@
+{
+  "acquisition_candidates": [
+    {
+      "id": "cma-uk-spending-202609-v25",
+      "languages": [
+        "en"
+      ],
+      "domain": "finance",
+      "source_family": "uk-cma-spending",
+      "format": "csv",
+      "url": "https://assets.publishing.service.gov.uk/media/6ae33919a5c2f99e3a7b8317/_Over_25_Transparency_Report_Sep-26_.csv",
+      "sha256": "16de0c90855bbe64497bd042510297dc26a01cc448afdfc8b14b416c37576b9a",
+      "licence": "Open Government Licence v3.0",
+      "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "content_terms": "https://www.gov.uk/government/publications/cma-spending-over-25000-september-2026",
+      "obligations": [
+        "Attribute CMA and OGL v3.0. Exclude personal data and third-party rights from redistribution."
+      ],
+      "status": "approved_for_private_annotation_only",
+      "deployable_training": false,
+      "decision": "Unlabeled original. No predictions. Blind PERSON and ORGANIZATION packets prepared. No release, scoring or training pending independent custody, rights, extraction and leakage checks."
+    },
+    {
+      "id": "fr-2026-12931-v25",
+      "languages": [
+        "en"
+      ],
+      "domain": "finance",
+      "source_family": "fr-fed-2026",
+      "format": "pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2026-06-26/pdf/2026-12931.pdf",
+      "sha256": "e87d0bb0193899be97e036f30d3d7da85c70039fc569ee239f6bee00337c4dda",
+      "licence": "1 CFR 2.6",
+      "licence_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title1-vol1/xhtml/CFR-2025-title1-vol1-sec2-6.html",
+      "status": "excluded",
+      "deployable_training": false,
+      "decision": "Original rejected at AppContainer extraction (FORMAT_INVALID). No gold, scoring or training."
+    },
+    {
+      "id": "fr-2026-18764-v25",
+      "languages": [
+        "en"
+      ],
+      "domain": "finance",
+      "source_family": "fr-fed-2026",
+      "format": "pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2026-09-14/pdf/2026-18764.pdf",
+      "sha256": "91bfea1b218e8917eed2fdb524e32f56c9290326683e31727d507bf60d2abb15",
+      "licence": "1 CFR 2.6",
+      "licence_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title1-vol1/xhtml/CFR-2025-title1-vol1-sec2-6.html",
+      "status": "excluded",
+      "deployable_training": false,
+      "decision": "Original rejected at AppContainer extraction (FORMAT_INVALID). No gold, scoring or training."
+    }
+  ],
+  "inventory_sha256": "03aaae9138514ac7260c11672ba02b430bb6d67f1ed41d80ce85344ef0e52a2b",
+  "elements": 208,
+  "empty_packets": 2,
+  "independent_quality": "NOT_EVALUATED"
+}
