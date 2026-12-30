@@ -22089,6 +22089,3954 @@
       ],
       "result": "docs/quality/ml/v29-20261230/README.md",
       "reuse": "Research replay only. 99.92% INT8 ONNX parity (3,906/3,909). Exceeded 4-encoder V20 on 48 historical R2 files (485 vs 477/571 ORG full, 753 vs 751/859 ALL full, matching 17/47 clean docs) and 6 extension files (64/79 vs 62/79) at 1.80x E4 latency (14.340 s) and 520.95 MB unpruned INT8. Retained V20 pending vocab pruning/compression and QR-07 criterion 7."
+    },
+    {
+      "id": "xlmr-base-l12-span-v30-partial-pruned-fp16-20261230",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "family": "FacebookAI/xlm-roberta-base@12 (all 12 layers fine-tuned) + biaffine whole-span head, partial auxiliaries, 6% ALL-CAPS, temperature-calibrated, Latin+Cyrillic vocab-pruned per-row INT8 embeddings + FP16 linear weights",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "1 epoch balanced continuation on v30_continue (152,351 distinct rows, 164,725 draws, 40,725 masked partial auxiliaries, 6% ALL-CAPS, pos_weight=1.25) from V29 xlmr-12l-scale. Calibrated T=1.75, tau=(0.25,0.25,0.25).",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-legal-person-ai-v3",
+          "kk-legalrag-distant-v2",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "opennyai-legal-train",
+          "ru-ai-complete-v4",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "kk-fresh-dev-ai-20261217",
+          "btc-twitter",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v30-20261230/exports/xlmr-12l-v30-partial/pruned_int8_fp16",
+          "sha256": "0b808059cdb86255fd5a5d4064aa40c94f33f33a68763f53e12ef943e804d105",
+          "bytes": 292609715
+        }
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "0b808059cdb86255fd5a5d4064aa40c94f33f33a68763f53e12ef943e804d105"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+          "fp16_linear_tensors": 74,
+          "opset": 17,
+          "temperature": 1.75,
+          "thresholds": [
+            0.25,
+            0.25,
+            0.25
+          ],
+          "variant": "pruned_int8_fp16",
+          "vocab_pruned": 147272
+        },
+        "source": {
+          "artifact": {
+            "sha256": "a7450b01330874929c230fd7d9d13383516f62eaa111d84395e77e870065ec60"
+          },
+          "base_model": null,
+          "corpus": null,
+          "include_partial": false,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+            "opset": 17,
+            "temperature": 1.75,
+            "thresholds": [
+              0.25,
+              0.25,
+              0.25
+            ],
+            "variant": "fp32"
+          },
+          "source": {
+            "artifact": {
+              "sha256": "0b6b42ef5f36207c95f006963a4dae7b83c731598bb4239dc0f3b3c920ff5e5d"
+            },
+            "base_model": null,
+            "corpus": {
+              "datasets": [
+                {
+                  "deployable_training": true,
+                  "id": "btc-twitter",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1369,
+                    "training": 6404
+                  },
+                  "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "cuad-contracts-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1453
+                  },
+                  "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "enron-business-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2122
+                  },
+                  "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "factrueval-2016",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 105,
+                    "training": 481
+                  },
+                  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "fewnerd-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 17788,
+                    "training": 0
+                  },
+                  "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "fewnerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 116521
+                  },
+                  "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kaznerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 72073
+                  },
+                  "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "kaznerd-valid",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 10980,
+                    "training": 0
+                  },
+                  "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-fresh-dev-ai-20261217",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 2856,
+                    "training": 0
+                  },
+                  "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legal-person-ai-v3",
+                  "parts": {
+                    "auxiliary": 2526,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legalrag-distant-v2",
+                  "parts": {
+                    "auxiliary": 9106,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v15-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2740
+                  },
+                  "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-v16-biz-dev-ai-20261222",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 159,
+                    "training": 0
+                  },
+                  "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v16-biz-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1412
+                  },
+                  "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "mapa-en-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 96,
+                    "training": 0
+                  },
+                  "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "mapa-en-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 830
+                  },
+                  "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "masc-3.0.0-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 36545
+                  },
+                  "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "openlit-pushkin-a001",
+                  "parts": {
+                    "auxiliary": 919,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "opennyai-legal-train",
+                  "parts": {
+                    "auxiliary": 7922,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ru-ai-complete-v4",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 97706
+                  },
+                  "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "ru-v24-dev-e1ai-20261228",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 8,
+                    "training": 0
+                  },
+                  "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-09-business",
+                  "parts": {
+                    "auxiliary": 35495,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-10",
+                  "parts": {
+                    "auxiliary": 33714,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-11",
+                  "parts": {
+                    "auxiliary": 12682,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "tab-echr-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1011,
+                    "training": 0
+                  },
+                  "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "tab-echr-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 14473
+                  },
+                  "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "uner-en-ewt-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1838,
+                    "training": 0
+                  },
+                  "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "uner-en-ewt-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 11407
+                  },
+                  "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-test",
+                  "parts": {
+                    "auxiliary": 547,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-train",
+                  "parts": {
+                    "auxiliary": 599,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-validation",
+                  "parts": {
+                    "auxiliary": 529,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-ru-train",
+                  "parts": {
+                    "auxiliary": 13002,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiner-ru-wp3",
+                  "parts": {
+                    "auxiliary": 74104,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "wnut17-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1002,
+                    "training": 0
+                  },
+                  "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wnut17-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 3256
+                  },
+                  "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                }
+              ],
+              "files": {
+                "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+              },
+              "leakage_audit": {
+                "checks": [
+                  "exact",
+                  "normalized",
+                  "line_normalized",
+                  "shingle_8_substantive",
+                  "near_duplicate_jaccard",
+                  "near_duplicate_containment",
+                  "near_duplicate_short",
+                  "repository_shingles",
+                  "dev_vs_train_near_duplicate"
+                ],
+                "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                "protected_datasets": [
+                  "btc-twitter",
+                  "cap-us-court-r2-confirm-20261214",
+                  "cap-us-court-r2-dev-20261214",
+                  "crossner-ai-test",
+                  "crossner-literature-test",
+                  "crossner-music-test",
+                  "crossner-politics-test",
+                  "crossner-science-test",
+                  "cuad-contracts-r2-confirm-20261214",
+                  "en-v18-biz-confirm-r2-20261223",
+                  "en-v19-biz-confirm-r2-20261223",
+                  "en-v19s-confirm-e1ai-20261224",
+                  "en-v20-confirm-e1ai-20261225",
+                  "en-v21-confirm-e1ai-20261226",
+                  "en-v22-confirm-e1ai-20261227",
+                  "en-v24-confirm-e1ai-20261228",
+                  "ener-sec-filings-test",
+                  "enron-correspondence-r2-confirm-20261214",
+                  "factrueval-2016",
+                  "fewnerd-test",
+                  "kaznerd-test",
+                  "kaznerd-train",
+                  "kk-adilet-r2-20261204",
+                  "kk-adilet-reserve-ai-20261212",
+                  "kk-confirm-news-r2-20261218",
+                  "kk-confirm-news-r2-20261221",
+                  "kk-fresh-confirm-r2-20261217",
+                  "kk-fresh-dev-r2-20261217",
+                  "kk-v16-biz-confirm-r2-20261222",
+                  "kk-v17-biz-confirm-r2-20261223",
+                  "kk-v18-biz-confirm-r2-20261223",
+                  "kk-v19-biz-confirm-r2-20261223",
+                  "kk-v19s-confirm-e1ai-20261224",
+                  "kk-v20-confirm-e1ai-20261225",
+                  "kk-v21-confirm-e1ai-20261226",
+                  "kk-v22-confirm-e1ai-20261227",
+                  "kk-v24-confirm-e1ai-20261228",
+                  "mapa-en-test",
+                  "redocred-en-test",
+                  "ru-admin-reselect-20261202",
+                  "ru-multidomain-e1ai-heldout-20261208",
+                  "ru-multidomain-e1ai-heldout-20261209",
+                  "ru-v18-biz-confirm-r2-20261223",
+                  "ru-v19-biz-confirm-r2-20261223",
+                  "ru-v20-confirm-e1ai-20261225",
+                  "ru-v21-confirm-e1ai-20261226",
+                  "ru-v22-confirm-e1ai-20261227",
+                  "ru-v24-confirm-e1ai-20261228",
+                  "tab-echr-test",
+                  "tweebank-ner-test",
+                  "uner-en-ewt-test",
+                  "uner-en-pud-test",
+                  "uner-ru-pud-test",
+                  "wikigold-en-test",
+                  "wnut16-test",
+                  "wnut17-test"
+                ],
+                "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                "scan_version": "contamination-scan.v3"
+              },
+              "purpose": "deployment",
+              "schema": "privacyguard.provenance.v1",
+              "stage": "corpus"
+            },
+            "include_partial": true,
+            "schema": "privacyguard.provenance.v1",
+            "settings": {
+              "arm": "xlmr-12l-v30-partial",
+              "aug_stats": {
+                "soft_spans_filtered_by_gold_guard": 0,
+                "soft_spans_kept": 0,
+                "upper_neg": 1935,
+                "upper_pos": 2443
+              },
+              "backbone": "xlmr-base",
+              "base_pins": {
+                "config.json": "d66ed8cd4f2a93b358c245e50736fa389ed4f35c0bae7aad0b32abb20c62b579",
+                "model.safetensors": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb",
+                "tokenizer.json": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c"
+              },
+              "batch_size": 16,
+              "code": {
+                "v30.py": "fa092ad00bc69f0d14dd5ff1d2a3998c52673e37cabf1d8c8a4c470bc5e8a086",
+                "v30_train.py": "94e2db9e274fb8b7af07ea7cc0068c8514043242f68bbb3910b489df202445ae"
+              },
+              "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+              "distinct_rows": 152351,
+              "draws": {
+                "btc-twitter": 6712,
+                "cuad-contracts-ai-v2": 2843,
+                "enron-business-ai-v2": 4305,
+                "factrueval-2016": 1574,
+                "fewnerd-train": 12522,
+                "kaznerd-train": 15538,
+                "kk-legal-person-ai-v3": 2126,
+                "kk-legalrag-distant-v2": 4000,
+                "kk-v15-train-ai-v2": 5571,
+                "kk-v16-biz-train-ai-v2": 5662,
+                "mapa-en-train": 1546,
+                "masc-3.0.0-train": 8276,
+                "opennyai-legal-train": 6000,
+                "ru-ai-complete-v4": 31270,
+                "ruslawod-09-business": 10000,
+                "ruslawod-10": 8000,
+                "tab-echr-train": 12996,
+                "uner-en-ewt-train": 11812,
+                "wikiann-kk-train": 599,
+                "wikiner-ru-wp3": 10000,
+                "wnut17-train": 3373
+              },
+              "draws_per_epoch": 164725,
+              "encoder_lr": 1.5e-05,
+              "epochs": 1,
+              "freeze_embeddings": true,
+              "grad_accum": 2,
+              "head_lr": 0.00015,
+              "init_dir": "xlmr-12l-scale",
+              "kd_alpha": 0.0,
+              "kd_losses": [
+                0.0
+              ],
+              "kd_temp": null,
+              "losses": [
+                0.007120210120818034
+              ],
+              "model_id": "FacebookAI/xlm-roberta-base",
+              "num_layers": 12,
+              "order_sha256": "1197611685e3b75619b894a9d47b298c98cd7a3bde6147ec25573f1f2a7980f1",
+              "packages": {
+                "numpy": "2.4.6",
+                "safetensors": "0.8.0",
+                "tokenizers": "0.23.3",
+                "torch": "2.6.0+cu124",
+                "transformers": "5.22.2"
+              },
+              "partial_weight": 0.25,
+              "peak_cuda_mb": 2757.8,
+              "pos_weight": 1.25,
+              "profile": "v30_continue",
+              "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+              "seconds": 6595.2,
+              "seed": 30,
+              "soft_teacher_sha256": null,
+              "teacher_spans_sha256": null,
+              "uppercase_prob": 0.06,
+              "v20_hard_teacher": false,
+              "xlmr_soft_teacher": false
+            },
+            "source": {
+              "artifact": {
+                "sha256": "53a5e749b39547d49c8bc030d3cd0f58706ca3d6e8e32074edfa2e3ec4d3108c"
+              },
+              "base_model": "FacebookAI/xlm-roberta-base",
+              "corpus": {
+                "datasets": [
+                  {
+                    "deployable_training": true,
+                    "id": "btc-twitter",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1369,
+                      "training": 6404
+                    },
+                    "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "cuad-contracts-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1453
+                    },
+                    "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "enron-business-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2122
+                    },
+                    "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "factrueval-2016",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 105,
+                      "training": 481
+                    },
+                    "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "fewnerd-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 17788,
+                      "training": 0
+                    },
+                    "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "fewnerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 116521
+                    },
+                    "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kaznerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 72073
+                    },
+                    "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "kaznerd-valid",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 10980,
+                      "training": 0
+                    },
+                    "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-fresh-dev-ai-20261217",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 2856,
+                      "training": 0
+                    },
+                    "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legal-person-ai-v3",
+                    "parts": {
+                      "auxiliary": 2526,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legalrag-distant-v2",
+                    "parts": {
+                      "auxiliary": 9106,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v15-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2740
+                    },
+                    "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-v16-biz-dev-ai-20261222",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 159,
+                      "training": 0
+                    },
+                    "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v16-biz-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1412
+                    },
+                    "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "mapa-en-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 96,
+                      "training": 0
+                    },
+                    "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "mapa-en-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 830
+                    },
+                    "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "masc-3.0.0-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 36545
+                    },
+                    "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "openlit-pushkin-a001",
+                    "parts": {
+                      "auxiliary": 919,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "opennyai-legal-train",
+                    "parts": {
+                      "auxiliary": 7922,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ru-ai-complete-v4",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 97706
+                    },
+                    "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "ru-v24-dev-e1ai-20261228",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 8,
+                      "training": 0
+                    },
+                    "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-09-business",
+                    "parts": {
+                      "auxiliary": 35495,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-10",
+                    "parts": {
+                      "auxiliary": 33714,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-11",
+                    "parts": {
+                      "auxiliary": 12682,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "tab-echr-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1011,
+                      "training": 0
+                    },
+                    "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "tab-echr-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 14473
+                    },
+                    "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "uner-en-ewt-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1838,
+                      "training": 0
+                    },
+                    "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "uner-en-ewt-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 11407
+                    },
+                    "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-test",
+                    "parts": {
+                      "auxiliary": 547,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-train",
+                    "parts": {
+                      "auxiliary": 599,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-validation",
+                    "parts": {
+                      "auxiliary": 529,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-ru-train",
+                    "parts": {
+                      "auxiliary": 13002,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiner-ru-wp3",
+                    "parts": {
+                      "auxiliary": 74104,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "wnut17-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1002,
+                      "training": 0
+                    },
+                    "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wnut17-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 3256
+                    },
+                    "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                  }
+                ],
+                "files": {
+                  "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                  "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                  "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+                },
+                "leakage_audit": {
+                  "checks": [
+                    "exact",
+                    "normalized",
+                    "line_normalized",
+                    "shingle_8_substantive",
+                    "near_duplicate_jaccard",
+                    "near_duplicate_containment",
+                    "near_duplicate_short",
+                    "repository_shingles",
+                    "dev_vs_train_near_duplicate"
+                  ],
+                  "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                  "protected_datasets": [
+                    "btc-twitter",
+                    "cap-us-court-r2-confirm-20261214",
+                    "cap-us-court-r2-dev-20261214",
+                    "crossner-ai-test",
+                    "crossner-literature-test",
+                    "crossner-music-test",
+                    "crossner-politics-test",
+                    "crossner-science-test",
+                    "cuad-contracts-r2-confirm-20261214",
+                    "en-v18-biz-confirm-r2-20261223",
+                    "en-v19-biz-confirm-r2-20261223",
+                    "en-v19s-confirm-e1ai-20261224",
+                    "en-v20-confirm-e1ai-20261225",
+                    "en-v21-confirm-e1ai-20261226",
+                    "en-v22-confirm-e1ai-20261227",
+                    "en-v24-confirm-e1ai-20261228",
+                    "ener-sec-filings-test",
+                    "enron-correspondence-r2-confirm-20261214",
+                    "factrueval-2016",
+                    "fewnerd-test",
+                    "kaznerd-test",
+                    "kaznerd-train",
+                    "kk-adilet-r2-20261204",
+                    "kk-adilet-reserve-ai-20261212",
+                    "kk-confirm-news-r2-20261218",
+                    "kk-confirm-news-r2-20261221",
+                    "kk-fresh-confirm-r2-20261217",
+                    "kk-fresh-dev-r2-20261217",
+                    "kk-v16-biz-confirm-r2-20261222",
+                    "kk-v17-biz-confirm-r2-20261223",
+                    "kk-v18-biz-confirm-r2-20261223",
+                    "kk-v19-biz-confirm-r2-20261223",
+                    "kk-v19s-confirm-e1ai-20261224",
+                    "kk-v20-confirm-e1ai-20261225",
+                    "kk-v21-confirm-e1ai-20261226",
+                    "kk-v22-confirm-e1ai-20261227",
+                    "kk-v24-confirm-e1ai-20261228",
+                    "mapa-en-test",
+                    "redocred-en-test",
+                    "ru-admin-reselect-20261202",
+                    "ru-multidomain-e1ai-heldout-20261208",
+                    "ru-multidomain-e1ai-heldout-20261209",
+                    "ru-v18-biz-confirm-r2-20261223",
+                    "ru-v19-biz-confirm-r2-20261223",
+                    "ru-v20-confirm-e1ai-20261225",
+                    "ru-v21-confirm-e1ai-20261226",
+                    "ru-v22-confirm-e1ai-20261227",
+                    "ru-v24-confirm-e1ai-20261228",
+                    "tab-echr-test",
+                    "tweebank-ner-test",
+                    "uner-en-ewt-test",
+                    "uner-en-pud-test",
+                    "uner-ru-pud-test",
+                    "wikigold-en-test",
+                    "wnut16-test",
+                    "wnut17-test"
+                  ],
+                  "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                  "scan_version": "contamination-scan.v3"
+                },
+                "purpose": "deployment",
+                "schema": "privacyguard.provenance.v1",
+                "stage": "corpus"
+              },
+              "include_partial": false,
+              "schema": "privacyguard.provenance.v1",
+              "settings": {
+                "arm": "xlmr-12l-scale",
+                "backbone": "xlmr-base",
+                "base_pins": {
+                  "config.json": "d66ed8cd4f2a93b358c245e50736fa389ed4f35c0bae7aad0b32abb20c62b579",
+                  "model.safetensors": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb",
+                  "tokenizer.json": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c"
+                },
+                "batch_size": 16,
+                "code": {
+                  "v29.py": "22baee448c0bb5c298c86b5bdec09fdbc38f575acfc0dc6c3deee6fb5e315db0",
+                  "v29_train.py": "fcc1e31c08b9c20e75467fae19b95edb29c2b0d543e44a3509f0a0e7b95371fa"
+                },
+                "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+                "distilled": false,
+                "distinct_rows": 177248,
+                "draws": {
+                  "btc-twitter": 6404,
+                  "cuad-contracts-ai-v2": 2794,
+                  "enron-business-ai-v2": 4238,
+                  "factrueval-2016": 1945,
+                  "fewnerd-train": 25000,
+                  "kaznerd-train": 30000,
+                  "kk-v15-train-ai-v2": 5458,
+                  "kk-v16-biz-train-ai-v2": 5604,
+                  "mapa-en-train": 1518,
+                  "masc-3.0.0-train": 15000,
+                  "ru-ai-complete-v4": 65000,
+                  "tab-echr-train": 12396,
+                  "uner-en-ewt-train": 11398,
+                  "wnut17-train": 3256
+                },
+                "draws_per_epoch": 190011,
+                "encoder_lr": 3e-05,
+                "epochs": 1,
+                "freeze_embeddings": true,
+                "grad_accum": 2,
+                "head_lr": 0.0003,
+                "init_arm": null,
+                "losses": [
+                  0.024858263931373116
+                ],
+                "model_id": "FacebookAI/xlm-roberta-base",
+                "order_sha256": "ce3b593ef1386853c9498f4bd1cbd1947a518f00d18dedafacf5bf57c78ecdd0",
+                "packages": {
+                  "numpy": "2.4.6",
+                  "safetensors": "0.8.0",
+                  "tokenizers": "0.23.3",
+                  "torch": "2.6.0+cu124",
+                  "transformers": "5.22.2"
+                },
+                "partial_weight": 0.25,
+                "peak_cuda_mb": 2616.2,
+                "pos_weight": 1.5,
+                "profile": "v29_complete",
+                "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+                "seconds": 7255.8,
+                "seed": 29,
+                "teacher_meta": null
+              },
+              "source": null,
+              "stage": "train",
+              "unverified": []
+            },
+            "stage": "continue",
+            "unverified": []
+          },
+          "stage": "export",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "result": "docs/quality/ml/v30-20261230/README.md",
+      "reuse": "Research replay only. 279.05 MB (-46.4% vs V29 XLM-R), 99.95% ONNX parity (3,907/3,909). Beat V20 on PERSON (276 vs 274/288, exF1 0.9042 vs 0.9038), cut ORG FPs -14.7% vs V20 (81 vs 95) and -26.4% vs V29 (110), 68/79 on 6 extension files (V20 62/79), peak RSS 1,126 MB (-196 MB vs V20). Retained V20 pending QR-07 criterion 7."
+    },
+    {
+      "id": "e5-small-l12-span-v30-xlmrkd-pruned-fp16-20261230",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@12 (all 12 layers fine-tuned) + biaffine whole-span head, gold-guarded XLM-R-12L soft-logit KD, Latin+Cyrillic vocab-pruned per-row INT8 embeddings + FP16 linear weights",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "1 epoch balanced continuation on v30_continue (152,351 distinct rows) from V29 e5-12l-scale with gold-guarded XLM-R-12L soft-logit KL distillation (761,980 spans kept, 62,006 filtered, kd_alpha=0.04, T_kd=2.0, 6% ALL-CAPS, pos_weight=1.25). Calibrated T=1.80, tau=(0.65,0.25,0.25).",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-legal-person-ai-v3",
+          "kk-legalrag-distant-v2",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "opennyai-legal-train",
+          "ru-ai-complete-v4",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "kk-fresh-dev-ai-20261217",
+          "btc-twitter",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v30-20261230/exports/e5-12l-v30-xlmrkd/pruned_int8_fp16",
+          "sha256": "fb8cfba83220a9757097af59f3bf3d0fb4b261431884e80144d543e110cdb5ae",
+          "bytes": 107215509
+        }
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "fb8cfba83220a9757097af59f3bf3d0fb4b261431884e80144d543e110cdb5ae"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+          "fp16_linear_tensors": 74,
+          "opset": 17,
+          "temperature": 1.8,
+          "thresholds": [
+            0.65,
+            0.25,
+            0.25
+          ],
+          "variant": "pruned_int8_fp16",
+          "vocab_pruned": 147272
+        },
+        "source": {
+          "artifact": {
+            "sha256": "7ba74a1c3422e60fc4b3bfa29520251a19cd1d21871a4d05b11c216b1024896e"
+          },
+          "base_model": null,
+          "corpus": null,
+          "include_partial": false,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+            "opset": 17,
+            "temperature": 1.8,
+            "thresholds": [
+              0.65,
+              0.25,
+              0.25
+            ],
+            "variant": "fp32"
+          },
+          "source": {
+            "artifact": {
+              "sha256": "b973b65fab320e102e06f6b02ab7d38c7fa3ba887e59b7a11f297f438989e2c9"
+            },
+            "base_model": null,
+            "corpus": {
+              "datasets": [
+                {
+                  "deployable_training": true,
+                  "id": "btc-twitter",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1369,
+                    "training": 6404
+                  },
+                  "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "cuad-contracts-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1453
+                  },
+                  "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "enron-business-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2122
+                  },
+                  "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "factrueval-2016",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 105,
+                    "training": 481
+                  },
+                  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "fewnerd-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 17788,
+                    "training": 0
+                  },
+                  "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "fewnerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 116521
+                  },
+                  "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kaznerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 72073
+                  },
+                  "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "kaznerd-valid",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 10980,
+                    "training": 0
+                  },
+                  "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-fresh-dev-ai-20261217",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 2856,
+                    "training": 0
+                  },
+                  "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legal-person-ai-v3",
+                  "parts": {
+                    "auxiliary": 2526,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legalrag-distant-v2",
+                  "parts": {
+                    "auxiliary": 9106,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v15-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2740
+                  },
+                  "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-v16-biz-dev-ai-20261222",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 159,
+                    "training": 0
+                  },
+                  "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v16-biz-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1412
+                  },
+                  "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "mapa-en-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 96,
+                    "training": 0
+                  },
+                  "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "mapa-en-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 830
+                  },
+                  "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "masc-3.0.0-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 36545
+                  },
+                  "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "openlit-pushkin-a001",
+                  "parts": {
+                    "auxiliary": 919,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "opennyai-legal-train",
+                  "parts": {
+                    "auxiliary": 7922,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ru-ai-complete-v4",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 97706
+                  },
+                  "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "ru-v24-dev-e1ai-20261228",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 8,
+                    "training": 0
+                  },
+                  "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-09-business",
+                  "parts": {
+                    "auxiliary": 35495,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-10",
+                  "parts": {
+                    "auxiliary": 33714,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-11",
+                  "parts": {
+                    "auxiliary": 12682,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "tab-echr-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1011,
+                    "training": 0
+                  },
+                  "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "tab-echr-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 14473
+                  },
+                  "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "uner-en-ewt-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1838,
+                    "training": 0
+                  },
+                  "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "uner-en-ewt-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 11407
+                  },
+                  "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-test",
+                  "parts": {
+                    "auxiliary": 547,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-train",
+                  "parts": {
+                    "auxiliary": 599,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-validation",
+                  "parts": {
+                    "auxiliary": 529,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-ru-train",
+                  "parts": {
+                    "auxiliary": 13002,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiner-ru-wp3",
+                  "parts": {
+                    "auxiliary": 74104,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "wnut17-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1002,
+                    "training": 0
+                  },
+                  "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wnut17-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 3256
+                  },
+                  "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                }
+              ],
+              "files": {
+                "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+              },
+              "leakage_audit": {
+                "checks": [
+                  "exact",
+                  "normalized",
+                  "line_normalized",
+                  "shingle_8_substantive",
+                  "near_duplicate_jaccard",
+                  "near_duplicate_containment",
+                  "near_duplicate_short",
+                  "repository_shingles",
+                  "dev_vs_train_near_duplicate"
+                ],
+                "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                "protected_datasets": [
+                  "btc-twitter",
+                  "cap-us-court-r2-confirm-20261214",
+                  "cap-us-court-r2-dev-20261214",
+                  "crossner-ai-test",
+                  "crossner-literature-test",
+                  "crossner-music-test",
+                  "crossner-politics-test",
+                  "crossner-science-test",
+                  "cuad-contracts-r2-confirm-20261214",
+                  "en-v18-biz-confirm-r2-20261223",
+                  "en-v19-biz-confirm-r2-20261223",
+                  "en-v19s-confirm-e1ai-20261224",
+                  "en-v20-confirm-e1ai-20261225",
+                  "en-v21-confirm-e1ai-20261226",
+                  "en-v22-confirm-e1ai-20261227",
+                  "en-v24-confirm-e1ai-20261228",
+                  "ener-sec-filings-test",
+                  "enron-correspondence-r2-confirm-20261214",
+                  "factrueval-2016",
+                  "fewnerd-test",
+                  "kaznerd-test",
+                  "kaznerd-train",
+                  "kk-adilet-r2-20261204",
+                  "kk-adilet-reserve-ai-20261212",
+                  "kk-confirm-news-r2-20261218",
+                  "kk-confirm-news-r2-20261221",
+                  "kk-fresh-confirm-r2-20261217",
+                  "kk-fresh-dev-r2-20261217",
+                  "kk-v16-biz-confirm-r2-20261222",
+                  "kk-v17-biz-confirm-r2-20261223",
+                  "kk-v18-biz-confirm-r2-20261223",
+                  "kk-v19-biz-confirm-r2-20261223",
+                  "kk-v19s-confirm-e1ai-20261224",
+                  "kk-v20-confirm-e1ai-20261225",
+                  "kk-v21-confirm-e1ai-20261226",
+                  "kk-v22-confirm-e1ai-20261227",
+                  "kk-v24-confirm-e1ai-20261228",
+                  "mapa-en-test",
+                  "redocred-en-test",
+                  "ru-admin-reselect-20261202",
+                  "ru-multidomain-e1ai-heldout-20261208",
+                  "ru-multidomain-e1ai-heldout-20261209",
+                  "ru-v18-biz-confirm-r2-20261223",
+                  "ru-v19-biz-confirm-r2-20261223",
+                  "ru-v20-confirm-e1ai-20261225",
+                  "ru-v21-confirm-e1ai-20261226",
+                  "ru-v22-confirm-e1ai-20261227",
+                  "ru-v24-confirm-e1ai-20261228",
+                  "tab-echr-test",
+                  "tweebank-ner-test",
+                  "uner-en-ewt-test",
+                  "uner-en-pud-test",
+                  "uner-ru-pud-test",
+                  "wikigold-en-test",
+                  "wnut16-test",
+                  "wnut17-test"
+                ],
+                "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                "scan_version": "contamination-scan.v3"
+              },
+              "purpose": "deployment",
+              "schema": "privacyguard.provenance.v1",
+              "stage": "corpus"
+            },
+            "include_partial": true,
+            "schema": "privacyguard.provenance.v1",
+            "settings": {
+              "arm": "e5-12l-v30-xlmrkd",
+              "aug_stats": {
+                "soft_spans_filtered_by_gold_guard": 62006,
+                "soft_spans_kept": 761980,
+                "upper_neg": 1935,
+                "upper_pos": 2443
+              },
+              "backbone": "e5-small",
+              "base_pins": {
+                "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+                "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+                "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+              },
+              "batch_size": 32,
+              "code": {
+                "v30.py": "71c867a6107e15dbe70966323ac94e1c9bf6e60e154fb7376ac6d083e5605c9b",
+                "v30_train.py": "94e2db9e274fb8b7af07ea7cc0068c8514043242f68bbb3910b489df202445ae"
+              },
+              "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+              "distinct_rows": 152351,
+              "draws": {
+                "btc-twitter": 6712,
+                "cuad-contracts-ai-v2": 2843,
+                "enron-business-ai-v2": 4305,
+                "factrueval-2016": 1574,
+                "fewnerd-train": 12522,
+                "kaznerd-train": 15538,
+                "kk-legal-person-ai-v3": 2126,
+                "kk-legalrag-distant-v2": 4000,
+                "kk-v15-train-ai-v2": 5571,
+                "kk-v16-biz-train-ai-v2": 5662,
+                "mapa-en-train": 1546,
+                "masc-3.0.0-train": 8276,
+                "opennyai-legal-train": 6000,
+                "ru-ai-complete-v4": 31270,
+                "ruslawod-09-business": 10000,
+                "ruslawod-10": 8000,
+                "tab-echr-train": 12996,
+                "uner-en-ewt-train": 11812,
+                "wikiann-kk-train": 599,
+                "wikiner-ru-wp3": 10000,
+                "wnut17-train": 3373
+              },
+              "draws_per_epoch": 164725,
+              "encoder_lr": 3e-05,
+              "epochs": 1,
+              "freeze_embeddings": true,
+              "grad_accum": 1,
+              "head_lr": 0.0002,
+              "init_dir": "e5-12l-scale",
+              "kd_alpha": 0.04,
+              "kd_losses": [
+                0.11452106134271323
+              ],
+              "kd_temp": 2.0,
+              "losses": [
+                0.010920706094579485
+              ],
+              "model_id": "intfloat/multilingual-e5-small",
+              "num_layers": 12,
+              "order_sha256": "955f757d716f3c3db9f38b43c6f6cf6fb1e563297b610661a18edfbb2994acdf",
+              "packages": {
+                "numpy": "2.4.6",
+                "safetensors": "0.8.0",
+                "tokenizers": "0.23.3",
+                "torch": "2.6.0+cu124",
+                "transformers": "5.22.2"
+              },
+              "partial_weight": 0.25,
+              "peak_cuda_mb": 3317.3,
+              "pos_weight": 1.25,
+              "profile": "v30_continue",
+              "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+              "seconds": 1413.2,
+              "seed": 30,
+              "soft_teacher_sha256": "d83e2faf4af2dca67b00273d872c08518aec2dce922e617341846f000bc362d8",
+              "teacher_spans_sha256": null,
+              "uppercase_prob": 0.06,
+              "v20_hard_teacher": false,
+              "xlmr_soft_teacher": true
+            },
+            "source": {
+              "artifact": {
+                "sha256": "3ebb4010b52a928bcbfdb8c02fb96d0dbd98c4c2c34a10e4651ad90cb0d482b0"
+              },
+              "base_model": "intfloat/multilingual-e5-small",
+              "corpus": {
+                "datasets": [
+                  {
+                    "deployable_training": true,
+                    "id": "btc-twitter",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1369,
+                      "training": 6404
+                    },
+                    "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "cuad-contracts-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1453
+                    },
+                    "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "enron-business-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2122
+                    },
+                    "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "factrueval-2016",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 105,
+                      "training": 481
+                    },
+                    "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "fewnerd-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 17788,
+                      "training": 0
+                    },
+                    "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "fewnerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 116521
+                    },
+                    "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kaznerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 72073
+                    },
+                    "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "kaznerd-valid",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 10980,
+                      "training": 0
+                    },
+                    "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-fresh-dev-ai-20261217",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 2856,
+                      "training": 0
+                    },
+                    "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legal-person-ai-v3",
+                    "parts": {
+                      "auxiliary": 2526,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legalrag-distant-v2",
+                    "parts": {
+                      "auxiliary": 9106,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v15-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2740
+                    },
+                    "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-v16-biz-dev-ai-20261222",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 159,
+                      "training": 0
+                    },
+                    "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v16-biz-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1412
+                    },
+                    "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "mapa-en-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 96,
+                      "training": 0
+                    },
+                    "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "mapa-en-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 830
+                    },
+                    "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "masc-3.0.0-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 36545
+                    },
+                    "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "openlit-pushkin-a001",
+                    "parts": {
+                      "auxiliary": 919,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "opennyai-legal-train",
+                    "parts": {
+                      "auxiliary": 7922,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ru-ai-complete-v4",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 97706
+                    },
+                    "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "ru-v24-dev-e1ai-20261228",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 8,
+                      "training": 0
+                    },
+                    "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-09-business",
+                    "parts": {
+                      "auxiliary": 35495,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-10",
+                    "parts": {
+                      "auxiliary": 33714,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-11",
+                    "parts": {
+                      "auxiliary": 12682,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "tab-echr-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1011,
+                      "training": 0
+                    },
+                    "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "tab-echr-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 14473
+                    },
+                    "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "uner-en-ewt-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1838,
+                      "training": 0
+                    },
+                    "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "uner-en-ewt-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 11407
+                    },
+                    "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-test",
+                    "parts": {
+                      "auxiliary": 547,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-train",
+                    "parts": {
+                      "auxiliary": 599,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-validation",
+                    "parts": {
+                      "auxiliary": 529,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-ru-train",
+                    "parts": {
+                      "auxiliary": 13002,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiner-ru-wp3",
+                    "parts": {
+                      "auxiliary": 74104,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "wnut17-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1002,
+                      "training": 0
+                    },
+                    "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wnut17-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 3256
+                    },
+                    "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                  }
+                ],
+                "files": {
+                  "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                  "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                  "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+                },
+                "leakage_audit": {
+                  "checks": [
+                    "exact",
+                    "normalized",
+                    "line_normalized",
+                    "shingle_8_substantive",
+                    "near_duplicate_jaccard",
+                    "near_duplicate_containment",
+                    "near_duplicate_short",
+                    "repository_shingles",
+                    "dev_vs_train_near_duplicate"
+                  ],
+                  "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                  "protected_datasets": [
+                    "btc-twitter",
+                    "cap-us-court-r2-confirm-20261214",
+                    "cap-us-court-r2-dev-20261214",
+                    "crossner-ai-test",
+                    "crossner-literature-test",
+                    "crossner-music-test",
+                    "crossner-politics-test",
+                    "crossner-science-test",
+                    "cuad-contracts-r2-confirm-20261214",
+                    "en-v18-biz-confirm-r2-20261223",
+                    "en-v19-biz-confirm-r2-20261223",
+                    "en-v19s-confirm-e1ai-20261224",
+                    "en-v20-confirm-e1ai-20261225",
+                    "en-v21-confirm-e1ai-20261226",
+                    "en-v22-confirm-e1ai-20261227",
+                    "en-v24-confirm-e1ai-20261228",
+                    "ener-sec-filings-test",
+                    "enron-correspondence-r2-confirm-20261214",
+                    "factrueval-2016",
+                    "fewnerd-test",
+                    "kaznerd-test",
+                    "kaznerd-train",
+                    "kk-adilet-r2-20261204",
+                    "kk-adilet-reserve-ai-20261212",
+                    "kk-confirm-news-r2-20261218",
+                    "kk-confirm-news-r2-20261221",
+                    "kk-fresh-confirm-r2-20261217",
+                    "kk-fresh-dev-r2-20261217",
+                    "kk-v16-biz-confirm-r2-20261222",
+                    "kk-v17-biz-confirm-r2-20261223",
+                    "kk-v18-biz-confirm-r2-20261223",
+                    "kk-v19-biz-confirm-r2-20261223",
+                    "kk-v19s-confirm-e1ai-20261224",
+                    "kk-v20-confirm-e1ai-20261225",
+                    "kk-v21-confirm-e1ai-20261226",
+                    "kk-v22-confirm-e1ai-20261227",
+                    "kk-v24-confirm-e1ai-20261228",
+                    "mapa-en-test",
+                    "redocred-en-test",
+                    "ru-admin-reselect-20261202",
+                    "ru-multidomain-e1ai-heldout-20261208",
+                    "ru-multidomain-e1ai-heldout-20261209",
+                    "ru-v18-biz-confirm-r2-20261223",
+                    "ru-v19-biz-confirm-r2-20261223",
+                    "ru-v20-confirm-e1ai-20261225",
+                    "ru-v21-confirm-e1ai-20261226",
+                    "ru-v22-confirm-e1ai-20261227",
+                    "ru-v24-confirm-e1ai-20261228",
+                    "tab-echr-test",
+                    "tweebank-ner-test",
+                    "uner-en-ewt-test",
+                    "uner-en-pud-test",
+                    "uner-ru-pud-test",
+                    "wikigold-en-test",
+                    "wnut16-test",
+                    "wnut17-test"
+                  ],
+                  "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                  "scan_version": "contamination-scan.v3"
+                },
+                "purpose": "deployment",
+                "schema": "privacyguard.provenance.v1",
+                "stage": "corpus"
+              },
+              "include_partial": false,
+              "schema": "privacyguard.provenance.v1",
+              "settings": {
+                "arm": "e5-12l-scale",
+                "backbone": "e5-small",
+                "base_pins": {
+                  "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+                  "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+                  "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+                },
+                "batch_size": 32,
+                "code": {
+                  "v29.py": "22baee448c0bb5c298c86b5bdec09fdbc38f575acfc0dc6c3deee6fb5e315db0",
+                  "v29_train.py": "6fdc349ae02856081cc30ed5205ebc1c6614260978172fbd26885ac63d3e2394"
+                },
+                "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+                "distilled": false,
+                "distinct_rows": 177248,
+                "draws": {
+                  "btc-twitter": 6404,
+                  "cuad-contracts-ai-v2": 2794,
+                  "enron-business-ai-v2": 4238,
+                  "factrueval-2016": 1945,
+                  "fewnerd-train": 25000,
+                  "kaznerd-train": 30000,
+                  "kk-v15-train-ai-v2": 5458,
+                  "kk-v16-biz-train-ai-v2": 5604,
+                  "mapa-en-train": 1518,
+                  "masc-3.0.0-train": 15000,
+                  "ru-ai-complete-v4": 65000,
+                  "tab-echr-train": 12396,
+                  "uner-en-ewt-train": 11398,
+                  "wnut17-train": 3256
+                },
+                "draws_per_epoch": 190011,
+                "encoder_lr": 4e-05,
+                "epochs": 2,
+                "freeze_embeddings": true,
+                "grad_accum": 1,
+                "head_lr": 0.0004,
+                "losses": [
+                  0.027548945608251253,
+                  0.006720724055851853
+                ],
+                "model_id": "intfloat/multilingual-e5-small",
+                "order_sha256": "04cf0e00a337d414918da75943a1eae917416d15b89ac2d97cbff9f4dff757d7",
+                "packages": {
+                  "numpy": "2.4.6",
+                  "safetensors": "0.8.0",
+                  "tokenizers": "0.23.3",
+                  "torch": "2.6.0+cu124",
+                  "transformers": "5.22.2"
+                },
+                "partial_weight": 0.25,
+                "peak_cuda_mb": 2310.1,
+                "pos_weight": 1.5,
+                "profile": "v29_complete",
+                "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+                "seconds": 3342.8,
+                "seed": 29,
+                "teacher_meta": null
+              },
+              "source": null,
+              "stage": "train",
+              "unverified": []
+            },
+            "stage": "continue",
+            "unverified": []
+          },
+          "stage": "export",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "result": "docs/quality/ml/v30-20261230/README.md",
+      "reuse": "Research replay only. 102.25 MB (-80.4% vs V29 XLM-R), 99.87% ONNX parity (3,904/3,909). 1.64x faster than V20 (4.719 vs 7.731 s), -51.1% peak RSS (646.6 vs 1,321.6 MB), 269/288 PERSON (+9 vs V29 E5 Distill, matching V20 15 FP), 101/124 KK ORG (exF1 0.7809 vs V20 0.7729). Retained V20 pending QR-07 criterion 7."
+    },
+    {
+      "id": "e5-small-l8-span-v30-kd-pruned-fp16-20261230",
+      "ancestry_status": "unverifiable_external_pretraining",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@8 (depth-pruned 8 layers) + biaffine whole-span head, dual-teacher gold-guarded soft-logit KD, Latin+Cyrillic vocab-pruned per-row INT8 embeddings + FP16 linear weights",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "1 epoch depth-pruned 8-layer distillation from e5-12l-v30-kd2 on v30_continue with gold-guarded XLM-R soft logits + V20 teacher (kd_alpha=0.04, 6% ALL-CAPS, pos_weight=1.25). Calibrated T=1.70, tau=(0.5,0.4,0.5).",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-legal-person-ai-v3",
+          "kk-legalrag-distant-v2",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "opennyai-legal-train",
+          "ru-ai-complete-v4",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev",
+          "kk-fresh-dev-ai-20261217",
+          "btc-twitter",
+          "wnut17-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v30-20261230/exports/e5-8l-v30-kd/pruned_int8_fp16",
+          "sha256": "b5a71f7dc826c75728add15db7ad15186e045754607d0fec0debb0279c1aebb7",
+          "bytes": 92935449
+        }
+      ],
+      "provenance": {
+        "artifact": {
+          "sha256": "b5a71f7dc826c75728add15db7ad15186e045754607d0fec0debb0279c1aebb7"
+        },
+        "base_model": null,
+        "corpus": null,
+        "include_partial": false,
+        "schema": "privacyguard.provenance.v1",
+        "settings": {
+          "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+          "fp16_linear_tensors": 50,
+          "opset": 17,
+          "temperature": 1.7,
+          "thresholds": [
+            0.5,
+            0.4,
+            0.5
+          ],
+          "variant": "pruned_int8_fp16",
+          "vocab_pruned": 147272
+        },
+        "source": {
+          "artifact": {
+            "sha256": "fa9fb3c0629704e9d98a6829b63e8da9f612073e09115bb120556d8f72d5f08e"
+          },
+          "base_model": null,
+          "corpus": null,
+          "include_partial": false,
+          "schema": "privacyguard.provenance.v1",
+          "settings": {
+            "code": "18ee4a9f6ad1da7179e397d6e6c11d6133ef53a2074ec72f3558ab6d2bda4f69",
+            "opset": 17,
+            "temperature": 1.7,
+            "thresholds": [
+              0.5,
+              0.4,
+              0.5
+            ],
+            "variant": "fp32"
+          },
+          "source": {
+            "artifact": {
+              "sha256": "3fdcbb76d3b618b93559a301865c2536b999c1b40922c3c1fe77984164f522ee"
+            },
+            "base_model": null,
+            "corpus": {
+              "datasets": [
+                {
+                  "deployable_training": true,
+                  "id": "btc-twitter",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1369,
+                    "training": 6404
+                  },
+                  "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "cuad-contracts-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1453
+                  },
+                  "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "enron-business-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2122
+                  },
+                  "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "factrueval-2016",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 105,
+                    "training": 481
+                  },
+                  "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "fewnerd-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 17788,
+                    "training": 0
+                  },
+                  "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "fewnerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 116521
+                  },
+                  "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kaznerd-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 72073
+                  },
+                  "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "kaznerd-valid",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 10980,
+                    "training": 0
+                  },
+                  "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-fresh-dev-ai-20261217",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 2856,
+                    "training": 0
+                  },
+                  "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legal-person-ai-v3",
+                  "parts": {
+                    "auxiliary": 2526,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-legalrag-distant-v2",
+                  "parts": {
+                    "auxiliary": 9106,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v15-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 2740
+                  },
+                  "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "kk-v16-biz-dev-ai-20261222",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 159,
+                    "training": 0
+                  },
+                  "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "kk-v16-biz-train-ai-v2",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 1412
+                  },
+                  "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "mapa-en-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 96,
+                    "training": 0
+                  },
+                  "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "mapa-en-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 830
+                  },
+                  "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "masc-3.0.0-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 36545
+                  },
+                  "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "openlit-pushkin-a001",
+                  "parts": {
+                    "auxiliary": 919,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "opennyai-legal-train",
+                  "parts": {
+                    "auxiliary": 7922,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ru-ai-complete-v4",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 97706
+                  },
+                  "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                },
+                {
+                  "deployable_training": false,
+                  "id": "ru-v24-dev-e1ai-20261228",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 8,
+                    "training": 0
+                  },
+                  "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-09-business",
+                  "parts": {
+                    "auxiliary": 35495,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-10",
+                  "parts": {
+                    "auxiliary": 33714,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "ruslawod-11",
+                  "parts": {
+                    "auxiliary": 12682,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "tab-echr-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1011,
+                    "training": 0
+                  },
+                  "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "tab-echr-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 14473
+                  },
+                  "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "uner-en-ewt-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1838,
+                    "training": 0
+                  },
+                  "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "uner-en-ewt-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 11407
+                  },
+                  "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-test",
+                  "parts": {
+                    "auxiliary": 547,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-train",
+                  "parts": {
+                    "auxiliary": 599,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-kk-validation",
+                  "parts": {
+                    "auxiliary": 529,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiann-ru-train",
+                  "parts": {
+                    "auxiliary": 13002,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wikiner-ru-wp3",
+                  "parts": {
+                    "auxiliary": 74104,
+                    "development": 0,
+                    "training": 0
+                  },
+                  "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                },
+                {
+                  "deployable_training": null,
+                  "id": "wnut17-dev",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 1002,
+                    "training": 0
+                  },
+                  "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                },
+                {
+                  "deployable_training": true,
+                  "id": "wnut17-train",
+                  "parts": {
+                    "auxiliary": 0,
+                    "development": 0,
+                    "training": 3256
+                  },
+                  "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                }
+              ],
+              "files": {
+                "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+              },
+              "leakage_audit": {
+                "checks": [
+                  "exact",
+                  "normalized",
+                  "line_normalized",
+                  "shingle_8_substantive",
+                  "near_duplicate_jaccard",
+                  "near_duplicate_containment",
+                  "near_duplicate_short",
+                  "repository_shingles",
+                  "dev_vs_train_near_duplicate"
+                ],
+                "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                "protected_datasets": [
+                  "btc-twitter",
+                  "cap-us-court-r2-confirm-20261214",
+                  "cap-us-court-r2-dev-20261214",
+                  "crossner-ai-test",
+                  "crossner-literature-test",
+                  "crossner-music-test",
+                  "crossner-politics-test",
+                  "crossner-science-test",
+                  "cuad-contracts-r2-confirm-20261214",
+                  "en-v18-biz-confirm-r2-20261223",
+                  "en-v19-biz-confirm-r2-20261223",
+                  "en-v19s-confirm-e1ai-20261224",
+                  "en-v20-confirm-e1ai-20261225",
+                  "en-v21-confirm-e1ai-20261226",
+                  "en-v22-confirm-e1ai-20261227",
+                  "en-v24-confirm-e1ai-20261228",
+                  "ener-sec-filings-test",
+                  "enron-correspondence-r2-confirm-20261214",
+                  "factrueval-2016",
+                  "fewnerd-test",
+                  "kaznerd-test",
+                  "kaznerd-train",
+                  "kk-adilet-r2-20261204",
+                  "kk-adilet-reserve-ai-20261212",
+                  "kk-confirm-news-r2-20261218",
+                  "kk-confirm-news-r2-20261221",
+                  "kk-fresh-confirm-r2-20261217",
+                  "kk-fresh-dev-r2-20261217",
+                  "kk-v16-biz-confirm-r2-20261222",
+                  "kk-v17-biz-confirm-r2-20261223",
+                  "kk-v18-biz-confirm-r2-20261223",
+                  "kk-v19-biz-confirm-r2-20261223",
+                  "kk-v19s-confirm-e1ai-20261224",
+                  "kk-v20-confirm-e1ai-20261225",
+                  "kk-v21-confirm-e1ai-20261226",
+                  "kk-v22-confirm-e1ai-20261227",
+                  "kk-v24-confirm-e1ai-20261228",
+                  "mapa-en-test",
+                  "redocred-en-test",
+                  "ru-admin-reselect-20261202",
+                  "ru-multidomain-e1ai-heldout-20261208",
+                  "ru-multidomain-e1ai-heldout-20261209",
+                  "ru-v18-biz-confirm-r2-20261223",
+                  "ru-v19-biz-confirm-r2-20261223",
+                  "ru-v20-confirm-e1ai-20261225",
+                  "ru-v21-confirm-e1ai-20261226",
+                  "ru-v22-confirm-e1ai-20261227",
+                  "ru-v24-confirm-e1ai-20261228",
+                  "tab-echr-test",
+                  "tweebank-ner-test",
+                  "uner-en-ewt-test",
+                  "uner-en-pud-test",
+                  "uner-ru-pud-test",
+                  "wikigold-en-test",
+                  "wnut16-test",
+                  "wnut17-test"
+                ],
+                "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                "scan_version": "contamination-scan.v3"
+              },
+              "purpose": "deployment",
+              "schema": "privacyguard.provenance.v1",
+              "stage": "corpus"
+            },
+            "include_partial": true,
+            "schema": "privacyguard.provenance.v1",
+            "settings": {
+              "arm": "e5-8l-v30-kd",
+              "aug_stats": {
+                "soft_spans_filtered_by_gold_guard": 62006,
+                "soft_spans_kept": 761980,
+                "upper_neg": 1935,
+                "upper_pos": 2443
+              },
+              "backbone": "e5-small",
+              "base_pins": {
+                "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+                "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+                "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+              },
+              "batch_size": 32,
+              "code": {
+                "v30.py": "71c867a6107e15dbe70966323ac94e1c9bf6e60e154fb7376ac6d083e5605c9b",
+                "v30_train.py": "94e2db9e274fb8b7af07ea7cc0068c8514043242f68bbb3910b489df202445ae"
+              },
+              "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+              "distinct_rows": 152351,
+              "draws": {
+                "btc-twitter": 6712,
+                "cuad-contracts-ai-v2": 2843,
+                "enron-business-ai-v2": 4305,
+                "factrueval-2016": 1574,
+                "fewnerd-train": 12522,
+                "kaznerd-train": 15538,
+                "kk-legal-person-ai-v3": 2126,
+                "kk-legalrag-distant-v2": 4000,
+                "kk-v15-train-ai-v2": 5571,
+                "kk-v16-biz-train-ai-v2": 5662,
+                "mapa-en-train": 1546,
+                "masc-3.0.0-train": 8276,
+                "opennyai-legal-train": 6000,
+                "ru-ai-complete-v4": 31270,
+                "ruslawod-09-business": 10000,
+                "ruslawod-10": 8000,
+                "tab-echr-train": 12996,
+                "uner-en-ewt-train": 11812,
+                "wikiann-kk-train": 599,
+                "wikiner-ru-wp3": 10000,
+                "wnut17-train": 3373
+              },
+              "draws_per_epoch": 164725,
+              "encoder_lr": 3e-05,
+              "epochs": 1,
+              "freeze_embeddings": true,
+              "grad_accum": 1,
+              "head_lr": 0.0002,
+              "init_dir": "e5-12l-v30-kd2",
+              "kd_alpha": 0.04,
+              "kd_losses": [
+                0.12588330143092963
+              ],
+              "kd_temp": 2.0,
+              "losses": [
+                0.014636873135798362
+              ],
+              "model_id": "intfloat/multilingual-e5-small",
+              "num_layers": 8,
+              "order_sha256": "955f757d716f3c3db9f38b43c6f6cf6fb1e563297b610661a18edfbb2994acdf",
+              "packages": {
+                "numpy": "2.4.6",
+                "safetensors": "0.8.0",
+                "tokenizers": "0.23.3",
+                "torch": "2.6.0+cu124",
+                "transformers": "5.22.2"
+              },
+              "partial_weight": 0.25,
+              "peak_cuda_mb": 2377.4,
+              "pos_weight": 1.25,
+              "profile": "v30_continue",
+              "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+              "seconds": 1135.1,
+              "seed": 30,
+              "soft_teacher_sha256": "d83e2faf4af2dca67b00273d872c08518aec2dce922e617341846f000bc362d8",
+              "teacher_spans_sha256": "3d84513299874cb799f81d99309cd6679352d7619a87703ff9a2d4c5fb246688",
+              "uppercase_prob": 0.06,
+              "v20_hard_teacher": true,
+              "xlmr_soft_teacher": true
+            },
+            "source": {
+              "artifact": {
+                "sha256": "74f2c475e67691bd7d2c0b3f551c5d2442bdac29c109dca0ddaf94c2dab6caf0"
+              },
+              "base_model": null,
+              "corpus": {
+                "datasets": [
+                  {
+                    "deployable_training": true,
+                    "id": "btc-twitter",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1369,
+                      "training": 6404
+                    },
+                    "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "cuad-contracts-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1453
+                    },
+                    "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "enron-business-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2122
+                    },
+                    "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "factrueval-2016",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 105,
+                      "training": 481
+                    },
+                    "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "fewnerd-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 17788,
+                      "training": 0
+                    },
+                    "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "fewnerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 116521
+                    },
+                    "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kaznerd-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 72073
+                    },
+                    "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "kaznerd-valid",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 10980,
+                      "training": 0
+                    },
+                    "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-fresh-dev-ai-20261217",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 2856,
+                      "training": 0
+                    },
+                    "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legal-person-ai-v3",
+                    "parts": {
+                      "auxiliary": 2526,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-legalrag-distant-v2",
+                    "parts": {
+                      "auxiliary": 9106,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v15-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 2740
+                    },
+                    "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "kk-v16-biz-dev-ai-20261222",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 159,
+                      "training": 0
+                    },
+                    "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "kk-v16-biz-train-ai-v2",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 1412
+                    },
+                    "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "mapa-en-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 96,
+                      "training": 0
+                    },
+                    "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "mapa-en-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 830
+                    },
+                    "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "masc-3.0.0-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 36545
+                    },
+                    "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "openlit-pushkin-a001",
+                    "parts": {
+                      "auxiliary": 919,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "opennyai-legal-train",
+                    "parts": {
+                      "auxiliary": 7922,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ru-ai-complete-v4",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 97706
+                    },
+                    "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                  },
+                  {
+                    "deployable_training": false,
+                    "id": "ru-v24-dev-e1ai-20261228",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 8,
+                      "training": 0
+                    },
+                    "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-09-business",
+                    "parts": {
+                      "auxiliary": 35495,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-10",
+                    "parts": {
+                      "auxiliary": 33714,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "ruslawod-11",
+                    "parts": {
+                      "auxiliary": 12682,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "tab-echr-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1011,
+                      "training": 0
+                    },
+                    "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "tab-echr-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 14473
+                    },
+                    "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "uner-en-ewt-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1838,
+                      "training": 0
+                    },
+                    "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "uner-en-ewt-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 11407
+                    },
+                    "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-test",
+                    "parts": {
+                      "auxiliary": 547,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-train",
+                    "parts": {
+                      "auxiliary": 599,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-kk-validation",
+                    "parts": {
+                      "auxiliary": 529,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiann-ru-train",
+                    "parts": {
+                      "auxiliary": 13002,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wikiner-ru-wp3",
+                    "parts": {
+                      "auxiliary": 74104,
+                      "development": 0,
+                      "training": 0
+                    },
+                    "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                  },
+                  {
+                    "deployable_training": null,
+                    "id": "wnut17-dev",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 1002,
+                      "training": 0
+                    },
+                    "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                  },
+                  {
+                    "deployable_training": true,
+                    "id": "wnut17-train",
+                    "parts": {
+                      "auxiliary": 0,
+                      "development": 0,
+                      "training": 3256
+                    },
+                    "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                  }
+                ],
+                "files": {
+                  "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                  "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                  "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+                },
+                "leakage_audit": {
+                  "checks": [
+                    "exact",
+                    "normalized",
+                    "line_normalized",
+                    "shingle_8_substantive",
+                    "near_duplicate_jaccard",
+                    "near_duplicate_containment",
+                    "near_duplicate_short",
+                    "repository_shingles",
+                    "dev_vs_train_near_duplicate"
+                  ],
+                  "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                  "protected_datasets": [
+                    "btc-twitter",
+                    "cap-us-court-r2-confirm-20261214",
+                    "cap-us-court-r2-dev-20261214",
+                    "crossner-ai-test",
+                    "crossner-literature-test",
+                    "crossner-music-test",
+                    "crossner-politics-test",
+                    "crossner-science-test",
+                    "cuad-contracts-r2-confirm-20261214",
+                    "en-v18-biz-confirm-r2-20261223",
+                    "en-v19-biz-confirm-r2-20261223",
+                    "en-v19s-confirm-e1ai-20261224",
+                    "en-v20-confirm-e1ai-20261225",
+                    "en-v21-confirm-e1ai-20261226",
+                    "en-v22-confirm-e1ai-20261227",
+                    "en-v24-confirm-e1ai-20261228",
+                    "ener-sec-filings-test",
+                    "enron-correspondence-r2-confirm-20261214",
+                    "factrueval-2016",
+                    "fewnerd-test",
+                    "kaznerd-test",
+                    "kaznerd-train",
+                    "kk-adilet-r2-20261204",
+                    "kk-adilet-reserve-ai-20261212",
+                    "kk-confirm-news-r2-20261218",
+                    "kk-confirm-news-r2-20261221",
+                    "kk-fresh-confirm-r2-20261217",
+                    "kk-fresh-dev-r2-20261217",
+                    "kk-v16-biz-confirm-r2-20261222",
+                    "kk-v17-biz-confirm-r2-20261223",
+                    "kk-v18-biz-confirm-r2-20261223",
+                    "kk-v19-biz-confirm-r2-20261223",
+                    "kk-v19s-confirm-e1ai-20261224",
+                    "kk-v20-confirm-e1ai-20261225",
+                    "kk-v21-confirm-e1ai-20261226",
+                    "kk-v22-confirm-e1ai-20261227",
+                    "kk-v24-confirm-e1ai-20261228",
+                    "mapa-en-test",
+                    "redocred-en-test",
+                    "ru-admin-reselect-20261202",
+                    "ru-multidomain-e1ai-heldout-20261208",
+                    "ru-multidomain-e1ai-heldout-20261209",
+                    "ru-v18-biz-confirm-r2-20261223",
+                    "ru-v19-biz-confirm-r2-20261223",
+                    "ru-v20-confirm-e1ai-20261225",
+                    "ru-v21-confirm-e1ai-20261226",
+                    "ru-v22-confirm-e1ai-20261227",
+                    "ru-v24-confirm-e1ai-20261228",
+                    "tab-echr-test",
+                    "tweebank-ner-test",
+                    "uner-en-ewt-test",
+                    "uner-en-pud-test",
+                    "uner-ru-pud-test",
+                    "wikigold-en-test",
+                    "wnut16-test",
+                    "wnut17-test"
+                  ],
+                  "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                  "scan_version": "contamination-scan.v3"
+                },
+                "purpose": "deployment",
+                "schema": "privacyguard.provenance.v1",
+                "stage": "corpus"
+              },
+              "include_partial": true,
+              "schema": "privacyguard.provenance.v1",
+              "settings": {
+                "arm": "e5-12l-v30-kd2",
+                "aug_stats": {
+                  "soft_spans_filtered_by_gold_guard": 62006,
+                  "soft_spans_kept": 761980,
+                  "upper_neg": 1935,
+                  "upper_pos": 2443
+                },
+                "backbone": "e5-small",
+                "base_pins": {
+                  "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+                  "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+                  "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+                },
+                "batch_size": 32,
+                "code": {
+                  "v30.py": "71c867a6107e15dbe70966323ac94e1c9bf6e60e154fb7376ac6d083e5605c9b",
+                  "v30_train.py": "94e2db9e274fb8b7af07ea7cc0068c8514043242f68bbb3910b489df202445ae"
+                },
+                "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+                "distinct_rows": 152351,
+                "draws": {
+                  "btc-twitter": 6712,
+                  "cuad-contracts-ai-v2": 2843,
+                  "enron-business-ai-v2": 4305,
+                  "factrueval-2016": 1574,
+                  "fewnerd-train": 12522,
+                  "kaznerd-train": 15538,
+                  "kk-legal-person-ai-v3": 2126,
+                  "kk-legalrag-distant-v2": 4000,
+                  "kk-v15-train-ai-v2": 5571,
+                  "kk-v16-biz-train-ai-v2": 5662,
+                  "mapa-en-train": 1546,
+                  "masc-3.0.0-train": 8276,
+                  "opennyai-legal-train": 6000,
+                  "ru-ai-complete-v4": 31270,
+                  "ruslawod-09-business": 10000,
+                  "ruslawod-10": 8000,
+                  "tab-echr-train": 12996,
+                  "uner-en-ewt-train": 11812,
+                  "wikiann-kk-train": 599,
+                  "wikiner-ru-wp3": 10000,
+                  "wnut17-train": 3373
+                },
+                "draws_per_epoch": 164725,
+                "encoder_lr": 1.5e-05,
+                "epochs": 1,
+                "freeze_embeddings": true,
+                "grad_accum": 1,
+                "head_lr": 0.00015,
+                "init_dir": "e5-12l-scale",
+                "kd_alpha": 0.04,
+                "kd_losses": [
+                  0.11785832428747517
+                ],
+                "kd_temp": 2.0,
+                "losses": [
+                  0.011353230067668446
+                ],
+                "model_id": "intfloat/multilingual-e5-small",
+                "num_layers": 12,
+                "order_sha256": "955f757d716f3c3db9f38b43c6f6cf6fb1e563297b610661a18edfbb2994acdf",
+                "packages": {
+                  "numpy": "2.4.6",
+                  "safetensors": "0.8.0",
+                  "tokenizers": "0.23.3",
+                  "torch": "2.6.0+cu124",
+                  "transformers": "5.22.2"
+                },
+                "partial_weight": 0.25,
+                "peak_cuda_mb": 3317.3,
+                "pos_weight": 1.25,
+                "profile": "v30_continue",
+                "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+                "seconds": 1697.3,
+                "seed": 30,
+                "soft_teacher_sha256": "d83e2faf4af2dca67b00273d872c08518aec2dce922e617341846f000bc362d8",
+                "teacher_spans_sha256": "3d84513299874cb799f81d99309cd6679352d7619a87703ff9a2d4c5fb246688",
+                "uppercase_prob": 0.06,
+                "v20_hard_teacher": true,
+                "xlmr_soft_teacher": true
+              },
+              "source": {
+                "artifact": {
+                  "sha256": "3ebb4010b52a928bcbfdb8c02fb96d0dbd98c4c2c34a10e4651ad90cb0d482b0"
+                },
+                "base_model": "intfloat/multilingual-e5-small",
+                "corpus": {
+                  "datasets": [
+                    {
+                      "deployable_training": true,
+                      "id": "btc-twitter",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 1369,
+                        "training": 6404
+                      },
+                      "sha256": "2f90f5845539bd107803c35700596eaf629d2ad38b86feec0eeca321457d18ba"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "cuad-contracts-ai-v2",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 1453
+                      },
+                      "sha256": "d0c875f71d9c0cf76e446ecb498d7c66db69889b9c56099b76007cceaf6463cb"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "enron-business-ai-v2",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 2122
+                      },
+                      "sha256": "0281dddc608b9662708d40fadcb91392cbcc9b7b2534cded7f8401071aa1e294"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "factrueval-2016",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 105,
+                        "training": 481
+                      },
+                      "sha256": "1c8f84b9831021fe2b4e4fc6e25ddbb1eb7c0972a029c09b8e5e8aab7fffc804"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "fewnerd-dev",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 17788,
+                        "training": 0
+                      },
+                      "sha256": "d502de918f2a6510179e64bc8b7cfff4e28999188e308f8b0fe75bd71844da66"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "fewnerd-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 116521
+                      },
+                      "sha256": "6ccb192b1accd3d1754db2244d18ddf64040357fb5b9076a338ec421a72d7d61"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "kaznerd-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 72073
+                      },
+                      "sha256": "e5a80f6d4bbff499a4bf7cbf96a169feb761411151fb45abebeaae06995ff647"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "kaznerd-valid",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 10980,
+                        "training": 0
+                      },
+                      "sha256": "29d584d1a0d9aca6d58b39eb8a93e154791d303ecff56ef93f12b3c889239bf1"
+                    },
+                    {
+                      "deployable_training": false,
+                      "id": "kk-fresh-dev-ai-20261217",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 2856,
+                        "training": 0
+                      },
+                      "sha256": "233b50fc6e67cd8378bf42b9c3169bca19da6eb60ddb93427f8363802b4c54b0"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "kk-legal-person-ai-v3",
+                      "parts": {
+                        "auxiliary": 2526,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "e35a3eef7acf57672075dafbf35c2eb34e1c76866f9b97d97790cbdacdb31197"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "kk-legalrag-distant-v2",
+                      "parts": {
+                        "auxiliary": 9106,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "0431c5ce6b94e76ce3b7200a3e2ae6dc306d33bbf7880003f68e029686d77ef3"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "kk-v15-train-ai-v2",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 2740
+                      },
+                      "sha256": "74bd401d39fa1014c6f7d6ce1f0a54467abb811f12abf0184f601214a0d6ddcb"
+                    },
+                    {
+                      "deployable_training": false,
+                      "id": "kk-v16-biz-dev-ai-20261222",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 159,
+                        "training": 0
+                      },
+                      "sha256": "72df12d51479fbfd65ee027fb3e04955bae5ed10a3ec9b14414b690a4a5cff2d"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "kk-v16-biz-train-ai-v2",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 1412
+                      },
+                      "sha256": "55a70b9510393a9f2d14bbb1291f3ce9088845ad0775764139c60e6e60b4498e"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "mapa-en-dev",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 96,
+                        "training": 0
+                      },
+                      "sha256": "a9b1a294688da296414c8042d4a18deb7a8f93006085f197074fe9a3a9b65abc"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "mapa-en-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 830
+                      },
+                      "sha256": "f2e8da9572e8bdfd699c998803d40b9680b8c6b92ea3356e8786d675cc5a19e4"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "masc-3.0.0-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 36545
+                      },
+                      "sha256": "0b300d96016233c7c79b43559b477a6bb0ed16bb416d5c517eccb108a6228493"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "openlit-pushkin-a001",
+                      "parts": {
+                        "auxiliary": 919,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "fb3bb38e5a423c9e3eba6e840e0915b2d6ee77b283b4ba58d10072c3bd0570ff"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "opennyai-legal-train",
+                      "parts": {
+                        "auxiliary": 7922,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "8d947581cf22e58092006c26e4d8a81a05ee8e856310a9e278d44709a57ea565"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "ru-ai-complete-v4",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 97706
+                      },
+                      "sha256": "8f53b3469a23f69be0bea264835e79c1b1cb39edca3d65755bd561b9989f8225"
+                    },
+                    {
+                      "deployable_training": false,
+                      "id": "ru-v24-dev-e1ai-20261228",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 8,
+                        "training": 0
+                      },
+                      "sha256": "c76171f1eb997223ead097b633cc53f93df2db449dc94a56e1225b210fdd9a81"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "ruslawod-09-business",
+                      "parts": {
+                        "auxiliary": 35495,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "08b6dc2636887ac6ca8ad03f612778a964357d2897a7f52010e155ae2e74311b"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "ruslawod-10",
+                      "parts": {
+                        "auxiliary": 33714,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "7c2a5aac9e0d84b9d3892821a1d209d7d802cffabb4732b826fd8c36b3134733"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "ruslawod-11",
+                      "parts": {
+                        "auxiliary": 12682,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "c6068d6727eef42134bbef40f06e49a8e8eeed7232943ee82e2bc906ee0700aa"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "tab-echr-dev",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 1011,
+                        "training": 0
+                      },
+                      "sha256": "8c3c7306f46b8d54debeb38ae11d8b0b8bcf4bdccbc3b6f13c12ad7be16893ec"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "tab-echr-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 14473
+                      },
+                      "sha256": "4aba41f8ac305ff9e93dd6f0bbc16756e57e9ace396c827931fab70e18d8c6a6"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "uner-en-ewt-dev",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 1838,
+                        "training": 0
+                      },
+                      "sha256": "0cafd881cf31d39897b6d588420fab8fbbe4423d271725c59921ac9dd49c0713"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "uner-en-ewt-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 11407
+                      },
+                      "sha256": "647b296624433d2b0f304f81974404fb1d5ed1520cc05649b4646f5777a5497d"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wikiann-kk-test",
+                      "parts": {
+                        "auxiliary": 547,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "176f3870d82b91e52c813b35744850fc041cead3769e976210a42d9d846cc3e5"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wikiann-kk-train",
+                      "parts": {
+                        "auxiliary": 599,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "0360ddaebb431285a74241db0f00a3ed0c7605ef290b5669f340a334408ceecd"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wikiann-kk-validation",
+                      "parts": {
+                        "auxiliary": 529,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "e7f860c1c616942e17879bf536827d4960b3f09d00f9ad0e833d4d184c981c19"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wikiann-ru-train",
+                      "parts": {
+                        "auxiliary": 13002,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "ca6bf711bb4acbac798dd8f44138eec4a915f9912454ca3935a3df6806f35a0d"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wikiner-ru-wp3",
+                      "parts": {
+                        "auxiliary": 74104,
+                        "development": 0,
+                        "training": 0
+                      },
+                      "sha256": "7a5e155aa2c1b736749beb18d7e918c622d1aa1366c6c6f03f6d2cedcf4dc2db"
+                    },
+                    {
+                      "deployable_training": null,
+                      "id": "wnut17-dev",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 1002,
+                        "training": 0
+                      },
+                      "sha256": "e053b752b8155113ca66e7db08af5f2f5f43ab993694e4774f1ec5bad42312d8"
+                    },
+                    {
+                      "deployable_training": true,
+                      "id": "wnut17-train",
+                      "parts": {
+                        "auxiliary": 0,
+                        "development": 0,
+                        "training": 3256
+                      },
+                      "sha256": "731820e13f71af324c6b55a1575ec2ce59fbaa2a0806f8f0400b98d56cd6a7a5"
+                    }
+                  ],
+                  "files": {
+                    "auxiliary.jsonl": "b6b38c4628ff5a877bd16f8df178bf45dab9a5898b40c684e0b2e1e4e48e36fc",
+                    "development.jsonl": "edafad6f1d97d08961fdd95a7ad964be18180c92c25c6ebdd414f0542fa15dd4",
+                    "training.jsonl": "7f38655615c5410d1272edcf9541aa20fdf84db5ac19d1ed36c5a6a106da4596"
+                  },
+                  "leakage_audit": {
+                    "checks": [
+                      "exact",
+                      "normalized",
+                      "line_normalized",
+                      "shingle_8_substantive",
+                      "near_duplicate_jaccard",
+                      "near_duplicate_containment",
+                      "near_duplicate_short",
+                      "repository_shingles",
+                      "dev_vs_train_near_duplicate"
+                    ],
+                    "datasets_register_sha256": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+                    "protected_datasets": [
+                      "btc-twitter",
+                      "cap-us-court-r2-confirm-20261214",
+                      "cap-us-court-r2-dev-20261214",
+                      "crossner-ai-test",
+                      "crossner-literature-test",
+                      "crossner-music-test",
+                      "crossner-politics-test",
+                      "crossner-science-test",
+                      "cuad-contracts-r2-confirm-20261214",
+                      "en-v18-biz-confirm-r2-20261223",
+                      "en-v19-biz-confirm-r2-20261223",
+                      "en-v19s-confirm-e1ai-20261224",
+                      "en-v20-confirm-e1ai-20261225",
+                      "en-v21-confirm-e1ai-20261226",
+                      "en-v22-confirm-e1ai-20261227",
+                      "en-v24-confirm-e1ai-20261228",
+                      "ener-sec-filings-test",
+                      "enron-correspondence-r2-confirm-20261214",
+                      "factrueval-2016",
+                      "fewnerd-test",
+                      "kaznerd-test",
+                      "kaznerd-train",
+                      "kk-adilet-r2-20261204",
+                      "kk-adilet-reserve-ai-20261212",
+                      "kk-confirm-news-r2-20261218",
+                      "kk-confirm-news-r2-20261221",
+                      "kk-fresh-confirm-r2-20261217",
+                      "kk-fresh-dev-r2-20261217",
+                      "kk-v16-biz-confirm-r2-20261222",
+                      "kk-v17-biz-confirm-r2-20261223",
+                      "kk-v18-biz-confirm-r2-20261223",
+                      "kk-v19-biz-confirm-r2-20261223",
+                      "kk-v19s-confirm-e1ai-20261224",
+                      "kk-v20-confirm-e1ai-20261225",
+                      "kk-v21-confirm-e1ai-20261226",
+                      "kk-v22-confirm-e1ai-20261227",
+                      "kk-v24-confirm-e1ai-20261228",
+                      "mapa-en-test",
+                      "redocred-en-test",
+                      "ru-admin-reselect-20261202",
+                      "ru-multidomain-e1ai-heldout-20261208",
+                      "ru-multidomain-e1ai-heldout-20261209",
+                      "ru-v18-biz-confirm-r2-20261223",
+                      "ru-v19-biz-confirm-r2-20261223",
+                      "ru-v20-confirm-e1ai-20261225",
+                      "ru-v21-confirm-e1ai-20261226",
+                      "ru-v22-confirm-e1ai-20261227",
+                      "ru-v24-confirm-e1ai-20261228",
+                      "tab-echr-test",
+                      "tweebank-ner-test",
+                      "uner-en-ewt-test",
+                      "uner-en-pud-test",
+                      "uner-ru-pud-test",
+                      "wikigold-en-test",
+                      "wnut16-test",
+                      "wnut17-test"
+                    ],
+                    "protected_fingerprint": "83446cb28df66d464704187cac63c7c478a3667b052b9cdb87365d35ba437a14",
+                    "scan_version": "contamination-scan.v3"
+                  },
+                  "purpose": "deployment",
+                  "schema": "privacyguard.provenance.v1",
+                  "stage": "corpus"
+                },
+                "include_partial": false,
+                "schema": "privacyguard.provenance.v1",
+                "settings": {
+                  "arm": "e5-12l-scale",
+                  "backbone": "e5-small",
+                  "base_pins": {
+                    "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+                    "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+                    "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+                  },
+                  "batch_size": 32,
+                  "code": {
+                    "v29.py": "22baee448c0bb5c298c86b5bdec09fdbc38f575acfc0dc6c3deee6fb5e315db0",
+                    "v29_train.py": "6fdc349ae02856081cc30ed5205ebc1c6614260978172fbd26885ac63d3e2394"
+                  },
+                  "corpus": "f7ba4de31c8185b5a380022e6259874f104327e532251d9ec47ebd02c31b4ec5",
+                  "distilled": false,
+                  "distinct_rows": 177248,
+                  "draws": {
+                    "btc-twitter": 6404,
+                    "cuad-contracts-ai-v2": 2794,
+                    "enron-business-ai-v2": 4238,
+                    "factrueval-2016": 1945,
+                    "fewnerd-train": 25000,
+                    "kaznerd-train": 30000,
+                    "kk-v15-train-ai-v2": 5458,
+                    "kk-v16-biz-train-ai-v2": 5604,
+                    "mapa-en-train": 1518,
+                    "masc-3.0.0-train": 15000,
+                    "ru-ai-complete-v4": 65000,
+                    "tab-echr-train": 12396,
+                    "uner-en-ewt-train": 11398,
+                    "wnut17-train": 3256
+                  },
+                  "draws_per_epoch": 190011,
+                  "encoder_lr": 4e-05,
+                  "epochs": 2,
+                  "freeze_embeddings": true,
+                  "grad_accum": 1,
+                  "head_lr": 0.0004,
+                  "losses": [
+                    0.027548945608251253,
+                    0.006720724055851853
+                  ],
+                  "model_id": "intfloat/multilingual-e5-small",
+                  "order_sha256": "04cf0e00a337d414918da75943a1eae917416d15b89ac2d97cbff9f4dff757d7",
+                  "packages": {
+                    "numpy": "2.4.6",
+                    "safetensors": "0.8.0",
+                    "tokenizers": "0.23.3",
+                    "torch": "2.6.0+cu124",
+                    "transformers": "5.22.2"
+                  },
+                  "partial_weight": 0.25,
+                  "peak_cuda_mb": 2310.1,
+                  "pos_weight": 1.5,
+                  "profile": "v29_complete",
+                  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+                  "seconds": 3342.8,
+                  "seed": 29,
+                  "teacher_meta": null
+                },
+                "source": null,
+                "stage": "train",
+                "unverified": []
+              },
+              "stage": "continue",
+              "unverified": []
+            },
+            "stage": "continue",
+            "unverified": []
+          },
+          "stage": "export",
+          "unverified": []
+        },
+        "stage": "quantize",
+        "unverified": []
+      },
+      "result": "docs/quality/ml/v30-20261230/README.md",
+      "reuse": "Research replay only. 88.63 MB, 99.95% ONNX parity (3,907/3,909). 2.18x faster than V20 (3.554 vs 7.746 s), -53.3% peak RSS (617.1 vs 1,322.0 MB), 268/288 PERSON, 64/79 extension files, 451/571 ORG (demonstrating 8-layer ORG depth floor). Retained V20 pending QR-07 criterion 7."
     }
   ],
   "base_models": [
