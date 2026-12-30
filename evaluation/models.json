@@ -21928,6 +21928,167 @@
       ],
       "result": "docs/quality/ml/v28-20261230/README.md",
       "reuse": "Research ablation control only. Highest dev ORG exact F1 (0.6881 on v27, 0.7315 on kk-v16-biz). No QR-07 qualification."
+    },
+    {
+      "id": "e5-small-l12-span-v29-partial-int8-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@12 (all 12 layers fine-tuned) + biaffine whole-span head with balanced unknown-region masking and masked partial auxiliaries (ONNX per-row int8 embeddings)",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "2 epochs on v29_complete (177,248 distinct rows, 190,011 draws/epoch) + 1 epoch continuation on v29_partial (217,973 distinct rows, 40,725 masked partial auxiliaries, pos_weight=1.5, partial_weight=0.25). Full provenance chain in docs/quality/ml/v29-20261230/train.json and export.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-legal-person-ai-v3",
+          "kk-legalrag-distant-v2",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "opennyai-legal-train",
+          "ru-ai-complete-v4",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v29-20261230/exports/e5-12l-partial/int8",
+          "sha256": "3eb36c512da554d49b188cb19fd250ea3d6517d3146e88a30ad8c30ac0dd9848",
+          "bytes": 201641780
+        }
+      ],
+      "result": "docs/quality/ml/v29-20261230/README.md",
+      "reuse": "Research replay only. 99.95% INT8 ONNX parity (3,907/3,909). 463/571 ORG full and 722/859 ALL full on 48 historical R2 files (+43 over V28); 64/79 on 6 extension files. Retained V20 pending independent human original-file confirmation (QR-07 criterion 7)."
+    },
+    {
+      "id": "e5-small-l12-span-v29-distill-int8-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@12 (all 12 layers fine-tuned) + biaffine whole-span head with gold-priority V20 teacher knowledge transfer (ONNX per-row int8 embeddings)",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "2 epochs on v29_complete (177,248 distinct rows) + 1 epoch continuation on v29_partial (217,973 distinct rows) with gold-priority V20 4-encoder teacher distillation on unknown intervals and partial rows (71,930 teacher rows, teacher.json). Full provenance chain in docs/quality/ml/v29-20261230/train.json and export.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-legal-person-ai-v3",
+          "kk-legalrag-distant-v2",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "opennyai-legal-train",
+          "ru-ai-complete-v4",
+          "ruslawod-09-business",
+          "ruslawod-10",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wikiann-kk-train",
+          "wikiner-ru-wp3",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v29-20261230/exports/e5-12l-distill/int8",
+          "sha256": "64424a69c9ba677306201335ed5b7896f621105585c2f636d9deb0e86a970cd0",
+          "bytes": 201657232
+        }
+      ],
+      "result": "docs/quality/ml/v29-20261230/README.md",
+      "reuse": "Research replay only. 99.95% INT8 ONNX parity (3,907/3,909). 1.65x faster E4 analysis (4.840 vs 7.970 s) and -37.9% peak RSS (822 vs 1,323 MB); 475/571 ORG full (+53 over V28, +12 over non-distilled control), 108 vs 101/124 KK ORG, 65/79 extension files. Retained V20 pending QR-07 criterion 7."
+    },
+    {
+      "id": "xlmr-base-l12-span-v29-scale-int8-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "FacebookAI/xlm-roberta-base@12 (all 12 layers fine-tuned) + biaffine whole-span head with balanced unknown-region masking (ONNX per-row int8 embeddings)",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "1 epoch on v29_complete (177,248 distinct rows, 190,011 draws, pos_weight=1.5, calibrated thresholds [0.75, 0.25, 0.5]). Full provenance chain in docs/quality/ml/v29-20261230/train.json and export.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v4",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v29-20261230/exports/xlmr-12l-scale/int8",
+          "sha256": "ae15e206eb732b67ea55c614750cca5a4149a0bf8159e2a8afdd9f4ccef6bd1a",
+          "bytes": 546252422
+        }
+      ],
+      "result": "docs/quality/ml/v29-20261230/README.md",
+      "reuse": "Research replay only. 99.92% INT8 ONNX parity (3,906/3,909). Exceeded 4-encoder V20 on 48 historical R2 files (485 vs 477/571 ORG full, 753 vs 751/859 ALL full, matching 17/47 clean docs) and 6 extension files (64/79 vs 62/79) at 1.80x E4 latency (14.340 s) and 520.95 MB unpruned INT8. Retained V20 pending vocab pruning/compression and QR-07 criterion 7."
     }
   ],
   "base_models": [
