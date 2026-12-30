@@ -1002,3 +1002,7 @@ The installed 1.31.0 test exposed a restoration failure for a 216-character orga
 ## 55. V26 selective organization repair (2026-12-29)
 
 [Paired installed files, propagation controls, development and profiling](ml/v26-20261229/README.md). Joining adjacent fragments recovered six KK mentions without additional outside characters on exposed R2 documents. Generalization remains unproven. Retain V20.
+
+## 56. V27 structured organization learning (2026-12-30)
+
+[Corpus replay, four trained CRFs, installed comparisons and intake](ml/v27-20261230/README.md). Explicit end labels helped KK business development compared with BIO on identical draws. Added exposure coverage cost exact ORG and PERSON matches. Retain V20.

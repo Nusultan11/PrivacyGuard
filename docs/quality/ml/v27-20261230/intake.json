@@ -1,0 +1,31 @@
+{
+  "independent_quality": "NOT_EVALUATED",
+  "command": "python evaluation/confirmation.py prepare F --runtime R",
+  "licence_url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+  "obligations": "UK public sector information under OGL v3.0. Attribute each department. No redistribution of personal or third-party material.",
+  "training": false,
+  "predictions": false,
+  "candidates": [
+    {
+      "source_family": "dbt-spending",
+      "source_record": "original.csv",
+      "document_id": "fin03",
+      "language": "en",
+      "domain": "finance",
+      "review_record": "https://www.gov.uk/government/publications/dbt-spending-over-25000-april-2025",
+      "url": "https://assets.publishing.service.gov.uk/media/68595fe1db8e139f95652dc8/dbt-spending-over-25k-april-2025.csv",
+      "sha256": "c1c9303924d2f968d4e87cf98b9f4a7b7a4aaf65a69143bffbe095d861f4c360",
+      "inventory_sha256": "29db15cf368b1444e1fcb12f198b640e0b65dc240e2105f9beb7ae9c11e898f6",
+      "elements": 4537,
+      "empty_packets": 2,
+      "status": "private_annotation_pending"
+    },
+    {
+      "source_family": "hmrc-spending",
+      "review_record": "https://www.gov.uk/government/publications/hmrc-spending-over-25000-april-2025",
+      "url": "https://assets.publishing.service.gov.uk/media/68306c90e9440506ee953a5a/HMRC_spending_over_25000_for_April_2025.csv",
+      "sha256": "9a347c44045234bb50fd0d47e06b46282885bebf1999f6c2ebfa6b5cd7ac76a6",
+      "status": "excluded_ingestion_error"
+    }
+  ]
+}

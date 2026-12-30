@@ -42,6 +42,153 @@
   ],
   "models": [
     {
+      "id": "crf-org-v27-bio-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "Linear-chain CRF BIO, hashed lexical and contextual features",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research ORG only, Kazakh",
+      "training": "From scratch. V24 verified complete subset. See docs/quality/ml/v27-20261230/train.json for order, licenses, source digests and trainer.",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v27-20261230/bio.crf",
+          "sha256": "0be8ee72c07abce249cf09bc4150042ab54bf0a70aec07c448c310ed85dc188b",
+          "bytes": 5318856
+        }
+      ],
+      "result": "docs/quality/ml/v27-20261230/README.md",
+      "reuse": "Research replay only. No redistribution. Preserve source attribution and applicable share-alike terms. No QR-07 qualification."
+    },
+    {
+      "id": "crf-org-v27-ends-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "Linear-chain CRF BIOES, hashed lexical and contextual features",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research ORG only, Kazakh",
+      "training": "From scratch. V24 verified complete subset. See docs/quality/ml/v27-20261230/train.json for order, licenses, source digests and trainer.",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ],
+        "test": [
+          "kk-fresh-dev-r2-20261217/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v27-20261230/ends.crf",
+          "sha256": "8f08edac79bd5d0e84045520b5d85a3be305437c2a5d92c4e57d0e2a5b42639a",
+          "bytes": 5333920
+        }
+      ],
+      "result": "docs/quality/ml/v27-20261230/README.md",
+      "reuse": "Research replay only. No redistribution. Preserve source attribution and applicable share-alike terms. No QR-07 qualification."
+    },
+    {
+      "id": "crf-org-v27-joint-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "Linear-chain CRF BIOES, hashed lexical and contextual features",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research ORG only, multilingual",
+      "training": "From scratch. V24 verified complete subset. See docs/quality/ml/v27-20261230/train.json for order, licenses, source digests and trainer.",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "ru-ai-complete-v4",
+          "tab-echr-train",
+          "mapa-en-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ],
+        "test": [
+          "cap-us-court-r2-dev-20261214/reference",
+          "kk-fresh-dev-r2-20261217/reference",
+          "ru-admin-reselect-20261202/reference"
+        ]
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v27-20261230/joint.crf",
+          "sha256": "6115afe0383cdd3f2fb475f61031a10006326fd6cffdea3181da01b8ede6ef95",
+          "bytes": 15802416
+        }
+      ],
+      "result": "docs/quality/ml/v27-20261230/README.md",
+      "reuse": "Research replay only. No redistribution. Preserve source attribution and applicable share-alike terms. No QR-07 qualification."
+    },
+    {
+      "id": "crf-org-v27-news-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "Linear-chain CRF BIOES, hashed lexical and contextual features",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research ORG only, Kazakh",
+      "training": "From scratch. V24 verified complete subset. See docs/quality/ml/v27-20261230/train.json for order, licenses, source digests and trainer.",
+      "exposure": {
+        "training": [
+          "kaznerd-train/training"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v27-20261230/news.crf",
+          "sha256": "8e00287398d8f037e235d15de50de4d63de5323003be28133d12fa018eef9473",
+          "bytes": 3992160
+        }
+      ],
+      "result": "docs/quality/ml/v27-20261230/README.md",
+      "reuse": "Research replay only. No redistribution. Preserve source attribution and applicable share-alike terms. No QR-07 qualification."
+    },
+    {
       "id": "spacy-ner-v2",
       "family": "spaCy 3.8 CNN pipeline (tok2vec + ner), lang xx, evaluation/ner/config.cfg",
       "parent": null,
