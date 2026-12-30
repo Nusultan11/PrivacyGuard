@@ -365,6 +365,8 @@ Usage policy: [AGENTS.md §6](../../AGENTS.md#6-mcp-policy). [.mcp.json](../../.
 
 ### Context Mode
 
+The [Context Mode skill](../../.agents/skills/context-mode/SKILL.md) covers automatic retrieval. For a persistent Codex profile, mirror only the generated `context-mode` Docker table in `~/.codex/config.toml` without the checkout-specific `cwd`, and copy the skill to `~/.codex/skills/context-mode/SKILL.md`. Refresh both copies after changes. Start Docker Desktop before Codex and verify `codex mcp get context-mode` outside the checkout. The profile uses the same isolated image and requires no host installation of Context Mode.
+
 [D-64](../ARCHITECTURE.md#13-decisions) applies only to developer tools. [Upstream](https://github.com/mksglu/context-mode/tree/v2.2.25) ships the stdio server under Elastic License 2.0 with bundled dependencies and their own notices. Its normal installation can execute host commands, fetch URLs and retain a project database. Use only the local Docker Desktop Linux engine and this reviewed image. No global install, gateway, plugin, hooks, session capture or auto-update.
 
 ```powershell

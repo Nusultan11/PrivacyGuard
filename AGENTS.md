@@ -67,6 +67,7 @@ Read [.agents/skills/](.agents/skills/) by boundary.
 
 | Skill | Use for |
 | --- | --- |
+| `context-mode` | Automatically index and search large public inputs or approved aggregates under §6 |
 | `product-ux` | Feature value, user flows, window HTML/CSS/JS, Kazakh/Russian/English wording, accessibility, user guides |
 | `architecture-reliability` | Backend design, contracts, dependencies, decisions, SQLite and Vault transactions, limits, concurrency, recovery, debugging |
 | `privacy-security-engineering` | Data flow, pseudonymization, restoration rights and lifecycle, organization policy trust, audit log, worker isolation, Vault, keys, window server, errors, storage |
