@@ -5,12 +5,26 @@
       "id": "v26-org-late-20261229",
       "family": "Inference-only late Kazakh ORG repair after document propagation, bounded batches and supported repeats",
       "parent": "xlmr-base-l12-org-v20-20261225",
-      "components": ["e5-small-l12-kk-org-v15-20261222", "e5-small-person-v6-expanded-20261213", "e5-small-person-v8-prec-20261216"],
+      "components": [
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-person-v6-expanded-20261213",
+        "e5-small-person-v8-prec-20261216"
+      ],
       "status": "rejected",
       "training": [],
       "exposure": {
-        "diagnostic": ["cap-us-court-r2-dev-20261214", "kk-fresh-dev-r2-20261217", "ru-admin-reselect-20261202"],
-        "development": ["kaznerd-valid", "kk-v16-biz-dev-ai-20261222", "mapa-en-dev", "ru-v24-dev-e1ai-20261228", "tab-echr-dev"]
+        "diagnostic": [
+          "cap-us-court-r2-dev-20261214",
+          "kk-fresh-dev-r2-20261217",
+          "ru-admin-reselect-20261202"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ]
       },
       "artifacts": {
         "evaluation/v26.py": "cac0e686285aa671078d4ea3cde92f1600e2a96ce43a916b8c25e1780a192db0",
@@ -24,12 +38,26 @@
       "id": "v25-org-boundary-20261229",
       "family": "Inference-only ORG extension, exact repeats and overlap bridge",
       "parent": "xlmr-base-l12-org-v20-20261225",
-      "components": ["e5-small-l12-kk-org-v15-20261222", "e5-small-person-v6-expanded-20261213", "e5-small-person-v8-prec-20261216"],
+      "components": [
+        "e5-small-l12-kk-org-v15-20261222",
+        "e5-small-person-v6-expanded-20261213",
+        "e5-small-person-v8-prec-20261216"
+      ],
       "status": "rejected",
       "training": [],
       "exposure": {
-        "diagnostic": ["cap-us-court-r2-dev-20261214", "kk-fresh-dev-r2-20261217", "ru-admin-reselect-20261202"],
-        "development": ["kaznerd-valid", "kk-v16-biz-dev-ai-20261222", "mapa-en-dev", "ru-v24-dev-e1ai-20261228", "tab-echr-dev"]
+        "diagnostic": [
+          "cap-us-court-r2-dev-20261214",
+          "kk-fresh-dev-r2-20261217",
+          "ru-admin-reselect-20261202"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "mapa-en-dev",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev"
+        ]
       },
       "artifacts": {
         "evaluation/v25_bridge.py": "51966fe6f96f9ebd79bd60e4f2b34dabf02cd50c7ef0c8bb294295fc79a07863",
@@ -21754,6 +21782,152 @@
       "reuse": "archived_strongest_v24_research_candidate",
       "ancestry_status": "unverifiable_ancestry",
       "ancestry_evidence": "register"
+    },
+    {
+      "id": "e5-small-l8-span-v28-frozen-int8-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@8 frozen + biaffine whole-span head (ONNX per-row int8 embeddings)",
+      "parent": null,
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "6 epochs frozen 8-layer encoder on 14 complete V24 sources (23,631 distinct rows, 26,287 draws/epoch). Full provenance chain in docs/quality/ml/v28-20261230/train.json and export.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v4",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v28-20261230/int8",
+          "sha256": "427062af6e8858e6e5a398f4b154438a23acdd70cb9efc028f47bd5d60f725bc",
+          "bytes": 172828976
+        }
+      ],
+      "result": "docs/quality/ml/v28-20261230/README.md",
+      "reuse": "Research replay only. Rejected under QR-07 (trails V20 on recall and exact F1 despite 2.05x faster E4 analysis)."
+    },
+    {
+      "id": "e5-small-l8-span-v28-masked-int8-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@8 (layers 5-7 unfrozen) + biaffine whole-span head with unknown-region masking (ONNX per-row int8 embeddings)",
+      "parent": "e5-small-l8-span-v28-frozen-int8-20261230",
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "3-epoch continuation from frozen span head with top 3 encoder layers unfrozen and 602 unknown-masked kk-v16-biz-train-ai-v2 rows (26,889 rows/epoch). Full provenance chain in docs/quality/ml/v28-20261230/tune.json and follow-export.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v4",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v28-20261230/follow/int8",
+          "sha256": "5879ba8c6dadc42dd28f89eb6a610ddec49fa77b1080bd9a58c2db47b168c5c0",
+          "bytes": 172852715
+        }
+      ],
+      "result": "docs/quality/ml/v28-20261230/README.md",
+      "reuse": "Research replay only. Rejected under QR-07 (679 vs 751/859 ALL full on 48 historical files; matches V20 62/79 on 6 extension files)."
+    },
+    {
+      "id": "e5-small-l8-span-v28-tuned-20261230",
+      "ancestry_status": "unverifiable_ancestry",
+      "ancestry_evidence": "register",
+      "family": "intfloat/multilingual-e5-small@8 (layers 5-7 unfrozen) + biaffine whole-span head (complete-only control)",
+      "parent": "e5-small-l8-span-v28-frozen-int8-20261230",
+      "status": "rejected",
+      "scope": "Research unified PERSON + ORGANIZATION (LOCATION auxiliary contrast), multilingual",
+      "training": "3-epoch continuation from frozen span head with top 3 encoder layers unfrozen and repeated complete kk-v16-biz-train-ai-v2 rows (26,889 rows/epoch). See docs/quality/ml/v28-20261230/tune.json.",
+      "exposure": {
+        "training": [
+          "btc-twitter",
+          "cuad-contracts-ai-v2",
+          "enron-business-ai-v2",
+          "factrueval-2016",
+          "fewnerd-train",
+          "kaznerd-train",
+          "kk-v15-train-ai-v2",
+          "kk-v16-biz-train-ai-v2",
+          "mapa-en-train",
+          "masc-3.0.0-train",
+          "ru-ai-complete-v4",
+          "tab-echr-train",
+          "uner-en-ewt-train",
+          "wnut17-train"
+        ],
+        "development": [
+          "kaznerd-valid",
+          "kk-v16-biz-dev-ai-20261222",
+          "ru-v24-dev-e1ai-20261228",
+          "tab-echr-dev",
+          "mapa-en-dev",
+          "factrueval-2016",
+          "uner-en-ewt-dev",
+          "fewnerd-dev"
+        ],
+        "test": []
+      },
+      "artifacts": [
+        {
+          "location": "private workstation",
+          "path": ".pg-v28-20261230/tuned",
+          "sha256": "c33798846de80758be0bc44d9d40092b50a0663c88131dec99958aed72f3616c"
+        }
+      ],
+      "result": "docs/quality/ml/v28-20261230/README.md",
+      "reuse": "Research ablation control only. Highest dev ORG exact F1 (0.6881 on v27, 0.7315 on kk-v16-biz). No QR-07 qualification."
     }
   ],
   "base_models": [

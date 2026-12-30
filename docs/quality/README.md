@@ -1006,3 +1006,7 @@ The installed 1.31.0 test exposed a restoration failure for a 216-character orga
 ## 56. V27 structured organization learning (2026-12-30)
 
 [Corpus replay, four trained CRFs, installed comparisons and intake](ml/v27-20261230/README.md). Explicit end labels helped KK business development compared with BIO on identical draws. Added exposure coverage cost exact ORG and PERSON matches. Retain V20.
+
+## 57. V28 unified multilingual contextual span recognition (2026-12-30)
+
+[V27 root-cause breakdown, 14-source corpus, 9 contextual span/BIO models, installed file comparisons, E4 load and blind HMT intake](ml/v28-20261230/README.md). Whole-span decoding (+15.88 pp over BIO, −83.7% FPs), joint PERSON+ORGANIZATION+LOCATION supervision (+7.07 pp over ORG-only), and top-3-layer unfreezing (+4.93 pp over frozen continuation) improved unified recognition while cutting single-encoder E4 analysis latency by 2.05× (`8.194 → 4.002 s`) and peak memory by 40% (`1,322 → 789 MB`). Single-encoder 8-layer E5-small still trailed 4-encoder V20 on 48 historical R2 TXT files (`679` vs `751/859` ALL full). Retain V20.
