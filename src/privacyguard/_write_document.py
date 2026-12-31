@@ -26,6 +26,8 @@ def escape(text: str, entities: dict[str, str] | None = None) -> str:
 _XLSX_ESCAPE = re.compile(r"_(x[0-9A-Fa-f]{4}_)")
 _TYPE_ATTRIBUTE = re.compile(rb"""\s+t\s*=\s*(?:"[^"]*"|'[^']*')""")
 _EMPTY_ANNOTS = re.compile(r"/Annots\s*(?:\[\s*\]|null)")
+_NULL_CATALOG_KEYS = re.compile(r"/(?:StructTreeRoot|MarkInfo|Lang)\s+null\b")
+_NULL_STRUCT_PARENTS = re.compile(r"/StructParents\s+null\b")
 _XML_ENCODING = re.compile(rb"""^<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9._-]+)["']""")
 _ATTRIBUTE = re.compile(rb"""(\s)([A-Za-z_][\w.:-]*)(\s*=\s*)("[^"]*"|'[^']*')""")
 
@@ -469,35 +471,74 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
     return output.getvalue()
 
 
+def _pdf_char_boxes(block: dict, pymupdf) -> tuple[str, list[tuple[int, tuple[float, float], str, object]]]:
+    """Build per-codepoint bounding boxes aligned with `_extract_pdf.py`."""
+    boxes = []
+    lines = block["lines"]
+    for line_number, line in enumerate(lines, 1):
+        direction = tuple(line.get("dir", (1.0, 0.0)))
+        for span in line["spans"]:
+            for char in span["chars"]:
+                rect = pymupdf.Rect(char["bbox"])
+                for codepoint in char["c"]:
+                    boxes.append((line_number, direction, codepoint, rect))
+        if line_number < len(lines):
+            boxes.append((line_number, (1.0, 0.0), "\n", None))
+    return "".join(item[2] for item in boxes), boxes
+
+
 def _write_pdf(blob: bytes, edits, records) -> bytes:
     import pymupdf
 
     document = pymupdf.open(stream=blob, filetype="pdf")
+    flags = pymupdf.TEXT_PRESERVE_WHITESPACE | pymupdf.TEXT_PRESERVE_LIGATURES
     try:
         touched = set()
+        page_blocks: dict[int, list[dict]] = {}
         for path, spans in edits.items():
             record = records[path]
             if record[4] is None:
-                # Metadata values are removed from the whole document below.
+                # Metadata and catalog language values are removed from the whole document below.
                 if not any(part.startswith("metadata.") or part in ("producer", "language") for part in path):
                     raise _unsupported()
                 continue
-            page_number = int(path[0].split(".", 1)[1])
-            page = document[page_number - 1]
-            clip = pymupdf.Rect(record[4]) + (-2, -2, 2, 2)
+            if len(path) != 2 or not path[0].startswith("page.") or not path[1].startswith("block."):
+                raise _unsupported()
+            page_index = int(path[0].split(".", 1)[1]) - 1
+            block_index = int(path[1].split(".", 1)[1]) - 1
+            page = document[page_index]
+            blocks = page_blocks.get(page_index)
+            if blocks is None:
+                blocks = page.get_text("rawdict", clip=pymupdf.INFINITE_RECT(), flags=flags, sort=False)["blocks"]
+                page_blocks[page_index] = blocks
+            if not 0 <= block_index < len(blocks) or blocks[block_index]["type"] != 0:
+                raise _unsupported()
+            extracted, char_boxes = _pdf_char_boxes(blocks[block_index], pymupdf)
+            if extracted != record[2]:
+                raise _unsupported()
             for start, end, _ in spans:
-                needle = record[2][start:end]
-                hits = page.search_for(needle, clip=clip)
-                if not hits:
-                    for word in needle.split():
-                        found = page.search_for(word, clip=clip)
-                        if not found:
-                            raise _unsupported()
-                        hits.extend(found)
-                for rect in hits:
+                by_line: dict[int, object] = {}
+                extra = []
+                has_visible = False
+                for line_number, direction, codepoint, rect in char_boxes[start:end]:
+                    if codepoint.isspace():
+                        continue
+                    has_visible = True
+                    if rect is None or rect.is_empty or rect.is_infinite:
+                        raise _unsupported()
+                    if abs(direction[1]) <= 0.01 or abs(direction[0]) <= 0.01:
+                        if line_number in by_line:
+                            by_line[line_number] |= rect
+                        else:
+                            by_line[line_number] = pymupdf.Rect(rect)
+                    else:
+                        extra.append(rect)
+                if has_visible and not by_line and not extra:
+                    raise _unsupported()
+                for rect in (*by_line.values(), *extra):
                     # The text under the box is removed, not covered; the box only marks the place.
                     page.add_redact_annot(rect, fill=(0, 0, 0))
-            touched.add(page_number - 1)
+            touched.add(page_index)
         for index in sorted(touched):
             page = document[index]
             page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
@@ -506,14 +547,22 @@ def _write_pdf(blob: bytes, edits, records) -> bytes:
             cleaned = _EMPTY_ANNOTS.sub("", source)
             if cleaned != source:
                 document.update_object(page.xref, cleaned)
-        # Tags hold alternative and replacement texts of the original: the copy is written without them.
+        # Tags and catalog language hold metadata/alternatives of the original: remove them cleanly.
         catalog = document.pdf_catalog()
-        for key in ("StructTreeRoot", "MarkInfo"):
+        for key in ("StructTreeRoot", "MarkInfo", "Lang"):
             if document.xref_get_key(catalog, key)[0] != "null":
                 document.xref_set_key(catalog, key, "null")
+        source = document.xref_object(catalog, compressed=True)
+        cleaned = _NULL_CATALOG_KEYS.sub("", source)
+        if cleaned != source:
+            document.update_object(catalog, cleaned)
         for page in document:
             if document.xref_get_key(page.xref, "StructParents")[0] != "null":
                 document.xref_set_key(page.xref, "StructParents", "null")
+                source = document.xref_object(page.xref, compressed=True)
+                cleaned = _NULL_STRUCT_PARENTS.sub("", source)
+                if cleaned != source:
+                    document.update_object(page.xref, cleaned)
         document.set_metadata({})
         document.del_xml_metadata()
         return document.tobytes(garbage=4, deflate=True, clean=True)

@@ -854,7 +854,7 @@ class Workspace:
                 content = write_document(session.blob, session.format, edits, sandbox=self._sandbox,
                                          **_write_options(session.options))
             progress("Проверяем результат", 0.7)
-            self._verify(session, content, expected)
+            self._verify(session, content, expected, edits)
         except IngestionError as error:
             raise ProtectionError(error.code.value) from None
         return Output(_output_name(session.format, language), _MEDIA[session.format], content, summary)
@@ -973,7 +973,7 @@ class Workspace:
                     element.lexical in _AUTHOR_FIELDS or path[-1] == _CACHE):
                 spans = ((0, len(text), ""),)
             elif session.format is DocumentFormat.PDF and element.locator.bbox is None and text and (
-                    any(part.startswith("metadata.") for part in path) or path[-1] == "producer"):
+                    any(part.startswith("metadata.") for part in path) or path[-1] in ("producer", "language")):
                 spans = ((0, len(text), ""),)
             if not spans:
                 expected[path] = text
@@ -990,13 +990,13 @@ class Workspace:
             expected[path] = rendered
         return edits, expected
 
-    def _verify(self, session: Session, content: bytes, expected: dict) -> None:
+    def _verify(self, session: Session, content: bytes, expected: dict, edits: dict) -> None:
         written = ingest_document(content, session.format, sandbox=self._sandbox, **session.options)
         if not written.complete or any(item.kind in ("thumbnail", "structure") for item in written.coverage.inventory):
             # A preview picture or PDF structure tree of the original is never released.
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
         if session.format is DocumentFormat.PDF:
-            self._verify_pdf(session, written, expected)
+            self._verify_pdf(session, written, edits)
             return
         actual = {element.locator.path: element for element in written.elements}
         # A cleared author field becomes an empty XML element, which carries no value; a stored
@@ -1019,38 +1019,46 @@ class Workspace:
                 raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
     @staticmethod
-    def _verify_pdf(session: Session, written: DocumentIR, expected: dict) -> None:
+    def _verify_pdf(session: Session, written: DocumentIR, edits: dict) -> None:
         pages = {element.locator.path[0] for element in session.document.elements if element.locator.bbox}
         after = {element.locator.path[0] for element in written.elements if element.locator.bbox}
         if not after <= pages:
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
         text_by_page: dict[str, str] = {}
         for element in written.elements:
-            if element.locator.bbox is None and element.segment.text and not (
-                    element.locator.path[-1] == "producer" and _PRODUCER.fullmatch(element.segment.text)):
-                raise IngestionError(Issue.OUTPUT_UNVERIFIED)  # Metadata must be gone.
-            text_by_page[element.locator.path[0]] = (text_by_page.get(element.locator.path[0], "")
-                                                     + "".join(element.segment.text.split()))
+            if element.locator.bbox is None:
+                if element.segment.text and not (
+                        element.locator.path[-1] == "producer" and _PRODUCER.fullmatch(element.segment.text)):
+                    raise IngestionError(Issue.OUTPUT_UNVERIFIED)  # Metadata must be gone.
+                continue
+            page = element.locator.path[0]
+            text_by_page[page] = text_by_page.get(page, "") + "".join(element.segment.text.split())
         kept_by_page: dict[str, str] = {}
         for element in session.document.elements:
             if element.locator.bbox is not None:
                 page = element.locator.path[0]
-                kept_by_page[page] = kept_by_page.get(page, "") + "".join(
-                    LABEL.sub("", expected[element.locator.path]).split())
+                spans = edits.get(element.locator.path, ())
+                kept = _without_spans(element.segment.text, spans) if spans else element.segment.text
+                kept_by_page[page] = kept_by_page.get(page, "") + "".join(kept.split())
         # Verify by exact occurrence count per page (not mere substring membership):
-        # if a redacted string also appears once kept (or inside a longer kept word),
+        # if a redacted string (or any of its words) also appears kept (or inside a longer kept word),
         # the post-redaction count MUST NOT exceed the expected kept count.
         for element in session.document.elements:
             path = element.locator.path
-            if element.locator.bbox is None or expected[path] == element.segment.text:
+            spans = edits.get(path, ())
+            if element.locator.bbox is None or not spans:
                 continue
             page = path[0]
             page_after = text_by_page.get(page, "")
             page_kept = kept_by_page.get(page, "")
-            for span in _changed(element.segment.text, expected[path]):
-                needle = "".join(span.split())
+            for start, end, _ in spans:
+                fragment = element.segment.text[start:end]
+                needle = "".join(fragment.split())
                 if needle and page_after.count(needle) > page_kept.count(needle):
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+                for token in fragment.split():
+                    if token != needle and page_after.count(token) > page_kept.count(token):
+                        raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
     @staticmethod
     def _summary(session: Session, items: dict[str, Item], kept_ids: frozenset[str], reviewed: DocumentAnalysis,
@@ -1560,20 +1568,14 @@ def _apply(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:
     return "".join(parts) + text[cursor:]
 
 
-def _changed(original: str, protected: str) -> list[str]:
-    """Original fragments that the protected text replaced with labels."""
-    pieces = LABEL.split(protected)
-    literals = [pieces[index] for index in range(0, len(pieces), LABEL.groups + 1)]
-    result, cursor = [], 0
-    for index, literal in enumerate(literals):
-        position = original.find(literal, cursor) if literal else (len(original) if index == len(literals) - 1
-                                                                    else cursor)
-        if position < 0:
-            return [original]
-        if index:
-            result.append(original[cursor:position])
-        cursor = position + len(literal)
-    return [item for item in result if item]
+def _without_spans(text: str, spans: tuple[tuple[int, int, str], ...]) -> str:
+    """Return `text` with all edited `(start, end, _)` ranges removed."""
+    parts, cursor = [], 0
+    for start, end, _ in spans:
+        parts.append(text[cursor:start])
+        cursor = end
+    parts.append(text[cursor:])
+    return "".join(parts)
 
 
 def _likely_delimiter(blob: bytes, encoding: str | None) -> str:
