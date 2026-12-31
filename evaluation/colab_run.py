@@ -62,6 +62,8 @@ def prepare_bundle(directory: Path, *, data_only: bool = False) -> None:
     if not set(_pins()) <= set(pins):
         raise SystemExit("Update the Colab package lock to match the product detection pins.")
     source, info = build_archive(data_only=data_only)
+    if info["src_modified"]:
+        raise SystemExit("Use a clean checkout for research submissions.")
     directory.mkdir(parents=True, exist_ok=True)
     (directory / ARCHIVE).write_bytes(source)
     write(directory / "bundle.json", {**info, "archive_sha256": digest(directory / ARCHIVE),
@@ -71,6 +73,22 @@ def prepare_bundle(directory: Path, *, data_only: bool = False) -> None:
 def hosted_colab() -> None:
     if not os.environ.get("COLAB_RELEASE_TAG") or not Path("/content").is_dir():
         raise SystemExit("This command requires a hosted Google Colab runtime.")
+
+
+def check_resume(out: Path, source: dict, command: list[str]) -> dict | None:
+    """Bind retries to their exact recipe, including interrupted first attempts."""
+    plan = out / "plan.json"
+    receipt = out / "environment.json"
+    previous = read(receipt) if receipt.is_file() else None
+    expected = {"source": source, "command": command}
+    if any(existing is not None and any(existing.get(k) != v for k, v in expected.items())
+           for existing in (previous, read(plan) if plan.is_file() else None)):
+        raise SystemExit("Changed source or command requires a new job.")
+    if not plan.exists():
+        if previous is None and any(out.iterdir()):
+            raise SystemExit("Cannot resume unbound outputs.")
+        write(plan, expected)
+    return previous
 
 
 def run_job(name: str, root: Path, command: list[str]) -> int:
@@ -84,6 +102,8 @@ def run_job(name: str, root: Path, command: list[str]) -> int:
         raise SystemExit("Give the command after --.")
     out = root / name
     out.mkdir(parents=True, exist_ok=True)
+    source = read(ROOT / "SOURCE.json")
+    previous = check_resume(out, source, command)
     cache = root / "cache"
     args = [part.replace("@OUT", str(out)).replace("@ROOT", str(root)).replace("@CACHE", str(cache))
             for part in command]
@@ -100,9 +120,8 @@ def run_job(name: str, root: Path, command: list[str]) -> int:
     record = {"provider": "Google Colab", "job": name, "python": platform.python_version(),
               "platform": platform.platform(), "cpus": os.cpu_count(), "gpu": gpu,
               "pip_freeze_sha256": hashlib.sha256(freeze.encode()).hexdigest(),
-              "source": read(ROOT / "SOURCE.json"), "command": command,
+              "source": source, "command": command,
               "seconds": round(time.time() - started, 1), "exit_code": status}
-    previous = read(out / "environment.json") if (out / "environment.json").is_file() else None
     record["attempts"] = [*(previous or {}).get("attempts", []), {k: record[k] for k in ("gpu", "seconds", "exit_code")}]
     write(out / "environment.json", record)
     return status

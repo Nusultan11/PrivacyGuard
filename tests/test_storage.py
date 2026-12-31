@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
 import time
 import zipfile
 from pathlib import Path
@@ -88,7 +87,7 @@ def test_policy_blocks_secrets_authority_and_traversal(tmp_path):
     storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
     storage.initialize()
     for bad in ("secret.dpapi", "vault.key", "cert.pem", "authority.db", "data.db", "history.db",
-                "data.db-journal", "snap/history.sqlite", ".env", ".env.local", "keys/k1.bin", "../x"):
+                "data.db-journal", "snap/history.sqlite", ".env", ".env.local", ".envrc", "keys/k1.bin", "../x"):
         with pytest.raises(StorageError) as exc:
             storage.put_bytes(b"secret", "backups/releases", bad)
         assert exc.value.code == "STORAGE_POLICY_VIOLATION"
@@ -125,7 +124,7 @@ def test_adverse_unavailable_low_space_and_lock(tmp_path):
     lock_file.unlink()
 
 
-def test_migrate_file_verifies_and_deletes_only_when_requested(tmp_path):
+def test_migration_is_immutable_and_preserves_source(tmp_path):
     storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
     storage.initialize()
     src = tmp_path / "artifact.whl"
@@ -137,12 +136,19 @@ def test_migrate_file_verifies_and_deletes_only_when_requested(tmp_path):
     assert entry["source_deleted"] is False
     assert src.exists()
 
-    entry2 = storage.migrate_file(src, "backups/releases", delete_source=True, overwrite=True)
-    assert entry2["source_deleted"] is True
-    assert not src.exists()
+    assert "source" not in entry
+    for flags in (dict(delete_source=True), dict(overwrite=True), {}):
+        with pytest.raises(StorageError) as exc:
+            storage.migrate_file(src, "backups/releases", **flags)
+        assert exc.value.code == ("STORAGE_POLICY_VIOLATION" if flags else "STORAGE_EXISTS")
+        assert src.exists()
     assert storage.verify_file("backups/releases", "artifact.whl", expected) is True
     log = json.loads(storage.layout.migration_log.read_text(encoding="utf-8"))
-    assert len(log["migrations"]) == 2
+    assert log["migrations"] == [entry]
+    storage.layout.migration_log.write_text("{")
+    with pytest.raises(StorageError, match="STORAGE_INTEGRITY"):
+        storage.migrate_file(src, "experiments", "next")
+    assert storage.layout.migration_log.read_text() == "{" and src.exists()
 
 
 def test_vault_snapshots_are_not_a_storage_category():
@@ -151,44 +157,22 @@ def test_vault_snapshots_are_not_a_storage_category():
     assert not hasattr(CloudStorage, "backup_vault") and not hasattr(CloudStorage, "restore_vault")
 
 
-@pytest.mark.parametrize("drop_mode", [False, True])
-def test_source_backup_and_restore_roundtrip_and_tamper(tmp_path, monkeypatch, drop_mode):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
-    subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
-    (repo / "hello.txt").write_text("privacyguard\n", encoding="utf-8")
-    subprocess.run(["git", "add", "hello.txt"], cwd=repo, check=True)
-    (repo / "test hook").write_bytes(b"hook\n")
-    subprocess.run(["git", "add", "--chmod=+x", "test hook"], cwd=repo, check=True)
-    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
-
+def test_historical_source_recovery_and_tamper(tmp_path):
     storage = CloudStorage(tmp_path / "cloud", min_free_bytes=0)
-    if drop_mode:
-        original = zipfile.ZipFile.infolist
-
-        def without_mode(archive):
-            members = original(archive)
-            for member in members:
-                if member.filename == "test hook":
-                    member.external_attr &= ~(0o111 << 16)
-            return members
-
-        monkeypatch.setattr(zipfile.ZipFile, "infolist", without_mode)
-        with pytest.raises(StorageError) as exc:
-            storage.backup_source(repo, "missing-mode")
-        assert exc.value.code == "STORAGE_INTEGRITY"
-        assert not (storage.layout.backups_source / "missing-mode.zip").exists()
-        return
-    meta = storage.backup_source(repo, "test-backup-1")
-    assert meta["tree"] == meta["verified_tree"]
-
+    storage.initialize()
+    assert "backups/source" not in CATEGORIES
+    storage.layout.backups_source.mkdir()
+    archive = storage.layout.backups_source / "test-backup-1.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("hello.txt", b"privacyguard\n")
+        zf.writestr("test hook", b"hook\n")
+    digest = sha256_file(archive)
+    archive.with_suffix(".zip.sha256").write_text(digest + "  test-backup-1.zip")
     restored = tmp_path / "restored"
     info = storage.restore_source("test-backup-1", restored)
     assert (restored / "hello.txt").read_text(encoding="utf-8") == "privacyguard\n"
     assert (restored / "test hook").read_text(encoding="utf-8") == "hook\n"
-    assert info["sha256"] == meta["sha256"]
+    assert info["sha256"] == digest
 
     # Corrupt archive -> rejected
     (storage.layout.backups_source / "test-backup-1.zip").write_bytes(b"bad-zip")
@@ -241,3 +225,19 @@ def test_real_data_fetch_uses_cloud_storage_offline(tmp_path):
     # Reads directly from cloud storage without network or local cache
     fetched = real_data.fetch(item, cache=None, storage=storage)
     assert fetched == payload
+
+
+def test_immutable_research_release_and_dataset_index(tmp_path):
+    storage = CloudStorage(tmp_path / "drive")
+    storage.initialize()
+    storage.put_bytes(b"v1", "datasets/raw", "set")
+    with pytest.raises(StorageError, match="STORAGE_POLICY_VIOLATION"):
+        storage.put_bytes(b"v2", "datasets/raw", "set", overwrite=True)
+    storage.record_dataset("id", "set", sha256="a" * 64, size=2)
+    storage.record_dataset("id", "set", sha256="a" * 64, size=2)
+    with pytest.raises(StorageError, match="STORAGE_INTEGRITY"):
+        storage.record_dataset("id", "set", sha256="b" * 64, size=2)
+    storage.layout.datasets_registry.write_text("{")
+    with pytest.raises(StorageError, match="STORAGE_INTEGRITY"):
+        storage.record_dataset("id", "set", sha256="b" * 64, size=2)
+    assert storage.layout.datasets_registry.read_text() == "{"

@@ -233,7 +233,8 @@ def build_archive(*, data_only: bool = False, baseline: str | None = None) -> tu
             checksum = hashlib.file_digest(handle, "sha256").hexdigest()
         tree.update(f"{name}\0{checksum}\n".encode())
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "evaluation"], cwd=ROOT,
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "src", "evaluation",
+                                 "pyproject.toml", "installer/requirements.lock", "docs/quality"], cwd=ROOT, check=True,
                                 capture_output=True, text=True).stdout.strip())
     source = {"commit": commit, "src_modified": dirty, "source_tree_sha256": tree.hexdigest()}
     extra: dict[str, bytes] = {}
@@ -416,6 +417,8 @@ def run(job: str, command: list[str], *, gpu: bool, tpu: bool = False, sources: 
                          "its outputs are preserved (evaluation/models.json)")
     work = work_root / job
     data, source = build_archive(data_only=data_only, baseline=baseline)
+    if source["src_modified"]:
+        raise SystemExit("Use a clean checkout for research submissions.")
     expected = hashlib.sha256(data).hexdigest()
     dataset = upload_source(work, user, data)
     releases, mirror = upload_private_releases(work, user, private_releases or [])

@@ -1,0 +1,27 @@
+{
+  "schema": "research-storage-audit.v1",
+  "date": "2026-12-31",
+  "register_commit": "0bced88fbb341634b7df37983b603f51b95dc888",
+  "catalog": "evaluation/research_models.json",
+  "catalog_sha256": "21fe512ac90dc7c4c4dd4eccffcc7f9c34712e8ab30e17a984bdda887c343485",
+  "scope": "All nine rejected research bundles in this catalog revision. No qualification decision.",
+  "source_files": 32,
+  "source_bytes": 1810315486,
+  "drive": {
+    "objects": 28,
+    "manifests": 9,
+    "total_bytes": 1753423649,
+    "method": "Drive file metadata, parent membership, owner-only permission and SHA-256 against catalog and canonical release maps",
+    "matched": 37,
+    "missing": 0,
+    "mismatches": 0
+  },
+  "recovery": {
+    "command": "python evaluation/research_store.py verify",
+    "method": "Reconstruct each bundle separately from the mounted Drive objects in an empty temporary directory. Verify all file hashes, directory digest and embedded provenance.",
+    "passed": 9,
+    "independent_device_restore": "NOT_VERIFIED"
+  },
+  "retention": "Keep all Drive objects and manifests. Recover to the register's original staging layout only for approved replay.",
+  "other_local_artifacts": "NOT_VERIFIED"
+}

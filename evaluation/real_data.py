@@ -229,7 +229,7 @@ def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -
         if cached is not None:
             if storage is not None:
                 storage.initialize()
-                storage.put_bytes(cached, "datasets/raw", filename, expected_sha256=expected, overwrite=True)
+                storage.put_bytes(cached, "datasets/raw", filename, expected_sha256=expected)
                 storage.record_dataset(item["id"], filename, sha256=expected, size=len(cached),
                                        licence=item.get("licence", ""), role=item.get("role", ""))
             return cached
@@ -247,7 +247,7 @@ def fetch(item: dict, cache: Path | None, storage: CloudStorage | None = None) -
         raise SystemExit(f"checksum mismatch for {item['id']}")
     if storage is not None:
         storage.initialize()
-        storage.put_bytes(data, "datasets/raw", filename, expected_sha256=expected, overwrite=True)
+        storage.put_bytes(data, "datasets/raw", filename, expected_sha256=expected)
         storage.record_dataset(item["id"], filename, sha256=expected, size=len(data),
                                licence=item.get("licence", ""), role=item.get("role", ""))
     elif manager is not None:
@@ -3758,8 +3758,7 @@ def main() -> int:
     if args.save_experiment and storage is not None:
         storage.initialize()
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        receipt = storage.put_bytes(rendered.encode("utf-8"), "experiments", f"real-data-{stamp}.json",
-                                    overwrite=True)
+        receipt = storage.put_bytes(rendered.encode("utf-8"), "experiments", f"real-data-{stamp}.json")
         print(f"archived experiment {receipt['relative']}")
     if args.require_independent and not independent:
         raise SystemExit("evaluation failed --require-independent gate: no unexposed deployable held_out evidence")

@@ -1,0 +1,100 @@
+{
+  "schema": "research-models.v1",
+  "releases": [
+    {
+      "model": "e5-small-l8-span-v28-frozen-int8-20261230",
+      "sha256": "427062af6e8858e6e5a398f4b154438a23acdd70cb9efc028f47bd5d60f725bc",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "eee4e9a55f7c822f263675964fd8fc05f569b47ec37bb2145ab5a2da18e8e08e",
+        "provenance.json": "251e0254e1137d2361982c5a529ceca5652ba7a6d90a92e466874d9e808e3855",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      }
+    },
+    {
+      "model": "e5-small-l8-span-v28-masked-int8-20261230",
+      "sha256": "5879ba8c6dadc42dd28f89eb6a610ddec49fa77b1080bd9a58c2db47b168c5c0",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "ffa4366f5d5214415154132eae451123cfb8116caa8a00585201195c51068d11",
+        "provenance.json": "4d3643c2d221c302879c20f5cf521cb70a0117d723820b37064c55291f1b6ff2",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      }
+    },
+    {
+      "model": "e5-small-l8-span-v28-tuned-20261230",
+      "sha256": "c33798846de80758be0bc44d9d40092b50a0663c88131dec99958aed72f3616c",
+      "scope": "private-drive",
+      "files": {
+        "delta.safetensors": "e0f96665efe119a2f497dacf707f4c0ba38b7409572b49cbb02d08c4f0d1ef97",
+        "provenance.json": "8e18252ee62ded81d4cae2eac980de7e31e3a25e6064fbc170803d553a6dc6d2"
+      }
+    },
+    {
+      "model": "e5-small-l12-span-v29-partial-int8-20261230",
+      "sha256": "3eb36c512da554d49b188cb19fd250ea3d6517d3146e88a30ad8c30ac0dd9848",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "20bfa9393a2a4164bf530e3ee599ba227e39b57cb93bf85363d56e7e2e7b4bf0",
+        "provenance.json": "bd283ea80b8eb4dfb6828e7389f90d6353eb682d489698afb00c30936371c0f8",
+        "span_config.json": "db0fe1d9a99a35f7407a227c5c7a3ffc8f3c1e8c7455aeca45cd515dfb59ab70",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      }
+    },
+    {
+      "model": "e5-small-l12-span-v29-distill-int8-20261230",
+      "sha256": "64424a69c9ba677306201335ed5b7896f621105585c2f636d9deb0e86a970cd0",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "22ec2a04c50b9337cf1c6fc78d2c199671cd2ec7a01c81bb70f586c426cccb9a",
+        "provenance.json": "5b5c4fd08907b976c9374f8a0684f932a2f092399d766fddaf9e3f096ce1882d",
+        "span_config.json": "35657601aa8f6872c3e107e997416b52ba2e3de2514c3ccf915bde37676dd23f",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      }
+    },
+    {
+      "model": "xlmr-base-l12-span-v29-scale-int8-20261230",
+      "sha256": "ae15e206eb732b67ea55c614750cca5a4149a0bf8159e2a8afdd9f4ccef6bd1a",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "fc4a9522538a90f7d18e1684cd4b91ee77427ec2700a1f162a862cd995412a72",
+        "provenance.json": "8240ec0463f33ffd351b2d14d94f03c8f45d70d376401c5008b9b1b7e55a7e67",
+        "span_config.json": "15e4119a9b24d6179d5a2d2fe3031f08ba342cee2d9d78668d9dda6feba09170",
+        "tokenizer.json": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c"
+      }
+    },
+    {
+      "model": "xlmr-base-l12-span-v30-partial-pruned-fp16-20261230",
+      "sha256": "0b808059cdb86255fd5a5d4064aa40c94f33f33a68763f53e12ef943e804d105",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "0cf944072b549aebe711e3d2f84617479431c174d00a6cd7c297466ebfb2b65e",
+        "provenance.json": "d277a95b47df1a9d82ec12fef656c9daf8f579812e80ba5d85c5e42bb1f909eb",
+        "span_config.json": "726c54ba8eb81e71094121d4b05a343396b5050ef16577244862d99a6a8f45e6",
+        "tokenizer.json": "103b31e5695509d0fcc1a45d140c15d24f580ab57534317adaf7b44873e6847a"
+      }
+    },
+    {
+      "model": "e5-small-l12-span-v30-xlmrkd-pruned-fp16-20261230",
+      "sha256": "fb8cfba83220a9757097af59f3bf3d0fb4b261431884e80144d543e110cdb5ae",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "0d46c89104653088d106c208052bd345c36bbb5a08f1c95a4dc060b82976d291",
+        "provenance.json": "a1dd3781f1345e9c229bc0f3f69d5622c075a7cbce4a3d491b03cd927b1fd855",
+        "span_config.json": "60d765d8993ed41c82cdddff44d02f3562350619b5c9fb7827ced8616338e3ff",
+        "tokenizer.json": "b5d56728d172b63db5ddb230f738731fbcf724c4d60b746a281163086c786c79"
+      }
+    },
+    {
+      "model": "e5-small-l8-span-v30-kd-pruned-fp16-20261230",
+      "sha256": "b5a71f7dc826c75728add15db7ad15186e045754607d0fec0debb0279c1aebb7",
+      "scope": "private-drive",
+      "files": {
+        "model.onnx": "7b97e8f8e7195e2beeeee35f9edf8e782d3da204a8f673b5686c8749a9b6bcbb",
+        "provenance.json": "2d290770497c4da89de27c7f13f1fcf31a55164c0e98c0c758260b89b379c57e",
+        "span_config.json": "4bff18e29ef91f17d17052cdae655fb0e8ae11c8f351952c9043a6bcceeab905",
+        "tokenizer.json": "b5d56728d172b63db5ddb230f738731fbcf724c4d60b746a281163086c786c79"
+      }
+    }
+  ]
+}

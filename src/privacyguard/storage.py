@@ -1,9 +1,9 @@
-"""Unified persistent cloud storage, consistent backups, restoration, and bounded local cache.
+"""Development storage, historical recovery and bounded download cache.
 
 PrivacyGuard works fully locally without cloud storage. When a persistent storage root
 (for example ``G:\\Мой диск\\PrivacyGuard``) is configured via ``PRIVACYGUARD_STORAGE_ROOT``
 or a machine-local JSON config file, this module manages datasets, models, experiment
-artifacts, and verified Git source archives. It is a development tool: the installed
+artifacts and historical archives. It is a development tool: the installed
 application never reads or writes persistent storage.
 
 Security invariants:
@@ -23,9 +23,7 @@ import os
 import secrets
 import shutil
 import stat
-import subprocess
 import sys
-import tempfile
 import time
 import zipfile
 from collections.abc import Iterator
@@ -59,7 +57,6 @@ CATEGORIES: tuple[str, ...] = (
     "models/checkpoints",
     "models/artifacts",
     "experiments",
-    "backups/source",
     "backups/releases",
     "metadata",
 )
@@ -68,7 +65,6 @@ CATEGORIES: tuple[str, ...] = (
 # encrypted) are local-only; persistent storage has no legitimate use for them.
 _FORBIDDEN_SUFFIXES = frozenset({".dpapi", ".key", ".pem", ".pfx", ".p12", ".db", ".db-journal", ".db-wal",
                                  ".db-shm", ".sqlite", ".sqlite3"})
-_FORBIDDEN_NAMES = frozenset({".env"})
 
 
 class StorageError(RuntimeError):
@@ -95,7 +91,7 @@ def _utc_now() -> str:
 
 def _is_forbidden_cloud_path(path: Path) -> bool:
     name = path.name.lower()
-    if name in _FORBIDDEN_NAMES or name.startswith(".env."):
+    if name.startswith(".env"):
         return True
     if path.suffix.lower() in _FORBIDDEN_SUFFIXES:
         return True
@@ -423,6 +419,8 @@ class CloudStorage:
     def put_bytes(self, data: bytes, category: str, rel_name: str | Path, *,
                   expected_sha256: str | None = None, overwrite: bool = False) -> dict[str, Any]:
         self._require_available()
+        if overwrite:
+            raise StorageError("STORAGE_POLICY_VIOLATION", "immutable artifact")
         rel = _safe_relative(rel_name)
         destination = self.layout.category_dir(category) / rel
         digest = _atomic_write_bytes(
@@ -436,6 +434,8 @@ class CloudStorage:
                  expected_sha256: str | None = None, overwrite: bool = False) -> dict[str, Any]:
         self._require_available()
         src = Path(source)
+        if overwrite:
+            raise StorageError("STORAGE_POLICY_VIOLATION", "immutable artifact")
         rel = _safe_relative(rel_name if rel_name is not None else src.name)
         destination = self.layout.category_dir(category) / rel
         digest, size = _atomic_copy_file(
@@ -457,27 +457,20 @@ class CloudStorage:
 
     def migrate_file(self, source: Path | str, category: str, rel_name: str | Path | None = None, *,
                      delete_source: bool = False, overwrite: bool = False) -> dict[str, Any]:
-        """Copy a local file atomically to cloud storage, verify SHA-256, log it, and optionally delete source."""
-        src = Path(source).resolve()
-        if not src.is_file():
-            raise StorageError("STORAGE_NOT_FOUND", f"source missing: {src}")
+        """Copy once. A synced folder cannot prove remote durability or grant deletion."""
+        if delete_source or overwrite:
+            raise StorageError("STORAGE_POLICY_VIOLATION", "migration is copy-only and immutable")
+        src = Path(source)
+        if src.is_symlink() or src.is_junction() or not src.is_file():
+            raise StorageError("STORAGE_POLICY_VIOLATION", "expected a regular file")
         expected = sha256_file(src)
-        receipt = self.put_file(src, category, rel_name, expected_sha256=expected, overwrite=overwrite)
-        # Re-verify destination independently before any source deletion.
-        dest = Path(receipt["path"])
-        if sha256_file(dest) != expected or dest.stat().st_size != src.stat().st_size:
-            raise StorageError("STORAGE_INTEGRITY", "post-migration verification failed; source kept")
-        deleted = False
-        if delete_source:
-            src.unlink()
-            deleted = True
+        receipt = self.put_file(src, category, rel_name, expected_sha256=expected)
         entry = {
             "timestamp": _utc_now(),
-            "source": str(src),
             "destination": receipt["relative"],
             "sha256": expected,
             "bytes": receipt["bytes"],
-            "source_deleted": deleted,
+            "source_deleted": False,
         }
         with self._lock():
             log = {"schema_version": STORAGE_SCHEMA_VERSION, "migrations": []}
@@ -485,8 +478,10 @@ class CloudStorage:
                 try:
                     log = json.loads(self.layout.migration_log.read_text(encoding="utf-8"))
                 except (OSError, ValueError):
-                    pass
-            log.setdefault("migrations", []).append(entry)
+                    raise StorageError("STORAGE_INTEGRITY", "unreadable migration log") from None
+            if not isinstance(log, dict) or not isinstance(log.get("migrations"), list):
+                raise StorageError("STORAGE_INTEGRITY", "invalid migration log")
+            log["migrations"].append(entry)
             _atomic_write_json(self.layout.migration_log, log, overwrite=True,
                                min_free_bytes=self._min_free_bytes)
         return entry
@@ -501,8 +496,15 @@ class CloudStorage:
                 try:
                     registry = json.loads(self.layout.datasets_registry.read_text(encoding="utf-8"))
                 except (OSError, ValueError):
-                    pass
-            registry.setdefault("datasets", {})[dataset_id] = {
+                    raise StorageError("STORAGE_INTEGRITY", "unreadable dataset index") from None
+            if not isinstance(registry, dict) or not isinstance(registry.get("datasets"), dict):
+                raise StorageError("STORAGE_INTEGRITY", "invalid dataset index")
+            if dataset_id in registry["datasets"]:
+                previous = registry["datasets"][dataset_id]
+                if not isinstance(previous, dict) or previous.get("sha256") != sha256:
+                    raise StorageError("STORAGE_INTEGRITY", "dataset ID already bound")
+                return
+            registry["datasets"][dataset_id] = {
                 "file": rel_name,
                 "sha256": sha256,
                 "bytes": size,
@@ -513,62 +515,7 @@ class CloudStorage:
             _atomic_write_json(self.layout.datasets_registry, registry, overwrite=True,
                                min_free_bytes=self._min_free_bytes)
 
-    # Git source backup & restore ----------------------------------------------
-
-    def backup_source(self, repo_root: Path | str, backup_id: str) -> dict[str, Any]:
-        """Create a verified Git archive of HEAD in backups/source/ and confirm tree-hash match."""
-        self.initialize()
-        repo = Path(repo_root).resolve()
-        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True)
-        tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=repo, capture_output=True, text=True, check=True)
-        commit_sha = commit.stdout.strip()
-        expected_tree = tree.stdout.strip()
-        safe_id = _safe_relative(backup_id).name
-        with tempfile.TemporaryDirectory(prefix="pg-src-backup-") as tmp:
-            tmp_path = Path(tmp)
-            archive = tmp_path / f"{safe_id}.zip"
-            subprocess.run(["git", "archive", "--format=zip", "--output", str(archive), "HEAD"],
-                           cwd=repo, capture_output=True, text=True, check=True)
-            digest = sha256_file(archive)
-            # Independent restoration check: extract and compute Git tree hash.
-            verify_dir = tmp_path / "verify"
-            verify_dir.mkdir()
-            with zipfile.ZipFile(archive, "r") as zf:
-                zf.extractall(verify_dir)
-                # extractall loses Git's executable bit. Trust only the archive
-                # for this metadata so a missing bit still fails tree comparison.
-                executables = []
-                for item in zf.infolist():
-                    mode = item.external_attr >> 16
-                    if item.create_system == 3 and stat.S_ISREG(mode) and mode & stat.S_IXUSR:
-                        executables.append(item.filename)
-            subprocess.run(["git", "init", "-q"], cwd=verify_dir, check=True)
-            subprocess.run(["git", "add", "-A"], cwd=verify_dir, check=True)
-            for filename in executables:
-                subprocess.run(["git", "update-index", "--chmod=+x", "--", filename],
-                               cwd=verify_dir, check=True)
-            restored_tree = subprocess.run(["git", "write-tree"], cwd=verify_dir,
-                                           capture_output=True, text=True, check=True).stdout.strip()
-            if restored_tree != expected_tree:
-                raise StorageError("STORAGE_INTEGRITY",
-                                   f"archive tree mismatch: {restored_tree} != {expected_tree}")
-            receipt = self.put_file(archive, "backups/source", f"{safe_id}.zip", expected_sha256=digest)
-            sha_line = f"{digest}  {safe_id}.zip\n".encode("ascii")
-            self.put_bytes(sha_line, "backups/source", f"{safe_id}.zip.sha256", overwrite=True)
-            meta = {
-                "schema_version": STORAGE_SCHEMA_VERSION,
-                "backup_id": safe_id,
-                "commit": commit_sha,
-                "tree": expected_tree,
-                "sha256": digest,
-                "bytes": receipt["bytes"],
-                "created_at": _utc_now(),
-                "verified_tree": restored_tree,
-            }
-            self.put_bytes((json.dumps(meta, indent=2) + "\n").encode("utf-8"),
-                           "backups/source", f"{safe_id}.meta.json", overwrite=True)
-        return meta
-
+    # Historical archives only. New releases recover from Git.
     def restore_source(self, backup_id: str, destination: Path | str) -> dict[str, Any]:
         """Verify SHA-256 of a stored source archive and safely extract it to destination."""
         self._require_available()
@@ -742,10 +689,6 @@ def main(argv: list[str] | None = None) -> int:
     cfg.add_argument("target", type=Path, help="Persistent storage root directory")
     cfg.add_argument("--config", type=Path, default=None, help="Config file path")
 
-    bs = sub.add_parser("backup-source", help="Create verified Git archive backup")
-    bs.add_argument("backup_id", help="Backup identifier (e.g. cycle-20261124)")
-    bs.add_argument("--repo", type=Path, default=None)
-
     rs = sub.add_parser("restore-source", help="Verify and extract a Git archive backup")
     rs.add_argument("backup_id")
     rs.add_argument("destination", type=Path)
@@ -754,8 +697,6 @@ def main(argv: list[str] | None = None) -> int:
     mig.add_argument("source", type=Path)
     mig.add_argument("category", choices=CATEGORIES)
     mig.add_argument("--name", default=None)
-    mig.add_argument("--delete-source", action="store_true")
-    mig.add_argument("--overwrite", action="store_true")
 
     pc = sub.add_parser("prune-cache", help="Clean up bounded local ephemeral cache")
     pc.add_argument("--cache-dir", type=Path, default=None)
@@ -788,14 +729,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "status":
             print(json.dumps({"health": storage.health(), "inventory": storage.inventory()},
                              ensure_ascii=False, indent=2))
-        elif args.command == "backup-source":
-            repo = args.repo or _find_repo_root() or Path.cwd()
-            print(json.dumps(storage.backup_source(repo, args.backup_id), ensure_ascii=False, indent=2))
         elif args.command == "restore-source":
             print(json.dumps(storage.restore_source(args.backup_id, args.destination), ensure_ascii=False, indent=2))
         elif args.command == "migrate":
-            print(json.dumps(storage.migrate_file(args.source, args.category, args.name,
-                                                  delete_source=args.delete_source, overwrite=args.overwrite),
+            print(json.dumps(storage.migrate_file(args.source, args.category, args.name),
                              ensure_ascii=False, indent=2))
         return 0
     except StorageError as error:
