@@ -102,3 +102,85 @@ def test_kaggle_rejects_dirty_input_before_upload(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="clean checkout"):
         kaggle_run.run("job", ["python"], gpu=False, sources=[], timeout=None, fetch="",
                        work_root=tmp_path, extra_pip=[])
+
+
+@pytest.mark.parametrize("fault", ["stale", "command", "partial", "quota", "success"])
+def test_collection_requires_fresh_matching_attempt(tmp_path, monkeypatch, fault):
+    import kaggle_run as kr
+
+    work = tmp_path / "job"
+    old = work / "output"
+    old.mkdir(parents=True)
+    plan = {"job": "job", "kernel": "privacyguard-job", "version": 1, "started": 0,
+            "source_archive_sha256": "a" * 64, "command": ["python", "probe.py"]}
+    (work / "pushed.json").write_text(json.dumps(plan))
+    runtime = {"source_sha256": "a" * 64, "command": plan["command"], "exit_code": 0}
+    stale = old / "environment.json"
+    original = json.dumps(runtime)
+    stale.write_text(original)
+
+    def provider(*args, **kwargs):
+        if args[1] == "status":
+            return 'user/privacyguard-job/1 has status "KernelWorkerStatus.COMPLETE"'
+        if args[1] == "output":
+            if fault == "quota":
+                raise SystemExit("quota")
+            if fault == "command":
+                runtime["command"] = ["other"]
+            if fault != "stale":
+                target = kr.Path(args[args.index("-p") + 1])
+                (target / "environment.json").write_text("{" if fault == "partial" else json.dumps(runtime))
+        return ""
+
+    monkeypatch.setattr(kr, "_user", lambda: "user")
+    monkeypatch.setattr(kr, "_kaggle", provider)
+    if fault == "success":
+        output = kr.collect("job", ".*", tmp_path)
+        assert output != old and (output / "kaggle-receipt.json").is_file()
+    else:
+        with pytest.raises(SystemExit):
+            kr.collect("job", ".*", tmp_path)
+        assert not list(work.rglob("kaggle-receipt.json"))
+    assert stale.read_text() == original
+
+
+def test_terminal_status_requires_an_exact_provider_state():
+    import kaggle_run as kr
+    assert not kr.finished("incomplete")
+    assert not kr.finished("job has status incomplete")
+    assert kr.finished('job has status "kernelworkerstatus.cancelled"')
+
+
+def test_colab_rejects_null_plan(tmp_path):
+    import colab_run
+    (tmp_path / "plan.json").write_text("null")
+    with pytest.raises(SystemExit):
+        colab_run.check_resume(tmp_path, {"commit": "a"}, ["python"])
+
+
+def test_probe_rejects_local_computation(monkeypatch, tmp_path):
+    import cloud_probe
+    monkeypatch.delenv("COLAB_RELEASE_TAG", raising=False)
+    monkeypatch.setattr(cloud_probe.sys, "argv", ["probe", str(tmp_path), "cpu"])
+    with pytest.raises(SystemExit, match="integrity"):
+        cloud_probe.main()
+    assert not list(tmp_path.iterdir())
+
+
+def test_probe_recovery_checks_partition_device_and_every_file(tmp_path):
+    from cloud_probe import digest, verify, write
+    item = {"sha256": "1" * 64, "parsed_samples": 10}
+    source = {"commit": "a"}
+    marker = tmp_path / "checkpoint.json"
+    write(marker, {"source": source, "device": "cpu", "input": item["sha256"], "offset": 5, "subtotal": 20})
+    write(tmp_path / "probe.json", {"checkpoint_sha256": digest(marker), "characters": 40,
+                                    "samples": 10, "hardware": "cpu", "backend_version": "1"})
+    write(tmp_path / "outputs.json", {f.name: digest(f) for f in tmp_path.iterdir()})
+    assert verify(tmp_path, source, "cpu", item)["characters"] == 40
+    for other, device, row in [({}, "cpu", item), (source, "gpu", item),
+                               (source, "cpu", {**item, "sha256": "2" * 64})]:
+        with pytest.raises(SystemExit):
+            verify(tmp_path, other, device, row)
+    marker.write_bytes(b"damaged")
+    with pytest.raises(SystemExit):
+        verify(tmp_path, source, "cpu", item)

@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from pathlib import Path
 
@@ -38,17 +39,22 @@ ARCHIVE = "privacyguard-code.bin"
 PINNED = ("presidio-analyzer", "presidio-anonymizer", "spacy", "thinc", "phonenumbers", "regex", "tldextract",
           "onnxruntime", "tokenizers")
 # Matched against the lower-cased CLI answer, e.g. "... has status "KernelWorkerStatus.COMPLETE"".
-TERMINAL = ("complete", "error", "cancel")
+TERMINAL = {"complete", "error", "cancel", "cancelled", "canceled", "failed"}
 
 
 # Aggregate results only: a spaCy pipeline's vocab/strings.json lists training tokens (dataset text).
 FETCH = r"^(?!.*(?:^|/)(?:model-best|model-last|vocab)/).*\.(json|log|png|txt)$"
 
 
+def worker_state(status: str) -> str:
+    match = re.search(r'\bhas status\s+"?(?:kernelworkerstatus\.)?([a-z_]+)"?\s*$', status.lower())
+    return match[1] if match else ""
+
+
 def finished(status: str) -> bool:
     """Whether a `kernels status` answer is terminal; only the status after "has status" counts,
     because a kernel name can contain a status word (privacyguard-errors-6c)."""
-    return any(word in status.rpartition("has status")[2] for word in TERMINAL)
+    return worker_state(status) in TERMINAL
 
 RUNNER = r'''
 import glob, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, time
@@ -169,7 +175,7 @@ def _kaggle(*args: str, check: bool = True, timeout: int = 900) -> str:
     except subprocess.TimeoutExpired:
         raise SystemExit(f"kaggle {args[0]} {args[1]} did not finish in {timeout} s") from None
     if check and result.returncode != 0:
-        raise SystemExit(f"kaggle {args[0]} {args[1]} failed: {result.stdout[-400:]} {result.stderr[-400:]}")
+        raise SystemExit(f"kaggle {args[0]} {args[1]} failed (exit {result.returncode})")
     return result.stdout
 
 
@@ -285,20 +291,24 @@ def upload_source(work: Path, user: str, data: bytes) -> str:
     reference = f"{user}/{source_dataset(expected)}"
     if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
         return reference
-    folder = work / "code"
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.iterdir():
-        old.unlink()
-    (folder / ARCHIVE).write_bytes(data)
     meta = {"title": f"PrivacyGuard source {expected[:12]}", "id": reference,
             "licenses": [{"name": "other"}], "isPrivate": True}
-    (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    _kaggle("datasets", "create", "-p", str(folder), "-q")
+    stage_dataset(work, ARCHIVE, data, meta)
     for _ in range(90):
         if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
             return reference
         time.sleep(10)
     raise SystemExit("the source dataset did not become ready")
+
+
+def stage_dataset(work: Path, name: str, data: bytes, meta: dict) -> None:
+    """Only upload these two files. Never clear or reuse an existing staging directory."""
+    work.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        folder = Path(tmp)
+        (folder / name).write_bytes(data)
+        (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+        _kaggle("datasets", "create", "-p", str(folder), "-q")
 
 
 def upload_private_releases(work: Path, user: str, ids: list[str]) -> tuple[list[str], dict[str, str]]:
@@ -324,15 +334,9 @@ def upload_private_releases(work: Path, user: str, ids: list[str]) -> tuple[list
             raise SystemExit(f"{dataset_id}: private release differs from its registered SHA-256")
         reference = f"{user}/pg-rel-{item['sha256'][:20]}"
         if "ready" not in _kaggle("datasets", "status", reference, check=False).lower():
-            folder = work / f"release-{item['sha256'][:12]}"
-            folder.mkdir(parents=True, exist_ok=True)
-            for old in folder.iterdir():
-                old.unlink()
-            (folder / Path(storage_path).name).write_bytes(data)
             meta = {"title": f"PrivacyGuard release {item['sha256'][:12]}", "id": reference,
                     "licenses": [{"name": "other"}], "isPrivate": True}
-            (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-            _kaggle("datasets", "create", "-p", str(folder), "-q")
+            stage_dataset(work, Path(storage_path).name, data, meta)
             for _ in range(90):
                 if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
                     break
@@ -378,15 +382,9 @@ def upload_artifacts(work: Path, user: str, folders: list[Path]) -> tuple[list[s
         # A tar named *.bin: Kaggle unpacks uploaded *.tar files, which would lose the SHA-256 check.
         reference = f"{user}/pg-artifact-{digest[:20]}"
         if "ready" not in _kaggle("datasets", "status", reference, check=False).lower():
-            target = work / f"artifact-{digest[:12]}"
-            target.mkdir(parents=True, exist_ok=True)
-            for old in target.iterdir():
-                old.unlink()
-            (target / f"artifact-{digest[:20]}.bin").write_bytes(data)
             meta = {"title": f"PrivacyGuard artifact {digest[:12]}", "id": reference,
                     "licenses": [{"name": "other"}], "isPrivate": True}
-            (target / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-            _kaggle("datasets", "create", "-p", str(target), "-q")
+            stage_dataset(work, f"artifact-{digest[:20]}.bin", data, meta)
             for _ in range(90):
                 if "ready" in _kaggle("datasets", "status", reference, check=False).lower():
                     break
@@ -454,7 +452,7 @@ def run(job: str, command: list[str], *, gpu: bool, tpu: bool = False, sources: 
     # The account name stays out of records: collect() adds the configured user again.
     pushed = {"job": job, "kernel": slug, "version": int(match[1]), "source": source,
               "source_dataset": source_dataset(expected),
-              "source_archive_sha256": expected,
+              "source_archive_sha256": expected, "command": command,
               "gpu": gpu, "tpu": tpu, "accelerator": acc, "sources": sources, "private_releases": sorted(mirror.values()),
               "artifacts": artifact_digests,
               "started": time.time()}
@@ -479,21 +477,28 @@ def collect(job: str, fetch: str, work_root: Path, *, version: int | None = None
     exact_kernel = f"{kernel}/{version}"
     started = pushed.pop("started")
     poll_wait = 15
+    deadline = time.monotonic() + 24 * 3600
     while True:
         status = _kaggle("kernels", "status", exact_kernel).strip().lower()
         print(f"{int(time.time() - started)} s: {status[-80:]}", flush=True)
         if finished(status):
             break
+        if not worker_state(status) or time.monotonic() >= deadline:
+            raise SystemExit(f"job {job}: status unresolved, retry --collect --version {version}")
         time.sleep(poll_wait)
         poll_wait = min(60, poll_wait * 2)
-    complete = "complete" in status.rpartition("has status")[2]
+    complete = worker_state(status) == "complete"
     standard_layout = version == 1 and recorded == 1
     output = work / ("output" if standard_layout else f"output-v{version}")
-    output.mkdir(parents=True, exist_ok=True)
+    # A partial download must never inherit receipts or artifacts from an earlier transfer.
+    try:
+        output.mkdir()
+    except FileExistsError:
+        output = Path(tempfile.mkdtemp(prefix=f"output-v{version}-", dir=work))
     # Always fetch runtime provenance, even if the caller requests a narrower artifact pattern.
     _kaggle("kernels", "output", exact_kernel, "-p", str(output), "-o", "-q",
             "--file-pattern", rf"(?:{fetch})|(?:^|/)environment\.json$", check=complete)
-    pulled = work / ("pulled" if standard_layout else f"pulled-v{version}")
+    pulled = work / output.name.replace("output", "pulled", 1)
     _kaggle("kernels", "pull", exact_kernel, "-p", str(pulled), "-m", check=complete)
     metadata = pulled / "kernel-metadata.json"
     environment = output / "environment.json"
@@ -502,7 +507,9 @@ def collect(job: str, fetch: str, work_root: Path, *, version: int | None = None
             runtime = json.loads(environment.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             raise SystemExit(f"job {job}: missing or unreadable runtime receipt for version {version}") from None
-        if runtime.get("source_sha256") != pushed["source_archive_sha256"] or runtime.get("exit_code") != 0:
+        if (not isinstance(runtime, dict) or runtime.get("source_sha256") != pushed["source_archive_sha256"]
+                or type(runtime.get("exit_code")) is not int or runtime["exit_code"] != 0
+                or ("command" in pushed and runtime.get("command") != pushed["command"])):
             raise SystemExit(f"job {job}: runtime receipt does not match the successful submission")
     # The account name stays out of receipts: the kernel slug and version suffice.
     slug = kernel.split("/")[-1]

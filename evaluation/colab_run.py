@@ -79,11 +79,18 @@ def check_resume(out: Path, source: dict, command: list[str]) -> dict | None:
     """Bind retries to their exact recipe, including interrupted first attempts."""
     plan = out / "plan.json"
     receipt = out / "environment.json"
-    previous = read(receipt) if receipt.is_file() else None
     expected = {"source": source, "command": command}
-    if any(existing is not None and any(existing.get(k) != v for k, v in expected.items())
-           for existing in (previous, read(plan) if plan.is_file() else None)):
-        raise SystemExit("Changed source or command requires a new job.")
+    previous = None
+    for path in (plan, receipt):
+        if path.exists():
+            try:
+                existing = read(path)
+            except (OSError, ValueError):
+                raise SystemExit("Cannot resume an unreadable job record.") from None
+            if not isinstance(existing, dict) or any(existing.get(k) != v for k, v in expected.items()):
+                raise SystemExit("Changed source or command requires a new job.")
+            if path == receipt:
+                previous = existing
     if not plan.exists():
         if previous is None and any(out.iterdir()):
             raise SystemExit("Cannot resume unbound outputs.")

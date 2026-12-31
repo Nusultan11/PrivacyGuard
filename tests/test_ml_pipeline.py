@@ -291,7 +291,8 @@ def test_kaggle_artifact_needs_provenance_and_is_a_reproducible_tar(monkeypatch,
     def kaggle(*args, check=True, timeout=900):
         if args[1] == "status":
             return "ready" if created else "404 not found"
-        created.append(Path(args[args.index("-p") + 1]))
+        staging = Path(args[args.index("-p") + 1])
+        created.append((staging, next(staging.glob("artifact-*.bin")).read_bytes()))
         return ""
 
     monkeypatch.setattr(kaggle_run, "_kaggle", kaggle)
@@ -308,9 +309,10 @@ def test_kaggle_artifact_needs_provenance_and_is_a_reproducible_tar(monkeypatch,
     monkeypatch.setattr(provenance, "require_parent_integrity", lambda *a, **k: {})
     references, digests = kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])
     assert references == [f"user/pg-artifact-{digests['candidate'][:20]}"] and len(created) == 1
-    tar = next(created[0].glob("artifact-*.bin"))
-    assert hashlib.sha256(tar.read_bytes()).hexdigest() == digests["candidate"]
-    with tarfile.open(tar) as archive:
+    staging, tar = created[0]
+    assert not staging.exists()
+    assert hashlib.sha256(tar).hexdigest() == digests["candidate"]
+    with tarfile.open(fileobj=io.BytesIO(tar)) as archive:
         assert sorted(archive.getnames()) == ["model.onnx", "sub/labels.json"]
     assert kaggle_run.upload_artifacts(tmp_path / "work", "user", [folder])[1] == digests  # reproducible, reused
     assert len(created) == 1
