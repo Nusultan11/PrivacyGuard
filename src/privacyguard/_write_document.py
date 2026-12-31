@@ -26,6 +26,8 @@ def escape(text: str, entities: dict[str, str] | None = None) -> str:
 _XLSX_ESCAPE = re.compile(r"_(x[0-9A-Fa-f]{4}_)")
 _TYPE_ATTRIBUTE = re.compile(rb"""\s+t\s*=\s*(?:"[^"]*"|'[^']*')""")
 _EMPTY_ANNOTS = re.compile(r"/Annots\s*(?:\[\s*\]|null)")
+_NULL_CATALOG_KEYS = re.compile(r"/(?:StructTreeRoot|MarkInfo|Lang)\s+null\b")
+_NULL_STRUCT_PARENTS = re.compile(r"/StructParents\s+null\b")
 _XML_ENCODING = re.compile(rb"""^<\?xml[^>]*encoding\s*=\s*["']([A-Za-z0-9._-]+)["']""")
 _ATTRIBUTE = re.compile(rb"""(\s)([A-Za-z_][\w.:-]*)(\s*=\s*)("[^"]*"|'[^']*')""")
 
@@ -469,51 +471,160 @@ def _write_ooxml(blob: bytes, edits, records, inventory: Inventory) -> bytes:
     return output.getvalue()
 
 
+def _pdf_char_boxes(block: dict, pymupdf) -> tuple[str, list[tuple[int, tuple[float, float], str, object]]]:
+    """Build per-codepoint bounding boxes aligned with `_extract_pdf.py`."""
+    boxes = []
+    lines = block["lines"]
+    for line_number, line in enumerate(lines, 1):
+        direction = tuple(line.get("dir", (1.0, 0.0)))
+        for span in line["spans"]:
+            for char in span["chars"]:
+                rect = pymupdf.Rect(char["bbox"])
+                for codepoint in char["c"]:
+                    boxes.append((line_number, direction, codepoint, rect))
+        if line_number < len(lines):
+            boxes.append((line_number, (1.0, 0.0), "\n", None))
+    return "".join(item[2] for item in boxes), boxes
+
+
+_REDACT_EPS = 0.05
+
+
+def _trim_redact_rect(rect, char_rects: list, kept_blocks: list[tuple[object, list]], pymupdf) -> list:
+    """Trim a redaction box so it does not clip adjacent kept glyphs while covering every redacted glyph center."""
+    padded = pymupdf.Rect(rect.x0 - _REDACT_EPS, rect.y0 - _REDACT_EPS,
+                          rect.x1 + _REDACT_EPS, rect.y1 + _REDACT_EPS)
+    hits = [kept for block_rect, rects in kept_blocks if not (padded & block_rect).is_empty
+            for kept in rects if not (padded & kept).is_empty]
+    if not hits:
+        return [rect]
+    cx0 = min((c.x0 + c.x1) / 2 for c in char_rects)
+    cx1 = max((c.x0 + c.x1) / 2 for c in char_rects)
+    cy0 = min((c.y0 + c.y1) / 2 for c in char_rects)
+    cy1 = max((c.y0 + c.y1) / 2 for c in char_rects)
+    trimmed = pymupdf.Rect(rect)
+    unresolved = False
+    for kept in hits:
+        if kept.y1 <= cy0 - _REDACT_EPS:
+            trimmed.y0 = max(trimmed.y0, kept.y1 + _REDACT_EPS)
+        elif kept.y0 >= cy1 + _REDACT_EPS:
+            trimmed.y1 = min(trimmed.y1, kept.y0 - _REDACT_EPS)
+        elif kept.x1 <= cx0 - _REDACT_EPS:
+            trimmed.x0 = max(trimmed.x0, kept.x1 + _REDACT_EPS)
+        elif kept.x0 >= cx1 + _REDACT_EPS:
+            trimmed.x1 = min(trimmed.x1, kept.x0 - _REDACT_EPS)
+        else:
+            unresolved = True
+    if unresolved and len(char_rects) > 1:
+        result = []
+        for char_rect in char_rects:
+            result.extend(_trim_redact_rect(pymupdf.Rect(char_rect), [char_rect], kept_blocks, pymupdf))
+        return result
+    if trimmed.x0 >= trimmed.x1:
+        mid_x = (cx0 + cx1) / 2
+        trimmed.x0, trimmed.x1 = mid_x - _REDACT_EPS, mid_x + _REDACT_EPS
+    if trimmed.y0 >= trimmed.y1:
+        mid_y = (cy0 + cy1) / 2
+        trimmed.y0, trimmed.y1 = mid_y - _REDACT_EPS, mid_y + _REDACT_EPS
+    return [trimmed]
+
+
 def _write_pdf(blob: bytes, edits, records) -> bytes:
     import pymupdf
 
     document = pymupdf.open(stream=blob, filetype="pdf")
+    flags = pymupdf.TEXT_PRESERVE_WHITESPACE | pymupdf.TEXT_PRESERVE_LIGATURES
     try:
-        touched = set()
+        page_edits: dict[int, dict[int, tuple[tuple[int, int, str], ...]]] = {}
         for path, spans in edits.items():
             record = records[path]
             if record[4] is None:
-                # Metadata values are removed from the whole document below.
+                # Metadata and catalog language values are removed from the whole document below.
                 if not any(part.startswith("metadata.") or part in ("producer", "language") for part in path):
                     raise _unsupported()
                 continue
-            page_number = int(path[0].split(".", 1)[1])
-            page = document[page_number - 1]
-            clip = pymupdf.Rect(record[4]) + (-2, -2, 2, 2)
-            for start, end, _ in spans:
-                needle = record[2][start:end]
-                hits = page.search_for(needle, clip=clip)
-                if not hits:
-                    for word in needle.split():
-                        found = page.search_for(word, clip=clip)
-                        if not found:
+            if len(path) != 2 or not path[0].startswith("page.") or not path[1].startswith("block."):
+                raise _unsupported()
+            page_index = int(path[0].split(".", 1)[1]) - 1
+            block_index = int(path[1].split(".", 1)[1]) - 1
+            page_edits.setdefault(page_index, {})[block_index] = spans
+        for page_index in sorted(page_edits):
+            page = document[page_index]
+            blocks = page.get_text("rawdict", clip=pymupdf.INFINITE_RECT(), flags=flags, sort=False)["blocks"]
+            edited_blocks = page_edits[page_index]
+            block_chars: dict[int, list] = {}
+            for block_index, spans in edited_blocks.items():
+                if not 0 <= block_index < len(blocks) or blocks[block_index]["type"] != 0:
+                    raise _unsupported()
+                extracted, char_boxes = _pdf_char_boxes(blocks[block_index], pymupdf)
+                path = (f"page.{page_index + 1}", f"block.{block_index + 1}")
+                if extracted != records[path][2]:
+                    raise _unsupported()
+                block_chars[block_index] = char_boxes
+            # Collect kept non-whitespace glyph boxes on this page so redaction boxes never clip adjacent text.
+            kept_blocks: list[tuple[object, list]] = []
+            for block_index, block in enumerate(blocks):
+                if block["type"] != 0:
+                    continue
+                if block_index in edited_blocks:
+                    redacted = {idx for start, end, _ in edited_blocks[block_index] for idx in range(start, end)}
+                    rects = [rect for idx, (_, _, codepoint, rect) in enumerate(block_chars[block_index])
+                             if idx not in redacted and not codepoint.isspace()
+                             and rect is not None and not rect.is_empty]
+                else:
+                    rects = [pymupdf.Rect(char["bbox"]) for line in block["lines"]
+                             for span in line["spans"] for char in span["chars"]
+                             if not char["c"].isspace()]
+                    rects = [rect for rect in rects if not rect.is_empty]
+                if rects:
+                    kept_blocks.append((pymupdf.Rect(block["bbox"]), rects))
+            for block_index, spans in edited_blocks.items():
+                char_boxes = block_chars[block_index]
+                for start, end, _ in spans:
+                    by_line: dict[int, list] = {}
+                    extra: list[list] = []
+                    has_visible = False
+                    for line_number, direction, codepoint, rect in char_boxes[start:end]:
+                        if codepoint.isspace():
+                            continue
+                        has_visible = True
+                        if rect is None or rect.is_empty or rect.is_infinite:
                             raise _unsupported()
-                        hits.extend(found)
-                for rect in hits:
-                    # The text under the box is removed, not covered; the box only marks the place.
-                    page.add_redact_annot(rect, fill=(0, 0, 0))
-            touched.add(page_number - 1)
-        for index in sorted(touched):
-            page = document[index]
+                        if abs(direction[1]) <= 0.01 or abs(direction[0]) <= 0.01:
+                            by_line.setdefault(line_number, []).append(rect)
+                        else:
+                            extra.append([rect])
+                    if has_visible and not by_line and not extra:
+                        raise _unsupported()
+                    for group in (*by_line.values(), *extra):
+                        union = pymupdf.Rect()
+                        for char_rect in group:
+                            union |= char_rect
+                        for rect in _trim_redact_rect(union, group, kept_blocks, pymupdf):
+                            # The text under the box is removed, not covered; the box only marks the place.
+                            page.add_redact_annot(rect, fill=(0, 0, 0))
             page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
             # apply_redactions leaves an empty /Annots array; remove the key itself.
             source = document.xref_object(page.xref, compressed=True)
             cleaned = _EMPTY_ANNOTS.sub("", source)
             if cleaned != source:
                 document.update_object(page.xref, cleaned)
-        # Tags hold alternative and replacement texts of the original: the copy is written without them.
+        # Tags and catalog language hold metadata/alternatives of the original: remove them cleanly.
         catalog = document.pdf_catalog()
-        for key in ("StructTreeRoot", "MarkInfo"):
+        for key in ("StructTreeRoot", "MarkInfo", "Lang"):
             if document.xref_get_key(catalog, key)[0] != "null":
                 document.xref_set_key(catalog, key, "null")
+        source = document.xref_object(catalog, compressed=True)
+        cleaned = _NULL_CATALOG_KEYS.sub("", source)
+        if cleaned != source:
+            document.update_object(catalog, cleaned)
         for page in document:
             if document.xref_get_key(page.xref, "StructParents")[0] != "null":
                 document.xref_set_key(page.xref, "StructParents", "null")
+                source = document.xref_object(page.xref, compressed=True)
+                cleaned = _NULL_STRUCT_PARENTS.sub("", source)
+                if cleaned != source:
+                    document.update_object(page.xref, cleaned)
         document.set_metadata({})
         document.del_xml_metadata()
         return document.tobytes(garbage=4, deflate=True, clean=True)

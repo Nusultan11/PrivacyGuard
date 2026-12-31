@@ -427,7 +427,7 @@ def extract_pdf(blob: bytes, inventory: Inventory) -> None:
                         lang_kind, lang = doc.xref_get_key(xref, "Lang")
                         if lang_kind == "string":
                             inventory.value((*path, "language"), lang)
-                        else:
+                        elif lang_kind != "null":
                             allowed = allowed - {"Lang"}
                 for key, pattern in (("Font", _NAMED_REFERENCES), ("ExtGState", _STATES)):
                     # An indirect sub-dictionary must itself be accounted for below.

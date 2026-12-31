@@ -714,6 +714,117 @@ def test_pdf_structure_tree_is_covered_and_removed_on_write():
     assert len(pymupdf.open(stream=written)[0].get_drawings()) == 1  # The redaction box.
 
 
+def test_pdf_catalog_lang_and_kazakh_unicode_are_removed_cleanly_on_write():
+    import pymupdf
+
+    from privacyguard._write_document import write_document
+
+    font_buf = pymupdf.Font("helv").buffer
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_font(fontname="F0", fontbuffer=font_buf)
+        page.insert_text((72, 80), "Қазақстан: «Береке» ЖШС және «Береке» ЖШС", fontname="F0", fontsize=11)
+        page.insert_text((72, 96), "Байланыс: +7 701 555 01 19", fontname="F0", fontsize=11)
+        pdf.xref_set_key(pdf.pdf_catalog(), "Lang", "(kk-KZ)")
+        pdf.set_metadata({"author": "Жалғас Нұржанұлы", "title": "Жария шарт"})
+        blob = pdf.tobytes()
+    ir = local(blob, "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    assert any(e.locator.path[-1] == "language" and e.segment.text == "kk-KZ" for e in ir.elements)
+    block = next(e for e in ir.elements if e.locator.bbox is not None)
+    text = block.segment.text
+    first = text.index("«Береке» ЖШС")
+    phone = text.index("+7 701 555 01 19")
+    written = write_document(
+        blob, DocumentFormat.PDF, [None, None, False],
+        [[list(block.locator.path), [[first, first + len("«Береке» ЖШС"), "[ОРГ-1]"],
+                                     [phone, phone + len("+7 701 555 01 19"), "[ТЕЛЕФОН-1]"]]]],
+    )
+    after = local(written, "pdf")
+    assert after.complete, after.coverage.unsupported
+    assert not any(e.locator.path[-1] == "language" for e in after.elements)
+    assert not any(part.startswith("metadata.") for e in after.elements for part in e.locator.path)
+    out_text = " ".join(e.segment.text for e in after.elements if e.locator.bbox is not None)
+    assert "+7 701 555 01 19" not in out_text
+    assert out_text.count("«Береке» ЖШС") == 1  # Only the targeted first occurrence was redacted.
+    assert "Қазақстан:" in out_text and "Байланыс:" in out_text
+    with pymupdf.open(stream=written, filetype="pdf") as checked:
+        assert "/Lang" not in checked.xref_object(checked.pdf_catalog(), compressed=True)
+
+
+@pytest.mark.parametrize("rotation", [90, 180, 270])
+def test_pdf_rotated_pages_redact_by_exact_character_coordinates(rotation):
+    import pymupdf
+
+    from privacyguard._write_document import write_document
+
+    font_buf = pymupdf.Font("helv").buffer
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_font(fontname="F0", fontbuffer=font_buf)
+        page.insert_text((72, 100), "Өтініш беруші: Әйгерім Сапарова, info@example.kz", fontname="F0", fontsize=11)
+        page.set_rotation(rotation)
+        blob = pdf.tobytes()
+    ir = local(blob, "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    block = next(e for e in ir.elements if e.locator.bbox is not None)
+    start = block.segment.text.index("info@example.kz")
+    written = write_document(
+        blob, DocumentFormat.PDF, [None, None, False],
+        [[list(block.locator.path), [[start, start + len("info@example.kz"), "[ПОЧТА-1]"]]]],
+    )
+    after = local(written, "pdf")
+    assert after.complete, after.coverage.unsupported
+    out_text = "".join(e.segment.text for e in after.elements if e.locator.bbox is not None)
+    assert "info@example.kz" not in out_text and "Өтініш беруші:" in out_text
+
+
+@pytest.mark.parametrize("font_name", ["helv", "tiit", "cour"])
+def test_pdf_tight_line_spacing_and_adjacent_spans_preserve_all_unmodified_text(font_name):
+    import pymupdf
+
+    from privacyguard._write_document import write_document
+
+    font_buf = pymupdf.Font(font_name).buffer
+    lines = [
+        "Line1: (Әйгерім), [info@example.kz]+77015550119.",
+        "Line2: Unmodified adjacent clause directly below with tight spacing.",
+        "Line3: (900101300123) end.",
+    ]
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_font(fontname="F0", fontbuffer=font_buf)
+        for index, line in enumerate(lines):
+            page.insert_text((72, 80 + index * 10.0), line, fontname="F0", fontsize=10)
+        blob = pdf.tobytes()
+    ir = local(blob, "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    edits, expected_parts = [], []
+    for element in ir.elements:
+        if element.locator.bbox is None:
+            continue
+        text = element.segment.text
+        spans = []
+        for target in ("Әйгерім", "info@example.kz", "+77015550119", "900101300123"):
+            pos = text.find(target)
+            if pos >= 0:
+                spans.append([pos, pos + len(target), "[X]"])
+        spans.sort()
+        if spans:
+            edits.append([list(element.locator.path), spans])
+        cursor, kept = 0, []
+        for start, end, _ in spans:
+            kept.append(text[cursor:start])
+            cursor = end
+        kept.append(text[cursor:])
+        expected_parts.append("".join("".join(kept).split()))
+    written = write_document(blob, DocumentFormat.PDF, [None, None, False], edits)
+    after = local(written, "pdf")
+    assert after.complete, after.coverage.unsupported
+    actual = "".join("".join(e.segment.text.split()) for e in after.elements if e.locator.bbox is not None)
+    assert actual == "".join(expected_parts)
+
+
 def test_quoted_organization_name_is_propagated_without_its_legal_form():
     # detection.v12 (D-25): later mentions of «ТОО «Береке Агро»» usually drop the legal form.
     # Use rules-only engine so propagation is tested even when ner-org does not fire on the repeat.
