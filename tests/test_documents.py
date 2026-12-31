@@ -779,6 +779,52 @@ def test_pdf_rotated_pages_redact_by_exact_character_coordinates(rotation):
     assert "info@example.kz" not in out_text and "Өтініш беруші:" in out_text
 
 
+@pytest.mark.parametrize("font_name", ["helv", "tiit", "cour"])
+def test_pdf_tight_line_spacing_and_adjacent_spans_preserve_all_unmodified_text(font_name):
+    import pymupdf
+
+    from privacyguard._write_document import write_document
+
+    font_buf = pymupdf.Font(font_name).buffer
+    lines = [
+        "Line1: (Әйгерім), [info@example.kz]+77015550119.",
+        "Line2: Unmodified adjacent clause directly below with tight spacing.",
+        "Line3: (900101300123) end.",
+    ]
+    with pymupdf.open() as pdf:
+        page = pdf.new_page()
+        page.insert_font(fontname="F0", fontbuffer=font_buf)
+        for index, line in enumerate(lines):
+            page.insert_text((72, 80 + index * 10.0), line, fontname="F0", fontsize=10)
+        blob = pdf.tobytes()
+    ir = local(blob, "pdf")
+    assert ir.complete, ir.coverage.unsupported
+    edits, expected_parts = [], []
+    for element in ir.elements:
+        if element.locator.bbox is None:
+            continue
+        text = element.segment.text
+        spans = []
+        for target in ("Әйгерім", "info@example.kz", "+77015550119", "900101300123"):
+            pos = text.find(target)
+            if pos >= 0:
+                spans.append([pos, pos + len(target), "[X]"])
+        spans.sort()
+        if spans:
+            edits.append([list(element.locator.path), spans])
+        cursor, kept = 0, []
+        for start, end, _ in spans:
+            kept.append(text[cursor:start])
+            cursor = end
+        kept.append(text[cursor:])
+        expected_parts.append("".join("".join(kept).split()))
+    written = write_document(blob, DocumentFormat.PDF, [None, None, False], edits)
+    after = local(written, "pdf")
+    assert after.complete, after.coverage.unsupported
+    actual = "".join("".join(e.segment.text.split()) for e in after.elements if e.locator.bbox is not None)
+    assert actual == "".join(expected_parts)
+
+
 def test_quoted_organization_name_is_propagated_without_its_legal_form():
     # detection.v12 (D-25): later mentions of «ТОО «Береке Агро»» usually drop the legal form.
     # Use rules-only engine so propagation is tested even when ner-org does not fire on the repeat.

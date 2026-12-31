@@ -1020,11 +1020,12 @@ class Workspace:
 
     @staticmethod
     def _verify_pdf(session: Session, written: DocumentIR, edits: dict) -> None:
-        pages = {element.locator.path[0] for element in session.document.elements if element.locator.bbox}
-        after = {element.locator.path[0] for element in written.elements if element.locator.bbox}
-        if not after <= pages:
+        source_pages = {item.path[0] for item in session.document.coverage.inventory if item.kind == "page"}
+        written_pages = {item.path[0] for item in written.coverage.inventory if item.kind == "page"}
+        if written_pages != source_pages:
             raise IngestionError(Issue.OUTPUT_UNVERIFIED)
-        text_by_page: dict[str, str] = {}
+        actual_by_page: dict[str, list[str]] = {}
+        actual_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
         for element in written.elements:
             if element.locator.bbox is None:
                 if element.segment.text and not (
@@ -1032,33 +1033,46 @@ class Workspace:
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)  # Metadata must be gone.
                 continue
             page = element.locator.path[0]
-            text_by_page[page] = text_by_page.get(page, "") + "".join(element.segment.text.split())
-        kept_by_page: dict[str, str] = {}
+            if page not in source_pages:
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+            compact = "".join(element.segment.text.split())
+            if compact:
+                actual_by_page.setdefault(page, []).append(compact)
+                actual_boxes.setdefault(page, []).append(element.locator.bbox)
+        expected_by_page: dict[str, list[str]] = {}
+        kept_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
         for element in session.document.elements:
-            if element.locator.bbox is not None:
-                page = element.locator.path[0]
-                spans = edits.get(element.locator.path, ())
-                kept = _without_spans(element.segment.text, spans) if spans else element.segment.text
-                kept_by_page[page] = kept_by_page.get(page, "") + "".join(kept.split())
-        # Verify by exact occurrence count per page (not mere substring membership):
-        # if a redacted string (or any of its words) also appears kept (or inside a longer kept word),
-        # the post-redaction count MUST NOT exceed the expected kept count.
-        for element in session.document.elements:
-            path = element.locator.path
-            spans = edits.get(path, ())
-            if element.locator.bbox is None or not spans:
+            if element.locator.bbox is None:
                 continue
-            page = path[0]
-            page_after = text_by_page.get(page, "")
-            page_kept = kept_by_page.get(page, "")
-            for start, end, _ in spans:
-                fragment = element.segment.text[start:end]
-                needle = "".join(fragment.split())
-                if needle and page_after.count(needle) > page_kept.count(needle):
+            page = element.locator.path[0]
+            spans = edits.get(element.locator.path, ())
+            kept = _without_spans(element.segment.text, spans) if spans else element.segment.text
+            compact = "".join(kept.split())
+            if compact:
+                expected_by_page.setdefault(page, []).append(compact)
+                kept_boxes.setdefault(page, []).append(element.locator.bbox)
+        # Verify exact non-whitespace text transformation on every page (no leaked fragments,
+        # partial spans, misplaced content, unexpected changes, or loss of unmodified text)
+        # and confirm remaining blocks stay within the geometry of kept source blocks.
+        for page in source_pages:
+            if "".join(actual_by_page.get(page, ())) != "".join(expected_by_page.get(page, ())):
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+            after_boxes = actual_boxes.get(page, ())
+            if not after_boxes:
+                continue
+            source_kept = kept_boxes.get(page, ())
+            if not source_kept:
+                raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+            min_x = min(box[0] for box in source_kept) - 1.0
+            min_y = min(box[1] for box in source_kept) - 1.0
+            max_x = max(box[2] for box in source_kept) + 1.0
+            max_y = max(box[3] for box in source_kept) + 1.0
+            for ax0, ay0, ax1, ay1 in after_boxes:
+                if ax0 < min_x or ay0 < min_y or ax1 > max_x or ay1 > max_y:
                     raise IngestionError(Issue.OUTPUT_UNVERIFIED)
-                for token in fragment.split():
-                    if token != needle and page_after.count(token) > page_kept.count(token):
-                        raise IngestionError(Issue.OUTPUT_UNVERIFIED)
+                if not any(ax0 <= kx1 + 1.0 and kx0 <= ax1 + 1.0 and ay0 <= ky1 + 1.0 and ky0 <= ay1 + 1.0
+                           for kx0, ky0, kx1, ky1 in source_kept):
+                    raise IngestionError(Issue.OUTPUT_UNVERIFIED)
 
     @staticmethod
     def _summary(session: Session, items: dict[str, Item], kept_ids: frozenset[str], reviewed: DocumentAnalysis,

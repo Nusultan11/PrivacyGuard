@@ -1333,6 +1333,135 @@ def test_incomplete_kazakh_pdf_falls_back_to_verified_txt_only(workspace):
     assert "contact@example.kz" not in decoded and "[ПОЧТА-1]" in unmarked(decoded)
 
 
+def _multipage_pdf(pages: list[list], *, step: float = 18.0, fontsize: float = 11.0,
+                   rotations: dict[int, int] | None = None, lang: str | None = None,
+                   metadata: dict | None = None) -> bytes:
+    font_buf = pymupdf.Font("helv").buffer
+    with pymupdf.open() as document:
+        for page_index, lines in enumerate(pages):
+            page = document.new_page()
+            page.insert_font(fontname="F0", fontbuffer=font_buf)
+            for line_index, item in enumerate(lines):
+                if isinstance(item, tuple):
+                    (x, y), text = item
+                else:
+                    x, y, text = 72, 80 + line_index * step, item
+                page.insert_text((x, y), text, fontname="F0", fontsize=fontsize)
+            if rotations and page_index in rotations:
+                page.set_rotation(rotations[page_index])
+        if lang is not None:
+            document.xref_set_key(document.pdf_catalog(), "Lang", f"({lang})")
+        if metadata:
+            document.set_metadata(metadata)
+        return document.tobytes()
+
+
+@pytest.mark.parametrize("case", [
+    "blank_output",
+    "dropped_unmodified_word",
+    "unexpected_content_change",
+    "misplaced_cross_page_secret",
+    "partial_single_token_leak",
+    "wrong_occurrence_same_page",
+    "wrong_occurrence_identical_blocks",
+    "dropped_page",
+    "unedited_pdf_tampered",
+])
+def test_pdf_sr04_rejects_tampered_transformation(workspace, monkeypatch, case):
+    secret = "info@example.kz"
+    mark_first_word = None
+    if case in ("blank_output", "dropped_unmodified_word", "unexpected_content_change", "partial_single_token_leak"):
+        blob = _multipage_pdf([[f"Мәтін. Байланыс: {secret}. Неизменяемый фрагмент."]])
+        tampered_pages = {
+            "blank_output": [[]],
+            "dropped_unmodified_word": [["Мәтін. Байланыс: . фрагмент."]],
+            "unexpected_content_change": [["Мәтін. Байланыс: . ПОДМЕНЕННЫЙ ТЕКСТ."]],
+            "partial_single_token_leak": [["Мәтін. Байланыс: nfo@example.kz. Неизменяемый фрагмент."]],
+        }[case]
+        tampered = _multipage_pdf(tampered_pages)
+    elif case == "misplaced_cross_page_secret":
+        blob = _multipage_pdf([[f"Бет 1: {secret}"], ["Бет 2: қарапайым мәтін"]])
+        tampered = _multipage_pdf([["Бет 1: "], [f"Бет 2: қарапайым мәтін {secret}"]])
+    elif case == "wrong_occurrence_same_page":
+        blob = _multipage_pdf([["альфа123 қол қойды. альфа123 алды."]])
+        tampered = _multipage_pdf([["альфа123 қол қойды.  алды."]])
+        mark_first_word = "альфа123"
+    elif case == "wrong_occurrence_identical_blocks":
+        blob = _multipage_pdf([[((72, 80), "альфа123"), ((72, 200), "альфа123")]])
+        tampered = _multipage_pdf([[((72, 80), "альфа123")]])
+        mark_first_word = "альфа123"
+    elif case == "dropped_page":
+        blob = _multipage_pdf([[f"Бет 1: {secret}"], []])
+        tampered = _multipage_pdf([["Бет 1: "]])
+    elif case == "unedited_pdf_tampered":
+        blob = _multipage_pdf([["Қарапайым мәтін 1000"]], metadata={"author": "Author"})
+        tampered = _multipage_pdf([["Қарапайым мәтін 9999"]])
+
+    original = ingestion.parse_isolated
+
+    def return_tampered(sandbox, header, data):
+        if header.startswith(b'["write"'):
+            return json.dumps(["ok", len(tampered)]).encode() + b"\n" + tampered
+        return original(sandbox, header, data)
+
+    monkeypatch.setattr(ingestion, "parse_isolated", return_tampered)
+    session = workspace.analyze(f"{case}.pdf", blob)
+    assert session.complete, session.issues
+    if mark_first_word:
+        element = workspace.preview(session.session_id)["elements"][0]
+        start = element["text"].index(mark_first_word)
+        workspace.mark(session.session_id, "ORGANIZATION",
+                       [[element["index"], start, start + len(mark_first_word)]])
+    with pytest.raises(ProtectionError) as error:
+        workspace.protect(session.session_id)
+    assert error.value.code == "OUTPUT_UNVERIFIED"
+    assert secret not in str(error.value) and "альфа123" not in str(error.value)
+
+
+def test_pdf_tight_lines_adjacent_spans_multipage_and_rotated_pass_sr04(workspace):
+    blob = _multipage_pdf(
+        [
+            [
+                "Қатар 1: info@example.kz+77015550119 (альфа123)",
+                "Қатар 2: Неизменяемая строка прямо под редакцией — альфа123.",
+            ],
+            ["Бет 2 (бұрылған): contact@example.kz, қалған мәтін сақталады."],
+            [],
+        ],
+        step=10.0,
+        fontsize=10.0,
+        rotations={1: 90},
+        lang="kk-KZ",
+        metadata={"author": "Автор", "subject": "Секрет"},
+    )
+    session = workspace.analyze("tight_multi.pdf", blob)
+    assert session.complete, session.issues
+    # Manually mark an adjacent span right after the detected email and only the second "альфа123".
+    preview = workspace.preview(session.session_id)
+    page1 = preview["elements"][0]
+    phone = page1["text"].index("+77015550119")
+    workspace.mark(session.session_id, "PHONE_NUMBER",
+                   [[page1["index"], phone, phone + len("+77015550119")]])
+    second = page1["text"].rindex("альфа123")
+    workspace.mark(session.session_id, "ORGANIZATION",
+                   [[page1["index"], second, second + len("альфа123")]])
+    output = workspace.protect(session.session_id, reversible=True, language="kk")
+    assert output.name.endswith(".pdf") and output.record_id is None
+    with pymupdf.open(stream=output.content, filetype="pdf") as result:
+        assert result.page_count == 3
+        p1 = "".join(result[0].get_text().split())
+        p2 = "".join(result[1].get_text().split())
+        p3 = "".join(result[2].get_text().split())
+        assert p1 == "Қатар1:(альфа123)Қатар2:Неизменяемаястрокапрямоподредакцией—."
+        assert p2 == "Бет2(бұрылған):,қалғанмәтінсақталады."
+        assert p3 == ""
+        assert "/Lang" not in result.xref_object(result.pdf_catalog(), compressed=True)
+        assert not result.metadata.get("author") and not result.metadata.get("subject")
+    with pytest.raises(ProtectionError) as refused:
+        workspace.restore(output.name, output.content)
+    assert refused.value.code == "RESTORE_PDF"
+
+
 @pytest.mark.parametrize("language, liability, exclusivity, amount", [
     ("ru", "лимит ответственности", "эксклюзивность", "цена или сумма"),
     ("kk", "жауапкершілік лимиті", "эксклюзивтілік", "баға немесе сома"),
