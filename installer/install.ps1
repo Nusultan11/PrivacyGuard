@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Installs PrivacyGuard for the current Windows user (no administrator rights) or, with
