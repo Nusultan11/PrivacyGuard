@@ -20,6 +20,7 @@ Quality evidence comes from admitted real data, through leakage-safe parts, meas
 6. Analyze errors on development or diagnostic parts to guide the next iteration (misses, boundaries, false positives, domain gaps, seen vs unseen).
 
 ## Requirements
+- Before admission or corpus changes follow QR-01 EDA. Bind the audit and grouped role manifest to immutable releases. Quantify annotation gaps and bias, compare approved aggregates and document decisions. Keep sealed labels out of exploration.
 - Report exact/overlap precision, recall, F1, gold support, fully protected rate, and document-level privacy metrics per dataset, language, and category.
 - Always distinguish evidence classes (`E1` human-verified, `E1-AI` calibrated AI-verified, `R2` self-verified) and disclose shared teachers or known exposure (`models.json`).
 - Record licence obligations and rights accurately.

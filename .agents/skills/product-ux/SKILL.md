@@ -33,5 +33,6 @@ Every change to what the user can do, see, or read solves an observed user probl
 - Focus lost after a dialog closes or content updates.
 
 ## Verification
+- Test stale responses, repeated clicks, focus restoration and cancel/retry through the real server. Verify matching state and wording across locales.
 - For UI changes, exercise every control in the installed window (`QR-09`): success, rejection, confirmation; console free of errors and CSP violations; 375 px without horizontal scroll; keyboard-only pass with visible focus, accessible names and reduced motion. Test `tests/test_window_static.py`.
 - README and the user guides use the window's exact wording in their language.

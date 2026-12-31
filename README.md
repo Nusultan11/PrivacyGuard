@@ -33,7 +33,7 @@ For a qualified release, follow the [installation steps](docs/user/guide.md#inst
 
 - [User guide](docs/user/guide.md) ([на русском](docs/user/guide.ru.md), [қазақша](docs/user/guide.kk.md)) — installation, everyday use, folders, Explorer and Office, messages, removal.
 - [For administrators](docs/admin/deployment.md) — enterprise deployment, organization policy, offline installation, data folders, updates, rollback, diagnostics, removal.
-- [For developers](docs/developer/api.md) — programming interface, ML jobs, tests, backups.
+- [For developers](docs/developer/api.md) — programming interface, ML jobs, tests, artifact and source recovery.
 - [Quality report](docs/quality/README.md) — real datasets, method, results.
 - [Rules for contributors and AI agents](AGENTS.md) — the map of all project documents is in its section 2.
 

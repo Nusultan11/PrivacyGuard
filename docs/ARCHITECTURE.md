@@ -8,7 +8,13 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 
 - **Product:** a local Python 3.12 application for Windows 10/11 under the user's account: a loopback window server, an Edge app window, a trusted core process, single-use document workers, and a local encrypted Vault. No server component, no outbound network path (`SR-01`, `SR-09`).
 - **Library and development profile:** the same `Workspace`, `ingestion`, and `vault` modules with an installed AppContainer runtime (`PRIVACYGUARD_RUNTIME`) or a Linux Docker worker image (`PRIVACYGUARD_PARSER_IMAGE`). Without an isolated worker, document analysis is refused.
-- **Outside the product:** maintainer tools (`evaluation/`, `privacyguard.storage`), Kaggle and Google Colab research runtimes, and optional persistent storage. The product never depends on them (`SR-15`, `SR-16`).
+- **Outside the product:** maintainer tools (`evaluation/`, `privacyguard.storage`), Kaggle and Google Colab research runtimes, GitHub and private Google Drive. The product never depends on them (`SR-15`, `SR-16`).
+
+### Target contracts
+
+Keep one product path. The window owns transient presentation state. Bind each request, review, cancellation and download to server state. Discard stale responses. Keep domain decisions in the trusted core. Route CLI, batch and HTTP operations through the same applicable Workspace checks. Validate bounded requests and versioned worker responses before domain work. Return stable content-free errors and localize at the edge. See [API contracts](developer/api.md#2-workspace-api) and §§4, 10, 12.
+
+Keep persistence behind the current transaction boundaries. Require old-state migration, interrupted-upgrade recovery and explicit refusal of incompatible newer records. Add a dependency, process or queue only for a demonstrated gap with a measured cost, owner and rollback path. Keep research dependencies outside runtime locks. Promote only reviewed, qualified offline packages through Git. Interpret this target against [observed status](STATE.md).
 
 ## 2. Principles and invariants
 
@@ -61,7 +67,7 @@ PrivacyGuard finds personal and confidential data in documents, replaces it with
 | `vault.py`, `_vault_store.py`, `vault_keys.py` | Scoped pseudonymization, single-transaction restoration, AES-256-GCM, DPAPI key store |
 | `doctor.py`, `messages.py` | Readiness self-check (`privacyguard-doctor`, includes the policy); plain-language explanations of error codes in Kazakh, Russian and English |
 | `_files.py` | Atomic replacement of a small local file (settings, drafts, policies, instance hand-over) |
-| `storage.py` | Maintainer tool only: persistent storage and source backups (§9) |
+| `storage.py` | Maintainer tool only: research storage and legacy archive recovery (§9) |
 
 ## 4. Data and control flows
 
@@ -162,7 +168,7 @@ A recognizer's scope is the set of scripts and categories on which it passed `QR
 
 ### 7.5 Model lifecycle
 
-Research code lives in `evaluation/` and runs in private Kaggle, hosted Colab, or locally on the workstation (`QR-13`, `SR-16`). The product lock contains inference dependencies only.
+Run the shared `evaluation/` pipeline under QR-13 and SR-16. Use workstation tools for transfer and product verification. The product lock contains inference dependencies only.
 
 | Stage | Tool | Output |
 | --- | --- | --- |
@@ -179,11 +185,8 @@ Research code lives in `evaluation/` and runs in private Kaggle, hosted Colab, o
 | Artifact | Location |
 | --- | --- |
 | Production model | Repository `src/privacyguard/models/<model>/` and the program folder |
-| Candidate checkpoints (PyTorch, ONNX) | Persistent storage `models/checkpoints/<family>-<variant>-<digest prefix>/` and the private Kaggle job output |
-| Optuna studies | Kaggle retains SQLite in the job output. Colab exports a single-worker Optuna journal and aggregate study report after each trial. Persistent storage refuses SQLite (`SR-15`). |
-| Receipts | `docs/quality/` (Git) and persistent storage `experiments/` |
-| Annotation models (`annotation_models`, D-23) | Pinned Hugging Face revisions downloaded inside the research runtime; never in the repository or the product |
-| AI-verified private releases | Persistent storage `datasets/processed/<cohort>/`, pinned by SHA-256 in `datasets.json` `private_release` |
+| Research inputs, runs and outputs | [Drive layout](#9-storage-and-data-lifecycle). Treat provider copies as temporary. |
+| Annotation models (D-23) | Download pinned revisions inside the authorized runtime only. |
 
 Provenance (D-19): `prepare` writes the corpus record; `train`, `export`, quantization, operator fusion and `package` embed their input's record in `provenance.json` inside the artifact, bound by the SHA-256 of its other files, so the lineage moves with the directory and breaks when a file changes. `train_ner.py package` into `src/privacyguard/models/` and promotion in `models.json` (`provenance.py check`, run by the test suite) accept only a lineage whose datasets, teachers and base model are deployable in the current registers. Shipped models packaged before embedded records carry a registered record bound to their digest. `real_data.py` skips test parts in a model's lineage exposure and marks a result without known lineage as not independent.
 
@@ -208,17 +211,20 @@ Replacement and rollback follow `QR-14`: a new artifact replaces the previous on
 | Operations log | `data\audit.db` (chained, no content) | Policy `audit_days` (default 180) |
 | Personal policy, administrator draft | `data\organization\policy.json` (digests), `data\organization\draft.sealed` (DPAPI) | Until removed |
 | Managed policy | `%ProgramData%\PrivacyGuard\policy.json` or the `PolicyFile` value, administrators only | Until replaced |
-| Maintainer download cache | `entries-v1/` under the configured local cache directory (256 MiB, 7 days) | Cleaned on write or with the [storage command](developer/api.md#7-persistent-storage-and-source-backup) |
+| Maintainer download cache | `entries-v1/` under the configured local cache directory (256 MiB, 7 days) | Cleaned on write or with the [storage command](developer/api.md#7-research-storage-and-recovery) |
 
-Persistent storage (maintainers only, `SR-15`) is configured by `PRIVACYGUARD_STORAGE_ROOT` or the repository's gitignored `.privacyguard-storage.json`; there is no per-user pointer. `privacyguard.storage.CloudStorage` writes atomically with SHA-256 verification and refuses keys, secrets, and every SQLite database:
+### Research storage
 
-| Directory | Contents |
+Use [developer procedures](developer/api.md#7-research-storage-and-recovery) for configuration and restore. Keep GitHub authoritative for source, configuration, schemas, compact registers, reviewed aggregate receipts, tests and release history. Keep eligible research bytes on private Drive under SR-15. Preserve historical paths and verify existing pins before reuse.
+
+| Drive directory | Contract |
 | --- | --- |
-| `datasets/raw/`, `datasets/processed/`, `datasets/registry.json` | Pinned public datasets of the register |
-| `models/checkpoints/`, `models/artifacts/` | Candidate checkpoints (§7.6); released model copies |
-| `experiments/` | Aggregate receipts (no dataset text) |
-| `backups/source/`, `backups/releases/` | Tree-hash-verified Git archives; release wheels |
-| `metadata/` | `manifest.json`, `migration-log.json`, `.storage.lock` |
+| `datasets/raw/` | Pinned original releases and source manifests. Resolve each through the dataset register. |
+| `datasets/processed/<release>/` | Validated annotations, cleaned data, prepared corpora, transformation manifests and role-specific partitions. Restrict protected parts separately. |
+| `models/checkpoints/` | Resumable states, immutable directory digest and lineage. |
+| `models/artifacts/objects/<sha256>`, `models/artifacts/releases/<digest>.json` | Store shared bytes once. Publish a complete file map last. [Catalog](../evaluation/research_models.json) binds model IDs, permitted scope, directory and individual file pins including provenance. |
+| `experiments/<run>/<attempt>/` | EDA, frozen configuration, environment, seeds, trials, portable journals, evaluation, terminal receipt, output manifest and decision. Keep SQLite outside Drive. |
+| `manifest.json`, `datasets/registry.json`, `metadata/` | Layout, local index of stored datasets and migration history. Git registers govern eligibility. |
 
 ## 10. Failure handling
 
@@ -328,6 +334,7 @@ These entries describe decisions at adoption. Use §7.3 for current routing and 
 | D-62 | [Folder export](decisions/0053-folder-export.md#extension-of-1340-d-62) binds a job to its detection rules instead of the application version, keeps the failure of a document with that document, pauses on failures that every file would share, and accounts for every source that is missing, changed, in use, a link, unreadable or added later (1.34.0) | One damaged, deleted or added file could stop a job of 100,000 for good, and a full disk failed every remaining file one by one. A resume that depends on the application version loses verified work at every update. No new dependency, boundary or background service. [Defects and measurements](quality/bulk-1.34.md) |
 | D-63 | Generate fresh names for protected and restored downloads. Assign a stable number on batch admission, shared by the local list, ZIP and report. Snapshot results under the batch lock. Browser handoff is a request, with retry until expiry (1.39.2). | Input names and folders may disclose values absent from the document. Flattening loses directory layout but prevents traversal and collisions. The browser does not report final disk writes to the page. |
 | D-64 | Keep the default development server [Context Mode](developer/api.md#context-mode) outside the product. Run only text indexing and search in disposable, networkless Docker sessions (development only). | The upstream executor inherits host authority and the default database outlives the session. Isolation costs startup time and excludes direct file reads. |
+| D-65 | Use GitHub for source recovery and private Drive for eligible research. Stage explicit files through maintainer tools between Drive and temporary compute. Keep legacy archives readable. | Separate retention, access and recovery domains. Local sync cannot attest server durability. Avoid duplicate source archives and shared runtime credentials. |
 
 ## 14. Glossary
 

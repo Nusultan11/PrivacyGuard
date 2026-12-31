@@ -32,5 +32,6 @@ Detection and rendering stay on Presidio's registry and anonymizer, deterministi
 - Changing a threshold on evaluation data.
 
 ## Verification
+- Verify evidence, overlap and source offsets through Workspace and exported copies. Apply QR-07.7 before recognition replacement.
 - Keep the AnonymizerEngine cross-check. E2 tests for normal and adverse input (malformed, long, mixed script).
 - For refactors follow AGENTS §4.

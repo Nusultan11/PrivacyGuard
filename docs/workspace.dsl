@@ -2,7 +2,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
     model {
         user = person "User" "Protects and restores confidential documents locally on Windows."
         administrator = person "Administrator" "Authors the organization policy, profiles, dictionaries and patterns; deploys PrivacyGuard and the policy; reads the operations log."
-        maintainer = person "Maintainer" "Develops, evaluates, backs up, and verifies PrivacyGuard."
+        maintainer = person "Maintainer" "Develops, evaluates, recovers, and verifies PrivacyGuard."
 
         privacyguard = softwareSystem "PrivacyGuard" "Local Windows desktop application and Python library for document privacy protection." {
             !docs admin
@@ -25,11 +25,12 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
             tools = container "Maintainer Tools" "Tests, offline annotation intake (D-18), Kaggle and Colab research entry points (D-20), AI-assisted annotation of research corpora (D-23), model packaging with provenance and eligibility checks (D-19), load tools and persistent storage CLI." "Python 3.12"
         }
 
-        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels for data audit, preparation, training, tuning, and evaluation. Retains checkpoints and studies. Research payloads follow SR-16." "External"
+        kaggle = softwareSystem "Kaggle ML Research Environment" "Private kernels for data audit, preparation, training, tuning, and evaluation. Temporary outputs only. Research payloads follow SR-16." "External"
         colab = softwareSystem "Google Colab ML Research Environment" "Private hosted runtimes use the shared evaluation tools, the pinned source bundle, and provider-independent dataset and model pins. One job per session resumes after interruption (D-20, SR-16)." "External"
         datasets = softwareSystem "Public Dataset Sources" "Pinned public releases of original human-written text, verified by SHA-256. The dataset register records rights, label provenance and eligible roles (QR-01 to QR-04, D-18)." "External"
 
-        cloudStorage = softwareSystem "Persistent Storage (Optional)" "Opt-in synced folder (e.g. Google Drive) for public evaluation datasets, aggregate reports, candidate model artifacts, verified Git source archives, and release wheels. Never stores Vault or history data, keys, documents, or results." "External"
+        github = softwareSystem "GitHub" "Source, tests, locks, compact evidence, CI and immutable release history (D-65)." "External"
+        cloudStorage = softwareSystem "Private Google Drive" "Authoritative eligible research data, experiments, checkpoints and recovery manifests (SR-15, D-65)." "External"
 
         user -> window "Reviews, protects, and restores documents" "Desktop UI"
         user -> explorer "Protects, checks or restores files and folders from Explorer" "Context menu / Send To"
@@ -37,7 +38,7 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         administrator -> window "Edits the policy draft, applies it locally, exports it, reads the log" "Desktop UI"
         administrator -> managedPolicy "Deploys the policy (Intune, Configuration Manager, privacyguard.admin)" "Elevated"
         core -> managedPolicy "Reads and trust-checks the policy" "Local filesystem"
-        maintainer -> tools "Runs tests, evaluation, backups" "CLI"
+        maintainer -> tools "Runs tests, transfer and recovery checks" "CLI"
         window -> core "Sends UI commands and files over 127.0.0.1 with launch token" "HTTP/JSON"
         core -> worker "Extracts or writes one document per worker" "Anonymous pipes / stdio"
         core -> localStore "Reads/writes the Vault, history, and DPAPI keys" "Local filesystem"
@@ -55,7 +56,8 @@ workspace "PrivacyGuard" "Local document privacy protection built on Microsoft P
         policy -> corporate "Applies mandatory and optional categories of the profile" "Python"
         batch -> policy "Protects each file with the profile defaults" "Workspace"
         policy -> audit "Records operations without content" "SQLite"
-        tools -> cloudStorage "Atomically stores datasets, reports, ML cycle receipts, candidate model artifacts, and source archives (opt-in)" "Atomic file I/O + SHA-256"
+        tools -> github "Versions reviewed code and compact records, recovers tagged trees" "Git"
+        tools -> cloudStorage "Stages eligible releases, verifies digests and restores by manifest" "Atomic file I/O + SHA-256"
     }
 
     views {

@@ -23,6 +23,7 @@ Trace a failing path or a change across modules, lifecycle or schema.
 9. Debugging: reproduce, write the failing test, fix where the fault originates.
 
 ## Requirements
+- Specify compatibility for API, schema and worker changes. Test unknown fields, limits, cancellation races and stale responses through the caller. Keep presentation, policy decisions and persistence in their owning modules.
 - Bound every wait, buffer, queue, and loop ([limits](../../../docs/ARCHITECTURE.md#12-resource-limits)). Check admission and idle cleanup separately. Avoid quadratic scans over cells or segments.
 - Start-up recovery is idempotent (verify the Vault, purge expired scopes); jobs finish before shutdown.
 - Delete dead code in the same change. Scope research resource limits to the operation or run. Share evaluation code across research providers (D-20). Dataset eligibility belongs to QUALITY.md.

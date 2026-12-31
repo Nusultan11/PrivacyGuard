@@ -12,6 +12,7 @@ Deliver strong, compact, offline local recognizers that improve real privacy pro
 - Training, evaluating, integrating, optimizing, or replacing a statistical recognizer. Data: `ml-data-evaluation`. Design: [ARCHITECTURE §7](../../../docs/ARCHITECTURE.md#7-statistical-recognition-hybrid-architecture). Gates: `QR-07`, `QR-13`, `QR-14`. Register: [models.json](../../../evaluation/models.json).
 
 ## Decision rules
+Follow QR-13 for the hypothesis, frozen baselines, controlled ablations, calibration and stopping rule. Use `research-operations` for compute. Before replacement enforce QR-07.7 independently of development gains.
 1. Target open-vocabulary gaps (personal and organization names in free text); keep formal identifiers and checksum validators deterministic (`SR-17`).
 2. Scope models deterministically (by script/category) to where they deliver a clear net improvement; do not require universal gains across unrelated out-of-domain benchmarks.
 3. Prefer compact, fast ONNX models (`onnxruntime` + `tokenizers`) or spaCy pipelines that fit the desktop resource budget (`QR-07` criterion 4).

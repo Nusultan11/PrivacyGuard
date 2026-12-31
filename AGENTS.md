@@ -8,22 +8,22 @@
 
 ## 2. Governing documents
 
-Link to each fact's owner. Higher ranks prevail.
+Link to each fact's owner. Apply the highest-ranked owner. Within a rank use the narrower contract. Block conflicting actions until the owner resolves ambiguity. Never infer permission from code, examples, old decisions or receipts.
 
 | Rank | Document | Owns |
 | --- | --- | --- |
 | 1 | `AGENTS.md` | Procedure, repository rules, MCP policy, completion criteria |
 | 2 | [security-model.md](docs/security-model.md) | Security requirements `SR-*`, trust boundaries |
-| 3 | [QUALITY.md](docs/QUALITY.md), [datasets.json](evaluation/datasets.json), [models.json](evaluation/models.json) | Evidence rules `QR-*`, data and model registers |
+| 3 | [QUALITY.md](docs/QUALITY.md), [datasets.json](evaluation/datasets.json), [models.json](evaluation/models.json), [research_models.json](evaluation/research_models.json) | Evidence rules `QR-*`, data and model registers, Drive file pins |
 | 4 | [policies.md](docs/policies.md) | Protection decisions `PR-*` |
 | 5 | [ARCHITECTURE.md](docs/ARCHITECTURE.md), [workspace.dsl](docs/workspace.dsl) | System design, contracts, limits, decisions `D-*` |
-| 6 | [STATE.md](docs/STATE.md) | Verified status, measurements summary, limitations, latest backup |
-| 7 | [ROADMAP.md](docs/ROADMAP.md) | Remaining work, dependencies, exit criteria |
+| 6 | [STATE.md](docs/STATE.md) | Verified scope, measurements summary, blockers and recovery evidence |
+| 7 | [ROADMAP.md](docs/ROADMAP.md) | Lifecycle, dependencies and exit criteria |
 | — | [developer/api.md](docs/developer/api.md) | Commands: setup, API, ML jobs, tests, storage, MCP setup |
 | — | [quality/README.md](docs/quality/README.md), `docs/quality/**/*.json` | Research records and measurement receipts |
 | — | [README](README.md), [user guide](docs/user/guide.md) ([RU](docs/user/guide.ru.md), [KK](docs/user/guide.kk.md)), [admin/deployment.md](docs/admin/deployment.md) | User and administrator documentation |
 
-Ranks 1–4 are normative: code that violates them is a defect. Ranks 5–7 describe facts: correct them when wrong.
+Ranks 1–4 are normative: code that violates them is a defect. Use rank 5 for design, 6 for observed state and 7 for planned work. Correct drift at its owner. Skills route work and never override these contracts.
 
 ## 3. Hard limits
 
@@ -34,11 +34,11 @@ Apply ranks 1–4 even when a skill or historical example disagrees. Fix violati
 - Use Presidio `RecognizerRegistry` and `AnonymizerEngine` (D-09). Never use `AnalyzerEngine.analyze`, Presidio Structured or Image Redactor. Enforce organization controls server-side and in Workspace (SR-18 through SR-20).
 - No synthetic or machine-translated learning or recognition evidence, evaluation/reference training or leakage bypass. Separate E1, E1-AI and R2. Keep unmeasured quality `NOT_EVALUATED`. Ship only qualified, deployable, SHA-256 pinned offline models and locked runtime packages (SR-13/16/17, QR-07/14).
 - Preserve registered datasets, checkpoints, studies, receipts and backups unless a verified copy is recorded in their register. Never commit secrets, user data, caches, checkpoints, environments, build products or ignored tool state.
-- Commit only on `main`. Never rewrite history or force-push.
+- Commit only on `main`. Never rewrite history, move release tags or force-push. Use GitHub for authoritative source history and private Google Drive for eligible research under SR-15/16. Run heavy research only on private Kaggle or hosted Colab. Block unavailable work. Follow [recovery and retention](docs/developer/api.md#7-research-storage-and-recovery).
 
 ## 4. Engineering autonomy and workflow
 
-Check `git status` first. Preserve concurrent work. Read only the owner section by ID and the relevant skill. Use STATE for claims, ROADMAP for plans and receipts for evidence. Decide within §3 and QR-13/15 autonomously.
+Check `git status` first. Preserve concurrent work. Read only the owner section by ID and the relevant skill. Use STATE for claims, ROADMAP for plans and receipts for evidence. Investigate, implement, integrate, verify and resolve failures autonomously within scope. Continue independent work through blockers. Report exact checks, limits and unresolved dependencies. Never fabricate results or close work on submission alone.
 
 - Script routine checks. Use economical models for scoped edits, deeper reasoning for debugging, design, security and ML. Parallelize independent reads. Delegate only authorized disjoint work. Protect active jobs.
 - Start with symbols and counts. Expand failures. Compact with constraints, dirty paths, decisions, job IDs, evidence, gaps and next step.
@@ -53,15 +53,15 @@ Apply every relevant [test level](docs/developer/api.md#6-tests-and-verification
 | Functional change | Normal and adverse tests plus full suite. For visible changes bump `pyproject.toml`, `src/privacyguard/__init__.py` and `installer/install.ps1` together. Every UI control must work. Confirm irreversible actions. Visible or shipped-model changes require installed checks below. |
 | Data or ML | Register, leakage, provenance and affected pipeline tests plus QR-01–05/11/13–15. Model integration adds QR-07, functional and installed checks. |
 | Security, isolation, protection or persistence | Full suite and QR-08 against real controls. Fail closed. Protection, Vault, worker and format failures must raise content-free `ProtectionError` with a code. Test every new rejection. Require both worker profiles without skips for isolation or Vault changes. |
-| Release qualification | Full suite, installed checks, all QR-12 criteria and verified source backup. |
+| Release qualification | Full suite, installed checks, all applicable QR-12 gates and verified Git recovery. |
 
 Full suite means `pytest -q -ra` with `--require-no-skips` when Docker and installed `PRIVACYGUARD_RUNTIME` are available. Installed checks use a fresh scratch install by `installer/install.ps1`, `tests/test_product.py` with that runtime, affected window flows and console/CSP checks (QR-09). Record unavailable required environments as `NOT_VERIFIED` in STATE.
 
-Update only changed facts at their owner. For component or boundary changes update ARCHITECTURE and DSL together and validate both views. Record enduring decisions as D-*. Clean up your scratch resources. Remove obsolete procedures. Review `git diff --cached --stat` and commit only your changes as `type(scope): summary`. For releases record `python -m privacyguard.storage backup-source <id>` and restoration check in STATE.
+Update only changed facts at their owner. For component or boundary changes update ARCHITECTURE and DSL together and validate both views. Record enduring decisions as D-*. Clean up your scratch resources. Remove obsolete procedures. Review `git diff --cached --stat` and commit only your changes as `type(scope): summary`. For releases record [Git recovery](docs/developer/api.md#source-recovery) in STATE. Publish only the authorized range.
 
 ## 5. Agent skills
 
-Read [.agents/skills/](.agents/skills/) by boundary.
+Load only matching [.agents/skills/](.agents/skills/) procedures. Read `.agents/skills/<name>/SKILL.md` directly if a client lacks native discovery. Keep [client adapters](docs/developer/api.md#8-development-mcp-servers) free of copied skill content.
 
 ### Agent Skills
 
@@ -69,12 +69,13 @@ Read [.agents/skills/](.agents/skills/) by boundary.
 | --- | --- |
 | `context-mode` | Automatically index and search large public inputs or approved aggregates under §6 |
 | `product-ux` | Feature value, user flows, window HTML/CSS/JS, Kazakh/Russian/English wording, accessibility, user guides |
-| `architecture-reliability` | Backend design, contracts, dependencies, decisions, SQLite and Vault transactions, limits, concurrency, recovery, debugging |
+| `architecture-reliability` | Software design, backend contracts, dependencies, decisions, SQLite and Vault transactions, limits, concurrency, recovery, debugging |
 | `privacy-security-engineering` | Data flow, pseudonymization, restoration rights and lifecycle, organization policy trust, audit log, worker isolation, Vault, keys, window server, errors, storage |
 | `presidio-engineering` | Recognizers, validators, regex, categories, policies, overlaps, rendering |
 | `document-engineering` | PDF, DOCX, XLSX, PPTX, CSV, TXT extraction, coverage, writing, output verification |
-| `verification-release` | Release evidence, profiling, dependencies, installer, deployment, backups |
+| `verification-release` | CI, testing strategy, release evidence, profiling, dependencies, installer, deployment and recovery |
 | `ml-data-evaluation` | Dataset admission, EDA, preprocessing, splits, leakage, measurement, error analysis |
+| `research-operations` | MLOps, Kaggle and Colab scheduling, run identity, Drive transfer, checkpoint recovery, retention and cleanup |
 | `ml-modeling` | Model architecture, checkpoint reuse, training, tuning, inference, qualification, model register |
 
 ## 6. MCP policy

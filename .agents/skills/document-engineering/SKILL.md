@@ -30,4 +30,5 @@ Every part of a document is extracted with exact coordinates, reported as uncove
 - Offsets computed on normalized text.
 
 ## Verification
+- Trace each coverage issue through Workspace, the displayed reason and the allowed output. Test the restoration contract on the released bytes.
 - Real-worker tests (Docker and AppContainer) for every changed format, including hostile files (bombs, broken XML, encrypted PDF) with their codes.

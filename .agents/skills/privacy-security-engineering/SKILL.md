@@ -32,5 +32,6 @@ No change weakens a guarantee of [security-model.md](../../../docs/security-mode
 - Any outbound code path, even unused (`SR-01`, `SR-09`).
 
 ## Verification
+- On storage changes verify least privilege, tamper refusal and independent recoverability under SR-15. Require explicit scope and expiry for access exceptions.
 - Test each control against the real mechanism (`QR-08`); every rejection asserts its code and that no content leaked.
 - Exercise missing, invalid and untrusted managed policy with `tests/test_enterprise.py`.

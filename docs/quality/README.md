@@ -2,6 +2,8 @@
 
 Type: research record. Decisions and decisive numbers of every measurement cycle, newest last; each links its machine-readable receipts (aggregate counts only). Rules: [QUALITY.md](../QUALITY.md). Registers: [datasets.json](../../evaluation/datasets.json), [models.json](../../evaluation/models.json). "ROADMAP n" names the roadmap item of the time. Receipts of a rejected candidate stay because its register entry cites them; narrative detail beyond this record is in Git history.
 
+[Research storage verification](research-storage-20261231.json) · [Context Mode trials](context-mode-trials.md) · [Current decisions](../STATE.md)
+
 ## 1. Summary
 
 Use [STATE](../STATE.md) for the current build. Sections below are dated evidence. Earlier thresholds, routes, evidence labels and roadmap numbers describe their own cycles. Apply today's [quality rules](../QUALITY.md) to any reuse.
