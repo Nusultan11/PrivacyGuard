@@ -1,0 +1,1421 @@
+{
+ "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+ "logical_processors": 16,
+ "memory_bytes": 16541597696,
+ "platform": "Windows-11-10.0.26300-SP0",
+ "isolation": "AppContainer",
+ "python": "Python 3.12.10",
+ "version": {
+  "base": "1.40.1",
+  "new": "1.42.0"
+ },
+ "policy": "detection.v40",
+ "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+ "git_base": {
+  "commit": "83e521f09438be4eca1cd1b31dffaac7cc17f5ec",
+  "src_modified": false
+ },
+ "git_new": {
+  "commit": "866cf6b92b6dea631f7bcf3eb10be63cffa4f498",
+  "src_modified": false
+ },
+ "runs_per_arm": 3,
+ "method": "QR-10 interleaved matched runs, base 1.40.1 at 83e521f against new 1.42.0 at 866cf6b, each with its own installed runtime and source tree, same host and AppContainer profile. Shared workstation without other jobs of this work.",
+ "commands": [
+  "python evaluation/load_app.py --prose --rows 200",
+  "python evaluation/load_app.py --rows 5000",
+  "python evaluation/load_app.py --xlsx --formulas --rows 2000",
+  "python evaluation/load_bulk.py PRIVATE_LAB --count 100 --stops \"\" --workers 12 (base default) or 6 (new default)"
+ ],
+ "app": {
+  "prose_200": {
+   "base_median": {
+    "analyze_seconds": 38.06,
+    "protect_seconds": 0.58,
+    "restore_seconds": 0.59,
+    "peak_rss_mib": 1647,
+    "process_cpu_seconds": 229.4
+   },
+   "new_median": {
+    "analyze_seconds": 37.15,
+    "protect_seconds": 0.53,
+    "restore_seconds": 0.55,
+    "peak_rss_mib": 1427,
+    "process_cpu_seconds": 219.5
+   },
+   "decisions_equal": true,
+   "fixture_equal": true,
+   "restored_equal": true,
+   "base_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 5.197,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.53
+     },
+     "analyze_seconds": 39.53,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.61,
+     "restore_seconds": 0.59,
+     "restored_equal": true,
+     "rss_mb": 1520,
+     "peak_rss_mib": 1647,
+     "process_cpu_seconds": 233.2,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 4.473,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.25
+     },
+     "analyze_seconds": 37.88,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.58,
+     "restore_seconds": 0.58,
+     "restored_equal": true,
+     "rss_mb": 1493,
+     "peak_rss_mib": 1620,
+     "process_cpu_seconds": 228.6,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 4.603,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.39
+     },
+     "analyze_seconds": 38.06,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.58,
+     "restore_seconds": 0.6,
+     "restored_equal": true,
+     "rss_mb": 1539,
+     "peak_rss_mib": 1667,
+     "process_cpu_seconds": 229.4,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    }
+   ],
+   "new_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 4.786,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.47
+     },
+     "analyze_seconds": 37.1,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.53,
+     "restore_seconds": 0.55,
+     "restored_equal": true,
+     "rss_mb": 1040,
+     "peak_rss_mib": 1478,
+     "process_cpu_seconds": 219.5,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 5.125,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.5
+     },
+     "analyze_seconds": 37.78,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.53,
+     "restore_seconds": 0.55,
+     "restored_equal": true,
+     "rss_mb": 1043,
+     "peak_rss_mib": 1411,
+     "process_cpu_seconds": 222.9,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "prose",
+     "paragraphs": 200,
+     "characters": 136158,
+     "bytes": 225313,
+     "fixture_sha256": "fe05108b5566f1145492af2dd58d121e2dcfcde4242dd8bff22a1fc8f9e2c3fa",
+     "startup_seconds": 4.439,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.09
+     },
+     "analyze_seconds": 37.15,
+     "items": 442,
+     "preview_page_seconds": 0.0,
+     "preview_json_kb": 281,
+     "complete": true,
+     "protect_seconds": 0.59,
+     "restore_seconds": 0.62,
+     "restored_equal": true,
+     "rss_mb": 1043,
+     "peak_rss_mib": 1427,
+     "process_cpu_seconds": 219.5,
+     "decisions_sha256": "c47d67fb784544bec21c14a8d210709059903f83046f395ee9b6c2af7f6ad64c"
+    }
+   ]
+  },
+  "csv_5000": {
+   "base_median": {
+    "analyze_seconds": 44.11,
+    "protect_seconds": 4.98,
+    "restore_seconds": 3.36,
+    "peak_rss_mib": 1341,
+    "process_cpu_seconds": 273.2
+   },
+   "new_median": {
+    "analyze_seconds": 40.76,
+    "protect_seconds": 4.36,
+    "restore_seconds": 3.17,
+    "peak_rss_mib": 1271,
+    "process_cpu_seconds": 267.8
+   },
+   "decisions_equal": true,
+   "fixture_equal": true,
+   "restored_equal": true,
+   "base_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.583,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.18
+     },
+     "analyze_seconds": 44.11,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.98,
+     "restore_seconds": 3.42,
+     "restored_equal": true,
+     "rss_mb": 1191,
+     "peak_rss_mib": 1341,
+     "process_cpu_seconds": 273.2,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.299,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.08
+     },
+     "analyze_seconds": 44.62,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.98,
+     "restore_seconds": 3.36,
+     "restored_equal": true,
+     "rss_mb": 1192,
+     "peak_rss_mib": 1341,
+     "process_cpu_seconds": 275.2,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.309,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.09
+     },
+     "analyze_seconds": 43.94,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.93,
+     "restore_seconds": 3.33,
+     "restored_equal": true,
+     "rss_mb": 1184,
+     "peak_rss_mib": 1334,
+     "process_cpu_seconds": 268.5,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    }
+   ],
+   "new_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.23,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.05
+     },
+     "analyze_seconds": 40.13,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.43,
+     "restore_seconds": 3.28,
+     "restored_equal": true,
+     "rss_mb": 1121,
+     "peak_rss_mib": 1271,
+     "process_cpu_seconds": 266.7,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.634,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.11
+     },
+     "analyze_seconds": 40.76,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.29,
+     "restore_seconds": 3.13,
+     "restored_equal": true,
+     "rss_mb": 1121,
+     "peak_rss_mib": 1271,
+     "process_cpu_seconds": 270.0,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "csv",
+     "cells": 20004,
+     "bytes": 377824,
+     "fixture_sha256": "56615dda3854650723c68f28809cfd00d0cf62f57b570f54ef5c9d640ac701aa",
+     "startup_seconds": 4.289,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.05
+     },
+     "analyze_seconds": 40.98,
+     "items": 15988,
+     "preview_page_seconds": 0.03,
+     "preview_json_kb": 407,
+     "complete": true,
+     "protect_seconds": 4.36,
+     "restore_seconds": 3.17,
+     "restored_equal": true,
+     "rss_mb": 1133,
+     "peak_rss_mib": 1282,
+     "process_cpu_seconds": 267.8,
+     "decisions_sha256": "3754d542b900863414394a2225114079b8ddb621eda961ee95927863409fa314"
+    }
+   ]
+  },
+  "xlsx_2000_f": {
+   "base_median": {
+    "analyze_seconds": 101.82,
+    "protect_seconds": 4.49,
+    "restore_seconds": 3.58,
+    "peak_rss_mib": 1324,
+    "process_cpu_seconds": 733.2
+   },
+   "new_median": {
+    "analyze_seconds": 92.33,
+    "protect_seconds": 4.05,
+    "restore_seconds": 3.49,
+    "peak_rss_mib": 1294,
+    "process_cpu_seconds": 549.4
+   },
+   "decisions_equal": true,
+   "fixture_equal": true,
+   "restored_equal": true,
+   "base_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.268,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.09
+     },
+     "analyze_seconds": 101.76,
+     "items": 4990,
+     "preview_page_seconds": 0.05,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 4.5,
+     "restore_seconds": 3.66,
+     "restored_equal": true,
+     "rss_mb": 1186,
+     "peak_rss_mib": 1325,
+     "process_cpu_seconds": 735.7,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.413,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.17
+     },
+     "analyze_seconds": 101.82,
+     "items": 4990,
+     "preview_page_seconds": 0.05,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 4.41,
+     "restore_seconds": 3.58,
+     "restored_equal": true,
+     "rss_mb": 1180,
+     "peak_rss_mib": 1322,
+     "process_cpu_seconds": 729.1,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.256,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.03
+     },
+     "analyze_seconds": 102.35,
+     "items": 4990,
+     "preview_page_seconds": 0.05,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 4.49,
+     "restore_seconds": 3.58,
+     "restored_equal": true,
+     "rss_mb": 1184,
+     "peak_rss_mib": 1324,
+     "process_cpu_seconds": 733.2,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    }
+   ],
+   "new_runs": [
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.328,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.11
+     },
+     "analyze_seconds": 92.33,
+     "items": 4990,
+     "preview_page_seconds": 0.15,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 3.96,
+     "restore_seconds": 3.46,
+     "restored_equal": true,
+     "rss_mb": 1155,
+     "peak_rss_mib": 1294,
+     "process_cpu_seconds": 550.0,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.29,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.05
+     },
+     "analyze_seconds": 91.0,
+     "items": 4990,
+     "preview_page_seconds": 0.15,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 4.05,
+     "restore_seconds": 3.71,
+     "restored_equal": true,
+     "rss_mb": 1150,
+     "peak_rss_mib": 1291,
+     "process_cpu_seconds": 542.4,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    },
+    {
+     "sandbox": "appcontainer",
+     "fixture": "xlsx",
+     "rows": 2000,
+     "formulas": 4000,
+     "bytes": 98645,
+     "fixture_sha256": "be52a4251817a8f3535481ba9d37338519cb6dd513a65474b2bd13df87707e7e",
+     "startup_seconds": 4.398,
+     "kazakh": false,
+     "jobs": 1,
+     "ner": {
+      "sha256": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62+e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09+04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30+224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "scope": "all+kazakh",
+      "candidate": false,
+      "replace_kazakh": false,
+      "beside_packaged": false,
+      "replace_organization": false,
+      "replace_kazakh_organization": false,
+      "threshold": null,
+      "model_load_seconds": 2.13
+     },
+     "analyze_seconds": 93.34,
+     "items": 4990,
+     "preview_page_seconds": 0.16,
+     "preview_json_kb": 426,
+     "complete": true,
+     "protect_seconds": 4.31,
+     "restore_seconds": 3.49,
+     "restored_equal": true,
+     "rss_mb": 1164,
+     "peak_rss_mib": 1304,
+     "process_cpu_seconds": 549.4,
+     "decisions_sha256": "912a51d2c1e715054718645128a8138bfda6472d294fde9dc822867009501196"
+    }
+   ]
+  }
+ },
+ "bulk_100_mixed": {
+  "base_w12_median": {
+   "seconds": 37.89099999999962,
+   "saved_per_second": 2.6391491383178325,
+   "parent_cpu_seconds": 77.17,
+   "host_cpu_percent_avg": 67.5,
+   "parent_peak_bytes": 2008420352,
+   "tree_peak_bytes": 2308870144,
+   "parent_handles_peak": 909,
+   "workers_peak": 24,
+   "workers_left": 0,
+   "mismatches": 0
+  },
+  "new_w6_median": {
+   "seconds": 37.57799999999952,
+   "saved_per_second": 2.6611315131194124,
+   "parent_cpu_seconds": 54.08,
+   "host_cpu_percent_avg": 47.7,
+   "parent_peak_bytes": 1871818752,
+   "tree_peak_bytes": 2017083392,
+   "parent_handles_peak": 790,
+   "workers_peak": 12,
+   "workers_left": 0,
+   "mismatches": 0
+  },
+  "base_runs": [
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "009e01f55fc4cf42bf9894015c17638c8169ba9f2f7c864d39e20a6bba49f63f",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.40.1",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "83e521f09438be4eca1cd1b31dffaac7cc17f5ec",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 39.75,
+      "first_file_seconds": 8.546999999998661,
+      "parent_peak_bytes": 2146439168,
+      "tree_peak_bytes": 2444173312,
+      "parent_handles_peak": 909,
+      "parent_cpu_seconds": 79.64,
+      "host_cpu_percent_avg": 64.7,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 2.5157232704402515,
+      "progress": [
+       [
+        100,
+        39.3
+       ]
+      ],
+      "logical_bytes": 361823,
+      "storage": {
+       "output_bytes": 79460,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 2.9689999999991414,
+      "first_file_seconds": 2.4219999999986612,
+      "parent_peak_bytes": 105635840,
+      "tree_peak_bytes": 105635840,
+      "parent_handles_peak": 574,
+      "parent_cpu_seconds": 1.92,
+      "host_cpu_percent_avg": 14.3,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        2.8
+       ]
+      ],
+      "logical_bytes": 361823,
+      "storage": {
+       "output_bytes": 79460,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   },
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "e23bae6c4b9804bbb7853d8276e05ed5f705e546c4a410dd01c7861a5e675e13",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.40.1",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "83e521f09438be4eca1cd1b31dffaac7cc17f5ec",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 37.89099999999962,
+      "first_file_seconds": 7.688000000000102,
+      "parent_peak_bytes": 2008420352,
+      "tree_peak_bytes": 2158305280,
+      "parent_handles_peak": 909,
+      "parent_cpu_seconds": 77.17,
+      "host_cpu_percent_avg": 67.5,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 2.6391491383178325,
+      "progress": [
+       [
+        100,
+        37.5
+       ]
+      ],
+      "logical_bytes": 361820,
+      "storage": {
+       "output_bytes": 79457,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 2.5319999999992433,
+      "first_file_seconds": 2.20299999999952,
+      "parent_peak_bytes": 98451456,
+      "tree_peak_bytes": 98451456,
+      "parent_handles_peak": 497,
+      "parent_cpu_seconds": 1.69,
+      "host_cpu_percent_avg": 9.6,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        2.4
+       ]
+      ],
+      "logical_bytes": 361820,
+      "storage": {
+       "output_bytes": 79457,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   },
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "69be23a7732484940583b194dd0059f79f4a99bc10a183ccf67b93e5339fe67a",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.40.1",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "83e521f09438be4eca1cd1b31dffaac7cc17f5ec",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 37.48400000000038,
+      "first_file_seconds": 7.264999999999418,
+      "parent_peak_bytes": 2006401024,
+      "tree_peak_bytes": 2308870144,
+      "parent_handles_peak": 908,
+      "parent_cpu_seconds": 76.33,
+      "host_cpu_percent_avg": 68.0,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 2.667804930103484,
+      "progress": [
+       [
+        100,
+        37.0
+       ]
+      ],
+      "logical_bytes": 361819,
+      "storage": {
+       "output_bytes": 79456,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 2.45299999999952,
+      "first_file_seconds": 2.125,
+      "parent_peak_bytes": 101642240,
+      "tree_peak_bytes": 101642240,
+      "parent_handles_peak": 496,
+      "parent_cpu_seconds": 1.67,
+      "host_cpu_percent_avg": 8.2,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        2.3
+       ]
+      ],
+      "logical_bytes": 361819,
+      "storage": {
+       "output_bytes": 79456,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   }
+  ],
+  "new_runs": [
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "c9950dba4db3250d0c681ebfd8f35f9f00df867c8086ca35372d45d05483da74",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.42.0",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "866cf6b92b6dea631f7bcf3eb10be63cffa4f498",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 37.57799999999952,
+      "first_file_seconds": 5.875,
+      "parent_peak_bytes": 1873436672,
+      "tree_peak_bytes": 2103050240,
+      "parent_handles_peak": 790,
+      "parent_cpu_seconds": 54.14,
+      "host_cpu_percent_avg": 47.4,
+      "workers_peak": 12,
+      "workers_left": 0,
+      "saved_per_second": 2.6611315131194124,
+      "progress": [
+       [
+        100,
+        37.2
+       ]
+      ],
+      "logical_bytes": 361821,
+      "storage": {
+       "output_bytes": 79458,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 1.9369999999998981,
+      "first_file_seconds": 1.6090000000003783,
+      "parent_peak_bytes": 101404672,
+      "tree_peak_bytes": 101404672,
+      "parent_handles_peak": 504,
+      "parent_cpu_seconds": 1.53,
+      "host_cpu_percent_avg": 8.6,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        1.8
+       ]
+      ],
+      "logical_bytes": 361821,
+      "storage": {
+       "output_bytes": 79458,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   },
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "b75943e5e162fed7ae64d5ae359c4b1cdadeeaf1644de1feb2a3862eb2c655f0",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.42.0",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "866cf6b92b6dea631f7bcf3eb10be63cffa4f498",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 37.54700000000048,
+      "first_file_seconds": 5.984000000000378,
+      "parent_peak_bytes": 1757335552,
+      "tree_peak_bytes": 2017083392,
+      "parent_handles_peak": 790,
+      "parent_cpu_seconds": 53.02,
+      "host_cpu_percent_avg": 48.9,
+      "workers_peak": 12,
+      "workers_left": 0,
+      "saved_per_second": 2.6633286281193898,
+      "progress": [
+       [
+        100,
+        37.2
+       ]
+      ],
+      "logical_bytes": 361820,
+      "storage": {
+       "output_bytes": 79457,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 1.9220000000004802,
+      "first_file_seconds": 1.6090000000003783,
+      "parent_peak_bytes": 101711872,
+      "tree_peak_bytes": 101711872,
+      "parent_handles_peak": 506,
+      "parent_cpu_seconds": 1.55,
+      "host_cpu_percent_avg": 8.9,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        1.8
+       ]
+      ],
+      "logical_bytes": 361820,
+      "storage": {
+       "output_bytes": 79457,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   },
+   {
+    "dataset": "bulk-all-formats-v1",
+    "profile": "all-formats",
+    "formats": {
+     ".csv": 20,
+     ".docx": 7,
+     ".pdf": 4,
+     ".pptx": 4,
+     ".txt": 60,
+     ".xlsx": 5
+    },
+    "sha256": "76a880ad56ed3000303b980f334bda3399f0ce07719f82221ed56cba8e0bb353",
+    "documents": 100,
+    "cells": 638,
+    "note": "",
+    "version": "1.42.0",
+    "policy": "detection.v40",
+    "git": {
+     "commit": "866cf6b92b6dea631f7bcf3eb10be63cffa4f498",
+     "src_modified": false
+    },
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "input_bytes": 68847,
+    "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100 --stops ",
+    "runs": [
+     {
+      "stop": 0,
+      "counts": {
+       "Saved": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 37.75,
+      "first_file_seconds": 5.859000000000378,
+      "parent_peak_bytes": 1871818752,
+      "tree_peak_bytes": 1968250880,
+      "parent_handles_peak": 790,
+      "parent_cpu_seconds": 54.08,
+      "host_cpu_percent_avg": 47.7,
+      "workers_peak": 12,
+      "workers_left": 0,
+      "saved_per_second": 2.6490066225165565,
+      "progress": [
+       [
+        100,
+        37.4
+       ]
+      ],
+      "logical_bytes": 361819,
+      "storage": {
+       "output_bytes": 79456,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     },
+     {
+      "stop": 0,
+      "counts": {
+       "Rechecked": 100
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 1.9529999999995198,
+      "first_file_seconds": 1.625,
+      "parent_peak_bytes": 98447360,
+      "tree_peak_bytes": 98447360,
+      "parent_handles_peak": 502,
+      "parent_cpu_seconds": 1.61,
+      "host_cpu_percent_avg": 8.6,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+       [
+        100,
+        1.8
+       ]
+      ],
+      "logical_bytes": 361819,
+      "storage": {
+       "output_bytes": 79456,
+       "data_bytes": 213516,
+       "audit_bytes": 65536,
+       "history_bytes": 36864,
+       "journal_bytes": 77824,
+       "vault_bytes": 33292
+      },
+      "outputs": 100,
+      "outputs_by_format": {
+       ".txt": 60,
+       ".csv": 20,
+       ".docx": 7,
+       ".xlsx": 5,
+       ".pptx": 4,
+       ".pdf": 4
+      },
+      "partial": 0
+     }
+    ],
+    "mismatches": 0
+   }
+  ]
+ }
+}
