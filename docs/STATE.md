@@ -117,10 +117,10 @@ Use [Git recovery](developer/api.md#source-recovery) for new releases (Drive `ba
 
 | Field | Value |
 | --- | --- |
-| Identifier | `pdf-1.40.1` (GitHub source recovery) |
-| Commit | `11cb63e6286622858d77eee3fd600883f30f87c0` |
+| Identifier | `bulk-1.40.1` (GitHub source recovery) |
+| Commit | `cd419a5f4f55f3ced7caf7fe0786aa6468031077` |
 | Location | `git@github.com:Nusultan11/PrivacyGuard.git` (`main`) |
-| Restoration check | Fresh `git clone --no-checkout`, `git fsck --full`, `git checkout --detach` reproduced Git tree `cc0a12227a9a09cc900f0acf744eb021c887667c` cleanly (`status --porcelain` empty). Unsigned payload rebuild remains `NOT_VERIFIED` on this run. |
+| Restoration check | Fresh `git clone --no-checkout`, `git fsck --full`, `git checkout --detach` reproduced Git tree `25bfa3c22976439569398d9880b3cf9c79961e08` cleanly (`status --porcelain` empty). Unsigned payload rebuild remains `NOT_VERIFIED` on this run. |
 
 Historical Drive archive (`v24-multilingual-1.39.2`, commit `9e483ff1c275c5e1180370718fe504491e27f191`, `G:\Мой диск\PrivacyGuard\backups\source`, 605,434,010 bytes, SHA-256 `dd7c115317e80541d64686f651d5f44297b43b6c54aa12b17d00746e52bc7de1`, Git tree `5c6c464b0909caacc0d1c6c620242e3bf7756321`) remains protected.
 
