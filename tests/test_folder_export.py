@@ -751,3 +751,21 @@ def test_history_masked_markers_are_thread_safe(tmp_path):
     with ThreadPoolExecutor(max_workers=16) as pool:
         list(pool.map(work, range(128)))
     assert not errors and len(history.markers()) == 128
+
+
+def test_manifest_batches_snapshot_futures(workspace, lab, monkeypatch):
+    """Snapshotting a large folder bounds concurrent Futures per batch (prevents 100k handle spike)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    write(lab, **{f"f{i:04}": str(i) for i in range(1050)})
+    batch_sizes = []
+    real_map = ThreadPoolExecutor.map
+
+    def tracking_map(self, fn, *iterables, **kwargs):
+        items = list(iterables[0])
+        batch_sizes.append(len(items))
+        return real_map(self, fn, items, **kwargs)
+
+    monkeypatch.setattr(ThreadPoolExecutor, "map", tracking_map)
+    assert Run(workspace, lab, stop=1, workers=4).error == "interrupted"
+    assert batch_sizes == [1000, 50]

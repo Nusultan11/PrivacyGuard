@@ -1,0 +1,472 @@
+{
+  "dataset": "bulk-all-formats-v1",
+  "profile": "all-formats",
+  "formats": {
+    ".csv": 20000,
+    ".docx": 7000,
+    ".pdf": 4000,
+    ".pptx": 4000,
+    ".txt": 60000,
+    ".xlsx": 5000
+  },
+  "sha256": "758409d002af74ff347560b8454f4bb2ccc39f0550d0f28444f5486dbc62fc3d",
+  "documents": 100000,
+  "cells": 619889,
+  "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_processors": 16,
+  "memory_bytes": 16541597696,
+  "note": "installed 1.40.1 scratch runtime on shared Windows 11 workstation (not a dedicated host)",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "isolation": "AppContainer",
+  "python": "Python 3.12.10",
+  "version": "1.40.1",
+  "policy": "detection.v40",
+  "git": {
+    "commit": "ebdee4c5595db3106a4f1b5d9d152d6554813ae1",
+    "src_modified": true
+  },
+  "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+  "input_bytes": 70627622,
+  "command": "python evaluation/load_bulk.py PRIVATE_LAB --profile all-formats --count 100000 --stops 8,30000,60000; --resume --stops ",
+  "method": "E4 synthetic all-formats (.csv, .docx, .pdf, .pptx, .txt, .xlsx). Kill the process at each stop, recover, recheck. Memory, handles and CPU sampled every 0.5 s: peak working set of the command, summed working sets with its workers.",
+  "runs": [
+    {
+      "stop": 8,
+      "counts": {
+        "Saved": 8
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 180.57799999999406,
+      "first_file_seconds": 178.90600000000268,
+      "parent_peak_bytes": 2049540096,
+      "tree_peak_bytes": 2131951616,
+      "parent_handles_peak": 100301,
+      "parent_cpu_seconds": 231.89,
+      "host_cpu_percent_avg": 70.4,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 0.044302185205286705,
+      "progress": [],
+      "logical_bytes": 77159682,
+      "storage": {
+        "output_bytes": 2512,
+        "data_bytes": 6529548,
+        "audit_bytes": 32768,
+        "history_bytes": 36864,
+        "journal_bytes": 6426624,
+        "vault_bytes": 33292
+      },
+      "outputs": 8,
+      "outputs_by_format": {
+        ".txt": 8
+      },
+      "partial": 0
+    },
+    {
+      "stop": 30000,
+      "counts": {
+        "Rechecked": 8,
+        "Saved": 29992
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 9210.766000000003,
+      "first_file_seconds": 9.812999999994645,
+      "parent_peak_bytes": 2684624896,
+      "tree_peak_bytes": 3169714176,
+      "parent_handles_peak": 893,
+      "parent_cpu_seconds": 22928.86,
+      "host_cpu_percent_avg": 85.3,
+      "workers_peak": 25,
+      "workers_left": 0,
+      "saved_per_second": 3.2561895503587857,
+      "progress": [
+        [
+          5000,
+          1530.0
+        ],
+        [
+          10000,
+          3051.2
+        ],
+        [
+          15000,
+          4620.6
+        ],
+        [
+          20000,
+          6166.1
+        ],
+        [
+          25000,
+          7683.6
+        ],
+        [
+          30000,
+          9210.8
+        ]
+      ],
+      "logical_bytes": 134238361,
+      "storage": {
+        "output_bytes": 24104295,
+        "data_bytes": 39506444,
+        "audit_bytes": 12439552,
+        "history_bytes": 1695744,
+        "journal_bytes": 25337856,
+        "vault_bytes": 33292
+      },
+      "outputs": 30000,
+      "outputs_by_format": {
+        ".txt": 18000,
+        ".csv": 6000,
+        ".docx": 2100,
+        ".xlsx": 1500,
+        ".pptx": 1200,
+        ".pdf": 1200
+      },
+      "partial": 0
+    },
+    {
+      "stop": 60000,
+      "counts": {
+        "Rechecked": 30000,
+        "Saved": 30000
+      },
+      "messages": {},
+      "exit": 1,
+      "seconds": 9415.39,
+      "first_file_seconds": 11.187000000005355,
+      "parent_peak_bytes": 2786787328,
+      "tree_peak_bytes": 3266449408,
+      "parent_handles_peak": 895,
+      "parent_cpu_seconds": 23409.69,
+      "host_cpu_percent_avg": 85.4,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 3.1862726875891494,
+      "progress": [
+        [
+          5000,
+          23.9
+        ],
+        [
+          10000,
+          36.7
+        ],
+        [
+          15000,
+          49.5
+        ],
+        [
+          20000,
+          62.3
+        ],
+        [
+          25000,
+          74.8
+        ],
+        [
+          30000,
+          87.1
+        ],
+        [
+          35000,
+          1623.1
+        ],
+        [
+          40000,
+          3163.5
+        ],
+        [
+          45000,
+          4712.0
+        ],
+        [
+          50000,
+          6273.0
+        ],
+        [
+          55000,
+          7841.8
+        ],
+        [
+          60000,
+          9415.4
+        ]
+      ],
+      "logical_bytes": 191481641,
+      "storage": {
+        "output_bytes": 48215031,
+        "data_bytes": 72638988,
+        "audit_bytes": 24895488,
+        "history_bytes": 3403776,
+        "journal_bytes": 44306432,
+        "vault_bytes": 33292
+      },
+      "outputs": 60000,
+      "outputs_by_format": {
+        ".txt": 36000,
+        ".csv": 12000,
+        ".docx": 4200,
+        ".xlsx": 3000,
+        ".pptx": 2400,
+        ".pdf": 2400
+      },
+      "partial": 0
+    },
+    {
+      "interrupted": "Background task stopped by agent server restart at 60,496 saved mixed-format files; resumed cleanly",
+      "outputs": 60496,
+      "outputs_by_format": {
+        ".txt": 36300,
+        ".csv": 12100,
+        ".docx": 4235,
+        ".xlsx": 3025,
+        ".pptx": 2420,
+        ".pdf": 2416
+      },
+      "partial": 0
+    },
+    {
+      "stop": 0,
+      "counts": {
+        "Rechecked": 60496,
+        "Saved": 39504
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 12437.235,
+      "first_file_seconds": 11.985000000000014,
+      "parent_peak_bytes": 2817458176,
+      "tree_peak_bytes": 3076833280,
+      "parent_handles_peak": 896,
+      "parent_cpu_seconds": 30248.08,
+      "host_cpu_percent_avg": 81.3,
+      "workers_peak": 24,
+      "workers_left": 0,
+      "saved_per_second": 3.1762686802975097,
+      "progress": [
+        [
+          5000,
+          49.5
+        ],
+        [
+          10000,
+          93.0
+        ],
+        [
+          15000,
+          130.7
+        ],
+        [
+          20000,
+          168.2
+        ],
+        [
+          25000,
+          205.2
+        ],
+        [
+          30000,
+          242.6
+        ],
+        [
+          35000,
+          279.7
+        ],
+        [
+          40000,
+          316.7
+        ],
+        [
+          45000,
+          353.4
+        ],
+        [
+          50000,
+          395.6
+        ],
+        [
+          55000,
+          463.9
+        ],
+        [
+          60000,
+          526.3
+        ],
+        [
+          65000,
+          1857.5
+        ],
+        [
+          70000,
+          3375.2
+        ],
+        [
+          75000,
+          4905.7
+        ],
+        [
+          80000,
+          6426.5
+        ],
+        [
+          85000,
+          7950.9
+        ],
+        [
+          90000,
+          9462.3
+        ],
+        [
+          95000,
+          10948.6
+        ],
+        [
+          100000,
+          12436.4
+        ]
+      ],
+      "logical_bytes": 267878137,
+      "storage": {
+        "output_bytes": 80366535,
+        "data_bytes": 116883980,
+        "audit_bytes": 41500672,
+        "history_bytes": 5713920,
+        "journal_bytes": 69636096,
+        "vault_bytes": 33292
+      },
+      "outputs": 100000,
+      "outputs_by_format": {
+        ".txt": 60000,
+        ".csv": 20000,
+        ".docx": 7000,
+        ".xlsx": 5000,
+        ".pptx": 4000,
+        ".pdf": 4000
+      },
+      "partial": 0
+    },
+    {
+      "stop": 0,
+      "counts": {
+        "Rechecked": 100000
+      },
+      "messages": {},
+      "exit": 0,
+      "seconds": 1482.094000000001,
+      "first_file_seconds": 14.531000000000859,
+      "parent_peak_bytes": 238784512,
+      "tree_peak_bytes": 221380608,
+      "parent_handles_peak": 566,
+      "parent_cpu_seconds": 327.0,
+      "host_cpu_percent_avg": 20.5,
+      "workers_peak": 0,
+      "workers_left": 0,
+      "saved_per_second": 0.0,
+      "progress": [
+        [
+          5000,
+          101.5
+        ],
+        [
+          10000,
+          188.2
+        ],
+        [
+          15000,
+          275.6
+        ],
+        [
+          20000,
+          362.4
+        ],
+        [
+          25000,
+          449.1
+        ],
+        [
+          30000,
+          536.4
+        ],
+        [
+          35000,
+          622.8
+        ],
+        [
+          40000,
+          709.7
+        ],
+        [
+          45000,
+          796.5
+        ],
+        [
+          50000,
+          884.1
+        ],
+        [
+          55000,
+          971.6
+        ],
+        [
+          60000,
+          1058.2
+        ],
+        [
+          65000,
+          1145.5
+        ],
+        [
+          70000,
+          1231.7
+        ],
+        [
+          75000,
+          1317.9
+        ],
+        [
+          80000,
+          1405.3
+        ],
+        [
+          85000,
+          1444.5
+        ],
+        [
+          90000,
+          1457.0
+        ],
+        [
+          95000,
+          1469.5
+        ],
+        [
+          100000,
+          1481.8
+        ]
+      ],
+      "logical_bytes": 267878137,
+      "storage": {
+        "output_bytes": 80366535,
+        "data_bytes": 116883980,
+        "audit_bytes": 41500672,
+        "history_bytes": 5713920,
+        "journal_bytes": 69636096,
+        "vault_bytes": 33292
+      },
+      "outputs": 100000,
+      "outputs_by_format": {
+        ".txt": 60000,
+        ".csv": 20000,
+        ".docx": 7000,
+        ".xlsx": 5000,
+        ".pptx": 4000,
+        ".pdf": 4000
+      },
+      "partial": 0
+    }
+  ],
+  "mismatches": 0
+}

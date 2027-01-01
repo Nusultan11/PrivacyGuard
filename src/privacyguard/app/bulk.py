@@ -285,10 +285,13 @@ def _manifest(db, files, skipped, root, destination, header, legacy, seal, unsea
         if not files:
             raise ProtectionError("BULK_NO_FILES")
         records = bytearray()
+        entries = list(paths.items())
         pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="privacyguard-manifest")
         try:
-            for name, digest in zip(paths, pool.map(lambda path: _digest(root, path), paths.values())):
-                records += name + digest
+            for start in range(0, len(entries), 1000):
+                batch = entries[start:start + 1000]
+                for (name, _), digest in zip(batch, pool.map(lambda item: _digest(root, item[1]), batch)):
+                    records += name + digest
                 if len(records) % 64_000 == 0:
                     notice("snapshot", len(records) // 64)
         finally:
