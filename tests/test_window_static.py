@@ -155,3 +155,71 @@ assert.equal(calls, 5);
 assert.equal(removed, 4);
 """
     subprocess.run(["node", "--input-type=module", "-"], input=script, text=True, check=True, encoding="utf-8")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js exercises the job handler")
+def test_job_belongs_to_the_page_that_waits_for_it():
+    """A cancelled or lost job never returns a result to another page, and no second job starts beside it."""
+    core = MODULES["core.js"]
+    handler = core[core.index("const CANCELLED"):core.index("export function setText")]
+    script = """
+import assert from "node:assert/strict";
+const nodes = {}, $ = id => nodes[id] ??= {}, show = () => {}, setProgress = () => {};
+const sleep = () => new Promise(resolve => setImmediate(resolve));
+const SLOW_MS = 1;
+let answers = [], calls = [], closed = [];
+const closeSessionById = id => closed.push(id);
+const api = async (method, path) => {
+  calls.push(`${method} ${path}`);
+  if (method === "POST") return {};
+  const answer = answers.shift();
+  if (answer.lost) throw answer;
+  return answer;
+};
+""" + handler + """
+const title = "t", lost = { lost: true }, done = { state: "done", result: { session: "s" } };
+const settle = async () => { for (let i = 0; i < 5; i++) await sleep(); };
+
+// Lost answers are asked again; a second job is refused meanwhile.
+answers = [lost, { state: "running" }, lost, done];
+const first = job(async () => ({ job: "a" }), { title });
+await assert.rejects(job(async () => assert.fail("started"), { title }), error => error === BUSY);
+assert.deepEqual(await first, { session: "s" });
+assert.equal(activeJob, null);
+
+// The loss becomes an error only when it lasts.
+answers = Array(LOST_POLLS + 1).fill(lost);
+await assert.rejects(job(async () => ({ job: "b" }), { title }), error => error === lost);
+
+// Cancelled before the program answered: the job is stopped as soon as its name is known.
+let start;
+calls = [];
+const early = job(() => new Promise(resolve => { start = resolve; }), { title, cancellable: true });
+await settle();
+$("progress-cancel").onclick();
+await assert.rejects(early, error => error === CANCELLED);
+assert.equal(activeJob, null);
+start({ job: "c" });
+await settle();
+assert.deepEqual(calls, ["POST /api/jobs/c/cancel"]);
+
+// Cancelled while a finished document is on its way: the document is released.
+let arrive;
+answers = [{ then(resolve) { arrive = () => resolve(done); } }];
+const late = job(async () => ({ job: "d" }), { title, cancellable: true });
+await settle();
+activeJob.cancel();
+await assert.rejects(late, error => error === CANCELLED);
+arrive();
+await settle();
+assert.deepEqual(closed, ["s"]);
+
+// A refusal of the start and a failure of the job reach the caller and free the window.
+const refused = { title: "no" };
+await assert.rejects(job(async () => { throw refused; }, { title }), error => error === refused);
+answers = [{ state: "failed", error: refused }];
+await assert.rejects(job(async () => ({ job: "e" }), { title }), error => error === refused);
+assert.equal(activeJob, null);
+""".replace("export let", "let")
+    subprocess.run(["node", "--input-type=module", "-"], input=script.replace("export async", "async"), text=True, check=True,
+                   encoding="utf-8")

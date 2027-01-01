@@ -1,20 +1,85 @@
 // Administration: the organization policy draft and the audit log.
 import {
-  $, api, categoryLabel, confirmDialog, date, el, fact, FORMAT, go, hideError, icon, job, lang, loadOrganization, num,
-  renderNotice, saveDownload, show, showError, state, t, toast,
+  $, api, categoryLabel, confirmDialog, date, el, fact, FORMAT, go, hideError, icon, job, lang, leaving, loadOrganization, num, once,
+  onLeave, onOpen, readFile, renderNotice, saveDownload, show, showError, state, t, toast,
 } from "./core.js";
 
 const MODES = ["mandatory", "protect", "optional"];
 
+// The form is usable only with a draft behind it. `saved` is the policy and profile part as the program
+// has it; dictionaries and patterns are saved with each change.
+let saved = "";
+
 async function openAdmin() {
+  $("admin-body").inert = true;
+  $("pol-save").disabled = true;
+  let admin;
   try {
-    state.admin = await api("GET", "/api/admin");
+    admin = await api("GET", "/api/admin");
   } catch (error) { showError(error); return; }
-  const draft = state.admin.draft;
-  state.adminProfile = draft.profiles.some((profile) => profile.id === state.adminProfile) ? state.adminProfile : draft.profiles[0].id;
+  if (state.view !== "admin") return;
+  state.admin = admin;
+  const { profiles } = admin.draft;
+  state.adminProfile = profiles.some((profile) => profile.id === state.adminProfile) ? state.adminProfile : profiles[0].id;
+  $("admin-body").inert = false;
+  $("pol-save").disabled = false;
   renderAdmin();
+  markSaved(formState());
   selectAdminTab(state.adminTab, false);
 }
+
+// A draft the program sent as a whole: after an import or a reset.
+function adoptDraft(draft) {
+  if (!state.admin) return;
+  state.admin.draft = draft;
+  state.adminProfile = draft.profiles[0].id;
+  renderAdmin();
+  markSaved(formState());
+}
+
+function formState() {
+  readPolicyForm();
+  const { dictionary, patterns, ...policy } = state.admin.draft;
+  return JSON.stringify(policy);
+}
+
+function markSaved(text) {
+  saved = text;
+  renderUnsaved();
+}
+
+const unsaved = () => Boolean(state.admin) && formState() !== saved;
+function renderUnsaved() {
+  const changed = unsaved();
+  $("admin-unsaved").hidden = !changed;
+  $("pol-save").hidden = !changed && ["test", "audit"].includes(state.adminTab); // Nothing to save on these tabs.
+}
+
+// Changes of the dictionary and the patterns are saved at once, one after another.
+let queue = Promise.resolve();
+function inTurn(change) {
+  const run = () => (state.admin ? change() : undefined); // Nothing is left to change once the page is closed.
+  queue = queue.then(run, run);
+  return queue;
+}
+
+// Takes one entry out of a saved list; a list that could not be saved gets it back.
+function removeEntry(list, same, render, next) {
+  return inTurn(async () => {
+    const entries = list();
+    const index = entries.findIndex(same);
+    if (index < 0) return;
+    const [removed] = entries.splice(index, 1);
+    const done = await saveDraft();
+    if (!state.admin) return;
+    if (!done) entries.splice(index, 0, removed);
+    render();
+    if (done) next();
+  });
+}
+
+const draftTerms = () => state.admin.draft.dictionary.terms;
+const draftPatterns = () => (state.admin.draft.patterns ||= []);
 
 function renderAdmin() {
   const admin = state.admin;
@@ -112,7 +177,7 @@ function readProfileForm() {
 function renderTerms() {
   const dictionary = state.admin.draft.dictionary;
   const query = $("term-filter").value.trim().toLocaleLowerCase(t("locale"));
-  const terms = dictionary.terms.map((term, index) => ({ ...term, index }))
+  const terms = dictionary.terms
     .filter((term) => !query || term.term.toLocaleLowerCase(t("locale")).includes(query));
   document.querySelector(".dictionary-head").hidden = !dictionary.terms.length;
   $("term-count").textContent = t("termCount", dictionary.terms.length + dictionary.sealed.length);
@@ -124,7 +189,8 @@ function renderTerms() {
       el("td", { text: term.term }), el("td", { text: categoryLabel(term.category) }),
       el("td", { text: term.forms ? "✓" : "" }),
       el("td", {}, el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("termRemove", term.term), title: t("termRemove", term.term),
-        onclick: () => { dictionary.terms.splice(term.index, 1); renderTerms(); saveDraft(); } }, icon("trash"))))));
+        onclick: () => removeEntry(draftTerms, (item) => item.term === term.term && item.category === term.category, renderTerms,
+          () => $("term-text").focus()) }, icon("trash"))))));
     if (terms.length > 500) body.append(el("tr", {}, el("td", { colspan: "4", class: "hint", text: t("termsHidden") })));
   }
   const sealed = $("sealed-note");
@@ -133,18 +199,19 @@ function renderTerms() {
 }
 
 function renderPatterns() {
-  const patterns = state.admin.draft.patterns || [];
+  const patterns = draftPatterns();
   const body = $("pattern-table").querySelector("tbody");
-  body.replaceChildren(...(patterns.length ? patterns.map((pattern, index) => el("tr", {},
+  body.replaceChildren(...(patterns.length ? patterns.map((pattern) => el("tr", {},
     el("td", { text: pattern.name || pattern.id }), el("td", {}, el("code", { text: pattern.regex })),
     el("td", { text: categoryLabel(pattern.category) }),
     el("td", {}, el("button", { type: "button", class: "icon-button quiet danger-text", "aria-label": t("patternRemove", pattern.name || pattern.id),
-      title: t("patternRemove", pattern.name || pattern.id), onclick: () => { patterns.splice(index, 1); renderPatterns(); saveDraft(); } }, icon("trash")))))
+      title: t("patternRemove", pattern.name || pattern.id), onclick: () => removeEntry(draftPatterns, (item) => item.id === pattern.id, renderPatterns,
+        () => $("pattern-name").focus()) }, icon("trash")))))
     : [el("tr", {}, el("td", { colspan: "4", class: "empty", text: t("patternsNone") }))]));
 }
 
 async function saveDraft(quiet = true) {
-  readPolicyForm();
+  const sent = formState();
   // A field the browser already knows is wrong is named before anything is sent.
   const invalid = ["pol-name", "pol-id", "pol-version", "pol-audit"].map($).find((input) => !input.checkValidity());
   if (invalid) {
@@ -156,7 +223,10 @@ async function saveDraft(quiet = true) {
   }
   try {
     const data = await api("POST", "/api/admin/draft", state.admin.draft);
+    if (!state.admin) return false;
+    const untouched = formState() === sent; // What was typed during the save is still unsaved.
     state.admin.draft = data.draft;
+    markSaved(untouched ? formState() : sent);
     // A saved draft is valid: an earlier error about it no longer applies (PG-QA-19).
     hideError();
     if (!quiet) toast(t("draftSaved"));
@@ -176,7 +246,7 @@ function selectAdminTab(name, focus = true) {
     if (selected && focus) tab.focus();
   }
   for (const panel of document.querySelectorAll(".admin-panel")) panel.hidden = panel.id !== `panel-${name}`;
-  $("pol-save").hidden = name === "test" || name === "audit";
+  renderUnsaved();
   if (name === "audit") loadAudit(true);
 }
 
@@ -186,18 +256,17 @@ function exportAdmin(kind, button) {
   });
 }
 
+// The form shows what applies after a change of the policy in force.
 async function adminReload(message) {
   await loadOrganization();
   await openAdmin();
-  hideError();
-  if (message) toast(message);
+  toast(message);
 }
 
 export function setupAdmin() {
-  $("open-admin").addEventListener("click", async () => {
-    await go("admin");
-    if (state.view === "admin") await openAdmin();
-  });
+  const act = (id, run) => $(id).addEventListener("click", () => once(id, run));
+  $("open-admin").addEventListener("click", () => go("admin"));
+  for (const type of ["input", "change"]) $("admin-body").addEventListener(type, () => { if (state.admin) renderUnsaved(); });
   const tabs = [...document.querySelectorAll(".admin-tabs [role=tab]")];
   for (const tab of tabs) {
     tab.addEventListener("click", () => { readPolicyForm(); selectAdminTab(tab.dataset.tab); });
@@ -214,29 +283,31 @@ export function setupAdmin() {
   $("pol-restore").addEventListener("change", (event) => { $("pol-group-field").hidden = event.target.value !== "group"; });
   // Another name is another group: it has to be found again.
   $("pol-group").addEventListener("input", () => { $("pol-group-sid").dataset.sid = ""; $("pol-group-sid").textContent = ""; });
-  $("pol-group-check").addEventListener("click", async () => {
+  act("pol-group-check", async () => {
     const name = $("pol-group").value.trim();
     if (!name) { $("pol-group-sid").textContent = t("groupNeeded"); return; }
     try {
       const { sid } = await api("POST", "/api/admin/group", { name });
+      if ($("pol-group").value.trim() !== name) return;
       $("pol-group-sid").dataset.sid = sid;
       $("pol-group-sid").textContent = t("groupFound", sid);
-      state.admin.draft.restore = { mode: "group", group_sid: sid, group_name: name };
+      renderUnsaved();
     } catch (error) { showError(error); }
   });
-  $("pol-save").addEventListener("click", () => saveDraft(false));
-  $("pol-apply").addEventListener("click", async () => {
+  act("pol-save", () => inTurn(() => saveDraft(false)));
+  act("pol-apply", async () => {
     if (!(await saveDraft())) return;
     if (!(await confirmDialog(t("applyTitle"), t("applyText", state.admin.draft.version), t("applyOk")))) return;
     try { await api("POST", "/api/admin/apply"); await adminReload(t("applied")); } catch (error) { showError(error); }
   });
-  $("pol-install").addEventListener("click", async () => {
+  act("pol-install", async () => {
     if (!(await saveDraft())) return;
     if (!(await confirmDialog(t("installTitle"), t("installText"), t("installOk")))) return;
     try {
-      await job(api("POST", "/api/admin/install"), { title: t("installMachine") });
+      await job(() => api("POST", "/api/admin/install"), { title: t("installMachine") });
+      await loadOrganization();
       show("admin");
-      await adminReload(t("installed"));
+      toast(t("installed"));
     } catch (error) { showError(error, "admin"); }
   });
   $("pol-export").addEventListener("click", (event) => exportAdmin("deploy", event.currentTarget));
@@ -244,27 +315,19 @@ export function setupAdmin() {
   $("pol-import").addEventListener("change", async (event) => {
     const file = event.currentTarget.files[0];
     event.currentTarget.value = "";
-    if (!file) return;
+    if (!file || !(await confirmDialog(t("importTitle"), t("importText"), t("importOk"), true))) return;
     try {
-      const data = await api("POST", "/api/admin/import", await file.arrayBuffer());
-      state.admin.draft = data.draft;
-      state.adminProfile = data.draft.profiles[0].id;
-      renderAdmin();
+      adoptDraft((await api("POST", "/api/admin/import", await readFile(file))).draft);
       toast(t("draftSaved"));
     } catch (error) { showError(error); }
   });
-  $("pol-remove-local").addEventListener("click", async () => {
+  act("pol-remove-local", async () => {
     if (!(await confirmDialog(t("removeLocalTitle"), t("removeLocalText"), t("removeLocalOk"), true))) return;
     try { await api("POST", "/api/admin/remove-local"); await adminReload(t("removedLocal")); } catch (error) { showError(error); }
   });
-  $("pol-reset").addEventListener("click", async () => {
+  act("pol-reset", async () => {
     if (!(await confirmDialog(t("resetTitle"), t("resetText"), t("resetOk"), true))) return;
-    try {
-      const data = await api("POST", "/api/admin/reset");
-      state.admin.draft = data.draft;
-      state.adminProfile = data.draft.profiles[0].id;
-      renderAdmin();
-    } catch (error) { showError(error); }
+    try { adoptDraft((await api("POST", "/api/admin/reset")).draft); } catch (error) { showError(error); }
   });
   // Profiles
   $("prof-select").addEventListener("change", (event) => { readProfileForm(); state.adminProfile = event.target.value; renderProfileEditor(); });
@@ -279,102 +342,115 @@ export function setupAdmin() {
     draft.profiles.push(profile);
     state.adminProfile = profile.id;
     renderAdmin();
+    renderUnsaved();
     $("prof-name-ru").focus();
   });
-  $("prof-remove").addEventListener("click", () => {
+  act("prof-remove", async () => {
+    readPolicyForm();
     const draft = state.admin.draft;
     if (draft.profiles.length < 2) { showError({ title: t("profileRemoveLast") }); return; }
+    if (!(await confirmDialog(t("profileRemoveTitle", profileName(currentProfile())), t("profileRemoveText"), t("profRemove"), true))) return;
     draft.profiles = draft.profiles.filter((profile) => profile.id !== state.adminProfile);
     if (!draft.profiles.some((profile) => profile.id === draft.default_profile)) draft.default_profile = draft.profiles[0].id;
     state.adminProfile = draft.profiles[0].id;
     renderAdmin();
+    renderUnsaved();
+    $("prof-select").focus();
   });
   // Dictionary
-  $("term-form").addEventListener("submit", async (event) => {
+  $("term-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const term = $("term-text").value.trim();
-    if (!term) { showError({ title: t("termEmpty") }); $("term-text").focus(); return; }
-    const category = $("term-category").value;
-    const terms = state.admin.draft.dictionary.terms;
-    if (terms.some((item) => item.term.toLocaleLowerCase() === term.toLocaleLowerCase() && item.category === category)) {
-      showError({ title: t("termDuplicate") });
-      return;
-    }
-    terms.push({ term, category, forms: $("term-forms").checked });
-    if (await saveDraft()) {
+    inTurn(async () => {
+      const term = $("term-text").value.trim();
+      if (!term) { showError({ title: t("termEmpty") }); $("term-text").focus(); return; }
+      const category = $("term-category").value;
+      const terms = draftTerms();
+      if (terms.some((item) => item.term.toLocaleLowerCase() === term.toLocaleLowerCase() && item.category === category)) {
+        showError({ title: t("termDuplicate") });
+        return;
+      }
+      terms.push({ term, category, forms: $("term-forms").checked });
+      if (!(await saveDraft())) { terms.pop(); return; }
       $("term-text").value = "";
-      hideError();
       renderTerms();
       $("term-text").focus();
-    } else terms.pop();
+    });
   });
   $("term-filter").addEventListener("input", renderTerms);
   $("bulk-file").addEventListener("change", async (event) => {
     const file = event.currentTarget.files[0];
     event.currentTarget.value = "";
-    if (file) $("bulk-text").value = await file.text();
+    if (!file) return;
+    try { $("bulk-text").value = new TextDecoder().decode(await readFile(file)); } catch (error) { showError(error); }
   });
-  $("bulk-add").addEventListener("click", async () => {
+  act("bulk-add", () => inTurn(async () => {
     const text = $("bulk-text").value;
     if (!text.trim()) return;
     if (!(await saveDraft())) return;
     try {
       const data = await api("POST", "/api/admin/terms", { text, category: $("term-category").value, forms: $("term-forms").checked });
+      if (!state.admin) return;
       state.admin.draft = data.draft;
       $("bulk-text").value = "";
       renderTerms();
       toast(t("termsAdded", data.added, data.skipped, data.invalid));
     } catch (error) { showError(error); }
-  });
+  }));
   // Patterns
-  $("pattern-form").addEventListener("submit", async (event) => {
+  $("pattern-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const name = $("pattern-name").value.trim(), regex = $("pattern-regex").value;
-    if (!name || !regex) { showError({ title: t("patternNeeded") }); return; }
-    const patterns = state.admin.draft.patterns = state.admin.draft.patterns || [];
-    let index = patterns.length + 1;
-    while (patterns.some((pattern) => pattern.id === `p${index}`)) index += 1;
-    patterns.push({ id: `p${index}`, name, category: $("pattern-category").value, regex });
-    if (await saveDraft()) {
+    inTurn(async () => {
+      const name = $("pattern-name").value.trim(), regex = $("pattern-regex").value;
+      if (!name || !regex) { showError({ title: t("patternNeeded") }); return; }
+      const patterns = draftPatterns();
+      let index = patterns.length + 1;
+      while (patterns.some((pattern) => pattern.id === `p${index}`)) index += 1;
+      patterns.push({ id: `p${index}`, name, category: $("pattern-category").value, regex });
+      if (!(await saveDraft())) { patterns.pop(); return; }
       $("pattern-name").value = "";
       $("pattern-regex").value = "";
-      hideError();
       renderPatterns();
-    } else patterns.pop();
+      $("pattern-name").focus();
+    });
   });
   // Test
-  $("test-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const text = $("test-text").value;
-    if (!text.trim()) { showError({ title: t("testNeedText") }); return; }
-    if (!(await saveDraft())) return;
-    try {
-      const { findings } = await api("POST", "/api/admin/test", { text });
-      const result = $("test-result");
-      if (!findings.length) { result.replaceChildren(el("p", { class: "empty", text: t("testNothing") })); return; }
-      const marked = el("p", { class: "paper test-paper" });
-      let cursor = 0;
-      for (const finding of findings) {
-        if (finding.start < cursor) continue;
-        marked.append(text.slice(cursor, finding.start), el("mark", { class: finding.source === "builtin" ? "" : "is-manual",
-          title: `${finding.label} · ${t(`testSource_${finding.source}`)}`, text: text.slice(finding.start, finding.end) }));
-        cursor = finding.end;
-      }
-      marked.append(text.slice(cursor));
-      result.replaceChildren(marked, el("ul", { class: "facts" }, ...findings.map((finding) =>
-        fact(`${finding.value} — ${finding.label} (${t(`testSource_${finding.source}`)})`, finding.source === "builtin"))));
-    } catch (error) { showError(error); }
-  });
+  $("test-form").addEventListener("submit", (event) => { event.preventDefault(); once("test-form", runTest); });
   // Audit
   $("audit-event").replaceChildren(...["all", "analyze", "protect", "restore", "delete", "revoke", "expire", "policy"]
     .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `event_${value}`, text: t(`event_${value}`) })));
   $("audit-outcome").replaceChildren(...["all", "ok", "failed", "denied"]
     .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `outcome_${value}`, text: t(`outcome_${value}`) })));
   $("audit-form").addEventListener("submit", (event) => { event.preventDefault(); loadAudit(true); });
-  $("audit-more").addEventListener("click", () => loadAudit(false));
+  act("audit-more", () => loadAudit(false));
   $("audit-export").addEventListener("click", (event) =>
     saveDownload(event.currentTarget, () => api("POST", "/api/audit/export", auditFilters())));
 }
+
+// Runs the dictionaries and patterns of the draft over a sample that is never stored.
+async function runTest() {
+  const text = $("test-text").value;
+  if (!text.trim()) { showError({ title: t("testNeedText") }); return; }
+  if (!(await saveDraft())) return;
+  try {
+    const { findings } = await api("POST", "/api/admin/test", { text });
+    if (state.view !== "admin") return;
+    const result = $("test-result");
+    if (!findings.length) { result.replaceChildren(el("p", { class: "empty", text: t("testNothing") })); return; }
+    const marked = el("p", { class: "paper test-paper" });
+    let cursor = 0;
+    for (const finding of findings) {
+      if (finding.start < cursor) continue;
+      marked.append(text.slice(cursor, finding.start), el("mark", { class: finding.source === "builtin" ? "" : "is-manual",
+        title: `${finding.label} · ${t(`testSource_${finding.source}`)}`, text: text.slice(finding.start, finding.end) }));
+      cursor = finding.end;
+    }
+    marked.append(text.slice(cursor));
+    result.replaceChildren(marked, el("ul", { class: "facts" }, ...findings.map((finding) =>
+      fact(`${finding.value} — ${finding.label} (${t(`testSource_${finding.source}`)})`, finding.source === "builtin"))));
+  } catch (error) { showError(error); }
+}
+
+// The log ------------------------------------------------------------------------------------
 
 function auditFilters() {
   const day = (id, end) => {
@@ -393,47 +469,57 @@ const query = (filters, extra = {}) => {
   return text ? `?${text}` : "";
 };
 
+// The next page belongs to the filters the list was opened with, not to what the fields say now.
 async function loadAudit(reset) {
-  const filters = auditFilters();
-  if (reset) state.audit = { offset: 0, entries: [] };
+  if (reset) {
+    state.audit = { offset: 0, filters: auditFilters() };
+    $("audit-more").hidden = true;
+    auditNote(t("loadingList"));
+  }
+  const audit = state.audit;
+  const { filters } = audit;
+  const current = () => audit === state.audit && state.view === "admin";
   try {
-    const page = await api("GET", `/api/audit${query(filters, { offset: state.audit.offset })}`);
-    state.audit.entries.push(...page.entries);
-    state.audit.offset += page.entries.length;
-    $("audit-more").hidden = state.audit.offset >= page.total;
-    renderAuditRows();
-    if (reset) {
-      const report = await api("GET", `/api/audit/report${query({ from: filters.from, to: filters.to })}`);
-      renderReport(report);
-      const integrity = await api("GET", "/api/audit/verify");
-      const parts = [integrity.ok ? t("auditIntegrityOk", integrity.entries) : t("auditIntegrityBad")];
-      if (integrity.write_failures) parts.push(t("auditWriteFailures", integrity.write_failures));
-      $("audit-integrity").textContent = parts.join(" ");
-      $("audit-integrity").classList.toggle("is-bad", !integrity.ok);
-    }
-  } catch (error) { showError(error); }
+    const page = await api("GET", `/api/audit${query(filters, { offset: audit.offset })}`);
+    if (!current()) return;
+    if (!audit.offset) $("audit-table").querySelector("tbody").replaceChildren();
+    audit.offset += page.entries.length;
+    $("audit-more").hidden = audit.offset >= page.total;
+    $("audit-table").querySelector("tbody").append(...page.entries.map(auditRow));
+    if (!audit.offset) auditNote(t("auditEmpty"));
+    if (!reset) return;
+    const report = await api("GET", `/api/audit/report${query({ from: filters.from, to: filters.to })}`);
+    const integrity = await api("GET", "/api/audit/verify");
+    if (!current()) return;
+    renderReport(report);
+    const parts = [integrity.ok ? t("auditIntegrityOk", integrity.entries) : t("auditIntegrityBad")];
+    if (integrity.write_failures) parts.push(t("auditWriteFailures", integrity.write_failures));
+    $("audit-integrity").textContent = parts.join(" ");
+    $("audit-integrity").classList.toggle("is-bad", !integrity.ok);
+  } catch (error) {
+    if (!current()) return;
+    if (reset) auditNote("");
+    showError(error);
+  }
 }
 
-function renderAuditRows() {
-  const body = $("audit-table").querySelector("tbody");
-  if (!state.audit.entries.length) {
-    body.replaceChildren(el("tr", {}, el("td", { colspan: "5", class: "empty", text: t("auditEmpty") })));
-    return;
-  }
-  body.replaceChildren(...state.audit.entries.map((entry) => {
-    const details = [];
-    if (entry.format) details.push(FORMAT[entry.format] || entry.format);
-    if (entry.mode) details.push(t(`mode_${entry.mode}`));
-    if (entry.coverage === "partial") details.push(t("coverage_partial"));
-    if (entry.verified) details.push(t("verified_yes"));
-    if (entry.findings) details.push(t("detailsFound", entry.findings));
-    if (entry.kept) details.push(t("detailsKept", entry.kept));
-    if (entry.code) details.push(entry.code);
-    const policy = entry.policy_id ? `${entry.policy_id} v${entry.policy_version}${entry.profile ? ` · ${entry.profile}` : ""}` : "";
-    return el("tr", { class: entry.outcome === "ok" ? "" : "is-bad" },
-      el("td", { class: "num", text: date(entry.ts, true) }), el("td", { text: t(`event_${entry.event}`) }),
-      el("td", { text: t(`outcome_${entry.outcome}`) }), el("td", { text: details.join(" · ") }), el("td", { class: "hint", text: policy }));
-  }));
+function auditNote(text) {
+  $("audit-table").querySelector("tbody").replaceChildren(el("tr", {}, el("td", { colspan: "5", class: "empty", text })));
+}
+
+function auditRow(entry) {
+  const details = [];
+  if (entry.format) details.push(FORMAT[entry.format] || entry.format);
+  if (entry.mode) details.push(t(`mode_${entry.mode}`));
+  if (entry.coverage === "partial") details.push(t("coverage_partial"));
+  if (entry.verified) details.push(t("verified_yes"));
+  if (entry.findings) details.push(t("detailsFound", entry.findings));
+  if (entry.kept) details.push(t("detailsKept", entry.kept));
+  if (entry.code) details.push(entry.code);
+  const policy = entry.policy_id ? `${entry.policy_id} v${entry.policy_version}${entry.profile ? ` · ${entry.profile}` : ""}` : "";
+  return el("tr", { class: entry.outcome === "ok" ? "" : "is-bad" },
+    el("td", { class: "num", text: date(entry.ts, true) }), el("td", { text: t(`event_${entry.event}`) }),
+    el("td", { text: t(`outcome_${entry.outcome}`) }), el("td", { text: details.join(" · ") }), el("td", { class: "hint", text: policy }));
 }
 
 function renderReport(report) {
@@ -451,3 +537,14 @@ function renderReport(report) {
     list(t("reportFailureCodes"), Object.entries(report.failures || {}), (code) => code),
   ].filter(Boolean));
 }
+
+onOpen.admin = openAdmin;
+// The sample text and the unsaved form do not outlive the page; the question about them comes first.
+onLeave.push((next) => {
+  if (state.view !== "admin" || next === "admin") return;
+  state.admin = null;
+  $("test-text").value = "";
+  $("test-result").replaceChildren();
+});
+leaving.admin = () => (unsaved()
+  ? { title: t("leaveDraftTitle"), text: t("leaveDraftText"), ok: t("leaveDraftOk"), danger: true } : null);
