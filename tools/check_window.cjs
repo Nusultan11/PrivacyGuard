@@ -5,6 +5,21 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
+const states = require("./window_states.cjs");
+
+const AXE = require.resolve("axe-core/axe.min.js");
+// Page width, refusals of the content policy and accessibility violations of what is on screen.
+const inspect = (page) => page.evaluate(async () => {
+  const report = await axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } });
+  return [document.documentElement.scrollWidth, window.csp, report.violations.map((v) => v.id)];
+});
+async function prepare(page) {
+  await page.addInitScript({ path: AXE });
+  await page.addInitScript(() => {
+    window.csp = 0;
+    document.addEventListener("securitypolicyviolation", () => window.csp++);
+  });
+}
 
 async function check(page, language, url) {
   const errors = [];
@@ -12,20 +27,12 @@ async function check(page, language, url) {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push("console");
   });
-  await page.addInitScript({ path: require.resolve("axe-core/axe.min.js") });
-  await page.addInitScript(() => {
-    window.csp = 0;
-    document.addEventListener("securitypolicyviolation", () => window.csp++);
-  });
+  await prepare(page);
   const click = (selector) => page.click(selector);
   const key = (value) => page.keyboard.press(value);
   const active = (selector) => page.evaluate((s) => document.activeElement.matches(s), selector);
   async function audit(view) {
-    const result = await page.evaluate(async () => {
-      const report = await axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } });
-      return [document.documentElement.scrollWidth, window.csp, report.violations.map((v) => v.id)];
-    });
-    assert.deepEqual(result, [375, 0, []], view);
+    assert.deepEqual(await inspect(page), [375, 0, []], view);
   }
   async function download(selector) {
     const [file] = await Promise.all([page.waitForEvent("download"), click(selector)]);
@@ -87,6 +94,7 @@ async function check(page, language, url) {
   await audit("result");
   const buffer = await download("#save");
   assert(!buffer.includes("qa1@example.org"));
+  await page.waitForFunction(() => document.getElementById("save-note").textContent);
   await navigate("history");
   await page.fill("#history-filter", "nomatch");
   assert.match(await page.textContent("#history-count"), /0/);
@@ -135,30 +143,68 @@ async function check(page, language, url) {
   assert.equal(await page.evaluate(() => window.csp), 0);
 }
 
+// One state scenario in a page of its own. A blocked request reaches the console by design; a script error does not.
+async function scenario(browser, url, home, run) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(40000);
+  const errors = [];
+  page.on("pageerror", () => errors.push("script"));
+  await prepare(page);
+  const address = new URL(url);
+  // Hands a file over the way a second start from Explorer does.
+  const intake = async (name, text) => {
+    const file = path.join(home, name);
+    fs.writeFileSync(file, text);
+    const response = await fetch(address.origin + "/api/intake", { method: "POST", body: JSON.stringify({ mode: "protect", paths: [file] }),
+      headers: { "X-PrivacyGuard-Token": address.hash.slice(1), "Content-Type": "application/json" } });
+    assert(response.ok);
+  };
+  await page.goto(url);
+  await page.waitForFunction(() => document.getElementById("version").textContent);
+  await run(page, { intake });
+  assert.deepEqual(await inspect(page), [1280, 0, []]); // The state each scenario ends in, at full width.
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+// Every language runs in an app of its own, side by side; the apps then share the state scenarios.
+async function lane(browser, runtime, language, queue) {
+  const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "pg-window-"));
+  const child = spawn(path.join(runtime, "python.exe"), ["-I", "-m", "privacyguard.app", "--no-window", "--home", home],
+    { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+  const exit = once(child, "exit");
+  try {
+    const [data] = await once(child.stdout, "data", { signal: AbortSignal.timeout(60000) });
+    const url = data.toString().trim();
+    assert(/^http:\/\/127\.0\.0\.1:\d+\/#/.test(url));
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 }, reducedMotion: "reduce", deviceScaleFactor: 1.5 });
+    page.setDefaultTimeout(60000);
+    await check(page, language, url);
+    await page.close();
+    console.log(language, browser.version(), "passed");
+    for (let next; (next = queue.shift());) {
+      const [name, run] = next;
+      try { await scenario(browser, url, home, run); } catch (error) { error.scenario = name; throw error; }
+      console.log("passed:", name);
+    }
+  } finally {
+    child.kill();
+    await exit;
+    fs.rmSync(home, { recursive: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
+
 async function main() {
   const runtime = process.env.PRIVACYGUARD_RUNTIME;
   assert(runtime && path.isAbsolute(runtime));
   const browser = await chromium.launch({ channel: "msedge" });
+  const queue = Object.entries(states);
   try {
-    for (const language of ["ru", "kk", "en"]) {
-      const home = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "pg-window-"));
-      const child = spawn(path.join(runtime, "python.exe"), ["-I", "-m", "privacyguard.app", "--no-window", "--home", home],
-        { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
-      const exit = once(child, "exit");
-      try {
-        const [data] = await once(child.stdout, "data", { signal: AbortSignal.timeout(60000) });
-        const url = data.toString().trim();
-        assert(/^http:\/\/127\.0\.0\.1:\d+\/#/.test(url));
-        const page = await browser.newPage({ viewport: { width: 375, height: 800 }, reducedMotion: "reduce", deviceScaleFactor: 1.5 });
-        page.setDefaultTimeout(60000);
-        await check(page, language, url);
-        await page.close();
-        console.log(language, browser.version(), "passed");
-      } finally {
-        child.kill();
-        await exit;
-        fs.rmSync(home, { recursive: true, maxRetries: 3 });
-      }
+    const results = await Promise.allSettled(["ru", "kk", "en"].map((language) => lane(browser, runtime, language, queue)));
+    for (const { reason } of results.filter((result) => result.status === "rejected")) {
+      const line = reason.stack.split("\n").find((text) => /check_window|window_states/.test(text));
+      console.error("failed:", reason.scenario || "window check", reason.name, line);
+      process.exitCode = 1;
     }
   } finally { await browser.close(); }
 }

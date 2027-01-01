@@ -31,6 +31,7 @@
   <symbol id="i-trash" viewBox="0 0 20 20"><path d="M3.8 5.6h12.4M8 5.5V3.8h4v1.7M5.5 5.6l.8 10.6a1 1 0 0 0 1 .9h5.4a1 1 0 0 0 1-.9l.8-10.6"/></symbol>
   <symbol id="i-close" viewBox="0 0 20 20"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></symbol>
   <symbol id="i-search" viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5"/><path d="M12.6 12.6 16.4 16.4"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4.6"/><path d="M10 2.8v3M10 14.2v3M2.8 10h3M14.2 10h3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4.5v11M4.5 10h11"/></symbol>
   <symbol id="i-paste" viewBox="0 0 20 20"><rect x="4.5" y="4" width="11" height="13" rx="1.2"/><path d="M7.5 4V3h5v1M7.5 8.5h5M7.5 11.5h5M7.5 14.5h3"/></symbol>
   <symbol id="i-org" viewBox="0 0 20 20"><path d="M3.5 16.5V6.5l6.5-3 6.5 3v10"/><path d="M7 16.5v-4h6v4M7 9h.1M10 9h.1M13 9h.1"/></symbol>
@@ -62,6 +63,12 @@
 <main id="main" tabindex="-1">
   <div id="startup" class="notice notice-error" role="alert" hidden></div>
   <div id="connection" class="notice notice-error" role="alert" hidden></div>
+  <div id="idle" class="notice notice-warn" role="alert" hidden><p data-i18n="idleWarning">Документ закроется через две минуты без действий. Нажмите любую клавишу, чтобы продолжить.</p></div>
+  <div id="waiting" class="offer" hidden>
+    <svg aria-hidden="true"><use href="#i-folder"/></svg>
+    <p data-i18n="intakeWaiting">Из Проводника получены файлы. Откройте их, когда закончите здесь.</p>
+    <button type="button" id="waiting-open" class="button small" data-i18n="intakeOpen">Открыть</button>
+  </div>
 
   <!-- Start: one drop zone for one file, several files or a folder; text by paste or button -->
   <section id="view-start" class="view view-intake" aria-labelledby="start-title">
@@ -69,6 +76,7 @@
       <h1 id="start-title" data-i18n="startTitle">Защитить документ</h1>
       <p class="lead" data-i18n="startLead">PrivacyGuard ищет личные и конфиденциальные данные и заменяет их метками. Перед сохранением вы всё проверите.</p>
     </header>
+    <button type="button" id="batch-return" class="button return" hidden><svg aria-hidden="true"><use href="#i-list"/></svg><span id="batch-return-text"></span></button>
     <div id="profile-bar" class="profile-bar" hidden>
       <svg aria-hidden="true"><use href="#i-org"/></svg>
       <label for="profile-select" data-i18n="profileLabel">Профиль защиты</label>
@@ -267,7 +275,7 @@
       <div class="filters" role="group" data-i18n-attr="aria-label:showLabel" aria-label="Показать" id="batch-filter"></div>
     </div>
     <div id="batch-list" class="records batch-list"></div>
-    <p class="page-note" id="batch-note" data-i18n="batchNote">Каждый файл защищается отдельно по политике организации и проверяется после записи. Автопоиск может пропустить данные: откройте важные файлы и просмотрите их.</p>
+    <p class="page-note" id="batch-note" data-i18n="batchNote">Каждый файл защищается отдельно по политике организации и проверяется после записи. Автопоиск может пропустить данные: откройте важные файлы и просмотрите их. Готовые файлы хранятся в памяти 15 минут после последнего действия.</p>
   </section>
 
   <!-- Restore: the same intake as the start, for labelled files and text -->
@@ -291,7 +299,7 @@
     <div id="restore-file-pane" class="intake">
       <label id="restore-drop" class="drop" for="restore-file">
         <input id="restore-file" type="file" accept=".docx,.xlsx,.pptx,.csv,.txt">
-        <span class="demo" aria-hidden="true"><span class="stamp">[ИМЯ-1]</span><svg><use href="#i-arrow"/></svg><span class="demo-plain">Айгерим Сапарова</span></span>
+        <span class="demo" aria-hidden="true"><span class="stamp">[ИМЯ-1]</span><svg><use href="#i-arrow"/></svg><span>Айгерим Сапарова</span></span>
         <span class="drop-title" data-i18n="restoreDrop">Перетащите защищённый файл</span>
         <span class="button primary large"><svg aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="chooseFile">Выбрать файл</span></span>
         <span class="formats">DOCX, XLSX, PPTX, CSV, TXT</span>
@@ -389,9 +397,13 @@
       <button type="button" class="icon-button quiet" id="admin-back" data-go="settings" data-i18n-attr="aria-label:backToSettings;title:backToSettings" aria-label="Назад к настройкам" title="Назад к настройкам"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
       <h1 id="admin-title" data-i18n="adminTitle">Управление защитой</h1>
       <span id="admin-state" class="hint"></span>
-      <div class="page-bar-end"><button type="button" id="pol-save" class="button primary" data-i18n="saveDraft">Сохранить черновик</button></div>
+      <div class="page-bar-end">
+        <span id="admin-unsaved" class="unsaved" role="status" hidden data-i18n="adminUnsaved">Есть несохранённые изменения</span>
+        <button type="button" id="pol-save" class="button primary" data-i18n="saveDraft">Сохранить черновик</button>
+      </div>
     </header>
     <div id="admin-notice" class="notice notice-warn" hidden></div>
+    <div id="admin-body">
     <div class="admin-tabs" role="tablist" data-i18n-attr="aria-label:adminSections" aria-label="Разделы управления">
       <button type="button" role="tab" id="tab-policy" aria-controls="panel-policy" aria-selected="true" data-tab="policy" data-i18n="tabPolicy">Политика</button>
       <button type="button" role="tab" id="tab-profiles" aria-controls="panel-profiles" aria-selected="false" tabindex="-1" data-tab="profiles" data-i18n="tabProfiles">Профили отделов</button>
@@ -521,6 +533,7 @@
       <p id="audit-integrity" class="hint"></p>
       <p class="page-note" data-i18n="auditNote">Журнал хранится только на этом компьютере и не содержит названий файлов, значений, меток и имён. Это запись работы программы, а не оценка качества распознавания.</p>
     </div>
+    </div>
   </section>
 
   <!-- Help -->
@@ -532,7 +545,7 @@
   <div id="error" class="notice notice-error" role="alert" tabindex="-1" hidden></div>
 </main>
 
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
   <form method="dialog">

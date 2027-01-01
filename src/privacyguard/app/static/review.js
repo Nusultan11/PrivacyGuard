@@ -1,7 +1,7 @@
 // Review of one document, its protection and the result.
 import {
   $, api, categoryLabel, closeSessionById, confirmDialog, el, fact, fetchDownload, go, hideError, icon, job, LABEL,
-  num, onLeave, place, renderNotice, RESULT_MS, show, showError, state, t, toast,
+  leaving, num, onLeave, place, renderNotice, RESULT_MS, setText, show, showError, state, t, toast,
 } from "./core.js";
 
 // Review --------------------------------------------------------------------
@@ -12,11 +12,11 @@ export async function openReview(view) {
   state.reviewTarget = view.batch || null;
   state.undo = [];
   state.redo = [];
+  state.edits = 0;
   updateUndo();
   state.reviewActivity = Date.now();
   // The organization profile may keep some categories readable by default (optional).
   state.kept = new Set(view.items.filter((item) => item.default_keep && !item.locked).map((item) => item.id));
-  state.dirty = false;
   state.filter = "";
   state.only = "all";
   state.collapsed = new Set();
@@ -47,13 +47,12 @@ export async function openReview(view) {
   show("review");
   for (const part of ["sheet", "groups"]) $(part).parentElement.scrollTop = 0;
   $("sheet").scrollTop = 0;
-  $("sheet").replaceChildren(el("p", { class: "empty", text: t("loading") }));
-  try {
-    const page = await api("GET", `/api/sessions/${view.session}/preview`);
-    if (state.session?.session === view.session) renderSheet(page, false);
-  } catch (error) {
-    if (state.session?.session === view.session) showError(error);
-  }
+  await loadDocument();
+}
+
+// An error of the open document. When the program no longer holds it, its page would only fail again.
+function failReview(error, back) {
+  showError(error, error?.code === "SESSION_EXPIRED" ? "start" : back);
 }
 
 // The choice is offered only when there is one; the note describes only what is selected.
@@ -65,9 +64,9 @@ function renderMode(hidden = hiddenCount()) {
   const final = document.querySelector('input[name="mode"]:checked').value === "final";
   const days = view.profile ? view.profile.retention_days : 365;
   $("mode-choice").hidden = nothing || forced;
-  $("mode-note").textContent = nothing ? t("modeNone")
+  setText($("mode-note"), nothing ? t("modeNone")
     : forced ? (!view.reversible_policy ? t("modePolicy") : view.complete ? t("modePdf") : t("modePartial"))
-      : final ? t("modeFinal") : t("modeReversible", days);
+      : final ? t("modeFinal") : t("modeReversible", days));
   $("mode-note").classList.toggle("is-warn", nothing || forced || final);
   $("protect").textContent = !view.complete ? t("protectText") : nothing ? t("protectNone") : t("protect");
 }
@@ -134,7 +133,6 @@ function renderGroups() {
       const changes = editable.map((item) => [item.id, state.kept.has(item.id), !groupBox.checked]);
       for (const item of editable) groupBox.checked ? state.kept.delete(item.id) : state.kept.add(item.id);
       record({ type: "keep", changes });
-      state.dirty = true;
       for (const item of editable) paintMarks(item.id);
       renderGroups();
       (state.groupBoxes.get(category)?.box || $("review-filters").querySelector('[aria-pressed="true"]')).focus();
@@ -146,7 +144,8 @@ function renderGroups() {
       const kept = state.kept.has(item.id);
       const box = el("input", { type: "checkbox", checked: !kept, disabled: item.locked || item.manual, "aria-label": t("hideOne", item.value) });
       box.addEventListener("change", () => toggleKept(item.id, !box.checked));
-      box.addEventListener("focus", () => explainItem(item));
+      box.addEventListener("focus", () => { focusItem(item.id); explainItem(item); });
+      box.addEventListener("blur", () => focusItem(null));
       const side = el("span", { class: "side" }, item.count > 1 ? el("span", { class: "num", text: t("occurrences", item.count) }) : null);
       if (item.locked) {
         side.append(icon("lock"), item.mandatory ? t("mandatory") : t("alwaysHidden"));
@@ -154,6 +153,8 @@ function renderGroups() {
       } else if (needsAttention(item)) {
         side.append(el("i", { class: "dot", title: t(`reason_${item.reason}`) }), el("span", { class: "visually-hidden", text: t("needsAttention") }));
       }
+      side.append(el("button", { type: "button", class: "icon-button quiet locate", "aria-label": t("locateName", item.value), title: t("locate"),
+        onclick: () => locate(item.id) }, icon("locate")));
       const classes = [kept ? "is-kept" : "", item.manual ? "is-manual" : ""].filter(Boolean).join(" ");
       const row = el("li", { class: classes || null, "data-item": item.id,
         onmouseenter: () => { focusItem(item.id); explainItem(item); }, onmouseleave: () => { focusItem(null); explainItem(null); } },
@@ -186,8 +187,15 @@ function renderGroups() {
         el("span", { class: "group-count", text: num(occurrences(group.items)) }), toggle), list));
   }
   if (!nodes.length) nodes.push(el("p", { class: "empty", text: filtered ? t("nothingMatches") : t("nothingFound") }));
+  const active = $("groups").contains(document.activeElement) ? document.activeElement : null;
   $("groups").replaceChildren(...nodes);
   renderSummary();
+  // The list is built anew: the keyboard stays on the same value.
+  const row = active?.closest("[data-item]");
+  if (row) {
+    const same = $("groups").querySelector(`[data-item="${CSS.escape(row.dataset.item)}"]`);
+    (same?.querySelector(active.matches("input") ? "input:enabled" : ".locate") || $("sheet")).focus({ preventScroll: true });
+  }
 }
 
 // A person's choice to keep or hide, recorded for undo.
@@ -211,7 +219,6 @@ function setKept(id, kept, bulk = false) {
   const item = itemById(id);
   if (!item || item.locked || item.manual) return;
   kept ? state.kept.add(id) : state.kept.delete(id);
-  state.dirty = true;
   paintMarks(id);
   if (bulk || state.only === "kept") return;
   const row = $("groups").querySelector(`li[data-item="${CSS.escape(id)}"]`);
@@ -232,87 +239,219 @@ function syncGroup(category) {
   entry.box.indeterminate = hidden > 0 && hidden < entry.items.length;
 }
 
-function marked(tag, item, props = {}) {
-  const node = el(tag, props);
+// One paragraph or cell of the document with its marks.
+function elementNode(item) {
+  const line = Array.isArray(item.place) && item.place[0] === "line";
+  const node = item.table !== undefined ? el("td")
+    : el("p", { class: item.hidden ? "para meta" : "para", title: line ? place(item.place) : null });
   node.dataset.index = String(item.index);
   if (item.formula) node.append(el("span", { class: "formula-sign", text: "=" }));
   let cursor = 0;
   for (const [start, end, id] of item.marks) {
     if (start < cursor) continue;
-    node.append(item.text.slice(cursor, start));
-    node.append(el("mark", { "data-item": id, role: "button", tabindex: "-1", text: item.text.slice(start, end) }));
+    const mark = el("mark", { "data-item": id, role: "button", tabindex: "-1", text: item.text.slice(start, end) });
+    paintMark(mark);
+    node.append(item.text.slice(cursor, start), mark);
     cursor = end;
   }
   node.append(item.text.slice(cursor));
   return node;
 }
 
+// The document arrives in pages. `pages` remembers which elements each page holds, `tail` where the last one
+// stopped, so that a table continues where it was cut.
+let pages = [];
+let tail = {};
 let moreObserver = null;
-function renderSheet(page, append) {
+let loading = null;
+
+const previewPage = (offset) => api("GET", `/api/sessions/${state.session.session}/preview?offset=${offset}`);
+
+async function loadDocument() {
   const sheet = $("sheet");
-  const nodes = [];
-  let lastWhere = append ? sheet.dataset.lastWhere || "" : "";
-  let grid = null, gridKey = null, gridRow = null, rowNode = null, rowCol = 0;
-  for (const item of page.elements) {
-    if (item.table !== undefined) {
-      if (gridKey !== item.table) {
-        grid = el("tbody");
-        nodes.push(el("div", { class: "grid-wrap" }, el("table", { class: "grid" }, grid)));
-        gridKey = item.table; gridRow = null;
-      }
-      if (gridRow !== item.row) {
-        rowNode = el("tr", {}, el("th", { scope: "row", text: String(item.row) }));
-        grid.append(rowNode);
-        gridRow = item.row; rowCol = 0;
-      }
-      while (++rowCol < item.col) rowNode.append(el("td"));
-      rowNode.append(marked("td", item));
-      continue;
-    }
-    gridKey = null;
-    const where = place(item.place);
-    const isLine = Array.isArray(item.place) && item.place[0] === "line";
-    if (where && where !== lastWhere && !isLine) {
-      nodes.push(el("span", { class: "where", text: where }));
-      lastWhere = where;
-    }
-    nodes.push(marked("p", item, { class: item.hidden ? "para meta" : "para", title: isLine ? where : null }));
+  const { session } = state.session;
+  sheet.replaceChildren(el("p", { class: "empty", text: t("loading") }));
+  resetSheet();
+  try {
+    const page = await previewPage(0);
+    if (state.session?.session !== session) return;
+    sheet.replaceChildren();
+    appendPage(page, 0);
+    if (!page.elements.length) sheet.append(el("p", { class: "empty", text: t("noText") }));
+  } catch (error) {
+    if (state.session?.session !== session) return;
+    sheet.replaceChildren(el("div", { class: "more" }, el("button", { type: "button", class: "button", text: t("loadAgain"), onclick: () => { hideError(); loadDocument(); } })));
+    failReview(error);
   }
-  sheet.dataset.lastWhere = lastWhere;
-  sheet.querySelector(".more")?.remove();
-  if (!append) sheet.replaceChildren();
-  if (!append && !page.elements.length) nodes.push(el("p", { class: "empty", text: t("noText") }));
-  sheet.append(...nodes);
-  state.nextPage = page.next;
-  if (moreObserver) moreObserver.disconnect();
-  if (page.next !== null && page.next !== undefined) {
-    const button = el("button", { type: "button", class: "button", text: t("showMore"), onclick: loadMore });
-    const more = el("div", { class: "more" }, button);
-    sheet.append(more);
-    // Long documents load the next page as the person scrolls; the button stays for keyboard use.
-    moreObserver = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting) && button.getAttribute("aria-busy") !== "true") button.click();
-    }, { root: sheet, rootMargin: "400px" });
-    moreObserver.observe(more);
-  }
+}
+
+function resetSheet() {
+  moreObserver?.disconnect();
+  moreObserver = null;
+  pages = [];
+  tail = {};
+  loading = null;
+  state.nextPage = null;
+  state.markIndex = -1;
   indexMarks();
 }
 
-async function loadMore(event) {
-  const button = event.currentTarget;
-  const session = state.session.session;
-  button.setAttribute("aria-busy", "true");
-  try {
-    const page = await api("GET", `/api/sessions/${session}/preview?offset=${state.nextPage}`);
-    if (state.session?.session === session) renderSheet(page, true);
-  } catch (error) {
-    button.removeAttribute("aria-busy");
-    if (state.session?.session === session) showError(error);
+function appendPage(page, offset) {
+  const sheet = $("sheet");
+  const nodes = [];
+  for (const item of page.elements) {
+    if (item.table !== undefined) {
+      if (tail.table !== item.table) {
+        tail = { where: tail.where, table: item.table, wrap: el("div", { class: "grid-wrap" }), offset: null, row: null };
+        nodes.push(tail.wrap);
+      }
+      if (tail.row !== item.row) {
+        if (tail.offset !== offset) {
+          tail.grid = el("tbody");
+          const next = el("table", { class: "grid" });
+          const box = el("div", { class: "grid-page" }, next);
+          if (tail.offset !== null) continueGrid(tail.wrap.querySelector(".grid"), next);
+          next.append(tail.grid);
+          tail.wrap.append(box);
+          tail.offset = offset;
+        }
+        tail.line = el("tr", {}, el("th", { scope: "row", text: String(item.row) }));
+        tail.grid.append(tail.line);
+        tail.row = item.row;
+        tail.col = 0;
+      }
+      while (++tail.col < item.col) tail.line.append(el("td"));
+      tail.line.append(elementNode(item));
+      widenGrid(tail.grid.parentElement, tail.line.cells.length);
+      continue;
+    }
+    tail.table = undefined;
+    const where = place(item.place);
+    if (where && where !== tail.where && item.place[0] !== "line") {
+      nodes.push(el("span", { class: "where", text: where }));
+      tail.where = where;
+    }
+    nodes.push(elementNode(item));
   }
+  sheet.querySelector(".more")?.remove();
+  sheet.append(...nodes);
+  pages.push({ offset, indexes: page.elements.map((item) => item.index) });
+  state.nextPage = page.next;
+  offerMore();
+  indexMarks();
+}
+
+// Each page of a long table is a table of its own, so that new rows never lay out the earlier ones again.
+// The column widths of the first one are kept and repeated: the columns stay aligned.
+const SPARE_COLUMN = 160;
+function continueGrid(first, next) {
+  if (!first.querySelector("colgroup")) {
+    const widest = [...first.rows].reduce((row, other) => (other.cells.length > row.cells.length ? other : row));
+    fixColumns(first, [...widest.cells].map((cell) => cell.getBoundingClientRect().width));
+  }
+  fixColumns(next, [...first.querySelectorAll("col")].map((column) => parseFloat(column.style.width)));
+}
+
+function fixColumns(table, widths) {
+  table.classList.add("is-fixed");
+  table.prepend(el("colgroup", {}, ...widths.map((width) => {
+    const column = el("col");
+    column.style.width = `${width}px`;
+    return column;
+  })));
+  setGridWidth(table, widths.reduce((sum, width) => sum + width, 0));
+}
+
+// The page around the table is not painted while it is off screen, so it needs a width of its own.
+function setGridWidth(table, width) {
+  table.style.width = `${width}px`;
+  table.parentElement.style.width = `${width}px`;
+}
+
+// A row wider than any row of the first page gets columns of an ordinary width.
+function widenGrid(table, count) {
+  const columns = table.querySelector("colgroup");
+  if (!columns) return;
+  while (columns.children.length < count) {
+    const column = el("col");
+    column.style.width = `${SPARE_COLUMN}px`;
+    columns.append(column);
+    setGridWidth(table, parseFloat(table.style.width) + SPARE_COLUMN);
+  }
+}
+
+// Long documents load the next page as the person scrolls; the button stays for keyboard use.
+function offerMore() {
+  const sheet = $("sheet");
+  moreObserver?.disconnect();
+  if (state.nextPage == null) return;
+  const more = el("div", { class: "more" }, el("button", { type: "button", class: "button", text: t("showMore"), onclick: loadMore }));
+  sheet.append(more);
+  moreObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) loadMore();
+  }, { root: sheet, rootMargin: "800px" });
+  moreObserver.observe(more);
+}
+
+// Loads the next page once, whoever asks: scrolling, the button, the next mark or a search for a value.
+function loadMore() {
+  if (!loading) {
+    const run = loading = nextPage().finally(() => { if (loading === run) loading = null; });
+  }
+  return loading;
+}
+
+async function nextPage() {
+  if (!state.session || state.nextPage == null) return false;
+  const { session } = state.session;
+  const offset = state.nextPage;
+  const button = $("sheet").querySelector(".more .button");
+  button?.setAttribute("aria-busy", "true");
+  try {
+    const page = await previewPage(offset);
+    if (state.session?.session !== session || state.nextPage !== offset) return false;
+    appendPage(page, offset);
+    return true;
+  } catch (error) {
+    button?.removeAttribute("aria-busy");
+    if (state.session?.session === session) failReview(error);
+    return false;
+  }
+}
+
+// An edit changes the marks of a few elements: only these are drawn again, the rest of a long document stays.
+async function redraw(changed) {
+  const { session } = state.session;
+  const same = () => state.session?.session === session;
+  await loading;
+  const sheet = $("sheet");
+  const stale = pages.filter((page) => page.indexes.some((index) => changed.has(index)));
+  const fresh = await Promise.all(stale.map((page) => previewPage(page.offset)));
+  if (!same()) return;
+  const known = new Set(pages.flatMap((page) => page.indexes));
+  const last = pages.at(-1)?.indexes.at(-1) ?? -1;
+  const moved = [...changed].some((index) => (index < last || state.nextPage == null) && !known.has(index)) || fresh.some((page, number) => page.elements.length !== stale[number].indexes.length
+    || page.elements.some((item, index) => item.index !== stale[number].indexes[index]));
+  if (moved || !pages.length) {
+    // The edit changed which elements are shown, so the pages are cut differently.
+    const scroll = sheet.scrollTop, count = pages.length || 1;
+    await loadDocument();
+    while (same() && pages.length < count && state.nextPage != null && await loadMore());
+    sheet.scrollTop = scroll;
+    return;
+  }
+  const focused = document.activeElement.closest?.("#sheet [data-index]")?.dataset.index;
+  const nodes = new Map([...sheet.querySelectorAll("[data-index]")].map((node) => [node.dataset.index, node]));
+  for (const page of fresh) {
+    for (const item of page.elements) if (changed.has(item.index)) nodes.get(String(item.index))?.replaceWith(elementNode(item));
+  }
+  indexMarks();
+  if (focused && !sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
 }
 
 // Marks are indexed by item so that a choice repaints only that item's occurrences.
 function indexMarks() {
+  const current = state.marks[state.markIndex];
   state.marks = [...$("sheet").querySelectorAll("mark")];
   state.marksById = new Map();
   for (const mark of state.marks) {
@@ -320,44 +459,66 @@ function indexMarks() {
     if (!state.marksById.has(id)) state.marksById.set(id, []);
     state.marksById.get(id).push(mark);
   }
-  for (const id of state.marksById.keys()) paintMarks(id);
-  if (state.markIndex >= state.marks.length) state.markIndex = -1;
+  state.markIndex = current ? state.marks.indexOf(current) : -1;
   updateMarkPosition();
+}
+
+function paintMark(mark) {
+  const id = mark.dataset.item, item = itemById(id), kept = state.kept.has(id);
+  mark.classList.toggle("is-kept", kept);
+  mark.setAttribute("aria-pressed", String(!kept));
+  if (!item) return;
+  mark.classList.toggle("is-manual", item.manual);
+  mark.classList.toggle("is-locked", item.locked);
+  if (item.locked || item.manual) mark.setAttribute("aria-disabled", "true");
+  mark.title = `${item.label}: ${item.manual ? t("reason_manual") : item.locked ? t("markHintLocked") : kept ? t("markHintKept") : t("markHint")}`;
 }
 
 function paintMarks(id) {
-  const item = itemById(id);
-  const kept = state.kept.has(id);
-  const title = !item ? "" : `${item.label}: ${item.locked ? t("markHintLocked") : kept ? t("markHintKept") : t("markHint")}`;
-  for (const mark of state.marksById.get(id) || []) {
-    mark.classList.toggle("is-kept", kept);
-    mark.classList.toggle("is-manual", Boolean(item && item.manual));
-    mark.classList.toggle("is-locked", Boolean(item && item.locked));
-    mark.setAttribute("aria-pressed", String(!kept));
-    if (item && (item.locked || item.manual)) mark.setAttribute("aria-disabled", "true");
-    mark.title = title;
-  }
+  for (const mark of state.marksById.get(id) || []) paintMark(mark);
 }
 
+// Until the whole document is loaded, the total comes from the list of findings.
 function updateMarkPosition() {
-  const n = state.marks.length;
-  $("mark-pos").textContent = t("markPos", state.markIndex + 1, n);
-  $("prev-mark").disabled = !n;
-  $("next-mark").disabled = !n;
+  const known = state.marks.length;
+  const total = state.nextPage == null || !state.session ? known : Math.max(known, occurrences(state.session.items));
+  setText($("mark-pos"), pages.length ? t("markPos", state.markIndex + 1, total) : ""); // Nothing to count before the first page.
+  $("prev-mark").disabled = !total;
+  $("next-mark").disabled = !total;
 }
 
-function stepMark(delta) {
+async function stepMark(delta) {
+  let next = state.markIndex + delta;
+  while (next >= state.marks.length && state.nextPage != null && await loadMore());
   const n = state.marks.length;
   if (!n) return;
-  state.markIndex = (state.markIndex + delta + n) % n;
-  const mark = state.marks[state.markIndex];
-  for (const item of document.querySelectorAll("#sheet mark.is-focus")) item.classList.remove("is-focus");
-  mark.classList.add("is-focus");
+  // The round trip from the last mark to the first needs the whole document.
+  if (next < 0) next = state.nextPage == null ? n - 1 : 0;
+  const mark = state.marks[next % n];
+  showMark(mark);
   mark.focus({ preventScroll: true });
-  mark.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   focusRow(mark.dataset.item);
   explainItem(itemById(mark.dataset.item));
+}
+
+function showMark(mark) {
+  state.markIndex = state.marks.indexOf(mark);
+  for (const item of document.querySelectorAll("#sheet mark.is-focus")) item.classList.remove("is-focus");
+  mark.classList.add("is-focus");
+  mark.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   updateMarkPosition();
+}
+
+// Shows a value of the list in the document; each further press goes to its next occurrence.
+async function locate(id) {
+  clearTimeout(dwell);
+  const marks = () => state.marksById.get(id) || [];
+  const count = itemById(id)?.count || 0;
+  const next = marks().indexOf(state.marks[state.markIndex]) + 1;
+  while (marks().length <= next && marks().length < count && state.nextPage != null && await loadMore());
+  const found = marks();
+  if (found.length) showMark(found[next % found.length]);
+  else if (state.session) toast(t("locateNone"));
 }
 
 function focusRow(id) {
@@ -383,10 +544,7 @@ function focusItem(id) {
   }, 220);
 }
 
-async function reloadAfterChange(data) {
-  const session = data.session.session;
-  if (state.session?.session !== session) return;
-  const loadedCount = state.nextPage || 120;
+async function applyEdit(data) {
   const { profile, pasted } = state.session;
   state.session = data.session;
   state.session.profile = data.session.profile || profile;
@@ -395,19 +553,10 @@ async function reloadAfterChange(data) {
   state.items = new Map(data.session.items.map((item) => [item.id, item]));
   for (const id of [...state.kept]) if (!itemById(id)) state.kept.delete(id);
   renderGroups();
-  const sheet = $("sheet");
-  const scroll = sheet.scrollTop;
-  let offset = 0;
-  let first = true;
-  while (offset < loadedCount) {
-    const page = await api("GET", `/api/sessions/${session}/preview?offset=${offset}`);
-    if (state.session?.session !== session) return;
-    renderSheet(page, !first);
-    first = false;
-    if (page.next == null) break;
-    offset = page.next;
-  }
-  sheet.scrollTop = scroll;
+  // The edit stands on the server even if the document could not be drawn again: then it is loaded anew.
+  try {
+    await redraw(new Set((data.spans || []).map(([index]) => index)));
+  } catch { if (state.session?.session === data.session.session) await loadDocument(); }
 }
 
 // Edits of the review go to the server, which checks every range; each one can be undone.
@@ -420,12 +569,10 @@ async function reviewEdit(action, body) {
     const data = await api("POST", `/api/sessions/${session}/${action}`, body);
     if (state.session?.session !== session) return null;
     hideError();
-    state.dirty = true;
-    if (action === "unmark") state.kept.delete(body.item);
-    await reloadAfterChange(data);
-    return data;
+    await applyEdit(data);
+    return state.session?.session === session ? data : null;
   } catch (error) {
-    if (state.session?.session === session) showError(error);
+    if (state.session?.session === session) failReview(error);
     return null;
   } finally {
     state.editing = false;
@@ -433,7 +580,9 @@ async function reviewEdit(action, body) {
   }
 }
 
+// `edits` counts the changes that stand: after everything is undone there is nothing to lose.
 function record(entry) {
+  state.edits += 1;
   state.undo.push(entry);
   if (state.undo.length > 200) state.undo.shift();
   state.redo = [];
@@ -474,8 +623,11 @@ async function applyEntry(entry, reverse) {
   const add = (entry.type === "mark") !== reverse;
   if (add) {
     const data = await reviewEdit("mark", { spans: entry.spans, category: entry.category, everywhere: false });
-    if (data) entry.id = data.added;
-    return Boolean(data);
+    if (!data) return false;
+    // The repeated mark has a new identifier: earlier steps about the same mark must find it.
+    const old = entry.id;
+    for (const step of [entry, ...state.undo, ...state.redo]) if (step.id === old) step.id = data.added;
+    return true;
   }
   return Boolean(await reviewEdit("unmark", { item: entry.id }));
 }
@@ -487,7 +639,7 @@ async function stepHistory(reverse) {
   const entry = from.pop();
   if (await applyEntry(entry, reverse)) {
     to.push(entry);
-    state.dirty = true;
+    state.edits += reverse ? -1 : 1;
     toast(t(reverse ? "undone" : "redone"));
   } else from.push(entry);
   updateUndo();
@@ -514,6 +666,9 @@ function selectedRange() {
   return end > start ? { span: [Number(root.dataset.index), start, end] } : null;
 }
 
+const MAX_SELECTION = 500;
+const TYPING = 'textarea, select, input:not([type="checkbox"], [type="radio"])';
+
 export function setupReview() {
   const pick = $("pick");
   const sheet = $("sheet");
@@ -521,7 +676,8 @@ export function setupReview() {
   const showPick = () => {
     const selection = window.getSelection();
     const text = selection && selection.rangeCount ? selection.toString().trim() : "";
-    if (!text || text.length > 500 || !sheet.contains(selection.anchorNode)) { closePick(); return; }
+    if (!text || !sheet.contains(selection.anchorNode)) { closePick(); return; }
+    if (text.length > MAX_SELECTION) { closePick(); toast(t("selectShorter", MAX_SELECTION)); return; }
     const chosen = selectedRange();
     if (!chosen || chosen.outside) { closePick(); if (chosen) toast(t("selectOneElement")); return; }
     pick.dataset.span = JSON.stringify(chosen.span);
@@ -562,7 +718,7 @@ export function setupReview() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closePick();
     if (state.view === "review" && (event.ctrlKey || event.metaKey) && !$("confirm").open
-        && !event.target.closest("input, textarea, select")) {
+        && !event.target.closest(TYPING)) {
       const key = event.key.toLowerCase();
       if (key === "z" || key === "я" || key === "y" || key === "н") {
         event.preventDefault();
@@ -577,6 +733,7 @@ export function setupReview() {
   document.addEventListener("mousedown", (event) => { if (!pick.contains(event.target) && !sheet.contains(event.target)) closePick(); });
   $("pick-close").addEventListener("click", closePick);
   const pickMark = async (everywhere) => {
+    if (state.editing) return;
     closePick();
     window.getSelection().removeAllRanges();
     await markRange([JSON.parse(pick.dataset.span)], $("pick-category").value, everywhere);
@@ -619,14 +776,14 @@ async function protect() {
 async function runProtect(view, reversible, textOnly) {
   const body = { kept: [...state.kept], reversible, text_only: textOnly };
   try {
-    const result = await job(api("POST", `/api/sessions/${view.session}/protect`, body), { title: t("protecting", view.name) });
+    const result = await job(() => api("POST", `/api/sessions/${view.session}/protect`, body), { title: t("protecting", view.name) });
     if (result.batch === "gone") {
       state.reviewTarget = null;
       toast(t("reviewBatchGone"));
     }
     openResult(result, view);
   } catch (error) {
-    showError(error, "review");
+    failReview(error, "review");
     if (!textOnly && error && (error.code === "OUTPUT_UNSUPPORTED" || error.code === "OUTPUT_UNVERIFIED")) {
       // The original format cannot be released; the checked text can.
       $("error").append(el("button", { type: "button", class: "button", text: t("saveTextInstead"),
@@ -688,7 +845,11 @@ function openResult(result, view) {
   const days = view && view.profile ? view.profile.retention_days : 365;
   const target = state.reviewTarget;
   closeSession();
-  state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, outcome: null, text: summary.text_only };
+  const attached = result.batch === "attached";
+  // The copy of a listed file stays in the list; any other copy exists only on this page until it is taken.
+  state.result = { download: result.download, name: result.name, expires: Date.now() + RESULT_MS, outcome: null, text: summary.text_only,
+    item: attached ? target[1] : null, taken: attached || !(summary.total || summary.text_only) };
+  if (attached) state.batchTaken.delete(target[1]);
   $("result-title").textContent = summary.text_only ? t("resultText") : summary.total ? t("resultDone") : t("resultNone");
   $("result-mark").classList.toggle("is-text", Boolean(summary.text_only));
   $("result-mark").classList.toggle("is-plain", !summary.text_only && !summary.total);
@@ -737,6 +898,7 @@ export async function copyResult(event) {
   try {
     const text = await (await fetchDownload(result.download)).text();
     await navigator.clipboard.writeText(text.replace(/^PrivacyGuard:[^\n]*\n\n/, ""));
+    result.taken = true;
     toast(t("copied"));
   } catch (error) {
     showError(error && error.title ? error : { title: t("copyFailedTitle"), action: t("copyFailedAction") });
@@ -747,21 +909,18 @@ export function closeSession() {
   if (!state.session) return;
   const session = state.session.session;
   state.session = null;
-  state.dirty = false;
-  state.marks = [];
-  state.marksById = new Map();
+  state.edits = 0;
+  state.undo = [];
+  state.redo = [];
   state.items = new Map();
   state.groupBoxes = new Map();
-  state.markIndex = -1;
-  state.nextPage = null;
   state.kept.clear();
   state.filter = "";
-  if (moreObserver) { moreObserver.disconnect(); moreObserver = null; }
   for (const id of ["sheet", "groups", "review-title", "review-warning", "explain"]) $(id).replaceChildren();
   for (const id of ["filter", "manual-text"]) $(id).value = "";
   $("manual").open = false;
   delete $("pick").dataset.text;
-  delete $("sheet").dataset.lastWhere;
+  resetSheet();
   window.getSelection()?.removeAllRanges();
   closeSessionById(session);
 }
@@ -774,3 +933,7 @@ onLeave.push((next) => {
   }
   $("pick").hidden = true;
 });
+
+leaving.review = () => (state.edits ? { title: t("leaveTitle"), text: t("leaveText"), ok: t("leaveOk") } : null);
+leaving.result = () => (state.result && !state.result.taken
+  ? { title: t("leaveResultTitle"), text: t("leaveResultText"), ok: t("leaveResultOk"), danger: true } : null);
