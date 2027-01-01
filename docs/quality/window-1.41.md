@@ -22,12 +22,14 @@ Reproduced in Edge on the installed 1.40.1 before the change. Each one has a sce
 
 From reading the code, not reproduced on 1.40.1: unsaved policy fields lost without a question, restored text shown after the page was left, and several files dropped on Restore. The scenarios cover them.
 
+Review of the pull request found one defect of the new redraw: a mark in the document properties, which are listed after the last paragraph, did not appear in a fully loaded document. It is fixed and has a scenario that uses a real DOCX.
+
 ## Window checks of the installed 1.41.0
 
 [check_window.cjs](../../tools/check_window.cjs) against the real loopback backend and AppContainer worker:
 
 - RU light, KK and EN dark at 375 × 800: every flow of the [1.40 checks](window-1.40.md#window). All passed.
-- 14 state scenarios at 1280 × 860. All passed, no script error.
+- 15 state scenarios at 1280 × 860. All passed, no script error.
 - axe-core (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`): no violation on the audited pages and on the state each scenario ends in. No CSP violation, no horizontal overflow.
 
 Further checks on the source tree with the installed runtime:

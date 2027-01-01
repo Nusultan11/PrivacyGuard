@@ -1,6 +1,7 @@
 // States of the window that an ordinary run does not reach: late answers, lost connections, edits undone,
 // work that would be lost. Each scenario gets a fresh page of a running app; check_window.cjs runs them all.
 const assert = require("node:assert/strict");
+const { crc32 } = require("node:zlib");
 
 const nav = (page, view) => page.click(`.nav-item[data-go=${view}]`);
 const shown = (page) => page.evaluate(() => document.querySelector(".view:not([hidden])").id.slice(5));
@@ -18,6 +19,47 @@ async function protect(page, text) {
   await review(page, text);
   await page.click("#protect");
   await page.waitForSelector("#save");
+}
+// An uncompressed ZIP archive of text parts.
+function zip(parts) {
+  const local = [], central = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(parts)) {
+    const data = Buffer.from(text), title = Buffer.from(name);
+    const head = Buffer.alloc(26); // From "version needed" on, the same in both records.
+    head.writeUInt16LE(20, 0);
+    head.writeUInt16LE(33, 8); // 1 January 1980
+    head.writeUInt32LE(crc32(data), 10);
+    head.writeUInt32LE(data.length, 14);
+    head.writeUInt32LE(data.length, 18);
+    head.writeUInt16LE(title.length, 22);
+    const place = Buffer.alloc(14);
+    place.writeUInt32LE(offset, 10);
+    local.push(Buffer.from("PK\x03\x04"), head, title, data);
+    central.push(Buffer.from("PK\x01\x02\x14\x00", "latin1"), head, place, title);
+    offset += 30 + title.length + data.length;
+  }
+  const directory = Buffer.concat(central), end = Buffer.alloc(22);
+  end.write("PK\x05\x06", "latin1");
+  end.writeUInt16LE(Object.keys(parts).length, 8);
+  end.writeUInt16LE(Object.keys(parts).length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...local, directory, end]);
+}
+function docx(text, title) {
+  const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const types = "application/vnd.openxmlformats-", office = "http://schemas.openxmlformats.org/";
+  return zip({
+    "[Content_Types].xml": `${xml}<Types xmlns="${office}package/2006/content-types"><Default Extension="rels" ContentType="${types}package.relationships+xml"/>`
+      + `<Override PartName="/word/document.xml" ContentType="${types}officedocument.wordprocessingml.document.main+xml"/>`
+      + `<Override PartName="/docProps/core.xml" ContentType="${types}package.core-properties+xml"/></Types>`,
+    "_rels/.rels": `${xml}<Relationships xmlns="${office}package/2006/relationships">`
+      + `<Relationship Id="r1" Type="${office}officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>`
+      + `<Relationship Id="r2" Type="${office}package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
+    "word/document.xml": `${xml}<w:document xmlns:w="${office}wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`,
+    "docProps/core.xml": `${xml}<cp:coreProperties xmlns:cp="${office}package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${title}</dc:title></cp:coreProperties>`,
+  });
 }
 // Holds the first matching request until `go` is called.
 async function hold(page, pattern) {
@@ -114,6 +156,21 @@ module.exports = {
     assert.equal(await page.locator("#sheet [data-index]").count(), 2101);
     assert.equal(await page.locator("#probe").count(), 1); // Untouched paragraphs are not drawn again.
     assert(await page.evaluate((top) => Math.abs(document.getElementById("sheet").scrollTop - top) < 1000, before[1]));
+  },
+
+  async "a mark in the document properties appears after the last paragraph"(page) {
+    await page.setInputFiles("#file", { name: "notes.docx", mimeType: "application/octet-stream", buffer: docx("a1@example.org", "quartz plan") });
+    await page.waitForSelector("#sheet mark");
+    const shown = () => page.locator("#sheet [data-index]").count();
+    const before = await shown();
+    assert(!(await page.textContent("#sheet")).includes("quartz")); // Properties are shown only once something in them is hidden.
+    await page.click("#manual summary");
+    await page.fill("#manual-text", "quartz");
+    await page.press("#manual-text", "Enter");
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet mark")].some((mark) => mark.textContent === "quartz"));
+    assert.equal(await shown(), before + 1);
+    await page.click("#undo");
+    await page.waitForFunction((count) => document.querySelectorAll("#sheet [data-index]").length === count, before);
   },
 
   async "a value is found in the document, occurrence by occurrence"(page) {

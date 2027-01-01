@@ -430,7 +430,7 @@ async function redraw(changed) {
   if (!same()) return;
   const known = new Set(pages.flatMap((page) => page.indexes));
   const last = pages.at(-1)?.indexes.at(-1) ?? -1;
-  const moved = [...changed].some((index) => index < last && !known.has(index)) || fresh.some((page, number) => page.elements.length !== stale[number].indexes.length
+  const moved = [...changed].some((index) => (index < last || state.nextPage == null) && !known.has(index)) || fresh.some((page, number) => page.elements.length !== stale[number].indexes.length
     || page.elements.some((item, index) => item.index !== stale[number].indexes[index]));
   if (moved || !pages.length) {
     // The edit changed which elements are shown, so the pages are cut differently.
