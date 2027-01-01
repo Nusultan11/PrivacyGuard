@@ -120,14 +120,14 @@ Use [Git recovery](developer/api.md#source-recovery) for new releases (Drive `ba
 
 | Field | Value |
 | --- | --- |
-| Identifier | `window-1.41.0` (GitHub source recovery) |
-| Commit | `88b5f5ae30ec71fe99f055fbe72289e825cb8b80` |
+| Identifier | `perf-1.40.1` (GitHub source recovery) |
+| Commit | `8a86786689fb3d295f45c0fe431a3abe6de5de66` |
 | Location | `git@github.com:Nusultan11/PrivacyGuard.git` (`main`) |
-| Restoration check | 2027-01-02. Fresh `git clone --no-checkout`, `git fsck --full` and `git checkout --detach` reproduced Git tree `c1aa298491d0e9495571c9e3b1eb85a0a4f61b21` cleanly (`status --porcelain` empty). The unsigned package built from that clone matched one built from a separate checkout byte for byte: ZIP SHA-256 `443d9eb46bcefecfeddc1911096f67a10e95ab35282bac406e408dc29a2ddec2` (592,951,809 bytes), manifest `314774fafa865bdd687b219bb59e079de1e6080a34506b0be3573a0b7beb6a4c`. No release tag and no signature. |
+| Restoration check | 2027-01-01. Fresh `git clone --no-checkout`, `git fsck --full` and `git checkout --detach` reproduced Git tree `cce675aa1f3bd85f9496031780a1aa2bcfce6768` cleanly (`status --porcelain` empty). Unsigned payload rebuild remains `NOT_VERIFIED` on this run. |
 
 Historical Drive archive (`v24-multilingual-1.39.2`, commit `9e483ff1c275c5e1180370718fe504491e27f191`, `G:\Мой диск\PrivacyGuard\backups\source`, 605,434,010 bytes, SHA-256 `dd7c115317e80541d64686f651d5f44297b43b6c54aa12b17d00746e52bc7de1`, Git tree `5c6c464b0909caacc0d1c6c620242e3bf7756321`) remains protected.
 
-The previous source recovery `bulk-1.40.1` (commit `cd419a5`, tree `25bfa3c`) stays in `main` history. The previous backups `window-1.40.0` (commit `d18aad2`), `app-privacy-1.39.3` (commit `eed4610`) and `v23-multilingual-1.39.2` (commit `1d4c57b`) remain protected.
+The previous source recoveries `window-1.41.0` (commit `88b5f5a`, tree `c1aa298`) and `bulk-1.40.1` (commit `cd419a5`, tree `25bfa3c`) stay in `main` history. The previous backups `window-1.40.0` (commit `d18aad2`), `app-privacy-1.39.3` (commit `eed4610`) and `v23-multilingual-1.39.2` (commit `1d4c57b`) remain protected.
 
 The earlier backups `v22-multilingual-1.39.2` (commit `106fa1b`), `export-1.39.2` (commit `578f5b3`), `v21-multilingual-1.39.1` (commit `4ec72d1`), `consolidation-1.39.1` (commit `2aad19b`), `v20-multilingual-1.39.0` (commit `1cad3f8`), `v19-stabilized-1.38.1` (commit `5c5968f`), `kk-org-v15-1.35.0-ext` (commit `a224bd2`), `kk-org-v8-1.31.1` (commit `782ba9f`) and `kk-org-fresh-1.30.0` remain protected. See `git show 216d3fe:docs/STATE.md` for `1.30.0` verification details.
 
