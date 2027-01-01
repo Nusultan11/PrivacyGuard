@@ -68,7 +68,7 @@ The generated Office and PDF files carry their creation time, so the digest of t
 
 ## Package
 
-Built by `installer/build_release.py` from clean checkouts of `866cf6b92b6dea631f7bcf3eb10be63cffa4f498` (Git tree `66113f69810e1bc4d8e44fe46cf7f5337d6e89c1`): a worktree, a local clone and a fresh clone from GitHub that passed `git fsck --full`. The three unsigned packages are byte-identical. Later commits of this record change documents only, which the package does not contain.
+Built by `installer/build_release.py` from clean checkouts of `866cf6b92b6dea631f7bcf3eb10be63cffa4f498` (Git tree `66113f69810e1bc4d8e44fe46cf7f5337d6e89c1`): a worktree, a local clone and a fresh clone from GitHub that passed `git fsck --full`. The three unsigned packages are byte-identical. The commits up to this record change documents and research files only, which the package does not contain.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
