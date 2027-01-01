@@ -1,0 +1,115 @@
+{
+  "build": {
+    "evaluation": {
+      "annotation.py": "a1bdabf8e7df2c2031fc55b6f0f3f118baa938a0a51b2fac5190667edaa3a086",
+      "datasets.json": "e463d966f72790db969d3dd4ecde807e5e60fc532fe67b5f82f1583e4ed9af08",
+      "doc_quality.py": "a491590cc6cf7b532480f5ae055deb0d353c7d608b97cd27475c872605ad2b04",
+      "e2e_doc_quality.py": "9b07349224682d1f23d2e8be6375164842be8e8be63ebba472766b503da3f8c4",
+      "file_privacy.py": "de330e14f18016a041aa8680a17ddee8c095b8f1afa75a152d9e05b30e3a0940",
+      "models.json": "99f22cb3b3db46bcaec87528c62160f0865beaec694ad3bfc0760cc74ea834f0",
+      "real_data.py": "cfe696383f134f9c2a3859efc9b1f1ee8b08730550080db9891dd7cd85af0cb5"
+    },
+    "git": {
+      "commit": "866cf6b92b6dea631f7bcf3eb10be63cffa4f498",
+      "src_modified": true
+    },
+    "models": {
+      "ner-kk": "04d22172c65a1999b70de1b268a4358e4eac032836b8749c3b40503857d83d30",
+      "ner-kk-person": "e1ab29bc575abafda84e79fdb7392d4198f630e6e29159819f71ad6ce325cb09",
+      "ner-org": "224c390d3ee507ce8dd9daa1e5b48b2433a1d108e2c80d4a1e841764fc5b06bc",
+      "ner-person": "2a9777189393e69938b5185e70737d644531e1c289fd6aa08345457558741a62"
+    },
+    "package": "6a8fd93d3fd7aaa7be3adf2a40bba29089935df12428e39d578bfe3917cd195f",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "policy": "detection.v40",
+    "privacyguard": "1.41.0",
+    "python": "3.12.3",
+    "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+    "runtime": "1b7ff762e74e0ce8e08e33d6f90067c31b94bc23c56981b5b58efee5a4a197e4"
+  },
+  "decision": "RETAIN_V20_DETECTION_V40",
+  "external_dispatch": "BLOCK",
+  "frontier_runner_up": {
+    "arm": "e5-12l-v30-xlmrkd",
+    "model_id": "e5-small-l12-span-v30-xlmrkd-pruned-fp16-20261230",
+    "reason_not_primary": "384-dim capacity trails V20/XLM-R by 6-11 Russian ORG mentions (paired CI [-5.99, +0.00] pp) and misses 1 extension PERSON mention, despite 1.45-1.64x faster latency and -50% peak RSS.",
+    "weights_sha256": "fb8cfba83220a9757097af59f3bf3d0fb4b261431884e80144d543e110cdb5ae"
+  },
+  "frozen_candidate": {
+    "ancestry_status": "unverifiable_external_pretraining",
+    "arm": "xlmr-12l-v30-partial",
+    "deployable": true,
+    "has_confirmation_effective_sources": false,
+    "model_id": "xlmr-base-l12-span-v30-partial-pruned-fp16-20261230",
+    "obligations_count": 30,
+    "parity_3909_dev": 0.999488,
+    "scope": "PERSON + ORGANIZATION across kk, ru, en, mixed text (replacing 4 shipped encoders)",
+    "temperature": 1.75,
+    "thresholds": [
+      0.25,
+      0.25,
+      0.25
+    ],
+    "weights_sha256": "0b808059cdb86255fd5a5d4064aa40c94f33f33a68763f53e12ef943e804d105"
+  },
+  "independent_qualification": "NOT_EVALUATED",
+  "kit_artifacts_outside_git": {
+    "base_build_sha256": "d33dc9f9fb2ed1fc8f184eb2b3616890265e448b08b1cb8f4906eab2b059210f",
+    "manifest_template_sha256": "8e116ec49dc58f75e47040929d4464d0f5c0b83883852881cd2f73fcb7e26296",
+    "operations_draft_sha256": "92013443fc4890aafa4c633259d235125512ea6a81bee3cdf181c81d1eaae1b9"
+  },
+  "leakage_scan": null,
+  "power_requirements": {
+    "16_strata_2_labels_m48": 684,
+    "1_stratum_2_labels_m3": 408,
+    "4_strata_2_labels_m12": 546,
+    "familywise_alpha": 0.05,
+    "formula": "ceil(log(0.05 / m) / log(0.99)), m = (len(labels) + 1) * len(strata)",
+    "risk_budget_per_positive_group": 0.01
+  },
+  "qr07_operational_checks": {
+    "candidate_model_id": "xlmr-base-l12-span-v30-partial-pruned-fp16-20261230",
+    "candidate_weights_sha256": "0b808059cdb86255fd5a5d4064aa40c94f33f33a68763f53e12ef943e804d105",
+    "load_seconds": 4.6535,
+    "note": "Measured on installed 1.41.0 AppContainer (load.json); candidate build must still be pinned cleanly (src_modified=false) before confirmation.py freeze.",
+    "parity": 0.999488,
+    "rss_growth_mb": -142.82,
+    "rules_parity": true,
+    "rules_snapshot_cases": 39156,
+    "rules_snapshot_sha256": "9de279fb09f1afa1d9030207592d0cd9584d7266ecefca7c738e179541c0bcf2",
+    "size_growth_mb": -343.26,
+    "status": "PASS",
+    "time_ratio": 1.9635
+  },
+  "schema": "v31-readiness.v1",
+  "sealed_reserves_untouched": [
+    "v21-human-reserve-20261226"
+  ],
+  "unresolved_blockers": [
+    {
+      "detail": "Requires two independent human reviewers (first/second), a third human adjudicator for disputes, and human custodian identity verification + sealed approved.json. Autonomous agents cannot simulate or substitute human review.",
+      "gate": "QR-07.7 / confirmation.py",
+      "id": "B1_INDEPENDENT_HUMAN_REVIEWERS"
+    },
+    {
+      "detail": "Requires rights-cleared (approved_public_redistribution), source-disjoint, complete-coverage original binary documents (.docx/.xlsx/.pptx/.pdf/.csv/.txt) across KK/RU/EN/mixed finance, legal, admin, and business domains, including verified negative documents.",
+      "gate": "QR-01 / QR-02 / QR-07.7",
+      "id": "B2_RIGHTS_CLEARED_POST_CUTOFF_ORIGINALS"
+    },
+    {
+      "detail": "One-sided 1% zero-event bound requires >= 408 independent positive source groups per category for 1 stratum (m=3) and >= 546 per category for 4 strata (m=12), plus verified negative documents in every stratum.",
+      "gate": "confirmation.py freeze / privacy_report.required_groups",
+      "id": "B3_STATISTICAL_POWER"
+    },
+    {
+      "detail": "xlm-roberta-base and multilingual-e5-small carry ancestry_status='unverifiable_external_pretraining'. Clearing pretraining requires custodian verification that every confirmation original was published strictly after base-model pretraining cutoffs.",
+      "gate": "confirmation.py independence.pretraining == 'cleared' / QR-14",
+      "id": "B4_EXTERNAL_PRETRAINING_CLEARANCE"
+    },
+    {
+      "detail": "Before freeze, candidate must be packaged in a clean build (src_modified=false) and its trainer provenance must record effective_sources (v30_train.py currently records corpus/dataset digests but not per-source effective_sources draws required by confirmation.verify_training).",
+      "gate": "confirmation.py freeze (src_modified=false, effective_sources in trainer settings)",
+      "id": "B5_CLEAN_CANDIDATE_BUILD_AND_RECIPE_SCHEMA"
+    }
+  ]
+}
