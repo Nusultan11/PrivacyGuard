@@ -292,9 +292,9 @@ def test_shared_tokenizer_keeps_per_occurrence_offsets_and_distinct_encoders(mon
     rows = []
     run = name._session.run
 
-    def count(outputs, feed):
+    def count(outputs, feed, options):
         rows.extend(map(tuple, feed["input_ids"]))
-        return run(outputs, feed)
+        return run(outputs, feed, options)
 
     monkeypatch.setattr(name._session, "run", count)
     actual = name.predict(texts)
@@ -310,7 +310,7 @@ def test_invalid_onnx_output_cannot_pass_as_an_empty_scan(detector, monkeypatch,
     model = detection_ner.packaged_model()[0]._models[0]
     segment = Segment("failure", "Contact John Carter at the office")
 
-    def invalid(outputs, feed):
+    def invalid(outputs, feed, options):
         shape = (*feed["input_ids"].shape, len(detection_ner.LABELS))
         return [np.full(shape, np.nan) if bad == "nan" else np.zeros(shape[:2])]
 

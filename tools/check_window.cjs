@@ -152,10 +152,13 @@ async function scenario(browser, url, home, run) {
   await prepare(page);
   const address = new URL(url);
   // Hands a file over the way a second start from Explorer does.
-  const intake = async (name, text) => {
-    const file = path.join(home, name);
-    fs.writeFileSync(file, text);
-    const response = await fetch(address.origin + "/api/intake", { method: "POST", body: JSON.stringify({ mode: "protect", paths: [file] }),
+  const intake = async (files) => {
+    const paths = Object.entries(files).map(([name, text]) => {
+      const file = path.join(home, name);
+      fs.writeFileSync(file, text);
+      return file;
+    });
+    const response = await fetch(address.origin + "/api/intake", { method: "POST", body: JSON.stringify({ mode: "protect", paths }),
       headers: { "X-PrivacyGuard-Token": address.hash.slice(1), "Content-Type": "application/json" } });
     assert(response.ok);
   };

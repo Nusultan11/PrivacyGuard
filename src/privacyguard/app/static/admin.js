@@ -63,6 +63,9 @@ function inTurn(change) {
   return queue;
 }
 
+// Other actions save the form in the same order: an answer that comes late never brings back an older draft.
+const saveInTurn = (quiet) => inTurn(() => saveDraft(quiet));
+
 // Takes one entry out of a saved list; a list that could not be saved gets it back.
 function removeEntry(list, same, render, next) {
   return inTurn(async () => {
@@ -252,7 +255,7 @@ function selectAdminTab(name, focus = true) {
 
 function exportAdmin(kind, button) {
   return saveDownload(button, async () => {
-    if (await saveDraft()) return api("POST", "/api/admin/export", { kind });
+    if (await saveInTurn()) return api("POST", "/api/admin/export", { kind });
   });
 }
 
@@ -294,14 +297,14 @@ export function setupAdmin() {
       renderUnsaved();
     } catch (error) { showError(error); }
   });
-  act("pol-save", () => inTurn(() => saveDraft(false)));
+  act("pol-save", () => saveInTurn(false));
   act("pol-apply", async () => {
-    if (!(await saveDraft())) return;
+    if (!(await saveInTurn())) return;
     if (!(await confirmDialog(t("applyTitle"), t("applyText", state.admin.draft.version), t("applyOk")))) return;
     try { await api("POST", "/api/admin/apply"); await adminReload(t("applied")); } catch (error) { showError(error); }
   });
   act("pol-install", async () => {
-    if (!(await saveDraft())) return;
+    if (!(await saveInTurn())) return;
     if (!(await confirmDialog(t("installTitle"), t("installText"), t("installOk")))) return;
     try {
       await job(() => api("POST", "/api/admin/install"), { title: t("installMachine") });
@@ -317,7 +320,8 @@ export function setupAdmin() {
     event.currentTarget.value = "";
     if (!file || !(await confirmDialog(t("importTitle"), t("importText"), t("importOk"), true))) return;
     try {
-      adoptDraft((await api("POST", "/api/admin/import", await readFile(file))).draft);
+      const source = await readFile(file);
+      await inTurn(async () => adoptDraft((await api("POST", "/api/admin/import", source)).draft));
       toast(t("draftSaved"));
     } catch (error) { showError(error); }
   });
@@ -327,7 +331,7 @@ export function setupAdmin() {
   });
   act("pol-reset", async () => {
     if (!(await confirmDialog(t("resetTitle"), t("resetText"), t("resetOk"), true))) return;
-    try { adoptDraft((await api("POST", "/api/admin/reset")).draft); } catch (error) { showError(error); }
+    try { await inTurn(async () => adoptDraft((await api("POST", "/api/admin/reset")).draft)); } catch (error) { showError(error); }
   });
   // Profiles
   $("prof-select").addEventListener("change", (event) => { readProfileForm(); state.adminProfile = event.target.value; renderProfileEditor(); });
@@ -430,7 +434,7 @@ export function setupAdmin() {
 async function runTest() {
   const text = $("test-text").value;
   if (!text.trim()) { showError({ title: t("testNeedText") }); return; }
-  if (!(await saveDraft())) return;
+  if (!(await saveInTurn())) return;
   try {
     const { findings } = await api("POST", "/api/admin/test", { text });
     if (state.view !== "admin") return;

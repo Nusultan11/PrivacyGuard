@@ -7,6 +7,7 @@ import {
 // Review --------------------------------------------------------------------
 
 export async function openReview(view) {
+  closeSession(); // A file from Explorer can open over another review.
   state.session = view;
   // Only a file opened from a batch belongs to it; the server says which (BUG-021).
   state.reviewTarget = view.batch || null;
@@ -926,7 +927,8 @@ export function closeSession() {
 }
 
 onLeave.push((next) => {
-  if (state.view === "review" && next !== "review" && next !== "progress") closeSession();
+  // The progress page stands between a review and what follows it: a review that is not returned to is closed.
+  if (["review", "progress"].includes(state.view) && !["review", "progress"].includes(next)) closeSession();
   if (state.result && next !== "result") {
     state.result = null;
     for (const id of ["compare", "result-tally", "result-list", "result-cats", "result-lead", "save-note"]) $(id).replaceChildren();

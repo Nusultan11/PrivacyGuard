@@ -715,7 +715,6 @@ class OnnxNerModel(NerModel):
         # occurrence's own offsets, including different strings normalized by the tokenizer.
         windows = sorted(((len(ids), ids, occurrences) for ids, occurrences in by_ids.items()),
                          key=lambda item: item[0])
-        shrink = getattr(self, "_shrink_options", None)
         for chunk in _batches(windows):
             width = chunk[-1][0]
             ids = np.full((len(chunk), width), self._pad, dtype=np.int64)
@@ -730,12 +729,8 @@ class OnnxNerModel(NerModel):
             # Shrink unused CPU arena slabs after wide batches or every 16th call so peak
             # RSS stays bounded in both large-doc and long bulk runs without hurting speed.
             self._run_count += 1
-            run_opts = shrink if (shrink is not None and (width >= 96 or (self._run_count & 15) == 0)) else None
-            logits = (
-                self._session.run(["logits"], feed)[0]
-                if run_opts is None
-                else self._session.run(["logits"], feed, run_options=run_opts)[0]
-            )
+            shrink = width >= 96 or self._run_count % 16 == 0
+            logits = self._session.run(["logits"], feed, self._shrink_options if shrink else None)[0]
             if logits.shape != (len(chunk), width, len(LABELS)) or not np.isfinite(logits).all():
                 raise NerModelError("NER_MODEL_INVALID")
             tags = logits.argmax(axis=-1)

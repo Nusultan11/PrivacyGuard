@@ -254,7 +254,7 @@ Use [developer procedures](developer/api.md#7-research-storage-and-recovery) for
 | Regex / manual mark | 2 s per rule pass / 500 characters per range, 1,000 ranges per edit request and 500,000 manual occurrences per session; the window keeps the last 200 changes for undo |
 | Window connections / jobs | 16 connections, 30 s per read or write and 30 s absolute I/O deadline / 2 workers and up to 8 combined running, queued and unfetched jobs |
 | Window sessions / downloads | 8 sessions, 30 min without review activity (15 s ping renews active review). Latest 8 downloads within 512 MiB (the newest is always kept). Downloads and unfetched results expire after 15 min. |
-| Window rendering | Review clears on close, expiry, or successful protection; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
+| Window rendering | Review clears on close, expiry, successful protection, or when another document or page takes its place; leaving an edited review asks first. Comparison clears on exit or after 15 min. Restored text clears on navigation. A cancelled analysis that still finishes closes its session at once. |
 | Window settings | One JSON file of at most 4 KiB (theme, language, profile); an unreadable or unknown value falls back to its default |
 | Review preview / result comparison | 2,000 elements per page / first 400 changed elements, 4,000 characters each |
 | Window server idle shutdown | 90 s after the last ping (600 s if never connected). A pause of over 30 s between checks (computer sleep) restarts the period |

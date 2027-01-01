@@ -1,7 +1,7 @@
 """Regression tests for runtime performance optimizations and bounded resource guarantees."""
 
 import hashlib
-import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
 
@@ -161,3 +161,25 @@ def test_vault_batched_materialize_and_multi_chunk_restore(tmp_path):
 def test_bulk_default_workers_bounded():
     """DEFAULT_WORKERS stays bounded to avoid oversubscribing workstation CPU and memory."""
     assert 2 <= bulk.DEFAULT_WORKERS <= 6
+
+
+def test_a_rule_skipped_by_its_prefilter_has_nothing_to_find():
+    """Every prefiltered rule gives the same findings with its conditions removed, also on values cut short."""
+    detector = detection.Detector(ner_model=None)
+    conditions = dict(min_len=0, min_digits=0, needs_cyrillic=False, needs_latin=False, needs_letter=False,
+                      needs_dot_or_colon=False, needs_slash=False, needs_paren=False)
+    steps = [step for step in detector._plans["mixed"] if any(getattr(step, name) for name in conditions)]
+    values = [
+        "::1", "fe80::1", "10.0.0.1", "KZ86125KZT5004100100", "DE89370400440532013000", "4111 1111 1111 1111",
+        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "ИИН 900101300017",
+        "+7 701 123 45 67", "(212) 555-0187", "серия 45 08 номер 123456", "дело № 2-1234/2024", "(2024/1234)",
+        "Иванов Иван Иванович", "Mr. John Smith", "1 250 000 тенге", "$1,200", "СНИЛС 112-233-445 95",
+    ]
+    for value in values:
+        for text in {value, value[1:], value[:-1], value[:7], value[-7:], f"№ {value}.", value.replace(" ", "\u00a0")}:
+            segment = Segment("s", text)
+            for step in steps:
+                expected = {step.recognizer.name: step.recognizer.supported_entities[0]}
+                found, _ = detector._detect(segment, (step,), expected, ())
+                assert found == detector._detect(segment, (replace(step, **conditions),), expected, ())[0], (
+                    step.recognizer.name, text)

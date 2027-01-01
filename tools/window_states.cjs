@@ -285,13 +285,71 @@ module.exports = {
 
   async "files from Explorer wait while something is being edited"(page, { intake }) {
     await review(page, "a1@example.org");
-    await intake("waiting.txt", "b2@example.org");
+    await intake({ "waiting.txt": "b2@example.org" });
     await page.waitForSelector("#waiting");
     assert.equal(await shown(page), "review");
     assert.equal(await page.locator("#sheet mark").textContent(), "a1@example.org");
+    const closed = [];
+    page.on("request", (request) => { if (/\/sessions\/\w+\/close$/.test(request.url())) closed.push(request.url()); });
     await page.click("#waiting-open");
     await page.waitForFunction(() => document.querySelector("#sheet mark")?.textContent === "b2@example.org");
     assert(await page.isHidden("#waiting"));
+    assert.equal(closed.length, 1); // The replaced review is released, not kept until it expires.
+    await intake({ "cancelled.txt": "c3@example.org" });
+    await page.waitForSelector("#waiting");
+    const go = await hold(page, "**/api/intake/*/open");
+    await page.click("#waiting-open");
+    await page.click("#progress-cancel");
+    await page.waitForSelector("#view-start:not([hidden])");
+    assert.equal(closed.length, 2);
+    assert.equal(await page.textContent("#sheet"), ""); // Nothing of it stays behind the start page.
+    go();
+  },
+
+  async "a list from Explorer is not replaced by a late answer about the old one"(page, { intake }) {
+    await page.setInputFiles("#file", [file("old-a.txt", "a@example.org"), file("old-b.txt", "b@example.org")]);
+    await page.waitForFunction(() => document.querySelectorAll(".batch-pick").length === 2);
+    await page.waitForFunction(() => document.getElementById("batch-progress").hidden);
+    const go = await hold(page, "**/api/batch/*");
+    await page.setInputFiles("#batch-file", file("old-c.txt", "c@example.org"));
+    await intake({ "new-a.txt": "d@example.org", "new-b.txt": "e@example.org", "new-c.txt": "f@example.org" });
+    await page.waitForSelector("#waiting");
+    await page.click("#waiting-open");
+    await answer(page, true);
+    const names = () => page.locator(".record-name").allTextContents();
+    await page.waitForFunction(() => document.querySelector(".record-name")?.textContent.includes("new-a"));
+    go();
+    await sleep(900);
+    assert.equal((await names()).filter((name) => name.includes("new-")).length, 3);
+    assert(await page.isHidden("#error"));
+  },
+
+  async "a late save of the draft does not bring back a removed term"(page) {
+    const open = async () => {
+      await nav(page, "settings");
+      await page.click("#open-admin");
+      await page.waitForSelector("#pol-save:enabled");
+      await page.click("#tab-dictionary");
+    };
+    const rows = (count) => page.waitForFunction((n) => document.querySelectorAll("#term-table tbody button").length === n, count);
+    await open();
+    await page.fill("#term-text", "quartz plan");
+    await page.press("#term-text", "Enter");
+    await rows(1);
+    await page.click("#tab-test");
+    await page.fill("#test-text", "the quartz plan");
+    const go = await hold(page, "**/api/admin/draft");
+    await page.press("#test-text", "Tab");
+    await page.click("#test-form [type=submit]");
+    await page.click("#tab-dictionary");
+    await page.click("#term-table tbody button");
+    await sleep(600);
+    go();
+    await rows(0);
+    await page.waitForLoadState("networkidle");
+    await nav(page, "start");
+    await open();
+    await rows(0);
   },
 
   async "a deleted record leaves its neighbours and the focus in place"(page) {

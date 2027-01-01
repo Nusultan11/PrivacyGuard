@@ -59,19 +59,25 @@ export function replaceBatch(snapshot) {
   adopt(snapshot);
 }
 
+// The list that takes the files. A list that was closed or replaced while the program answered stays so.
 async function ensureBatch() {
-  if (state.batch) {
+  const asked = state.batch;
+  if (asked) {
     try {
-      state.batch = await api("GET", `/api/batch/${state.batch.id}`);
-      return state.batch.id;
+      const snapshot = await api("GET", `/api/batch/${asked.id}`);
+      if (state.batch?.id === asked.id) state.batch = snapshot;
+      return asked.id;
     } catch (error) {
       if (error?.lost) throw error;
+      if (state.batch?.id !== asked.id) return asked.id;
       dropBatch();
     }
   }
   const mode = document.querySelector('input[name="batch-mode"]:checked').value;
-  state.batch = await api("POST", "/api/batch", { mode, reversible: $("batch-reversible").checked });
-  return state.batch.id;
+  const created = await api("POST", "/api/batch", { mode, reversible: $("batch-reversible").checked });
+  if (state.batch) api("DELETE", `/api/batch/${created.id}`).catch(() => { /* It expires by itself. */ });
+  else state.batch = created;
+  return created.id;
 }
 
 // An unsupported or too large file stays in the list and the report with its reason (PG-QA-18).

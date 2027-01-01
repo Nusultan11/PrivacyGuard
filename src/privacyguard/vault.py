@@ -478,16 +478,6 @@ def _projection(tx: _Transaction, tag: bytes, space: bytes, projection_id: str, 
     return _rebuild_document(projection_id, data)
 
 
-def _original(tx: _Transaction, tag: bytes, space: bytes, fragment: TokenRef) -> str:
-    record = _read_record(tx, tag, space, _MAPPING, ref=bytes.fromhex(fragment.ref_id))
-    if record is None:
-        raise VaultError("REFERENCE_INVALID")
-    category, kind, text = _unpack(record[1])
-    if (category, kind) != (fragment.category, fragment.value_kind) or type(text) is not str:
-        raise VaultError("VAULT_INTEGRITY")
-    return text
-
-
 def _mapping_kind(clear: bytes) -> tuple[str, str] | None:
     """Category and value kind of an authentic mapping; None for a shape only a later version reads."""
     try:
