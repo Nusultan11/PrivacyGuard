@@ -1,8 +1,5 @@
 """Resource limits, handshake and the single request of an isolated worker (AppContainer and Docker)."""
 
-import queue
-import threading
-import time
 from collections.abc import Callable
 
 from .document_ir import IngestionError, Issue
@@ -22,6 +19,10 @@ def exchange(reader, writer, header: bytes, blob: bytes, *, exit_code: Callable[
     missed. `exit_code(seconds)` waits for the process and returns None while it still runs; `exhausted`
     are the exit codes of a reached resource limit. `stop` ends the process in every case.
     """
+    import queue
+    import threading
+    import time
+
     deadline = time.monotonic() + seconds
     messages: queue.Queue = queue.Queue()
     sent: queue.Queue[bool] = queue.Queue(maxsize=1)

@@ -28,7 +28,7 @@ from .launch import _claim, find_sandbox
 
 LIMIT = 100_000
 MAX_ENTRIES = 400_000
-DEFAULT_WORKERS = min(12, max(2, os.cpu_count() or 4))
+DEFAULT_WORKERS = min(6, max(2, (os.cpu_count() or 4) // 2))
 MAX_IN_FLIGHT = MAX_INPUT
 """Source bytes being processed or waiting for their turn to be saved (one file may be this large)."""
 MIN_FREE = 256 * 1024 * 1024

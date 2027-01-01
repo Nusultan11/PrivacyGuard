@@ -1,10 +1,12 @@
 """Stable local interfaces for ingestion and document-level protection planning."""
 
 import json
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from uuid import UUID, uuid4
 
+from . import detection as _detection
 from ._extract_csv import DELIMITERS, ENCODINGS
 from ._sandbox import ParserSandbox, Sandbox, WindowsSandbox, parse_isolated
 from .categories import CATEGORIES
@@ -84,6 +86,27 @@ class DocumentAnalysis:
 
 _CHUNK_ELEMENTS = 1024
 _CHUNK_CHARACTERS = 500_000
+_CELL_CACHE_MAX_ENTRIES = 16_384
+_CELL_CACHE_MAX_CHARS = 8_000_000
+_DEFAULT_ENGINE_LOCK = threading.Lock()
+_DEFAULT_ENGINE_KEY: tuple[object, object] | None = None
+_DEFAULT_ENGINE: PolicyEngine | None = None
+
+
+def _default_engine() -> PolicyEngine:
+    """Reuse the immutable default PolicyEngine while packaged_model() is unchanged."""
+    global _DEFAULT_ENGINE_KEY, _DEFAULT_ENGINE
+    provider = _detection.packaged_model
+    try:
+        models = provider()
+    except _detection.NerModelError:
+        raise DetectionError("NER_MODEL_UNAVAILABLE") from None
+    key = (provider, models)
+    with _DEFAULT_ENGINE_LOCK:
+        if _DEFAULT_ENGINE is None or _DEFAULT_ENGINE_KEY != key:
+            _DEFAULT_ENGINE = PolicyEngine(_detection.Detector(ner_model=models))
+            _DEFAULT_ENGINE_KEY = key
+        return _DEFAULT_ENGINE
 
 
 def _chunks(elements):
@@ -135,7 +158,7 @@ def analyze_document(
     ):
         return DocumentAnalysis(document, (), Action.BLOCK, ("POLICY_CONFIG_INVALID",))
     try:
-        policy = engine if engine is not None else PolicyEngine()
+        policy = engine if engine is not None else _default_engine()
     except DetectionError as error:
         return DocumentAnalysis(document, (), Action.BLOCK, (error.code,))
     complete = document.complete
@@ -144,25 +167,37 @@ def analyze_document(
         category_rules=category_rules, required_categories=required_categories, required_rules=required_rules,
     )
     planned = []
+    # The default policy and language are fixed for this document. Reuse identical
+    # elements (keyed by (structured, text)) across bounded chunks within this call
+    # only, with strict entry and character caps.
+    cells: dict[tuple[bool, str], PolicyDecision] = {}
+    cached_chars = 0
     try:
         for chunk in _chunks(document.elements):
             try:
-                policy.prefetch(tuple(element.segment for element in chunk))
+                if engine is None:
+                    to_prefetch = tuple(
+                        element.segment for element in chunk
+                        if not (element.locator.path not in fields
+                                and type(element.segment.text) is str
+                                and (_structured(element), element.segment.text) in cells)
+                    )
+                else:
+                    to_prefetch = tuple(element.segment for element in chunk)
+                if to_prefetch:
+                    policy.prefetch(to_prefetch)
             except Exception:
                 # A failed submission must not reach review as an ordinary format gap.
                 return DocumentAnalysis(document, (), Action.BLOCK, ("COVERAGE_INCOMPLETE",))
-            # The default policy and language are fixed for this document. Like model
-            # prefetch, share work only for identical inputs in this bounded chunk.
-            # Custom engines may be stateful and trusted fields are locator-specific.
-            cells: dict[str, PolicyDecision] = {}
             for element in chunk:
                 if checkpoint is not None:
                     checkpoint()
                 path = element.locator.path
                 segment = element.segment
                 structured = _structured(element)
-                reuse = engine is None and structured and path not in fields and type(segment.text) is str
-                prior = cells.get(segment.text) if reuse else None
+                reuse = engine is None and path not in fields and type(segment.text) is str
+                cache_key = (structured, segment.text) if reuse else None
+                prior = cells.get(cache_key) if cache_key is not None else None
                 if prior is not None and prior.report is not None:
                     findings = tuple(replace(f, segment_id=segment.segment_id) for f in prior.report.findings)
                     report = replace(prior.report, segment_id=segment.segment_id, findings=findings)
@@ -171,10 +206,14 @@ def analyze_document(
                 else:
                     decision = policy.evaluate(segment, profile=profile, context=context, language=language,
                                                detection_context=fields.get(path), structured=structured)
-                    if reuse and decision.action is not Action.BLOCK:
-                        cells[segment.text] = decision
+                    if (cache_key is not None and decision.action is not Action.BLOCK
+                            and len(cells) < _CELL_CACHE_MAX_ENTRIES
+                            and cached_chars + len(segment.text) <= _CELL_CACHE_MAX_CHARS):
+                        cells[cache_key] = decision
+                        cached_chars += len(segment.text)
                 planned.append((path, decision))
     finally:
+        cells.clear()
         policy.release()
     planned = recover_split_names(document, planned, policy=policy, profile=Profile(profile), context=context,
                                   language=language)

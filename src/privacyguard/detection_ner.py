@@ -643,6 +643,9 @@ class OnnxNerModel(NerModel):
             options.intra_op_num_threads, options.inter_op_num_threads = threads, 1
             options.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_ALL
             options.add_session_config_entry("session.intra_op.allow_spinning", "1" if SPINNING else "0")
+            options.add_session_config_entry("session.set_denormal_as_zero", "1")
+            shrink_options = onnxruntime.RunOptions()
+            shrink_options.add_run_config_entry("memory.enable_memory_arena_shrinkage", "cpu:0")
             session = onnxruntime.InferenceSession(str(directory / "model.onnx"), options,
                                                    providers=["CPUExecutionProvider"])
             inputs = {item.name for item in session.get_inputs()}
@@ -663,6 +666,8 @@ class OnnxNerModel(NerModel):
         self._threshold = thresholds
         self._kazakh, self._numpy, self._artifacts = KAZAKH_LETTERS, numpy, NlpArtifacts
         self._tokenizer, self._session, self._inputs, self._pad = tokenizer, session, inputs, pad
+        self._shrink_options = shrink_options
+        self._run_count = 0
         self._tok_lock = tok_lock
         self._packaged = _resources is not None
         self._local = threading.local()
@@ -710,6 +715,7 @@ class OnnxNerModel(NerModel):
         # occurrence's own offsets, including different strings normalized by the tokenizer.
         windows = sorted(((len(ids), ids, occurrences) for ids, occurrences in by_ids.items()),
                          key=lambda item: item[0])
+        shrink = getattr(self, "_shrink_options", None)
         for chunk in _batches(windows):
             width = chunk[-1][0]
             ids = np.full((len(chunk), width), self._pad, dtype=np.int64)
@@ -721,22 +727,31 @@ class OnnxNerModel(NerModel):
             if "token_type_ids" in self._inputs:
                 feed["token_type_ids"] = np.zeros_like(ids)
             # ONNX Runtime InferenceSession.run is thread-safe for concurrent execution.
-            logits = self._session.run(["logits"], feed)[0]
+            # Shrink unused CPU arena slabs after wide batches or every 16th call so peak
+            # RSS stays bounded in both large-doc and long bulk runs without hurting speed.
+            self._run_count += 1
+            run_opts = shrink if (shrink is not None and (width >= 96 or (self._run_count & 15) == 0)) else None
+            logits = (
+                self._session.run(["logits"], feed)[0]
+                if run_opts is None
+                else self._session.run(["logits"], feed, run_options=run_opts)[0]
+            )
             if logits.shape != (len(chunk), width, len(LABELS)) or not np.isfinite(logits).all():
                 raise NerModelError("NER_MODEL_INVALID")
             tags = logits.argmax(axis=-1)
             if not tags.any():
                 continue
-            logits -= logits.max(axis=-1, keepdims=True)
-            probabilities = np.exp(logits, out=logits)
-            probabilities /= probabilities.sum(axis=-1, keepdims=True)
             for row, (count, _, occurrences) in enumerate(chunk):
                 if not tags[row, :count].any():
                     continue
+                row_logits = logits[row, :count]
+                row_logits -= row_logits.max(axis=-1, keepdims=True)
+                probabilities = np.exp(row_logits, out=row_logits)
+                probabilities /= probabilities.sum(axis=-1, keepdims=True)
                 for line, encoding in occurrences:
                     offsets = [(a, b) if special == 0 else (0, 0) for (a, b), special
                                in zip(encoding.offsets, encoding.special_tokens_mask, strict=True)]
-                    mentions[line].extend(decode_window(line, offsets, probabilities[row, :count]))
+                    mentions[line].extend(decode_window(line, offsets, probabilities))
         for index, offset, line, origin in line_meta:
             for start, end, category, score in mentions[line]:
                 start, end = view_offsets(origin, start, end)
@@ -883,8 +898,14 @@ def prefetch_models(models, texts):
             model.prefetch(texts)
     # FIFO workers must see the first batch of every route early. Otherwise the first
     # organization cell waits for all PERSON batches before the rule scan can continue.
-    for begin in range(0, max(map(len, plans.values()), default=0), BATCH):
-        for model, pending in plans.items():
+    # Group remaining texts by length in BATCH-sized slices so all workers stay fed while
+    # _batches() packs dense same-length windows.
+    for model, pending in plans.items():
+        if pending:
+            model._submit(pending[:BATCH], encodings=caches[model._tokenizer])
+    rest = {model: sorted(pending[BATCH:], key=len) for model, pending in plans.items() if len(pending) > BATCH}
+    for begin in range(0, max(map(len, rest.values()), default=0), BATCH):
+        for model, pending in rest.items():
             if begin < len(pending):
                 model._submit(pending[begin:begin + BATCH], encodings=caches[model._tokenizer])
 

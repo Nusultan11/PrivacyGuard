@@ -3,7 +3,6 @@
 import math
 import re
 from dataclasses import dataclass, field
-from decimal import Decimal
 from enum import StrEnum
 
 from .segments import Segment
@@ -138,9 +137,13 @@ class DocumentElement:
         return ElementType.METADATA
 
     @property
-    def decimal(self) -> Decimal | None:
+    def decimal(self):
         """Interpret OOXML numeric storage exactly, without applying display styles."""
-        return Decimal(self.segment.text) if self.kind is ValueKind.NUMBER else None
+        if self.kind is not ValueKind.NUMBER:
+            return None
+        from decimal import Decimal
+
+        return Decimal(self.segment.text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -190,13 +193,17 @@ def valid_number(value: str) -> bool:
     return len(value) <= 1024 and _NUMBER.fullmatch(value) is not None
 
 
-def _path(value: object) -> Path:
-    if (
-        type(value) is not list or not 1 <= len(value) <= 24
-        or any(type(part) is not str or not _PATH.fullmatch(part)
-               or part.split(".", 1)[0] not in _PATH_COMPONENTS for part in value)
-    ):
+def _path(value: object, valid_parts: set[str] | None = None) -> Path:
+    if type(value) is not list or not 1 <= len(value) <= 24:
         raise ValueError
+    for part in value:
+        if valid_parts is not None and type(part) is str and part in valid_parts:
+            continue
+        if (type(part) is not str or _PATH.fullmatch(part) is None
+                or part.split(".", 1)[0] not in _PATH_COMPONENTS):
+            raise ValueError
+        if valid_parts is not None and len(valid_parts) < 65_536:
+            valid_parts.add(part)
     return tuple(value)
 
 
@@ -221,10 +228,11 @@ def decode_ir(
     inventory, processed, unsupported, records = payload
 
     items = []
+    valid_parts: set[str] = set()
     for path, kind in inventory:
         if type(kind) is not str or kind not in _INVENTORY_KINDS:
             raise ValueError
-        items.append(InventoryItem(_path(path), kind))
+        items.append(InventoryItem(_path(path, valid_parts), kind))
     catalog = {item.path: item for item in items}
 
     def reference(raw: object) -> Path:

@@ -34,6 +34,9 @@ for _name in ("presidio-analyzer", "presidio-anonymizer"):
     logging.getLogger(_name).disabled = True
 
 _DIGIT = re.compile(r"[0-9]")
+_CYRILLIC = re.compile(r"[\u0400-\u04ff]")
+_LATIN = re.compile(r"[A-Za-z]")
+_ANY_LETTER = regex.compile(r"\p{L}")
 _MAIL_PADDING = re.compile(r"[ \t]@|@[ \t]|[ \t][.-][ \t]")
 _UPPER = regex.compile(r"\p{Lu}")
 _ET_AL = regex.compile(r"al\.?", regex.IGNORECASE)
@@ -225,14 +228,33 @@ _DIGIT_ENTITIES = frozenset({
 # category supplied by a custom recognizer.
 _MIN_DIGITS = {
     **dict.fromkeys(("kz.iin.label.v1", "kz.bin.label.v1", "kz.identifier.combined_label.v1",
-                     "kz.identifier.shape.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1"), 12),
+                     "kz.identifier.shape.v1", "kz.iin.grouped.v1", "kz.bin.grouped.v1",
+                     "kz.iin.bare.v1", "kz.bin.bare.v1", "presidio.credit_card.v1"), 12),
     **dict.fromkeys(("ru.passport.series.v1", "ru.passport.split_series.v1", "ru.passport.split_number.v1",
-                     "ru.inn.label.v1"), 10),
+                     "ru.inn.label.v1", "phone.nanp.v1"), 10),
     **dict.fromkeys(("ru.snils.label.v1", "ru.snils.formatted.v1", "phone.kz_ru.v1"), 11),
     **dict.fromkeys(("phone.international.v1", "phone.international.grouped.v1",
                      "phone.international.padded.v1"), 8),
     "ru.ogrn.label.v1": 13, "ru.bik.label.v1": 9, "ru.bank_account.label.v1": 20,
+    "presidio.iban.v1": 2, "kz.iban.v1": 2, "presidio.crypto.v1": 1,
+    "presidio.ip.v1": 0,
+    "case.number.parenthesized.v1": 6, "case.number.registry.v1": 5,
 }
+_MIN_LEN = {
+    "presidio.crypto.v1": 26, "kz.iban.v1": 20, "presidio.iban.v1": 12,
+    "presidio.credit_card.v1": 12, "presidio.ip.v1": 7,
+}
+_NEEDS_CYRILLIC_EXACT = frozenset({
+    "ru.passport.series.v1", "ru.passport.split_series.v1", "ru.passport.split_number.v1",
+    "prose.person.patronymic.v1",
+})
+_NEEDS_LATIN_EXACT = frozenset({"kz.iban.v1", "presidio.iban.v1"})
+_NEEDS_LETTER_EXACT = frozenset({
+    "phone.national.label.v1", "ru.snils.label.v1", "ru.inn.label.v1", "ru.ogrn.label.v1",
+    "ru.bik.label.v1", "ru.bank_account.label.v1", "document.label.v1",
+    "case.number.label.v1", "case.number.registry.v1", "kz.iban.label.v1",
+})
+_NO_LETTER_PROSE = frozenset({"prose.amount.currency.v1", "prose.amount.currency.after.v1"})
 # Presidio's predefined checksum recognizers cover international formats. The
 # PrivacyGuard rules keep the KZ/RU identifiers, Unicode handling and contexts.
 PRESIDIO_RULES = (
@@ -459,12 +481,19 @@ class _Step:
     recognizer: EntityRecognizer
     builtin: bool
     min_digits: int
+    min_len: int
     needs_at: bool
     needs_padding: bool
     needs_plus: bool
     needs_separator: bool
     needs_upper: bool
     needs_org: bool
+    needs_cyrillic: bool = False
+    needs_latin: bool = False
+    needs_letter: bool = False
+    needs_dot_or_colon: bool = False
+    needs_slash: bool = False
+    needs_paren: bool = False
     needs_model_scope: bool = False
 
 
@@ -657,12 +686,24 @@ class Detector:
                 steps.append(_Step(
                     recognizer, builtin,
                     min_digits=_MIN_DIGITS.get(name, int(entity in _DIGIT_ENTITIES)) if builtin else 0,
+                    min_len=_MIN_LEN.get(name, 0) if builtin else 0,
                     needs_at=builtin and entity == "EMAIL_ADDRESS",
                     needs_padding=builtin and name == "email.spaced.v1",
                     needs_plus=builtin and name == "phone.international.padded.v1",
                     needs_separator=builtin and (name.startswith("context.") or ".role." in name),
                     needs_upper=prose and entity == "PERSON",
                     needs_org=prose and entity == "ORGANIZATION",
+                    needs_cyrillic=builtin and (
+                        name in _NEEDS_CYRILLIC_EXACT
+                        or (prose and name.endswith((".kk.v1", ".ru.v1", ".cyrillic.v1")))
+                    ),
+                    needs_latin=builtin and (name in _NEEDS_LATIN_EXACT or (prose and name.endswith(".en.v1"))),
+                    needs_letter=builtin and (
+                        name in _NEEDS_LETTER_EXACT or (prose and name not in _NO_LETTER_PROSE)
+                    ),
+                    needs_dot_or_colon=builtin and name == "presidio.ip.v1",
+                    needs_slash=builtin and name in ("case.number.registry.v1", "case.number.parenthesized.v1"),
+                    needs_paren=builtin and name == "case.number.parenthesized.v1",
                     # The model reads only texts within its qualified scope (NerModel.applies_to).
                     needs_model_scope=name in self._ner_ids,
                 ))
@@ -728,21 +769,33 @@ class Detector:
         source = DetectionText(segment.text)
         normalized = DetectionText.from_source(segment.text)
         text = normalized.text
+        text_len = len(text)
         # Count only on short cells. For prose retain the constant-space
         # presence test and conservatively allow every digit rule on a hit.
-        digits = len(_DIGIT.findall(text)) if len(text) <= 128 else (len(text) if _DIGIT.search(text) else 0)
-        has_upper = _UPPER.search(text) is not None
+        digits = len(_DIGIT.findall(text)) if text_len <= 128 else (text_len if _DIGIT.search(text) else 0)
+        has_cyrillic = _CYRILLIC.search(text) is not None
+        has_latin = _LATIN.search(text) is not None
+        has_letter = has_cyrillic or has_latin or _ANY_LETTER.search(text) is not None
+        has_upper = has_letter and _UPPER.search(text) is not None
         has_org_signal = has_upper or any(quote in text for quote in ('"', "«", "“"))
         has_label_separator = ":" in text or "=" in text
         has_at = "@" in text
         has_mail_padding = has_at and _MAIL_PADDING.search(text) is not None
+        has_dot_or_colon = "." in text or ":" in text
+        has_slash = "/" in text
+        has_paren = "(" in text
         for step in plan:
             # These conditions are necessary for the corresponding built-in
             # patterns. A skipped pattern has a provably empty result.
-            if ((step.min_digits > digits) or (step.needs_at and not has_at)
+            if ((step.min_digits > digits) or (step.min_len > text_len)
+                    or (step.needs_cyrillic and not has_cyrillic) or (step.needs_latin and not has_latin)
+                    or (step.needs_letter and not has_letter)
+                    or (step.needs_at and not has_at)
                     or (step.needs_padding and not has_mail_padding) or (step.needs_plus and "+" not in text)
                     or (step.needs_separator and not has_label_separator)
                     or (step.needs_upper and not has_upper) or (step.needs_org and not has_org_signal)
+                    or (step.needs_dot_or_colon and not has_dot_or_colon)
+                    or (step.needs_slash and not has_slash) or (step.needs_paren and not has_paren)
                     or (step.needs_model_scope and not step.recognizer.applies_to(segment.text))):
                 continue
             recognizer = step.recognizer

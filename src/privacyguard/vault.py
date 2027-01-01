@@ -394,14 +394,26 @@ def _bind_source(tx: _Transaction, doc: bytes, document: DocumentIR) -> None:
         raise VaultError("DOCUMENT_VERSION_CONFLICT")
 
 
-def _mapping(tx: _Transaction, tag: bytes, space: bytes, original: _Original) -> TokenRef:
+def _mapping(tx: _Transaction, tag: bytes, space: bytes, original: _Original, *,
+             has_existing: bool = True, seen: dict[bytes, tuple[bytes, bytes]] | None = None,
+             pending: list[tuple[bytes, bytes, int, bytes, bytes, bytes]] | None = None) -> TokenRef:
     raw = original.text.encode("utf-8")
     value = _pack([original.category, original.value_kind, original.text])
     lookup = _mac(tx.index, b"mapping", space, _pack([original.category, original.value_kind]), raw)
-    existing = _read_record(tx, tag, space, _MAPPING, lookup=lookup)
+    existing = seen.get(lookup) if seen is not None else None
+    if existing is None and has_existing:
+        existing = _read_record(tx, tag, space, _MAPPING, lookup=lookup)
+        if existing is not None and seen is not None:
+            seen[lookup] = existing
     if existing is None:
         ref = os.urandom(16)
-        _write_record(tx, tag, space, _MAPPING, ref, lookup, value)
+        if pending is not None:
+            payload = _seal(tx.encryption, _record_aad(tx, tag, space, _MAPPING, ref, lookup), value)
+            pending.append((tag, space, _MAPPING, ref, lookup, payload))
+        else:
+            _write_record(tx, tag, space, _MAPPING, ref, lookup, value)
+        if seen is not None:
+            seen[lookup] = (ref, value)
     else:
         ref, found = existing
         if not hmac.compare_digest(found, value):
@@ -413,11 +425,23 @@ def _materialize(tx: _Transaction, tag: bytes, space: bytes, plan: _Plan,
                  document: DocumentIR) -> SanitizedDocument:
     plan_digest = hmac.new(_mac(tx.index, b"projection", space), digestmod="sha256")
     plan_digest.update(_pack([plan.profile, plan.policy_version]))
+    has_existing = tx.db.execute(
+        "SELECT 1 FROM data.records WHERE scope=? AND space=? AND kind=? LIMIT 1",
+        (tag, space, _MAPPING),
+    ).fetchone() is not None
+    seen: dict[bytes, tuple[bytes, bytes]] = {}
+    pending: list[tuple[bytes, bytes, int, bytes, bytes, bytes]] = []
     elements = []
     for element, nodes in zip(document.elements, plan.elements, strict=True):
         plan_digest.update(_pack(tuple(map(_fragment_wire, nodes))))
-        fragments = tuple(_mapping(tx, tag, space, item) if type(item) is _Original else item for item in nodes)
+        fragments = tuple(
+            _mapping(tx, tag, space, item, has_existing=has_existing, seen=seen, pending=pending)
+            if type(item) is _Original else item
+            for item in nodes
+        )
         elements.append(SanitizedElement(element.locator, element.kind, fragments))
+    if pending:
+        tx.db.executemany("INSERT INTO data.records VALUES (?,?,?,?,?,?)", pending)
     lookup = plan_digest.digest()
     existing = _read_record(tx, tag, space, _PROJECTION, lookup=lookup)
     projection_id = os.urandom(16) if existing is None else existing[0]
@@ -476,7 +500,42 @@ def _mapping_kind(clear: bytes) -> tuple[str, str] | None:
 def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDocument,
             groups: tuple[tuple[Fragment, ...], ...]) -> tuple[str, ...]:
     permitted = {node for item in projection.elements for node in item.fragments if type(node) is TokenRef}
+    needed: list[TokenRef] = []
+    needed_set: set[TokenRef] = set()
+    for nodes in groups:
+        for node in nodes:
+            if type(node) is Text and type(node.text) is str:
+                continue
+            if type(node) is Mask:
+                continue
+            if _valid_ref(node) and node in permitted:
+                if node not in needed_set:
+                    needed_set.add(node)
+                    needed.append(node)
+            else:
+                raise VaultError("REFERENCE_INVALID")
     cache: dict[TokenRef, str] = {}
+    if needed:
+        by_ref: dict[bytes, list[TokenRef]] = {}
+        for node in needed:
+            by_ref.setdefault(bytes.fromhex(node.ref_id), []).append(node)
+        raw_ids = list(by_ref)
+        for start in range(0, len(raw_ids), 500):
+            chunk = raw_ids[start:start + 500]
+            placeholders = ",".join("?" * len(chunk))
+            for ref, lookup, payload in tx.db.execute(
+                f"SELECT id, lookup, payload FROM data.records"
+                f" WHERE scope=? AND space=? AND kind=? AND id IN ({placeholders})",
+                (tag, space, _MAPPING, *chunk),
+            ):
+                clear = _open(tx.encryption, _record_aad(tx, tag, space, _MAPPING, ref, lookup), payload)
+                category, kind, text = _unpack(clear)
+                for node in by_ref[ref]:
+                    if (category, kind) != (node.category, node.value_kind) or type(text) is not str:
+                        raise VaultError("VAULT_INTEGRITY")
+                    cache[node] = text
+        if len(cache) != len(needed):
+            raise VaultError("REFERENCE_INVALID")
     output = []
     size = 0
     for nodes in groups:
@@ -486,12 +545,8 @@ def _render(tx: _Transaction, tag: bytes, space: bytes, projection: SanitizedDoc
                 text = node.text
             elif type(node) is Mask:
                 text = _MASK_TEXT
-            elif _valid_ref(node) and node in permitted:
-                if node not in cache:
-                    cache[node] = _original(tx, tag, space, node)
-                text = cache[node]
             else:
-                raise VaultError("REFERENCE_INVALID")
+                text = cache[node]
             size += len(text.encode("utf-8"))
             if size > _MAX_RESTORED_BYTES:
                 raise VaultError("RESOURCE_LIMIT")

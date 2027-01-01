@@ -23,6 +23,7 @@ _CLUSTER = regex.compile(r"\X")
 # A Cyrillic "О" typed among digits (a keyboard-layout slip or a disguise) reads as zero: "+7 7О1 234"
 # (detection.v22). One character for one, so source coordinates stay exact.
 _DIGIT_O = regex.compile(r"(?<=[0-9][ \u00a0.()-]?)[Оо](?=[ \u00a0.()-]?[0-9])")
+_HAS_ASCII_DIGIT = regex.compile(r"[0-9]")
 
 
 def _fold_space_or_digit(match: regex.Match) -> str:
@@ -41,7 +42,9 @@ class DetectionText:
     def from_source(cls, source: str) -> "DetectionText":
         if source.isascii():
             return cls(source)
-        folded = _DIGIT_O.sub("0", _NON_ASCII_VARIANT.sub(_fold_space_or_digit, source.translate(_FOLD)))
+        folded = _NON_ASCII_VARIANT.sub(_fold_space_or_digit, source.translate(_FOLD))
+        if _HAS_ASCII_DIGIT.search(folded) is not None:
+            folded = _DIGIT_O.sub("0", folded)
         omissions = tuple(match.start() for match in _FORMAT.finditer(folded))
         if not omissions and is_normalized("NFC", folded):
             return cls(folded)

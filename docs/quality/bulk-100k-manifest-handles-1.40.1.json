@@ -1,0 +1,61 @@
+{
+  "dataset": "bulk-all-formats-v1",
+  "documents": 100000,
+  "cells": 619889,
+  "formats": {
+    ".csv": 20000,
+    ".docx": 7000,
+    ".pdf": 4000,
+    ".pptx": 4000,
+    ".txt": 60000,
+    ".xlsx": 5000
+  },
+  "sha256": "44a17199b41f0a50e2c613bec00858891f27c2943eff003ccceadac9b4fb03e0",
+  "host": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_processors": 16,
+  "memory_bytes": 16541597696,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "isolation": "AppContainer",
+  "version": "1.40.1",
+  "policy": "detection.v40",
+  "rule_inventory_sha256": "e6fbbfab0e3246c6f3f3d5252a866b5ee2e1c71883c72445b24207ec64fa6e35",
+  "git": {
+    "commit": "83e521f09438be4eca1cd1b31dffaac7cc17f5ec",
+    "src_modified": true
+  },
+  "method": "Post-fix 100,000-file manifest snapshot handle verification (killed at 8 saved files, matching Run 1 of bulk-100000-all-1.40.1.json).",
+  "fixture_gen_seconds": 100.4,
+  "run": {
+    "stop": 8,
+    "counts": {
+      "Saved": 8
+    },
+    "messages": {},
+    "exit": 1,
+    "seconds": 213.23499999999967,
+    "first_file_seconds": 211.85999999999967,
+    "parent_peak_bytes": 1860808704,
+    "tree_peak_bytes": 1678413824,
+    "parent_handles_peak": 1580,
+    "parent_cpu_seconds": 156.12,
+    "host_cpu_percent_avg": 40.0,
+    "workers_peak": 12,
+    "workers_left": 0,
+    "saved_per_second": 0.03751729312730092,
+    "progress": [],
+    "logical_bytes": 77159724,
+    "storage": {
+      "output_bytes": 2512,
+      "data_bytes": 6529548,
+      "audit_bytes": 32768,
+      "history_bytes": 36864,
+      "journal_bytes": 6426624,
+      "vault_bytes": 33292
+    },
+    "outputs": 8,
+    "outputs_by_format": {
+      ".txt": 8
+    },
+    "partial": 0
+  }
+}

@@ -387,7 +387,7 @@ def test_repeated_cells_keep_identity_context_and_checkpoints(monkeypatch):
     options = dict(access_granted=True, profile="financial_analysis", trusted_fields=fields)
     result = analyze_document(ir, checkpoint=lambda: checks.append(True), **options)
     assert len(checks) == len(paths) == 5
-    assert calls == [ir.elements[i].segment.segment_id for i in (0, 1, 3)]
+    assert calls == [ir.elements[i].segment.segment_id for i in (0, 1)]
     assert [choice.report.segment_id for _, choice in result.decisions] == [
         element.segment.segment_id for element in ir.elements]
     assert ["field.person.v1" in choice.report.rules_run for _, choice in result.decisions] == [

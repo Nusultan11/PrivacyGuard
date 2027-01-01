@@ -117,6 +117,8 @@ _KAZAKH_TERRITORY_AFTER = re.compile(r"[ \t\u00a0]+(?:аудан|қала|обл
 
 def _defined_acronyms(text: str):
     """(name start, name end, acronym start, acronym end) of every acronym defined after a name."""
+    if "(" not in text:
+        return
     for match in _DEFINED_ACRONYM.finditer(text):
         acronym = match["acronym"]
         if not acronym.isupper():
