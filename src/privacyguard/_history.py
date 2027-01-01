@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+import threading
 from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,6 +15,7 @@ class _History:
 
     def __init__(self, path: Path, seal: Callable[[bytes], bytes], unseal: Callable[[bytes], bytes]) -> None:
         self._path, self._seal, self._unseal = path, seal, unseal
+        self._lock = threading.Lock()
         with self._connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, created INTEGER NOT NULL,"
                        " expires INTEGER NOT NULL, output_sha TEXT NOT NULL, payload BLOB NOT NULL)")
@@ -45,19 +47,20 @@ class _History:
     @contextmanager
     def _connect(self):
         # sqlite3's own context manager commits but never closes; Windows keeps open files locked.
-        try:
-            db = sqlite3.connect(self._path, timeout=5, isolation_level="IMMEDIATE")
+        with self._lock:
             try:
-                db.execute("PRAGMA secure_delete=ON")
-                db.execute("PRAGMA synchronous=EXTRA")
-                db.execute("PRAGMA journal_mode=DELETE")
-                db.execute("PRAGMA temp_store=MEMORY")
-                with db:
-                    yield db
-            finally:
-                db.close()
-        except sqlite3.Error:
-            raise ProtectionError("VAULT_UNAVAILABLE") from None
+                db = sqlite3.connect(self._path, timeout=5, isolation_level="IMMEDIATE")
+                try:
+                    db.execute("PRAGMA secure_delete=ON")
+                    db.execute("PRAGMA synchronous=EXTRA")
+                    db.execute("PRAGMA journal_mode=DELETE")
+                    db.execute("PRAGMA temp_store=MEMORY")
+                    with db:
+                        yield db
+                finally:
+                    db.close()
+            except sqlite3.Error:
+                raise ProtectionError("VAULT_UNAVAILABLE") from None
 
     def _sealed(self, payload: object) -> bytes:
         try:

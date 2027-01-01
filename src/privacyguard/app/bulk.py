@@ -186,12 +186,17 @@ def _input(root, path):
         yield read_file(path)
 
 
+def _stream_digest(root, path):
+    """Hash a pinned source file without loading its bytes into memory."""
+    with _source(root, path), path.open("rb") as stream:
+        if os.fstat(stream.fileno()).st_size > MAX_INPUT:
+            raise ProtectionError("RESOURCE_LIMIT")
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
 def _digest(root, path):
     try:
-        with _source(root, path), path.open("rb") as stream:
-            if os.fstat(stream.fileno()).st_size > MAX_INPUT:
-                return _UNREAD
-            return hashlib.file_digest(stream, "sha256").digest()
+        return _stream_digest(root, path)
     except (OSError, ProtectionError):
         return _UNREAD
 
@@ -529,9 +534,32 @@ def _process(workspace, copies, items, root, language, workers, report, detail, 
     def admit(index, path, expected):
         """Queue one file: its outcome when that is already known, otherwise its processing."""
         nonlocal held
+        if path is not None and expected != _UNREAD:
+            identity = _key(path.suffix.lower(), expected.hex())
+            if identity not in running:
+                found = copies.find(identity)
+                if found and found[2]:
+                    try:
+                        digest = _stream_digest(root, path)
+                    except ProtectionError as error:
+                        code = failed(error)
+                        if code == "SOURCE_MISSING":
+                            return "resumed" if found[0] == index else "duplicate", found[0], found[1], "BULK_COPY_KEPT"
+                        return "failed", index, False, code
+                    except OSError:
+                        return "failed", index, False, "FILE_UNREADABLE"
+                    if digest != expected:
+                        return "failed", index, False, "SOURCE_CHANGED"
+                    return "resumed" if found[0] == index else "duplicate", found[0], found[1]
         code = gone
         blob = None
         if path is not None:
+            try:
+                size = path.lstat().st_size
+            except OSError:
+                size = 0
+            while pending and held + min(size, MAX_INPUT) > MAX_IN_FLIGHT:
+                drain()
             try:
                 with _input(root, path) as blob:
                     digest = hashlib.sha256(blob).digest()

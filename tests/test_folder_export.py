@@ -609,3 +609,145 @@ def test_the_command_explains_every_outcome(workspace, lab, monkeypatch, capsys)
     assert bulk.main() == 1 and str(lab / "in" / "b.docx") in capsys.readouterr().out
     monkeypatch.setattr(bulk, "find_sandbox", lambda: (_ for _ in ()).throw(LookupError("SANDBOX_UNAVAILABLE")))
     assert bulk.main() == 1 and "isolated" in capsys.readouterr().out
+
+
+# Mixed formats, policy changes, streaming recheck and history concurrency -----------------------
+
+@workers
+def test_mixed_formats_partial_coverage_duplicates_and_reconciliation(
+    workspace, lab, word_bytes, xlsx_bytes, pdf_bytes, workers,
+):
+    """All six supported formats (including partial-coverage PDF/Office fallback to verified TXT,
+    duplicates, and damaged input) reconcile cleanly across interruption and resume (SR-04, SR-05)."""
+    from conftest import make_pptx
+
+    (lab / "in" / "01.txt").write_text(TEXT + "Ref 1\n", encoding="utf-8")
+    (lab / "in" / "02.csv").write_text("Имя,Почта\nАйгерим Сапарова,a@example.kz\n", encoding="utf-8")
+    docx_blob = word_bytes(text="<w:p><w:r><w:t>aigerim@example.kz</w:t></w:r></w:p>")
+    (lab / "in" / "03.docx").write_bytes(docx_blob)
+    (lab / "in" / "04.xlsx").write_bytes(xlsx_bytes())
+    (lab / "in" / "05.pptx").write_bytes(make_pptx())
+    (lab / "in" / "06.pdf").write_bytes(pdf_bytes(mode="text"))
+    (lab / "in" / "07-partial.pdf").write_bytes(pdf_bytes(mode="mixed"))
+    (lab / "in" / "08-dup.docx").write_bytes(docx_blob)
+    (lab / "in" / "09-broken.pdf").write_bytes(b"%PDF-broken")
+
+    assert Run(workspace, lab, stop=4, workers=workers, language="en").error == "interrupted"
+    partial_flags = {}
+
+    def detail(index, number, partial, code, path):
+        partial_flags[index] = partial
+
+    states = {}
+    code = bulk.export(
+        workspace, lab / "in", lab / "out", lab, SEALER,
+        lambda idx, total, status: states.__setitem__(idx, status),
+        detail=detail, workers=workers, language="en",
+    )
+    assert code == 1  # 09-broken.pdf failed
+    assert [states[i] for i in range(1, 10)] == [
+        "resumed", "resumed", "resumed", "resumed",
+        "saved", "saved", "saved", "duplicate", "failed",
+    ]
+    assert partial_flags[7] is True and partial_flags[6] is False
+    out = outputs(lab)
+    assert sorted(out) == [
+        "000001.txt", "000002.csv", "000003.docx", "000004.xlsx",
+        "000005.pptx", "000006.pdf", "000007.txt",
+    ]
+    # Deleting the partial-coverage PDF source after export keeps its verified TXT copy.
+    (lab / "in" / "07-partial.pdf").unlink()
+    again = Run(workspace, lab, workers=workers, language="en")
+    assert again.statuses == [
+        "resumed", "resumed", "resumed", "resumed",
+        "resumed", "resumed", "resumed", "duplicate", "failed",
+    ]
+    assert again.codes == {7: "BULK_COPY_KEPT", 9: "FORMAT_INVALID"}
+    assert outputs(lab) == out
+
+
+def test_organization_policy_change_stops_mid_job_and_blocks_resume(workspace, lab, monkeypatch):
+    """Changing the organization policy stops a running export before publication and refuses resume
+    under the changed policy; restoring the original policy completes the job (SR-18, D-62)."""
+    from privacyguard import organization
+
+    organization._parsed.cache_clear()
+    source = organization.template_source()
+    source["version"] = 1
+    policy_path = organization.local_policy_path(lab)
+    original_compiled = organization.compile_source(source)
+    organization.write_policy(policy_path, original_compiled)
+    lookup = dict(registry=lambda: (None, True), managed=None)
+    monkeypatch.setattr(bulk, "load_active_policy", lambda home: organization.load_active_policy(home, **lookup))
+    keys = MemoryKeys()
+    ws = Workspace(lab, workspace._sandbox, key_store=keys, sealer=SEALER,
+                   policy=organization.load_active_policy(lab, **lookup))
+    write(lab, a="1", b="2", c="3", d="4")
+
+    changed = organization.template_source()
+    changed["version"] = 2
+    changed_compiled = organization.compile_source(changed)
+
+    def report(index, total, status):
+        if index == 1:
+            organization.write_policy(policy_path, changed_compiled)
+
+    with pytest.raises(ProtectionError) as error:
+        bulk.export(ws, lab / "in", lab / "out", lab, SEALER, report, live=True, workers=1)
+    assert error.value.code == "ORG_POLICY_INVALID"
+    assert sorted(outputs(lab)) == ["000001.txt"]
+
+    # Resuming with the new policy is refused with BULK_OTHER_RULES.
+    ws_new = Workspace(lab, workspace._sandbox, key_store=keys, sealer=SEALER,
+                       policy=organization.load_active_policy(lab, **lookup))
+    assert Run(ws_new, lab, live=True, workers=1).error == "BULK_OTHER_RULES"
+    assert sorted(outputs(lab)) == ["000001.txt"]
+
+    # Restoring the original policy completes the remaining files cleanly.
+    organization.write_policy(policy_path, original_compiled)
+    ws_orig = Workspace(lab, workspace._sandbox, key_store=keys, sealer=SEALER,
+                        policy=organization.load_active_policy(lab, **lookup))
+    done = Run(ws_orig, lab, live=True, workers=2)
+    assert done.code == 0 and done.statuses == ["resumed", "saved", "saved", "saved"]
+
+
+def test_resume_recheck_streams_without_reading_full_blob(workspace, lab, monkeypatch):
+    """Verified copies on resume are checked via streaming digest without loading full file blobs."""
+    write(lab, a="1", b="2", c="3")
+    assert Run(workspace, lab, workers=2).code == 0
+    saved = outputs(lab)
+    calls = []
+    real_read = bulk.read_file
+    monkeypatch.setattr(bulk, "read_file", lambda path: (calls.append(path), real_read(path))[1])
+
+    recheck = Run(workspace, lab, workers=2)
+    assert recheck.code == 0 and recheck.statuses == ["resumed", "resumed", "resumed"]
+    assert calls == [] and outputs(lab) == saved
+
+    # Tampering a source file is still caught on streaming recheck.
+    (lab / "in" / "b.txt").write_text("tampered", encoding="utf-8")
+    tampered = Run(workspace, lab, workers=2)
+    assert tampered.code == 1 and tampered.statuses == ["resumed", "failed", "resumed"]
+    assert tampered.codes == {2: "SOURCE_CHANGED"} and outputs(lab) == saved
+
+
+def test_history_masked_markers_are_thread_safe(tmp_path):
+    """Concurrent irreversible bulk workers never hit SQLite lock errors on history.db."""
+    from concurrent.futures import ThreadPoolExecutor
+    from privacyguard._history import _History
+
+    history = _History(tmp_path / "history.db", *SEALER)
+    errors = []
+
+    def work(i):
+        try:
+            marker = f"{i:016x}"
+            assert not history.contains_marker(marker)
+            history.add_masked(marker, 1_700_000_000 + i)
+            assert history.contains_marker(marker)
+        except Exception as exc:
+            errors.append(exc)
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        list(pool.map(work, range(128)))
+    assert not errors and len(history.markers()) == 128
