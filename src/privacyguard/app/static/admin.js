@@ -426,8 +426,7 @@ export function setupAdmin() {
     .map((value) => el("option", { value: value === "all" ? "" : value, "data-i18n": `outcome_${value}`, text: t(`outcome_${value}`) })));
   $("audit-form").addEventListener("submit", (event) => { event.preventDefault(); loadAudit(true); });
   act("audit-more", () => loadAudit(false));
-  $("audit-export").addEventListener("click", (event) =>
-    saveDownload(event.currentTarget, () => api("POST", "/api/audit/export", auditFilters())));
+  $("audit-export").addEventListener("click", exportAudit);
 }
 
 // Runs the dictionaries and patterns of the draft over a sample that is never stored.
@@ -455,6 +454,12 @@ async function runTest() {
 }
 
 // The log ------------------------------------------------------------------------------------
+
+async function exportAudit(event) {
+  let file;
+  const outcome = await saveDownload(event.currentTarget, async () => (file = await api("POST", "/api/audit/export", auditFilters())));
+  if (outcome === "downloadRequested" && file.left_out) toast(t("auditLeftOut", file.left_out));
+}
 
 function auditFilters() {
   const day = (id, end) => {

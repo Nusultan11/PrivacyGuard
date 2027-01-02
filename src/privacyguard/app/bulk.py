@@ -11,7 +11,7 @@ import stat
 import sys
 import threading
 from collections import Counter, deque
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack, closing, contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -411,7 +411,11 @@ def _protect_one(workspace, name, blob, language, progress=None):
             return output, refused is not None or not session.complete
         finally:
             workspace.close(session.session_id)
-    except (ProtectionError, _Cancelled):
+    except ProtectionError:
+        if not blob:
+            raise ProtectionError("SOURCE_EMPTY") from None
+        raise
+    except _Cancelled:
         raise
     except OSError:
         raise ProtectionError("BULK_IO") from None
@@ -522,6 +526,9 @@ def _process(workspace, copies, items, root, language, workers, report, detail, 
             return
         code = None
         partial = False
+        # Windows delivers Ctrl+C to this thread only between two waits, never during one without an end.
+        while not outcome.done():
+            wait((outcome,), timeout=0.5)
         try:
             output, partial = outcome.result()
             copies.publish(number, identity, output, partial)
@@ -646,8 +653,10 @@ def main():
     args = parser.parse_args()
     words = BULK[args.language]
     counts = Counter()
+    unprotected = {}  # Documents outside the list, by reason.
     total = 0
     code = 1
+    workspace = None
     print(words["intro"], flush=True)
 
     def detail(index, number, partial, code, path):
@@ -668,6 +677,8 @@ def main():
         print(f"{index}/{count}", words[status], flush=True)
 
     def notice(kind, count):
+        if kind in ("folder", "added"):
+            unprotected[kind] = count
         print(words[kind].format(count), flush=True)
 
     try:
@@ -684,7 +695,8 @@ def main():
                 sandbox, _ = find_sandbox()
             except LookupError:
                 raise ProtectionError("SANDBOX_UNAVAILABLE") from None
-            code = export(Workspace(home, sandbox), args.source, args.save_to, home,
+            workspace = Workspace(home, sandbox)
+            code = export(workspace, args.source, args.save_to, home,
                           dpapi_sealer(b"PrivacyGuard bulk v2"), report, detail=detail, notice=notice,
                           language=args.language, live=True, workers=args.workers)
     except KeyboardInterrupt:
@@ -696,9 +708,16 @@ def main():
     except Exception:
         print(bulk_error("INTERNAL", args.language))
     states = "saved", "resumed", "duplicate", "failed"
+    pending = total - sum(counts[key] for key in states)
     print(*(f"{words[key]} {counts[key]}" for key in states), words["partial"], counts["partial"],
-          words["pending"], total - sum(counts[key] for key in states) if total else "?")
-    print(words["paused" if code == 130 else "incomplete" if code else "complete"], flush=True)
+          words["pending"], pending if total else "?")
+    for kind, count in unprotected.items():  # Said before the first file, now out of sight.
+        print(words[kind].format(count))
+    if workspace is not None and workspace.audit_failures:
+        print(words["audit"].format(workspace.audit_failures))
+    listed = total and not pending and not counts["failed"]  # Repeating cannot protect the other documents.
+    print(words["paused" if code == 130 else "complete" if not code else "listed" if listed and unprotected
+                else "incomplete"], flush=True)
     return code
 
 

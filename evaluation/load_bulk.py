@@ -1,12 +1,17 @@
 """E4 only. Use a fresh private NTFS lab and the installed runtime, never user data."""
 
 import argparse
+import ctypes
 import hashlib
 import io
 import json
 import os
 import platform
+import re
+import sqlite3
+import statistics
 import subprocess
+import sys
 import threading
 import time
 from collections import Counter
@@ -66,7 +71,7 @@ def _package(parts, types, main):
     return buf.getvalue()
 
 
-def _make_docx(i):
+def _make_docx(i, extra=None):
     main = "word/document.xml"
     phrase = ("Договор подписал Иван Петров.", "Кездесуге Ерлан Сапаров қатысты.",
               "The agreement was reviewed by John Smith.")[i % 3]
@@ -76,7 +81,8 @@ def _make_docx(i):
         f'<w:p><w:r><w:t>{phrase}</w:t></w:r></w:p>'
         '</w:body></w:document>'
     )
-    return _package({main: body}, {main: "wordprocessingml.document.main+xml"}, main)
+    types = {main: "wordprocessingml.document.main+xml", **dict.fromkeys(extra or (), "application/octet-stream")}
+    return _package({main: body, **(extra or {})}, types, main)
 
 
 def _make_xlsx(i):
@@ -150,12 +156,44 @@ def _make_pptx(i):
     )
 
 
-def _make_pdf(i):
+def _make_pdf(i, *, curve=False, locked=False):
     with pymupdf.open() as doc:
         page = doc.new_page()
         page.insert_text((72, 80), f"Ref {i} user{i}@example.org")
         page.insert_text((72, 110), "Agreement reviewed by John Smith.")
+        if curve:
+            page.draw_circle((200, 300), 40)
+        if locked:
+            return doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw="owner", user_pw="user")
         return doc.tobytes()
+
+
+# `outcomes` is `all-formats` with a known share of documents that must not get an ordinary copy:
+# i % 1000 -> what the command has to report. Every other document is saved in its own format.
+_SPECIAL = {150: "duplicate", 250: "binary", 351: "empty", 480: "damaged", 587: "damaged", 681: "partial",
+            796: "locked", 896: "partial"}
+_REASONS = {"binary": "ENCODING_INVALID", "empty": "INPUT_INVALID", "damaged": "FORMAT_INVALID",
+            "locked": "PDF_ENCRYPTED"}
+
+
+def outcome_for(i, profile):
+    return _SPECIAL.get(i % 1000, "saved") if profile == "outcomes" else "saved"
+
+
+def _special_bytes(i, outcome):
+    """A damaged, locked, empty, partly readable or repeated document in the place of an ordinary one."""
+    suffix = format_for(i, "outcomes")
+    if outcome == "duplicate":
+        return _fixture_bytes(i - 1, suffix)[0]
+    if outcome == "binary":
+        return b"\x89PNG\r\n\x1a\n" + str(i).encode()
+    if outcome == "empty":
+        return b""
+    if outcome == "damaged":
+        return _fixture_bytes(i, suffix)[0][:300] + str(i).encode()
+    if outcome == "locked":
+        return _make_pdf(i, locked=True)
+    return _make_docx(i, {"word/unknown.bin": "x"}) if suffix == ".docx" else _make_pdf(i, curve=True)
 
 
 def format_for(i, profile):
@@ -205,15 +243,19 @@ def fixtures(root, count, profile="all-formats"):
     for i in range(count):
         folder = root / f"{i // 1000:03}"
         suffix = format_for(i, profile)
-        blob, item_cells = _fixture_bytes(i, suffix)
+        outcome = outcome_for(i, profile)
+        blob, item_cells = _fixture_bytes(i, suffix) if outcome == "saved" else (_special_bytes(i, outcome), 0)
         digest = hashlib.sha256(blob).digest()
-        if digest in digests:
+        if digest in digests and outcome not in ("duplicate", "empty"):
             raise ValueError("duplicate fixture")
         digests.add(digest)
         inventory.update(digest)
         cells += item_cells
         formats[suffix] += 1
         (folder / f"{i:06}{suffix}").write_bytes(blob)
+        if profile == "outcomes" and i % 1000 == 0:  # Left out by the command and counted in its first lines.
+            (folder / "picture.png").write_bytes(b"\x89PNG")
+            (folder / "~$lock.docx").write_bytes(b"lock")
     return inventory.hexdigest(), cells, dict(sorted(formats.items()))
 
 
@@ -221,7 +263,7 @@ def inventory_of(root):
     """The digest that `fixtures` returned, from the files on disk."""
     inventory = hashlib.sha256()
     with ThreadPoolExecutor(8) as pool:
-        paths = sorted(p for p in root.rglob("*") if p.is_file())
+        paths = sorted(p for p in root.rglob("*") if p.is_file() and p.stem.isdecimal())
         for digest in pool.map(lambda p: hashlib.sha256(p.read_bytes()).digest(), paths):
             inventory.update(digest)
     return inventory.hexdigest()
@@ -255,24 +297,27 @@ def storage_breakdown(lab):
 
 
 class Sampler(threading.Thread):
-    """Peak memory, handles, CPU utilization, and active worker count of the command."""
+    """Resource use of the command and its workers: peaks at every look, and a timeline of its course."""
 
-    def __init__(self, pid):
+    def __init__(self, pid, interval=60):
         super().__init__(daemon=True)
         self.process = psutil.Process(pid)
-        self.parent = self.tree = self.workers = self.handles = 0
+        self.parent = self.tree = self.workers = self.handles = self.threads = 0
         self.cpu_samples = []
         self.parent_cpu_seconds = 0.0
+        self.interval, self.reported, self.timeline = interval, 0, []
         self.done = threading.Event()
 
     def run(self):
         psutil.cpu_percent(interval=None)
+        started = marked = time.monotonic()
+        window = []
         while not self.done.wait(0.5):
             try:
                 own = self.process.memory_info()
                 times = self.process.cpu_times()
                 self.parent_cpu_seconds = times.user + times.system
-                self.handles = max(self.handles, self.process.num_handles())
+                handles, threads = self.process.num_handles(), self.process.num_threads()
                 children = self.process.children(recursive=True)
             except psutil.Error:
                 return
@@ -284,7 +329,44 @@ class Sampler(threading.Thread):
                     pass
             self.parent, self.tree = max(self.parent, own.peak_wset), max(self.tree, total)
             self.workers = max(self.workers, len(children))
+            self.handles, self.threads = max(self.handles, handles), max(self.threads, threads)
             self.cpu_samples.append(psutil.cpu_percent(interval=None))
+            window.append((own.private, total, handles, threads, len(children), self.cpu_samples[-1]))
+            now = time.monotonic()
+            if now - marked >= self.interval:
+                private, tree, handles, threads, workers, cpu = zip(*window)
+                self.timeline.append([round(now - started), self.reported, round(statistics.median(private) / 2**20),
+                                      round(max(private) / 2**20), round(max(tree) / 2**20), max(handles), max(threads),
+                                      max(workers), round(statistics.mean(cpu), 1)])
+                window, marked = [], now
+
+
+_TIMELINE = ["seconds", "reported", "private_mib_median", "private_mib_max", "tree_mib_max", "handles_max",
+             "threads_max", "workers_max", "host_cpu_percent_avg"]
+
+
+def drift(timeline):
+    """Change from the first to the last quarter of the steady part of one run."""
+    steady = [row for row in timeline if row[1]][1:]
+    quarter = len(steady) // 4
+    if quarter < 2:
+        return None
+    first, last = steady[:quarter], steady[-quarter:]
+    def middle(rows, column):
+        return statistics.median(row[column] for row in rows)
+    speed = [(rows[-1][1] - rows[0][1]) / (rows[-1][0] - rows[0][0]) for rows in (first, last)]
+    return dict(files_per_second=[round(value, 3) for value in speed],
+                private_mib=[middle(first, 2), middle(last, 2)], handles=[middle(first, 5), middle(last, 5)],
+                threads=[middle(first, 6), middle(last, 6)], workers=[middle(first, 7), middle(last, 7)])
+
+
+def gaps(times):
+    """Seconds between two reported files. Copies are reported in order, so a slow file holds the next ones."""
+    values = sorted(b - a for a, b in zip(times, times[1:]))
+    if len(values) < 2:
+        return None
+    return {name: round(values[min(len(values) - 1, int(len(values) * share))], 3)
+            for name, share in (("p50", .5), ("p95", .95), ("p99", .99), ("p999", .999), ("max", 1))}
 
 
 def orphans(parent):
@@ -297,48 +379,90 @@ def orphans(parent):
     return len(left)
 
 
-def run(runtime, lab, count, stop, workers=None):
-    """Run the installed command; kill it after `stop` reported files (0: let it finish)."""
+_CTRL_C = """
+import ctypes, sys, time
+kernel = ctypes.windll.kernel32
+kernel.FreeConsole()
+if not kernel.AttachConsole(int(sys.argv[1])):
+    raise SystemExit(2)
+kernel.SetConsoleCtrlHandler(None, True)
+kernel.GenerateConsoleCtrlEvent(0, 0)
+time.sleep(1)
+"""
+
+
+def command_for(runtime, lab, workers=None):
     command = [runtime / "python.exe", "-I", "-m", "privacyguard.app.bulk", lab / "input",
                "--save-to", lab / "output", "--language", "en"]
-    if workers is not None:
-        command += ["--workers", str(workers)]
+    return command if workers is None else [*command, "--workers", str(workers)]
+
+
+def run(runtime, lab, count, stop, workers=None, pause=False):
+    """Run the installed command. After `stop` reported files (0: never) kill it or press Ctrl+C in its console."""
     env = dict(os.environ, LOCALAPPDATA=str(lab / "profile"), PRIVACYGUARD_RUNTIME=str(runtime))
-    counts, codes, progress = Counter(), Counter(), []
-    first = None
+    counts, codes, left_out, progress = Counter(), Counter(), {}, []
+    outcomes, notes, times = {}, {}, []
+    first = pressed = None
+    hidden = {}
+    if pause:  # A console of its own, without a visible window, so that Ctrl+C reaches only this command.
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)  # A background shell passes on that it is ignored.
+        startup = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0)
+        hidden = dict(creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=startup)
     started = time.monotonic()
-    with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True, errors="replace") as child:
-        sampler = Sampler(child.pid)
+    ending = ""
+    with subprocess.Popen(command_for(runtime, lab, workers), env=env, stdout=subprocess.PIPE, text=True,
+                          errors="replace", **hidden) as child:
+        sampler = Sampler(child.pid, interval=max(5, min(300, count // 300)))
         sampler.start()
         try:
             for line in child.stdout:
-                parts = line.split()
-                if len(parts) != 2 or "/" not in parts[0]:
-                    if parts and parts[0].isdigit() and len(parts) > 2:
-                        codes[" ".join(parts[1:])] += 1
+                ending = line.strip()
+                reported = re.fullmatch(r"(\d+)/(\d+) (\w+)", ending)
+                if not reported:
+                    number, _, text = ending.partition(" ")
+                    if number.isdecimal() and text:
+                        notes.setdefault(int(number), []).append(text)
+                    elif re.search(r": \d+$", ending) and not ending.startswith("Source files read"):
+                        left_out[ending.rpartition(":")[0]] = int(ending.rpartition(":")[2])
                     continue
-                counts[parts[1]] += 1
-                done = counts.total()
-                first = first or time.monotonic() - started
+                index, status = int(reported[1]), reported[3]
+                assert index == len(outcomes) + 1 and int(reported[2]) == count, ending  # In order, none twice.
+                outcomes[index] = status, notes.pop(index, [])
+                codes.update(text for text in outcomes[index][1] if not text.startswith("->"))
+                counts[status] += 1
+                done = sampler.reported = counts.total()
+                times.append(time.monotonic())
+                first = first or times[0] - started
                 if done % max(100, count // 20) == 0:
-                    progress.append([done, round(time.monotonic() - started, 1)])
+                    progress.append([done, round(times[-1] - started, 1)])
                     print(done, dict(counts), progress[-1][1], sampler.parent, sampler.tree, flush=True)
-                if done == stop:
+                if done == stop and pause:
+                    pressed = time.monotonic()
+                    subprocess.run([sys.executable, "-c", _CTRL_C, str(child.pid)], check=True,
+                                   creationflags=subprocess.CREATE_NO_WINDOW)
+                elif done == stop:
                     child.kill()
                     break
         finally:
-            if child.poll() is None and stop:
+            if child.poll() is None and stop and not pause:
                 child.kill()
             sampler.done.set()
     wall = time.monotonic() - started
     left = orphans(child.pid)
     avg_cpu = round(sum(sampler.cpu_samples) / len(sampler.cpu_samples), 1) if sampler.cpu_samples else 0.0
-    return dict(stop=stop, counts=dict(counts), messages=dict(codes), exit=child.returncode, seconds=wall,
-                first_file_seconds=first, parent_peak_bytes=sampler.parent, tree_peak_bytes=sampler.tree,
-                parent_handles_peak=sampler.handles, parent_cpu_seconds=round(sampler.parent_cpu_seconds, 2),
-                host_cpu_percent_avg=avg_cpu, workers_peak=sampler.workers, workers_left=left,
-                saved_per_second=counts["Saved"] / wall if wall else 0.0,
-                progress=progress, logical_bytes=size(lab), storage=storage_breakdown(lab), **saved(lab))
+    result = dict(stop=stop, counts=dict(counts), messages=dict(codes), left_out=left_out, exit=child.returncode,
+                  seconds=round(wall, 2), ending=ending,
+                  first_file_seconds=first and round(first, 2), report_gap_seconds=gaps(times),
+                  parent_peak_bytes=sampler.parent, tree_peak_bytes=sampler.tree,
+                  parent_handles_peak=sampler.handles, parent_threads_peak=sampler.threads,
+                  parent_cpu_seconds=round(sampler.parent_cpu_seconds, 2),
+                  host_cpu_percent_avg=avg_cpu, workers_peak=sampler.workers, workers_left=left,
+                  saved_per_second=counts["Saved"] / wall if wall else 0.0, progress=progress,
+                  drift=drift(sampler.timeline), timeline_columns=_TIMELINE, timeline=sampler.timeline,
+                  logical_bytes=size(lab), storage=storage_breakdown(lab), **saved(lab))
+    if pressed:
+        result["ctrl_c_to_exit_seconds"] = round(started + wall - pressed, 2)
+    return result, outcomes
 
 
 def saved(lab):
@@ -348,10 +472,16 @@ def saved(lab):
 
 
 def _check_one(args):
-    lab, i, suffix = args
-    path = lab / "output" / f"{i + 1:06}{suffix}"
+    lab, i, profile = args
+    suffix, outcome = format_for(i, profile), outcome_for(i, profile)
+    path = lab / "output" / f"{i + 1:06}{'.txt' if outcome == 'partial' else suffix}"
+    if outcome not in ("saved", "partial"):
+        return int(any(path.with_suffix(ext).exists() for ext in _SUPPORTED))
     if not path.is_file():
         return 1
+    if outcome == "partial":
+        text = path.read_text(encoding="utf-8")
+        return int(f"Ref {i}" not in text or f"user{i}" in text)
     if suffix in (".txt", ".csv"):
         text = path.read_text(encoding="utf-8")
         lines = text.splitlines()
@@ -365,31 +495,110 @@ def _check_one(args):
         except Exception:
             return 1
         return int(f"Ref {i}" not in all_xml or f"user{i}" in all_xml or "Fixture Author" in all_xml)
-    if suffix == ".pdf":
-        try:
-            with pymupdf.open(path) as doc:
-                text = "\n".join(page.get_text("text") for page in doc)
-                meta = doc.metadata or {}
-        except Exception:
-            return 1
-        return int(f"Ref {i}" not in text or f"user{i}" in text or "John Smith" in text or bool(meta.get("author")))
-    return 1
+    try:
+        with pymupdf.open(path) as doc:
+            text = "\n".join(page.get_text("text") for page in doc)
+            meta = doc.metadata or {}
+    except Exception:
+        return 1
+    return int(f"Ref {i}" not in text or f"user{i}" in text or "John Smith" in text or bool(meta.get("author")))
 
 
 def mismatches(lab, count, profile="all-formats"):
-    """Copies that are absent, belong to another source, or still hold a sensitive fixture value."""
-    items = [(lab, i, format_for(i, profile)) for i in range(count)]
+    """Copies that are absent, belong to another source, still hold a sensitive fixture value, or exist for a
+    document that had to be refused or repeated."""
     with ThreadPoolExecutor(8) as pool:
-        return sum(pool.map(_check_one, items))
+        return sum(pool.map(_check_one, [(lab, i, profile) for i in range(count)]))
+
+
+def unexpected(outcomes, count, profile):
+    """Documents whose reported outcome is not the one that the profile fixes in advance."""
+    from privacyguard.messages import BULK, bulk_error
+
+    partial = BULK["en"]["partial"]
+    wrong = []
+    for i in range(count):
+        status, notes = outcomes.get(i + 1, ("", []))
+        outcome = outcome_for(i, profile)
+        if outcome in _REASONS:
+            right = status == "Failed" and notes == [bulk_error(_REASONS[outcome], "en")]
+        elif outcome == "duplicate":
+            right = status == "Duplicate" and notes == [f"-> {i}"]
+        else:
+            right = status in ("Saved", "Rechecked") and notes == ([partial] if outcome == "partial" else [])
+        if not right:
+            wrong.append(i + 1)
+    return wrong
+
+
+_STATE = """
+import json, sys
+from pathlib import Path
+from privacyguard.app.launch import find_sandbox
+from privacyguard.protection import ProtectionError, Workspace
+home, output, names = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+workspace = Workspace(home, find_sandbox()[0])
+refused = {}
+for name in names:
+    try:
+        workspace.restore(name, (output / name).read_bytes())
+        refused[name] = "RESTORED"
+    except ProtectionError as error:
+        refused[name] = error.code
+print(json.dumps({"audit": workspace.audit.verify(), "restore": refused}))
+"""
+
+
+def reconcile(runtime, lab, count, profile, outcomes):
+    """Compare what was reported with the copies, the job journal, the operations log, the history and the Vault."""
+    home = lab / "profile" / "PrivacyGuard" / "data"
+
+    def rows(path, query):
+        with sqlite3.connect(path) as db:
+            return db.execute(query).fetchall()
+
+    journal, = (path for path in home.glob("*.db") if path.name not in ("audit.db", "history.db"))
+    kept = [i for i in range(count) if outcome_for(i, profile) in ("saved", "partial")]
+    files = sorted(path.name for path in (lab / "output").iterdir())
+    expected = sorted(f"{i + 1:06}{'.txt' if outcome_for(i, profile) == 'partial' else format_for(i, profile)}"
+                      for i in kept)
+    sample = {}  # Copies with at least one label: the first of each format.
+    for name in files:
+        sample.setdefault(Path(name).suffix, name)
+    env = dict(os.environ, PRIVACYGUARD_RUNTIME=str(runtime))
+    state = json.loads(subprocess.run(
+        [runtime / "python.exe", "-I", "-c", _STATE, str(home), str(lab / "output"), *sample.values()],
+        env=env, capture_output=True, check=True).stdout)
+    protected = rows(home / "audit.db", "SELECT outcome, COUNT(*) FROM entries WHERE event='protect' GROUP BY 1")
+    return dict(
+        expected=dict(Counter(outcome_for(i, profile) for i in range(count))),
+        unexpected_outcomes=len(unexpected(outcomes, count, profile)),
+        mismatches=mismatches(lab, count, profile), output_names_match=files == expected,
+        receipts=rows(journal, "SELECT COUNT(*) FROM saved WHERE id>0")[0][0],
+        journal_integrity=rows(journal, "PRAGMA integrity_check")[0][0],
+        audit_chain=state["audit"], audit_protect=dict(protected),
+        masked_markers=rows(home / "history.db", "SELECT COUNT(*) FROM masked")[0][0],
+        restoration_records=rows(home / "history.db", "SELECT COUNT(*) FROM records")[0][0]
+        + rows(home / "history.db", "SELECT COUNT(*) FROM pending")[0][0],
+        vault_values=rows(home / "vault" / "data.db", "SELECT COUNT(*) FROM records")[0][0],
+        restore_refused=dict(Counter(state["restore"].values())), copies=len(kept))
+
+
+def sound(result):
+    return (not result["unexpected_outcomes"] and not result["mismatches"] and result["output_names_match"]
+            and result["receipts"] == result["copies"] and result["journal_integrity"] == "ok"
+            and result["audit_chain"]["ok"] and result["audit_protect"]["ok"] >= result["copies"]
+            and result["masked_markers"] >= result["copies"] and not result["restoration_records"]
+            and not result["vault_values"] and not set(result["restore_refused"]) - {"RESTORE_IRREVERSIBLE", "RESTORE_PDF"})
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("lab", type=Path)
     parser.add_argument("--count", type=int, default=100000)
-    parser.add_argument("--profile", choices=("all-formats", "txt-csv"), default="all-formats")
+    parser.add_argument("--profile", choices=("all-formats", "outcomes", "txt-csv"), default="all-formats")
     parser.add_argument("--workers", type=int, default=None)
-    parser.add_argument("--stops", default="8", help="Kill the command after these many reported files, run by run")
+    parser.add_argument("--stops", default="8", help="End the command after these many reported files, run by run: killed, or paused with Ctrl+C (p500)")
     parser.add_argument("--repeats", type=int, default=3, help="Most repeats of the command after the last kill")
     parser.add_argument("--note", default="", help="State of the host, for the receipt")
     parser.add_argument("--receipt", type=Path)
@@ -398,7 +607,7 @@ def main():
     args = parser.parse_args()
     if args.resume and not args.receipt:
         parser.error("--resume needs --receipt")
-    stops = [int(stop) for stop in args.stops.split(",") if stop]
+    stops = [(int(stop.lstrip("p")), stop.startswith("p")) for stop in args.stops.split(",") if stop]
     runtime = Path(os.environ["PRIVACYGUARD_RUNTIME"])
     lab = args.lab.resolve()
     if args.resume:
@@ -418,7 +627,7 @@ def main():
         (lab / "output").mkdir()
         (lab / "profile").mkdir()
         digest, cells, formats = fixtures(lab / "input", args.count, profile=profile)
-        dataset = "bulk-all-formats-v1" if profile == "all-formats" else "bulk-mixed-v1"
+        dataset = {"all-formats": "bulk-all-formats-v1", "outcomes": "bulk-outcomes-v1", "txt-csv": "bulk-mixed-v1"}[profile]
         receipt = dict(dataset=dataset, profile=profile, formats=formats, sha256=digest, documents=args.count,
                        cells=cells, host=platform.processor(), logical_processors=os.cpu_count(),
                        memory_bytes=psutil.virtual_memory().total, note=args.note,
@@ -427,9 +636,11 @@ def main():
                        version=real_data.__version__, policy=real_data.POLICY_VERSION, git=real_data.git_state(),
                        rule_inventory_sha256=real_data.rule_inventory(), input_bytes=size(lab / "input"),
                        command=f"python evaluation/load_bulk.py PRIVATE_LAB --profile {profile} --count {args.count} --stops {args.stops}",
-                       method=f"E4 synthetic {profile} ({', '.join(formats)}). Kill the process at each stop, recover, "
+                       method=f"E4 synthetic {profile} ({', '.join(formats)}). End the process at each stop, recover, "
                               "recheck. Memory, handles and CPU sampled every 0.5 s: peak working set of the command, "
-                              "summed working sets with its workers.",
+                              "summed working sets with its workers, private memory in the timeline. Every outcome is "
+                              "compared with the one that the profile fixes in advance, then with the copies, the job "
+                              "journal, the operations log, the history and the Vault.",
                        runs=[])
 
     def save():
@@ -439,22 +650,19 @@ def main():
         return text
 
     # A document that failed on a busy computer stays in the receipt and is retried as an operator would do.
-    for stop in (*stops, *[0] * (args.repeats + 1)):
-        result = run(runtime, lab, args.count, stop, workers=args.workers)
+    for stop, pause in (*stops, *[(0, False)] * (args.repeats + 1)):
+        result, outcomes = run(runtime, lab, args.count, stop, workers=args.workers, pause=pause)
         receipt["runs"].append(result)
         save()
-        if result["workers_left"] or (not stop and bool(result["exit"]) != bool(result["counts"].get("Failed"))):
+        expected = 130 if pause else None if stop else int(bool(result["counts"].get("Failed")))
+        if result["workers_left"] or expected is not None and result["exit"] != expected:
             print(save(), flush=True)
             raise SystemExit(1)
-        if not stop and result["counts"] == {"Rechecked": args.count}:
+        if not stop and not result["counts"].get("Saved"):
             break
-    *_, recovery, repeat = receipt["runs"]
-    receipt["mismatches"] = mismatches(lab, args.count, profile=profile)
+    receipt["reconciliation"] = reconcile(runtime, lab, args.count, profile, outcomes)
     print(save(), flush=True)
-    if (receipt["mismatches"] or recovery["outputs"] != args.count or recovery["partial"]
-            or recovery["exit"] or set(recovery["counts"]) - {"Saved", "Rechecked"}
-            or sum(recovery["counts"].values()) != args.count
-            or repeat["counts"] != {"Rechecked": args.count}):
+    if receipt["runs"][-1]["partial"] or receipt["runs"][-1]["counts"].get("Saved") or not sound(receipt["reconciliation"]):
         raise SystemExit(1)
 
 

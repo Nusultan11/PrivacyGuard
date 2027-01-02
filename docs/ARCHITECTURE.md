@@ -262,7 +262,7 @@ Use [developer procedures](developer/api.md#7-research-storage-and-recovery) for
 | Organization policy | 32 MiB file, 32 profiles, 50,000 dictionary terms (8 words, 200 characters each), 64 patterns (500 characters, probe-tested), administrator draft 16 MiB |
 | Batch / intake | 300 files and 256 MiB input per batch, 2 batches, one document at a time, results 15 min after last activity / 16 pending hand-overs, 64 paths, 50,000 folder entries listed, 15 min |
 | Folder command | 100,000 documents, 400,000 entries, 128 path components, 1–16 workers, twice that many documents and 64 MiB of source bytes in flight; pauses below 256 MiB free on the disk of the destination or of the data folder, or after 16 failures of the computer without a saved copy |
-| Audit | 100 entries per page, 100,000 per CSV export |
+| Audit | 100 entries per page. A CSV export holds the latest 100,000 and the window names the number left out |
 
 ## 13. Decisions
 

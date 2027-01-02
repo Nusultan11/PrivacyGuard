@@ -210,11 +210,14 @@ class AuditLog:
                     report["policies"][key] = report["policies"].get(key, 0) + 1
         return report
 
-    def export_csv(self, query: Query = Query()) -> bytes:
+    def export_csv(self, query: Query = Query()) -> tuple[bytes, int]:
+        """The latest entries, oldest first, and how many earlier ones the limit left out."""
         where, arguments = self._where(query)
         with self._lock, self._connect() as db:
-            rows = db.execute(f"SELECT {', '.join(_COLUMNS)}, hash FROM entries{where} ORDER BY id LIMIT ?",
+            total = db.execute(f"SELECT COUNT(*) FROM entries{where}", arguments).fetchone()[0]
+            rows = db.execute(f"SELECT {', '.join(_COLUMNS)}, hash FROM entries{where} ORDER BY id DESC LIMIT ?",
                               (*arguments, MAX_EXPORT)).fetchall()
+        rows.reverse()
         stream = io.StringIO()
         writer = csv.writer(stream, lineterminator="\r\n")
         writer.writerow([*_COLUMNS, "hash"])
@@ -223,4 +226,4 @@ class AuditLog:
             values[1] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(values[1]))
             # Values are closed vocabularies, versions and counts; quote any leading formula sign anyway.
             writer.writerow(["'" + str(value) if str(value)[:1] in "=+-@" else value for value in values])
-        return ("﻿" + stream.getvalue()).encode("utf-8")
+        return ("﻿" + stream.getvalue()).encode("utf-8"), total - len(rows)

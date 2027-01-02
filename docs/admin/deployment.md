@@ -18,14 +18,16 @@ This command authorizes **irreversible masking** with the default organization p
 
 The initial snapshot reads up to 100,000 supported files recursively (400,000 entries, 128 path components). Office temporary names and unsupported extensions are excluded. Numbers start at one in case-sensitive relative path order with / separators. For example, 12 maps to 000012 plus the output extension. Equal bytes with the same extension share a result. The arrow gives its number. Keep the original tree for correspondence. Without `--names` no path is printed. Keep diagnostic output from `--names` private. Never distribute it with the numbered copies. Files left out are counted by reason: unsupported format, Office temporary file, link. A folder without access stops a new job, because its documents would be missing from the list.
 
-Ctrl+C pauses (exit 130). To resume after a pause, a crash or a restart, repeat the same command with the same account, folders, language and policy. An update of PrivacyGuard continues the job while the detection rules stay the same, including jobs started by 1.31.0–1.33.0. Finished copies are rechecked by SHA-256 and not processed again.
+Ctrl+C pauses (exit 130) within seconds, or after the current step of a large document. To resume after a pause, a crash or a restart, repeat the same command with the same account, folders, language and policy. An update of PrivacyGuard continues the job while the detection rules stay the same, including jobs started by 1.31.0–1.33.0. Finished copies are rechecked by SHA-256 and not processed again.
 
 | Message or situation | What to do |
 | --- | --- |
 | Source missing | The document has no copy. Restore it at its path and repeat. If its copy was finished before, the copy is valid and the file does not count as failed |
 | Source changed | The new content is not processed. Restore the original, or process the new version into a new folder |
 | File in use or without access | Close it or grant access and repeat. It is bound when it is first read |
-| Files added after the start | They are counted and not protected. Process them into a new empty folder. Exit stays 1 |
+| Empty file | It has no copy and counts as failed. Replace it or take it out of the folder |
+| Files added after the start | They are counted and not protected. The last lines repeat this. Process them into a new empty folder. Exit stays 1 |
+| Entries missing in the operations log | The copies are valid, but `audit.db` could not be written. Check free space and access to the data folder |
 | Low disk space | The job pauses below 256 MiB free on the disk of the copies or of the data folder. Free space and repeat |
 | Repeated failures of the computer | The job pauses after 16 in a row. Correct the cause and repeat |
 | Damaged copy | It is never overwritten. Move it away and repeat |

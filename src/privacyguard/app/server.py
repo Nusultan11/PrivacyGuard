@@ -594,10 +594,10 @@ class _Handler(BaseHTTPRequestHandler):
                     fields = self._json_body("from", "to", "event", "outcome", limit=1024)
                     if any(value is not None and type(value) is not str for value in fields.values()):
                         raise ProtectionError("INPUT_INVALID")
-                    content = self._audit_log().export_csv(self._audit_query(
+                    content, left_out = self._audit_log().export_csv(self._audit_query(
                         {key: value for key, value in fields.items() if value is not None}))
-                    self._json(200, state.keep(Output("PrivacyGuard-audit.csv", "text/csv; charset=utf-8",
-                                                      content, {})))
+                    self._json(200, {**state.keep(Output("PrivacyGuard-audit.csv", "text/csv; charset=utf-8",
+                                                         content, {})), "left_out": left_out})
                 case ("POST", "batch"):
                     body = self._json_body("mode", "reversible", limit=256)
                     batch = state.batches.create(body.get("mode", "protect"), body.get("reversible", True),

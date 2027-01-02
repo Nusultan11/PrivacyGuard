@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from privacyguard import ingestion
+from privacyguard import audit, ingestion
 from privacyguard.audit import AuditLog, Query
 from privacyguard.corporate import (
     DictionaryError, build_rules, compile_pattern, iter_matches, phrase_digests, start_digests, term_words,
@@ -392,7 +392,9 @@ def test_audit_log_holds_no_content_and_detects_tampering(make_workspace, tmp_pa
     assert protect["counts"]["CORPORATE_PROJECT"] >= 1 and protect["format"] == "txt"
     report = log.report()
     assert report["operations"]["protect"]["ok"] == 1 and report["categories"]["CORPORATE_ID"] >= 1
-    csv = log.export_csv().decode("utf-8-sig")
+    content, left_out = log.export_csv()
+    csv = content.decode("utf-8-sig")
+    assert not left_out
     assert csv.startswith("id,ts,event") and "Сапаров" not in csv
     with sqlite3.connect(tmp_path / "audit.db") as db:
         db.execute("UPDATE entries SET outcome='failed' WHERE id=1")
@@ -632,7 +634,19 @@ def test_audit_api_filters_reports_and_exports(enterprise_server):
         assert call(base, "GET", f"/api/audit{bad}", token=token)[0] == 400
     download = json.loads(call(base, "POST", "/api/audit/export", b'{"event":"protect"}', token)[2])
     content = call(base, "GET", f"/api/downloads/{download['download']}", token=token)[2].decode("utf-8-sig")
-    assert content.count("\r\n") == 2 and "Сапарова" not in content
+    assert content.count("\r\n") == 2 and "Сапарова" not in content and download["left_out"] == 0
+
+
+def test_a_long_audit_log_exports_its_latest_entries_and_says_what_is_missing(enterprise_server, monkeypatch):
+    """A folder job of 100,000 documents writes 200,000 entries: the file held only the oldest, silently."""
+    base, state = enterprise_server
+    monkeypatch.setattr(audit, "MAX_EXPORT", 3)
+    for index in range(5):
+        state.workspace.audit.record("analyze", format="txt", kept=index)
+    download = json.loads(call(base, "POST", "/api/audit/export", b'{"event":"analyze"}', state.token)[2])
+    content = call(base, "GET", f"/api/downloads/{download['download']}", token=state.token)[2].decode("utf-8-sig")
+    rows = [line.split(",") for line in content.splitlines()[1:]]
+    assert download["left_out"] == 2 and [int(row[0]) for row in rows] == [3, 4, 5]
 
 
 def test_organization_view_and_restore_rights_in_the_window(enterprise_server, monkeypatch):

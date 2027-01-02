@@ -3,6 +3,7 @@
 Document text is synthetic and used for functional checks only.
 """
 
+import _thread
 import io
 import json
 import os
@@ -18,6 +19,7 @@ import pytest
 
 from conftest import SEALER, TEXT, MemoryKeys, inprocess_parse
 from privacyguard.app import bulk
+from privacyguard.audit import AuditError
 from privacyguard.protection import ProtectionError, Workspace
 
 windows = pytest.mark.skipif(os.name != "nt", reason="Windows file system")
@@ -309,6 +311,34 @@ def test_a_pause_stops_running_documents_and_is_audited(workspace, lab, monkeypa
     outcomes = [entry["outcome"] for entry in workspace.audit.entries()["entries"]]
     assert "cancelled" in outcomes and "failed" not in outcomes
     assert Run(workspace, lab, workers=4).code == 0
+
+
+def test_a_pause_does_not_wait_for_the_document_in_work(workspace, lab, monkeypatch):
+    """Ctrl+C reaches the main thread only between two waits: one large document held it for minutes."""
+    write(lab, large="", other="1")
+    entered, seconds = threading.Event(), 20
+
+    def working(_workspace, _name, _blob, _language, progress):
+        entered.set()
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            time.sleep(0.05)
+            progress("", 0.5)
+        raise ProtectionError("PARSER_TIMEOUT")
+
+    monkeypatch.setattr(bulk, "_protect_one", working)
+
+    def press():
+        entered.wait(10)
+        time.sleep(0.3)
+        _thread.interrupt_main()
+
+    thread = threading.Thread(target=press)
+    thread.start()
+    started = time.monotonic()
+    run = Run(workspace, lab, workers=2)
+    thread.join()
+    assert run.error == "interrupted" and not run.states and time.monotonic() - started < seconds / 2
 
 
 def test_one_job_at_a_time_and_the_window_is_told(workspace, lab, monkeypatch, capsys):
@@ -609,6 +639,47 @@ def test_the_command_explains_every_outcome(workspace, lab, monkeypatch, capsys)
     assert bulk.main() == 1 and str(lab / "in" / "b.docx") in capsys.readouterr().out
     monkeypatch.setattr(bulk, "find_sandbox", lambda: (_ for _ in ()).throw(LookupError("SANDBOX_UNAVAILABLE")))
     assert bulk.main() == 1 and "isolated" in capsys.readouterr().out
+
+
+def test_the_command_ends_with_the_documents_outside_its_list(workspace, lab, monkeypatch, capsys):
+    """With every copy finished it said that copies were missing and asked to repeat, which changed nothing."""
+    write(lab, a="1")
+    monkeypatch.setattr(bulk, "default_home", lambda: lab)
+    monkeypatch.setattr(bulk, "find_sandbox", lambda: (None, "test"))
+    monkeypatch.setattr(bulk, "Workspace", lambda *_: workspace)
+    monkeypatch.setattr(sys, "argv", ["bulk", str(lab / "in"), "--save-to", str(lab / "out"), "--language", "en"])
+    assert bulk.main() == 0 and "Complete" in capsys.readouterr().out
+    write(lab, b="2")
+    assert bulk.main() == 1
+    ending = capsys.readouterr().out.splitlines()[-2:]
+    assert ending[0].startswith("Added after the start and not protected: 1") and "Repeat" not in ending[1]
+    assert ending[1].startswith("Every listed document has a verified copy, but")
+    (lab / "out" / "000001.txt").write_text("damaged")
+    assert bulk.main() == 1 and capsys.readouterr().out.splitlines()[-1].startswith("Not complete")
+
+
+def test_the_command_names_an_empty_document_and_a_log_it_could_not_write(workspace, lab, monkeypatch, capsys):
+    """An empty document was explained as a wrong choice of folders, and lost log entries were not mentioned."""
+    write(lab, a="1")
+    (lab / "in" / "b.txt").write_bytes(b"")
+    monkeypatch.setattr(bulk, "default_home", lambda: lab)
+    monkeypatch.setattr(bulk, "find_sandbox", lambda: (None, "test"))
+    monkeypatch.setattr(bulk, "Workspace", lambda *_: workspace)
+    monkeypatch.setattr(sys, "argv", ["bulk", str(lab / "in"), "--save-to", str(lab / "out"), "--language", "en"])
+    assert bulk.main() == 1
+    text = capsys.readouterr().out
+    assert "2 The file is empty" in text and "NTFS" not in text and "operations log" not in text
+
+    def broken(*_args, **_options):
+        raise AuditError()
+
+    monkeypatch.setattr(workspace.audit, "record", broken)
+    (lab / "in" / "b.txt").unlink()
+    assert bulk.main() == 1
+    assert "operations log" not in capsys.readouterr().out  # Nothing was processed, so no entry was lost.
+    (lab / "out" / "000001.txt").unlink()
+    assert bulk.main() == 1
+    assert "Entries missing in the operations log: 2" in capsys.readouterr().out
 
 
 # Mixed formats, policy changes, streaming recheck and history concurrency -----------------------
