@@ -172,7 +172,7 @@ def _make_pdf(i, *, curve=False, locked=False):
 # i % 1000 -> what the command has to report. Every other document is saved in its own format.
 _SPECIAL = {150: "duplicate", 250: "binary", 351: "empty", 480: "damaged", 587: "damaged", 681: "partial",
             796: "locked", 896: "partial"}
-_REASONS = {"binary": "ENCODING_INVALID", "empty": "INPUT_INVALID", "damaged": "FORMAT_INVALID",
+_REASONS = {"binary": "ENCODING_INVALID", "empty": "SOURCE_EMPTY", "damaged": "FORMAT_INVALID",
             "locked": "PDF_ENCRYPTED"}
 
 
