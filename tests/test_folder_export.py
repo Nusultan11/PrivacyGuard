@@ -765,7 +765,11 @@ def test_organization_policy_change_stops_mid_job_and_blocks_resume(workspace, l
 
     with pytest.raises(ProtectionError) as error:
         bulk.export(ws, lab / "in", lab / "out", lab, SEALER, report, live=True, workers=1)
-    assert error.value.code == "ORG_POLICY_INVALID"
+    assert error.value.code == "BULK_OTHER_RULES"  # A valid policy is not reported as a damaged one.
+    policy_path.write_text("{}", encoding="utf-8")
+    ws_kept = Workspace(lab, workspace._sandbox, key_store=keys, sealer=SEALER, policy=ws.policy)
+    assert Run(ws_kept, lab, live=True, workers=1).error == "ORG_POLICY_INVALID"
+    organization.write_policy(policy_path, changed_compiled)
     assert sorted(outputs(lab)) == ["000001.txt"]
 
     # Resuming with the new policy is refused with BULK_OTHER_RULES.

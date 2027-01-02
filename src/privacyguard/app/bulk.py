@@ -474,9 +474,12 @@ def export(workspace, source, destination, home, sealer, report, *, detail=_noth
             notice("added", added)
 
         def policy_check():
-            current = load_active_policy(home).policy if live else workspace.policy.policy
-            if current is None or (current.source, current.digest) != (policy.source, policy.digest):
-                raise _Stop("ORG_POLICY_INVALID")
+            active = load_active_policy(home) if live else workspace.policy
+            current = active.policy
+            if current is None:
+                raise _Stop(active.error or "ORG_POLICY_INVALID")
+            if (current.source, current.digest) != (policy.source, policy.digest):
+                raise _Stop("BULK_OTHER_RULES")
 
         copies = _Copies(db, destination, len(items), seal, unseal, job, policy_check)
         failures = _process(workspace, copies, items, root, language, workers, report, detail,
